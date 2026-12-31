@@ -444,6 +444,14 @@ copy per organization would multiply tens of megabytes by the number of tenants 
 answer. The findings — which host runs which vulnerable version — are tenant data and live in ClickHouse
 (`host_vulnerabilities`, D-142).
 
+`0109_vuln_exploitation` adds the two feeds that order the findings (D-159), without an `org_id` for the same reason.
+`vulnerability_exploited` is CISA's KEV catalog and is replaced whole by each sync. `vulnerability_epss` holds the EPSS scores of the CVEs the
+stored advisories name, and not the hundreds of thousands the file has. Their syncs are the rows of `vulnerability_sync` with source `kev`
+and `epss` and an empty ecosystem. `vulnerability_sync.succeeded_at` is the last sync without an error; a failed one keeps `count` and what
+is stored.
+
+`0110_alert_inventory_change` extends `alert_rules_type_check` with `inventory_change` (alerting.md §2.13).
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

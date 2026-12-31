@@ -1027,6 +1027,60 @@ Host'un son **tamamlanmış** snapshot'ının öğeleri. Henüz tamamlanmış sn
 ### `GET /api/v1/hosts/{host_id}/services` {#get-api-v1-hosts-host-id-services}
 `category=discovered_service` kısayolu; `data`, keşfedilen servis gövdesidir.
 
+### `GET /api/v1/hosts/{host_id}/changes?category=&kind=&explained=&q=&from=&to=&sort=&dir=&limit=&offset=` {#get-api-v1-hosts-host-id-changes-category-kind-explained-q-from-to-sort-dir-limit-offset}
+Host'ta neyin değiştiği (D-159, ClickHouse `inventory_changes`, 90 gün). `from` varsayılanı `to`'dan 7 gün öncesidir. `category` aşağıdaki
+kaydedilen kategorilerden biri, `kind` `added`, `removed` veya `changed`, `explained` `true` veya `false`, `q` ise anahtarda ya da bir
+yükseltmenin parçalarında geçen metindir. `sort`: `time` (varsayılan, en yeni başta), `category`, `key`, `kind`. `limit` varsayılanı 100, en
+fazla 1000. Yanıt `has_more` taşır (bkz. [Listeler](#lists)).
+```json
+{"host_id": "…", "changes": [{"time": "…", "previous_time": "…", "category": "package", "key": "dpkg:nginx", "kind": "changed",
+  "old": {"name": "nginx", "version": "1.22.1-9"}, "new": {"name": "nginx", "version": "1.22.1-9+deb12u1"}, "explained_by": "dpkg:nginx",
+  "related": [{"category": "systemd_unit", "key": "nginx.service", "kind": "changed", "old": {…}, "new": {…}}],
+  "deployments": [{"service": "checkout", "version": "1.5.0", "previous_version": "1.4.0", "timestamp": "…", …}]}], "has_more": false}
+```
+
+#### Envanter değişiklikleri {#inventory-changes}
+API **leader**'ı her host'un ardışık tam snapshot'larını dakikada bir karşılaştırır. Bu iş processor'da değil burada çalışır, çünkü bir
+snapshot herhangi sayıda Kafka batch'ine yayılmış binlerce kayıttır ve ne zaman tamamlandığını yalnızca saklananı okuyan biri söyleyebilir.
+Yalnızca PostgreSQL auth modunda: static modda leader yoktur ve liste boş kalır.
+
+- **Değişiklik `previous_time` ile `time` arasında olmuştur**, yani iki snapshot arasında. Agent saatte bir ve portlar, paketler ya da birimler
+  değişince snapshot gönderir. İki snapshot arasında ortaya çıkıp kaybolan şey görülmez.
+- **Yalnızca tam snapshot'lar karşılaştırılır.** Öğelerinin tümü gelmemiş olan en fazla 30 dakika beklenir, sonra dışarıda bırakılır; sonraki,
+  son tam olanla karşılaştırılır. Bir host'un geçmişi ilk snapshot'ıyla başlar ve bu ilk snapshot hiçbir şey kaydetmez. 7 günlük sessizlikten
+  sonraki ilk snapshot da öyledir, çünkü ondan önceki artık saklanmıyordur.
+- **Boş kategori "toplanamadı" demektir**, "her şey silindi" değil. Geri geldiğinde, onu içeren son snapshot'la karşılaştırılır. Bunun bedeli,
+  bir kategorinin son öğesinin silinmesinin kaydedilmemesidir.
+- **Yalnızca yapılandırma karşılaştırılır ve yalnızca karşılaştırılan alanlar saklanır.** Süreç numaraları, sayaçlar, durumlar, bellek, CPU
+  frekansı, açılış zamanı ve birim açıklamaları bunların arasında değildir.
+
+| Kategori | Karşılaştırılan | Dışarıda kalan |
+|---|---|---|
+| `package` | sürüm, mimari | |
+| `listening_port` | adres, port, çalıştırılabilir dosya | aynı programın değiştirdiği rastgele port (32768 ve üstü) |
+| `user` | uid, gid, home, shell | |
+| `systemd_unit` | yol, etkinlik durumu, `ExecStart` | kendi dosyası olmayan birimler: oturumlar, geçici birimler ve şablon örnekleri |
+| `container` | image, image id, yayınlanan portlar; Compose servisine ya da ada göre | aynı image'ın yeniden deploy'u, replikalar, Kubernetes pod'ları |
+| `discovered_service` | sürüm | yeniden başlatma sonrası yeni örnek adı |
+| `mount` | cihaz, dosya sistemi, `ro`/`noexec`/`nosuid`/`nodev` | konteyner, oturum ve snap mount'ları |
+| `network_interface` | MAC, MTU, IPv4 adresleri, IPv6 ağları | konteyner ve VM arayüzleri |
+| `os`, `hardware`, `kernel_module` | sürüm, kernel, host adı; CPU, anakart, BIOS; yüklü modüller | bellek boyutu |
+| `launchd_service`, `windows_service` | program, yol; başlangıç türü, hesap | yalnızca çalışan uygulamalar |
+
+`process` kaydedilmez: saatlik bir örneğin alındığı anda neyin çalıştığı rastlantıdır.
+
+**`explained_by`**, kurulumu, yükseltmesi ya da kaldırılması değişikliği açıklayan paket öğesinin adıdır; `""` kesin bir açıklama olmadığını
+söyler. Bir paket kendisini, dağıtım dizinlerindeki birimlerini, sistem hesabını, portlarını ve `base-files` gibi paketlerde işletim sistemi
+sürümünü açıklar. Envanter hangi dosyanın hangi pakete ait olduğunu söylemez, bu yüzden açıklama adlara dayanır: `/etc` altındaki bir birim hiçbir
+zaman açıklanmış sayılmaz ve şüpheli bir eşleşme açıklamasız bırakılır. Bu, listeyi okumaya yardımcı bir ipucudur, değişikliğin kaynağının kanıtı
+değildir: root olan biri istediği adı seçebilir.
+
+**Bir yükseltme tek satırdır.** Yükseltmenin değiştirdiği birimler, işletim sistemi sürümü ve servis sürümü `related` içindedir ve kendi satırları
+yoktur. İlk kurulum toplanmaz: birimi, kullanıcısı ve portu görünür kalır; nedeni ne olursa olsun yeni bir port ya da kullanıcı da öyle.
+
+**`deployments`**, host'un servislerinin `previous_time` ile `time`'dan 15 dakika sonrası arasındaki deployment'larıdır
+([apm.md](/tr/contracts/apm) §12), en fazla 3 tane. `service.version`'dan tespit edilirler, yani APM'i olmayan bir host'ta yoktur.
+
 ### `GET /api/v1/inventory/search?category=&q=&limit=` {#get-api-v1-inventory-search-category-q-limit}
 Tüm host'ların son tamamlanmış snapshot'ları üzerinde: `category` (zorunlu) içinde key'i `q` içeren öğeler (büyük/küçük harf duyarsız).
 `{"items": [{"host_id": "…", "host_name": "…", "category": "package", "key": "dpkg:openssl", "data": {…}}], "has_more": false}`. `has_more`, `limit`in geçirdiğinden fazla öğenin eşleştiğini söyler. Bu listede `offset` yoktur.
@@ -1960,31 +2014,55 @@ Bir dağıtımın advisory'si **dağıtımın** düzeltilmiş sürümünü taş�
 yamalı" sorusunu yanıtlanabilir kılan da budur; upstream feed backport edilen her düzeltmeyi hâlâ açıklı olarak bildirirdi.
 
 Feed URL'si yapılandırılabilir ([config.md](/tr/contracts/config#vulnerabilities-api-allinone-d-142)): mirror indirmeyi ağ içinde tutar,
-boş değer ise air-gapped kurulum için indirmeyi tamamen kapatır; böyle bir kurulum kataloğu kendisi doldurur ve eşleştirmeyi yine alır.
+`off` ise air-gapped kurulum için indirmeyi tamamen kapatır; böyle bir kurulum kataloğu kendisi doldurur ve eşleştirmeyi yine alır.
+
+### Önce ne düzeltilmeli {#what-to-fix-first}
+Severity, bir açığın herhangi bir makinede ne yapabileceğini derecelendirir. Varsayılan sıralama önce bunun bu makinede olup olamayacağını sorar
+(D-159). Sırayı sunucu hesaplar, böylece iki konsol ve API aynı cevabı verir:
+
+| | Soru | Cevabın kaynağı |
+|---|---|---|
+| 1 | `exploited`: saldırılarda kullanılıyor mu? | CISA'nın Known Exploited Vulnerabilities kataloğu (KEV). Birden çok CVE'yi kapsayan advisory, biri istismar ediliyorsa istismar ediliyordur |
+| 2 | `running`: paketin bir süreci burada çalışıyor mu? | host'un envanteri: sistem dizinindeki çalıştırılabilir dosyanın adı ya da keşfedilen bir servis; `linux-image-…` paketi için açılan kernel |
+| 3 | `exposed`: o süreç host'un dışına açık bir adres dinliyor mu? | host'un dinlenen portları. Loopback dışındaki her adres sayılır; önündeki güvenlik duvarı görülmez |
+| 4 | `severity` | advisory |
+| | sonra `epss` | FIRST'ün EPSS'i: 30 gün içinde istismar edilme olasılığı |
+
+Her soru kendinden sonrakilerin hepsinden ağır basar. İlk üçü `yes`, `no` ya da `unknown`'dır ve **`unknown` hiçbir zaman `no` demek değildir**:
+ikisinin arasında sıralanır. `exploited`, KEV feed'i bir kez okunana kadar ve CVE'si olmayan bir advisory için bilinmez. `running` her
+kütüphane için bilinmez, çünkü envanter bir sürecin neyi yüklediğini görmez; dosyaları image'a ait olan konteyner içindeki süreç için ve çalışan
+hiçbir programla ilişkilendirilemeyen paket için de bilinmez. `no` yalnızca kurulu olup açılmamış bir kernel için söylenir. `exposed`, ağa açık bir
+portun sahibi bilinmiyorsa ya da portu başkası adına systemd tutuyorsa bilinmez. `evidence`, bu ikisinin neye dayandığını söyler.
+
+İki feed de public'tir ve advisory'lerle birlikte okunur. Bu yüzden `exploited: "no"`, "son sync'in kataloğunda yok" demektir; bunun ne zaman
+olduğunu aşağıdaki katalog durumunun `feeds` alanı söyler.
 
 ### `GET /api/v1/vulnerabilities?severity=&host_id=&sort=&dir=&limit=&offset=` {#get-api-v1-vulnerabilities-severity-host-id-sort-dir-limit-offset}
-`sort`: `severity` (varsayılan, en ciddi başta, sonra en çok host), `advisory`, `score`, `hosts`. `limit` varsayılan olarak 1000'dir ve orada durur. `severity_counts` sayfanın değil tüm listenindir ve yanıt `has_more` taşır (bkz. [Listeler](#lists)).
+`sort`: `priority` (varsayılan, yukarıdaki sıra, sonra en çok host), `severity`, `advisory`, `score`, `epss`, `hosts`. `limit` varsayılan olarak 1000'dir ve orada durur. `severity_counts` sayfanın değil tüm listenindir ve yanıt `has_more` taşır (bkz. [Listeler](#lists)).
 
-Açık bulgular advisory'ye göre gruplanmış, en ciddi başta ve bir severity içinde en çok host'u etkileyen
-advisory başta. `severity_counts`, başlığın gösterdiği fleet özetidir.
+Açık bulgular advisory'ye göre gruplanmış. Advisory, en kötü bulgusunun yerinde durur; `running` ve `exposed` herhangi bir host'ta öyleyse
+`yes`, yalnızca hepsinde öyleyse `no` olur, `running_hosts` ve `exposed_hosts` host'ları sayar. `severity_counts`, başlığın gösterdiği fleet özetidir.
 ```json
 {"vulnerabilities": [{"vuln_id": "DSA-5600-1", "cve": "CVE-2026-0001", "severity": "critical", "score": 9.8,
   "summary": "buffer overflow in libexample", "hosts": 12, "packages": ["libexample"],
-  "first_seen": "…", "last_seen": "…"}],
+  "first_seen": "…", "last_seen": "…", "exploited": "yes", "exploited_since": "2026-11-03", "ransomware": false,
+  "epss": 0.9711, "epss_percentile": 0.998, "running": "yes", "exposed": "unknown", "running_hosts": 7, "exposed_hosts": 0}],
  "severity_counts": {"critical": 1, "high": 4, "medium": 9, "low": 2, "none": 0}}
 ```
 
 ### `GET /api/v1/vulnerabilities/{id}?limit=&sort=&dir=&offset=` · `GET /api/v1/hosts/{host_id}/vulnerabilities?limit=&sort=&dir=&offset=` {#get-api-v1-vulnerabilities-id-limit-sort-dir-offset-·-get-api-v1-hosts-host-id-vulnerabilities-limit-sort-dir-offset}
 Tek bir advisory'nin veya tek bir host'un bulguları: `host_name`, `package`, kurulu `version` ve onu çözen
-`fixed_in` (feed düzeltme bilmiyorsa `""`; en önemli durum budur). `sort`: `severity` (varsayılan, en ciddi başta, sonra pakete göre), `score`, `advisory`, `package`, `host`, `version` (metin olarak), `ecosystem`. `limit` varsayılan olarak 1000'dir ve orada durur; daha büyüğü reddedilmez, buna kesilir. Yanıt `has_more` taşır (bkz. [Listeler](#lists)).
+`fixed_in` (feed düzeltme bilmiyorsa `""`; en önemli durum budur), yukarıdaki cevaplar ve `evidence`'ları. `sort`: `priority` (varsayılan, sonra pakete göre), `severity`, `score`, `epss`, `advisory`, `package`, `host`, `version` (metin olarak), `ecosystem`. `limit` varsayılan olarak 1000'dir ve orada durur; daha büyüğü reddedilmez, buna kesilir. Yanıt `has_more` taşır (bkz. [Listeler](#lists)).
 
-Advisory ayrıca tüm açık bulguları üzerinden ve sayfadan bağımsız olarak `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}` döner: herhangi bir host'taki en ciddi severity ve en yüksek skor. Açık bulgusu olmayan advisory `404`'tür. Sonuncuyu aşan sayfa `findings` olmadan `200`'dür, çünkü advisory hâlâ vardır.
+Advisory ayrıca tüm açık bulguları üzerinden ve sayfadan bağımsız olarak `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}` ve yukarıdaki cevapları döner: herhangi bir host'taki en ciddi severity ve en yüksek skor. Açık bulgusu olmayan advisory `404`'tür. Sonuncuyu aşan sayfa `findings` olmadan `200`'dür, çünkü advisory hâlâ vardır.
 
 ### `GET /api/v1/vulnerabilities/catalog/status` {#get-api-v1-vulnerabilities-catalog-status}
 Kataloğun ne tuttuğu ve her ekosistemin en son ne zaman eşitlendiği. Boş listeyi hiç eşitlenmemiş bir feed'den
 ayıran şey budur: `{"vulnerabilities": 61234, "affected_ranges": 98211, "ecosystems": 3,
 "last_synced_at": "…", "sources": [{"source": "osv", "ecosystem": "Debian:12", "synced_at": "…",
-"count": 41022, "error": ""}]}`.
+"count": 41022, "error": ""}], "feeds": [{"source": "kev", "synced_at": "…", "succeeded_at": "…", "count": 1883, "error": ""}]}`.
+`feeds` KEV ve EPSS'tir. `synced_at` son deneme, `succeeded_at` başarılı olan son denemedir: bir hatadan sonra saklanan veri kullanılmaya devam eder.
+Kapalı ya da hiç okunmamış feed listede yoktur. `epss`'in `count`'u saklanan skorlardır, yani saklanan advisory'lerin adını andığı CVE'lerinki.
 
 ## Job izleme {#job-monitoring}
 

@@ -28,11 +28,11 @@ a bound query parameter. The only ClickHouse write is the evaluation history (§
 |---|---|---|---|
 | `name` | string | required | 1–200 chars |
 | `description` | string | `""` | ≤ 2000 chars |
-| `type` | enum | required | `metric_threshold`, `log_match`, `no_data`, `discovery`, `apm` (§2.6), `apm_no_data` (§2.7), `apm_error` (§2.9), `oql` (§2.10), `slo_burn` (§2.11), `anomaly` (§2.12) |
+| `type` | enum | required | `metric_threshold`, `log_match`, `no_data`, `discovery`, `apm` (§2.6), `apm_no_data` (§2.7), `apm_error` (§2.9), `oql` (§2.10), `slo_burn` (§2.11), `anomaly` (§2.12), `inventory_change` (§2.13) |
 | `severity` | enum | `warning` | `critical`, `warning`, `info` |
 | `enabled` | bool | `true` | |
 | `interval_seconds` | int | `60` | 10–3600, evaluation period |
-| `for_seconds` | int | `0` | 0–86400, the condition must hold this long before firing (`pending`). Ignored for `discovery` |
+| `for_seconds` | int | `0` | 0–86400, the condition must hold this long before firing (`pending`). Ignored for `discovery`, `apm_error` and `inventory_change` |
 | `recovery_for_seconds` | int | `0` | 0–86400, the recovery condition must hold this long before the incident resolves |
 | `condition` | object | required | per type, §2.2–2.6 |
 | `channel_ids` | uuid[] | `[]` | ≤ 20 channels of the same organization |
@@ -297,6 +297,33 @@ have their own normal level.
   as `approximate`.
 - Summary: `system.cpu.utilization avg over 5m is 6σ above the daily baseline 0.41 (≥ 3σ) (host.id=…)`.
 
+### 2.13 `inventory_change`
+
+```json
+{"category": "listening_port", "key_pattern": "tcp:0.0.0.0:*", "kinds": ["added"], "unexplained_only": false,
+ "filters": [{"field": "host.name", "op": "eq", "values": ["web-1"]}], "window_seconds": 900}
+```
+Fires for a recorded inventory change (api.md "Inventory changes", D-159, `0110_alert_inventory_change`): a new port, user, unit or
+package, or one that changed or went. It reads `inventory_changes`, so it knows what the comparison knows: nothing for a host's first
+snapshot, nothing for a restart, one change for a package upgrade.
+
+- `category` (required): a category of that section. One rule watches one category.
+- `key_pattern`: case-insensitive text in the item key. `*` stands for any text, and a pattern that has one must match the whole key. Empty
+  matches every item. Keys look like `tcp:0.0.0.0:22`, `dpkg:openssl`, `sshd.service`, `deploy`.
+- `kinds`: any of `added`, `removed`, `changed`; default all.
+- `unexplained_only`: leave out what a package installation, upgrade or removal explains. That explanation rests on names (api.md), so a rule meant
+  to catch an attacker should leave this off.
+- `filters`: `host.id`, `host.name`, `resource.<key>`, as for `discovery`.
+- `window_seconds` 300–86400, default 900. The window goes by when the change was **recorded**, not by the time of its snapshot, so that one
+  found late still alerts. The incident resolves as `expired` when the change leaves the window.
+- Parts that an upgrade folded into its package row do not fire on their own. They are in the row's `related`.
+- Labels: `host.id`, `host.name`, `category`, `item`, `change`; one series per change. More changes than one evaluation may have series become
+  one series per host with their number, because an upgrade of the whole fleet is no reason to say nothing.
+- Value ≥ 1 while the condition holds. `for_seconds` is ignored; `interval_seconds` default 60.
+- Summary: `listening port tcp:0.0.0.0:4444 added on web-1`.
+
+The alert comes at most one snapshot, one minute of comparison and one evaluation after the change.
+
 ### 2.8 Recommended templates
 
 A catalog of prebuilt rules (code: `internal/alert/templates.go`) for hosts (`host_cpu_high`, `host_memory_high`,
@@ -375,7 +402,7 @@ normal rule endpoints; nothing is stored by rendering.
 A series known to the state table (pending/firing/recovering) but absent from the current window:
 `keep` (default) leaves the state unchanged; if absent for longer than `max(1h, 10 × window)` it resolves as `expired`.
 `ok` treats it as recovered (incident resolves with reason `no_data`). `breach` treats it as breaching (value `null`).
-`log_match` groups without records have value 0; `no_data`/`discovery` define absence themselves.
+`log_match` groups without records have value 0; `no_data`/`discovery`/`inventory_change` define absence themselves.
 
 ### 3.4 Flapping protection
 The last 10 transitions into firing are kept per series. When `flapping.enabled` and at least `flapping.transitions`

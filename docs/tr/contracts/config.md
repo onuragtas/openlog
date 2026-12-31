@@ -618,9 +618,11 @@ sync'i ve eşleştirici leader görevleridir.
 | Değişken | Varsayılan | Servis | Anlamı |
 |---|---|---|---|
 | `OPENLOG_VULN_ENABLED` | `true` | api | `/api/v1/vulnerabilities/*` sunar ve eşleştiriciyi çalıştırır (yalnızca postgres auth modu) |
-| `OPENLOG_VULN_FEED_URL` | `https://osv-vulnerabilities.storage.googleapis.com` | api | Ekosistem başına OSV export'larının indirildiği yer. İndirmeyi ağ içinde tutmak için bir mirror'a ayarla; indirmeyi tamamen kapatmak için **boş** bırak: air-gapped bir kurulum kataloğu kendisi doldurur ve eşleştirme saklanan veriyle çalışmaya devam eder |
-| `OPENLOG_VULN_FEED_TIMEOUT` | `10m` | api | Tek bir ekosistem indirmesini sınırlar (1m–1h) |
-| `OPENLOG_VULN_SYNC_INTERVAL` | `12h` | api | Feed'in ne sıklıkla indirildiği (1h–168h) |
+| `OPENLOG_VULN_FEED_URL` | `https://osv-vulnerabilities.storage.googleapis.com` | api | Ekosistem başına OSV export'larının indirildiği yer. İndirmeyi ağ içinde tutmak için bir mirror'a ayarla; indirmeyi tamamen kapatmak için `off` yap: air-gapped bir kurulum kataloğu kendisi doldurur ve eşleştirme saklanan veriyle çalışmaya devam eder. Boş değer, her değişkende olduğu gibi varsayılandır |
+| `OPENLOG_VULN_KEV_URL` | `https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json` | api | CISA'nın Known Exploited Vulnerabilities kataloğu (D-159), CISA'nın kendi GitHub mirror'ından: cisa.gov'daki kopya otomatik istemcilere `403` dönebilir. JSON dosyasının bir mirror'ı da olur; `off` kapatır ve katalog daha önce saklanmadıysa `exploited` bilinmez kalır. En fazla 64 MiB |
+| `OPENLOG_VULN_EPSS_URL` | `https://epss.empiricalsecurity.com/epss_scores-current.csv.gz` | api | FIRST'ün günlük EPSS skorları (D-159), gzip'li ya da düz CSV; `off` kapatır. En fazla 64 MiB, açılmış hâli 256 MiB |
+| `OPENLOG_VULN_FEED_TIMEOUT` | `10m` | api | Tek bir indirmeyi sınırlar: bir ekosistem, KEV ya da EPSS (1m–1h) |
+| `OPENLOG_VULN_SYNC_INTERVAL` | `12h` | api | Feed'lerin ne sıklıkla indirildiği (1h–168h). KEV ve EPSS, hatadan sonra bir sonraki eşleştirmede yeniden denenir |
 | `OPENLOG_VULN_MATCH_INTERVAL` | `1h` | api | Host'ların ne sıklıkla yeniden eşleştirildiği (5m–24h); envanter dakikada bir değil, bir paket kurulunca değişir |
 
 Yalnızca kurulumun gerçekten çalıştırdığı ekosistemler indirilir: bir host'un ekosistemi

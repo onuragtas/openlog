@@ -239,7 +239,7 @@ gönderir: bir widget'ı düzenlemek kimliğini ve dashboard'un sürüm geçmiş
 kaydırır. Bu zararsızdır ama plan'da görünür.
 
 **openlog'un yeniden yazdığını provider gizlemez.** Bilmeye değer iki durum var, çünkü ikisi de sessiz bir değişiklik yerine apply sırasında
-hata olarak çıkar: `discovery` veya `apm_error` kuralındaki `for_seconds` (bu türler onu yok sayar ve openlog 0 saklar) ve `enabled = false`
+hata olarak çıkar: `discovery`, `apm_error` veya `inventory_change` kuralındaki `for_seconds` (bu türler onu yok sayar ve openlog 0 saklar) ve `enabled = false`
 yanındaki bir `flapping` bloğunun üç sayısı (openlog kendi varsayılanlarını saklar). İkincisi doğrulama sırasında, bunu söyleyen bir mesajla
 yakalanır.
 

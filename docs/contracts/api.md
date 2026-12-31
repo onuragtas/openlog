@@ -1051,6 +1051,59 @@ Items of the host's latest **complete** snapshot. A known host without a complet
 ### `GET /api/v1/hosts/{host_id}/services`
 Shortcut for `category=discovered_service`; `data` is the discovered service body.
 
+### `GET /api/v1/hosts/{host_id}/changes?category=&kind=&explained=&q=&from=&to=&sort=&dir=&limit=&offset=`
+What changed on the host (D-159, ClickHouse `inventory_changes`, 90 days). `from` defaults to 7 days before `to`. `category` is one of
+the recorded categories below, `kind` is `added`, `removed` or `changed`, `explained` is `true` or `false`, `q` is text in the key or in
+the parts of an upgrade. `sort`: `time` (default, newest first), `category`, `key`, `kind`. `limit` defaults to 100, at most 1000. The
+response carries `has_more` (see [Lists](#lists)).
+```json
+{"host_id": "…", "changes": [{"time": "…", "previous_time": "…", "category": "package", "key": "dpkg:nginx", "kind": "changed",
+  "old": {"name": "nginx", "version": "1.22.1-9"}, "new": {"name": "nginx", "version": "1.22.1-9+deb12u1"}, "explained_by": "dpkg:nginx",
+  "related": [{"category": "systemd_unit", "key": "nginx.service", "kind": "changed", "old": {…}, "new": {…}}],
+  "deployments": [{"service": "checkout", "version": "1.5.0", "previous_version": "1.4.0", "timestamp": "…", …}]}], "has_more": false}
+```
+
+#### Inventory changes
+The api **leader** compares every host's consecutive complete snapshots once a minute. It runs there and not in the processor because a
+snapshot is thousands of records spread over any number of Kafka batches, and only a reader of what is stored can tell when one is whole.
+PostgreSQL auth mode only: static mode has no leader, and the list stays empty.
+
+- **A change happened between `previous_time` and `time`**, the two snapshots. The agent sends one every hour and when ports, packages or
+  units change. What appears and disappears between two snapshots is not seen.
+- **Only complete snapshots are compared.** One whose items have not all arrived is waited for, 30 minutes at most, and then left out; the next
+  one is compared with the last whole one. A host's first snapshot is where its history starts and records nothing. So does the first one
+  after 7 days of silence, because the snapshot before it is no longer stored.
+- **An empty category is "not collected"**, not "everything was removed". When it is back, it is compared with the last snapshot that had it.
+  The price is that the removal of the last item of a category is not recorded.
+- **Only configuration is compared, and only the compared fields are stored.** Process ids, counters, states, memory, CPU frequency, boot
+  time and unit descriptions are not among them.
+
+| Category | Compared | Left out |
+|---|---|---|
+| `package` | version, architecture | |
+| `listening_port` | address, port, executable | a random port (32768 and above) that the same program moved |
+| `user` | uid, gid, home, shell | |
+| `systemd_unit` | path, enabled state, `ExecStart` | units without a file of their own: sessions, transient and template instances |
+| `container` | image, image id, published ports, by Compose service or name | a redeploy of the same image, replicas, Kubernetes pods |
+| `discovered_service` | version | a new instance name after a restart |
+| `mount` | device, file system, `ro`/`noexec`/`nosuid`/`nodev` | container, session and snap mounts |
+| `network_interface` | MAC, MTU, IPv4 addresses, IPv6 networks | container and VM interfaces |
+| `os`, `hardware`, `kernel_module` | release, kernel, host name; CPU, board, BIOS; loaded modules | memory size |
+| `launchd_service`, `windows_service` | program, path; start type, account | applications that merely run |
+
+`process` is not recorded: what runs at the moment of an hourly sample is chance.
+
+**`explained_by`** names the package item whose installation, upgrade or removal explains the change, and `""` says that nothing certain does.
+A package explains itself, its units in the vendor directories, its system account, its ports and, for `base-files` and its like, the release.
+The inventory does not say which files a package owns, so this rests on names: a unit in `/etc` is never explained, and a doubtful match is
+left unexplained. It is a hint for reading the list and not proof of where a change came from: whoever is root can choose a name.
+
+**An upgrade is one row.** The units, release and service version that an upgrade changes are in its `related` and have no row of their own. A
+first installation does not fold: its unit, user and port stay visible, and so does a new port or user whatever caused it.
+
+**`deployments`** are the deployments ([apm.md](apm.md) §12) of the host's services between `previous_time` and 15 minutes after `time`, at
+most 3. They are detected from `service.version`, so a host without APM has none.
+
 ### `GET /api/v1/inventory/search?category=&q=&limit=`
 Across all hosts' latest complete snapshots: items in `category` (required) whose key contains `q` (case-insensitive).
 `{"items": [{"host_id": "…", "host_name": "…", "category": "package", "key": "dpkg:openssl", "data": {…}}], "has_more": false}`. `has_more` says more items match than `limit` let through. This list has no `offset`.
@@ -2002,32 +2055,56 @@ A distribution's advisory carries the **distribution's** fixed version, which is
 is patched" answerable at all; an upstream feed would report every backported fix as still vulnerable.
 
 The feed URL is configurable ([config.md](config.md#vulnerabilities-api-allinone-d-142)): a mirror keeps the
-download inside the network, and an empty value disables downloading entirely for an air-gapped
+download inside the network, and `off` disables downloading entirely for an air-gapped
 installation, which fills the catalog itself and still gets matching.
 
-### `GET /api/v1/vulnerabilities?severity=&host_id=&sort=&dir=&limit=&offset=`
-`sort`: `severity` (default, the most serious first, then the most hosts), `advisory`, `score`, `hosts`. `limit` defaults to and stops at 1000. `severity_counts` is of the whole list and not of the page, and the response carries `has_more` (see [Lists](#lists)).
+### What to fix first
+Severity rates what a flaw could do on any machine. The default order asks first whether it can happen on this one (D-159), and the server
+computes it, so both consoles and the API agree:
 
-The open findings grouped by advisory, most serious first and, within a severity, the advisory affecting the
-most hosts first. `severity_counts` is the fleet summary the header shows.
+| | Question | Where the answer comes from |
+|---|---|---|
+| 1 | `exploited`: is it used in attacks? | CISA's Known Exploited Vulnerabilities catalog (KEV). An advisory that covers several CVEs is exploited when one of them is |
+| 2 | `running`: does a process of the package run here? | the host's inventory, by the executable's name in a system directory or through a discovered service; for a `linux-image-…` package, the booted kernel |
+| 3 | `exposed`: does that process listen beyond the host itself? | the host's listening ports. Any address but loopback counts; a firewall in front of it is not seen |
+| 4 | `severity` | the advisory |
+| | then `epss` | FIRST's EPSS: the probability of exploitation within 30 days |
+
+Each question outweighs all after it. The first three are `yes`, `no` or `unknown`, and **`unknown` never means `no`**: it sorts between the
+two. `exploited` is unknown until the KEV feed was read once, and for an advisory without a CVE. `running` is unknown for every library,
+because the inventory does not see what a process has loaded, for a process in a container, whose files are the image's, and for a package
+that no running program could be tied to: `no` is only said of a kernel that is installed and not booted. `exposed` is unknown when a port
+that is open to the network has no known owner, or systemd holds it for someone else. `evidence` says what the two rest on.
+
+Both feeds are public and read with the advisories. `exploited: "no"` therefore says "not in the catalog of the last sync"; `feeds` of the
+catalog status below says when that was.
+
+### `GET /api/v1/vulnerabilities?severity=&host_id=&sort=&dir=&limit=&offset=`
+`sort`: `priority` (default, the order above, then the most hosts), `severity`, `advisory`, `score`, `epss`, `hosts`. `limit` defaults to and stops at 1000. `severity_counts` is of the whole list and not of the page, and the response carries `has_more` (see [Lists](#lists)).
+
+The open findings grouped by advisory. An advisory stands where its worst finding does, `running` and `exposed` are `yes` when they are on any
+host and `no` only when they are on all, and `running_hosts` and `exposed_hosts` count the hosts. `severity_counts` is the fleet summary the header shows.
 ```json
 {"vulnerabilities": [{"vuln_id": "DSA-5600-1", "cve": "CVE-2026-0001", "severity": "critical", "score": 9.8,
   "summary": "buffer overflow in libexample", "hosts": 12, "packages": ["libexample"],
-  "first_seen": "…", "last_seen": "…"}],
+  "first_seen": "…", "last_seen": "…", "exploited": "yes", "exploited_since": "2026-11-03", "ransomware": false,
+  "epss": 0.9711, "epss_percentile": 0.998, "running": "yes", "exposed": "unknown", "running_hosts": 7, "exposed_hosts": 0}],
  "severity_counts": {"critical": 1, "high": 4, "medium": 9, "low": 2, "none": 0}}
 ```
 
 ### `GET /api/v1/vulnerabilities/{id}?limit=&sort=&dir=&offset=` · `GET /api/v1/hosts/{host_id}/vulnerabilities?limit=&sort=&dir=&offset=`
 The findings of one advisory, or of one host: `host_name`, `package`, the installed `version` and the
-`fixed_in` that resolves it (`""` when the feed knows no fix — the case that matters most). `sort`: `severity` (default, the most serious first, then by package), `score`, `advisory`, `package`, `host`, `version` (as text), `ecosystem`. `limit` defaults to and stops at 1000; a larger one is cut to that rather than refused. The response carries `has_more` (see [Lists](#lists)).
+`fixed_in` that resolves it (`""` when the feed knows no fix — the case that matters most), the answers above and their `evidence`. `sort`: `priority` (default, then by package), `severity`, `score`, `epss`, `advisory`, `package`, `host`, `version` (as text), `ecosystem`. `limit` defaults to and stops at 1000; a larger one is cut to that rather than refused. The response carries `has_more` (see [Lists](#lists)).
 
-The advisory also answers `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}`, over all of its open findings and whatever the page: the most serious severity and the highest score any host has. An advisory with no open finding is `404`. A page past the last one is `200` with no `findings`, because the advisory still exists.
+The advisory also answers `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}` and the answers above, over all of its open findings and whatever the page: the most serious severity and the highest score any host has. An advisory with no open finding is `404`. A page past the last one is `200` with no `findings`, because the advisory still exists.
 
 ### `GET /api/v1/vulnerabilities/catalog/status`
 What the catalog holds and when each ecosystem was last synced. This is what tells an empty list apart from
 a feed that never synced: `{"vulnerabilities": 61234, "affected_ranges": 98211, "ecosystems": 3,
 "last_synced_at": "…", "sources": [{"source": "osv", "ecosystem": "Debian:12", "synced_at": "…",
-"count": 41022, "error": ""}]}`.
+"count": 41022, "error": ""}], "feeds": [{"source": "kev", "synced_at": "…", "succeeded_at": "…", "count": 1883, "error": ""}]}`.
+`feeds` are KEV and EPSS. `synced_at` is the last attempt and `succeeded_at` the last one that worked: after a failure what is stored stays in
+use. A feed that is off or was never read is not in the list. `count` of `epss` is the scores kept, those of the CVEs the stored advisories name.
 
 ## Job monitoring
 

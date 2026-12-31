@@ -443,6 +443,13 @@ organizasyon başına bir kopya, yanıtta hiçbir fark yaratmadan onlarca megaba
 host'un hangi zafiyetli sürümü çalıştırdığı) tenant verisidir ve ClickHouse'da yaşar
 (`host_vulnerabilities`, D-142).
 
+`0109_vuln_exploitation`, bulguları sıralayan iki feed'i ekler (D-159); aynı nedenle `org_id`'leri yoktur. `vulnerability_exploited` CISA'nın KEV
+kataloğudur ve her sync'te bütünüyle değiştirilir. `vulnerability_epss`, dosyadaki yüz binlercesini değil, saklanan advisory'lerin adını andığı CVE'lerin
+EPSS skorlarını tutar. Sync'leri, `vulnerability_sync`'in kaynağı `kev` ve `epss`, ekosistemi boş olan satırlarıdır. `vulnerability_sync.succeeded_at`
+hatasız son sync'tir; başarısız olan, `count`'u ve saklananı korur.
+
+`0110_alert_inventory_change`, `alert_rules_type_check`'i `inventory_change` ile genişletir (alerting.md §2.13).
+
 ## Job izleme (`0096_job_monitors`) {#job-monitoring-0096-job-monitors}
 
 `job_monitors` tanımdır (ad, takvim türü, cron ifadesi ve saat dilimi veya raporlama

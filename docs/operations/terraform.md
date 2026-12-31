@@ -247,7 +247,7 @@ a page in the middle of the list shifts the ids of the pages after it, which is 
 plan.
 
 **What openlog rewrites, the provider does not hide.** Two cases are worth knowing, because both surface as an
-apply-time error rather than a silent change: `for_seconds` on a `discovery` or `apm_error` rule (those types
+apply-time error rather than a silent change: `for_seconds` on a `discovery`, `apm_error` or `inventory_change` rule (those types
 ignore it and openlog stores 0), and the three numbers of a `flapping` block next to `enabled = false` (openlog
 stores its own defaults). The second is caught at validation time with a message that says so.
 
