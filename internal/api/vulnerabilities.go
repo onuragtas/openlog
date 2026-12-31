@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/vuln"
@@ -18,26 +19,47 @@ import (
 // maxVulnRows bounds a listing.
 const maxVulnRows = 1000
 
-// vulnerabilitiesList starts critical first and then with the advisory that affects the most hosts: the order a person works down.
+// priorityOf is the order in which to fix findings (D-159), smallest first: is it exploited in the wild, does the package run
+// here, can the network reach it, how severe is it. Each question outweighs all after it, because severity rates what could
+// happen on any machine and the first three say whether it can happen on this one. "Unknown" sorts between yes and no: above
+// what is known to be harmless, below what is known not to be. The EPSS score decides between findings that are equal so far.
+func priorityOf(exploited, running, exposed, severity, epss string) string {
+	answer := func(col string) string { return "multiIf(" + col + " = 'yes', 0, " + col + " = 'no', 2, 1)" }
+	return answer(exploited) + " * 1000 + " + answer(running) + " * 100 + " + answer(exposed) + " * 10 + " +
+		"multiIf(" + severity + " = 'critical', 0, " + severity + " = 'high', 1, " + severity + " = 'medium', 2, " + severity + " = 'low', 3, 4)" +
+		" + 0.9 * (1 - greatest(" + epss + ", 0))"
+}
+
+// worst is the answer for an advisory over all of its findings: yes when any says so, and no only when all do.
+func worst(col string) string {
+	return "multiIf(countIf(" + col + " = 'yes') > 0, 'yes', countIf(" + col + " = 'no') = count(), 'no', 'unknown')"
+}
+
+// vulnerabilitiesList starts with what to fix first, by the finding that is worst off, and then the advisory that affects the most
+// hosts: the order a person works down.
 var vulnerabilitiesList = listSpec{
 	columns: map[string]string{
 		"severity": "multiIf(sev = 'critical', 0, sev = 'high', 1, sev = 'medium', 2, sev = 'low', 3, 4)",
+		"priority": "prio",
+		"epss":     "ep",
 		"score":    "sc",
 		"hosts":    "host_count",
 		"advisory": "id",
 	},
-	sort:     "severity",
-	asc:      map[string]bool{"severity": true, "advisory": true},
+	sort:     "priority",
+	asc:      map[string]bool{"priority": true, "severity": true, "advisory": true},
 	tiebreak: []string{"host_count DESC", "id"},
 	limit:    maxVulnRows,
 	maxLimit: maxVulnRows,
 }
 
-// vulnFindingsList starts as these lists always have, the most serious first and then by package, which is why its tiebreak begins there.
+// vulnFindingsList starts with what to fix first and then goes by package, which is why its tiebreak begins there.
 // The rest of the tiebreak is the table's sorting key, on which a finding is unique.
 var vulnFindingsList = listSpec{
 	columns: map[string]string{
 		"severity":  "multiIf(sev = 'critical', 0, sev = 'high', 1, sev = 'medium', 2, sev = 'low', 3, 4)",
+		"priority":  priorityOf("expl", "run", "expo", "sev", "ep"),
+		"epss":      "ep",
 		"score":     "sc",
 		"advisory":  "vid",
 		"package":   "pkg",
@@ -45,8 +67,8 @@ var vulnFindingsList = listSpec{
 		"version":   "ver",
 		"ecosystem": "eco",
 	},
-	sort:     "severity",
-	asc:      map[string]bool{"severity": true, "advisory": true, "package": true, "host": true, "version": true, "ecosystem": true},
+	sort:     "priority",
+	asc:      map[string]bool{"priority": true, "severity": true, "advisory": true, "package": true, "host": true, "version": true, "ecosystem": true},
 	tiebreak: []string{"pkg", "vid", "hid"},
 	limit:    maxVulnRows,
 	maxLimit: maxVulnRows,
@@ -61,7 +83,43 @@ type vulnAdvisoryJSON struct {
 	Summary    string  `json:"summary"`
 	Findings   uint64  `json:"findings"`
 	WithoutFix uint64  `json:"without_fix"`
+	vulnPriorityJSON
 }
+
+// vulnPriorityJSON is what decides how soon to fix something. The three answers are yes, no or unknown.
+type vulnPriorityJSON struct {
+	Exploited string `json:"exploited"`
+	// ExploitedSince is the day CISA listed it, null unless exploited.
+	ExploitedSince *string `json:"exploited_since"`
+	Ransomware     bool    `json:"ransomware"`
+	// EPSS and its percentile are null without a score, which is not a score of 0.
+	EPSS           *float64 `json:"epss"`
+	EPSSPercentile *float64 `json:"epss_percentile"`
+	Running        string   `json:"running"`
+	Exposed        string   `json:"exposed"`
+
+	since           time.Time
+	epssRaw, pctRaw float64
+}
+
+// dest are the scan targets of priorityColumns.
+func (p *vulnPriorityJSON) dest() []any {
+	return []any{&p.Exploited, &p.since, &p.Ransomware, &p.epssRaw, &p.pctRaw, &p.Running, &p.Exposed}
+}
+
+func (p *vulnPriorityJSON) finish() {
+	if p.Exploited == vuln.Yes && p.since.Unix() > 0 {
+		day := p.since.Format(time.DateOnly)
+		p.ExploitedSince = &day
+	}
+	if p.epssRaw >= 0 {
+		p.EPSS, p.EPSSPercentile = &p.epssRaw, &p.pctRaw
+	}
+}
+
+// advisoryPriorityColumns aggregate the priority of an advisory's findings.
+var advisoryPriorityColumns = []string{worst("exploited") + " AS expl", "max(exploited_since) AS since", "max(ransomware) AS ransom",
+	"toFloat64(max(epss)) AS ep", "toFloat64(max(epss_percentile)) AS epp", worst("running") + " AS run", worst("exposed") + " AS expo"}
 
 // SetVulnerabilities enables /api/v1/vulnerabilities/* with the catalog behind them. Must be called before Run.
 func (s *Server) SetVulnerabilities(catalog vuln.Catalog) {
@@ -89,6 +147,10 @@ type vulnGroupJSON struct {
 	Packages  []string `json:"packages"`
 	FirstSeen string   `json:"first_seen"`
 	LastSeen  string   `json:"last_seen"`
+	// RunningHosts and ExposedHosts count the hosts whose answer is yes.
+	RunningHosts uint64 `json:"running_hosts"`
+	ExposedHosts uint64 `json:"exposed_hosts"`
+	vulnPriorityJSON
 }
 
 type vulnFindingJSON struct {
@@ -105,6 +167,9 @@ type vulnFindingJSON struct {
 	Summary   string  `json:"summary"`
 	FirstSeen string  `json:"first_seen"`
 	LastSeen  string  `json:"last_seen"`
+	// Evidence is what running and exposed rest on: the executable and the address it listens on, or the kernel.
+	Evidence string `json:"evidence"`
+	vulnPriorityJSON
 }
 
 // listVulnerabilities groups the open findings by advisory: the question a person starts with is "what is
@@ -126,7 +191,10 @@ func (s *Server) listVulnerabilities(w http.ResponseWriter, r *http.Request, sc 
 		"arraySlice(arraySort(groupUniqArray(package)), 1, 20) AS pkgs",
 		"toInt64(toUnixTimestamp64Milli(min(first_seen))) AS first_ms",
 		"toInt64(toUnixTimestamp64Milli(max(last_seen))) AS last_ms",
-	).Where("resolved_at = toDateTime(0)").GroupBy("vuln_id").OrderBy(vulnerabilitiesList.order(l)...).Limit(l.fetch()).Offset(l.offset)
+		"uniqExactIf(host_id, running = 'yes') AS run_hosts",
+		"uniqExactIf(host_id, exposed = 'yes') AS expo_hosts",
+		"min("+priorityOf("exploited", "running", "exposed", "severity", "epss")+") AS prio",
+	).Columns(advisoryPriorityColumns...).Where("resolved_at = toDateTime(0)").GroupBy("vuln_id").OrderBy(vulnerabilitiesList.order(l)...).Limit(l.fetch()).Offset(l.offset)
 	// The counters are of the whole list, so they are their own statement: the rows below are one page of it.
 	cq := sc.From(query.HostVulnerabilities).Final().Columns("severity", "uniqExact(vuln_id) AS n").Where("resolved_at = toDateTime(0)").GroupBy("severity")
 	if sev := r.URL.Query().Get("severity"); sev != "" {
@@ -153,10 +221,13 @@ func (s *Server) listVulnerabilities(w http.ResponseWriter, r *http.Request, sc 
 			pkgs            []string
 			firstMs, lastMs int64
 			hosts           uint64
+			prio            float64
 		)
-		if err := rows.Scan(&g.VulnID, &g.CVE, &g.Severity, &g.Score, &g.Summary, &hosts, &pkgs, &firstMs, &lastMs); err != nil {
+		if err := rows.Scan(append([]any{&g.VulnID, &g.CVE, &g.Severity, &g.Score, &g.Summary, &hosts, &pkgs, &firstMs, &lastMs,
+			&g.RunningHosts, &g.ExposedHosts, &prio}, g.dest()...)...); err != nil {
 			return err
 		}
+		g.finish()
 		g.Hosts, g.Packages = hosts, pkgs
 		if g.Packages == nil {
 			g.Packages = []string{}
@@ -233,7 +304,7 @@ func (s *Server) vulnAdvisory(r *http.Request, sc *query.Scope, id string) (*vul
 		"any(summary) AS sum",
 		"count() AS n",
 		"countIf(fixed_in = '') AS unfixed",
-	).Where("resolved_at = toDateTime(0)").Where("vuln_id = {vuln_id:String}").Param("vuln_id", id)
+	).Columns(advisoryPriorityColumns...).Where("resolved_at = toDateTime(0)").Where("vuln_id = {vuln_id:String}").Param("vuln_id", id)
 	rows, err := sc.Query(r.Context(), q)
 	if err != nil {
 		return nil, err
@@ -241,9 +312,10 @@ func (s *Server) vulnAdvisory(r *http.Request, sc *query.Scope, id string) (*vul
 	defer rows.Close()
 	var a vulnAdvisoryJSON
 	if rows.Next() {
-		if err := rows.Scan(&a.CVE, &a.Severity, &a.Score, &a.Summary, &a.Findings, &a.WithoutFix); err != nil {
+		if err := rows.Scan(append([]any{&a.CVE, &a.Severity, &a.Score, &a.Summary, &a.Findings, &a.WithoutFix}, a.dest()...)...); err != nil {
 			return nil, err
 		}
+		a.finish()
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -280,7 +352,9 @@ func (s *Server) vulnFindings(r *http.Request, sc *query.Scope, where, param, va
 		"toFloat64(score) AS sc", "ecosystem AS eco", "package AS pkg", "version AS ver",
 		"fixed_in AS fixed", "summary AS sum",
 		"toInt64(toUnixTimestamp64Milli(first_seen)) AS first_ms",
-		"toInt64(toUnixTimestamp64Milli(last_seen)) AS last_ms",
+		"toInt64(toUnixTimestamp64Milli(last_seen)) AS last_ms", "evidence AS evid",
+		"exploited AS expl", "exploited_since AS since", "ransomware AS ransom", "toFloat64(epss) AS ep", "toFloat64(epss_percentile) AS epp",
+		"running AS run", "exposed AS expo",
 	).Where("resolved_at = toDateTime(0)").Where(where).Param(param, value).
 		OrderBy(vulnFindingsList.order(l)...).Limit(l.fetch()).Offset(l.offset)
 	rows, err := sc.Query(r.Context(), q)
@@ -292,10 +366,11 @@ func (s *Server) vulnFindings(r *http.Request, sc *query.Scope, where, param, va
 	for rows.Next() {
 		var f vulnFindingJSON
 		var firstMs, lastMs int64
-		if err := rows.Scan(&f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &f.Score, &f.Ecosystem,
-			&f.Package, &f.Version, &f.FixedIn, &f.Summary, &firstMs, &lastMs); err != nil {
+		if err := rows.Scan(append([]any{&f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &f.Score, &f.Ecosystem,
+			&f.Package, &f.Version, &f.FixedIn, &f.Summary, &firstMs, &lastMs, &f.Evidence}, f.dest()...)...); err != nil {
 			return nil, false, err
 		}
+		f.finish()
 		f.FirstSeen, f.LastSeen = formatMillis(firstMs), formatMillis(lastMs)
 		out = append(out, f)
 	}
@@ -319,12 +394,22 @@ func (s *Server) vulnerabilityCatalogStatus(w http.ResponseWriter, r *http.Reque
 		return err
 	}
 	out := make([]map[string]any, 0, len(syncs))
+	feeds := []map[string]any{}
 	for _, st := range syncs {
+		// The priority feeds are not advisories and have no ecosystem, so they are a list of their own.
+		if st.Source == vuln.SourceKEV || st.Source == vuln.SourceEPSS {
+			feed := map[string]any{"source": st.Source, "synced_at": formatTime(st.SyncedAt), "succeeded_at": nil, "count": st.Count, "error": st.Error}
+			if st.SucceededAt != nil {
+				feed["succeeded_at"] = formatTime(*st.SucceededAt)
+			}
+			feeds = append(feeds, feed)
+			continue
+		}
 		out = append(out, map[string]any{"source": st.Source, "ecosystem": st.Ecosystem,
 			"synced_at": formatTime(st.SyncedAt), "count": st.Count, "error": st.Error})
 	}
 	body := map[string]any{"vulnerabilities": stats.Vulnerabilities, "affected_ranges": stats.AffectedRanges,
-		"ecosystems": stats.Ecosystems, "last_synced_at": nil, "sources": out}
+		"ecosystems": stats.Ecosystems, "last_synced_at": nil, "sources": out, "feeds": feeds}
 	if stats.LastSyncedAt != nil {
 		body["last_synced_at"] = formatTime(*stats.LastSyncedAt)
 	}

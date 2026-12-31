@@ -40,16 +40,19 @@ func startVulnerabilities(ctx context.Context, cfg config.Config, pool *pgxpool.
 			Timeout: cfg.Vuln.FeedTimeout, UserAgent: "openlog/" + version.String(),
 			Log: log.With("job", "vulnerability-feed")})
 	} else {
-		// An empty feed URL is how an installation says "I fill the catalog myself" (an air-gapped mirror
+		// Turning the feed off is how an installation says "I fill the catalog myself" (an air-gapped mirror
 		// loading it through the database); matching still runs against whatever is stored.
 		log.Info("the vulnerability feed is not configured; matching against the stored catalog only")
 	}
+	exploits := vuln.NewExploitFetcher(vuln.ExploitFetcherOptions{KEVURL: cfg.Vuln.KEVURL, EPSSURL: cfg.Vuln.EPSSURL,
+		Timeout: cfg.Vuln.FeedTimeout, UserAgent: "openlog/" + version.String(), Log: log.With("job", "vulnerability-feed")})
 	matcher := vuln.NewMatcher(conn, catalog, fetcher, vuln.NewInsertWriter(writers), vuln.MatcherOptions{
 		Database: cfg.ClickHouseDatabase, Cluster: cfg.ClickHouseCluster,
 		Interval: cfg.Vuln.MatchInterval, SyncInterval: cfg.Vuln.SyncInterval,
+		Exploits: catalog, ExploitFeeds: exploits,
 		Log: log.With("job", "vulnerability-matcher"), Registerer: reg,
 	})
 	log.Info("vulnerability matching enabled", "match_interval", cfg.Vuln.MatchInterval,
-		"sync_interval", cfg.Vuln.SyncInterval, "feed", cfg.Vuln.FeedURL)
+		"sync_interval", cfg.Vuln.SyncInterval, "feed", cfg.Vuln.FeedURL, "kev_feed", cfg.Vuln.KEVURL, "epss_feed", cfg.Vuln.EPSSURL)
 	return []leaderTask{{"vulnerability-matcher", matcher.Run}}
 }

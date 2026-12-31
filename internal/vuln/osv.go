@@ -17,8 +17,11 @@ import (
 
 // osvRecord is one advisory as the feed publishes it.
 type osvRecord struct {
-	ID         string        `json:"id"`
-	Aliases    []string      `json:"aliases"`
+	ID      string   `json:"id"`
+	Aliases []string `json:"aliases"`
+	// Upstream is where Debian, Ubuntu and Alpine name the CVE: their advisory is about their package, so to them the CVE
+	// is what it derives from and not another name for it.
+	Upstream   []string      `json:"upstream"`
 	Summary    string        `json:"summary"`
 	Details    string        `json:"details"`
 	Modified   time.Time     `json:"modified"`
@@ -71,7 +74,7 @@ func ParseOSV(data []byte) (Vulnerability, bool) {
 	}
 	v := Vulnerability{
 		ID:        rec.ID,
-		Aliases:   rec.Aliases,
+		Aliases:   append(rec.Aliases, rec.Upstream...),
 		Summary:   truncate(strings.TrimSpace(rec.Summary), MaxSummaryBytes),
 		Details:   truncate(strings.TrimSpace(rec.Details), MaxDetailsBytes),
 		Published: rec.Published,

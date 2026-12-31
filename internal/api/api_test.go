@@ -176,6 +176,8 @@ func TestEveryEndpointIsTenantScoped(t *testing.T) {
 		"/api/v1/vulnerabilities?severity=critical",
 		"/api/v1/vulnerabilities/CVE-2026-0001",
 		"/api/v1/hosts/h1/vulnerabilities",
+		// Inventory changes (changes.go, schema 0105_inventory_changes, D-159)
+		"/api/v1/hosts/h1/changes?category=package&kind=changed&explained=false&q=ssh&sort=key",
 		// Continuous profiling (profiles.go, schema 0095_profiles)
 		"/api/v1/profiles/services",
 		"/api/v1/profiles/flame?service=orders&type=cpu&environment=prod",

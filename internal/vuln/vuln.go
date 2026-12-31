@@ -11,7 +11,8 @@
 // rather than the upstream one — which is what makes "1.2.3-4ubuntu0.3 is patched" answerable at all.
 //
 // Layout: vuln.go (model), version.go (per-ecosystem comparison), osv.go (the feed format), feed.go (the
-// sync), match.go (inventory × catalog), pgstore.go (the catalog), matcher.go (the leader task).
+// sync), match.go (inventory × catalog), exploit.go (the KEV and EPSS feeds), exposure.go (does the package run and can the
+// network reach it), pgstore.go (the catalog), matcher.go (the leader task).
 package vuln
 
 import (
@@ -174,7 +175,7 @@ func minorOf(version string) string {
 type Vulnerability struct {
 	// ID is the OSV id (CVE-2024-1234, DSA-5600-1, GHSA-…).
 	ID string
-	// Aliases are the other ids the same advisory is known by; the CVE id is usually among them.
+	// Aliases are the other ids the same advisory is known by and those it derives from; the CVE ids are among them.
 	Aliases []string
 	Summary string
 	Details string
@@ -257,6 +258,9 @@ type Match struct {
 	Summary string
 	// DetectedAt is the moment the matcher concluded it.
 	DetectedAt time.Time
+	// What decides how soon to fix it (exploit.go, exposure.go).
+	Exploitation Exploitation
+	Exposure     Exposure
 }
 
 // Catalog stores the advisories of the installation (PostgreSQL: PGStore). It is not tenant-scoped: the
@@ -297,6 +301,8 @@ type SyncState struct {
 	Source    string
 	Ecosystem string
 	SyncedAt  time.Time
-	Count     int
-	Error     string
+	// SucceededAt is the last sync without an error (nil: none recorded). What is stored is from then.
+	SucceededAt *time.Time
+	Count       int
+	Error       string
 }
