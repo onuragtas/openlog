@@ -1,7 +1,7 @@
 # Contract: Alerting (M2, D-030)
 
 Rules evaluate telemetry of one organization, open **incidents** and deliver **notifications** to Slack, e-mail
-(SMTP), generic webhooks (HMAC-signed), Microsoft Teams, PagerDuty and Opsgenie; **routing rules** (§5.6) decide
+(SMTP), generic webhooks (HMAC-signed), Microsoft Teams, PagerDuty, Opsgenie and Telegram; **routing rules** (§5.6) decide
 which channels an incident reaches. Plan: [10-m2.md §1](../plan/10-m2.md), cluster rule:
 [04-cluster.md](../plan/04-cluster.md) (Alert row). HTTP API: [api.md](api.md#alerting) /
 [openapi.yaml](openapi.yaml) (tag `alerts`). Tables: [postgres.md](postgres.md#alerting-0004-alerting-0088-alert-routing).
@@ -448,7 +448,7 @@ Rows in `alert_notifications` are inserted in the evaluation (or API) transactio
 | `kind` | When | Idempotency key |
 |---|---|---|
 | `opened` | series enters firing | `<incident_id>:opened:<channel_id>` |
-| `acknowledged` | a user acknowledges the incident; only for channels that track the lifecycle (`pagerduty`, `opsgenie`) | `<incident_id>:acknowledged:<channel_id>` |
+| `acknowledged` | a user acknowledges the incident; only for channels that show who is on it (`pagerduty`, `opsgenie`, `telegram`) | `<incident_id>:acknowledged:<channel_id>` |
 | `resolved` | incident resolved (any reason) | `<incident_id>:resolved:<channel_id>` |
 | `renotify` | open, unacknowledged incident after `renotify_interval_seconds` since the last notification | `<incident_id>:renotify:<n>:<channel_id>` |
 | `test` | `POST /alerts/channels/{id}/test` (sent synchronously by the API) | `test:<notification_id>` |
@@ -606,6 +606,29 @@ Success = HTTP 200/202.
   `responders` are the configured teams, users, escalations or schedules (`type` + `name` or `id`).
 - A **test** notification creates and closes the alert at once. Success = 2xx (`202 Accepted`).
 
+**Telegram** (Bot API, D-158) — `POST` to `https://api.telegram.org/bot<bot token>/sendMessage`. The user guide is
+[Alerts on Telegram](/guide/telegram-alerts).
+```json
+{"chat_id": -1001234567890, "message_thread_id": 42, "link_preview_options": {"is_disabled": true},
+ "text": "🔴 FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
+```
+- **Config:** `config.telegram.chat_id` (string, required: a numeric id, negative for groups and channels, or `@channel`) and
+  `message_thread_id` (optional topic of a group). The secret is `bot_token`.
+- **Send-only:** `sendMessage` is the only method called. `getUpdates` and webhooks are never used, so nothing written to
+  the bot reaches openlog. A **test** sends one message.
+- **Lifecycle:** every event is a new message: `FIRING`, `ACKNOWLEDGED`, `STILL FIRING`, `RESOLVED`.
+- **Plain text:** there is no `parse_mode`, and line breaks, control characters and text-direction overrides inside a value become
+  spaces, so text from a monitored host is neither formatting nor a line of its own. Link previews are off.
+- **Limit:** 4096 UTF-16 code units, as Telegram counts them. A longer text is cut, ends with
+  `… [truncated: longer than Telegram's 4096-character limit]`, and keeps the incident link after it.
+- **Errors:** `429` is retried after `parameters.retry_after` of the answer (else the `Retry-After` header; at most 24 h). `5xx`,
+  network errors and a `200` without `"ok": true` are retried. Other statuses are permanent; the error carries Telegram's
+  description and what to do.
+- **Token:** it is part of the URL, so transport errors are stored without the URL and with any copy of the token removed.
+  It must match `<digits>:<20–100 of A–Z a–z 0–9 _ ->`, so it cannot change the request path.
+- **Mixed versions:** a dispatcher older than `0108_alert_telegram` fails the rows of a telegram channel. Create the first one
+  after every `openlog-alert` pod is upgraded.
+
 **E-mail** — `multipart/alternative` (plain text + HTML), `Subject: [openlog] FIRING critical: High CPU (web-1)` /
 `RESOLVED …`, `Message-ID: <sha256(idempotency_key)[:32]@openlog>`, resolve and renotify mails carry `In-Reply-To` and
 `References` of the opening mail (threading). Channel config: `to` (1–50 addresses) and optional SMTP override
@@ -615,8 +638,8 @@ Success = HTTP 200/202.
 
 ### 5.4 Channel secrets
 Secret fields: `url` (slack, teams, webhook), `hmac_secret` (webhook), `smtp_password` (email),
-`routing_key` (pagerduty, the Events API v2 integration key), `api_key` (opsgenie). They are encrypted with
-AES-256-GCM before they reach PostgreSQL:
+`routing_key` (pagerduty, the Events API v2 integration key), `api_key` (opsgenie), `bot_token`
+(telegram). They are encrypted with AES-256-GCM before they reach PostgreSQL:
 - key: `OPENLOG_SECRETS_KEY` = base64 of 32 random bytes (`openssl rand -base64 32`); previous keys for reading in
   `OPENLOG_SECRETS_KEY_PREVIOUS` (comma-separated).
 - stored value: `ol1:<key id>:<base64(12-byte nonce ‖ ciphertext ‖ tag)>`, key id = first 8 hex chars of
@@ -635,7 +658,8 @@ keys.
 
 ### 5.5 Egress
 Webhook, Slack and Teams URLs must be `https://` (webhooks may use `http://`). PagerDuty and Opsgenie channels have
-no URL: they always reach the provider's public `https://` endpoint of their `region` (`us`/`eu`). With
+no URL: they always reach the provider's public `https://` endpoint of their `region` (`us`/`eu`). Telegram channels
+always reach `https://api.telegram.org`; the address is deliberately not a setting. With
 `OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS=true` (recommended for SaaS) connections to loopback, private, link-local and
 unspecified addresses are refused at dial time (DNS rebinding safe), also for SMTP overrides.
 
@@ -729,4 +753,4 @@ usual; bearer requests do not. Every write is in the audit log
 
 ## 9. Not in M2
 Mute schedules beyond the §5.2 subset (yearly rules, `INTERVAL` > 1, RRULE `COUNT`/`UNTIL`, `RDATE`); evaluation
-history for previews. PagerDuty and Opsgenie channels and routing rules arrived in M3 (§5.3, §5.6, D-127).
+history for previews. PagerDuty and Opsgenie channels and routing rules arrived in M3 (§5.3, §5.6, D-127), the Telegram channel with D-158.

@@ -288,7 +288,7 @@ Dart SSE bağlantısı uygulama kapalıyken yaşamaz. Bu yolun gerçek hali, kul
 uygulamasını** kurup abone olmasıdır; o da bizim yazacağımız bir şey değil, bir kurulum talimatıdır.
 
 
-Bugün altyapı yok: `AlertChannelType` enum'u `slack, email, webhook, teams, pagerduty, opsgenie`.
+Bugün altyapı yok: `AlertChannelType` enum'u `slack, email, webhook, teams, pagerduty, opsgenie, telegram`.
 
 Self-hosted olmanın sert sonucu: mağazadaki uygulama **projenin** uygulama kimliğiyle imzalı, dolayısıyla
 APNs/FCM kimlik bilgileri de projenindir. Bir operatörün kendi sunucusundan kendi Firebase'iyle bu

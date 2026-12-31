@@ -1,7 +1,7 @@
 # Sözleşme: Alerting (M2, D-030) {#contract-alerting-m2-d-030}
 
 Kurallar tek bir organizasyonun telemetrisini değerlendirir, **incident** açar ve **bildirimleri** Slack'e, e-postaya
-(SMTP), genel webhook'lara (HMAC imzalı), Microsoft Teams'e, PagerDuty'ye ve Opsgenie'ye iletir; bir incident'ın hangi
+(SMTP), genel webhook'lara (HMAC imzalı), Microsoft Teams'e, PagerDuty'ye, Opsgenie'ye ve Telegram'a iletir; bir incident'ın hangi
 kanallara ulaşacağına **routing kuralları** (§5.6) karar verir. Plan: [10-m2.md §1](https://github.com/onuragtas/openlog/blob/master/docs/plan/10-m2.md), cluster kuralı:
 [04-cluster.md](https://github.com/onuragtas/openlog/blob/master/docs/plan/04-cluster.md) (Alert satırı). HTTP API: [api.md](/tr/contracts/api#alerting) /
 [openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/contracts/openapi.yaml) (`alerts` tag'i). Tablolar: [postgres.md](/tr/contracts/postgres#alerting-0004-alerting-0088-alert-routing).
@@ -445,7 +445,7 @@ unique index `alert_incidents_open_uniq (rule_id, series_key) WHERE state <> 're
 | `kind` | Ne zaman | Idempotency anahtarı |
 |---|---|---|
 | `opened` | seri firing'e girer | `<incident_id>:opened:<channel_id>` |
-| `acknowledged` | bir kullanıcı incident'ı onaylar; yalnızca yaşam döngüsünü izleyen kanallar için (`pagerduty`, `opsgenie`) | `<incident_id>:acknowledged:<channel_id>` |
+| `acknowledged` | bir kullanıcı incident'ı onaylar; yalnızca kimin ilgilendiğini gösteren kanallar için (`pagerduty`, `opsgenie`, `telegram`) | `<incident_id>:acknowledged:<channel_id>` |
 | `resolved` | incident çözülür (herhangi bir sebeple) | `<incident_id>:resolved:<channel_id>` |
 | `renotify` | açık, onaylanmamış incident, son bildirimden `renotify_interval_seconds` sonra | `<incident_id>:renotify:<n>:<channel_id>` |
 | `test` | `POST /alerts/channels/{id}/test` (API tarafından eşzamanlı gönderilir) | `test:<notification_id>` |
@@ -603,6 +603,29 @@ Başarı = HTTP 200/202.
   `responders`: yapılandırılan takımlar, kullanıcılar, escalation'lar veya schedule'lar (`type` + `name` ya da `id`).
 - **Test** bildirimi alert'i hemen oluşturup kapatır. Başarı = 2xx (`202 Accepted`).
 
+**Telegram** (Bot API, D-158) — `https://api.telegram.org/bot<bot token>/sendMessage` adresine `POST`. Kullanıcı kılavuzu:
+[Telegram'da alarmlar](/tr/guide/telegram-alerts).
+```json
+{"chat_id": -1001234567890, "message_thread_id": 42, "link_preview_options": {"is_disabled": true},
+ "text": "🔴 FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
+```
+- **Yapılandırma:** `config.telegram.chat_id` (string, zorunlu: sayısal kimlik, gruplarda ve kanallarda negatif, ya da `@channel`) ve
+  `message_thread_id` (isteğe bağlı, grubun bir konusu). Secret `bot_token`'dır.
+- **Yalnız gönderim:** çağrılan tek metot `sendMessage`'dır. `getUpdates` ve webhook hiç kullanılmaz, yani bota yazılan hiçbir şey
+  openlog'a ulaşmaz. **Test** tek bir mesaj gönderir.
+- **Yaşam döngüsü:** her olay yeni bir mesajdır: `FIRING`, `ACKNOWLEDGED`, `STILL FIRING`, `RESOLVED`.
+- **Düz metin:** `parse_mode` yoktur; bir değerin içindeki satır sonları, kontrol karakterleri ve metin yönü değiştiren karakterler boşluğa
+  çevrilir. Böylece izlenen host'tan gelen metin ne biçimlendirme olur ne de ayrı bir satır. Bağlantı önizlemesi kapalıdır.
+- **Sınır:** Telegram'ın saydığı gibi 4096 UTF-16 birimi. Daha uzun metin kesilir,
+  `… [truncated: longer than Telegram's 4096-character limit]` ile biter ve ardından incident bağlantısını korur.
+- **Hatalar:** `429`, cevaptaki `parameters.retry_after` süresinden sonra yeniden denenir (yoksa `Retry-After` header'ı; en fazla 24 saat). `5xx`,
+  ağ hataları ve `"ok": true` taşımayan `200` yeniden denenir. Diğer durumlar kalıcıdır; hata Telegram'ın açıklamasını ve ne
+  yapılacağını taşır.
+- **Token:** URL'nin parçasıdır, bu yüzden transport hataları URL olmadan ve token'ın her kopyası çıkarılarak saklanır.
+  `<rakamlar>:<A–Z a–z 0–9 _ - karakterlerinden 20–100 tane>` biçiminde olmalıdır, yani istek yolunu değiştiremez.
+- **Karışık sürümler:** `0108_alert_telegram`'dan eski bir dispatcher telegram kanalının satırlarını başarısız yapar. İlk kanalı bütün
+  `openlog-alert` pod'ları güncellendikten sonra oluştur.
+
 **E-posta** — `multipart/alternative` (düz metin + HTML), `Subject: [openlog] FIRING critical: High CPU (web-1)` /
 `RESOLVED …`, `Message-ID: <sha256(idempotency_key)[:32]@openlog>`; resolve ve renotify e-postaları açılış e-postasının `In-Reply-To` ve
 `References` değerlerini taşır (threading). Kanal yapılandırması: `to` (1–50 adres) ve isteğe bağlı SMTP override'ı
@@ -612,7 +635,7 @@ Başarı = HTTP 200/202.
 
 ### 5.4 Kanal secret'ları {#_5-4-channel-secrets}
 Secret alanlar: `url` (slack, teams, webhook), `hmac_secret` (webhook), `smtp_password` (email),
-`routing_key` (pagerduty, Events API v2 integration key), `api_key` (opsgenie). PostgreSQL'e ulaşmadan önce
+`routing_key` (pagerduty, Events API v2 integration key), `api_key` (opsgenie), `bot_token` (telegram). PostgreSQL'e ulaşmadan önce
 AES-256-GCM ile şifrelenirler:
 - anahtar: `OPENLOG_SECRETS_KEY` = 32 rastgele baytın base64'ü (`openssl rand -base64 32`); okuma için önceki anahtarlar
   `OPENLOG_SECRETS_KEY_PREVIOUS` içinde (virgülle ayrılmış).
@@ -632,7 +655,8 @@ satırları raporlar.
 
 ### 5.5 Egress {#_5-5-egress}
 Webhook, Slack ve Teams URL'leri `https://` olmalıdır (webhook'lar `http://` kullanabilir). PagerDuty ve Opsgenie kanallarının
-URL'si yoktur: her zaman sağlayıcının kendi `region`'ının (`us`/`eu`) public `https://` endpoint'ine ulaşırlar.
+URL'si yoktur: her zaman sağlayıcının kendi `region`'ının (`us`/`eu`) public `https://` endpoint'ine ulaşırlar. Telegram
+kanalları her zaman `https://api.telegram.org` adresine gider; adres bilerek ayar değildir.
 `OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS=true` ile (SaaS için önerilir) loopback, private, link-local ve
 belirtilmemiş adreslere bağlantılar dial anında reddedilir (DNS rebinding'e karşı güvenli), SMTP override'ları için de.
 
@@ -726,4 +750,4 @@ kullanılamaz.
 
 ## 9. M2'de olmayanlar {#_9-not-in-m2}
 §5.2 alt kümesinin ötesindeki mute takvimleri (yıllık kurallar, `INTERVAL` > 1, RRULE `COUNT`/`UNTIL`, `RDATE`); önizlemeler için değerlendirme
-geçmişi. PagerDuty ve Opsgenie kanalları ile routing kuralları M3'te geldi (§5.3, §5.6, D-127).
+geçmişi. PagerDuty ve Opsgenie kanalları ile routing kuralları M3'te geldi (§5.3, §5.6, D-127), Telegram kanalı D-158 ile.

@@ -171,7 +171,7 @@ change to a `condition`, because it is what §6 is about.
 | Resource | Manages | API |
 |---|---|---|
 | `openlog_alert_rule` | one alert rule of any of the ten types | `/api/v1/alerts/rules` |
-| `openlog_notification_channel` | Slack, e-mail, webhook, Teams, PagerDuty, Opsgenie | `/api/v1/alerts/channels` |
+| `openlog_notification_channel` | Slack, e-mail, webhook, Teams, PagerDuty, Opsgenie, Telegram | `/api/v1/alerts/channels` |
 | `openlog_alert_routing_rule` | which channels an incident reaches when it opens | `/api/v1/alerts/routing-rules` |
 | `openlog_slo` | a service level objective | `/api/v1/slos` |
 | `openlog_dashboard` | a whole dashboard document (pages, widgets, variables) | `/api/v1/dashboards` |
@@ -254,7 +254,7 @@ stores its own defaults). The second is caught at validation time with a message
 ## 7. Secrets
 
 Channel secrets — a Slack or webhook URL, an HMAC secret, an SMTP password, a PagerDuty routing key, an
-Opsgenie API key — are write-only. openlog encrypts them with AES-256-GCM before they reach PostgreSQL and
+Opsgenie API key, a Telegram bot token — are write-only. openlog encrypts them with AES-256-GCM before they reach PostgreSQL and
 never returns them; a read answers with masked `secret_hints` (`••••••  (set)`) instead.
 
 In the provider:

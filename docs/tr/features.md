@@ -457,7 +457,7 @@ editörde açıp devam et.
 
 ![Kanallar](../images/alerts-channels.png)
 
-Slack, e-posta, imzalı webhook'lar, Microsoft Teams, **PagerDuty** (Events API v2) ve **Opsgenie**; her biri satırdan test edilebilir ve kanal kapalıyken
+Slack, e-posta, imzalı webhook'lar, Microsoft Teams, **PagerDuty** (Events API v2), **Opsgenie** ve [**Telegram**](/tr/guide/telegram-alerts); her biri satırdan test edilebilir ve kanal kapalıyken
 bildirim kaybolmasın diye bir outbox vardır.
 
 ![Yönlendirme](../images/alerts-routing.png)

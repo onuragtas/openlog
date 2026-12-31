@@ -167,7 +167,7 @@ resource "openlog_alert_rule" "checkout_budget_burn" {
 | Kaynak | Yönettiği | API |
 |---|---|---|
 | `openlog_alert_rule` | on türden herhangi birinde bir alarm kuralı | `/api/v1/alerts/rules` |
-| `openlog_notification_channel` | Slack, e-posta, webhook, Teams, PagerDuty, Opsgenie | `/api/v1/alerts/channels` |
+| `openlog_notification_channel` | Slack, e-posta, webhook, Teams, PagerDuty, Opsgenie, Telegram | `/api/v1/alerts/channels` |
 | `openlog_alert_routing_rule` | bir incident açıldığında hangi kanallara ulaşacağı | `/api/v1/alerts/routing-rules` |
 | `openlog_slo` | bir service level objective | `/api/v1/slos` |
 | `openlog_dashboard` | bütün bir dashboard belgesi (sayfalar, widget'lar, değişkenler) | `/api/v1/dashboards` |
@@ -245,7 +245,7 @@ yakalanır.
 
 ## 7. Secret'lar {#_7-secrets}
 
-Kanal secret'ları (Slack veya webhook URL'si, HMAC secret'ı, SMTP parolası, PagerDuty routing key'i, Opsgenie API key'i) yalnızca
+Kanal secret'ları (Slack veya webhook URL'si, HMAC secret'ı, SMTP parolası, PagerDuty routing key'i, Opsgenie API key'i, Telegram bot token'ı) yalnızca
 yazılabilir. openlog bunları PostgreSQL'e ulaşmadan önce AES-256-GCM ile şifreler ve asla döndürmez. Okuma bunun yerine maskelenmiş
 `secret_hints` (`••••••  (set)`) ile cevap verir.
 
