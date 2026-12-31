@@ -315,6 +315,7 @@ enum MeApiKeyRole {
   viewer('viewer'),
   member('member'),
   admin('admin'),
+  findingsWriter('findings_writer'),
   unknown('');
 
   const MeApiKeyRole(this.wire);
@@ -1589,6 +1590,137 @@ enum AlertSeriesStateName {
   }
 }
 
+/// SecurityFindingDetailKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityFindingDetailKind {
+  event('event'),
+  state('state'),
+  unknown('');
+
+  const SecurityFindingDetailKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityFindingDetailKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecuritySeverity of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecuritySeverity {
+  critical('critical'),
+  high('high'),
+  medium('medium'),
+  low('low'),
+  info('info'),
+  unknown('');
+
+  const SecuritySeverity(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecuritySeverity fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityFindingStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityFindingStatus {
+  open('open'),
+  acknowledged('acknowledged'),
+  accepted('accepted'),
+  resolved('resolved'),
+  unknown('');
+
+  const SecurityFindingStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityFindingStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityFindingDetailResolveReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityFindingDetailResolveReason {
+  empty(''),
+  manual('manual'),
+  fixed('fixed'),
+  unknown('');
+
+  const SecurityFindingDetailResolveReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityFindingDetailResolveReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleListEvaluationItemStream of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleListEvaluationItemStream {
+  builtin('builtin'),
+  custom('custom'),
+  unknown('');
+
+  const SecurityRuleListEvaluationItemStream(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleListEvaluationItemStream fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// UserLanguage of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -2228,6 +2360,8 @@ enum AlertNotificationKind {
   resolved('resolved'),
   renotify('renotify'),
   test('test'),
+  finding('finding'),
+  securityDigest('security_digest'),
   unknown('');
 
   const AlertNotificationKind(this.wire);
@@ -2595,6 +2729,42 @@ enum AlertMuteScheduleDaysItem {
   final String wire;
 
   static AlertMuteScheduleDaysItem fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AlertRouteRuleType of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AlertRouteRuleType {
+  metricThreshold('metric_threshold'),
+  logMatch('log_match'),
+  noData('no_data'),
+  discovery('discovery'),
+  apm('apm'),
+  apmNoData('apm_no_data'),
+  apmError('apm_error'),
+  oql('oql'),
+  sloBurn('slo_burn'),
+  anomaly('anomaly'),
+  inventoryChange('inventory_change'),
+  securityFinding('security_finding'),
+  securityDigest('security_digest'),
+  unknown('');
+
+  const AlertRouteRuleType(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AlertRouteRuleType fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -3200,6 +3370,58 @@ enum SloSliType {
   }
 }
 
+/// SecurityFindingKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityFindingKind {
+  event('event'),
+  state('state'),
+  unknown('');
+
+  const SecurityFindingKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityFindingKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityExceptionEndReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityExceptionEndReason {
+  empty(''),
+  expired('expired'),
+  revoked('revoked'),
+  replaced('replaced'),
+  unknown('');
+
+  const SecurityExceptionEndReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityExceptionEndReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// UsageSignalSignal of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -3540,6 +3762,7 @@ enum APIKeyRole {
   viewer('viewer'),
   member('member'),
   admin('admin'),
+  findingsWriter('findings_writer'),
   unknown('');
 
   const APIKeyRole(this.wire);
@@ -12024,6 +12247,389 @@ class MetricSeriesResponse {
   final List<MetricSeries> series;
 }
 
+/// `SecurityFindingList` of the openlog API contract.
+class SecurityFindingList {
+  const SecurityFindingList({
+    required this.findings,
+    required this.total,
+    required this.hasMore,
+    required this.summary,
+  });
+
+  factory SecurityFindingList.fromJson(
+    Object? json, [
+    String path = 'SecurityFindingList',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityFindingList(
+      findings: _req(
+        m,
+        'findings',
+        path,
+        (v, p) => _list<SecurityFinding>(
+          v,
+          p,
+          (v, p) => SecurityFinding.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+      summary: _req(
+        m,
+        'summary',
+        path,
+        (v, p) => SecurityFindingListSummary.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'findings': [for (final e in findings) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+    'summary': summary.toJson(),
+  };
+
+  final List<SecurityFinding> findings;
+  final int total;
+  final bool hasMore;
+  final SecurityFindingListSummary summary;
+}
+
+/// Counts over all findings of the organization
+class SecurityFindingListSummary {
+  const SecurityFindingListSummary({
+    required this.byStatus,
+    required this.bySeverity,
+    required this.overdue,
+    required this.sources,
+  });
+
+  factory SecurityFindingListSummary.fromJson(
+    Object? json, [
+    String path = 'SecurityFindingListSummary',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityFindingListSummary(
+      byStatus: _req(m, 'by_status', path, (v, p) => _map<int>(v, p, _int)),
+      bySeverity: _req(m, 'by_severity', path, (v, p) => _map<int>(v, p, _int)),
+      overdue: _req(m, 'overdue', path, _int),
+      sources: _req(m, 'sources', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'by_status': {for (final e in byStatus.entries) e.key: e.value},
+    'by_severity': {for (final e in bySeverity.entries) e.key: e.value},
+    'overdue': overdue,
+    'sources': sources,
+  };
+
+  final Map<String, int> byStatus;
+  final Map<String, int> bySeverity;
+  final int overdue;
+  final List<String> sources;
+}
+
+/// `SecurityFindingDetail` of the openlog API contract.
+class SecurityFindingDetail {
+  const SecurityFindingDetail({
+    required this.id,
+    required this.source,
+    required this.ruleId,
+    required this.kind,
+    required this.severity,
+    required this.title,
+    required this.subject,
+    required this.item,
+    required this.status,
+    required this.assigneeUserId,
+    required this.assigneeEmail,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.occurrences,
+    required this.openedAt,
+    this.dueAt,
+    required this.overdue,
+    this.exception,
+    required this.description,
+    required this.remediation,
+    required this.references,
+    required this.scope,
+    this.hostVerified,
+    required this.reopenCount,
+    this.acknowledgedAt,
+    required this.acknowledgedByEmail,
+    this.resolvedAt,
+    required this.resolvedByEmail,
+    required this.resolveReason,
+    required this.evidence,
+    required this.history,
+  });
+
+  factory SecurityFindingDetail.fromJson(
+    Object? json, [
+    String path = 'SecurityFindingDetail',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityFindingDetail(
+      id: _req(m, 'id', path, _str),
+      source: _req(m, 'source', path, _str),
+      ruleId: _req(m, 'rule_id', path, _str),
+      kind: _req(m, 'kind', path, SecurityFindingDetailKind.fromJson),
+      severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
+      title: _req(m, 'title', path, _str),
+      subject: _req(
+        m,
+        'subject',
+        path,
+        (v, p) => SecuritySubject.fromJson(v, p),
+      ),
+      item: _req(m, 'item', path, _str),
+      status: _req(m, 'status', path, SecurityFindingStatus.fromJson),
+      assigneeUserId: _req(m, 'assignee_user_id', path, _str),
+      assigneeEmail: _req(m, 'assignee_email', path, _str),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      occurrences: _req(m, 'occurrences', path, _int),
+      openedAt: _req(m, 'opened_at', path, _time),
+      dueAt: _opt(m, 'due_at', path, _time),
+      overdue: _req(m, 'overdue', path, _bool),
+      exception: _opt(
+        m,
+        'exception',
+        path,
+        (v, p) => SecurityException.fromJson(v, p),
+      ),
+      description: _req(m, 'description', path, _str),
+      remediation: _req(m, 'remediation', path, _str),
+      references: _req(
+        m,
+        'references',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      scope: _req(m, 'scope', path, _str),
+      hostVerified: _opt(m, 'host_verified', path, _bool),
+      reopenCount: _req(m, 'reopen_count', path, _int),
+      acknowledgedAt: _opt(m, 'acknowledged_at', path, _time),
+      acknowledgedByEmail: _req(m, 'acknowledged_by_email', path, _str),
+      resolvedAt: _opt(m, 'resolved_at', path, _time),
+      resolvedByEmail: _req(m, 'resolved_by_email', path, _str),
+      resolveReason: _req(
+        m,
+        'resolve_reason',
+        path,
+        SecurityFindingDetailResolveReason.fromJson,
+      ),
+      evidence: _req(
+        m,
+        'evidence',
+        path,
+        (v, p) => _list<SecurityFindingDetailEvidenceItem>(
+          v,
+          p,
+          (v, p) => SecurityFindingDetailEvidenceItem.fromJson(v, p),
+        ),
+      ),
+      history: _req(
+        m,
+        'history',
+        path,
+        (v, p) => _list<SecurityHistoryEntry>(
+          v,
+          p,
+          (v, p) => SecurityHistoryEntry.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'source': source,
+    'rule_id': ruleId,
+    'kind': kind.wire,
+    'severity': severity.wire,
+    'title': title,
+    'subject': subject.toJson(),
+    'item': item,
+    'status': status.wire,
+    'assignee_user_id': assigneeUserId,
+    'assignee_email': assigneeEmail,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'occurrences': occurrences,
+    'opened_at': openedAt.toUtc().toIso8601String(),
+    if (dueAt != null) 'due_at': dueAt!.toUtc().toIso8601String(),
+    'overdue': overdue,
+    if (exception != null) 'exception': exception!.toJson(),
+    'description': description,
+    'remediation': remediation,
+    'references': references,
+    'scope': scope,
+    'host_verified': ?hostVerified,
+    'reopen_count': reopenCount,
+    if (acknowledgedAt != null)
+      'acknowledged_at': acknowledgedAt!.toUtc().toIso8601String(),
+    'acknowledged_by_email': acknowledgedByEmail,
+    if (resolvedAt != null)
+      'resolved_at': resolvedAt!.toUtc().toIso8601String(),
+    'resolved_by_email': resolvedByEmail,
+    'resolve_reason': resolveReason.wire,
+    'evidence': [for (final e in evidence) e.toJson()],
+    'history': [for (final e in history) e.toJson()],
+  };
+
+  final String id;
+  final String source;
+  final String ruleId;
+  final SecurityFindingDetailKind kind;
+  final SecuritySeverity severity;
+  final String title;
+  final SecuritySubject subject;
+  final String item;
+  final SecurityFindingStatus status;
+  final String assigneeUserId;
+  final String assigneeEmail;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final int occurrences;
+  final DateTime openedAt;
+  final DateTime? dueAt;
+  final bool overdue;
+  final SecurityException? exception;
+  final String description;
+  final String remediation;
+  final List<String> references;
+  final String scope;
+  final bool? hostVerified;
+  final int reopenCount;
+  final DateTime? acknowledgedAt;
+  final String acknowledgedByEmail;
+  final DateTime? resolvedAt;
+  final String resolvedByEmail;
+  final SecurityFindingDetailResolveReason resolveReason;
+  final List<SecurityFindingDetailEvidenceItem> evidence;
+  final List<SecurityHistoryEntry> history;
+}
+
+/// `SecurityFindingDetailEvidenceItem` of the openlog API contract.
+class SecurityFindingDetailEvidenceItem {
+  const SecurityFindingDetailEvidenceItem({
+    required this.at,
+    required this.text,
+    required this.attributes,
+  });
+
+  factory SecurityFindingDetailEvidenceItem.fromJson(
+    Object? json, [
+    String path = 'SecurityFindingDetailEvidenceItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityFindingDetailEvidenceItem(
+      at: _req(m, 'at', path, _time),
+      text: _req(m, 'text', path, _str),
+      attributes: _req(
+        m,
+        'attributes',
+        path,
+        (v, p) => _map<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'at': at.toUtc().toIso8601String(),
+    'text': text,
+    'attributes': attributes,
+  };
+
+  final DateTime at;
+  final String text;
+  final Map<String, String> attributes;
+}
+
+/// `SecurityRuleList` of the openlog API contract.
+class SecurityRuleList {
+  const SecurityRuleList({required this.rules, required this.evaluation});
+
+  factory SecurityRuleList.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleList',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleList(
+      rules: _req(
+        m,
+        'rules',
+        path,
+        (v, p) =>
+            _list<SecurityRule>(v, p, (v, p) => SecurityRule.fromJson(v, p)),
+      ),
+      evaluation: _req(
+        m,
+        'evaluation',
+        path,
+        (v, p) => _list<SecurityRuleListEvaluationItem>(
+          v,
+          p,
+          (v, p) => SecurityRuleListEvaluationItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'rules': [for (final e in rules) e.toJson()],
+    'evaluation': [for (final e in evaluation) e.toJson()],
+  };
+
+  final List<SecurityRule> rules;
+  final List<SecurityRuleListEvaluationItem> evaluation;
+}
+
+/// `SecurityRuleListEvaluationItem` of the openlog API contract.
+class SecurityRuleListEvaluationItem {
+  const SecurityRuleListEvaluationItem({
+    required this.stream,
+    this.evaluatedTo,
+    this.lastRunAt,
+    required this.lastError,
+  });
+
+  factory SecurityRuleListEvaluationItem.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleListEvaluationItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleListEvaluationItem(
+      stream: _req(
+        m,
+        'stream',
+        path,
+        SecurityRuleListEvaluationItemStream.fromJson,
+      ),
+      evaluatedTo: _opt(m, 'evaluated_to', path, _time),
+      lastRunAt: _opt(m, 'last_run_at', path, _time),
+      lastError: _req(m, 'last_error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'stream': stream.wire,
+    if (evaluatedTo != null)
+      'evaluated_to': evaluatedTo!.toUtc().toIso8601String(),
+    if (lastRunAt != null) 'last_run_at': lastRunAt!.toUtc().toIso8601String(),
+    'last_error': lastError,
+  };
+
+  final SecurityRuleListEvaluationItemStream stream;
+  final DateTime? evaluatedTo;
+  final DateTime? lastRunAt;
+  final String lastError;
+}
+
 /// `User` of the openlog API contract.
 class User {
   const User({
@@ -14770,7 +15376,7 @@ class AlertRouteMatch {
         m,
         'rule_types',
         path,
-        (v, p) => _list<AlertRuleType>(v, p, AlertRuleType.fromJson),
+        (v, p) => _list<AlertRouteRuleType>(v, p, AlertRouteRuleType.fromJson),
       ),
       labels: _opt(
         m,
@@ -14801,7 +15407,7 @@ class AlertRouteMatch {
 
   final List<AlertSeverity>? severities;
   final List<String>? services;
-  final List<AlertRuleType>? ruleTypes;
+  final List<AlertRouteRuleType>? ruleTypes;
   final List<AlertRouteMatcher>? labels;
   final AlertRouteWindow? timeWindow;
 }
@@ -18170,6 +18776,336 @@ class MetricMeta {
   final String name;
   final MetricType type;
   final String unit;
+}
+
+/// Every text comes from monitored hosts and scanners; show it as plain text.
+class SecurityFinding {
+  const SecurityFinding({
+    required this.id,
+    required this.source,
+    required this.ruleId,
+    required this.kind,
+    required this.severity,
+    required this.title,
+    required this.subject,
+    required this.item,
+    required this.status,
+    required this.assigneeUserId,
+    required this.assigneeEmail,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.occurrences,
+    required this.openedAt,
+    this.dueAt,
+    required this.overdue,
+    this.exception,
+  });
+
+  factory SecurityFinding.fromJson(
+    Object? json, [
+    String path = 'SecurityFinding',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityFinding(
+      id: _req(m, 'id', path, _str),
+      source: _req(m, 'source', path, _str),
+      ruleId: _req(m, 'rule_id', path, _str),
+      kind: _req(m, 'kind', path, SecurityFindingKind.fromJson),
+      severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
+      title: _req(m, 'title', path, _str),
+      subject: _req(
+        m,
+        'subject',
+        path,
+        (v, p) => SecuritySubject.fromJson(v, p),
+      ),
+      item: _req(m, 'item', path, _str),
+      status: _req(m, 'status', path, SecurityFindingStatus.fromJson),
+      assigneeUserId: _req(m, 'assignee_user_id', path, _str),
+      assigneeEmail: _req(m, 'assignee_email', path, _str),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      occurrences: _req(m, 'occurrences', path, _int),
+      openedAt: _req(m, 'opened_at', path, _time),
+      dueAt: _opt(m, 'due_at', path, _time),
+      overdue: _req(m, 'overdue', path, _bool),
+      exception: _opt(
+        m,
+        'exception',
+        path,
+        (v, p) => SecurityException.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'source': source,
+    'rule_id': ruleId,
+    'kind': kind.wire,
+    'severity': severity.wire,
+    'title': title,
+    'subject': subject.toJson(),
+    'item': item,
+    'status': status.wire,
+    'assignee_user_id': assigneeUserId,
+    'assignee_email': assigneeEmail,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'occurrences': occurrences,
+    'opened_at': openedAt.toUtc().toIso8601String(),
+    if (dueAt != null) 'due_at': dueAt!.toUtc().toIso8601String(),
+    'overdue': overdue,
+    if (exception != null) 'exception': exception!.toJson(),
+  };
+
+  final String id;
+  final String source;
+  final String ruleId;
+  final SecurityFindingKind kind;
+  final SecuritySeverity severity;
+  final String title;
+  final SecuritySubject subject;
+  final String item;
+  final SecurityFindingStatus status;
+  final String assigneeUserId;
+  final String assigneeEmail;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final int occurrences;
+  final DateTime openedAt;
+  final DateTime? dueAt;
+  final bool overdue;
+  final SecurityException? exception;
+}
+
+/// What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account.
+class SecuritySubject {
+  const SecuritySubject({required this.type, required this.id, this.name});
+
+  factory SecuritySubject.fromJson(
+    Object? json, [
+    String path = 'SecuritySubject',
+  ]) {
+    final m = _obj(json, path);
+    return SecuritySubject(
+      type: _req(m, 'type', path, _str),
+      id: _req(m, 'id', path, _str),
+      name: _opt(m, 'name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'type': type, 'id': id, 'name': ?name};
+
+  final String type;
+  final String id;
+  final String? name;
+}
+
+/// `SecurityException` of the openlog API contract.
+class SecurityException {
+  const SecurityException({
+    required this.id,
+    required this.findingId,
+    this.findingTitle,
+    this.findingSeverity,
+    this.subject,
+    required this.reason,
+    required this.ownerUserId,
+    required this.ownerEmail,
+    this.createdByEmail,
+    required this.createdAt,
+    required this.expiresAt,
+    this.endedAt,
+    required this.endReason,
+  });
+
+  factory SecurityException.fromJson(
+    Object? json, [
+    String path = 'SecurityException',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityException(
+      id: _req(m, 'id', path, _str),
+      findingId: _req(m, 'finding_id', path, _str),
+      findingTitle: _opt(m, 'finding_title', path, _str),
+      findingSeverity: _opt(m, 'finding_severity', path, _str),
+      subject: _opt(
+        m,
+        'subject',
+        path,
+        (v, p) => SecuritySubject.fromJson(v, p),
+      ),
+      reason: _req(m, 'reason', path, _str),
+      ownerUserId: _req(m, 'owner_user_id', path, _str),
+      ownerEmail: _req(m, 'owner_email', path, _str),
+      createdByEmail: _opt(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      endedAt: _opt(m, 'ended_at', path, _time),
+      endReason: _req(
+        m,
+        'end_reason',
+        path,
+        SecurityExceptionEndReason.fromJson,
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'finding_id': findingId,
+    'finding_title': ?findingTitle,
+    'finding_severity': ?findingSeverity,
+    if (subject != null) 'subject': subject!.toJson(),
+    'reason': reason,
+    'owner_user_id': ownerUserId,
+    'owner_email': ownerEmail,
+    'created_by_email': ?createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+    'end_reason': endReason.wire,
+  };
+
+  final String id;
+  final String findingId;
+  final String? findingTitle;
+  final String? findingSeverity;
+  final SecuritySubject? subject;
+  final String reason;
+  final String ownerUserId;
+  final String ownerEmail;
+  final String? createdByEmail;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final DateTime? endedAt;
+  final SecurityExceptionEndReason endReason;
+}
+
+/// `SecurityHistoryEntry` of the openlog API contract.
+class SecurityHistoryEntry {
+  const SecurityHistoryEntry({
+    required this.at,
+    required this.kind,
+    required this.actorEmail,
+    required this.actorApiKeyName,
+    required this.note,
+    required this.details,
+  });
+
+  factory SecurityHistoryEntry.fromJson(
+    Object? json, [
+    String path = 'SecurityHistoryEntry',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityHistoryEntry(
+      at: _req(m, 'at', path, _time),
+      kind: _req(m, 'kind', path, _str),
+      actorEmail: _req(m, 'actor_email', path, _str),
+      actorApiKeyName: _req(m, 'actor_api_key_name', path, _str),
+      note: _req(m, 'note', path, _str),
+      details: _req(m, 'details', path, (v, p) => _map<Object?>(v, p, _any)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'at': at.toUtc().toIso8601String(),
+    'kind': kind,
+    'actor_email': actorEmail,
+    'actor_api_key_name': actorApiKeyName,
+    'note': note,
+    'details': details,
+  };
+
+  final DateTime at;
+  final String kind;
+  final String actorEmail;
+  final String actorApiKeyName;
+  final String note;
+  final Map<String, Object?> details;
+}
+
+/// `SecurityRule` of the openlog API contract.
+class SecurityRule {
+  const SecurityRule({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.severity,
+    required this.builtin,
+    required this.enabled,
+    required this.learnDays,
+    required this.references,
+    required this.falsePositives,
+    required this.source,
+    required this.openFindings,
+    required this.error,
+    required this.updatedByEmail,
+    this.updatedAt,
+  });
+
+  factory SecurityRule.fromJson(Object? json, [String path = 'SecurityRule']) {
+    final m = _obj(json, path);
+    return SecurityRule(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, _str),
+      description: _req(m, 'description', path, _str),
+      severity: _req(m, 'severity', path, _str),
+      builtin: _req(m, 'builtin', path, _bool),
+      enabled: _req(m, 'enabled', path, _bool),
+      learnDays: _req(m, 'learn_days', path, _int),
+      references: _req(
+        m,
+        'references',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      falsePositives: _req(
+        m,
+        'false_positives',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      source: _req(m, 'source', path, _str),
+      openFindings: _req(m, 'open_findings', path, _int),
+      error: _req(m, 'error', path, _str),
+      updatedByEmail: _req(m, 'updated_by_email', path, _str),
+      updatedAt: _opt(m, 'updated_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'severity': severity,
+    'builtin': builtin,
+    'enabled': enabled,
+    'learn_days': learnDays,
+    'references': references,
+    'false_positives': falsePositives,
+    'source': source,
+    'open_findings': openFindings,
+    'error': error,
+    'updated_by_email': updatedByEmail,
+    if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final String title;
+  final String description;
+  final String severity;
+  final bool builtin;
+  final bool enabled;
+  final int learnDays;
+  final List<String> references;
+  final List<String> falsePositives;
+  final String source;
+  final int openFindings;
+  final String error;
+  final String updatedByEmail;
+  final DateTime? updatedAt;
 }
 
 /// 0 or absent = unlimited (retention_days absent = table default)
@@ -22136,6 +23072,92 @@ class ApmDbQueryPlanPage {
   final List<ApmDbQueryPlan> plans;
 }
 
+/// `SecurityStatusChange` of the openlog API contract.
+class SecurityStatusChange {
+  const SecurityStatusChange({required this.changed});
+
+  factory SecurityStatusChange.fromJson(
+    Object? json, [
+    String path = 'SecurityStatusChange',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityStatusChange(
+      changed: _req(m, 'changed', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'changed': changed};
+
+  final List<String> changed;
+}
+
+/// `SecurityExceptionPage` of the openlog API contract.
+class SecurityExceptionPage {
+  const SecurityExceptionPage({
+    required this.exceptions,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityExceptionPage.fromJson(
+    Object? json, [
+    String path = 'SecurityExceptionPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityExceptionPage(
+      exceptions: _req(
+        m,
+        'exceptions',
+        path,
+        (v, p) => _list<SecurityException>(
+          v,
+          p,
+          (v, p) => SecurityException.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'exceptions': [for (final e in exceptions) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityException> exceptions;
+  final int total;
+  final bool hasMore;
+}
+
+/// `SecurityScanPage` of the openlog API contract.
+class SecurityScanPage {
+  const SecurityScanPage({required this.scans});
+
+  factory SecurityScanPage.fromJson(
+    Object? json, [
+    String path = 'SecurityScanPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanPage(
+      scans: _req(
+        m,
+        'scans',
+        path,
+        (v, p) =>
+            _list<SecurityScan>(v, p, (v, p) => SecurityScan.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'scans': [for (final e in scans) e.toJson()],
+  };
+
+  final List<SecurityScan> scans;
+}
+
 /// `AlertChannel` of the openlog API contract.
 class AlertChannel {
   const AlertChannel({
@@ -25944,6 +26966,57 @@ class ApmDbQueryPlan {
   final bool generic;
   final DateTime capturedAt;
   final String traceId;
+}
+
+/// `SecurityScan` of the openlog API contract.
+class SecurityScan {
+  const SecurityScan({
+    required this.scanner,
+    required this.scope,
+    required this.lastStatus,
+    this.lastStartedAt,
+    this.lastFinishedAt,
+    this.lastCompleteAt,
+    this.nextDueAt,
+    required this.overdue,
+  });
+
+  factory SecurityScan.fromJson(Object? json, [String path = 'SecurityScan']) {
+    final m = _obj(json, path);
+    return SecurityScan(
+      scanner: _req(m, 'scanner', path, _str),
+      scope: _req(m, 'scope', path, _str),
+      lastStatus: _req(m, 'last_status', path, _str),
+      lastStartedAt: _opt(m, 'last_started_at', path, _time),
+      lastFinishedAt: _opt(m, 'last_finished_at', path, _time),
+      lastCompleteAt: _opt(m, 'last_complete_at', path, _time),
+      nextDueAt: _opt(m, 'next_due_at', path, _time),
+      overdue: _req(m, 'overdue', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'scanner': scanner,
+    'scope': scope,
+    'last_status': lastStatus,
+    if (lastStartedAt != null)
+      'last_started_at': lastStartedAt!.toUtc().toIso8601String(),
+    if (lastFinishedAt != null)
+      'last_finished_at': lastFinishedAt!.toUtc().toIso8601String(),
+    if (lastCompleteAt != null)
+      'last_complete_at': lastCompleteAt!.toUtc().toIso8601String(),
+    if (nextDueAt != null) 'next_due_at': nextDueAt!.toUtc().toIso8601String(),
+    'overdue': overdue,
+  };
+
+  final String scanner;
+  final String scope;
+  final String lastStatus;
+  final DateTime? lastStartedAt;
+  final DateTime? lastFinishedAt;
+  final DateTime? lastCompleteAt;
+  final DateTime? nextDueAt;
+  final bool overdue;
 }
 
 /// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3).

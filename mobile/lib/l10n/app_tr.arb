@@ -3526,5 +3526,248 @@
   "vulnFeedNever": "{name}: hiç eşitlenmedi, bu yüzden cevapları bilinmiyor",
   "@vulnFeedNever": {"placeholders": {"name": {"type": "String"}}},
   "vulnFeedFailed": "son deneme başarısız: {error}",
-  "@vulnFeedFailed": {"placeholders": {"error": {"type": "String"}}}
+  "@vulnFeedFailed": {"placeholders": {"error": {"type": "String"}}},
+  "navSecurity": "Güvenlik",
+  "securityTabFindings": "Bulgular",
+  "securityTabExceptions": "İstisnalar",
+  "securityTabRules": "Kurallar",
+  "securityTabScans": "Taramalar",
+  "securitySearch": "Başlık, öğe, kural veya konu",
+  "securityEmpty": "Bu filtrelere uyan bulgu yok.",
+  "securityNotLoaded": "Bu yüklenemedi.",
+  "securityConflict": "Bu arada değişmiş. Güncel halini görmek için yenileyin.",
+  "securityNotChanged": "Değişiklik yapılmadı: bulgunun durumu artık buna izin vermiyor. Güncel halini görmek için yenileyin.",
+  "securityExpiryLimit": "Bitiş ileri bir tarihte ve en çok {days} gün sonra olmalı.",
+  "@securityExpiryLimit": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "securityFilters": "Filtreler",
+  "securityFiltersApply": "Uygula",
+  "securityFiltersReset": "Sıfırla",
+  "securityFilterStatus": "Durum",
+  "securityFilterSource": "Kaynak",
+  "securityFilterKind": "Tür",
+  "securityFilterOverdue": "Yalnızca düzeltme hedefi geçenler",
+  "securityAll": "Tümü",
+  "securityAllStatuses": "Tüm durumlar",
+  "securityStatusOpen": "Açık",
+  "securityStatusAcknowledged": "Üstlenildi",
+  "securityStatusAccepted": "Risk kabul edildi",
+  "securityStatusResolved": "Çözüldü",
+  "securityKindEvent": "Olay",
+  "securityKindState": "Durum tespiti",
+  "securitySourceRules": "Log kuralları",
+  "securitySourceOpenlog": "Tarama sağlığı",
+  "securitySeverityInfo": "Bilgi",
+  "securityOverdue": "Gecikti",
+  "securityOverdueCount": "Geciken: {count}",
+  "@securityOverdueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityMatching": "{count, plural, other{{count} bulgu eşleşiyor}}",
+  "@securityMatching": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securitySortSeverity": "Önem",
+  "securitySortLastSeen": "Son görülme",
+  "securitySortFirstSeen": "İlk görülme",
+  "securitySortDue": "Düzeltme hedefi",
+  "securitySortTitle": "Başlık",
+  "securitySortSubject": "Konu",
+  "securitySelected": "{count} seçili",
+  "@securitySelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securitySelect": "Bulguyu seç",
+  "securitySelectLimit": "Tek seferde en çok {count} bulgu değiştirilebilir.",
+  "@securitySelectLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityClearSelection": "Seçimi temizle",
+  "securityAcknowledge": "Üstlen",
+  "securityResolve": "Çözüldü yap",
+  "securityReopen": "Yeniden aç",
+  "securityBulkResolveTitle": "{count, plural, other{{count} bulgu çözüldü yapılsın mı?}}",
+  "@securityBulkResolveTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityBulkResolveBody": "Açık listesinden çıkarlar. Yeniden görülen bulgu yeniden açılır.",
+  "securityBulkDone": "{count, plural, other{{count} bulgu değişti.}}",
+  "@securityBulkDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityBulkSkipped": "{changed} bulgu değişti, {skipped} bulgu atlandı: durumları bu değişikliğe izin vermiyor veya artık yoklar.",
+  "@securityBulkSkipped": {
+    "placeholders": {
+      "changed": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "securityStale": "Değişikliğiniz kaydedildi. Aşağıdaki geçmiş ve düzeltme hedefi değişiklikten önceye ait.",
+  "securityAuditNote": "Bir bulguyu açmak denetim kaydına yazılır; bu yüzden sayfa kendiliğinden yenilenmez.",
+  "securityAssign": "Ata",
+  "securityAssignTitle": "Kime atansın?",
+  "securityUnassign": "Hiç kimse",
+  "securityAddNote": "Not ekle",
+  "securityNote": "Not",
+  "securitySave": "Kaydet",
+  "securityAccept": "Riski kabul et",
+  "securityAcceptHint": "Bulgu bitiş tarihine kadar açık listesinden çıkar, sonra yeniden açılır. Süresiz istisna yoktur.",
+  "securityReason": "Gerekçe",
+  "securityOwner": "Riskin sahibi",
+  "securityExpiry": "Kabul süresi",
+  "securityDays": "{count} gün",
+  "@securityDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityPickDate": "Tarih seç",
+  "securityExpiresOn": "Bitiş: {when}",
+  "@securityExpiresOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "securityEndedOn": "Bitti: {when}",
+  "@securityEndedOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "securityEndExpired": "Süresi doldu",
+  "securityEndRevoked": "Geri alındı",
+  "securityEndReplaced": "Yenisiyle değiştirildi",
+  "securityOwnerIs": "Sahibi: {email}",
+  "@securityOwnerIs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "securityOwnerGone": "hesap silinmiş",
+  "securityRevoke": "Geri al",
+  "securityRevokeTitle": "Bu istisna geri alınsın mı?",
+  "securityRevokeBody": "Bulgu hemen yeniden açılır.",
+  "securityExceptionsActive": "Yürürlükte",
+  "securityExceptionsEnded": "Bitenler",
+  "securityExceptionsEmpty": "Burada istisna yok.",
+  "securityOpenFinding": "Bulguyu aç",
+  "securityFinding": "Bulgu",
+  "securityOpenHost": "Sunucuyu aç",
+  "securitySubject": "Konu",
+  "securityItem": "Öğe",
+  "securityRule": "Kural",
+  "securityScope": "Kapsam",
+  "securityAssignee": "Atanan",
+  "securityNobody": "kimse",
+  "securityOccurrences": "Görülme sayısı",
+  "securityReopened": "Yeniden açılma sayısı",
+  "securityHostIdentity": "Sunucu kimliği",
+  "securityHostVerified": "doğrulandı",
+  "securityHostNotVerified": "doğrulanamadı",
+  "securityHostNotChecked": "kontrol edilmedi",
+  "securityNoTarget": "yok",
+  "securityAcknowledgedBy": "Üstlenen",
+  "securityResolvedBy": "Çözülme",
+  "securityResolvedFixed": "eksiksiz bir tarama artık görmedi",
+  "securityDescription": "Açıklama",
+  "securityRemediation": "Ne yapmalı",
+  "securityReferences": "Kaynaklar",
+  "securityEvidence": "Kanıt",
+  "securityHistory": "Geçmiş",
+  "securityLinkFailed": "Bağlantı açılamadı.",
+  "securityByOpenlog": "openlog",
+  "securityHistoryOpened": "Açıldı",
+  "securityHistoryReopened": "Yeniden açıldı",
+  "securityHistoryExpired": "İstisnanın süresi doldu",
+  "securityHistoryRevoked": "İstisna geri alındı",
+  "securityHistoryAssigned": "Atama değişti",
+  "securityHistoryNotified": "Bildirim gönderildi",
+  "securityRulesHint": "Kurallar web'de yazılır, açılıp kapatılır.",
+  "securityRulesEmpty": "Kural yok.",
+  "securityRuleOn": "Açık",
+  "securityRuleOff": "Kapalı",
+  "securityRuleBuiltin": "Yerleşik",
+  "securityRuleError": "Değerlendirilmiyor",
+  "securityRuleOpen": "{count, plural, other{{count} açık bulgu}}",
+  "@securityRuleOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityEvaluation": "Değerlendirme",
+  "securityStreamBuiltin": "Yerleşik kurallar",
+  "securityStreamCustom": "Kendi kurallarınız",
+  "securityEvaluatedTo": "loglar {when} anına kadar okundu",
+  "@securityEvaluatedTo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "securityNotEvaluated": "henüz değerlendirilmedi",
+  "securityScansHint": "Her harici tarayıcının son çalışması. Listede olmayan bir kapsam hiç taranmamıştır.",
+  "securityScansEmpty": "Henüz hiçbir tarayıcı sonuç göndermedi.",
+  "securityScanComplete": "Eksiksiz",
+  "securityScanPartial": "Kısmi",
+  "securityScanFailed": "Başarısız",
+  "securityScanReceiving": "İlk çalışma alınıyor",
+  "securityScanLastRun": "Son çalışma",
+  "securityScanLastComplete": "Son eksiksiz çalışma",
+  "securityScanNext": "Beklenen sonraki çalışma",
+  "securityNever": "hiç",
+  "roleFindingsWriter": "Bulgu gönderici",
+  "roleFindingsWriterHint": "Yalnızca tarayıcı sonucu gönderebilir.",
+  "ruleTypeSecurityFinding": "Güvenlik bulgusu",
+  "ruleTypeSecurityDigest": "Güvenlik özeti",
+  "deliveryKindOpened": "açılış",
+  "deliveryKindAcknowledged": "onaylandı",
+  "deliveryKindResolved": "çözülme",
+  "deliveryKindRenotify": "yeniden bildirim",
+  "deliveryKindTest": "test",
+  "deliveryKindFinding": "güvenlik bulgusu",
+  "deliveryKindDigest": "güvenlik özeti"
 }

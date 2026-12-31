@@ -11,9 +11,9 @@ import {
   updateRoutingRule,
   type AlertChannel,
   type AlertRouteMatcher,
+  type AlertRouteRuleType,
   type AlertRoutingRule,
   type AlertRoutingRuleInput,
-  type AlertRuleType,
   type AlertSeverity,
 } from "@/api/alerts";
 import { ConfirmAction } from "@/components/fleet/ConfirmAction";
@@ -30,7 +30,8 @@ import { ChannelTypeLabel } from "./badges";
 import { Field } from "./fields";
 
 const SEVERITIES = ["critical", "warning", "info"] as const;
-const RULE_TYPES = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly", "inventory_change"] as const;
+/** What a route can match on: the types of alert rules, and security findings and their digest, which are not alert rules. */
+const RULE_TYPES: readonly AlertRouteRuleType[] = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly", "inventory_change", "security_finding", "security_digest"];
 const OPS = ["eq", "neq", "contains"] as const;
 
 function browserTimeZone(): string {
@@ -71,7 +72,7 @@ function RoutingRuleForm({ rule, channels, nextPosition, onDone }: { rule: Alert
   const [isDefault, setIsDefault] = useState(rule?.is_default ?? false);
   const [channelIds, setChannelIds] = useState<string[]>(rule?.channel_ids ?? []);
   const [severities, setSeverities] = useState<AlertSeverity[]>((rule?.match?.severities ?? []) as AlertSeverity[]);
-  const [ruleTypes, setRuleTypes] = useState<AlertRuleType[]>((rule?.match?.rule_types ?? []) as AlertRuleType[]);
+  const [ruleTypes, setRuleTypes] = useState<AlertRouteRuleType[]>(rule?.match?.rule_types ?? []);
   const [services, setServices] = useState((rule?.match?.services ?? []).join(", "));
   const [labels, setLabels] = useState<AlertRouteMatcher[]>(rule?.match?.labels ?? []);
   const window0 = rule?.match?.time_window ?? null;

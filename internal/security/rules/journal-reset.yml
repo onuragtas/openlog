@@ -1,0 +1,28 @@
+title: Journal rotated on request or replaced
+id: openlog.journal-reset
+status: stable
+description: >-
+  journald was asked to rotate its files, which is the first step of emptying them, or found its file damaged and started a new one. The
+  second also happens after a power cut.
+level: medium
+logsource:
+  product: linux
+  service: journald
+detection:
+  requested:
+    message|contains: ['request to rotate journal']
+  replaced:
+    message|contains: ['corrupted or uncleanly shut down, renaming and replacing', 'Journal file corrupted, rotating']
+  condition: requested or replaced
+falsepositives:
+  - A host that lost power, or a maintenance job that rotates the journal.
+openlog:
+  finding: Journal rotated on request or replaced
+  remediation: Compare the time with logins and sudo commands on the host. If the host did not restart and nobody rotated the journal on purpose, look for what else happened then.
+  tests:
+    - {os: debian, expect: match, program: systemd-journald, command: systemd-journal, message: 'Received client request to rotate journal, rotating.'}
+    - {os: ubuntu, expect: match, path: /var/log/syslog, line: '2027-01-05T10:11:12.123456+00:00 web-1 systemd-journald[311]: File /var/log/journal/1f2e/system.journal corrupted or uncleanly shut down, renaming and replacing.'}
+    - {os: rhel, expect: match, path: /var/log/messages, line: 'Jan  5 10:11:12 web-1 systemd-journald[311]: Received client request to rotate journal, rotating.'}
+    - {os: debian, expect: clean, program: systemd-journald, command: systemd-journal, message: 'System Journal (/var/log/journal/1f2e) is 1.2G, max 4.0G, 2.7G free.'}
+    - {os: ubuntu, expect: clean, path: /var/log/syslog, line: '2027-01-05T10:11:12.123456+00:00 web-1 systemd-journald[311]: Received client request to flush runtime journal.'}
+    - {os: rhel, expect: clean, path: /var/log/messages, line: 'Jan  5 10:11:12 web-1 systemd-journald[311]: Journal started'}

@@ -1,0 +1,677 @@
+// One security finding: what it is, what was seen, and what a person does
+// about it.
+//
+// Everything written here comes from a monitored host or a scanner and may be
+// an attacker's own words, so it is drawn as plain text and nothing in it is
+// tappable. The references are the one exception, and only as http or https.
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart' as launcher;
+
+import '../../l10n/app_localizations.dart';
+import '../api/schema.g.dart';
+import '../sections.dart';
+import '../security.dart';
+import '../session.dart';
+import 'detail_scaffold.dart';
+import 'host_screen.dart';
+import 'list_scaffold.dart';
+import 'pick_sheet.dart';
+import 'security_labels.dart';
+import 'severity.dart';
+import 'theme.dart';
+
+/// In the browser and never inside the app, where a page could pass for part
+/// of it.
+Future<bool> _openInBrowser(Uri uri) =>
+    launcher.launchUrl(uri, mode: launcher.LaunchMode.externalApplication);
+
+class SecurityFindingScreen extends StatefulWidget {
+  const SecurityFindingScreen({
+    super.key,
+    required this.session,
+    required this.sections,
+    required this.id,
+    this.onChanged,
+    this.openLink = _openInBrowser,
+  });
+
+  final SessionController session;
+  final Sections sections;
+  final String id;
+
+  /// Told when something was changed here, so the lists behind can catch up.
+  final VoidCallback? onChanged;
+
+  /// Injectable, because a test has no browser to open.
+  final Future<bool> Function(Uri uri) openLink;
+
+  @override
+  State<SecurityFindingScreen> createState() => _SecurityFindingScreenState();
+}
+
+class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
+  late final SecurityFindingController _c = widget.sections.securityFinding(
+    widget.id,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_report);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refresh());
+  }
+
+  void _report() {
+    if (_c.changed) widget.onChanged?.call();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open(Uri uri) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = L.of(context).securityLinkFailed;
+    var ok = false;
+    try {
+      ok = await widget.openLink(uri);
+    } catch (_) {
+      // No browser, or one that refused: the same thing to the person.
+    }
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(failed)));
+  }
+
+  Future<void> _assign() async {
+    final l = L.of(context);
+    final members = await _c.members();
+    if (members == null || !mounted) return;
+    final email = await pickOne(
+      context,
+      title: l.securityAssignTitle,
+      options: [for (final m in members) m.email],
+      firstLabel: l.securityUnassign,
+    );
+    if (email == null) return;
+    await _c.assign(
+      email.isEmpty ? '' : members.firstWhere((m) => m.email == email).userId,
+    );
+  }
+
+  Future<void> _note() async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => const _NoteDialog(),
+    );
+    if (text != null) await _c.note(text);
+  }
+
+  Future<void> _accept() async {
+    final members = await _c.members();
+    if (members == null || !mounted) return;
+    final input = await showModalBottomSheet<_Acceptance>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _AcceptSheet(
+        members: members,
+        myUserId: widget.session.me?.user?.id ?? '',
+      ),
+    );
+    if (input == null) return;
+    await _c.accept(
+      reason: input.reason,
+      ownerUserId: input.ownerUserId,
+      expiresAt: input.expiresAt,
+    );
+  }
+
+  Future<void> _revoke() async {
+    if (await confirmRevokeException(context)) await _c.revokeException();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return ListenableBuilder(
+      listenable: _c,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(
+          title: Text(l.securityFinding),
+          actions: [
+            IconButton(
+              key: const Key('finding-refresh'),
+              tooltip: l.refresh,
+              onPressed: _c.busy ? null : _c.refresh,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        body: DetailBody<SecurityFindingDetail>(
+          controller: _c,
+          baseUrl: widget.session.baseUrl ?? '',
+          builder: (context, f) => _body(context, l, f),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _body(BuildContext context, L l, SecurityFindingDetail f) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final (severity, level) = securitySeverityLabel(l, f.severity.wire);
+    final exception = f.exception;
+    final isHost = f.subject.type == 'host' && f.subject.id.isNotEmpty;
+
+    return [
+      SelectableText(f.title, style: theme.textTheme.titleLarge),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          Tag(label: severity, level: level),
+          Tag(label: securityStatusLabel(l, f.status.wire)),
+          Tag(label: securityKindLabel(l, f.kind.wire)),
+          if (f.overdue)
+            Tag(label: l.securityOverdue, level: SeverityLevel.critical),
+        ],
+      ),
+      const SizedBox(height: 12),
+      _actions(l, f),
+      if (_c.stale)
+        Padding(
+          key: const Key('finding-stale'),
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
+            children: [
+              Expanded(child: Text(l.securityStale, style: muted)),
+              TextButton(onPressed: _c.refresh, child: Text(l.refresh)),
+            ],
+          ),
+        ),
+      const SizedBox(height: 16),
+      KeyValue(name: l.securitySubject, value: subjectName(f.subject)),
+      if (isHost)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('finding-open-host'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => HostScreen(
+                  session: widget.session,
+                  sections: widget.sections,
+                  hostId: f.subject.id,
+                  hostName: (f.subject.name ?? '').isEmpty
+                      ? f.subject.id
+                      : f.subject.name!,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.dns_outlined, size: 16),
+            label: Text(l.securityOpenHost),
+          ),
+        ),
+      KeyValue(
+        name: l.securityHostIdentity,
+        value: switch (f.hostVerified) {
+          true => l.securityHostVerified,
+          false => l.securityHostNotVerified,
+          null => l.securityHostNotChecked,
+        },
+      ),
+      if (f.item.isNotEmpty) KeyValue(name: l.securityItem, value: f.item),
+      KeyValue(
+        name: l.securityFilterSource,
+        value: securitySourceLabel(l, f.source),
+      ),
+      KeyValue(name: l.securityRule, value: f.ruleId),
+      if (f.scope.isNotEmpty) KeyValue(name: l.securityScope, value: f.scope),
+      KeyValue(
+        name: l.securityAssignee,
+        value: f.assigneeEmail.isEmpty ? l.securityNobody : f.assigneeEmail,
+      ),
+      if (!_c.stale)
+        KeyValue(
+          name: l.securitySortDue,
+          value: f.dueAt == null
+              ? l.securityNoTarget
+              : '${securityMoment(f.dueAt!)} (${relativeTimeOf(l, f.dueAt!)})',
+        ),
+      KeyValue(
+        name: l.securitySortFirstSeen,
+        value: securityMoment(f.firstSeenAt),
+      ),
+      KeyValue(
+        name: l.securitySortLastSeen,
+        value: securityMoment(f.lastSeenAt),
+      ),
+      KeyValue(
+        name: l.securityOccurrences,
+        // The server stops counting events there.
+        value:
+            f.kind == SecurityFindingDetailKind.event && f.occurrences >= 1000
+            ? '1000+'
+            : '${f.occurrences}',
+      ),
+      if (f.reopenCount > 0)
+        KeyValue(name: l.securityReopened, value: '${f.reopenCount}'),
+      if (!_c.stale && f.acknowledgedAt != null)
+        KeyValue(
+          name: l.securityAcknowledgedBy,
+          value: [
+            if (f.acknowledgedByEmail.isNotEmpty) f.acknowledgedByEmail,
+            securityMoment(f.acknowledgedAt!),
+          ].join(' · '),
+        ),
+      if (!_c.stale && f.resolvedAt != null)
+        KeyValue(
+          name: l.securityResolvedBy,
+          value: [
+            if (f.resolveReason == SecurityFindingDetailResolveReason.fixed)
+              l.securityResolvedFixed
+            else if (f.resolvedByEmail.isNotEmpty)
+              f.resolvedByEmail,
+            securityMoment(f.resolvedAt!),
+          ].join(' · '),
+        ),
+      if (exception != null)
+        DetailSection(
+          title: l.securityStatusAccepted,
+          children: [
+            SelectableText(exception.reason),
+            const SizedBox(height: 4),
+            Text(
+              [
+                l.securityOwnerIs(
+                  exception.ownerEmail.isEmpty
+                      ? l.securityOwnerGone
+                      : exception.ownerEmail,
+                ),
+                l.securityExpiresOn(securityMoment(exception.expiresAt)),
+              ].join(' · '),
+              style: muted,
+            ),
+            TextButton(
+              key: const Key('finding-revoke'),
+              onPressed: _c.busy ? null : _revoke,
+              child: Text(l.securityRevoke),
+            ),
+          ],
+        ),
+      if (f.description.isNotEmpty)
+        DetailSection(
+          title: l.securityDescription,
+          children: [SelectableText(f.description)],
+        ),
+      if (f.remediation.isNotEmpty)
+        DetailSection(
+          title: l.securityRemediation,
+          children: [SelectableText(f.remediation)],
+        ),
+      if (f.references.isNotEmpty)
+        DetailSection(
+          title: l.securityReferences,
+          children: [for (final r in f.references) _reference(theme, r)],
+        ),
+      if (f.evidence.isNotEmpty)
+        DetailSection(
+          title: l.securityEvidence,
+          children: [
+            for (final e in f.evidence)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(securityMoment(e.at), style: muted),
+                    SelectableText(
+                      e.text,
+                      style: mono(theme.textTheme.bodySmall),
+                    ),
+                    for (final a in e.attributes.entries)
+                      SelectableText('${a.key}: ${a.value}', style: muted),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      DetailSection(
+        title: l.securityHistory,
+        children: [
+          for (final h in f.history) _history(l, theme, muted, h),
+          Text(l.securityAuditNote, style: muted),
+        ],
+      ),
+    ];
+  }
+
+  Widget _actions(L l, SecurityFindingDetail f) {
+    final open = f.status == SecurityFindingStatus.open;
+    final acknowledged = f.status == SecurityFindingStatus.acknowledged;
+    final resolved = f.status == SecurityFindingStatus.resolved;
+    Widget button(String key, String label, Future<void> Function() run) =>
+        OutlinedButton(
+          key: Key(key),
+          onPressed: _c.busy ? null : run,
+          child: Text(label),
+        );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        if (open)
+          button(
+            'finding-acknowledge',
+            l.securityAcknowledge,
+            () => _c.setStatus('acknowledged'),
+          ),
+        if (!resolved)
+          button(
+            'finding-resolve',
+            l.securityResolve,
+            () => _c.setStatus('resolved'),
+          ),
+        if (acknowledged || resolved)
+          button(
+            'finding-reopen',
+            l.securityReopen,
+            () => _c.setStatus('open'),
+          ),
+        button('finding-assign', l.securityAssign, _assign),
+        if (!resolved) button('finding-accept', l.securityAccept, _accept),
+        button('finding-note', l.securityAddNote, _note),
+      ],
+    );
+  }
+
+  /// A link shows its whole address, so what is opened is what was read. One
+  /// that may not be opened stays as text.
+  Widget _reference(ThemeData theme, String reference) {
+    final uri = referenceUri(reference);
+    if (uri == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: SelectableText(reference),
+      );
+    }
+    return InkWell(
+      onTap: () => _open(uri),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          reference,
+          style: TextStyle(
+            color: theme.colorScheme.primary,
+            decoration: TextDecoration.underline,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _history(
+    L l,
+    ThemeData theme,
+    TextStyle? muted,
+    SecurityHistoryEntry h,
+  ) {
+    final what = switch (h.kind) {
+      'opened' => l.securityHistoryOpened,
+      'reopened' => l.securityHistoryReopened,
+      'acknowledged' => l.securityStatusAcknowledged,
+      'accepted' => l.securityStatusAccepted,
+      'exception_expired' => l.securityHistoryExpired,
+      'exception_revoked' => l.securityHistoryRevoked,
+      'resolved' => l.securityStatusResolved,
+      'assigned' => l.securityHistoryAssigned,
+      'note' => l.securityNote,
+      'notified' => l.securityHistoryNotified,
+      _ => h.kind,
+    };
+    final by = h.actorEmail.isNotEmpty
+        ? h.actorEmail
+        : h.actorApiKeyName.isNotEmpty
+        ? h.actorApiKeyName
+        : l.securityByOpenlog;
+    final d = h.details;
+    final expires = DateTime.tryParse('${d['expires_at'] ?? ''}');
+    final assignee = '${d['assignee'] ?? ''}';
+    final more = [
+      if (h.kind == 'assigned') assignee.isEmpty ? l.securityNobody : assignee,
+      if (h.kind == 'resolved' && d['reason'] == 'fixed')
+        l.securityResolvedFixed,
+      if (h.kind == 'accepted') ...[
+        if (d['owner'] != null) l.securityOwnerIs('${d['owner']}'),
+        if (expires != null) l.securityExpiresOn(securityMoment(expires)),
+      ],
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(what, style: theme.textTheme.bodyMedium),
+          Text('${securityMoment(h.at)} · $by', style: muted),
+          if (more.isNotEmpty) Text(more, style: muted),
+          if (h.note.isNotEmpty) SelectableText(h.note),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoteDialog extends StatefulWidget {
+  const _NoteDialog();
+
+  @override
+  State<_NoteDialog> createState() => _NoteDialogState();
+}
+
+class _NoteDialogState extends State<_NoteDialog> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final text = _text.text.trim();
+    return AlertDialog(
+      title: Text(l.securityAddNote),
+      content: TextField(
+        key: const Key('finding-note-text'),
+        controller: _text,
+        autofocus: true,
+        minLines: 2,
+        maxLines: 6,
+        maxLength: 4000,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: l.securityNote,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const Key('finding-note-save'),
+          onPressed: text.isEmpty
+              ? null
+              : () => Navigator.of(context).pop(text),
+          child: Text(l.securitySave),
+        ),
+      ],
+    );
+  }
+}
+
+typedef _Acceptance = ({String reason, String ownerUserId, DateTime expiresAt});
+
+/// Accepting a risk: why, whose it is, and until when. All three are needed.
+class _AcceptSheet extends StatefulWidget {
+  const _AcceptSheet({required this.members, required this.myUserId});
+
+  final List<Member> members;
+  final String myUserId;
+
+  @override
+  State<_AcceptSheet> createState() => _AcceptSheetState();
+}
+
+class _AcceptSheetState extends State<_AcceptSheet> {
+  final _reason = TextEditingController();
+  late String? _owner = widget.members.any((m) => m.userId == widget.myUserId)
+      ? widget.myUserId
+      : null;
+
+  /// One or the other: a number of days, or a day off the calendar.
+  int? _days;
+  DateTime? _date;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  DateTime? _expiry() {
+    final now = DateTime.now();
+    final days = _days;
+    final date = _date;
+    if (days != null) return exceptionExpiry(now, days);
+    return date == null ? null : exceptionExpiryOn(now, date);
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now.add(const Duration(days: 7)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: maxExceptionDays)),
+    );
+    if (date == null || !mounted) return;
+    setState(() {
+      _date = date;
+      _days = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final reason = _reason.text.trim();
+    final owner = _owner;
+    final expiry = _expiry();
+    final ready = reason.isNotEmpty && owner != null && expiry != null;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.viewInsetsOf(context).bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.securityAccept, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(l.securityAcceptHint, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('accept-reason'),
+            controller: _reason,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 2000,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l.securityReason,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          DropdownButtonFormField<String>(
+            key: const Key('accept-owner'),
+            initialValue: _owner,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: l.securityOwner,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: [
+              for (final m in widget.members)
+                DropdownMenuItem(
+                  value: m.userId,
+                  child: Text(m.email, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (v) => setState(() => _owner = v),
+          ),
+          const SizedBox(height: 12),
+          Text(l.securityExpiry, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final d in exceptionPresets)
+                ChoiceChip(
+                  key: Key('accept-days-$d'),
+                  label: Text(l.securityDays(d)),
+                  selected: _days == d,
+                  onSelected: (_) => setState(() {
+                    _days = d;
+                    _date = null;
+                  }),
+                ),
+              ChoiceChip(
+                key: const Key('accept-date'),
+                label: Text(l.securityPickDate),
+                selected: _date != null,
+                onSelected: (_) => _pickDate(),
+              ),
+            ],
+          ),
+          if (expiry != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(l.securityExpiresOn(securityMoment(expiry))),
+            ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              key: const Key('accept-save'),
+              onPressed: !ready
+                  ? null
+                  : () => Navigator.of(context).pop((
+                      reason: reason,
+                      ownerUserId: owner,
+                      // Read again: the sheet may have been open for a while.
+                      expiresAt: _expiry()!,
+                    )),
+              child: Text(l.securityAccept),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

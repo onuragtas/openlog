@@ -10,6 +10,7 @@ import { AppShell } from "@/components/AppShell";
 import { LoadingState } from "@/components/StateViews";
 import { NotFoundPage } from "@/routes/not-found";
 import { LoginPage } from "@/routes/login";
+import { parseFindingsSearch, type FindingsSearch } from "@/lib/security";
 import { validateRangeSearch, type RangeSpec } from "@/lib/time";
 import { parseRefreshInterval, type RefreshInterval } from "@/lib/auto-refresh";
 import { sanitizeFiltersSearch, type DashboardFilter } from "@/lib/dashboard-filters";
@@ -58,6 +59,12 @@ const JobsPage = lazyRouteComponent(() => import("@/routes/jobs"), "JobsPage");
 const JobDetailPage = lazyRouteComponent(() => import("@/routes/jobs"), "JobDetailPage");
 const VulnerabilitiesPage = lazyRouteComponent(() => import("@/routes/vulnerabilities"), "VulnerabilitiesPage");
 const VulnerabilityDetailPage = lazyRouteComponent(() => import("@/routes/vulnerabilities"), "VulnerabilityDetailPage");
+const SecurityLayout = lazyRouteComponent(() => import("@/routes/security"), "SecurityLayout");
+const SecurityFindingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingsPage");
+const SecurityFindingPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingPage");
+const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
+const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
+const FindingSettingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySettingsPage");
 const RumPage = lazyRouteComponent(() => import("@/routes/rum"), "RumPage");
 const ProfilesPage = lazyRouteComponent(() => import("@/routes/profiles"), "ProfilesPage");
 const DatabasesPage = lazyRouteComponent(() => import("@/routes/databases"), "DatabasesPage");
@@ -770,6 +777,38 @@ const vulnerabilityDetailRoute = createRoute({
   component: VulnerabilityDetailPage,
 });
 
+// ---- Security findings (routes/security.tsx, docs/contracts/security.md, D-161) ----
+const securityRoute = createRoute({ getParentRoute: () => appRoute, path: "/security", component: SecurityLayout });
+const securityIndexRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/",
+  beforeLoad: () => {
+    throw redirect({ to: "/security/findings" });
+  },
+});
+const securityFindingsRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/findings",
+  validateSearch: (s: Record<string, unknown>): FindingsSearch => parseFindingsSearch(s),
+  component: SecurityFindingsPage,
+});
+// Notifications link here (internal/security/notify.go). No loader: reading a finding is audited, and a loader would run on hover.
+const securityFindingRoute = createRoute({ getParentRoute: () => securityRoute, path: "/findings/$id", component: SecurityFindingPage });
+
+export interface SecurityExceptionsSearch {
+  /** the ended exceptions instead of the running ones */
+  state?: "ended";
+}
+
+const securityExceptionsRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/exceptions",
+  validateSearch: (s: Record<string, unknown>): SecurityExceptionsSearch => ({ state: s.state === "ended" ? "ended" : undefined }),
+  component: SecurityExceptionsPage,
+});
+const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, path: "/rules", component: SecurityRulesPage });
+const securitySettingsRoute = createRoute({ getParentRoute: () => securityRoute, path: "/settings", component: FindingSettingsPage });
+
 // ---- Real user monitoring (routes/rum.tsx, docs/contracts/rum.md §7, D-136) ----
 const RUM_TABS = ["overview", "pages", "sessions", "releases", "crashes", "funnel", "analytics"] as const;
 const RUM_SORTS = ["views", "slowest", "avg"] as const;
@@ -1201,6 +1240,14 @@ export const routeTree = rootRoute.addChildren([
     jobDetailRoute,
     vulnerabilitiesRoute,
     vulnerabilityDetailRoute,
+    securityRoute.addChildren([
+      securityIndexRoute,
+      securityFindingsRoute,
+      securityFindingRoute,
+      securityExceptionsRoute,
+      securityRulesRoute,
+      securitySettingsRoute,
+    ]),
     rumRoute,
     rumAppRoute,
     rumSessionRoute,

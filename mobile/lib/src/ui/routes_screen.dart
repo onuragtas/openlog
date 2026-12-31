@@ -12,6 +12,7 @@ import '../api/schema.g.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'failure_text.dart';
+import 'rule_screen.dart' show ruleTypeLabel;
 import 'severity.dart';
 
 class RoutesBody extends StatefulWidget {
@@ -211,6 +212,14 @@ class _RouteCard extends StatelessWidget {
   }
 }
 
+/// What a route can match on: the alert rule types, and the two kinds of
+/// security message that no alert rule makes.
+String routeRuleTypeLabel(L l, AlertRouteRuleType type) => switch (type) {
+  AlertRouteRuleType.securityFinding => l.ruleTypeSecurityFinding,
+  AlertRouteRuleType.securityDigest => l.ruleTypeSecurityDigest,
+  _ => ruleTypeLabel(l, AlertRuleType.fromJson(type.wire, 'rule_type')),
+};
+
 /// What a route matches, in one line.
 ///
 /// The parts are AND-ed and an empty part matches everything, which is why a
@@ -223,7 +232,9 @@ String describeMatch(L l, AlertRouteMatch m) {
     if (m.services != null && m.services!.isNotEmpty)
       l.routesServices(m.services!.join(', ')),
     if (m.ruleTypes != null && m.ruleTypes!.isNotEmpty)
-      l.routesTypes([for (final t in m.ruleTypes!) t.wire].join(', ')),
+      l.routesTypes(
+        [for (final t in m.ruleTypes!) routeRuleTypeLabel(l, t)].join(', '),
+      ),
     if (m.labels != null && m.labels!.isNotEmpty)
       l.routesLabels(m.labels!.length),
     if (m.timeWindow != null)

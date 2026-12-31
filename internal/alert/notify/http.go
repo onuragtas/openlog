@@ -122,6 +122,10 @@ func title(ev Event) (prefix, emoji string) {
 		return "STILL FIRING", "🔁"
 	case EventTest:
 		return "TEST", "🧪"
+	case EventFinding:
+		return "SECURITY", "🛡️"
+	case EventSecurityDigest:
+		return "SECURITY DIGEST", "🛡️"
 	default:
 		return "FIRING", "🔴"
 	}
@@ -159,6 +163,9 @@ func summaryOrTest(ev Event) string {
 
 // SlackMessage renders an incoming-webhook message with Block Kit blocks.
 func SlackMessage(ev Event) map[string]any {
+	if ev.security() {
+		return slackSecurityMessage(ev)
+	}
 	prefix, emoji := title(ev)
 	head := fmt.Sprintf("%s %s: %s", emoji, prefix, ev.Rule.Name)
 	if ev.Event == EventTest {
@@ -193,8 +200,40 @@ func SlackMessage(ev Event) map[string]any {
 	return map[string]any{"text": head + " — " + summaryOrTest(ev), "blocks": blocks}
 }
 
+// slackEscape stops Slack from reading links, mentions and channel names in text that somebody else wrote.
+var slackEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
+// slackSecurityMessage renders a finding with plain_text objects only.
+func slackSecurityMessage(ev Event) map[string]any {
+	prefix, emoji := title(ev)
+	plain := func(s string, n int) map[string]any {
+		return map[string]any{"type": "plain_text", "text": truncate(s, n), "emoji": false}
+	}
+	head := emoji + " " + prefix + ": " + ev.Rule.Name
+	fields := []map[string]any{plain("Severity: "+orDash(ev.Rule.Severity), 200)}
+	if l := sortedLabels(ev.Incident.Labels); l != "" {
+		fields = append(fields, plain(l, 1900))
+	}
+	if ev.Incident.OpenedAt != "" {
+		fields = append(fields, plain("Seen: "+ev.Incident.OpenedAt, 200))
+	}
+	blocks := []map[string]any{
+		{"type": "header", "text": map[string]any{"type": "plain_text", "text": truncate(head, 150), "emoji": true}},
+		{"type": "section", "text": plain(orDash(ev.Incident.Summary), 2900)},
+		{"type": "section", "fields": fields},
+	}
+	if ev.Incident.URL != "" {
+		blocks = append(blocks, map[string]any{"type": "actions", "elements": []map[string]any{{
+			"type": "button", "text": map[string]any{"type": "plain_text", "text": ev.openLabel()}, "url": ev.Incident.URL}}})
+	}
+	return map[string]any{"text": slackEscape.Replace(truncate(head+" — "+ev.Incident.Summary, 3000)), "blocks": blocks}
+}
+
 // TeamsMessage renders an Adaptive Card message for Teams Workflows / incoming webhooks.
 func TeamsMessage(ev Event) map[string]any {
+	if ev.security() {
+		return teamsSecurityMessage(ev)
+	}
 	prefix, _ := title(ev)
 	color := "attention"
 	if ev.Event == EventResolved {
@@ -223,6 +262,29 @@ func TeamsMessage(ev Event) map[string]any {
 	}
 	if ev.Incident.URL != "" {
 		card["actions"] = []map[string]any{{"type": "Action.OpenUrl", "title": "Open incident", "url": ev.Incident.URL}}
+	}
+	return map[string]any{"type": "message", "attachments": []map[string]any{{
+		"contentType": "application/vnd.microsoft.card.adaptive", "content": card}}}
+}
+
+// teamsSecurityMessage renders a finding with RichTextBlock text runs: unlike a TextBlock or a FactSet, they are not markdown.
+func teamsSecurityMessage(ev Event) map[string]any {
+	prefix, _ := title(ev)
+	block := func(s string, style map[string]any) map[string]any {
+		run := map[string]any{"type": "TextRun", "text": s}
+		for k, v := range style {
+			run[k] = v
+		}
+		return map[string]any{"type": "RichTextBlock", "inlines": []map[string]any{run}}
+	}
+	body := []map[string]any{block(prefix+": "+ev.Rule.Name, map[string]any{"size": "Large", "weight": "Bolder"}),
+		block(orDash(truncate(ev.Incident.Summary, 4000)), nil), block("Severity: "+orDash(ev.Rule.Severity), nil)}
+	if l := sortedLabels(ev.Incident.Labels); l != "" {
+		body = append(body, block(l, map[string]any{"isSubtle": true}))
+	}
+	card := map[string]any{"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4", "body": body}
+	if ev.Incident.URL != "" {
+		card["actions"] = []map[string]any{{"type": "Action.OpenUrl", "title": ev.openLabel(), "url": ev.Incident.URL}}
 	}
 	return map[string]any{"type": "message", "attachments": []map[string]any{{
 		"contentType": "application/vnd.microsoft.card.adaptive", "content": card}}}

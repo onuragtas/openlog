@@ -11040,6 +11040,858 @@ abstract class L {
   /// In en, this message translates to:
   /// **'last attempt failed: {error}'**
   String vulnFeedFailed(String error);
+
+  /// No description provided for @navSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get navSecurity;
+
+  /// No description provided for @securityTabFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get securityTabFindings;
+
+  /// No description provided for @securityTabExceptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceptions'**
+  String get securityTabExceptions;
+
+  /// No description provided for @securityTabRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get securityTabRules;
+
+  /// No description provided for @securityTabScans.
+  ///
+  /// In en, this message translates to:
+  /// **'Scans'**
+  String get securityTabScans;
+
+  /// No description provided for @securitySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, item, rule or subject'**
+  String get securitySearch;
+
+  /// No description provided for @securityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No finding matches these filters.'**
+  String get securityEmpty;
+
+  /// No description provided for @securityNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be loaded.'**
+  String get securityNotLoaded;
+
+  /// No description provided for @securityConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This changed in the meantime. Refresh to see how it is now.'**
+  String get securityConflict;
+
+  /// No description provided for @securityNotChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed: the finding is no longer in a status that allows this. Refresh to see how it is now.'**
+  String get securityNotChanged;
+
+  /// No description provided for @securityExpiryLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be in the future and at most {days} days away.'**
+  String securityExpiryLimit(int days);
+
+  /// No description provided for @securityFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get securityFilters;
+
+  /// No description provided for @securityFiltersApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get securityFiltersApply;
+
+  /// No description provided for @securityFiltersReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get securityFiltersReset;
+
+  /// No description provided for @securityFilterStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get securityFilterStatus;
+
+  /// No description provided for @securityFilterSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get securityFilterSource;
+
+  /// No description provided for @securityFilterKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get securityFilterKind;
+
+  /// No description provided for @securityFilterOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Only past their fix target'**
+  String get securityFilterOverdue;
+
+  /// No description provided for @securityAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get securityAll;
+
+  /// No description provided for @securityAllStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get securityAllStatuses;
+
+  /// No description provided for @securityStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get securityStatusOpen;
+
+  /// No description provided for @securityStatusAcknowledged.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledged'**
+  String get securityStatusAcknowledged;
+
+  /// No description provided for @securityStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk accepted'**
+  String get securityStatusAccepted;
+
+  /// No description provided for @securityStatusResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get securityStatusResolved;
+
+  /// No description provided for @securityKindEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get securityKindEvent;
+
+  /// No description provided for @securityKindState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get securityKindState;
+
+  /// No description provided for @securitySourceRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Log rules'**
+  String get securitySourceRules;
+
+  /// No description provided for @securitySourceOpenlog.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan health'**
+  String get securitySourceOpenlog;
+
+  /// No description provided for @securitySeverityInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get securitySeverityInfo;
+
+  /// No description provided for @securityOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get securityOverdue;
+
+  /// No description provided for @securityOverdueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue: {count}'**
+  String securityOverdueCount(int count);
+
+  /// No description provided for @securityMatching.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} finding matches} other{{count} findings match}}'**
+  String securityMatching(int count);
+
+  /// No description provided for @securitySortSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get securitySortSeverity;
+
+  /// No description provided for @securitySortLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen'**
+  String get securitySortLastSeen;
+
+  /// No description provided for @securitySortFirstSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'First seen'**
+  String get securitySortFirstSeen;
+
+  /// No description provided for @securitySortDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix target'**
+  String get securitySortDue;
+
+  /// No description provided for @securitySortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get securitySortTitle;
+
+  /// No description provided for @securitySortSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get securitySortSubject;
+
+  /// No description provided for @securitySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String securitySelected(int count);
+
+  /// No description provided for @securitySelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select finding'**
+  String get securitySelect;
+
+  /// No description provided for @securitySelectLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {count} findings can be changed at once.'**
+  String securitySelectLimit(int count);
+
+  /// No description provided for @securityClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get securityClearSelection;
+
+  /// No description provided for @securityAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge'**
+  String get securityAcknowledge;
+
+  /// No description provided for @securityResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve'**
+  String get securityResolve;
+
+  /// No description provided for @securityReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get securityReopen;
+
+  /// No description provided for @securityBulkResolveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Resolve {count} finding?} other{Resolve {count} findings?}}'**
+  String securityBulkResolveTitle(int count);
+
+  /// No description provided for @securityBulkResolveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They leave the open list. A finding that is seen again opens again.'**
+  String get securityBulkResolveBody;
+
+  /// No description provided for @securityBulkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} finding changed.} other{{count} findings changed.}}'**
+  String securityBulkDone(int count);
+
+  /// No description provided for @securityBulkSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{changed} changed, {skipped} skipped: their status does not allow this change or they no longer exist.'**
+  String securityBulkSkipped(int changed, int skipped);
+
+  /// No description provided for @securityStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Your change is saved. The history and the fix target below are from before it.'**
+  String get securityStale;
+
+  /// No description provided for @securityAuditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening a finding is recorded in the audit log, so this page does not refresh by itself.'**
+  String get securityAuditNote;
+
+  /// No description provided for @securityAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign'**
+  String get securityAssign;
+
+  /// No description provided for @securityAssignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to'**
+  String get securityAssignTitle;
+
+  /// No description provided for @securityUnassign.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get securityUnassign;
+
+  /// No description provided for @securityAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get securityAddNote;
+
+  /// No description provided for @securityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get securityNote;
+
+  /// No description provided for @securitySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get securitySave;
+
+  /// No description provided for @securityAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the risk'**
+  String get securityAccept;
+
+  /// No description provided for @securityAcceptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The finding stays out of the open list until the end date, then it is open again. There are no permanent exceptions.'**
+  String get securityAcceptHint;
+
+  /// No description provided for @securityReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get securityReason;
+
+  /// No description provided for @securityOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner of the risk'**
+  String get securityOwner;
+
+  /// No description provided for @securityExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted for'**
+  String get securityExpiry;
+
+  /// No description provided for @securityDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String securityDays(int count);
+
+  /// No description provided for @securityPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get securityPickDate;
+
+  /// No description provided for @securityExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {when}'**
+  String securityExpiresOn(String when);
+
+  /// No description provided for @securityEndedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended {when}'**
+  String securityEndedOn(String when);
+
+  /// No description provided for @securityEndExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get securityEndExpired;
+
+  /// No description provided for @securityEndRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get securityEndRevoked;
+
+  /// No description provided for @securityEndReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced by a newer one'**
+  String get securityEndReplaced;
+
+  /// No description provided for @securityOwnerIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner: {email}'**
+  String securityOwnerIs(String email);
+
+  /// No description provided for @securityOwnerGone.
+  ///
+  /// In en, this message translates to:
+  /// **'account deleted'**
+  String get securityOwnerGone;
+
+  /// No description provided for @securityRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get securityRevoke;
+
+  /// No description provided for @securityRevokeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this exception?'**
+  String get securityRevokeTitle;
+
+  /// No description provided for @securityRevokeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The finding is open again right away.'**
+  String get securityRevokeBody;
+
+  /// No description provided for @securityExceptionsActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get securityExceptionsActive;
+
+  /// No description provided for @securityExceptionsEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get securityExceptionsEnded;
+
+  /// No description provided for @securityExceptionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No exception here.'**
+  String get securityExceptionsEmpty;
+
+  /// No description provided for @securityOpenFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Open finding'**
+  String get securityOpenFinding;
+
+  /// No description provided for @securityFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding'**
+  String get securityFinding;
+
+  /// No description provided for @securityOpenHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Open host'**
+  String get securityOpenHost;
+
+  /// No description provided for @securitySubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get securitySubject;
+
+  /// No description provided for @securityItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get securityItem;
+
+  /// No description provided for @securityRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule'**
+  String get securityRule;
+
+  /// No description provided for @securityScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Scope'**
+  String get securityScope;
+
+  /// No description provided for @securityAssignee.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignee'**
+  String get securityAssignee;
+
+  /// No description provided for @securityNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'nobody'**
+  String get securityNobody;
+
+  /// No description provided for @securityOccurrences.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get securityOccurrences;
+
+  /// No description provided for @securityReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopened'**
+  String get securityReopened;
+
+  /// No description provided for @securityHostIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Host identity'**
+  String get securityHostIdentity;
+
+  /// No description provided for @securityHostVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'verified'**
+  String get securityHostVerified;
+
+  /// No description provided for @securityHostNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'not verified'**
+  String get securityHostNotVerified;
+
+  /// No description provided for @securityHostNotChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'not checked'**
+  String get securityHostNotChecked;
+
+  /// No description provided for @securityNoTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get securityNoTarget;
+
+  /// No description provided for @securityAcknowledgedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledged by'**
+  String get securityAcknowledgedBy;
+
+  /// No description provided for @securityResolvedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get securityResolvedBy;
+
+  /// No description provided for @securityResolvedFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'a complete scan no longer saw it'**
+  String get securityResolvedFixed;
+
+  /// No description provided for @securityDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get securityDescription;
+
+  /// No description provided for @securityRemediation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remediation'**
+  String get securityRemediation;
+
+  /// No description provided for @securityReferences.
+  ///
+  /// In en, this message translates to:
+  /// **'References'**
+  String get securityReferences;
+
+  /// No description provided for @securityEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence'**
+  String get securityEvidence;
+
+  /// No description provided for @securityHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get securityHistory;
+
+  /// No description provided for @securityLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The link could not be opened.'**
+  String get securityLinkFailed;
+
+  /// No description provided for @securityByOpenlog.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog'**
+  String get securityByOpenlog;
+
+  /// No description provided for @securityHistoryOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get securityHistoryOpened;
+
+  /// No description provided for @securityHistoryReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopened'**
+  String get securityHistoryReopened;
+
+  /// No description provided for @securityHistoryExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Exception expired'**
+  String get securityHistoryExpired;
+
+  /// No description provided for @securityHistoryRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Exception revoked'**
+  String get securityHistoryRevoked;
+
+  /// No description provided for @securityHistoryAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment changed'**
+  String get securityHistoryAssigned;
+
+  /// No description provided for @securityHistoryNotified.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification sent'**
+  String get securityHistoryNotified;
+
+  /// No description provided for @securityRulesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules are written and switched on or off on the web.'**
+  String get securityRulesHint;
+
+  /// No description provided for @securityRulesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no rules.'**
+  String get securityRulesEmpty;
+
+  /// No description provided for @securityRuleOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get securityRuleOn;
+
+  /// No description provided for @securityRuleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get securityRuleOff;
+
+  /// No description provided for @securityRuleBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get securityRuleBuiltin;
+
+  /// No description provided for @securityRuleError.
+  ///
+  /// In en, this message translates to:
+  /// **'Not evaluated'**
+  String get securityRuleError;
+
+  /// No description provided for @securityRuleOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} open finding} other{{count} open findings}}'**
+  String securityRuleOpen(int count);
+
+  /// No description provided for @securityEvaluation.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluation'**
+  String get securityEvaluation;
+
+  /// No description provided for @securityStreamBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in rules'**
+  String get securityStreamBuiltin;
+
+  /// No description provided for @securityStreamCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own rules'**
+  String get securityStreamCustom;
+
+  /// No description provided for @securityEvaluatedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'logs read up to {when}'**
+  String securityEvaluatedTo(String when);
+
+  /// No description provided for @securityNotEvaluated.
+  ///
+  /// In en, this message translates to:
+  /// **'not evaluated yet'**
+  String get securityNotEvaluated;
+
+  /// No description provided for @securityScansHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest run of every external scanner. A scope that is not listed has never been scanned.'**
+  String get securityScansHint;
+
+  /// No description provided for @securityScansEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No scanner has sent results yet.'**
+  String get securityScansEmpty;
+
+  /// No description provided for @securityScanComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get securityScanComplete;
+
+  /// No description provided for @securityScanPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get securityScanPartial;
+
+  /// No description provided for @securityScanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get securityScanFailed;
+
+  /// No description provided for @securityScanReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'First run is being received'**
+  String get securityScanReceiving;
+
+  /// No description provided for @securityScanLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last run'**
+  String get securityScanLastRun;
+
+  /// No description provided for @securityScanLastComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Last complete run'**
+  String get securityScanLastComplete;
+
+  /// No description provided for @securityScanNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run expected'**
+  String get securityScanNext;
+
+  /// No description provided for @securityNever.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get securityNever;
+
+  /// No description provided for @roleFindingsWriter.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings writer'**
+  String get roleFindingsWriter;
+
+  /// No description provided for @roleFindingsWriterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Can only send scanner results.'**
+  String get roleFindingsWriterHint;
+
+  /// No description provided for @ruleTypeSecurityFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Security finding'**
+  String get ruleTypeSecurityFinding;
+
+  /// No description provided for @ruleTypeSecurityDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Security digest'**
+  String get ruleTypeSecurityDigest;
+
+  /// No description provided for @deliveryKindOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'opened'**
+  String get deliveryKindOpened;
+
+  /// No description provided for @deliveryKindAcknowledged.
+  ///
+  /// In en, this message translates to:
+  /// **'acknowledged'**
+  String get deliveryKindAcknowledged;
+
+  /// No description provided for @deliveryKindResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'resolved'**
+  String get deliveryKindResolved;
+
+  /// No description provided for @deliveryKindRenotify.
+  ///
+  /// In en, this message translates to:
+  /// **'re-notify'**
+  String get deliveryKindRenotify;
+
+  /// No description provided for @deliveryKindTest.
+  ///
+  /// In en, this message translates to:
+  /// **'test'**
+  String get deliveryKindTest;
+
+  /// No description provided for @deliveryKindFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'security finding'**
+  String get deliveryKindFinding;
+
+  /// No description provided for @deliveryKindDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'security digest'**
+  String get deliveryKindDigest;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -37,6 +37,7 @@ import 'query.dart';
 import 'analytics.dart';
 import 'rum.dart';
 import 'sampling.dart';
+import 'security.dart';
 import 'saved_views.dart';
 import 'status.dart';
 import 'synthetics.dart';
@@ -395,6 +396,20 @@ class Sections {
     client,
   );
 
+  /// The security section: its four lists, and one finding per screen.
+  late final SecurityFindingsController securityFindings =
+      SecurityFindingsController(client);
+  late final SecurityExceptionsController securityExceptions =
+      SecurityExceptionsController(client);
+  late final SecurityRulesController securityRules = SecurityRulesController(
+    client,
+  );
+  late final SecurityScansController securityScans = SecurityScansController(
+    client,
+  );
+  SecurityFindingController securityFinding(String id) =>
+      SecurityFindingController(client, id);
+
   /// Made per screen, like the instance's: each is about one statement, one
   /// instance or one transaction the person opened.
   AppDbPlansController appDbPlans(String dbSystem, String statement) =>
@@ -658,6 +673,10 @@ class Sections {
     synthetics,
     jobs,
     vulnerabilities,
+    securityFindings,
+    securityExceptions,
+    securityRules,
+    securityScans,
     logs,
     logPatterns,
     logVolume,

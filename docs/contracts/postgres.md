@@ -470,6 +470,13 @@ is stored.
 
 `0110_alert_inventory_change` extends `alert_rules_type_check` with `inventory_change` (alerting.md §2.13).
 
+## Security findings (`0112_security_findings`, `0113_security_notifications`)
+
+Findings, their history and exceptions, runs of external scanners, log rules and the state of the engine that evaluates them. The tables are
+listed in [security.md](security.md) §8 and explained in the migration. `security_findings` is unique by organization and `fingerprint`, and its
+CHECK constraints keep an accepted finding from having no end date. `0113` adds the outbox kinds `finding` and `security_digest`, and the API key role
+`findings_writer`.
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

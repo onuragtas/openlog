@@ -1,0 +1,37 @@
+title: SSH login from a new source
+id: openlog.ssh-login-new-source
+status: stable
+description: >-
+  Somebody logged in over SSH from an address this host has not seen before. The addresses of the first 7 days are learned and not
+  reported. An IPv6 source is compared by its /64 network.
+level: high
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|startswith: 'Accepted '
+  condition: selection
+falsepositives:
+  - A colleague on a new network, or a new build machine.
+openlog:
+  finding: 'SSH login from a new source: {user} from {src_ip}'
+  item: '{user} from {src_net}'
+  remediation: >-
+    Ask the owner of the account whether the login was theirs. If not, lock the account, remove its keys from authorized_keys, close
+    its sessions and look at what it did. Restrict SSH to known networks.
+  extract:
+    - '^Accepted (?P<method>\S+) for (?P<user>\S+) from (?P<src_ip>\S+) port \d+'
+  learn:
+    value: '{src_net}'
+    days: 7
+  tests:
+    - {os: debian, expect: match, program: sshd, pid: '2211', message: 'Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:0mPOpX0b4Lxjv4S1sHqZk4bA0q3m1Yk7f9o2cR3dE5g', known: [198.51.100.4]}
+    - {os: ubuntu, expect: match, line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1234]: Accepted publickey for ubuntu from 2001:db8:1:2:3:4:5:6 port 40022 ssh2: RSA SHA256:abc', known: ['2001:db8:9::/64']}
+    - {os: rhel, expect: match, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sshd[1234]: Accepted password for root from 192.0.2.10 port 51234 ssh2'}
+    - {os: debian, expect: match, program: sshd-session, message: 'Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:x'}
+    - {os: debian, expect: clean, program: sshd, message: 'Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:x', known: [203.0.113.7]}
+    - {os: ubuntu, expect: clean, line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1234]: Connection closed by 203.0.113.7 port 40022 [preauth]'}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sshd[1234]: Failed password for root from 192.0.2.10 port 51234 ssh2'}
+    - {os: rhel, expect: clean, path: /srv/app/app.log, line: 'Jan  5 10:11:12 web-1 sshd[1234]: Accepted password for root from 192.0.2.10 port 51234 ssh2'}
+    - {os: debian, expect: clean, program: sshd, command: logger, message: 'Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2'}

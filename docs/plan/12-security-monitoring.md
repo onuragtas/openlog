@@ -1,6 +1,6 @@
 # 12 — Güvenlik izleme
 
-Durum: **öneri** (2027-01-01, D-157). Faz 2 uygulandı (D-159).
+Durum: **kısmen uygulandı** (2027-01-01, D-157). Faz 1 (D-158), faz 2 (D-159), faz 3 (D-160) ve faz 4 (D-161, `docs/contracts/security.md`) uygulandı.
 
 ## Amaç
 

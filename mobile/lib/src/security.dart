@@ -1,0 +1,420 @@
+// Security findings: what the log rules and the scanners found, the risks
+// somebody accepted, and whether the scans still run.
+//
+// Every text here comes from a monitored host or a scanner, which means it can
+// come from an attacker. The screens draw it as plain text, and [referenceUri]
+// is the only thing that turns any of it into a link.
+import 'api/client.dart';
+import 'api/schema.g.dart';
+import 'databases.dart' show OlderServerList;
+import 'detail.dart';
+import 'list_controller.dart';
+import 'session.dart';
+
+const securityStatuses = <String>[
+  'open',
+  'acknowledged',
+  'accepted',
+  'resolved',
+];
+
+/// What still needs somebody, which is what the list opens on.
+const defaultSecurityStatuses = <String>{'open', 'acknowledged'};
+
+const securitySeverities = <String>[
+  'critical',
+  'high',
+  'medium',
+  'low',
+  'info',
+];
+
+const securityKinds = <String>['event', 'state'];
+
+const securitySorts = <String>[
+  'severity',
+  'last_seen',
+  'first_seen',
+  'due',
+  'title',
+  'subject',
+];
+
+/// The most findings one status change may name.
+const maxBulkFindings = 200;
+
+/// How long a risk may be accepted for: there are no permanent exceptions.
+const maxExceptionDays = 90;
+const exceptionPresets = <int>[7, 30, 90];
+
+/// The server compares with its own clock, and a phone whose clock is a little
+/// fast would have its 90 days refused as too many.
+const _clockMargin = Duration(minutes: 5);
+
+DateTime _latestExpiry(DateTime now) =>
+    now.add(const Duration(days: maxExceptionDays)).subtract(_clockMargin);
+
+/// When an exception made [now] for [days] ends, never past the limit.
+DateTime exceptionExpiry(DateTime now, int days) {
+  final at = now.add(Duration(days: days));
+  final latest = _latestExpiry(now);
+  return at.isAfter(latest) ? latest : at;
+}
+
+/// The end of the picked [day], never past the limit.
+DateTime exceptionExpiryOn(DateTime now, DateTime day) {
+  final at = DateTime(day.year, day.month, day.day, 23, 59, 59);
+  final latest = _latestExpiry(now);
+  return at.isAfter(latest) ? latest : at;
+}
+
+/// The address of a reference, or null when it must not be opened. The text
+/// comes from a scanner: anything but http and https could start another app
+/// or a script, and a user name in front of the host is how an address is made
+/// to look like another one.
+Uri? referenceUri(String reference) {
+  final uri = Uri.tryParse(reference.trim());
+  if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) return null;
+  return uri.isScheme('https') || uri.isScheme('http') ? uri : null;
+}
+
+SessionFailure _failureOf(ApiException e) => switch (e.status) {
+  403 => const SessionFailure('sectionForbidden', ''),
+  404 => const SessionFailure('detailGone', ''),
+  409 => const SessionFailure('securityConflict', ''),
+  _ => SessionFailure('unexpected', e.message),
+};
+
+/// How a change to several findings went.
+class SecurityBulkResult {
+  const SecurityBulkResult({required this.changed, required this.skipped});
+
+  final int changed;
+  final int skipped;
+}
+
+class SecurityFindingsController extends PagedListController<SecurityFinding>
+    with OlderServerList<SecurityFinding> {
+  SecurityFindingsController(this._client)
+    : super(
+        sort: 'severity',
+        ascendingSorts: const {'due', 'title', 'subject'},
+      );
+
+  final OpenlogClient _client;
+
+  String query = '';
+
+  /// Empty means every status, and the same goes for the severities.
+  Set<String> statuses = {...defaultSecurityStatuses};
+  Set<String> severities = {};
+  String kind = '';
+  String source = '';
+  bool overdue = false;
+
+  /// Findings that match the filters, over every page.
+  int total = 0;
+
+  /// Counts over all findings, whatever the filters.
+  SecurityFindingListSummary? summary;
+
+  /// The findings picked for a change to several. Only ever ones that are on
+  /// screen: a refresh drops those that left the list.
+  final selected = <String>{};
+  bool busy = false;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  Future<List<SecurityFinding>> fetch() async {
+    final rows = await super.fetch();
+    selected.retainAll({for (final f in rows) f.id});
+    return rows;
+  }
+
+  @override
+  Future<ListPage<SecurityFinding>> fetchPage(int offset) =>
+      readOrNotOffered(() async {
+        final page = await _client.securityFindings(
+          statuses: [
+            for (final s in securityStatuses)
+              if (statuses.contains(s)) s,
+          ],
+          severities: [
+            for (final s in securitySeverities)
+              if (severities.contains(s)) s,
+          ],
+          kind: kind,
+          source: source,
+          overdue: overdue,
+          q: query.trim(),
+          sort: sort,
+          dir: dir,
+          limit: limit,
+          offset: offset,
+        );
+        total = page.total;
+        summary = page.summary;
+        return ListPage(page.findings, hasMore: page.hasMore);
+      });
+
+  /// Picks or unpicks one. False when that would be more than the server
+  /// changes at once.
+  bool toggle(String id) {
+    if (!selected.remove(id)) {
+      if (selected.length >= maxBulkFindings) return false;
+      selected.add(id);
+    }
+    notifyListeners();
+    return true;
+  }
+
+  void clearSelection() {
+    selected.clear();
+    notifyListeners();
+  }
+
+  /// Changes the picked findings. Null when it did not go through, with the
+  /// reason in [failure] and the selection kept for another try.
+  Future<SecurityBulkResult?> setStatus(String status) async {
+    if (busy || selected.isEmpty) return null;
+    final ids = selected.toList();
+    busy = true;
+    failure = null;
+    notifyListeners();
+    try {
+      final answer = await _client.setSecurityFindingStatus(ids, status);
+      final changed = answer.changed.toSet().intersection(ids.toSet()).length;
+      selected.clear();
+      await refresh();
+      return SecurityBulkResult(
+        changed: changed,
+        skipped: ids.length - changed,
+      );
+    } on ApiUnreachable {
+      failure = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      failure = _failureOf(e);
+    } on ApiShapeError catch (e) {
+      failure = SessionFailure('unexpected', e.toString());
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+    return null;
+  }
+}
+
+/// One finding, and what a person does with it.
+///
+/// The server writes an audit event for every read, so [refresh] runs when the
+/// screen opens and when the person asks for it. A change is therefore not
+/// followed by a read: assigning and noting answer with the finding, and for
+/// the others what is known to have changed is put into [value] and [stale]
+/// says that the rest is from before.
+class SecurityFindingController
+    extends DetailController<SecurityFindingDetail> {
+  SecurityFindingController(this._client, this.id);
+
+  final OpenlogClient _client;
+  final String id;
+
+  bool busy = false;
+
+  /// The history and the fix target are older than the last change.
+  bool stale = false;
+
+  /// True once anything was changed here, so the list behind is out of date.
+  bool changed = false;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityFindingDetail> fetch() async {
+    final v = await _client.securityFinding(id);
+    stale = false;
+    return v;
+  }
+
+  Future<bool> setStatus(String status) => _act(() async {
+    final answer = await _client.setSecurityFindingStatus([id], status);
+    if (!answer.changed.contains(id)) {
+      failure = const SessionFailure('securityNotChanged', '');
+      return false;
+    }
+    _patch(status);
+    return true;
+  });
+
+  Future<bool> assign(String userId) => _act(() async {
+    value = await _client.assignSecurityFinding(id, userId);
+    stale = false;
+    return true;
+  });
+
+  Future<bool> note(String text) => _act(() async {
+    value = await _client.addSecurityFindingNote(id, text);
+    stale = false;
+    return true;
+  });
+
+  /// Accepts the risk until [expiresAt], which has to be ahead and within the
+  /// limit: the server refuses anything else, so it is not asked.
+  Future<bool> accept({
+    required String reason,
+    required String ownerUserId,
+    required DateTime expiresAt,
+  }) => _act(() async {
+    final now = DateTime.now();
+    if (!expiresAt.isAfter(now) ||
+        expiresAt.isAfter(now.add(const Duration(days: maxExceptionDays)))) {
+      failure = const SessionFailure('securityExpiryLimit', '');
+      return false;
+    }
+    final made = await _client.createSecurityException(
+      id,
+      reason: reason,
+      ownerUserId: ownerUserId,
+      expiresAt: expiresAt,
+    );
+    _patch('accepted', exception: made);
+    return true;
+  });
+
+  Future<bool> revokeException() => _act(() async {
+    final e = value?.exception;
+    if (e == null) return false;
+    await _client.revokeSecurityException(e.id);
+    _patch('open');
+    return true;
+  });
+
+  void _patch(String status, {SecurityException? exception}) {
+    final v = value;
+    if (v == null) return;
+    value = SecurityFindingDetail.fromJson({
+      ...v.toJson(),
+      'status': status,
+      'exception': exception?.toJson(),
+      if (status == 'accepted' || status == 'resolved') 'overdue': false,
+    });
+    stale = true;
+  }
+
+  Future<bool> _act(Future<bool> Function() call) async {
+    if (busy) return false;
+    busy = true;
+    failure = null;
+    notifyListeners();
+    try {
+      final done = await call();
+      changed = changed || done;
+      return done;
+    } on ApiUnreachable {
+      failure = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      failure = _failureOf(e);
+    } on ApiShapeError catch (e) {
+      failure = SessionFailure('unexpected', e.toString());
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+    return false;
+  }
+
+  /// Whom a finding can be given to. Null when they could not be read, with
+  /// the reason in [failure].
+  Future<List<Member>?> members() async {
+    List<Member>? out;
+    await _act(() async {
+      out = (await _client.members()).members;
+      return false;
+    });
+    return out;
+  }
+}
+
+class SecurityExceptionsController
+    extends PagedListController<SecurityException>
+    with OlderServerList<SecurityException> {
+  SecurityExceptionsController(this._client);
+
+  final OpenlogClient _client;
+
+  /// The past ones instead of the running ones.
+  bool ended = false;
+
+  /// Which one is being revoked, so only that row is busy.
+  String? revoking;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  Future<ListPage<SecurityException>> fetchPage(int offset) =>
+      readOrNotOffered(() async {
+        final page = await _client.securityExceptions(
+          state: ended ? 'ended' : 'active',
+          limit: limit,
+          offset: offset,
+        );
+        return ListPage(page.exceptions, hasMore: page.hasMore);
+      });
+
+  Future<bool> revoke(String id) async {
+    if (revoking != null) return false;
+    revoking = id;
+    notifyListeners();
+    SessionFailure? reported;
+    try {
+      await _client.revokeSecurityException(id);
+    } on ApiUnreachable {
+      reported = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      reported = _failureOf(e);
+    }
+    // Reloaded either way: a refusal means the row was already out of date.
+    await refresh();
+    failure = reported ?? failure;
+    revoking = null;
+    notifyListeners();
+    return reported == null;
+  }
+}
+
+class SecurityRulesController extends DetailController<SecurityRuleList> {
+  SecurityRulesController(this._client);
+
+  final OpenlogClient _client;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityRuleList> fetch() => _client.securityRules();
+}
+
+class SecurityScansController extends DetailController<List<SecurityScan>> {
+  SecurityScansController(this._client);
+
+  final OpenlogClient _client;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<List<SecurityScan>> fetch() async =>
+      (await _client.securityScans()).scans;
+}

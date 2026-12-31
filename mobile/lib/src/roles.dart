@@ -37,6 +37,8 @@ const _minRole = <String, Role>{
   'alerts.manage': Role.admin,
   'cloud_connections.manage': Role.admin,
   'disk_space.read': Role.admin,
+  'security.read': Role.admin,
+  'security.write': Role.admin,
 };
 
 bool atLeast(Role? role, Role min) {

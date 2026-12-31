@@ -8,18 +8,24 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { formatNumber } from "@/lib/format";
 import { PAGE_SIZES, type ListControls } from "@/lib/list";
 
-export function ListPager<S extends string>({ list, count, hasMore }: { list: Pick<ListControls<S>, "state" | "setOffset" | "setLimit">; count: number; hasMore: boolean }) {
+export function ListPager<S extends string>({ list, count, hasMore, sizes = PAGE_SIZES }: {
+  list: Pick<ListControls<S>, "state" | "setOffset" | "setLimit">;
+  count: number;
+  hasMore: boolean;
+  /** Page sizes to choose from, for a list whose server sends fewer rows than the longest of PAGE_SIZES. */
+  sizes?: readonly number[];
+}) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const { limit, offset } = list.state;
   // A single page that is not full has nothing to page through, and the controls would only be noise.
-  if (offset === 0 && !hasMore && count < PAGE_SIZES[0]!) return null;
+  if (offset === 0 && !hasMore && count < sizes[0]!) return null;
   return (
     <nav aria-label={t("common.perPage")} className="flex flex-wrap items-center justify-end gap-3 border-t px-3 py-2 text-xs text-muted-foreground" data-testid="list-pager">
       <div className="flex items-center gap-2">
         <Label htmlFor={id} className="text-xs">{t("common.perPage")}</Label>
         <NativeSelect id={id} className="h-7 w-20" value={String(limit)} onChange={(e) => list.setLimit(Number(e.target.value))}>
-          {PAGE_SIZES.map((n) => (
+          {sizes.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>

@@ -20,7 +20,7 @@ const SESSION_KEY = "openlog.mock.session";
 
 const RANK: Record<Role, number> = { viewer: 1, member: 2, admin: 3, owner: 4 };
 /** Roles an API key may carry; "owner" is not one of them (D-133). */
-const KEY_ROLES: readonly string[] = ["viewer", "member", "admin"];
+const KEY_ROLES: readonly string[] = ["viewer", "member", "admin", "findings_writer"];
 
 type Code = "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition";
 const STATUS: Record<Code, number> = {
@@ -199,6 +199,11 @@ export function mockMembers(): Member[] {
 /** The signed-in mock user. */
 export function mockUser(): { id: string; email: string; name: string } {
   return db.user;
+}
+
+/** Role of the signed-in mock user in the default organization (tests; reset by resetMockAccounts). */
+export function setMockRole(role: Role): void {
+  db.orgs[0]!.role = role;
 }
 
 /** Marks the signed-in mock user unverified (tests). */
@@ -522,7 +527,7 @@ export const accountHandlers = [
     if (!name) return fail("invalid_argument", "name is required");
     // An absent role means viewer, so older clients keep creating read-only keys; a writing one needs an admin or owner.
     const role = b.role ?? "viewer";
-    if (!KEY_ROLES.includes(role)) return fail("invalid_argument", "role must be one of viewer, member, admin");
+    if (!KEY_ROLES.includes(role)) return fail("invalid_argument", "role must be one of viewer, member, admin, findings_writer");
     if (role !== "viewer" && RANK[ctx.role] < RANK.admin) return fail("permission_denied", `your role (${ctx.role}) does not allow creating a key that can write`);
     const key = `ola_${hex(48)}`;
     const api_key: ApiKey = {

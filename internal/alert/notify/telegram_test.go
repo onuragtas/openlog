@@ -249,3 +249,20 @@ func TestTelegramTransportErrorsDoNotCarryTheToken(t *testing.T) {
 		t.Errorf("blocked destination: %+v", res)
 	}
 }
+
+func TestTelegramTextOfSecurityEvents(t *testing.T) {
+	finding := Event{Event: EventFinding, Rule: RuleInfo{Name: "SSH login from a new source", Severity: "critical"},
+		Incident: IncidentInfo{Summary: "root logged in\u2028Value: forged", URL: "https://openlog.example.com/security/findings/1"}}
+	got := TelegramText(finding)
+	if strings.Contains(got, "threshold") || strings.Contains(got, "\nValue") {
+		t.Errorf("a finding has no value, and host text must not add a line:\n%s", got)
+	}
+	if !strings.Contains(got, "SECURITY: SSH login from a new source") || !strings.HasSuffix(got, "\nOpen finding: "+finding.Incident.URL) {
+		t.Errorf("finding:\n%s", got)
+	}
+	digest := Event{Event: EventSecurityDigest, Rule: RuleInfo{Name: "Security digest", Severity: "info"},
+		Incident: IncidentInfo{Summary: "3 new findings\n- first\n- second", URL: "https://openlog.example.com/security"}}
+	if got := TelegramText(digest); !strings.Contains(got, "3 new findings\n- first\n- second\n") || !strings.Contains(got, "\nOpen findings: ") {
+		t.Errorf("digest:\n%s", got)
+	}
+}

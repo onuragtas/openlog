@@ -27,7 +27,8 @@ export type Permission =
   | "alerts.write"
   | "alerts.manage"
   | "cloud_connections.manage"
-  | "disk_space.read";
+  | "disk_space.read"
+  | "security.read";
 
 /** Mirrors internal/auth/roles.go. The server enforces permissions; the UI only hides actions. */
 const MIN_ROLE: Record<Permission, Role> = {
@@ -62,6 +63,8 @@ const MIN_ROLE: Record<Permission, Role> = {
   // The ClickHouse disks belong to the operator, not to a tenant: in a multi-tenant install their free space is
   // nobody else's business, so reading takes an admin and changing the levels an owner (server-side).
   "disk_space.read": "admin",
+  // Findings say where the organization is weak, so members and viewers do not see them (D-161).
+  "security.read": "admin",
 };
 
 export function atLeast(role: Role | null | undefined, min: Role): boolean {

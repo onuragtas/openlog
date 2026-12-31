@@ -978,6 +978,7 @@ alert:
     OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS: "10"
     OPENLOG_ALERT_MAX_SERIES_PER_RULE: "1000"
     OPENLOG_ALERT_EVALUATION_HISTORY: "true"
+    OPENLOG_SECURITY_RULES_ENABLED: "true"
   extraEnv: []
   resources:
     requests: {cpu: 200m, memory: 256Mi}

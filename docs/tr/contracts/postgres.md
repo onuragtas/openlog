@@ -468,6 +468,13 @@ hatasız son sync'tir; başarısız olan, `count`'u ve saklananı korur.
 
 `0110_alert_inventory_change`, `alert_rules_type_check`'i `inventory_change` ile genişletir (alerting.md §2.13).
 
+## Güvenlik bulguları (`0112_security_findings`, `0113_security_notifications`) {#security-findings-0112-security-findings-0113-security-notifications}
+
+Bulgular, geçmişleri ve istisnaları, dış tarayıcı çalışmaları, log kuralları ve onları değerlendiren motorun durumu. Tablolar
+[security.md](/tr/contracts/security) §8'de listelenir, migration içinde açıklanır. `security_findings` organizasyon ve `fingerprint` ile benzersizdir; CHECK
+kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `0113`, outbox'a `finding` ve `security_digest` türlerini, API anahtarlarına
+`findings_writer` rolünü ekler.
+
 ## Job izleme (`0096_job_monitors`) {#job-monitoring-0096-job-monitors}
 
 `job_monitors` tanımdır (ad, takvim türü, cron ifadesi ve saat dilimi veya raporlama

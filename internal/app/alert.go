@@ -16,6 +16,7 @@ import (
 	"github.com/onuragtas/openlog/internal/apm"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/quota"
+	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/slo"
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
 	"github.com/onuragtas/openlog/internal/store/postgres"
@@ -150,8 +151,12 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	leasesDone := make(chan struct{})
 	go func() { defer close(leasesDone); leases.Run(leaseCtx) }()
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.Add(3)
 	go func() { defer wg.Done(); ev.Run(ctx) }()
+	// Security rules and the timed work of findings (exceptions, digests); one more ClickHouse reader next to the alert rules.
+	findings := security.NewEngine(security.NewStore(pool, a.PublicURL), security.ClickHouseLogs{DB: db}, security.EngineOptions{
+		Instance: instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry()})
+	go func() { defer wg.Done(); findings.Run(ctx) }()
 	go func() { defer wg.Done(); disp.Run(ctx) }()
 	log.Info("alert evaluator and dispatcher started", "instance_id", instance, "lease_ttl", a.LeaseTTL,
 		"evaluation_delay", a.EvaluationDelay, "secrets_key", kr.CurrentKeyID())

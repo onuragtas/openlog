@@ -1,0 +1,1108 @@
+// Security, as one section with four tabs: the findings, the risks somebody
+// accepted, the log rules and the scans.
+//
+// Writing rules and settings stays on the web. What is here is the daily part:
+// seeing what was found, taking it, closing it.
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../api/schema.g.dart';
+import '../sections.dart';
+import '../security.dart';
+import '../session.dart';
+import 'detail_scaffold.dart';
+import 'list_paging.dart';
+import 'list_scaffold.dart';
+import 'security_finding_screen.dart';
+import 'security_labels.dart';
+import 'severity.dart';
+
+class SecuritySection extends StatefulWidget {
+  const SecuritySection({
+    super.key,
+    required this.session,
+    required this.sections,
+    required this.active,
+    required this.onTab,
+  });
+
+  final SessionController session;
+  final Sections sections;
+  final bool active;
+
+  /// Tells the shell which tab is open, so its refresh reloads that one.
+  final ValueChanged<int> onTab;
+
+  @override
+  State<SecuritySection> createState() => _SecuritySectionState();
+}
+
+class _SecuritySectionState extends State<SecuritySection>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 4, vsync: this)
+      ..addListener(() {
+        if (_tabs.indexIsChanging) return;
+        // Each tab is told whether it is the one on view, and loads then.
+        setState(() {});
+        widget.onTab(_tabs.index);
+      });
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    bool on(int i) => widget.active && _tabs.index == i;
+    final session = widget.session;
+    final sections = widget.sections;
+
+    return Column(
+      children: [
+        TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          tabs: [
+            Tab(
+              key: const Key('security-tab-findings'),
+              text: l.securityTabFindings,
+            ),
+            Tab(
+              key: const Key('security-tab-exceptions'),
+              text: l.securityTabExceptions,
+            ),
+            Tab(key: const Key('security-tab-rules'), text: l.securityTabRules),
+            Tab(key: const Key('security-tab-scans'), text: l.securityTabScans),
+          ],
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabs,
+            children: [
+              _FindingsBody(
+                session: session,
+                sections: sections,
+                active: on(0),
+              ),
+              _ExceptionsBody(
+                session: session,
+                sections: sections,
+                active: on(1),
+              ),
+              _RulesBody(session: session, sections: sections, active: on(2)),
+              _ScansBody(session: session, sections: sections, active: on(3)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Opens one finding, and brings the list behind it up to date when something
+/// was changed there.
+Future<void> _openFinding(
+  BuildContext context,
+  SessionController session,
+  Sections sections,
+  String id,
+) async {
+  var changed = false;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SecurityFindingScreen(
+        session: session,
+        sections: sections,
+        id: id,
+        onChanged: () => changed = true,
+      ),
+    ),
+  );
+  if (!changed) return;
+  final findings = sections.securityFindings;
+  final exceptions = sections.securityExceptions;
+  if (findings.loaded) await findings.refresh();
+  if (exceptions.loaded) await exceptions.refresh();
+}
+
+abstract class _TabBody extends StatefulWidget {
+  const _TabBody({
+    required this.session,
+    required this.sections,
+    required this.active,
+  });
+
+  final SessionController session;
+  final Sections sections;
+  final bool active;
+}
+
+/// Loads a tab the first time it is looked at, like every section.
+abstract class _TabState<W extends _TabBody> extends State<W> {
+  void loadIfNeeded();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _schedule();
+  }
+
+  @override
+  void didUpdateWidget(W old) {
+    super.didUpdateWidget(old);
+    if (widget.active) _schedule();
+  }
+
+  void _schedule() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) loadIfNeeded();
+  });
+}
+
+class _FindingsBody extends _TabBody {
+  const _FindingsBody({
+    required super.session,
+    required super.sections,
+    required super.active,
+  });
+
+  @override
+  State<_FindingsBody> createState() => _FindingsBodyState();
+}
+
+class _FindingsBodyState extends _TabState<_FindingsBody> {
+  late final _search = TextEditingController(
+    text: widget.sections.securityFindings.query,
+  );
+
+  @override
+  void loadIfNeeded() {
+    final c = widget.sections.securityFindings;
+    if (!c.loaded && !c.loadingFirst) c.refresh();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _filter() async {
+    final c = widget.sections.securityFindings;
+    final picked = await showModalBottomSheet<_Filters>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _FilterSheet(
+        initial: _Filters.of(c),
+        sources: {
+          ...?c.summary?.sources,
+          if (c.source.isNotEmpty) c.source,
+        }.toList(),
+      ),
+    );
+    if (picked == null) return;
+    c
+      ..statuses = picked.statuses
+      ..severities = picked.severities
+      ..kind = picked.kind
+      ..source = picked.source
+      ..overdue = picked.overdue;
+    await c.refresh();
+  }
+
+  void _toggle(String id) {
+    if (widget.sections.securityFindings.toggle(id)) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(L.of(context).securitySelectLimit(maxBulkFindings)),
+      ),
+    );
+  }
+
+  Future<void> _bulk(String status) async {
+    final l = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final c = widget.sections.securityFindings;
+    if (status == 'resolved' &&
+        !await confirmSecurity(
+          context,
+          title: l.securityBulkResolveTitle(c.selected.length),
+          body: l.securityBulkResolveBody,
+          action: l.securityResolve,
+        )) {
+      return;
+    }
+    final r = await c.setStatus(status);
+    if (r == null) return;
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('security-bulk-result'),
+        content: Text(
+          r.skipped == 0
+              ? l.securityBulkDone(r.changed)
+              : l.securityBulkSkipped(r.changed, r.skipped),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final c = widget.sections.securityFindings;
+
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => Column(
+        children: [
+          Expanded(
+            child: ListScreen<SecurityFinding>(
+              controller: c,
+              baseUrl: widget.session.baseUrl ?? '',
+              emptyTitle: c.notOffered
+                  ? l.serverNotOffered
+                  // A list that failed is not an empty one, and "no finding"
+                  // is the last thing to say by mistake here.
+                  : c.failure != null
+                  ? l.securityNotLoaded
+                  : l.securityEmpty,
+              search: c.notOffered ? null : _controls(l, c),
+              header: c.notOffered || c.summary == null
+                  ? null
+                  : _Summary(controller: c),
+              itemBuilder: (context, i) {
+                final f = c.items[i];
+                return _FindingCard(
+                  finding: f,
+                  selected: c.selected.contains(f.id),
+                  onSelect: c.busy ? null : () => _toggle(f.id),
+                  onOpen: () => _openFinding(
+                    context,
+                    widget.session,
+                    widget.sections,
+                    f.id,
+                  ),
+                );
+              },
+            ),
+          ),
+          if (c.selected.isNotEmpty) _bulkBar(l, c),
+        ],
+      ),
+    );
+  }
+
+  Widget _controls(L l, SecurityFindingsController c) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SearchField(
+        fieldKey: const Key('security-search'),
+        controller: _search,
+        hint: l.securitySearch,
+        onSubmitted: (v) {
+          c.query = v;
+          c.refresh();
+        },
+      ),
+      Row(
+        children: [
+          TextButton.icon(
+            key: const Key('security-filters'),
+            onPressed: _filter,
+            icon: const Icon(Icons.filter_alt_outlined, size: 18),
+            label: Text(l.securityFilters),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ListSortBar(
+              controller: c,
+              columns: securitySorts,
+              label: (s) => securitySortLabel(l, s),
+            ),
+          ),
+        ],
+      ),
+      Text(
+        _inForce(l, c),
+        key: const Key('security-filters-in-force'),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ],
+  );
+
+  /// The filters as a sentence: the list opens on a part of the findings, and
+  /// that has to be readable without opening the sheet.
+  String _inForce(L l, SecurityFindingsController c) => [
+    c.statuses.isEmpty
+        ? l.securityAllStatuses
+        : [
+            for (final s in securityStatuses)
+              if (c.statuses.contains(s)) securityStatusLabel(l, s),
+          ].join(', '),
+    if (c.severities.isNotEmpty)
+      [
+        for (final s in securitySeverities)
+          if (c.severities.contains(s)) securitySeverityLabel(l, s).$1,
+      ].join(', '),
+    if (c.kind.isNotEmpty) securityKindLabel(l, c.kind),
+    if (c.source.isNotEmpty) securitySourceLabel(l, c.source),
+    if (c.overdue) l.securityOverdue,
+  ].join(' · ');
+
+  Widget _bulkBar(L l, SecurityFindingsController c) => Material(
+    key: const Key('security-bulk'),
+    elevation: 4,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(l.securitySelected(c.selected.length)),
+                TextButton(
+                  key: const Key('security-bulk-acknowledge'),
+                  onPressed: c.busy ? null : () => _bulk('acknowledged'),
+                  child: Text(l.securityAcknowledge),
+                ),
+                TextButton(
+                  key: const Key('security-bulk-resolve'),
+                  onPressed: c.busy ? null : () => _bulk('resolved'),
+                  child: Text(l.securityResolve),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: const Key('security-bulk-clear'),
+            tooltip: l.securityClearSelection,
+            onPressed: c.busy ? null : c.clearSelection,
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Counts over all findings, and how many match the filters.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.controller});
+
+  final SecurityFindingsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = controller.summary!;
+    return Padding(
+      key: const Key('security-summary'),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final x in securitySeverities)
+                if ((s.bySeverity[x] ?? 0) > 0)
+                  Tag(
+                    label:
+                        '${securitySeverityLabel(l, x).$1} ${s.bySeverity[x]}',
+                    level: securitySeverityLabel(l, x).$2,
+                  ),
+              if (s.overdue > 0)
+                Tag(
+                  label: l.securityOverdueCount(s.overdue),
+                  level: SeverityLevel.critical,
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            [
+              for (final x in securityStatuses)
+                '${securityStatusLabel(l, x)} ${s.byStatus[x] ?? 0}',
+            ].join(' · '),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Text(
+            l.securityMatching(controller.total),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FindingCard extends StatelessWidget {
+  const _FindingCard({
+    required this.finding,
+    required this.selected,
+    required this.onSelect,
+    required this.onOpen,
+  });
+
+  final SecurityFinding finding;
+  final bool selected;
+  final VoidCallback? onSelect;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final f = finding;
+    final (severity, level) = securitySeverityLabel(l, f.severity.wire);
+    final due = f.dueAt;
+    final live =
+        f.status == SecurityFindingStatus.open ||
+        f.status == SecurityFindingStatus.acknowledged;
+
+    return Card(
+      key: Key('finding-${f.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            label: l.securitySelect,
+            child: Checkbox(
+              key: Key('finding-select-${f.id}'),
+              value: selected,
+              onChanged: onSelect == null ? null : (_) => onSelect!(),
+            ),
+          ),
+          Expanded(
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      f.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text(
+                      [
+                        subjectName(f.subject),
+                        if (f.item.isNotEmpty) f.item,
+                      ].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Tag(label: severity, level: level),
+                        Tag(label: securityStatusLabel(l, f.status.wire)),
+                        if (f.overdue)
+                          Tag(
+                            label: l.securityOverdue,
+                            level: SeverityLevel.critical,
+                          ),
+                        if (f.assigneeEmail.isNotEmpty)
+                          Tag(
+                            label: f.assigneeEmail,
+                            level: SeverityLevel.info,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      [
+                        '${l.securitySortLastSeen}: '
+                            '${relativeTimeOf(l, f.lastSeenAt)}',
+                        if (live && due != null)
+                          '${l.securitySortDue}: ${relativeTimeOf(l, due)}',
+                        if (f.exception != null)
+                          l.securityExpiresOn(
+                            relativeTimeOf(l, f.exception!.expiresAt),
+                          ),
+                      ].join(' · '),
+                      style: muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the filter sheet edits: a copy, so nothing is asked of the server
+/// until the person is done picking.
+class _Filters {
+  _Filters({
+    required this.statuses,
+    required this.severities,
+    required this.kind,
+    required this.source,
+    required this.overdue,
+  });
+
+  factory _Filters.of(SecurityFindingsController c) => _Filters(
+    statuses: {...c.statuses},
+    severities: {...c.severities},
+    kind: c.kind,
+    source: c.source,
+    overdue: c.overdue,
+  );
+
+  factory _Filters.defaults() => _Filters(
+    statuses: {...defaultSecurityStatuses},
+    severities: {},
+    kind: '',
+    source: '',
+    overdue: false,
+  );
+
+  final Set<String> statuses;
+  final Set<String> severities;
+  String kind;
+  String source;
+  bool overdue;
+}
+
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet({required this.initial, required this.sources});
+
+  final _Filters initial;
+  final List<String> sources;
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  late _Filters _f = widget.initial;
+
+  Widget _group(String title, List<Widget> chips) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 4, children: chips),
+      ],
+    ),
+  );
+
+  Widget _many(String key, String label, Set<String> set, String value) =>
+      FilterChip(
+        key: Key(key),
+        label: Text(label),
+        selected: set.contains(value),
+        onSelected: (on) =>
+            setState(() => on ? set.add(value) : set.remove(value)),
+      );
+
+  Widget _one(String key, String label, bool selected, VoidCallback pick) =>
+      ChoiceChip(
+        key: Key(key),
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => setState(pick),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _group(l.securityFilterStatus, [
+                  for (final s in securityStatuses)
+                    _many(
+                      'security-status-$s',
+                      securityStatusLabel(l, s),
+                      _f.statuses,
+                      s,
+                    ),
+                ]),
+                _group(l.securitySortSeverity, [
+                  for (final s in securitySeverities)
+                    _many(
+                      'security-severity-$s',
+                      securitySeverityLabel(l, s).$1,
+                      _f.severities,
+                      s,
+                    ),
+                ]),
+                _group(l.securityFilterKind, [
+                  _one(
+                    'security-kind-all',
+                    l.securityAll,
+                    _f.kind.isEmpty,
+                    () => _f.kind = '',
+                  ),
+                  for (final k in securityKinds)
+                    _one(
+                      'security-kind-$k',
+                      securityKindLabel(l, k),
+                      _f.kind == k,
+                      () => _f.kind = k,
+                    ),
+                ]),
+                if (widget.sources.isNotEmpty)
+                  _group(l.securityFilterSource, [
+                    _one(
+                      'security-source-all',
+                      l.securityAll,
+                      _f.source.isEmpty,
+                      () => _f.source = '',
+                    ),
+                    for (final s in widget.sources)
+                      _one(
+                        'security-source-$s',
+                        securitySourceLabel(l, s),
+                        _f.source == s,
+                        () => _f.source = s,
+                      ),
+                  ]),
+                SwitchListTile(
+                  key: const Key('security-overdue'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.securityFilterOverdue),
+                  value: _f.overdue,
+                  onChanged: (v) => setState(() => _f.overdue = v),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                key: const Key('security-filters-reset'),
+                onPressed: () => setState(() => _f = _Filters.defaults()),
+                child: Text(l.securityFiltersReset),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                key: const Key('security-filters-apply'),
+                onPressed: () => Navigator.of(context).pop(_f),
+                child: Text(l.securityFiltersApply),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ExceptionsBody extends _TabBody {
+  const _ExceptionsBody({
+    required super.session,
+    required super.sections,
+    required super.active,
+  });
+
+  @override
+  State<_ExceptionsBody> createState() => _ExceptionsBodyState();
+}
+
+class _ExceptionsBodyState extends _TabState<_ExceptionsBody> {
+  @override
+  void loadIfNeeded() {
+    final c = widget.sections.securityExceptions;
+    if (!c.loaded && !c.loadingFirst) c.refresh();
+  }
+
+  void _show({required bool ended}) {
+    final c = widget.sections.securityExceptions;
+    if (c.ended == ended) return;
+    c.ended = ended;
+    c.refresh();
+  }
+
+  Future<void> _revoke(SecurityException e) async {
+    if (!await confirmRevokeException(context)) return;
+    final done = await widget.sections.securityExceptions.revoke(e.id);
+    final findings = widget.sections.securityFindings;
+    if (done && findings.loaded) await findings.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final c = widget.sections.securityExceptions;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => ListScreen<SecurityException>(
+        controller: c,
+        baseUrl: widget.session.baseUrl ?? '',
+        emptyTitle: c.notOffered
+            ? l.serverNotOffered
+            : c.failure != null
+            ? l.securityNotLoaded
+            : l.securityExceptionsEmpty,
+        search: c.notOffered
+            ? null
+            : Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      key: const Key('security-exceptions-active'),
+                      label: Text(l.securityExceptionsActive),
+                      selected: !c.ended,
+                      onSelected: (_) => _show(ended: false),
+                    ),
+                    ChoiceChip(
+                      key: const Key('security-exceptions-ended'),
+                      label: Text(l.securityExceptionsEnded),
+                      selected: c.ended,
+                      onSelected: (_) => _show(ended: true),
+                    ),
+                  ],
+                ),
+              ),
+        itemBuilder: (context, i) => _card(context, l, c, c.items[i]),
+      ),
+    );
+  }
+
+  Widget _card(
+    BuildContext context,
+    L l,
+    SecurityExceptionsController c,
+    SecurityException e,
+  ) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final severity = e.findingSeverity ?? '';
+    final subject = e.subject;
+    // An exception whose time is up is past even before the server has
+    // written its end down.
+    final over = c.ended || e.endedAt != null;
+    final reason = switch (e.endReason.wire) {
+      'revoked' => l.securityEndRevoked,
+      'replaced' => l.securityEndReplaced,
+      _ => l.securityEndExpired,
+    };
+
+    return Card(
+      key: Key('exception-${e.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              e.findingTitle ?? l.securityFinding,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleSmall,
+            ),
+            if (subject != null) Text(subjectName(subject), style: muted),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (severity.isNotEmpty)
+                  Tag(
+                    label: securitySeverityLabel(l, severity).$1,
+                    level: securitySeverityLabel(l, severity).$2,
+                  ),
+                if (over) Tag(label: reason),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(e.reason, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 4),
+            Text(
+              [
+                l.securityOwnerIs(
+                  e.ownerEmail.isEmpty ? l.securityOwnerGone : e.ownerEmail,
+                ),
+                over
+                    ? l.securityEndedOn(
+                        securityMoment(e.endedAt ?? e.expiresAt),
+                      )
+                    : l.securityExpiresOn(securityMoment(e.expiresAt)),
+              ].join(' · '),
+              style: muted,
+            ),
+            Wrap(
+              children: [
+                TextButton(
+                  key: Key('exception-open-${e.id}'),
+                  onPressed: () => _openFinding(
+                    context,
+                    widget.session,
+                    widget.sections,
+                    e.findingId,
+                  ),
+                  child: Text(l.securityOpenFinding),
+                ),
+                if (!over)
+                  TextButton(
+                    key: Key('exception-revoke-${e.id}'),
+                    onPressed: c.revoking != null ? null : () => _revoke(e),
+                    child: Text(l.securityRevoke),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RulesBody extends _TabBody {
+  const _RulesBody({
+    required super.session,
+    required super.sections,
+    required super.active,
+  });
+
+  @override
+  State<_RulesBody> createState() => _RulesBodyState();
+}
+
+class _RulesBodyState extends _TabState<_RulesBody> {
+  @override
+  void loadIfNeeded() {
+    final c = widget.sections.securityRules;
+    if (!c.loaded && !c.loadingFirst) c.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final c = widget.sections.securityRules;
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => DetailBody<SecurityRuleList>(
+        controller: c,
+        baseUrl: widget.session.baseUrl ?? '',
+        builder: (context, v) => [
+          Text(l.securityRulesHint, style: muted),
+          DetailSection(
+            title: l.securityEvaluation,
+            children: [
+              for (final e in v.evaluation) ...[
+                KeyValue(
+                  name: switch (e.stream) {
+                    SecurityRuleListEvaluationItemStream.builtin =>
+                      l.securityStreamBuiltin,
+                    SecurityRuleListEvaluationItemStream.custom =>
+                      l.securityStreamCustom,
+                    _ => e.stream.wire,
+                  },
+                  value: e.evaluatedTo == null
+                      ? l.securityNotEvaluated
+                      : l.securityEvaluatedTo(securityMoment(e.evaluatedTo!)),
+                ),
+                if (e.lastError.isNotEmpty)
+                  Text(
+                    e.lastError,
+                    style: muted?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (v.rules.isEmpty) Text(l.securityRulesEmpty),
+          for (final r in v.rules) _ruleCard(context, l, r),
+        ],
+      ),
+    );
+  }
+
+  Widget _ruleCard(BuildContext context, L l, SecurityRule r) {
+    final theme = Theme.of(context);
+    return Card(
+      key: Key('security-rule-${r.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(r.title, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (r.severity.isNotEmpty)
+                  Tag(
+                    label: securitySeverityLabel(l, r.severity).$1,
+                    level: securitySeverityLabel(l, r.severity).$2,
+                  ),
+                Tag(
+                  label: r.enabled ? l.securityRuleOn : l.securityRuleOff,
+                  level: r.enabled ? SeverityLevel.good : SeverityLevel.unknown,
+                ),
+                if (r.builtin) Tag(label: l.securityRuleBuiltin),
+                if (r.error.isNotEmpty)
+                  Tag(
+                    label: l.securityRuleError,
+                    level: SeverityLevel.critical,
+                  ),
+                if (r.openFindings > 0)
+                  Tag(label: l.securityRuleOpen(r.openFindings)),
+              ],
+            ),
+            if (r.error.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  r.error,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScansBody extends _TabBody {
+  const _ScansBody({
+    required super.session,
+    required super.sections,
+    required super.active,
+  });
+
+  @override
+  State<_ScansBody> createState() => _ScansBodyState();
+}
+
+class _ScansBodyState extends _TabState<_ScansBody> {
+  @override
+  void loadIfNeeded() {
+    final c = widget.sections.securityScans;
+    if (!c.loaded && !c.loadingFirst) c.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final c = widget.sections.securityScans;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => DetailBody<List<SecurityScan>>(
+        controller: c,
+        baseUrl: widget.session.baseUrl ?? '',
+        builder: (context, rows) => [
+          Text(
+            rows.isEmpty ? l.securityScansEmpty : l.securityScansHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final r in rows) _scanCard(context, l, r),
+        ],
+      ),
+    );
+  }
+
+  Widget _scanCard(BuildContext context, L l, SecurityScan s) {
+    final (status, level) = switch (s.lastStatus) {
+      'complete' => (l.securityScanComplete, SeverityLevel.good),
+      'partial' => (l.securityScanPartial, SeverityLevel.warning),
+      'failed' => (l.securityScanFailed, SeverityLevel.critical),
+      '' => (l.securityScanReceiving, SeverityLevel.unknown),
+      _ => (s.lastStatus, SeverityLevel.unknown),
+    };
+    String at(DateTime? t) => t == null ? l.securityNever : securityMoment(t);
+
+    return Card(
+      key: Key('scan-${s.scanner}-${s.scope}'),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.scanner, style: Theme.of(context).textTheme.titleSmall),
+            Text(s.scope, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                Tag(label: status, level: level),
+                if (s.overdue)
+                  Tag(label: l.securityOverdue, level: SeverityLevel.critical),
+              ],
+            ),
+            const SizedBox(height: 8),
+            KeyValue(
+              name: l.securityScanLastRun,
+              value: at(s.lastFinishedAt ?? s.lastStartedAt),
+            ),
+            KeyValue(
+              name: l.securityScanLastComplete,
+              value: at(s.lastCompleteAt),
+            ),
+            if (s.nextDueAt != null)
+              KeyValue(
+                name: l.securityScanNext,
+                value: securityMoment(s.nextDueAt!),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

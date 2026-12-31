@@ -1,0 +1,48 @@
+title: System log cleared or turned off
+id: openlog.log-tampering
+status: stable
+description: >-
+  A command was run that deletes, empties or stops the system log. Records already sent to openlog are not affected; what happened on the
+  host afterwards may be missing.
+level: critical
+logsource:
+  product: linux
+  service: auth
+detection:
+  who:
+    program: [sudo, cron, crond]
+  # journalctl --vacuum-*, --rotate with a vacuum: old entries are gone.
+  vacuum:
+    message|re: 'journalctl\b.*--vacuum-(time|size|files)[= ]'
+    message|contains: 'journalctl'
+  remove:
+    message|re: '\b(rm|shred|truncate|unlink)\b.*\s/(var|run)/log/(journal|auth\.log|secure|syslog|messages|audit|wtmp|btmp|lastlog)\b'
+    message|contains: '/log/'
+  empty:
+    message|re: '(>|\bdd\b.*\bof=|\btee\s|\bcp\s+/dev/null\s)\s*/var/log/(auth\.log|secure|syslog|messages|audit/audit\.log|wtmp|btmp|lastlog)\b'
+    message|contains: '/var/log/'
+  stop:
+    message|re: '\bsystemctl\s+(--now\s+)?(stop|disable|mask|kill)\s+(--now\s+)?(systemd-journald|rsyslog|syslog|auditd)|\bauditctl\s+-e\s*0'
+    message|contains: ['systemctl', 'auditctl']
+  condition: who and (vacuum or remove or empty or stop)
+falsepositives:
+  - Somebody who frees disk space by hand. Set SystemMaxUse in journald.conf instead.
+openlog:
+  finding: 'System log cleared or turned off by {user}'
+  item: '{user}'
+  remediation: >-
+    Ask the user why. If they cannot say, treat the host as taken over: openlog still has what was sent before, so look at the logins and
+    commands of the hours before it.
+  extract:
+    - '^(?P<user>\S+) : .*\bCOMMAND='
+    - '^\((?P<user>[^)]+)\) CMD '
+  tests:
+    - {os: debian, expect: match, program: sudo, message: '    alice : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/usr/bin/journalctl --rotate --vacuum-time=1s'}
+    - {os: ubuntu, expect: match, line: '2027-01-05T10:11:12.123456+00:00 web-1 sudo:   ubuntu : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/usr/bin/truncate -s 0 /var/log/auth.log'}
+    - {os: rhel, expect: match, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  alice : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/rm -rf /var/log/audit'}
+    - {os: rhel, expect: match, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  alice : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/systemctl stop auditd'}
+    - {os: debian, expect: match, program: CRON, command: cron, message: '(root) CMD (cat /dev/null > /var/log/wtmp)'}
+    - {os: debian, expect: clean, program: sudo, message: '    alice : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/usr/bin/journalctl -u ssh -n 100'}
+    - {os: ubuntu, expect: clean, line: '2027-01-05T10:11:12.123456+00:00 web-1 sudo:   ubuntu : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/usr/bin/tail -f /var/log/auth.log'}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  alice : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/systemctl restart nginx'}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  alice : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/rm -rf /var/log/nginx/old'}

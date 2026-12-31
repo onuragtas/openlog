@@ -10,7 +10,26 @@ const (
 	EventResolved     = "incident.resolved"
 	EventRenotify     = "incident.renotify"
 	EventTest         = "test"
+	// EventFinding and EventSecurityDigest are security findings (docs/contracts/security.md §6). They use the fields of an incident
+	// without being one: incident.id is the finding's id and incident.url its page.
+	EventFinding        = "security.finding"
+	EventSecurityDigest = "security.digest"
 )
+
+// security reports an event about security findings: its text comes from monitored hosts and scanners, so it is rendered without
+// any markup, and it has no value or threshold.
+func (ev Event) security() bool { return ev.Event == EventFinding || ev.Event == EventSecurityDigest }
+
+// openLabel is the text of the link to what the event is about.
+func (ev Event) openLabel() string {
+	switch ev.Event {
+	case EventFinding:
+		return "Open finding"
+	case EventSecurityDigest:
+		return "Open findings"
+	}
+	return "Open incident"
+}
 
 // Event is the notification payload (the generic webhook body; other formats render the same data). It is built
 // when the notification is enqueued and stored in the outbox; SentAt and NotificationID are set at delivery.

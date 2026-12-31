@@ -1,0 +1,32 @@
+title: Second account with root's id
+id: openlog.account-root-id
+status: stable
+description: An account other than root has user id 0, which makes it root under another name. There is hardly ever a good reason for it.
+level: critical
+logsource:
+  product: linux
+  service: auth
+detection:
+  created:
+    program: useradd
+    message|startswith: 'new user: '
+    message|contains: ', UID=0,'
+  changed:
+    program: usermod
+    message|startswith: 'change user '
+    message|re: " UID from '\\d+' to '0'"
+  condition: created or changed
+openlog:
+  finding: "Account with root's id: {user}"
+  item: '{user}'
+  remediation: Treat the host as taken over. Isolate it, keep its logs, and find out who created the account before you remove it.
+  extract:
+    - '^new user: name=(?P<user>[^,]+),'
+    - "^change user '(?P<user>[^']+)' "
+  tests:
+    - {os: debian, expect: match, program: useradd, message: 'new user: name=toor, UID=0, GID=0, home=/root, shell=/bin/bash, from=/dev/pts/0'}
+    - {os: ubuntu, expect: match, line: "2027-01-05T10:11:12.123456+00:00 web-1 usermod[5151]: change user 'backup2' UID from '1003' to '0'"}
+    - {os: rhel, expect: match, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 useradd[5151]: new user: name=toor, UID=0, GID=1005, home=/home/toor, shell=/bin/bash, from=/dev/pts/0'}
+    - {os: debian, expect: clean, program: useradd, message: 'new user: name=mallory, UID=1002, GID=0, home=/home/mallory, shell=/bin/bash, from=/dev/pts/0'}
+    - {os: ubuntu, expect: clean, line: "2027-01-05T10:11:12.123456+00:00 web-1 usermod[5151]: change user 'alice' UID from '1003' to '1004'"}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: "Jan  5 10:11:12 web-1 usermod[5151]: change user 'alice' shell from '/bin/sh' to '/bin/bash'"}

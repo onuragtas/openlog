@@ -69,6 +69,8 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | APM hata gelen kutusu: durum/atanan kişi değiştirme (`PATCH /apm/errors/groups`), yorum yazma, **kendi** yorumlarını silme | | ✓ | ✓ | ✓ | ✓ |
 | Herhangi bir hata grubu yorumunu silme | | | ✓ | ✓ | ✓ |
 | Service level objective oluşturma, değiştirme ve silme (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
+| Güvenlik bulguları, istisnalar, kurallar ve ayarlar; okuma ve yazma (`/security/*`) | | | ✓ | ✓ | ✓ |
+| Tarayıcı sonucu gönderme (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (`findings_writer` da) |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), dashboard okuma (özel olanlar: yalnızca oluşturan), dışa aktarma | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Dashboard oluşturma, içe aktarma ve çoğaltma; **kendi** dashboard'larını değiştirme/silme | | ✓ | ✓ | ✓ | ✓ |
@@ -337,13 +339,14 @@ Admin veya owner. `204` veya organizasyonda böyle bir dosya yoksa `404`. Audit:
 
 ### `GET /api/v1/api-keys` {#get-api-v1-api-keys}
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` anahtarın neler yapabileceğidir (`viewer`, `member` veya `admin`; [Roller](#roles), D-133). `scope` bundan türetilir
+`role` anahtarın neler yapabileceğidir (`viewer`, `member`, `admin` veya `findings_writer`; [Roller](#roles), D-133). `scope` bundan türetilir
 ve eski istemciler için tutulur: viewer anahtarı için `read`, member veya admin anahtarı için `write`.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}` {#post-api-v1-api-keys-name-role-expires-at}
 `201 {"api_key": {…}, "key": "ola_…"}`: **bir kez gösterilir**. `expires_at` (isteğe bağlı) gelecekte olmalıdır.
-`role`, `viewer` (yoksa varsayılan budur, böylece eski istemciler salt okunur anahtar oluşturmaya devam eder), `member` veya
-`admin` olur; başka her şey → `400 invalid_argument` ("role must be one of viewer, member, admin"). `viewer` üstündeki anahtar
+`role`, `viewer` (yoksa varsayılan budur, böylece eski istemciler salt okunur anahtar oluşturmaya devam eder), `member`,
+`admin` veya `findings_writer` (tarayıcı sonucu gönderir, başka bir şey yapamaz; [security.md](/tr/contracts/security) §3) olur; başka her şey →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer"). `viewer` üstündeki anahtar
 admin veya owner ister ve kimse kendi rolünden daha yetenekli bir anahtar oluşturamaz
 (`403 permission_denied`). `api_key.create` audit kaydı `details.role` taşır.
 
@@ -2025,6 +2028,24 @@ korelasyon değildir.
 
 1 dakikalık rollup'ı okur, yani yanıt seri sayısı ne olursa olsun tek sorguya mal olur ve diğer her metrik okuması gibi
 çağıranın organizasyonuyla sınırlıdır.
+
+## Güvenlik bulguları {#security-findings}
+
+`/api/v1/security/*`: bulgular, istisnalar, log kuralları, ayarlar ve dış tarayıcı sonuçları. Okumak ve yazmak admin ya da owner ister; bir bulgunun
+ayrıntısının her okunuşu audit log'a yazılır. Yalnızca PostgreSQL auth modu. Davranış [security.md](/tr/contracts/security) içinde, istek ve yanıt
+biçimleri `openapi.yaml` içindedir.
+
+| Endpoint | Ne |
+|---|---|
+| `GET /security/findings` | bir sayfa: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (varsayılan `severity`, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, en çok 200), `offset` |
+| `GET /security/findings/{id}` | ayrıntı, kanıt, geçmiş |
+| `POST /security/findings/status` | en çok 200 bulgu için `{"ids", "status": "open\|acknowledged\|resolved", "note"?}`; değişen id'leri döner |
+| `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | atama, not, riski kabul |
+| `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
+| `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
+| `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
+| `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
+| `POST /security/results` · `POST /security/results/sarif` | tarayıcı sonuçları |
 
 ## Güvenlik açıkları {#vulnerabilities}
 

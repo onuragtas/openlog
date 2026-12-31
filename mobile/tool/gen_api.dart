@@ -120,6 +120,9 @@ const schemaTargets = <String>[
   'AlertRuleEvaluations', // what a rule's evaluations found over a window
   'AlertMuteOccurrence', // when a recurring mute would next start
   'MetricSeriesResponse', // the series of one host metric
+  'SecurityFindingList', // what the log rules and the scanners found
+  'SecurityFindingDetail', // one finding with its evidence and its history
+  'SecurityRuleList', // the log rules, and how far the logs were evaluated
 ];
 
 /// Schema names that would collide with something Flutter already owns.
@@ -224,6 +227,9 @@ const responseTargets = <String>[
   'get /api/v1/db/activity/queries 200 DbActivityQueryPage',
   'get /api/v1/db/lookup 200 DbLookupPage',
   'get /api/v1/apm/db-queries/plans 200 ApmDbQueryPlanPage',
+  'post /api/v1/security/findings/status 200 SecurityStatusChange',
+  'get /api/v1/security/exceptions 200 SecurityExceptionPage',
+  'get /api/v1/security/scans 200 SecurityScanPage',
 ];
 
 void main(List<String> args) {

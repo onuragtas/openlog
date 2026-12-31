@@ -32,7 +32,7 @@ export function useOrgWritable(): OrgWritable {
 }
 
 /** Permissions that only read; every other permission is a change and needs a writable organization. */
-const READ_PERMISSIONS = new Set<Permission>(["license_keys.list", "api_keys.list", "audit.read"]);
+const READ_PERMISSIONS = new Set<Permission>(["license_keys.list", "api_keys.list", "audit.read", "security.read"]);
 
 /** Role checks of the current user combined with the organization's read-only state. */
 export function usePermissions() {

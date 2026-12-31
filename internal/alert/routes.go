@@ -178,7 +178,7 @@ func validateRouteMatch(in RouteMatch) (*RouteMatch, error) {
 	if m.Severities, err = normalizeRouteValues("severities", in.Severities, true, func(v string) bool { return routeSeverities[v] }); err != nil {
 		return nil, err
 	}
-	if m.RuleTypes, err = normalizeRouteValues("rule_types", in.RuleTypes, true, func(v string) bool { _, ok := ruleTypes[v]; return ok }); err != nil {
+	if m.RuleTypes, err = normalizeRouteValues("rule_types", in.RuleTypes, true, func(v string) bool { _, ok := ruleTypes[v]; return ok || routeOnlyTypes[v] }); err != nil {
 		return nil, err
 	}
 	if m.Services, err = normalizeRouteValues("services", in.Services, false, nil); err != nil {

@@ -232,7 +232,11 @@ func (d *Dispatcher) Process(ctx context.Context, del *Delivery) DeliveryOutcome
 	if !del.Channel.Enabled && del.Kind != KindTest {
 		return d.terminal(del, StatusFailed, "channel disabled", EventNotificationFailed)
 	}
-	if del.Kind != KindTest {
+	if withoutIncident(del.Kind) {
+		if out := d.muteWithoutIncident(ctx, del, now); out != nil {
+			return *out
+		}
+	} else if del.Kind != KindTest {
 		inc := del.Incident
 		if inc == nil {
 			return d.terminal(del, StatusFailed, "incident deleted", EventNotificationFailed)
@@ -295,6 +299,20 @@ func (d *Dispatcher) Process(ctx context.Context, del *Delivery) DeliveryOutcome
 			Event: d.timeline(del, EventNotificationFailed, "delivery to "+del.Channel.Name+" failed: "+att.Error, map[string]any{"attempt": del.Attempts, "status_code": res.StatusCode})}
 	}
 	return d.retryOrFail(del, now, att.Error, res.RetryAfter, att)
+}
+
+// muteWithoutIncident postpones a finding while a mute matches its labels. Such a row has no rule, so only a mute of every rule applies.
+func (d *Dispatcher) muteWithoutIncident(ctx context.Context, del *Delivery, now time.Time) *DeliveryOutcome {
+	var ev notify.Event
+	if json.Unmarshal(del.Payload, &ev) != nil {
+		return nil // reported as an invalid payload where it is delivered
+	}
+	m := MatchingMute(d.activeMutes(ctx, del.OrgID, now), "", ev.Incident.Labels, now)
+	if m == nil {
+		return nil
+	}
+	d.result(del, "muted")
+	return &DeliveryOutcome{Status: StatusPending, NextAttemptAt: m.EndsAt, Error: "muted until " + fmtTime(m.EndsAt), MutedLogged: true}
 }
 
 func (d *Dispatcher) retryOrFail(del *Delivery, now time.Time, msg string, retryAfter time.Duration, att *Attempt) DeliveryOutcome {

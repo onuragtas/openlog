@@ -73,6 +73,23 @@ describe("ApiKeysSettings", () => {
     expect(within(row).getByText("Admin")).toBeInTheDocument();
   });
 
+  it("creates a key that can only send scanner results", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    renderWithClient(<ApiKeysSettings />);
+    expect(await screen.findByText("grafana")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Key name"), "image scanner");
+    await user.selectOptions(screen.getByLabelText("Role"), screen.getByRole("option", { name: /can only send scanner results/ }));
+    await user.click(screen.getByRole("button", { name: "Create API key" }));
+
+    const reveal = await screen.findByTestId("secret-reveal");
+    expect(reveal).toHaveTextContent("only send scanner results and read nothing");
+    await user.click(within(reveal).getByRole("button", { name: "Done" }));
+    const row = (await screen.findByText("image scanner")).closest("tr")!;
+    expect(within(row).getByText("Findings writer")).toBeInTheDocument();
+  });
+
   it("marks a key that can write differently from a read-only one", async () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     renderWithClient(<ApiKeysSettings />);

@@ -30,6 +30,9 @@ type Alert struct {
 	// EvaluationHistory writes evaluation summaries to ClickHouse alert_evaluations (OPENLOG_ALERT_EVALUATION_HISTORY).
 	EvaluationHistory bool
 
+	// SecurityRules evaluates the security log rules of every organization (OPENLOG_SECURITY_RULES_ENABLED, security.md §5).
+	SecurityRules bool
+
 	DispatchWorkers          int
 	DeliveryTimeout          time.Duration
 	DeliveryMaxAttempts      int
@@ -65,6 +68,7 @@ func loadAlert(p *parser) Alert {
 		QueryTimeout:               p.duration("OPENLOG_ALERT_QUERY_TIMEOUT", 20*time.Second),
 		MaxRulesPerOrg:             int(p.int64("OPENLOG_ALERT_MAX_RULES_PER_ORG", 1000)),
 		EvaluationHistory:          p.bool("OPENLOG_ALERT_EVALUATION_HISTORY", true),
+		SecurityRules:              p.bool("OPENLOG_SECURITY_RULES_ENABLED", true),
 		DispatchWorkers:            int(p.int64("OPENLOG_ALERT_DISPATCH_WORKERS", 4)),
 		DeliveryTimeout:            p.duration("OPENLOG_ALERT_DELIVERY_TIMEOUT", 10*time.Second),
 		DeliveryMaxAttempts:        int(p.int64("OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS", 10)),

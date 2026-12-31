@@ -1,0 +1,71 @@
+title: SSH password login after repeated failures
+id: openlog.ssh-success-after-failures
+status: stable
+description: >-
+  An address failed to log in at least 5 times within 30 minutes and then succeeded with a password: a guessed or leaked password looks
+  like this. A login with a key is not counted, because keys cannot be guessed.
+level: critical
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|startswith: 'Accepted '
+    method: [password, keyboard-interactive/pam]
+  failed:
+    message|startswith: ['Failed password for ', 'Failed keyboard-interactive/pam for ']
+  condition: selection
+falsepositives:
+  - Somebody who mistyped their own password several times.
+openlog:
+  finding: 'SSH password login after repeated failures: {user} from {src_ip}'
+  item: '{user} from {src_net}'
+  remediation: >-
+    Treat the account as taken over until its owner confirms the login: lock it, close its sessions, change the password and look at what
+    was done. Then turn off password logins (PasswordAuthentication no) and use keys.
+  extract:
+    - '^Accepted (?P<method>\S+) for (?P<user>\S+) from (?P<src_ip>\S+) port \d+'
+  correlate:
+    selection: failed
+    # The user name of a failed login is chosen by the attacker and may itself look like " from 1.2.3.4 port 1"; the last one counts.
+    extract:
+      - '^Failed \S+ for (?:invalid user )?.* from (?P<src_ip>\S+) port \d+'
+    same: [src_ip]
+    count: 5
+    within: 30m
+  tests:
+    - os: debian
+      expect: match
+      program: sshd
+      message: 'Accepted password for root from 203.0.113.7 port 50130 ssh2'
+      before: [{program: sshd, message: 'Failed password for root from 203.0.113.7 port 50122 ssh2', repeat: 5}]
+    - os: ubuntu
+      expect: match
+      line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1239]: Accepted keyboard-interactive/pam for admin from 203.0.113.7 port 50130 ssh2'
+      before:
+        - {line: '2027-01-05T10:10:12.123456+00:00 web-1 sshd[1234]: Failed password for invalid user test from 203.0.113.7 port 50122 ssh2'}
+        - {line: '2027-01-05T10:10:14.123456+00:00 web-1 sshd[1234]: message repeated 4 times: [ Failed password for admin from 203.0.113.7 port 50124 ssh2]'}
+    - os: rhel
+      expect: match
+      path: /var/log/secure
+      line: 'Jan  5 10:11:12 web-1 sshd[1239]: Accepted password for admin from 203.0.113.7 port 50130 ssh2'
+      before: [{path: /var/log/secure, line: 'Jan  5 10:10:12 web-1 sshd[1234]: Failed password for admin from 203.0.113.7 port 50122 ssh2', repeat: 6}]
+    - os: debian
+      expect: clean
+      program: sshd
+      message: 'Accepted publickey for root from 203.0.113.7 port 50130 ssh2: ED25519 SHA256:x'
+      before: [{program: sshd, message: 'Failed password for root from 203.0.113.7 port 50122 ssh2', repeat: 20}]
+    - os: ubuntu
+      expect: clean
+      line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1239]: Accepted password for admin from 203.0.113.7 port 50130 ssh2'
+      before: [{line: '2027-01-05T10:10:12.123456+00:00 web-1 sshd[1234]: Failed password for admin from 198.51.100.9 port 50122 ssh2', repeat: 20}]
+    - os: rhel
+      expect: clean
+      path: /var/log/secure
+      line: 'Jan  5 10:11:12 web-1 sshd[1239]: Accepted password for admin from 203.0.113.7 port 50130 ssh2'
+      before: [{path: /var/log/secure, line: 'Jan  5 10:10:12 web-1 sshd[1234]: Failed password for admin from 203.0.113.7 port 50122 ssh2', repeat: 2}]
+    - os: debian
+      expect: clean
+      program: sshd
+      message: 'Accepted password for root from 203.0.113.7 port 50130 ssh2'
+      before: [{program: sshd, message: 'Failed password for invalid user a from 203.0.113.7 port 1 from 198.51.100.9 port 50122 ssh2', repeat: 9}]

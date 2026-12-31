@@ -61,6 +61,13 @@ var OrgDocuments = []document{
 	{"alert_mutes.json", false, `SELECT to_jsonb(m) - 'org_id' - 'created_by' FROM alert_mutes m WHERE m.org_id::text = $1 ORDER BY m.created_at`},
 	{"alert_incidents.json", false, `SELECT to_jsonb(i) - 'org_id' - 'acknowledged_by' - 'resolved_by' FROM alert_incidents i
 		WHERE i.org_id::text = $1 ORDER BY i.id LIMIT 100000`},
+	{"security_findings.json", false, `SELECT to_jsonb(f) - 'org_id' - 'fingerprint' - 'assignee_user_id' - 'acknowledged_by' - 'resolved_by'
+		|| jsonb_build_object('assignee', coalesce(u.email, '')) FROM security_findings f LEFT JOIN users u ON u.id = f.assignee_user_id
+		WHERE f.org_id::text = $1 ORDER BY f.created_at, f.id LIMIT 100000`},
+	{"security_exceptions.json", false, `SELECT to_jsonb(e) - 'org_id' - 'owner_user_id' - 'created_by' FROM security_exceptions e
+		WHERE e.org_id::text = $1 ORDER BY e.created_at, e.id`},
+	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
+		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.
 	{"sso.json", true, `SELECT jsonb_build_object(
 		'connections', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'protocol', c.protocol, 'name', c.name, 'enabled', c.enabled,

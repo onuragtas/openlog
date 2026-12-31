@@ -29,6 +29,7 @@ export type AlertRoutingRule = S["AlertRoutingRule"];
 export type AlertRoutingRuleInput = S["AlertRoutingRuleInput"];
 export type AlertRouteMatch = S["AlertRouteMatch"];
 export type AlertRouteMatcher = S["AlertRouteMatcher"];
+export type AlertRouteRuleType = S["AlertRouteRuleType"];
 export type AlertRouteWindow = S["AlertRouteWindow"];
 export type AlertMute = S["AlertMute"];
 export type AlertMuteInput = S["AlertMuteInput"];

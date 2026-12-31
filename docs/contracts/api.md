@@ -72,6 +72,8 @@ means the operation needs a signed-in user whatever the key's role.
 | APM error inbox: change status/assignee (`PATCH /apm/errors/groups`), comment, delete **own** comments | | ✓ | ✓ | ✓ | ✓ |
 | Delete any error group comment | | | ✓ | ✓ | ✓ |
 | Create, change and delete service level objectives (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
+| Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ |
+| Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`) |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), read dashboards (private ones: creator only), export | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create, import and duplicate dashboards; change/delete **own** dashboards | | ✓ | ✓ | ✓ | ✓ |
@@ -348,13 +350,14 @@ Admin or owner. `204`, or `404` when the organization has no such file. Audit `s
 
 ### `GET /api/v1/api-keys`
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` is what the key may do (`viewer`, `member` or `admin`; [Roles](#roles), D-133). `scope` is derived from it
+`role` is what the key may do (`viewer`, `member`, `admin` or `findings_writer`; [Roles](#roles), D-133). `scope` is derived from it
 and kept for older clients: `read` for a viewer key, `write` for a member or admin key.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}`
 `201 {"api_key": {…}, "key": "ola_…"}` — **shown once**. `expires_at` (optional) must be in the future.
-`role` is `viewer` (the default when it is absent, so older clients keep creating read-only keys), `member` or
-`admin`; anything else → `400 invalid_argument` ("role must be one of viewer, member, admin"). A key above
+`role` is `viewer` (the default when it is absent, so older clients keep creating read-only keys), `member`,
+`admin` or `findings_writer` (sends scanner results and does nothing else, [security.md](security.md) §3); anything else →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer"). A key above
 `viewer` needs an admin or owner, and nobody creates a key more capable than their own role
 (`403 permission_denied`). Audit `api_key.create` carries `details.role`.
 
@@ -2067,6 +2070,24 @@ correlation.
 
 It reads the 1-minute rollup, so the answer costs one query whatever the number of series, and it is scoped
 to the caller's organization like every other metric read.
+
+## Security findings
+
+`/api/v1/security/*`: findings, exceptions, log rules, settings, and the results of external scanners. Reading and writing need an admin or
+owner; every read of a finding's details is audited. PostgreSQL auth mode only. The behaviour is in [security.md](security.md), the
+request and response shapes in `openapi.yaml`.
+
+| Endpoint | What |
+|---|---|
+| `GET /security/findings` | one page: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (`severity` default, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, max 200), `offset` |
+| `GET /security/findings/{id}` | details, evidence, history |
+| `POST /security/findings/status` | `{"ids", "status": "open\|acknowledged\|resolved", "note"?}` for up to 200; answers the ids that changed |
+| `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | assign, note, accept the risk |
+| `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |
+| `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
+| `GET /security/settings` · `PUT` | fix targets, channels, digest |
+| `GET /security/scans` | latest run per scanner and scope |
+| `POST /security/results` · `POST /security/results/sarif` | results of a scanner |
 
 ## Vulnerabilities
 

@@ -1706,6 +1706,7 @@ void main() {
       'Job monitoring': Key('jobs-search'),
       // No search box: the contract has no search here. The severity is it.
       'Vulnerabilities': Key('vuln-severity-all'),
+      'Security': Key('security-body'),
       'Logs': Key('logs-search'),
       'Traces': Key('traces-search'),
       'Metrics': Key('metrics-search'),
@@ -1962,6 +1963,7 @@ void main() {
       'Synthetics',
       'Job monitoring',
       'Vulnerabilities',
+      'Security',
       'Logs',
       'Traces',
       'Metrics',

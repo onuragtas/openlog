@@ -1,0 +1,389 @@
+// MSW handlers for the security endpoints (internal/api/security.go, docs/contracts/security.md): findings of the log rules and of a
+// scanner in every status, exceptions, rules, scans and settings, with the server's roles, transitions and limits. One finding carries
+// markup and a javascript: reference, because that is what an attacker would send.
+import { http, HttpResponse, type HttpResponseResolver } from "msw";
+import type {
+  SecurityException,
+  SecurityFinding,
+  SecurityFindingDetail,
+  SecurityFindingStatus,
+  SecurityHistoryEntry,
+  SecurityRule,
+  SecurityScan,
+  SecuritySettings,
+} from "@/api/security";
+import { authenticate, mockMembers, mockUser } from "./account";
+import { formatTs, HOST_IDS } from "./fixtures";
+import { pageOf } from "./list";
+
+const API = "*/api/v1/security";
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const GRACE_ID = "7c1e2d9a-3b4f-4e5a-8b6c-000000000002";
+
+const STATUS = { invalid_argument: 400, permission_denied: 403, not_found: 404, failed_precondition: 409, already_exists: 409 } as const;
+const fail = (code: keyof typeof STATUS, message: string) => HttpResponse.json({ error: { code, message } }, { status: STATUS[code] });
+
+const fid = (n: number) => `5ec00000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+export const MOCK_FINDING_IDS = { login: fid(1), hostile: fid(2), image: fid(3), sudo: fid(4), accepted: fid(5), resolved: fid(6), stale: fid(7) };
+export const MOCK_EXCEPTION_ID = "5ece0000-0000-4000-8000-000000000001";
+
+const BUILTIN_RULE = `title: SSH password login after repeated failures
+id: openlog.ssh-success-after-failures
+level: critical
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|startswith: 'Accepted password for '
+  condition: selection
+`;
+const OWN_RULE = `title: Backup account signed in over SSH
+id: custom.backup-account-login
+level: high
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|contains|all: ['Accepted ', ' for backup from ']
+  condition: selection
+`;
+
+interface MockSecurity {
+  findings: SecurityFindingDetail[];
+  exceptions: SecurityException[];
+  rules: SecurityRule[];
+  scans: SecurityScan[];
+  settings: SecuritySettings;
+  /** Reads of a single finding: the server audits each one. */
+  views: string[];
+  seq: number;
+}
+
+function seed(): MockSecurity {
+  const now = Date.now();
+  const ago = (ms: number) => formatTs(now - ms);
+  const opened = (ms: number, severity: string): SecurityHistoryEntry => ({ at: ago(ms), kind: "opened", actor_email: "", actor_api_key_name: "", note: "", details: { severity } });
+  const finding = (f: Partial<SecurityFindingDetail> & Pick<SecurityFindingDetail, "id" | "title" | "severity" | "subject">): SecurityFindingDetail => {
+    const openedAt = f.opened_at ?? ago(2 * HOUR);
+    return {
+      source: "rules", rule_id: "openlog.ssh-success-after-failures", kind: "event", item: "", status: "open", assignee_user_id: "", assignee_email: "",
+      first_seen_at: openedAt, last_seen_at: ago(HOUR), occurrences: 1, opened_at: openedAt, due_at: formatTs(now + DAY), overdue: false, exception: null,
+      description: "", remediation: "", references: [], scope: "", host_verified: null, reopen_count: 0, acknowledged_at: null, acknowledged_by_email: "",
+      resolved_at: null, resolved_by_email: "", resolve_reason: "", evidence: [], history: [opened(2 * HOUR, f.severity)], ...f,
+    };
+  };
+  const web = { type: "host", id: HOST_IDS.web, name: "web-1.shop.internal" };
+  const exception: SecurityException = {
+    id: MOCK_EXCEPTION_ID, finding_id: MOCK_FINDING_IDS.accepted, finding_title: "PermitRootLogin is enabled", finding_severity: "medium", subject: { ...web },
+    reason: "Needed until the migration of the old backup job is finished.", owner_user_id: GRACE_ID, owner_email: "grace@example.com",
+    created_by_email: "admin@openlog.local", created_at: ago(4 * DAY), expires_at: formatTs(now + 12 * DAY), ended_at: null, end_reason: "",
+  };
+  return {
+    findings: [
+      finding({
+        id: MOCK_FINDING_IDS.login, title: "SSH password login after repeated failures: root from 203.0.113.7", severity: "critical", subject: web, item: "root from 203.0.113.0/24",
+        host_verified: true, occurrences: 3, assignee_user_id: GRACE_ID, assignee_email: "grace@example.com",
+        description: "An address failed to log in at least 5 times within 30 minutes and then succeeded with a password: a guessed or leaked password looks like this.",
+        remediation: "Treat the account as taken over until its owner confirms the login: lock it, close its sessions, change the password and look at what was done.",
+        references: ["https://attack.mitre.org/techniques/T1110/"],
+        evidence: [
+          { at: ago(2 * HOUR), text: "Failed password for root from 203.0.113.7 port 50112 ssh2", attributes: { user: "root", src_ip: "203.0.113.7" } },
+          { at: ago(HOUR), text: "Accepted password for root from 203.0.113.7 port 50130 ssh2", attributes: { user: "root", src_ip: "203.0.113.7" } },
+        ],
+      }),
+      finding({
+        // What an attacker controls ends up in every one of these texts.
+        id: MOCK_FINDING_IDS.hostile, title: 'Unexpected use of sudo: <img src=x onerror="alert(1)"> as root', severity: "medium", subject: web, item: "<b>bob</b> as root",
+        rule_id: "openlog.sudo-new-user", due_at: ago(DAY), overdue: true, opened_at: ago(31 * DAY), description: "**Not bold** [not a link](https://example.com)",
+        references: ["https://example.com/advisory", "javascript:alert(document.cookie)"],
+        evidence: [{ at: ago(31 * DAY), text: '<script>alert("evidence")</script> : TTY=pts/0 ; USER=root ; COMMAND=/bin/sh', attributes: { user: "<i>bob</i>" } }],
+      }),
+      finding({
+        id: MOCK_FINDING_IDS.image, title: "libexample 1.2.3 is affected by CVE-2026-0001", severity: "high", kind: "state", source: "image-scan", rule_id: "CVE-2026-0001",
+        subject: { type: "image", id: "registry.example.com/shop/web:1.8.2", name: "shop/web:1.8.2" }, item: "libexample", scope: "registry:shop", occurrences: 4,
+        opened_at: ago(3 * DAY), due_at: formatTs(now + 4 * DAY), remediation: "Build the image again on a base image that has libexample 1.2.4.",
+        references: ["https://example.com/CVE-2026-0001"],
+      }),
+      finding({
+        id: MOCK_FINDING_IDS.sudo, title: "Unexpected use of sudo: alice as postgres", severity: "medium", status: "acknowledged", rule_id: "openlog.sudo-new-user", item: "alice as postgres",
+        subject: { type: "host", id: HOST_IDS.db, name: "db-1.shop.internal" }, host_verified: false, due_at: formatTs(now + 20 * DAY), acknowledged_at: ago(HOUR), acknowledged_by_email: "grace@example.com",
+      }),
+      finding({
+        id: MOCK_FINDING_IDS.accepted, title: "PermitRootLogin is enabled", severity: "medium", kind: "state", source: "config-scan", rule_id: "ssh-root-login", subject: web, status: "accepted",
+        scope: "hosts", due_at: formatTs(now + 10 * DAY), exception,
+      }),
+      finding({
+        id: MOCK_FINDING_IDS.resolved, title: "A local account was created: deploy", severity: "low", subject: web, status: "resolved", rule_id: "openlog.account-created",
+        due_at: formatTs(now + 80 * DAY), resolved_at: ago(DAY), resolved_by_email: "grace@example.com", resolve_reason: "manual",
+      }),
+      finding({
+        id: MOCK_FINDING_IDS.stale, title: "The scan of registry:shop is overdue", severity: "info", kind: "state", source: "openlog", rule_id: "scan-overdue",
+        subject: { type: "scan", id: "image-scan registry:shop", name: "" }, due_at: null,
+      }),
+    ],
+    exceptions: [
+      exception,
+      { ...exception, id: "5ece0000-0000-4000-8000-000000000002", reason: "First try", created_at: ago(40 * DAY), expires_at: ago(10 * DAY), ended_at: ago(10 * DAY), end_reason: "expired" },
+    ],
+    rules: [
+      {
+        id: "openlog.ssh-success-after-failures", title: "SSH password login after repeated failures", description: "An address failed to log in at least 5 times and then succeeded with a password.",
+        severity: "critical", builtin: true, enabled: true, learn_days: 0, references: ["https://attack.mitre.org/techniques/T1110/"], false_positives: ["Somebody who mistyped their own password several times."],
+        source: BUILTIN_RULE, open_findings: 1, error: "", updated_by_email: "", updated_at: null,
+      },
+      {
+        id: "openlog.sudo-new-user", title: "Unexpected use of sudo", description: "A user ran a command with sudo who has not done so on this host before.", severity: "medium", builtin: true, enabled: true,
+        learn_days: 7, references: [], false_positives: ["A new administrator."], source: "title: Unexpected use of sudo\nid: openlog.sudo-new-user\n", open_findings: 2, error: "", updated_by_email: "", updated_at: null,
+      },
+      {
+        id: "custom.backup-account-login", title: "Backup account signed in over SSH", description: "", severity: "high", builtin: false, enabled: false, learn_days: 0, references: [], false_positives: [],
+        source: OWN_RULE, open_findings: 0, error: "", updated_by_email: "admin@openlog.local", updated_at: ago(5 * DAY),
+      },
+    ],
+    scans: [
+      { scanner: "image-scan", scope: "registry:shop", last_status: "failed", last_started_at: ago(30 * HOUR), last_finished_at: ago(30 * HOUR - 60_000), last_complete_at: ago(54 * HOUR), next_due_at: null, overdue: true },
+      { scanner: "config-scan", scope: "hosts", last_status: "complete", last_started_at: ago(3 * HOUR), last_finished_at: ago(3 * HOUR - 60_000), last_complete_at: ago(3 * HOUR), next_due_at: formatTs(now + 23 * HOUR), overdue: false },
+    ],
+    settings: { fix_days: { critical: 1, high: 7, medium: 30, low: 90 }, channel_ids: [], digest_enabled: true, digest_hour: 8, digest_timezone: "UTC" },
+    views: [],
+    seq: 100,
+  };
+}
+
+let db = seed();
+
+/** Restores the seed data (Vitest). */
+export function resetMockSecurity(): void {
+  db = seed();
+}
+
+/** Ids of the findings that were opened, one entry per read, as the audit log would have them. */
+export function mockFindingViews(): readonly string[] {
+  return db.views;
+}
+
+export function mockSecuritySettings(): SecuritySettings {
+  return db.settings;
+}
+
+type Info = Parameters<HttpResponseResolver>[0];
+
+/** Every endpoint of this area needs an admin (internal/auth/roles.go security.read, security.write). */
+function admin(fn: (info: Info) => Response | Promise<Response>): HttpResponseResolver {
+  return (info) => {
+    const ctx = authenticate(info.request);
+    if (ctx instanceof Response) return ctx;
+    if (ctx.role !== "admin" && ctx.role !== "owner") return fail("permission_denied", `your role (${ctx.role}) does not allow this operation`);
+    return fn(info);
+  };
+}
+
+const idOf = (info: Info) => String(info.params.id ?? "");
+async function json<T>(request: Request): Promise<Partial<T>> {
+  try {
+    return ((await request.json()) as Partial<T>) ?? {};
+  } catch {
+    return {};
+  }
+}
+const noContent = () => new HttpResponse(null, { status: 204 });
+
+const RANK: Record<string, number> = { info: 1, low: 2, medium: 3, high: 4, critical: 5 };
+const FROM: Record<string, SecurityFindingStatus[]> = { acknowledged: ["open"], open: ["acknowledged", "resolved"], resolved: ["open", "acknowledged", "accepted"] };
+const HISTORY_KIND: Record<string, string> = { acknowledged: "acknowledged", open: "reopened", resolved: "resolved" };
+
+const LIST_KEYS = [
+  "id", "source", "rule_id", "kind", "severity", "title", "subject", "item", "status", "assignee_user_id", "assignee_email", "first_seen_at", "last_seen_at", "occurrences", "opened_at", "due_at",
+  "overdue", "exception",
+] as const satisfies readonly (keyof SecurityFinding)[];
+const row = (f: SecurityFindingDetail) => Object.fromEntries(LIST_KEYS.map((k) => [k, f[k]]));
+
+function record(f: SecurityFindingDetail, kind: string, note = "", details: Record<string, unknown> = {}) {
+  f.history.unshift({ at: formatTs(Date.now()), kind, actor_email: mockUser().email, actor_api_key_name: "", note, details });
+}
+
+function endException(f: SecurityFindingDetail, reason: "revoked" | "replaced") {
+  const e = db.exceptions.find((x) => x.finding_id === f.id && !x.ended_at);
+  if (e) Object.assign(e, { ended_at: formatTs(Date.now()), end_reason: reason });
+  f.exception = null;
+}
+
+/** A stand-in for the rule compiler: enough of its checks, in its words, for the editor to show a refusal. */
+function parseRule(source: string): { id: string; title: string; severity: string; description: string } | Response {
+  const field = (name: string) => new RegExp(`^${name}:\\s*(.+)$`, "m").exec(source)?.[1]?.trim() ?? "";
+  const id = field("id");
+  if (!/^[a-z0-9][a-z0-9._-]{0,99}$/.test(id)) return fail("invalid_argument", "id: must match ^[a-z0-9][a-z0-9._-]{0,99}$");
+  if (id.startsWith("openlog.")) return fail("invalid_argument", "id: ids that start with openlog. belong to the built-in rules");
+  if (!field("title")) return fail("invalid_argument", "title: is required");
+  const level = field("level");
+  if (!["critical", "high", "medium", "low", "informational"].includes(level)) return fail("invalid_argument", "level: must be critical, high, medium, low or informational");
+  if (!/^detection:/m.test(source)) return fail("invalid_argument", "detection.condition: is required and must be one expression");
+  return { id, title: field("title"), severity: level === "informational" ? "info" : level, description: field("description") };
+}
+
+export const securityHandlers = [
+  http.get(`${API}/findings`, admin(({ request }) => {
+    const url = new URL(request.url);
+    const p = url.searchParams;
+    const among = (name: string, v: string) => !p.get(name) || p.get(name)!.split(",").includes(v);
+    const text = (p.get("q") ?? "").toLowerCase();
+    const rows = db.findings.filter(
+      (f) => among("status", f.status) && among("severity", f.severity) && among("kind", f.kind) && among("source", f.source) && (p.get("overdue") !== "true" || f.overdue) &&
+        [f.title, f.item, f.rule_id, f.subject.id, f.subject.name ?? ""].some((x) => x.toLowerCase().includes(text)),
+    );
+    const list = pageOf(url, rows, {
+      severity: (f) => RANK[f.severity], last_seen: (f) => f.last_seen_at, first_seen: (f) => f.first_seen_at, due: (f) => f.due_at, title: (f) => f.title.toLowerCase(), subject: (f) => f.subject.name || f.subject.id,
+    }, { sort: "severity", asc: ["due", "title", "subject"], limit: 50 });
+    const active = db.findings.filter((f) => f.status === "open" || f.status === "acknowledged");
+    const count = (xs: string[]) => xs.reduce<Record<string, number>>((n, x) => ({ ...n, [x]: (n[x] ?? 0) + 1 }), {});
+    return HttpResponse.json({
+      findings: list.rows.map(row), total: rows.length, has_more: list.has_more,
+      summary: { by_status: count(db.findings.map((f) => f.status)), by_severity: count(active.map((f) => f.severity)), overdue: active.filter((f) => f.overdue).length, sources: [...new Set(db.findings.map((f) => f.source))].sort() },
+    });
+  })),
+  http.post(`${API}/findings/status`, admin(async ({ request }) => {
+    const b = await json<{ ids: string[]; status: string; note: string }>(request);
+    const from = FROM[b.status ?? ""];
+    if (!from) return fail("invalid_argument", "status: must be open, acknowledged or resolved");
+    if (!b.ids?.length || b.ids.length > 200) return fail("invalid_argument", "ids: between 1 and 200 findings");
+    const now = formatTs(Date.now());
+    const changed = db.findings.filter((f) => b.ids!.includes(f.id) && from.includes(f.status));
+    for (const f of changed) {
+      if (f.status === "accepted") endException(f, "revoked");
+      if (b.status === "open" && f.status === "resolved") f.reopen_count += 1;
+      Object.assign(f, {
+        status: b.status,
+        acknowledged_at: b.status === "acknowledged" ? now : b.status === "open" ? null : f.acknowledged_at,
+        acknowledged_by_email: b.status === "acknowledged" ? mockUser().email : b.status === "open" ? "" : f.acknowledged_by_email,
+        resolved_at: b.status === "resolved" ? now : null,
+        resolved_by_email: b.status === "resolved" ? mockUser().email : "",
+        resolve_reason: b.status === "resolved" ? "manual" : "",
+        overdue: b.status === "resolved" ? false : !!f.due_at && Date.parse(f.due_at) < Date.now(),
+      });
+      record(f, HISTORY_KIND[b.status!]!, b.note, b.status === "resolved" ? { reason: "manual" } : {});
+    }
+    return HttpResponse.json({ changed: changed.map((f) => f.id) });
+  })),
+  http.get(`${API}/findings/:id`, admin((info) => {
+    const f = db.findings.find((x) => x.id === idOf(info));
+    if (!f) return fail("not_found", "not found");
+    db.views.push(f.id);
+    return HttpResponse.json(f);
+  })),
+  http.put(`${API}/findings/:id/assignee`, admin(async (info) => {
+    const f = db.findings.find((x) => x.id === idOf(info));
+    if (!f) return fail("not_found", "not found");
+    const userId = (await json<{ user_id: string }>(info.request)).user_id ?? "";
+    const member = mockMembers().find((m) => m.user_id === userId);
+    if (userId && !member) return fail("invalid_argument", "the user is not a member of this organization");
+    Object.assign(f, { assignee_user_id: userId, assignee_email: member?.email ?? "" });
+    record(f, "assigned", "", { assignee: member?.email ?? "" });
+    return HttpResponse.json(f);
+  })),
+  http.post(`${API}/findings/:id/notes`, admin(async (info) => {
+    const f = db.findings.find((x) => x.id === idOf(info));
+    if (!f) return fail("not_found", "not found");
+    const note = (await json<{ note: string }>(info.request)).note?.trim();
+    if (!note) return fail("invalid_argument", "note: is required");
+    record(f, "note", note);
+    return HttpResponse.json(f);
+  })),
+  http.post(`${API}/findings/:id/exception`, admin(async (info) => {
+    const f = db.findings.find((x) => x.id === idOf(info));
+    if (!f) return fail("not_found", "not found");
+    const b = await json<{ reason: string; owner_user_id: string; expires_at: string }>(info.request);
+    if (!b.reason?.trim()) return fail("invalid_argument", "reason: is required");
+    const owner = mockMembers().find((m) => m.user_id === b.owner_user_id);
+    if (!owner) return fail("invalid_argument", "the user is not a member of this organization");
+    const at = Date.parse(b.expires_at ?? "");
+    if (!(at > Date.now() && at <= Date.now() + 90 * DAY)) return fail("invalid_argument", "expires_at: must be in the future and at most 90 days away");
+    if (f.status === "resolved") return fail("failed_precondition", "the finding, exception or rule is not in a state that allows this");
+    endException(f, "replaced");
+    const e: SecurityException = {
+      id: `5ece0000-0000-4000-8000-${String(++db.seq).padStart(12, "0")}`, finding_id: f.id, finding_title: f.title, finding_severity: f.severity, subject: f.subject, reason: b.reason.trim(),
+      owner_user_id: owner.user_id, owner_email: owner.email, created_by_email: mockUser().email, created_at: formatTs(Date.now()), expires_at: formatTs(at), ended_at: null, end_reason: "",
+    };
+    db.exceptions.push(e);
+    Object.assign(f, { status: "accepted", exception: e, overdue: false });
+    record(f, "accepted", e.reason, { owner: owner.email, expires_at: e.expires_at });
+    return HttpResponse.json(e, { status: 201 });
+  })),
+
+  http.get(`${API}/exceptions`, admin(({ request }) => {
+    const url = new URL(request.url);
+    const ended = url.searchParams.get("state") === "ended";
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = Number(url.searchParams.get("limit") ?? 50);
+    const rows = db.exceptions
+      .filter((x) => !!x.ended_at === ended)
+      .sort((a, b) => (ended ? b.ended_at!.localeCompare(a.ended_at!) : a.expires_at.localeCompare(b.expires_at)));
+    return HttpResponse.json({ exceptions: rows.slice(offset, offset + limit), total: rows.length, has_more: offset + limit < rows.length });
+  })),
+  http.delete(`${API}/exceptions/:id`, admin((info) => {
+    const e = db.exceptions.find((x) => x.id === idOf(info));
+    if (!e) return fail("not_found", "not found");
+    if (e.ended_at) return fail("failed_precondition", "the finding, exception or rule is not in a state that allows this");
+    const f = db.findings.find((x) => x.id === e.finding_id)!;
+    endException(f, "revoked");
+    f.status = "open";
+    record(f, "exception_revoked");
+    return noContent();
+  })),
+
+  http.get(`${API}/rules`, admin(() =>
+    HttpResponse.json({
+      rules: db.rules,
+      evaluation: [
+        { stream: "builtin", evaluated_to: formatTs(Date.now() - 90_000), last_run_at: formatTs(Date.now() - 20_000), last_error: "" },
+        { stream: "custom", evaluated_to: null, last_run_at: null, last_error: "" },
+      ],
+    }),
+  )),
+  http.post(`${API}/rules`, admin(async ({ request }) => {
+    const source = (await json<{ source: string }>(request)).source ?? "";
+    const r = parseRule(source);
+    if (r instanceof Response) return r;
+    if (db.rules.some((x) => x.id === r.id)) return fail("already_exists", "a rule with this id exists");
+    const rule: SecurityRule = { ...r, builtin: false, enabled: true, learn_days: 0, references: [], false_positives: [], source, open_findings: 0, error: "", updated_by_email: mockUser().email, updated_at: formatTs(Date.now()) };
+    db.rules.push(rule);
+    return HttpResponse.json(rule, { status: 201 });
+  })),
+  http.put(`${API}/rules/:id/enabled`, admin(async (info) => {
+    const r = db.rules.find((x) => x.id === idOf(info));
+    if (!r) return fail("not_found", "not found");
+    r.enabled = (await json<{ enabled: boolean }>(info.request)).enabled ?? r.enabled;
+    return noContent();
+  })),
+  http.put(`${API}/rules/:id`, admin(async (info) => {
+    const r = db.rules.find((x) => x.id === idOf(info) && !x.builtin);
+    if (!r) return fail("not_found", "not found");
+    const source = (await json<{ source: string }>(info.request)).source ?? "";
+    const next = parseRule(source);
+    if (next instanceof Response) return next;
+    if (next.id !== r.id) return fail("invalid_argument", "id: cannot change: findings are kept by rule id");
+    Object.assign(r, next, { source, updated_by_email: mockUser().email, updated_at: formatTs(Date.now()) });
+    return HttpResponse.json(r);
+  })),
+  http.delete(`${API}/rules/:id`, admin((info) => {
+    if (!db.rules.some((x) => x.id === idOf(info) && !x.builtin)) return fail("not_found", "not found");
+    db.rules = db.rules.filter((x) => x.id !== idOf(info));
+    return noContent();
+  })),
+
+  http.get(`${API}/scans`, admin(() => HttpResponse.json({ scans: db.scans }))),
+  http.get(`${API}/settings`, admin(() => HttpResponse.json(db.settings))),
+  http.put(`${API}/settings`, admin(async ({ request }) => {
+    const b = (await json<SecuritySettings>(request)) as SecuritySettings;
+    for (const [severity, days] of Object.entries(b.fix_days)) if (!(days >= 1 && days <= 365)) return fail("invalid_argument", `fix_days.${severity}: must be between 1 and 365`);
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: b.digest_timezone || "UTC" });
+    } catch {
+      return fail("invalid_argument", "digest_timezone: unknown IANA time zone");
+    }
+    db.settings = b;
+    return HttpResponse.json(db.settings);
+  })),
+];

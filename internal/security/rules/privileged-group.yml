@@ -1,0 +1,30 @@
+title: Member added to a privileged group
+id: openlog.privileged-group
+status: stable
+description: A user was added to a group whose members can become root (sudo, wheel, admin, root, docker, lxd, disk, shadow).
+level: high
+logsource:
+  product: linux
+  service: auth
+detection:
+  program:
+    program: [usermod, gpasswd, useradd, groupmod]
+  how:
+    message|contains: [' to group ', "' to group '"]
+  group:
+    group: [sudo, wheel, admin, root, docker, lxd, disk, shadow]
+  condition: program and how and group
+openlog:
+  finding: '{user} was added to the group {group}'
+  item: '{user} in {group}'
+  remediation: 'Check who added the user and why. To take it back: gpasswd -d USER GROUP.'
+  extract:
+    - "^add '(?P<user>[^']+)' to group '(?P<group>[^']+)'"
+    - '^user (?P<user>\S+) added by \S+ to group (?P<group>\S+)'
+  tests:
+    - {os: debian, expect: match, program: gpasswd, message: 'user mallory added by root to group sudo'}
+    - {os: ubuntu, expect: match, line: "2027-01-05T10:11:12.123456+00:00 web-1 usermod[5151]: add 'mallory' to group 'docker'"}
+    - {os: rhel, expect: match, path: /var/log/secure, line: "Jan  5 10:11:12 web-1 usermod[5151]: add 'mallory' to group 'wheel'"}
+    - {os: debian, expect: clean, program: gpasswd, message: 'user alice added by root to group www-data'}
+    - {os: ubuntu, expect: clean, line: "2027-01-05T10:11:12.123456+00:00 web-1 usermod[5151]: add 'alice' to shadow group 'developers'"}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: "Jan  5 10:11:12 web-1 usermod[5151]: delete 'alice' from group 'wheel'"}

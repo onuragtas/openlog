@@ -29,6 +29,7 @@ import 'list_paging.dart';
 import 'metrics_screen.dart';
 import 'monitor_screens.dart';
 import 'rum_screen.dart';
+import 'security_section.dart';
 import 'traces_screen.dart';
 import 'vuln_catalog.dart';
 import 'sections_screen.dart';
@@ -69,6 +70,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// button reloads that one rather than all six.
   int _alertsTab = 0;
 
+  /// The same for the security section.
+  int _securityTab = 0;
+
   late final AutoRefreshController _auto;
   late final AutoRefreshTimer _timer;
 
@@ -83,7 +87,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _auto = widget.autoRefresh ?? AutoRefreshController(prefs: SharedPrefs());
     _timer = AutoRefreshTimer(
       refresh: _refreshVisible,
-      busy: () => _refreshing,
+      // A reload starts the list again from its first page, which would drop
+      // findings somebody is still picking from the pages after it.
+      busy: () =>
+          _refreshing ||
+          (navItems[_tab].permission == 'security.read' &&
+              widget.sections.securityFindings.selected.isNotEmpty),
     );
     WidgetsBinding.instance.addObserver(this);
     _auto.addListener(_retime);
@@ -141,6 +150,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _ => s.alerts.refresh,
   };
 
+  /// Lists only: a finding's own page is audited on every read, so no timer
+  /// and no shared button may reload it.
+  Future<void> Function() _securityRefresher(Sections s) =>
+      switch (_securityTab) {
+        1 => s.securityExceptions.refresh,
+        2 => s.securityRules.refresh,
+        3 => s.securityScans.refresh,
+        _ => s.securityFindings.refresh,
+      };
+
   /// What the app bar's refresh reloads, in the drawer's order.
   List<Future<void> Function()?> _refreshers(Sections s) => [
     s.onboarding.refresh,
@@ -157,6 +176,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     s.synthetics.refresh,
     s.jobs.refresh,
     s.vulnerabilities.refresh,
+    _securityRefresher(s),
     s.logs.refresh,
     s.traces.refresh,
     s.metrics.refresh,
@@ -190,6 +210,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       l.navSynthetics,
       l.navJobs,
       l.navVulnerabilities,
+      l.navSecurity,
       l.navLogs,
       l.navTraces,
       l.navMetrics,
@@ -230,6 +251,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onSelect: (i) => setState(() => _tab = i),
         onSignOut: session.signOut,
         signOutEnabled: !session.busy,
+        role: session.me?.role,
       ),
       // IndexedStack, not a switch: moving between sections must not reload
       // the list or lose where the person had scrolled to, which on an on-call
@@ -450,6 +472,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ),
           ),
         ),
+      ),
+    );
+    add(
+      (active) => SecuritySection(
+        key: const Key('security-body'),
+        session: session,
+        sections: s,
+        active: active,
+        onTab: (i) => setState(() => _securityTab = i),
       ),
     );
     add(

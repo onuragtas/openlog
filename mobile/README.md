@@ -25,6 +25,7 @@ The two consoles are one product: same abilities, same answers, not the same lay
 | `lib/src/alerts.dart` | What is firing, and taking one of them |
 | `lib/src/list_controller.dart`, `lib/src/ui/list_paging.dart` | Lists the server sorts and cuts: the sort control and "load more" |
 | `lib/src/analytics.dart`, `lib/src/ui/rum_analytics.dart` | Product analytics, compared with the previous period |
+| `lib/src/security.dart`, `lib/src/ui/security_*.dart` | Security findings, for admins and owners. Every text in them may be an attacker's, so it is drawn as plain text; only http(s) references open, through `url_launcher`. Reading one finding is audited, so nothing reloads it on a timer |
 | `lib/src/services.dart`, `logs.dart`, `dashboards.dart` | The other three lists |
 | `lib/src/ui/` | Server address, sign in and sign up, the alerts list, the account drawer |
 | `lib/l10n/` | `app_en.arb`, `app_tr.arb`, and what gen-l10n makes of them |

@@ -83,6 +83,10 @@ func providerDetails(ev Event) map[string]string {
 		"value":        fmtFloat(ev.Incident.Value),
 		"threshold":    fmtFloat(ev.Incident.Threshold),
 	}
+	if ev.security() {
+		delete(d, "value")
+		delete(d, "threshold")
+	}
 	for k, v := range ev.Incident.Labels {
 		if !strings.HasPrefix(k, "alert.") {
 			d[k] = v
@@ -148,7 +152,7 @@ func orEmpty(s, fallback string) string {
 func providerLinks(ev Event) []map[string]string {
 	var out []map[string]string
 	for _, l := range []struct{ href, text string }{
-		{ev.Incident.URL, "Open incident"}, {ev.Rule.URL, "Alert rule"}, {ev.Rule.RunbookURL, "Runbook"},
+		{ev.Incident.URL, ev.openLabel()}, {ev.Rule.URL, "Alert rule"}, {ev.Rule.RunbookURL, "Runbook"},
 	} {
 		if l.href != "" {
 			out = append(out, map[string]string{"href": l.href, "text": l.text})

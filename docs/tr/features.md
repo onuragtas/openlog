@@ -440,6 +440,14 @@ lisans anahtarı o zaman host'larından biri adına veri göndermeye yetmez. Gö
 
 ---
 
+## Güvenlik bulguları {#security-findings}
+
+Host'larının sistem logları üzerindeki kurallar yeni adreslerden girişi, tahmin edilen parolayı, beklenmeyen sudo'yu, yeni ayrıcalıklı hesabı, silinen logu ve
+şüpheli komutu bulur. Kendi tarayıcılarının sonuçları API ile SARIF ya da JSON olarak gelir. Her bulgunun önemi, düzeltme hedefi, sahibi ve geçmişi vardır;
+risk kabulünün her zaman bir bitiş tarihi olur. Ciddi olaylar alarm kanallarına anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
+journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
+[Güvenlik bulguları](/tr/contracts/security).
+
 ## Alerts {#alerts}
 
 ![Incident'lar](../images/alerts-incidents.png)
