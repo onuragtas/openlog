@@ -1,8 +1,8 @@
 # Uncomment this line to define a global platform for your project
-# flutter_secure_storage's podspec declares 9.0, which Xcode 26 refuses (the
-# supported range starts at 12.0). Naming the platform here, and raising it
+# flutter_secure_storage's podspec declares 9.0, which Xcode refuses (the
+# supported range starts at 15.0 with Xcode 27). Naming the platform here, and raising it
 # again in post_install below, keeps the pods and the app on the same floor.
-platform :ios, '13.0'
+platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -46,7 +46,7 @@ post_install do |installer|
       # A pod that declares an older floor than the project builds with a
       # warning today and a refusal tomorrow; flutter_secure_storage declares
       # 9.0. Raised rather than silenced.
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
     end
   end
 end
