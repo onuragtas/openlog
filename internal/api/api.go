@@ -173,6 +173,7 @@ func (s *Server) Handler() http.Handler {
 	route("GET /api/v1/hosts/{host_id}/metrics", s.hostMetrics)
 	route("GET /api/v1/hosts/{host_id}/inventory", s.hostInventory)
 	route("GET /api/v1/hosts/{host_id}/services", s.hostServices)
+	route("GET /api/v1/hosts/{host_id}/changes", s.hostChanges) // changes.go (D-159)
 	route("GET /api/v1/inventory/search", s.inventorySearch)
 	route("GET /api/v1/logs", s.listLogs)
 	route("GET /api/v1/traces/{trace_id}", s.getTrace)

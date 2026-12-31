@@ -173,6 +173,7 @@ func init() {
 	register(oqlType{})     // cond_oql.go
 	register(sloBurnType{}) // cond_slo.go
 	register(anomalyType{}) // cond_anomaly.go
+	register(inventoryChangeType{})
 }
 
 // decodeStrict unmarshals raw into v rejecting unknown fields.

@@ -15,7 +15,9 @@ export type VulnCatalogStatus = S["VulnCatalogStatus"];
 /** The matcher runs hourly, so the screens refresh slowly. */
 export const VULN_REFRESH_MS = 5 * 60_000;
 
-export type VulnSort = "severity" | "advisory" | "score" | "hosts";
+export type VulnAnswer = S["VulnAnswer"];
+
+export type VulnSort = "priority" | "severity" | "epss" | "advisory" | "score" | "hosts";
 
 export const vulnerabilitiesQuery = (severity: VulnSeverity | undefined, list: ListState<VulnSort>) =>
   queryOptions({
@@ -26,7 +28,7 @@ export const vulnerabilitiesQuery = (severity: VulnSeverity | undefined, list: L
     refetchInterval: VULN_REFRESH_MS,
   });
 
-export type VulnFindingSort = "severity" | "score" | "advisory" | "package" | "host" | "version" | "ecosystem";
+export type VulnFindingSort = "priority" | "severity" | "epss" | "score" | "advisory" | "package" | "host" | "version" | "ecosystem";
 
 export const vulnerabilityQuery = (id: string, list: ListState<VulnFindingSort>) =>
   queryOptions({

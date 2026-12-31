@@ -16,9 +16,10 @@ type BlockInserter interface {
 	Insert(ctx context.Context, table string, keyColumns, columns []string, token string, rows [][]any) error
 }
 
-// findingColumns is the column list of host_vulnerabilities (schema 0100_host_vulns).
+// findingColumns is the column list of host_vulnerabilities (schema 0100_host_vulns, 0106_vuln_priority).
 var findingColumns = []string{"tenant_id", "host_id", "host_name", "vuln_id", "cve", "severity", "score",
-	"ecosystem", "package", "version", "fixed_in", "summary", "first_seen", "last_seen", "resolved_at"}
+	"ecosystem", "package", "version", "fixed_in", "summary", "exploited", "exploited_since", "ransomware", "epss",
+	"epss_percentile", "running", "exposed", "evidence", "first_seen", "last_seen", "resolved_at"}
 
 // InsertWriter is the FindingWriter backed by ClickHouse.
 type InsertWriter struct {
@@ -81,9 +82,21 @@ func findingRows(rows []Finding) [][]any {
 		if resolved.IsZero() {
 			resolved = time.Unix(0, 0)
 		}
+		ex, since := f.Exploitation, f.Exploitation.Since
+		if since.IsZero() {
+			since = time.Unix(0, 0)
+		}
 		out[i] = []any{f.TenantID, f.HostID, f.HostName, f.VulnID, f.CVE, f.Severity, float32(f.Score),
-			f.Ecosystem, f.Package, f.Version, f.FixedIn, f.Summary, f.FirstSeen.UTC(), f.LastSeen.UTC(),
+			f.Ecosystem, f.Package, f.Version, f.FixedIn, f.Summary, orUnknown(ex.Exploited), since.UTC(), ex.Ransomware,
+			float32(ex.EPSS), float32(ex.Percentile), orUnknown(f.Exposure.Running), orUnknown(f.Exposure.Exposed), f.Exposure.Evidence, f.FirstSeen.UTC(), f.LastSeen.UTC(),
 			resolved.UTC()}
 	}
 	return out
+}
+
+func orUnknown(answer string) string {
+	if answer == "" {
+		return Unknown
+	}
+	return answer
 }

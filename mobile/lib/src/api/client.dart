@@ -1129,10 +1129,50 @@ class OpenlogClient {
     ),
   );
 
+  /// What changed on one host. Text in [q] is looked for in the item and in the
+  /// parts of a package upgrade.
+  Future<HostChangePage> hostChanges(
+    String hostId, {
+    required DateTime from,
+    String category = '',
+    String kind = '',
+    bool unexplained = false,
+    String q = '',
+    String sort = 'time',
+    String dir = 'desc',
+    int limit = 50,
+    int offset = 0,
+  }) async => HostChangePage.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/hosts/${Uri.encodeComponent(hostId)}/changes',
+        q,
+        extra: {
+          'from': from.toUtc().toIso8601String(),
+          if (category.isNotEmpty) 'category': category,
+          if (kind.isNotEmpty) 'kind': kind,
+          if (unexplained) 'explained': 'false',
+          'sort': sort,
+          'dir': dir,
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
+  /// The findings' default order, which a server older than it refuses by name.
+  /// Not naming it gives that server its own default, most serious first.
+  static Map<String, String> _prioritySort(String sort, String dir) =>
+      sort == 'priority' && dir == 'asc'
+      ? const {}
+      : {'sort': sort, 'dir': dir};
+
   /// The open findings of one host.
   Future<HostVulnPage> hostVulnerabilities(
     String hostId, {
-    String sort = 'severity',
+    String sort = 'priority',
     String dir = 'asc',
     int limit = 50,
     int offset = 0,
@@ -1143,8 +1183,7 @@ class OpenlogClient {
         '/api/v1/hosts/${Uri.encodeComponent(hostId)}/vulnerabilities',
         '',
         extra: {
-          'sort': sort,
-          'dir': dir,
+          ..._prioritySort(sort, dir),
           'limit': '$limit',
           if (offset > 0) 'offset': '$offset',
         },
@@ -1155,7 +1194,7 @@ class OpenlogClient {
   /// One advisory: the hosts it was found on and what upgrading each means.
   Future<VulnAdvisoryPage> vulnerability(
     String id, {
-    String sort = 'severity',
+    String sort = 'priority',
     String dir = 'asc',
     int limit = 50,
     int offset = 0,
@@ -1166,8 +1205,7 @@ class OpenlogClient {
         '/api/v1/vulnerabilities/${Uri.encodeComponent(id)}',
         '',
         extra: {
-          'sort': sort,
-          'dir': dir,
+          ..._prioritySort(sort, dir),
           'limit': '$limit',
           if (offset > 0) 'offset': '$offset',
         },
@@ -2228,7 +2266,7 @@ class OpenlogClient {
   /// has no search here.
   Future<VulnPage> vulnerabilities({
     String severity = '',
-    String sort = 'severity',
+    String sort = 'priority',
     String dir = 'asc',
     int limit = 50,
     int offset = 0,
@@ -2240,8 +2278,7 @@ class OpenlogClient {
         '',
         extra: {
           if (severity.isNotEmpty) 'severity': severity,
-          'sort': sort,
-          'dir': dir,
+          ..._prioritySort(sort, dir),
           'limit': '$limit',
           if (offset > 0) 'offset': '$offset',
         },

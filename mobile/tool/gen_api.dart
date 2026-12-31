@@ -211,6 +211,7 @@ const responseTargets = <String>[
   'get /api/v1/jobs/monitors/{id}/runs 200 JobRunPage',
   'get /api/v1/vulnerabilities/{id} 200 VulnAdvisoryPage',
   'get /api/v1/hosts/{host_id}/vulnerabilities 200 HostVulnPage',
+  'get /api/v1/hosts/{host_id}/changes 200 HostChangePage',
   'get /api/v1/containers/{container_id}/services 200 ContainerServicePage',
   'get /api/v1/costs/hosts/{host_id} 200 CostHostDetail',
   'get /api/v1/costs/summary 200 CostSummaryAnswer',

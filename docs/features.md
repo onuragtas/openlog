@@ -64,12 +64,18 @@ The full snapshot: packages, processes, listening ports, systemd units, kernel m
 discovered services, counted per category and filterable by key or value. Secrets are masked before they
 leave the machine; environment variables and file contents are never collected.
 
+### Changes
+
+What changed on this host in the last 90 days: ports, users, packages, units, containers, mounts and more, found by comparing its
+inventory snapshots. Filter by time, category and kind, or hide what a package upgrade explains. An upgrade is one row with its parts
+inside, a restart is no row at all, and a deployment that happened at the same time is shown next to the change.
+
 ### Vulnerabilities
 
 ![Host vulnerabilities](images/host-vulnerabilities.png)
 
-The packages this host reports, matched against published advisories, with severity, CVSS and the version
-that fixes each one.
+The packages this host reports, matched against published advisories, with severity, CVSS, EPSS and the version
+that fixes each one. What to fix first is on top: exploited in the wild, running here, open to the network, then severity.
 
 ### Logs
 
@@ -377,7 +383,8 @@ because it lives in a crontab; the screen says so and offers to replace it.
 ![Vulnerabilities](images/vulnerabilities.png)
 
 The packages your hosts already report, matched against published advisories, counted by severity, with the
-catalog's sync time on the page.
+catalog's sync time on the page. The order is what to fix first: exploited in the wild (CISA's KEV catalog), then running, then open to the
+network, then severity, with EPSS deciding between equals. Where openlog cannot tell, it says "unknown" and not "no".
 
 ![Vulnerability detail](images/vulnerability-detail.png)
 
@@ -494,8 +501,8 @@ than showing a stale `OK`.
 
 ![New rule](images/alerts-rules-new.png)
 
-Ten rule types — metric thresholds, log matches, no-data, discovery events, APM (error rate, latency,
-Apdex), APM silence, APM error groups, OQL, **SLO burn rate** and **baseline anomaly** — each with
+Eleven rule types — metric thresholds, log matches, no-data, discovery events, APM (error rate, latency,
+Apdex), APM silence, APM error groups, OQL, **SLO burn rate**, **baseline anomaly** and **inventory changes** (a new port, user or service) — each with
 hysteresis, `for`/recovery windows, flapping protection, renotification and multi-dimensional grouping.
 
 ![Templates](images/alerts-templates.png)

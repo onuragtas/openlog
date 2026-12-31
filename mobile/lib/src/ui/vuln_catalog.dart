@@ -14,6 +14,7 @@ import 'list_scaffold.dart' show relativeTimeOf;
 import 'monitor_screens.dart' show vulnSeverityLabel;
 import 'oql_view.dart' show formatNumber;
 import 'severity.dart';
+import 'vuln_priority.dart';
 
 /// The severity counters, which double as the filter: the number a person looks
 /// at is the thing they tap. Of the whole list rather than of the page.
@@ -112,6 +113,7 @@ class VulnCatalogNote extends StatelessWidget {
               ),
               style: muted,
             ),
+          if (status.feeds != null) VulnFeedLines(feeds: status.feeds!),
           // A feed that failed is why a number is older than it looks.
           for (final s in errors)
             Padding(
@@ -123,6 +125,8 @@ class VulnCatalogNote extends StatelessWidget {
                 ),
               ),
             ),
+          const SizedBox(height: 6),
+          const PriorityHint(),
         ],
       ),
     );

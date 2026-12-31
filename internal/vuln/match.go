@@ -21,6 +21,7 @@ type Host struct {
 	HostName  string
 	Ecosystem string
 	Packages  []InstalledPackage
+	facts     runtimeFacts
 }
 
 // InstalledPackage is one row of the host's inventory.
@@ -88,7 +89,7 @@ func (i *Index) Match(h Host, now time.Time) []Match {
 				TenantID: h.TenantID, HostID: h.HostID, HostName: h.HostName,
 				VulnID: r.VulnID, CVE: r.CVE, Severity: r.Severity, Score: r.Score,
 				Ecosystem: h.Ecosystem, Package: p.Name, Version: p.Version, FixedIn: r.Fixed,
-				Summary: r.Summary, DetectedAt: now,
+				Summary: r.Summary, DetectedAt: now, Exposure: h.facts.exposure(p),
 			})
 		}
 	}

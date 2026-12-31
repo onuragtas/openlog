@@ -15,6 +15,7 @@ import 'list_scaffold.dart';
 import 'severity.dart';
 import 'sparkline.dart';
 import 'theme.dart';
+import 'vuln_priority.dart';
 
 /// The web's traffic light for a budget.
 (String, SeverityLevel) budgetLabel(L l, BudgetLevel level) => switch (level) {
@@ -524,6 +525,8 @@ class VulnerabilityScreen extends StatelessWidget {
                   return Tag(label: label, level: level);
                 }(),
                 Text('CVSS ${formatScore(c.score)}', style: muted),
+                if (c.epss != null)
+                  Text('EPSS ${formatEpss(c.epss)}', style: muted),
                 if (c.cve.isNotEmpty && c.cve != id) Text(c.cve, style: muted),
               ],
             ),
@@ -532,6 +535,20 @@ class VulnerabilityScreen extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(c.summary, style: muted),
             ),
+          if (c.exploited == VulnAnswer.yes)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(
+                spacing: 6,
+                children: [
+                  Tag(label: l.vulnExploitedYes, level: SeverityLevel.critical),
+                  if (c.ransomware ?? false)
+                    Tag(label: l.vulnRansomware, level: SeverityLevel.critical),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          const PriorityHint(),
           // The case a person cannot act on by upgrading is worth saying out
           // loud rather than leaving it to a row with no arrow in it.
           if (c.withoutFix > 0)
@@ -612,6 +629,8 @@ class FindingCard extends StatelessWidget {
                   if (!showHost) ...[
                     Tag(label: label, level: level),
                     Text('CVSS ${formatScore(f.score)}', style: muted),
+                    if (f.epss != null)
+                      Text('EPSS ${formatEpss(f.epss)}', style: muted),
                   ],
                   Text(f.package, style: theme.textTheme.bodySmall),
                   Text(upgradeText(f), style: muted),
@@ -619,6 +638,27 @@ class FindingCard extends StatelessWidget {
                     Text(f.ecosystem, style: muted),
                 ],
               ),
+              if (f.exploited != null) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: priorityTags(
+                    l,
+                    exploited: f.exploited,
+                    ransomware: f.ransomware,
+                    running: f.running,
+                    exposed: f.exposed,
+                  ),
+                ),
+              ],
+              // On a phone there is no pointer to rest on a tag, so what the
+              // answers rest on is written out.
+              if (f.evidence?.isNotEmpty ?? false)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(f.evidence!, style: muted),
+                ),
             ],
           ),
         ),

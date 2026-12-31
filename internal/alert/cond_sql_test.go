@@ -97,6 +97,10 @@ func TestConditionsAreTenantScoped(t *testing.T) {
 			`{"event":"service_disappeared","match":"redis","filters":[{"field":"host.name","op":"eq","values":[` + string(evilJSON) + `]}]}`,
 			`{"event":"port_opened"}`,
 		},
+		TypeInventoryChange: {
+			`{"category":"user","key_pattern":` + string(evilJSON) + `,"filters":[{"field":"host.name","op":"eq","values":[` + string(evilJSON) + `]}]}`,
+			`{"category":"systemd_unit","kinds":["added"],"unexplained_only":true}`,
+		},
 	}
 	end := t0
 	for typ, list := range conds {

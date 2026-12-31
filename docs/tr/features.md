@@ -58,11 +58,17 @@ Anlık görüntünün tamamı: paketler, süreçler, dinlenen portlar, systemd u
 başına sayılı ve anahtara veya değere göre filtrelenebilir. Gizli bilgiler makineden çıkmadan maskelenir; ortam değişkenleri ve dosya içerikleri asla
 toplanmaz.
 
+### Changes {#changes}
+
+Bu makinede son 90 günde neyin değiştiği: portlar, kullanıcılar, paketler, unit'ler, konteynerler, mount'lar ve daha fazlası; envanter anlık görüntüleri
+karşılaştırılarak bulunur. Zamana, kategoriye ve türe göre filtrele ya da bir paket yükseltmesinin açıkladıklarını gizle. Bir yükseltme, parçaları içinde
+olan tek satırdır; yeniden başlatma satır bile değildir; aynı sırada olan bir deployment değişikliğin yanında gösterilir.
+
 ### Vulnerabilities {#vulnerabilities}
 
 ![Makinenin güvenlik açıkları](../images/host-vulnerabilities.png)
 
-Bu makinenin bildirdiği paketler, yayınlanmış güvenlik bildirimleriyle eşleştirilmiş halde; önem derecesi, CVSS ve her birini düzelten sürümle birlikte.
+Bu makinenin bildirdiği paketler, yayınlanmış güvenlik bildirimleriyle eşleştirilmiş halde; önem derecesi, CVSS, EPSS ve her birini düzelten sürümle birlikte. İlk düzeltilmesi gereken en üsttedir: sahada istismar edilen, burada çalışan, ağa açık olan, sonra önem derecesi.
 
 ### Logs {#logs}
 
@@ -344,7 +350,8 @@ son çıktıyla. Ping URL'si crontab'da durduğu için doğası gereği herkese 
 ![Vulnerabilities](../images/vulnerabilities.png)
 
 Makinelerinin zaten bildirdiği paketler, yayınlanmış güvenlik bildirimleriyle eşleştirilir, önem derecesine göre sayılır; kataloğun eşitleme zamanı sayfada
-yazar.
+yazar. Sıra, ilk neyin düzeltileceğidir: sahada istismar edilen (CISA'nın KEV kataloğu), sonra çalışan, sonra ağa açık olan, sonra önem derecesi; eşitlikte
+EPSS belirler. openlog'un bilemediği yerde "bilinmiyor" yazar, "hayır" değil.
 
 ![Güvenlik açığı ayrıntısı](../images/vulnerability-detail.png)
 
@@ -451,8 +458,8 @@ Tür, önem derecesi, durum ve son değerlendirmeyle kurallar. Kapatılmış bir
 
 ![Yeni kural](../images/alerts-rules-new.png)
 
-On kural türü: metrik eşikleri, log eşleşmeleri, no-data, discovery event'leri, APM (hata oranı, gecikme, Apdex), APM sessizliği, APM hata grupları, OQL,
-**SLO burn rate** ve **baseline anomaly**. Her birinde histerezis, `for`/toparlanma pencereleri, flapping koruması, yeniden bildirim ve çok boyutlu gruplama var.
+On bir kural türü: metrik eşikleri, log eşleşmeleri, no-data, discovery event'leri, APM (hata oranı, gecikme, Apdex), APM sessizliği, APM hata grupları, OQL,
+**SLO burn rate**, **baseline anomaly** ve **envanter değişiklikleri** (yeni bir port, kullanıcı ya da servis). Her birinde histerezis, `for`/toparlanma pencereleri, flapping koruması, yeniden bildirim ve çok boyutlu gruplama var.
 
 ![Şablonlar](../images/alerts-templates.png)
 

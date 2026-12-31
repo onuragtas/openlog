@@ -29,6 +29,13 @@ export function formatScore(score: number | null | undefined): string {
   return score.toFixed(1);
 }
 
+/** An EPSS score as the probability it is ("97.1%"); "–" without one, which is not 0%. */
+export function formatEpss(epss: number | null | undefined): string {
+  if (epss === null || epss === undefined || !Number.isFinite(epss)) return "–";
+  if (epss > 0 && epss < 0.001) return "<0.1%";
+  return `${(epss * 100).toFixed(1)}%`;
+}
+
 /** The advisory's own id and the CVE it is known by, without repeating one that is both. */
 export function advisoryLabel(v: Pick<VulnGroup, "vuln_id" | "cve">): string {
   return !v.cve || v.cve === v.vuln_id ? v.vuln_id : `${v.vuln_id} · ${v.cve}`;

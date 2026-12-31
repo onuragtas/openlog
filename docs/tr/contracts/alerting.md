@@ -28,11 +28,11 @@ anahtarı bind edilmiş bir sorgu parametresidir. ClickHouse'a yapılan tek yazm
 |---|---|---|---|
 | `name` | string | zorunlu | 1–200 karakter |
 | `description` | string | `""` | ≤ 2000 karakter |
-| `type` | enum | zorunlu | `metric_threshold`, `log_match`, `no_data`, `discovery`, `apm` (§2.6), `apm_no_data` (§2.7), `apm_error` (§2.9), `oql` (§2.10), `slo_burn` (§2.11), `anomaly` (§2.12) |
+| `type` | enum | zorunlu | `metric_threshold`, `log_match`, `no_data`, `discovery`, `apm` (§2.6), `apm_no_data` (§2.7), `apm_error` (§2.9), `oql` (§2.10), `slo_burn` (§2.11), `anomaly` (§2.12), `inventory_change` (§2.13) |
 | `severity` | enum | `warning` | `critical`, `warning`, `info` |
 | `enabled` | bool | `true` | |
 | `interval_seconds` | int | `60` | 10–3600, değerlendirme periyodu |
-| `for_seconds` | int | `0` | 0–86400, koşul tetiklenmeden önce bu kadar süre sağlanmalıdır (`pending`). `discovery` için yok sayılır |
+| `for_seconds` | int | `0` | 0–86400, koşul tetiklenmeden önce bu kadar süre sağlanmalıdır (`pending`). `discovery`, `apm_error` ve `inventory_change` için yok sayılır |
 | `recovery_for_seconds` | int | `0` | 0–86400, incident çözülmeden önce toparlanma koşulu bu kadar süre sağlanmalıdır |
 | `condition` | object | zorunlu | türe göre, §2.2–2.6 |
 | `channel_ids` | uuid[] | `[]` | aynı organizasyondan ≤ 20 kanal |
@@ -294,6 +294,33 @@ karşılaştırılır; yüzlerce servisin her birinin kendi normal seviyesi oldu
   `approximate` olarak raporlanır.
 - Özet: `system.cpu.utilization avg over 5m is 6σ above the daily baseline 0.41 (≥ 3σ) (host.id=…)`.
 
+### 2.13 `inventory_change` {#_2-13-inventory-change}
+
+```json
+{"category": "listening_port", "key_pattern": "tcp:0.0.0.0:*", "kinds": ["added"], "unexplained_only": false,
+ "filters": [{"field": "host.name", "op": "eq", "values": ["web-1"]}], "window_seconds": 900}
+```
+Kaydedilen bir envanter değişikliği için tetiklenir (api.md "Envanter değişiklikleri", D-159, `0110_alert_inventory_change`): yeni bir port, kullanıcı,
+birim ya da paket; ya da değişen veya giden biri. `inventory_changes`'i okur, yani karşılaştırmanın bildiğini bilir: host'un ilk snapshot'ı için
+hiçbir şey, yeniden başlatma için hiçbir şey, paket yükseltmesi için tek değişiklik.
+
+- `category` (zorunlu): o bölümün kategorilerinden biri. Bir kural bir kategoriyi izler.
+- `key_pattern`: öğe anahtarında büyük/küçük harf duyarsız metin. `*` herhangi bir metnin yerine geçer ve onu içeren desen anahtarın tamamıyla
+  eşleşmelidir. Boş, her öğeyle eşleşir. Anahtarlar şöyledir: `tcp:0.0.0.0:22`, `dpkg:openssl`, `sshd.service`, `deploy`.
+- `kinds`: `added`, `removed`, `changed` arasından; varsayılan hepsi.
+- `unexplained_only`: paket kurulumu, yükseltmesi ya da kaldırılmasının açıkladığını dışarıda bırakır. Bu açıklama adlara dayanır (api.md), bu yüzden bir
+  saldırganı yakalaması beklenen kuralda kapalı kalmalıdır.
+- `filters`: `discovery`'deki gibi `host.id`, `host.name`, `resource.<key>`.
+- `window_seconds` 300–86400, varsayılan 900. Pencere, snapshot'ın zamanına değil değişikliğin **kaydedildiği** zamana göredir, böylece geç bulunan da
+  alarm verir. Değişiklik pencereden çıkınca incident `expired` olarak çözülür.
+- Yükseltmenin paket satırına topladığı parçalar kendi başlarına tetiklemez. Satırın `related` alanındadırlar.
+- Label'lar: `host.id`, `host.name`, `category`, `item`, `change`; değişiklik başına bir seri. Bir değerlendirmenin alabileceği seriden fazla değişiklik,
+  sayılarıyla birlikte host başına bir seri olur, çünkü bütün fleet'in yükseltilmesi susmak için neden değildir.
+- Koşul sağlandığı sürece değer ≥ 1. `for_seconds` yok sayılır; `interval_seconds` varsayılanı 60.
+- Özet: `listening port tcp:0.0.0.0:4444 added on web-1`.
+
+Alarm, değişiklikten en geç bir snapshot, bir dakikalık karşılaştırma ve bir değerlendirme sonra gelir.
+
 ### 2.8 Önerilen şablonlar {#_2-8-recommended-templates}
 
 Hazır kural kataloğu (kod: `internal/alert/templates.go`): host'lar (`host_cpu_high`, `host_memory_high`,
@@ -372,7 +399,7 @@ oluşturulur; render ederken hiçbir şey saklanmaz.
 Durum tablosunda bilinen (pending/firing/recovering) ama geçerli pencerede bulunmayan bir seri için:
 `keep` (varsayılan) durumu değiştirmez; `max(1h, 10 × window)` süresinden uzun yoksa `expired` olarak çözülür.
 `ok` onu toparlanmış sayar (incident `no_data` sebebiyle çözülür). `breach` onu ihlal sayar (değer `null`).
-`log_match` gruplarında kayıt yoksa değer 0'dır; `no_data`/`discovery` yokluğu kendileri tanımlar.
+`log_match` gruplarında kayıt yoksa değer 0'dır; `no_data`/`discovery`/`inventory_change` yokluğu kendileri tanımlar.
 
 ### 3.4 Flapping koruması {#_3-4-flapping-protection}
 Seri başına firing'e son 10 geçiş tutulur. `flapping.enabled` açıkken `flapping.window_seconds` (300–86400) içinde en az

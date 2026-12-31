@@ -381,6 +381,13 @@ void main() {
       await VulnerabilitiesController(c).refresh();
       expect(
         s.requests.lastWhere((r) => r.path == '/api/v1/vulnerabilities').query,
+        // The server's own default, which an older one does not know by name.
+        'limit=50',
+      );
+      final vulns = VulnerabilitiesController(c);
+      await vulns.setSort('severity');
+      expect(
+        s.requests.lastWhere((r) => r.path == '/api/v1/vulnerabilities').query,
         'sort=severity&dir=asc&limit=50',
       );
     });

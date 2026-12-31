@@ -12,6 +12,7 @@ import '../sections.dart';
 import '../session.dart';
 import 'cost_host_screen.dart';
 import 'detail_scaffold.dart';
+import 'host_changes_screen.dart';
 import 'host_identity_screen.dart';
 import 'host_tabs.dart';
 import 'list_scaffold.dart';
@@ -187,6 +188,17 @@ class _HostScreenState extends State<HostScreen> {
               l.hostTabInventory,
               Icons.inventory_2_outlined,
               HostInventoryScreen(
+                session: widget.session,
+                sections: widget.sections,
+                hostId: widget.hostId,
+                hostName: host.hostName,
+              ),
+            ),
+            (
+              'host-open-changes',
+              l.hostTabChanges,
+              Icons.history,
+              HostChangesScreen(
                 session: widget.session,
                 sections: widget.sections,
                 hostId: widget.hostId,

@@ -867,6 +867,8 @@ api:
     # Vulnerability matching: the OSV feed and the per-host findings (D-142).
     OPENLOG_VULN_ENABLED: "true"
     OPENLOG_VULN_FEED_URL: "https://osv-vulnerabilities.storage.googleapis.com"
+    OPENLOG_VULN_KEV_URL: "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
+    OPENLOG_VULN_EPSS_URL: "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
     OPENLOG_VULN_FEED_TIMEOUT: "10m"
     OPENLOG_VULN_SYNC_INTERVAL: "12h"
     OPENLOG_VULN_MATCH_INTERVAL: "1h"

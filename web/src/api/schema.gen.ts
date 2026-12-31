@@ -520,6 +520,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hosts/{host_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What changed on the host: the differences between its consecutive complete inventory snapshots, kept for 90 days
+         *     (api.md "Inventory changes", D-159). A change happened between `previous_time` and `time`. Unknown host → 404.
+         */
+        get: operations["getHostChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hosts/{host_id}/services": {
         parameters: {
             query?: never;
@@ -1380,7 +1400,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The open findings of the organization grouped by advisory, most serious first and, within a severity, the advisory affecting the most hosts first (api.md "Vulnerabilities"). */
+        /** @description The open findings of the organization grouped by advisory, what to fix first on top: exploited, then running, then exposed, then severity (api.md "Vulnerabilities"). An advisory stands where its worst finding does. */
         get: operations["listVulnerabilities"];
         put?: never;
         post?: never;
@@ -1436,7 +1456,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description The open findings of one host, most serious first. */
+        /** @description The open findings of one host, what to fix first on top. */
         get: operations["getHostVulnerabilities"];
         put?: never;
         post?: never;
@@ -7630,6 +7650,11 @@ export interface components {
          * @enum {string}
          */
         VulnSeverity: "critical" | "high" | "medium" | "low" | "none";
+        /**
+         * @description "unknown" is an answer of its own and never means "no": the feed was never read, the advisory names no CVE, or the inventory cannot tie the package to a process.
+         * @enum {string}
+         */
+        VulnAnswer: "yes" | "no" | "unknown";
         VulnGroup: {
             /** @description The advisory id as the feed publishes it (CVE-…, DSA-…, GHSA-…) */
             vuln_id: string;
@@ -7648,6 +7673,27 @@ export interface components {
             packages: string[];
             first_seen: components["schemas"]["Timestamp"];
             last_seen: components["schemas"]["Timestamp"];
+            exploited?: components["schemas"]["VulnAnswer"];
+            /** @description The day CISA listed it (YYYY-MM-DD), null unless exploited */
+            exploited_since?: string | null;
+            /** @description CISA knows of its use in ransomware campaigns; false when it does not know */
+            ransomware?: boolean;
+            /** @description Probability of exploitation within 30 days (0–1), null without a score */
+            epss?: number | null;
+            /** @description The share of scored CVEs at or below this one */
+            epss_percentile?: number | null;
+            running?: components["schemas"]["VulnAnswer"];
+            exposed?: components["schemas"]["VulnAnswer"];
+            /**
+             * Format: int64
+             * @description Hosts where a process of the package runs
+             */
+            running_hosts?: number;
+            /**
+             * Format: int64
+             * @description Hosts where that process listens on an address other than loopback
+             */
+            exposed_hosts?: number;
         };
         VulnFinding: {
             host_id: string;
@@ -7666,6 +7712,19 @@ export interface components {
             summary: string;
             first_seen: components["schemas"]["Timestamp"];
             last_seen: components["schemas"]["Timestamp"];
+            exploited?: components["schemas"]["VulnAnswer"];
+            /** @description The day CISA listed it (YYYY-MM-DD), null unless exploited */
+            exploited_since?: string | null;
+            /** @description CISA knows of its use in ransomware campaigns; false when it does not know */
+            ransomware?: boolean;
+            /** @description Probability of exploitation within 30 days (0–1), null without a score */
+            epss?: number | null;
+            /** @description The share of scored CVEs at or below this one */
+            epss_percentile?: number | null;
+            running?: components["schemas"]["VulnAnswer"];
+            exposed?: components["schemas"]["VulnAnswer"];
+            /** @description What running and exposed rest on: the executable and the address it listens on, or the kernel; '' when unknown */
+            evidence?: string;
         };
         /** @description One advisory over all of its open findings, whichever page of them the response holds. A server older than this field does not send it. */
         VulnAdvisorySummary: {
@@ -7677,6 +7736,17 @@ export interface components {
             findings: number;
             /** @description Of those, the ones whose fixed_in is '' */
             without_fix: number;
+            exploited?: components["schemas"]["VulnAnswer"];
+            /** @description The day CISA listed it (YYYY-MM-DD), null unless exploited */
+            exploited_since?: string | null;
+            /** @description CISA knows of its use in ransomware campaigns; false when it does not know */
+            ransomware?: boolean;
+            /** @description Probability of exploitation within 30 days (0–1), null without a score */
+            epss?: number | null;
+            /** @description The share of scored CVEs at or below this one */
+            epss_percentile?: number | null;
+            running?: components["schemas"]["VulnAnswer"];
+            exposed?: components["schemas"]["VulnAnswer"];
         };
         VulnCatalogStatus: {
             vulnerabilities: number;
@@ -7690,6 +7760,69 @@ export interface components {
                 count: number;
                 error: string;
             }[];
+            /** @description The feeds that order the findings. A feed that is off or was never read is not in the list. Older servers do not send it. */
+            feeds?: {
+                /** @enum {string} */
+                source: "kev" | "epss";
+                synced_at: components["schemas"]["Timestamp"];
+                succeeded_at: components["schemas"]["NullableTimestamp"];
+                /** @description Entries stored by the last sync that worked */
+                count: number;
+                /** @description Why the last sync failed, '' when it did not */
+                error: string;
+            }[];
+        };
+        /**
+         * @description The inventory categories whose changes are recorded. What merely runs ("process") is not one of them.
+         * @enum {string}
+         */
+        InventoryChangeCategory: "container" | "discovered_service" | "hardware" | "kernel_module" | "launchd_service" | "listening_port" | "mount" | "network_interface" | "os" | "package" | "systemd_unit" | "user" | "windows_service";
+        /** @enum {string} */
+        InventoryChangeKind: "added" | "removed" | "changed";
+        InventoryChangePart: {
+            category: components["schemas"]["InventoryChangeCategory"];
+            key: string;
+            kind: components["schemas"]["InventoryChangeKind"];
+            old?: {
+                [key: string]: unknown;
+            };
+            new?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description An ApmDeployment and the service it is of. */
+        InventoryChangeDeployment: {
+            service: string;
+            timestamp: components["schemas"]["Timestamp"];
+            /** @description Unix milliseconds */
+            t: number;
+            service_namespace: string;
+            environment: string;
+            version: string;
+            previous_version: string;
+            initial: boolean;
+            rollback: boolean;
+        };
+        InventoryChange: {
+            time: components["schemas"]["Timestamp"];
+            previous_time: components["schemas"]["Timestamp"];
+            category: components["schemas"]["InventoryChangeCategory"];
+            key: string;
+            kind: components["schemas"]["InventoryChangeKind"];
+            /** @description The compared fields before */
+            old: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The compared fields after */
+            new: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The package item (dpkg:nginx) whose installation, upgrade or removal explains it; '' when none does */
+            explained_by: string;
+            /** @description The parts of a package upgrade, which have no row of their own */
+            related: components["schemas"]["InventoryChangePart"][];
+            /** @description Deployments of the host's services near the change, at most 3 */
+            deployments: components["schemas"]["InventoryChangeDeployment"][];
         };
         /**
          * @description cron: the crontab expression that starts the job. interval: the job reports at least this often, which is what a daemon's heartbeat is.
@@ -9903,7 +10036,7 @@ export interface components {
             access: string;
         };
         /** @enum {string} */
-        AlertRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly";
+        AlertRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "inventory_change";
         /** @enum {string} */
         AlertSeverity: "critical" | "warning" | "info";
         /** @enum {string} */
@@ -9966,8 +10099,18 @@ export interface components {
          *     seasonality (none, hourly, daily, weekly), lookback_days, direction (upper, lower, both), sensitivity
          *     (standard deviations, default 3), min_samples, min_deviation. The comparison is fixed (gte 1): the value is
          *     the deviation from the median of the same seasonal slot divided by sensitivity x 1.4826 x MAD.
+         *     inventory_change (§2.13): category, key_pattern, kinds, unexplained_only, filters, window_seconds. The comparison is
+         *     fixed (gte 1): the value is the number of times the change was recorded in the window.
          */
         AlertCondition: {
+            /** @description inventory_change: an InventoryChangeCategory */
+            category?: string;
+            /** @description inventory_change: text in the item key; with * (any text) it has to match the whole key */
+            key_pattern?: string;
+            /** @description inventory_change: default all */
+            kinds?: components["schemas"]["InventoryChangeKind"][];
+            /** @description inventory_change: leave out what a package installation, upgrade or removal explains */
+            unexplained_only?: boolean;
             metric?: string;
             service_name?: string;
             service_namespace?: string | null;
@@ -12349,6 +12492,53 @@ export interface operations {
             504: components["responses"]["Timeout"];
         };
     };
+    getHostChanges: {
+        parameters: {
+            query?: {
+                /** @description RFC3339 or unix milliseconds; default 7 days before to */
+                from?: string;
+                /** @description RFC3339 or unix milliseconds; default now */
+                to?: string;
+                category?: components["schemas"]["InventoryChangeCategory"];
+                kind?: components["schemas"]["InventoryChangeKind"];
+                /** @description true: only what a package explains; false: only the rest */
+                explained?: boolean;
+                /** @description Text in the key or in the parts of an upgrade */
+                q?: string;
+                sort?: "time" | "category" | "key" | "kind";
+                limit?: number;
+                /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
+                dir?: components["parameters"]["ListDir"];
+                /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
+                offset?: components["parameters"]["ListOffset"];
+            };
+            header?: never;
+            path: {
+                host_id: components["parameters"]["HostID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Changes of the host */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        host_id: string;
+                        changes: components["schemas"]["InventoryChange"][];
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            504: components["responses"]["Timeout"];
+        };
+    };
     getHostServices: {
         parameters: {
             query?: never;
@@ -14274,7 +14464,7 @@ export interface operations {
                 severity?: components["schemas"]["VulnSeverity"];
                 /** @description Only the findings of this host */
                 host_id?: string;
-                sort?: "severity" | "advisory" | "score" | "hosts";
+                sort?: "priority" | "severity" | "advisory" | "score" | "epss" | "hosts";
                 /** @description Default and maximum 1000 */
                 limit?: number;
                 /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
@@ -14336,7 +14526,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
-                sort?: "severity" | "score" | "advisory" | "package" | "host" | "version" | "ecosystem";
+                sort?: "priority" | "severity" | "score" | "epss" | "advisory" | "package" | "host" | "version" | "ecosystem";
                 /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
                 dir?: components["parameters"]["ListDir"];
                 /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
@@ -14374,7 +14564,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
-                sort?: "severity" | "score" | "advisory" | "package" | "host" | "version" | "ecosystem";
+                sort?: "priority" | "severity" | "score" | "epss" | "advisory" | "package" | "host" | "version" | "ecosystem";
                 /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
                 dir?: components["parameters"]["ListDir"];
                 /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */

@@ -11,6 +11,7 @@ import type {
   AlertRuleType,
   AlertSeverity,
 } from "@/api/alerts";
+import type { InventoryChangeKind } from "@/api/changes";
 import { can, type Role } from "@/api/roles";
 import type { UnitKind } from "@/lib/format";
 import { alertQueryIssues } from "@/lib/oql";
@@ -119,6 +120,11 @@ export interface RuleDraft {
   sensitivity: string;
   min_samples: string;
   min_deviation: string;
+  /** inventory_change (alerting.md §2.13) */
+  category: string;
+  key_pattern: string;
+  kinds: InventoryChangeKind[];
+  unexplained_only: boolean;
 }
 
 /** Seasons an anomaly baseline can use and their length in minutes (0 = the preceding windows). */
@@ -137,10 +143,11 @@ const TYPE_DEFAULTS: Record<AlertRuleType, Partial<RuleDraft>> = {
   apm_error: { window_seconds: 300, group_by: [], interval_seconds: 60, event: "new_group" },
   slo_burn: { window_seconds: 3600, group_by: [], interval_seconds: 60 },
   anomaly: { window_seconds: 300, group_by: ["host"], interval_seconds: 60, signal: "metric", metric: "" },
+  inventory_change: { window_seconds: 900, group_by: [], interval_seconds: 60 },
 };
 
-/** Event rules ignore for_seconds (discovery, apm_error). */
-export const isEventRule = (t: AlertRuleType) => t === "discovery" || t === "apm_error";
+/** Event rules ignore for_seconds (discovery, apm_error, inventory_change). */
+export const isEventRule = (t: AlertRuleType) => t === "discovery" || t === "apm_error" || t === "inventory_change";
 
 export function emptyDraft(type: AlertRuleType = "metric_threshold"): RuleDraft {
   return {
@@ -191,6 +198,10 @@ export function emptyDraft(type: AlertRuleType = "metric_threshold"): RuleDraft 
     sensitivity: "3",
     min_samples: "3",
     min_deviation: "",
+    category: "listening_port",
+    key_pattern: "",
+    kinds: ["added"],
+    unexplained_only: false,
     ...TYPE_DEFAULTS[type],
   };
 }
@@ -221,7 +232,7 @@ function keepFilters(filters: FilterDraft[], type: AlertRuleType): FilterDraft[]
   if (type === "apm" || type === "apm_no_data" || type === "apm_error" || type === "slo_burn") return [];
   // A baseline reads the 1-minute rollup, which has no host name and no resource attributes (alerting.md §2.12).
   if (type === "anomaly") return filters.filter((f) => f.field === "host.id" || f.field === "service.name" || f.field.startsWith("attr."));
-  if (type === "discovery" || type === "no_data") return filters.filter((f) => !f.field.startsWith("attr."));
+  if (type === "discovery" || type === "no_data" || type === "inventory_change") return filters.filter((f) => !f.field.startsWith("attr."));
   return filters;
 }
 
@@ -256,6 +267,10 @@ export function draftFromRule(rule: AlertRule): RuleDraft {
     threshold: numStr(c.threshold),
     recovery_threshold: numStr(c.recovery_threshold),
     missing_data: c.missing_data ?? "keep",
+    category: c.category ?? base.category,
+    key_pattern: c.key_pattern ?? "",
+    kinds: c.kinds ?? base.kinds,
+    unexplained_only: c.unexplained_only ?? false,
     query: c.query ?? "",
     severity_min: c.severity_min ?? "",
     signal: c.signal ?? "host",
@@ -366,6 +381,16 @@ export function draftToInput(d: RuleDraft): AlertRuleInput {
       break;
     case "discovery":
       condition = { event: d.event, filters: filtersToInput(d.filters), match: d.match, window_seconds: d.window_seconds, lookback_seconds: d.lookback_seconds };
+      break;
+    case "inventory_change":
+      condition = {
+        category: d.category,
+        key_pattern: d.key_pattern.trim(),
+        kinds: d.kinds,
+        unexplained_only: d.unexplained_only,
+        filters: filtersToInput(d.filters),
+        window_seconds: d.window_seconds,
+      };
       break;
     case "apm":
       condition = {
@@ -528,6 +553,11 @@ export function validateDraft(d: RuleDraft): DraftErrors {
       inRange(e, "window_seconds", d.window_seconds, 300, 86400);
       inRange(e, "lookback_seconds", d.lookback_seconds, d.window_seconds + 1, 604800);
       break;
+    case "inventory_change":
+      // No kind at all would mean every kind to the server, which is not what an empty selection says.
+      if (d.kinds.length === 0) e.kinds = { key: "required" };
+      inRange(e, "window_seconds", d.window_seconds, 300, 86400);
+      break;
     case "apm":
       if (!d.service_name.trim()) e.service_name = { key: "required" };
       inRange(e, "window_seconds", d.window_seconds, 60, 21600);
@@ -618,7 +648,7 @@ export interface RuleEditorSearch {
 
 const AGGS = ["avg", "min", "max", "sum", "last", "count", "rate", "p50", "p95", "p99"] as const;
 const SERIES_AGGS = ["avg", "sum", "min", "max"] as const;
-const TYPES: readonly AlertRuleType[] = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "oql", "apm_error", "slo_burn", "anomaly"];
+const TYPES: readonly AlertRuleType[] = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "oql", "apm_error", "slo_burn", "anomaly", "inventory_change"];
 const OPERATORS = ["gt", "gte", "lt", "lte"] as const;
 const SEVERITIES = ["critical", "warning", "info"] as const;
 

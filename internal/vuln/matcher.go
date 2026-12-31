@@ -31,9 +31,12 @@ type MatcherOptions struct {
 	SyncInterval time.Duration
 	// MaxHostsPerRun bounds one pass; the rest are taken by the next one.
 	MaxHostsPerRun int
-	Log            *slog.Logger
-	Registerer     prometheus.Registerer
-	Now            func() time.Time
+	// Exploits is where the KEV and EPSS feeds are stored, and ExploitFeeds downloads them (nil: what is stored is used).
+	Exploits     ExploitCatalog
+	ExploitFeeds *ExploitFetcher
+	Log          *slog.Logger
+	Registerer   prometheus.Registerer
+	Now          func() time.Time
 }
 
 // Matcher runs the feed sync and the matching.
@@ -45,6 +48,8 @@ type Matcher struct {
 	o       MatcherOptions
 
 	lastSync time.Time
+	// lastExploitSync is the last success per feed: they are small, so a failure is tried again with the next match.
+	lastExploitSync map[string]time.Time
 
 	cFindings *prometheus.GaugeVec
 	cRuns     *prometheus.CounterVec
@@ -84,7 +89,7 @@ func NewMatcher(conn clickhouse.Conn, catalog Catalog, fetcher *Fetcher, writer 
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	m := &Matcher{conn: conn, catalog: catalog, fetcher: fetcher, writer: writer, o: o,
+	m := &Matcher{conn: conn, catalog: catalog, fetcher: fetcher, writer: writer, o: o, lastExploitSync: map[string]time.Time{},
 		cFindings: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "openlog_vulnerability_findings",
 			Help: "Open vulnerability findings of the last match run, by severity."}, []string{"severity"}),
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_vulnerability_match_runs_total",
@@ -140,6 +145,8 @@ func (m *Matcher) Once(ctx context.Context) {
 			m.o.Log.Warn("the vulnerability feed did not sync completely; matching against what is stored", "err", err)
 		}
 	}
+	// After the advisories: EPSS scores are kept for the CVEs those name.
+	m.syncExploits(ctx, start)
 	rows, err := m.catalog.Affected(ctx, ecosystems)
 	if err != nil {
 		m.cRuns.WithLabelValues("error").Inc()
@@ -177,6 +184,7 @@ func (m *Matcher) Once(ctx context.Context) {
 			counts[match.Severity]++
 		}
 	}
+	m.addExploitation(ctx, out, open)
 	// Findings this run did not reproduce are resolved: the package was upgraded, the host stopped
 	// reporting it, or the advisory was withdrawn.
 	for key, prev := range open {
@@ -203,12 +211,59 @@ func (m *Matcher) Once(ctx context.Context) {
 		"duration", time.Since(start).Round(time.Millisecond))
 }
 
+func (m *Matcher) syncExploits(ctx context.Context, now time.Time) {
+	if m.o.Exploits == nil {
+		return
+	}
+	for _, source := range []string{SourceKEV, SourceEPSS} {
+		if !m.o.ExploitFeeds.Enabled(source) || now.Sub(m.lastExploitSync[source]) < m.o.SyncInterval {
+			continue
+		}
+		if err := m.o.ExploitFeeds.Sync(ctx, source, m.o.Exploits); err != nil {
+			m.o.Log.Warn("a vulnerability priority feed did not sync; using what is stored", "source", source, "err", err)
+			continue
+		}
+		m.lastExploitSync[source] = now
+	}
+}
+
+// addExploitation joins the two feeds to the findings. When they cannot be read, a finding that was already open keeps what
+// it had: a database hiccup must not turn "exploited" into "unknown".
+func (m *Matcher) addExploitation(ctx context.Context, findings []Finding, open map[string]Finding) {
+	var known map[string]Exploitation
+	var err error
+	if m.o.Exploits != nil {
+		seen := map[string]bool{}
+		var ids []string
+		for _, f := range findings {
+			if !seen[f.VulnID] {
+				seen[f.VulnID] = true
+				ids = append(ids, f.VulnID)
+			}
+		}
+		if known, err = m.o.Exploits.Exploitation(ctx, ids); err != nil {
+			m.o.Log.Warn("cannot read the vulnerability priority feeds; keeping what the findings had", "err", err)
+		}
+	}
+	for i := range findings {
+		f := &findings[i]
+		x, ok := known[f.VulnID]
+		if !ok && err != nil {
+			x, ok = open[findingKey(f.TenantID, f.HostID, f.VulnID, f.Package)].Exploitation, true
+		}
+		if !ok || x.Exploited == "" {
+			x = Exploitation{Exploited: Unknown, EPSS: -1, Percentile: -1}
+		}
+		f.Exploitation = x
+	}
+}
+
 func findingKey(tenant, host, vulnID, pkg string) string {
 	return tenant + "\x00" + host + "\x00" + vulnID + "\x00" + pkg
 }
 
 // hosts reads the latest inventory snapshot of every host and turns it into what the matcher needs: the
-// host's ecosystem (from its operating system item) and its installed packages.
+// host's ecosystem (from its operating system item), its installed packages, and what runs and listens on it.
 func (m *Matcher) hosts(ctx context.Context) ([]Host, error) {
 	q := fmt.Sprintf(`SELECT i.tenant_id, i.host_id, i.category, i.data
 		FROM %s.inventory_items i
@@ -216,7 +271,7 @@ func (m *Matcher) hosts(ctx context.Context) ([]Host, error) {
 			SELECT tenant_id, host_id, argMax(snapshot_id, snapshot_time) AS snapshot_id
 			FROM %s.inventory_snapshots GROUP BY tenant_id, host_id
 		) s ON s.tenant_id = i.tenant_id AND s.host_id = i.host_id AND s.snapshot_id = i.snapshot_id
-		WHERE i.category IN ('package', 'os')
+		WHERE i.category IN ('package', 'os', 'process', 'listening_port', 'discovered_service')
 		ORDER BY i.tenant_id, i.host_id
 		LIMIT %d`, m.o.Database, m.o.Database, maxInventoryRows)
 	rows, err := m.conn.Query(ctx, q)
@@ -257,6 +312,8 @@ func (m *Matcher) hosts(ctx context.Context) ([]Host, error) {
 			if err := json.Unmarshal([]byte(data), &p); err == nil && p.Name != "" {
 				cur.Packages = append(cur.Packages, p)
 			}
+		default:
+			cur.facts.add(category, data)
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -277,9 +334,11 @@ type osItem struct {
 	VersionID string `json:"version_id"`
 	Name      string `json:"name"`
 	Version   string `json:"version"`
+	Kernel    string `json:"kernel_release"`
 }
 
 func finishHost(h Host, os osItem) Host {
+	h.facts.kernel = os.Kernel
 	manager := ""
 	if len(h.Packages) > 0 {
 		manager = h.Packages[0].Manager
@@ -320,7 +379,8 @@ const maxHostRows = 500_000
 // the ones it no longer reproduces.
 func (m *Matcher) openFindings(ctx context.Context) (map[string]Finding, error) {
 	rows, err := m.conn.Query(ctx, fmt.Sprintf(`SELECT tenant_id, host_id, host_name, vuln_id, cve, severity,
-		score, ecosystem, package, version, fixed_in, summary, first_seen
+		score, ecosystem, package, version, fixed_in, summary, first_seen,
+		exploited, exploited_since, ransomware, epss, epss_percentile, running, exposed, evidence
 		FROM %s.host_vulnerabilities FINAL
 		WHERE resolved_at = toDateTime(0) LIMIT %d`, m.o.Database, maxOpenFindings))
 	if err != nil {
@@ -330,12 +390,14 @@ func (m *Matcher) openFindings(ctx context.Context) (map[string]Finding, error) 
 	out := map[string]Finding{}
 	for rows.Next() {
 		var f Finding
-		var score float32
+		var score, epss, percentile float32
+		x, e := &f.Exploitation, &f.Exposure
 		if err := rows.Scan(&f.TenantID, &f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &score,
-			&f.Ecosystem, &f.Package, &f.Version, &f.FixedIn, &f.Summary, &f.FirstSeen); err != nil {
+			&f.Ecosystem, &f.Package, &f.Version, &f.FixedIn, &f.Summary, &f.FirstSeen,
+			&x.Exploited, &x.Since, &x.Ransomware, &epss, &percentile, &e.Running, &e.Exposed, &e.Evidence); err != nil {
 			return nil, err
 		}
-		f.Score = float64(score)
+		f.Score, x.EPSS, x.Percentile = float64(score), float64(epss), float64(percentile)
 		out[findingKey(f.TenantID, f.HostID, f.VulnID, f.Package)] = f
 	}
 	return out, rows.Err()

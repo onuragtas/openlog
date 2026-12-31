@@ -928,6 +928,44 @@ paths:
         "500": { $ref: "#/components/responses/Internal" }
         "504": { $ref: "#/components/responses/Timeout" }
 
+  /api/v1/hosts/{host_id}/changes:
+    get:
+      tags: [inventory]
+      operationId: getHostChanges
+      description: |
+        What changed on the host: the differences between its consecutive complete inventory snapshots, kept for 90 days
+        (api.md "Inventory changes", D-159). A change happened between `previous_time` and `time`. Unknown host → 404.
+      parameters:
+        - $ref: "#/components/parameters/HostID"
+        - { name: from, in: query, schema: { type: string }, description: "RFC3339 or unix milliseconds; default 7 days before to" }
+        - { name: to, in: query, schema: { type: string }, description: "RFC3339 or unix milliseconds; default now" }
+        - { name: category, in: query, schema: { $ref: "#/components/schemas/InventoryChangeCategory" } }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/InventoryChangeKind" } }
+        - { name: explained, in: query, schema: { type: boolean }, description: "true: only what a package explains; false: only the rest" }
+        - { name: q, in: query, schema: { type: string }, description: Text in the key or in the parts of an upgrade }
+        - { name: sort, in: query, schema: { type: string, enum: [time, category, key, kind], default: time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 100 } }
+        - { $ref: "#/components/parameters/ListDir" }
+        - { $ref: "#/components/parameters/ListOffset" }
+      responses:
+        "200":
+          description: Changes of the host
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [host_id, changes, has_more]
+                properties:
+                  host_id: { type: string }
+                  changes:
+                    type: array
+                    items: { $ref: "#/components/schemas/InventoryChange" }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
   /api/v1/hosts/{host_id}/services:
     get:
       tags: [inventory]
@@ -2419,12 +2457,12 @@ paths:
       tags: [vulnerabilities]
       operationId: listVulnerabilities
       description: >-
-        The open findings of the organization grouped by advisory, most serious first and, within a
-        severity, the advisory affecting the most hosts first (api.md "Vulnerabilities").
+        The open findings of the organization grouped by advisory, what to fix first on top: exploited, then running,
+        then exposed, then severity (api.md "Vulnerabilities"). An advisory stands where its worst finding does.
       parameters:
         - { name: severity, in: query, schema: { $ref: "#/components/schemas/VulnSeverity" } }
         - { name: host_id, in: query, schema: { type: string }, description: Only the findings of this host }
-        - { name: sort, in: query, schema: { type: string, enum: [severity, advisory, score, hosts], default: severity } }
+        - { name: sort, in: query, schema: { type: string, enum: [priority, severity, advisory, score, epss, hosts], default: priority } }
         - { name: limit, in: query, description: "Default and maximum 1000", schema: { type: integer, minimum: 1, maximum: 1000 } }
         - { $ref: "#/components/parameters/ListDir" }
         - { $ref: "#/components/parameters/ListOffset" }
@@ -2476,7 +2514,7 @@ paths:
         finding at all; a page past the last one is 200 with no findings.
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1000 } }
-        - { name: sort, in: query, schema: { type: string, enum: [severity, score, advisory, package, host, version, ecosystem], default: severity } }
+        - { name: sort, in: query, schema: { type: string, enum: [priority, severity, score, epss, advisory, package, host, version, ecosystem], default: priority } }
         - { $ref: "#/components/parameters/ListDir" }
         - { $ref: "#/components/parameters/ListOffset" }
       responses:
@@ -2503,10 +2541,10 @@ paths:
     get:
       tags: [vulnerabilities]
       operationId: getHostVulnerabilities
-      description: The open findings of one host, most serious first.
+      description: The open findings of one host, what to fix first on top.
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1000 } }
-        - { name: sort, in: query, schema: { type: string, enum: [severity, score, advisory, package, host, version, ecosystem], default: severity } }
+        - { name: sort, in: query, schema: { type: string, enum: [priority, severity, score, epss, advisory, package, host, version, ecosystem], default: priority } }
         - { $ref: "#/components/parameters/ListDir" }
         - { $ref: "#/components/parameters/ListOffset" }
       responses:
@@ -11473,6 +11511,12 @@ components:
       type: string
       enum: [critical, high, medium, low, none]
       description: The CVSS base score bucket; "none" is an advisory the feed carries no score for.
+    VulnAnswer:
+      type: string
+      enum: ["yes", "no", "unknown"]
+      description: >-
+        "unknown" is an answer of its own and never means "no": the feed was never read, the advisory names no CVE, or the
+        inventory cannot tie the package to a process.
     VulnGroup:
       type: object
       required: [vuln_id, cve, severity, score, summary, hosts, packages, first_seen, last_seen]
@@ -11489,6 +11533,15 @@ components:
           description: The affected package names, at most 20
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         last_seen: { $ref: "#/components/schemas/Timestamp" }
+        exploited: { $ref: "#/components/schemas/VulnAnswer" }
+        exploited_since: { type: [string, "null"], description: "The day CISA listed it (YYYY-MM-DD), null unless exploited" }
+        ransomware: { type: boolean, description: CISA knows of its use in ransomware campaigns; false when it does not know }
+        epss: { type: [number, "null"], description: "Probability of exploitation within 30 days (0–1), null without a score" }
+        epss_percentile: { type: [number, "null"], description: The share of scored CVEs at or below this one }
+        running: { $ref: "#/components/schemas/VulnAnswer" }
+        exposed: { $ref: "#/components/schemas/VulnAnswer" }
+        running_hosts: { type: integer, format: int64, description: Hosts where a process of the package runs }
+        exposed_hosts: { type: integer, format: int64, description: Hosts where that process listens on an address other than loopback }
     VulnFinding:
       type: object
       required: [host_id, host_name, vuln_id, cve, severity, score, ecosystem, package, version, fixed_in,
@@ -11507,6 +11560,14 @@ components:
         summary: { type: string }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         last_seen: { $ref: "#/components/schemas/Timestamp" }
+        exploited: { $ref: "#/components/schemas/VulnAnswer" }
+        exploited_since: { type: [string, "null"], description: "The day CISA listed it (YYYY-MM-DD), null unless exploited" }
+        ransomware: { type: boolean, description: CISA knows of its use in ransomware campaigns; false when it does not know }
+        epss: { type: [number, "null"], description: "Probability of exploitation within 30 days (0–1), null without a score" }
+        epss_percentile: { type: [number, "null"], description: The share of scored CVEs at or below this one }
+        running: { $ref: "#/components/schemas/VulnAnswer" }
+        exposed: { $ref: "#/components/schemas/VulnAnswer" }
+        evidence: { type: string, description: "What running and exposed rest on: the executable and the address it listens on, or the kernel; '' when unknown" }
     VulnAdvisorySummary:
       type: object
       description: One advisory over all of its open findings, whichever page of them the response holds. A server older than this field does not send it.
@@ -11518,6 +11579,13 @@ components:
         summary: { type: string }
         findings: { type: integer, description: Open findings of the advisory }
         without_fix: { type: integer, description: "Of those, the ones whose fixed_in is ''" }
+        exploited: { $ref: "#/components/schemas/VulnAnswer" }
+        exploited_since: { type: [string, "null"], description: "The day CISA listed it (YYYY-MM-DD), null unless exploited" }
+        ransomware: { type: boolean, description: CISA knows of its use in ransomware campaigns; false when it does not know }
+        epss: { type: [number, "null"], description: "Probability of exploitation within 30 days (0–1), null without a score" }
+        epss_percentile: { type: [number, "null"], description: The share of scored CVEs at or below this one }
+        running: { $ref: "#/components/schemas/VulnAnswer" }
+        exposed: { $ref: "#/components/schemas/VulnAnswer" }
     VulnCatalogStatus:
       type: object
       required: [vulnerabilities, affected_ranges, ecosystems, last_synced_at, sources]
@@ -11537,6 +11605,69 @@ components:
               synced_at: { $ref: "#/components/schemas/Timestamp" }
               count: { type: integer }
               error: { type: string }
+        feeds:
+          type: array
+          description: >-
+            The feeds that order the findings. A feed that is off or was never read is not in the list. Older servers do
+            not send it.
+          items:
+            type: object
+            required: [source, synced_at, succeeded_at, count, error]
+            properties:
+              source: { type: string, enum: [kev, epss] }
+              synced_at: { $ref: "#/components/schemas/Timestamp" }
+              succeeded_at: { $ref: "#/components/schemas/NullableTimestamp" }
+              count: { type: integer, description: Entries stored by the last sync that worked }
+              error: { type: string, description: "Why the last sync failed, '' when it did not" }
+    InventoryChangeCategory:
+      type: string
+      enum: [container, discovered_service, hardware, kernel_module, launchd_service, listening_port, mount, network_interface,
+             os, package, systemd_unit, user, windows_service]
+      description: The inventory categories whose changes are recorded. What merely runs ("process") is not one of them.
+    InventoryChangeKind: { type: string, enum: [added, removed, changed] }
+    InventoryChangePart:
+      type: object
+      required: [category, key, kind]
+      properties:
+        category: { $ref: "#/components/schemas/InventoryChangeCategory" }
+        key: { type: string }
+        kind: { $ref: "#/components/schemas/InventoryChangeKind" }
+        old: { type: object, additionalProperties: true }
+        new: { type: object, additionalProperties: true }
+    InventoryChangeDeployment:
+      type: object
+      description: An ApmDeployment and the service it is of.
+      required: [service, timestamp, t, service_namespace, environment, version, previous_version, initial, rollback]
+      properties:
+        service: { type: string }
+        timestamp: { $ref: "#/components/schemas/Timestamp" }
+        t: { type: integer, description: Unix milliseconds }
+        service_namespace: { type: string }
+        environment: { type: string }
+        version: { type: string }
+        previous_version: { type: string }
+        initial: { type: boolean }
+        rollback: { type: boolean }
+    InventoryChange:
+      type: object
+      required: [time, previous_time, category, key, kind, old, new, explained_by, related, deployments]
+      properties:
+        time: { $ref: "#/components/schemas/Timestamp" }
+        previous_time: { $ref: "#/components/schemas/Timestamp" }
+        category: { $ref: "#/components/schemas/InventoryChangeCategory" }
+        key: { type: string }
+        kind: { $ref: "#/components/schemas/InventoryChangeKind" }
+        old: { type: [object, "null"], additionalProperties: true, description: The compared fields before, null when added }
+        new: { type: [object, "null"], additionalProperties: true, description: The compared fields after, null when removed }
+        explained_by: { type: string, description: "The package item (dpkg:nginx) whose installation, upgrade or removal explains it; '' when none does" }
+        related:
+          type: array
+          description: The parts of a package upgrade, which have no row of their own
+          items: { $ref: "#/components/schemas/InventoryChangePart" }
+        deployments:
+          type: array
+          description: Deployments of the host's services near the change, at most 3
+          items: { $ref: "#/components/schemas/InventoryChangeDeployment" }
     JobScheduleKind:
       type: string
       enum: [cron, interval]
@@ -14142,7 +14273,7 @@ components:
         access: { type: string, description: "ok, missing, opted_out or unsupported_user (root or not a local account); unknown values are passed through" }
 
     # ---- Alerting (docs/contracts/alerting.md) ----
-    AlertRuleType: { type: string, enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly] }
+    AlertRuleType: { type: string, enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, inventory_change] }
     AlertSeverity: { type: string, enum: [critical, warning, info] }
     AlertOperator: { type: string, enum: [gt, gte, lt, lte] }
     AlertSeriesStateName: { type: string, enum: [ok, pending, firing] }
@@ -14204,7 +14335,13 @@ components:
         seasonality (none, hourly, daily, weekly), lookback_days, direction (upper, lower, both), sensitivity
         (standard deviations, default 3), min_samples, min_deviation. The comparison is fixed (gte 1): the value is
         the deviation from the median of the same seasonal slot divided by sensitivity x 1.4826 x MAD.
+        inventory_change (§2.13): category, key_pattern, kinds, unexplained_only, filters, window_seconds. The comparison is
+        fixed (gte 1): the value is the number of times the change was recorded in the window.
       properties:
+        category: { type: string, description: "inventory_change: an InventoryChangeCategory" }
+        key_pattern: { type: string, description: "inventory_change: text in the item key; with * (any text) it has to match the whole key" }
+        kinds: { type: array, items: { $ref: "#/components/schemas/InventoryChangeKind" }, description: "inventory_change: default all" }
+        unexplained_only: { type: boolean, description: "inventory_change: leave out what a package installation, upgrade or removal explains" }
         metric: { type: string }
         service_name: { type: string }
         service_namespace: { type: [string, "null"] }

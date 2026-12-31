@@ -6030,4 +6030,143 @@ class LTr extends L {
 
   @override
   String get rumPageSortRoute => 'Rota';
+
+  @override
+  String get hostTabChanges => 'Değişiklikler';
+
+  @override
+  String get ruleTypeInventoryChange => 'Envanter değişikliği';
+
+  @override
+  String get invContainer => 'Konteynerler';
+
+  @override
+  String get infraSortPriority => 'Öncelik';
+
+  @override
+  String get infraSortEpss => 'EPSS';
+
+  @override
+  String get infraSortTime => 'Zaman';
+
+  @override
+  String get infraSortCategory => 'Kategori';
+
+  @override
+  String get infraSortItem => 'Öğe';
+
+  @override
+  String get changesHint =>
+      'Ardışık envanter snapshot\'ları arasındaki farklar, 90 gün saklanır. Yalnızca çalışma durumu olanlar yer almaz; bir paket yükseltmesi tek satırdır.';
+
+  @override
+  String get changesEmpty => 'Bu aralıkta değişiklik yok.';
+
+  @override
+  String get changesEmptyHint =>
+      'Bir hostun geçmişi ilk snapshot\'ıyla başlar; yeni bir hostta bir şey değişene kadar burası boştur.';
+
+  @override
+  String get changeAdded => 'Eklendi';
+
+  @override
+  String get changeRemoved => 'Silindi';
+
+  @override
+  String get changeChanged => 'Değişti';
+
+  @override
+  String get changeDeployment => 'Deployment';
+
+  @override
+  String get changesSearch => 'Öğe içerir';
+
+  @override
+  String get changesAnyCategory => 'Tüm kategoriler';
+
+  @override
+  String get changesAnyKind => 'Tüm değişiklikler';
+
+  @override
+  String get changesHidePackages => 'Paket değişikliklerini gizle';
+
+  @override
+  String changesLastDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Son $count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String changeByPackage(String name) {
+    return 'Nedeni: $name paketi';
+  }
+
+  @override
+  String changeRelated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bu yükseltmenin $count parçası daha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vulnPriorityHint =>
+      'İlk düzeltilmesi gereken en üsttedir: sahada istismar edilen (CISA KEV), sonra hostta çalışan, sonra hostun dışına açık port dinleyen, sonra önem derecesi. Eşitlikte 30 gün içinde istismar olasılığı olan EPSS belirler. “Bilinmiyor”, “hayır” demek değildir; ikisinin arasında sıralanır.';
+
+  @override
+  String get vulnExploitedYes => 'İstismar ediliyor';
+
+  @override
+  String get vulnExploitedNo => 'Bilinen istismar yok';
+
+  @override
+  String get vulnExploitedUnknown => 'İstismar: bilinmiyor';
+
+  @override
+  String get vulnRansomware => 'Fidye yazılımında kullanılıyor';
+
+  @override
+  String get vulnRunningYes => 'Çalışıyor';
+
+  @override
+  String get vulnRunningNo => 'Çalışmıyor';
+
+  @override
+  String get vulnRunningUnknown => 'Çalışma: bilinmiyor';
+
+  @override
+  String get vulnExposedYes => 'Ağa açık';
+
+  @override
+  String get vulnExposedNo => 'Ağ portu yok';
+
+  @override
+  String get vulnExposedUnknown => 'Ağ portu: bilinmiyor';
+
+  @override
+  String get vulnFeedKev => 'İstismar edilenler (KEV)';
+
+  @override
+  String get vulnFeedEpss => 'EPSS';
+
+  @override
+  String vulnFeedSynced(String name, int count, String when) {
+    return '$name: $count kayıt, $when eşitlendi';
+  }
+
+  @override
+  String vulnFeedNever(String name) {
+    return '$name: hiç eşitlenmedi, bu yüzden cevapları bilinmiyor';
+  }
+
+  @override
+  String vulnFeedFailed(String error) {
+    return 'son deneme başarısız: $error';
+  }
 }

@@ -180,6 +180,13 @@ String formatScore(double? score) =>
     ? '–'
     : score.toStringAsFixed(1);
 
+/// An EPSS score as the probability it is; "–" without one, which is not 0%.
+String formatEpss(double? epss) {
+  if (epss == null || !epss.isFinite) return '–';
+  if (epss > 0 && epss < 0.001) return '<0.1%';
+  return '${(epss * 100).toStringAsFixed(1)}%';
+}
+
 /// The advisory's own id and the CVE, without repeating one that is both.
 String advisoryLabel(String vulnId, String cve) =>
     cve.isEmpty || cve == vulnId ? vulnId : '$vulnId · $cve';
@@ -191,7 +198,11 @@ const vulnSeverities = ['critical', 'high', 'medium', 'low', 'none'];
 /// not got. [notOffered] then says so instead of a failure banner.
 abstract class FindingsController extends PagedListController<VulnFinding> {
   FindingsController({required Set<String> ascending})
-    : super(sort: 'severity', dir: 'asc', ascendingSorts: ascending);
+    : super(
+        sort: 'priority',
+        dir: 'asc',
+        ascendingSorts: {'priority', 'severity', ...ascending},
+      );
 
   bool notOffered = false;
 
@@ -229,6 +240,12 @@ class VulnerabilityController extends FindingsController {
   VulnFinding? get _first => items.isEmpty ? null : items.first;
 
   VulnSeverity? get severity => advisory?.severity ?? _first?.severity;
+  VulnAnswer? get exploited =>
+      advisory == null ? _first?.exploited : advisory!.exploited;
+  bool? get ransomware =>
+      advisory == null ? _first?.ransomware : advisory!.ransomware;
+  double? get epss => advisory == null ? _first?.epss : advisory!.epss;
+
   double? get score => advisory?.score ?? _first?.score;
   String get cve => advisory?.cve ?? _first?.cve ?? '';
   String get summary => advisory?.summary ?? _first?.summary ?? '';
@@ -255,7 +272,7 @@ class VulnerabilityController extends FindingsController {
 /// The open findings of one host.
 class HostVulnerabilitiesController extends FindingsController {
   HostVulnerabilitiesController(this._client, this.hostId)
-    : super(ascending: const {'advisory', 'severity', 'package', 'version'});
+    : super(ascending: const {'advisory', 'package', 'version'});
 
   final OpenlogClient _client;
   final String hostId;
@@ -290,6 +307,7 @@ const knownInventoryCategories = [
   'mount',
   'user',
   'discovered_service',
+  'container',
 ];
 
 /// Each category of [items] with its count, in display order.

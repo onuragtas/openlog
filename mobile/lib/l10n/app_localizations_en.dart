@@ -6039,4 +6039,145 @@ class LEn extends L {
 
   @override
   String get rumPageSortRoute => 'Route';
+
+  @override
+  String get hostTabChanges => 'Changes';
+
+  @override
+  String get ruleTypeInventoryChange => 'Inventory change';
+
+  @override
+  String get invContainer => 'Containers';
+
+  @override
+  String get infraSortPriority => 'Priority';
+
+  @override
+  String get infraSortEpss => 'EPSS';
+
+  @override
+  String get infraSortTime => 'Time';
+
+  @override
+  String get infraSortCategory => 'Category';
+
+  @override
+  String get infraSortItem => 'Item';
+
+  @override
+  String get changesHint =>
+      'Differences between consecutive inventory snapshots, kept for 90 days. What only runs is left out, and a package upgrade is one row.';
+
+  @override
+  String get changesEmpty => 'No changes in this range.';
+
+  @override
+  String get changesEmptyHint =>
+      'The first snapshot of a host is where its history starts, so a new host shows nothing until something changes.';
+
+  @override
+  String get changeAdded => 'Added';
+
+  @override
+  String get changeRemoved => 'Removed';
+
+  @override
+  String get changeChanged => 'Changed';
+
+  @override
+  String get changeDeployment => 'Deployment';
+
+  @override
+  String get changesSearch => 'Item contains';
+
+  @override
+  String get changesAnyCategory => 'Any category';
+
+  @override
+  String get changesAnyKind => 'Any change';
+
+  @override
+  String get changesHidePackages => 'Hide package changes';
+
+  @override
+  String changesLastDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last $count days',
+      one: 'Last day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String changeByPackage(String name) {
+    return 'Explained by the package $name';
+  }
+
+  @override
+  String changeRelated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more parts of this upgrade',
+      one: '1 more part of this upgrade',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vulnPriorityHint =>
+      'What to fix first is on top: exploited in the wild (CISA KEV), then running on the host, then listening beyond the host itself, then severity. EPSS, the probability of exploitation within 30 days, decides between equals. “Unknown” is not “no”: it ranks between the two.';
+
+  @override
+  String get vulnExploitedYes => 'Exploited';
+
+  @override
+  String get vulnExploitedNo => 'Not known exploited';
+
+  @override
+  String get vulnExploitedUnknown => 'Exploited: unknown';
+
+  @override
+  String get vulnRansomware => 'Used by ransomware';
+
+  @override
+  String get vulnRunningYes => 'Running';
+
+  @override
+  String get vulnRunningNo => 'Not running';
+
+  @override
+  String get vulnRunningUnknown => 'Running: unknown';
+
+  @override
+  String get vulnExposedYes => 'Open to the network';
+
+  @override
+  String get vulnExposedNo => 'No network port';
+
+  @override
+  String get vulnExposedUnknown => 'Network port: unknown';
+
+  @override
+  String get vulnFeedKev => 'Exploited (KEV)';
+
+  @override
+  String get vulnFeedEpss => 'EPSS';
+
+  @override
+  String vulnFeedSynced(String name, int count, String when) {
+    return '$name: $count entries, synced $when';
+  }
+
+  @override
+  String vulnFeedNever(String name) {
+    return '$name: never synced, so its answers are unknown';
+  }
+
+  @override
+  String vulnFeedFailed(String error) {
+    return 'last attempt failed: $error';
+  }
 }

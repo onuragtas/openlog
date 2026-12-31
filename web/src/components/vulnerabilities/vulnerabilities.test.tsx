@@ -29,7 +29,7 @@ describe("Vulnerabilities", () => {
     const user = userEvent.setup();
     renderWithClient(<VulnerabilitiesList onOpen={vi.fn()} />);
     await screen.findAllByTestId("vulnerability-row");
-    const scores = () => screen.getAllByTestId("vulnerability-row").map((r) => Number(within(r).getAllByRole("cell")[2]!.textContent));
+    const scores = () => screen.getAllByTestId("vulnerability-row").map((r) => Number(within(r).getAllByRole("cell")[3]!.textContent));
     const total = screen.getByRole("button", { name: /^All/ }).textContent;
 
     await user.click(screen.getByRole("button", { name: "CVSS" }));
@@ -41,7 +41,7 @@ describe("Vulnerabilities", () => {
     expect(screen.getByRole("button", { name: /^All/ }).textContent).toBe(total);
   });
 
-  it("groups the findings by advisory, most serious first", async () => {
+  it("groups the findings by advisory, what to fix first on top", async () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     const user = userEvent.setup();
     const onOpen = vi.fn();
@@ -57,6 +57,19 @@ describe("Vulnerabilities", () => {
 
     await user.click(within(rows[0]!).getByText("DSA-5600-1 · CVE-2026-0001"));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ vuln_id: "DSA-5600-1" }));
+  });
+
+  it("says yes, no and unknown in different words, and how fresh the feeds are", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    renderWithClient(<VulnerabilitiesList onOpen={vi.fn()} />);
+    const rows = await screen.findAllByTestId("vulnerability-row");
+    const facts = rows.map((r) => within(r).getByTestId("vuln-priority").textContent);
+    expect(facts[0]).toBe("ExploitedUsed by ransomwareRunningOpen to the network");
+    // An advisory nobody can look up stands above one that is known not to be exploited, however severe that one is.
+    expect(facts[1]).toBe("Exploited: unknownRunning: unknownNetwork port: unknown");
+    expect(facts[2]).toBe("Not known exploitedRunning: unknownNetwork port: unknown");
+    expect(within(rows[1]!).getByText("CVE-2026-0100")).toBeInTheDocument();
+    expect(await screen.findByTestId("vuln-feeds")).toHaveTextContent(/last attempt failed: download kev: HTTP 503/);
   });
 
   it("says when the catalog was synced, so an empty list can be read", async () => {

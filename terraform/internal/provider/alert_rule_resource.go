@@ -28,7 +28,7 @@ import (
 )
 
 // openlog_alert_rule — one alert rule (docs/contracts/alerting.md §2). The condition is a JSON document
-// rather than ten typed blocks: each of the ten rule types has its own condition shape, the API validates it
+// rather than a typed block per rule type: each of them has its own condition shape, the API validates it
 // field by field and reports the offending path, and a JSON attribute keeps the resource honest when openlog
 // adds a rule type. The parsed and defaulted document the API stores is always readable in
 // condition_effective.
@@ -36,7 +36,7 @@ import (
 // RuleTypes are the rule types the API accepts (alerting.md §2.1).
 var RuleTypes = []string{
 	"metric_threshold", "log_match", "no_data", "discovery", "apm",
-	"apm_no_data", "apm_error", "oql", "slo_burn", "anomaly",
+	"apm_no_data", "apm_error", "oql", "slo_burn", "anomaly", "inventory_change",
 }
 
 // lowerUUID matches the canonical lower-case UUID the API stores. Channel ids normally come from an
@@ -116,7 +116,7 @@ func (r *alertRuleResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Required: true,
 				MarkdownDescription: "Rule type, which decides the shape of `condition`: one of `" +
 					"metric_threshold`, `log_match`, `no_data`, `discovery`, `apm`, `apm_no_data`, `apm_error`, `oql`, " +
-					"`slo_burn`, `anomaly`. Changing the type resolves the rule's open incidents with reason `rule_changed`.",
+					"`slo_burn`, `anomaly`, `inventory_change`. Changing the type resolves the rule's open incidents with reason `rule_changed`.",
 				Validators: []validator.String{stringvalidator.OneOf(RuleTypes...)},
 			},
 			"severity": schema.StringAttribute{
@@ -145,7 +145,7 @@ func (r *alertRuleResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Computed: true,
 				Default:  int64default.StaticInt64(0),
 				MarkdownDescription: "How long the condition must hold before the rule fires (0–86400, `pending` until " +
-					"then). The `discovery` and `apm_error` rule types ignore it and openlog stores 0.",
+					"then). The `discovery`, `apm_error` and `inventory_change` rule types ignore it and openlog stores 0.",
 				Validators: []validator.Int64{int64validator.Between(0, 86400)},
 			},
 			"recovery_for_seconds": schema.Int64Attribute{
