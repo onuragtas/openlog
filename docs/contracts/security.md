@@ -68,7 +68,7 @@ Findings say where an organization is weak, so members and viewers do not see th
 
 `findings_writer` is a role for API keys only. Such a key can send results and do nothing else, not even read; use it for scanners.
 
-Audit log: `security.finding.view` (every read of the details), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
+Audit log: `security.finding.view` (every read of the details), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
 `security.results.ingest`.
 
@@ -228,6 +228,10 @@ file that says that its tool failed, or that has no `results`, is recorded as `p
 `EventKey`, which identifies one event so that sending it again changes nothing. A source that can check a host's identity implements
 `security.HostVerifier`; the place is marked `IDENTITY HOOK`.
 
+A source that reports a change on a host, such as a file that is not what it was, sets `Observation.Change`; the deployments near it are then
+looked up (§10). A source that records processes, connections or file changes implements `security.HostEventSource` and is given to the API
+with `Server.SetHostEvents`; the timeline (§9) shows them, and says `unavailable` while there is none.
+
 ## 8. Storage
 
 | Table | Holds |
@@ -239,3 +243,53 @@ file that says that its tool failed, or that has no `results`, is recorded as `p
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | state of the evaluation (§5); a learned value is forgotten after 180 days without use |
 
 Findings, exceptions and rules are part of the organization's data export. Nothing is written to ClickHouse.
+
+## 9. Timeline of a finding
+
+`GET /api/v1/security/findings/{id}/timeline` lists what openlog knows about the same host, service or address around a finding, ordered by
+time (D-164). Admin or owner; every read is audited as `security.finding.timeline`.
+
+**It shows correlation and not causation.** The events are close in time, and `relation` says what else they share with the finding. Nothing
+says that one caused another, and the answer carries `"basis": "correlation"` so that no reader loses that.
+
+| Source | Shows | Looked up by |
+|---|---|---|
+| `findings` | the finding's own evidence; other findings that were seen, opened or closed | same subject, or an address the finding names |
+| `requests` | `request_probe`: requests for paths such as `/.env` or `/.git/`, or from known scanning tools, and how many were answered with success. `status_burst`: at least 10 refused (401, 403), 20 missing (404) or 10 failed (5xx) in a minute. `new_route`: a route not used in the 7 days before. `address_requests`: requests from an address the finding names, to any service | host, service, address |
+| `errors` | error groups, marked `new` when nobody had seen them before | host, service |
+| `logins` | SSH logins, failed ones grouped by address and ten minutes, `sudo` and `su` | host |
+| `changes` | inventory changes between two snapshots that overlap the window | host |
+| `deployments` | deployments of the services on the host | host, service |
+| `host_events` | processes, connections and file changes a sensor recorded | host |
+
+`before` and `after` (default `1h`, at most `24h`) are counted from `at`: by default the newest event of an event finding, and the moment a state finding
+opened. Each source adds at most 200 events; the `limit` (300) closest to `at` are kept.
+
+**`sources` says what the list cannot show.** A source that failed, was cut or does not exist here is named with its status, because an empty list
+must not read as "nothing happened". What is older than its retention is gone without a mark: traces are kept 7 days, logs 14 and changes 90 by default.
+
+Limits:
+
+- Requests are counted from stored traces. A sampled service needs more requests to reach a threshold, and a rare probe can be missing.
+- A request is found by address only when the span has one: `client.address`, `http.client_ip`, `network.peer.address`, `net.sock.peer.addr` or
+  `net.peer.ip`. Few openlog agents send it, and behind a proxy the peer is the proxy.
+- An address comes from the finding's item and from evidence attributes such as `src_ip`, at most 5. Logins need the system logs of the host (§5).
+- Paths are shown without their query, and credentials are masked. All titles and details are foreign text.
+
+## 10. Deployments next to a change
+
+A change in the minutes of a release is usually the release. openlog names the deployments ([apm.md](apm.md) §12) of the host's services next to a change
+and sorts it lower. **It never hides it.**
+
+- **Window:** the first request of a new version comes at most 30 minutes after the change, or at most 15 minutes before it.
+- **Inventory changes** ([api.md](api.md#inventory-changes)): `during_deployment` is true when a release usually changes the category (package, port, unit,
+  service, container) and the two snapshots are at most 3 hours apart. Within a snapshot such a change is listed last, and `sort=relevance` lists all of them last.
+  A new user or kernel module keeps its place, whatever was deployed.
+- **Findings** that report a change (§7.1) get `deployments` when *every* change they count was inside a window. They are sorted after other findings
+  of the same severity. The engine looks for 2 hours after the last change; another change takes the label away until it was looked up as well.
+
+**What a deployment does not change:** severity, status, fix target, notifications, alert rules (`inventory_change` included), retention and counts.
+
+**Why so little.** A deployment is a new `service.version` in the traces, and traces need only the license key, which every application server has.
+Somebody who broke in can deploy, or can send one span with a new version, before or after the change. All that buys is a place further down among
+equals, with the label naming the deployment to check. The label covers a service and not one host: a release that has reached only another host counts too.

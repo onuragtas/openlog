@@ -1105,8 +1105,10 @@ left unexplained. It is a hint for reading the list and not proof of where a cha
 **An upgrade is one row.** The units, release and service version that an upgrade changes are in its `related` and have no row of their own. A
 first installation does not fold: its unit, user and port stay visible, and so does a new port or user whatever caused it.
 
-**`deployments`** are the deployments ([apm.md](apm.md) §12) of the host's services between `previous_time` and 15 minutes after `time`, at
-most 3. They are detected from `service.version`, so a host without APM has none.
+**`deployments`** are the deployments ([apm.md](apm.md) §12) of the host's services between 15 minutes before `previous_time` and 30 minutes after `time`,
+at most 3. They are detected from `service.version`, so a host without APM has none. `during_deployment` says that a release usually changes this category:
+such a change is listed after the others of its snapshot, and last with `sort=relevance`. It is never hidden and still alerts, because whoever can send
+traces can make a deployment appear ([security.md](security.md) §10).
 
 ### `GET /api/v1/inventory/search?category=&q=&limit=`
 Across all hosts' latest complete snapshots: items in `category` (required) whose key contains `q` (case-insensitive).
@@ -2081,6 +2083,7 @@ request and response shapes in `openapi.yaml`.
 |---|---|
 | `GET /security/findings` | one page: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (`severity` default, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, max 200), `offset` |
 | `GET /security/findings/{id}` | details, evidence, history |
+| `GET /security/findings/{id}/timeline` | what else is known about the same host, service or address around it: `at`, `before`, `after` (`1h`, max `24h`), `source`, `limit` (300, max 1000); [security.md](security.md) §9 |
 | `POST /security/findings/status` | `{"ids", "status": "open\|acknowledged\|resolved", "note"?}` for up to 200; answers the ids that changed |
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | assign, note, accept the risk |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |

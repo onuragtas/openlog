@@ -475,6 +475,9 @@ Bulgular, geçmişleri ve istisnaları, dış tarayıcı çalışmaları, log ku
 kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `0113`, outbox'a `finding` ve `security_digest` türlerini, API anahtarlarına
 `findings_writer` rolünü ekler.
 
+`0116_security_finding_deployments`, `security_findings` tablosuna `is_change`, `deployments` ve `deployments_checked_at` ekler: bir değişikliğin yakınındaki
+deployment'lar ([security.md](/tr/contracts/security) §10). Yalnızca etiketler ve sıralarlar; hiçbir sorgu onlara göre filtrelemez.
+
 ## Job izleme (`0096_job_monitors`) {#job-monitoring-0096-job-monitors}
 
 `job_monitors` tanımdır (ad, takvim türü, cron ifadesi ve saat dilimi veya raporlama

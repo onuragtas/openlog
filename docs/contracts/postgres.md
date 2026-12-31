@@ -477,6 +477,9 @@ listed in [security.md](security.md) §8 and explained in the migration. `securi
 CHECK constraints keep an accepted finding from having no end date. `0113` adds the outbox kinds `finding` and `security_digest`, and the API key role
 `findings_writer`.
 
+`0116_security_finding_deployments` adds `is_change`, `deployments` and `deployments_checked_at` to `security_findings`: the deployments near a change
+([security.md](security.md) §10). They label and sort, and no query filters by them.
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

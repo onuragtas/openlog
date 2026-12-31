@@ -1081,8 +1081,10 @@ değildir: root olan biri istediği adı seçebilir.
 **Bir yükseltme tek satırdır.** Yükseltmenin değiştirdiği birimler, işletim sistemi sürümü ve servis sürümü `related` içindedir ve kendi satırları
 yoktur. İlk kurulum toplanmaz: birimi, kullanıcısı ve portu görünür kalır; nedeni ne olursa olsun yeni bir port ya da kullanıcı da öyle.
 
-**`deployments`**, host'un servislerinin `previous_time` ile `time`'dan 15 dakika sonrası arasındaki deployment'larıdır
-([apm.md](/tr/contracts/apm) §12), en fazla 3 tane. `service.version`'dan tespit edilirler, yani APM'i olmayan bir host'ta yoktur.
+**`deployments`**, host'un servislerinin `previous_time`'dan 15 dakika öncesi ile `time`'dan 30 dakika sonrası arasındaki deployment'larıdır
+([apm.md](/tr/contracts/apm) §12), en fazla 3 tane. `service.version`'dan anlaşılırlar, bu yüzden APM'i olmayan bir host'ta yoktur. `during_deployment`, bir sürümün
+bu kategoriyi genellikle değiştirdiğini söyler: böyle bir değişiklik kendi snapshot'ındaki diğerlerinden sonra, `sort=relevance` ile en sonda listelenir. Hiçbir zaman
+gizlenmez ve yine alarm üretir, çünkü trace gönderebilen herkes bir deployment gösterebilir ([security.md](/tr/contracts/security) §10).
 
 ### `GET /api/v1/inventory/search?category=&q=&limit=` {#get-api-v1-inventory-search-category-q-limit}
 Tüm host'ların son tamamlanmış snapshot'ları üzerinde: `category` (zorunlu) içinde key'i `q` içeren öğeler (büyük/küçük harf duyarsız).
@@ -2039,6 +2041,7 @@ biçimleri `openapi.yaml` içindedir.
 |---|---|
 | `GET /security/findings` | bir sayfa: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (varsayılan `severity`, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, en çok 200), `offset` |
 | `GET /security/findings/{id}` | ayrıntı, kanıt, geçmiş |
+| `GET /security/findings/{id}/timeline` | çevresinde aynı host, servis veya adres hakkında başka neyin bilindiği: `at`, `before`, `after` (`1h`, en çok `24h`), `source`, `limit` (300, en çok 1000); [security.md](/tr/contracts/security) §9 |
 | `POST /security/findings/status` | en çok 200 bulgu için `{"ids", "status": "open\|acknowledged\|resolved", "note"?}`; değişen id'leri döner |
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | atama, not, riski kabul |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
