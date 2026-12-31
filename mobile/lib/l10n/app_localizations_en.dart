@@ -2003,6 +2003,11 @@ class LEn extends L {
   }
 
   @override
+  String channelTelegramTopic(String chat, String topic) {
+    return '$chat · topic $topic';
+  }
+
+  @override
   String get channelOff => 'off';
 
   @override

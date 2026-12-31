@@ -2121,6 +2121,7 @@ enum AlertChannelType {
   teams('teams'),
   pagerduty('pagerduty'),
   opsgenie('opsgenie'),
+  telegram('telegram'),
   unknown('');
 
   const AlertChannelType(this.wire);
@@ -25298,9 +25299,15 @@ class ApmDbQueryPlan {
   final String traceId;
 }
 
-/// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie (alerting.md §5.3).
+/// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3).
 class AlertChannelConfig {
-  const AlertChannelConfig({this.to, this.smtp, this.pagerduty, this.opsgenie});
+  const AlertChannelConfig({
+    this.to,
+    this.smtp,
+    this.pagerduty,
+    this.opsgenie,
+    this.telegram,
+  });
 
   factory AlertChannelConfig.fromJson(
     Object? json, [
@@ -25327,6 +25334,12 @@ class AlertChannelConfig {
         path,
         (v, p) => AlertChannelConfigOpsgenie.fromJson(v, p),
       ),
+      telegram: _opt(
+        m,
+        'telegram',
+        path,
+        (v, p) => AlertChannelConfigTelegram.fromJson(v, p),
+      ),
     );
   }
 
@@ -25335,12 +25348,14 @@ class AlertChannelConfig {
     if (smtp != null) 'smtp': smtp!.toJson(),
     if (pagerduty != null) 'pagerduty': pagerduty!.toJson(),
     if (opsgenie != null) 'opsgenie': opsgenie!.toJson(),
+    if (telegram != null) 'telegram': telegram!.toJson(),
   };
 
   final List<String>? to;
   final AlertChannelConfigSmtp? smtp;
   final AlertChannelConfigPagerduty? pagerduty;
   final AlertChannelConfigOpsgenie? opsgenie;
+  final AlertChannelConfigTelegram? telegram;
 }
 
 /// `AlertChannelConfigSmtp` of the openlog API contract.
@@ -25495,6 +25510,33 @@ class AlertChannelConfigOpsgenieRespondersItem {
   final AlertChannelConfigOpsgenieRespondersItemType type;
   final String? name;
   final String? id;
+}
+
+/// `AlertChannelConfigTelegram` of the openlog API contract.
+class AlertChannelConfigTelegram {
+  const AlertChannelConfigTelegram({
+    required this.chatId,
+    this.messageThreadId,
+  });
+
+  factory AlertChannelConfigTelegram.fromJson(
+    Object? json, [
+    String path = 'AlertChannelConfigTelegram',
+  ]) {
+    final m = _obj(json, path);
+    return AlertChannelConfigTelegram(
+      chatId: _req(m, 'chat_id', path, _str),
+      messageThreadId: _opt(m, 'message_thread_id', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'chat_id': chatId,
+    'message_thread_id': ?messageThreadId,
+  };
+
+  final String chatId;
+  final int? messageThreadId;
 }
 
 /// `ApmServiceAgent` of the openlog API contract.

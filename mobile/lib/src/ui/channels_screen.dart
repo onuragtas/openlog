@@ -125,6 +125,8 @@ class _ChannelCard extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final last = channel.lastDelivery;
+    final telegram = channel.config.telegram;
+    final topic = telegram?.messageThreadId ?? 0;
 
     return Card(
       key: Key('channel-${channel.id}'),
@@ -157,9 +159,19 @@ class _ChannelCard extends StatelessWidget {
                 if (!channel.enabled)
                   Tag(label: l.channelOff, level: SeverityLevel.unknown),
                 // The masked hint is how a person recognises which webhook
-                // this is without the secret ever leaving the server.
-                for (final hint in channel.secretHints.values.take(1))
-                  Text(hint, style: muted),
+                // this is without the secret ever leaving the server. A
+                // Telegram channel is recognised by its chat, which is not a
+                // secret; its hint would only say that a token is set.
+                if (telegram != null)
+                  Text(
+                    topic > 0
+                        ? l.channelTelegramTopic(telegram.chatId, '$topic')
+                        : telegram.chatId,
+                    style: muted,
+                  )
+                else
+                  for (final hint in channel.secretHints.values.take(1))
+                    Text(hint, style: muted),
                 if (last != null)
                   Text(
                     l.channelLastDelivery(relativeTimeOf(l, last.at)),

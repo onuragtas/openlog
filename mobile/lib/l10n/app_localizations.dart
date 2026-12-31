@@ -3703,6 +3703,12 @@ abstract class L {
   /// **'last {when}'**
   String channelLastDelivery(String when);
 
+  /// No description provided for @channelTelegramTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'{chat} · topic {topic}'**
+  String channelTelegramTopic(String chat, String topic);
+
   /// No description provided for @channelOff.
   ///
   /// In en, this message translates to:

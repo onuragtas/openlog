@@ -2000,6 +2000,11 @@ class LTr extends L {
   }
 
   @override
+  String channelTelegramTopic(String chat, String topic) {
+    return '$chat · konu $topic';
+  }
+
+  @override
   String get channelOff => 'kapalı';
 
   @override

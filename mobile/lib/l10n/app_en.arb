@@ -1127,6 +1127,17 @@
       }
     }
   },
+  "channelTelegramTopic": "{chat} · topic {topic}",
+  "@channelTelegramTopic": {
+    "placeholders": {
+      "chat": {
+        "type": "String"
+      },
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
   "channelOff": "off",
   "channelEditOnWeb": "Channels are created and edited on the web; here you can check one still works.",
   "sessionsTitle": "Signed in on",
