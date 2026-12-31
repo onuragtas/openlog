@@ -379,6 +379,7 @@ type alertEnv struct {
 	orgA   string
 	orgB   string
 	otherB *client
+	clock  func() time.Time // read by the API and the alert manager; tests may pin it
 }
 
 func (e *alertEnv) member(t *testing.T, email string, role auth.Role) *client {
@@ -415,8 +416,11 @@ func newAlertEnv(t *testing.T) *alertEnv {
 		t.Fatal(err)
 	}
 	fs := newFakeAlertStore()
-	s.SetAlerts(alert.NewManager(fs, alert.ManagerOptions{Keys: kr, Sender: okSender{}}))
-	e := &alertEnv{accountEnv: &accountEnv{h: s.srv.Handler, svc: svc, st: st, conn: conn}, store: fs}
+	e := &alertEnv{accountEnv: &accountEnv{svc: svc, st: st, conn: conn}, store: fs, clock: time.Now}
+	now := func() time.Time { return e.clock() }
+	s.now = now
+	s.SetAlerts(alert.NewManager(fs, alert.ManagerOptions{Keys: kr, Sender: okSender{}, Now: now}))
+	e.h = s.srv.Handler // rebuilt by SetAlerts with the alert routes
 	e.owner = e.login(t, "owner@example.com", ownerPassword)
 	e.otherB = e.login(t, "other@example.com", ownerPassword)
 	e.orgA = decode[orgJSON](t, e.owner.do(http.MethodGet, "/api/v1/orgs/current", nil)).ID

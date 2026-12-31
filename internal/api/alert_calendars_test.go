@@ -96,6 +96,8 @@ func (f *fakeAlertStore) HolidayCalendarDates(_ context.Context, orgID string, i
 
 func TestAlertHolidayCalendarsAPI(t *testing.T) {
 	e := newAlertEnv(t)
+	// The preview only returns occurrences that have not ended yet, so the dates below need a fixed clock.
+	e.clock = func() time.Time { return time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC) }
 	admin := e.member(t, "cal-admin@example.com", auth.RoleAdmin)
 	member := e.member(t, "cal-member@example.com", auth.RoleMember)
 
