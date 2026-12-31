@@ -1,6 +1,5 @@
 // Pure helpers of the Security screens (docs/contracts/security.md, D-161).
-import type { SecurityFinding, SecurityFindingsFilter, SecurityScan, SecuritySeverity, SecuritySubject } from "@/api/security";
-import { parseApiTime } from "@/components/settings/time";
+import type { SecurityFinding, SecurityFindingsFilter, SecuritySeverity, SecuritySubject } from "@/api/security";
 
 /** Severities in the order the screens show them: most serious first. */
 export const SECURITY_SEVERITIES: readonly SecuritySeverity[] = ["critical", "high", "medium", "low", "info"];
@@ -97,11 +96,6 @@ export function safeReference(ref: string): string | null {
   } catch {
     return null;
   }
-}
-
-/** A scope whose next run is late: the scanner has stopped, so an empty list would be false comfort. */
-export function scanOverdue(s: SecurityScan, now: number): boolean {
-  return !!s.next_due_at && parseApiTime(s.next_due_at) < now;
 }
 
 // ---- Accepting a risk ----

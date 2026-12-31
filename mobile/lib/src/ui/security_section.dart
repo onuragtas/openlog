@@ -1039,7 +1039,7 @@ class _ScansBodyState extends _TabState<_ScansBody> {
     final c = widget.sections.securityScans;
     return ListenableBuilder(
       listenable: c,
-      builder: (context, _) => DetailBody<List<SecurityScanRow>>(
+      builder: (context, _) => DetailBody<List<SecurityScan>>(
         controller: c,
         baseUrl: widget.session.baseUrl ?? '',
         builder: (context, rows) => [
@@ -1056,8 +1056,7 @@ class _ScansBodyState extends _TabState<_ScansBody> {
     );
   }
 
-  Widget _scanCard(BuildContext context, L l, SecurityScanRow r) {
-    final s = r.scan;
+  Widget _scanCard(BuildContext context, L l, SecurityScan s) {
     final (status, level) = switch (s.lastStatus) {
       'complete' => (l.securityScanComplete, SeverityLevel.good),
       'partial' => (l.securityScanPartial, SeverityLevel.warning),
@@ -1083,7 +1082,7 @@ class _ScansBodyState extends _TabState<_ScansBody> {
               runSpacing: 4,
               children: [
                 Tag(label: status, level: level),
-                if (r.overdue)
+                if (s.overdue)
                   Tag(label: l.securityOverdue, level: SeverityLevel.critical),
               ],
             ),

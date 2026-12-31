@@ -144,8 +144,8 @@ function seed(): MockSecurity {
       },
     ],
     scans: [
-      { scanner: "image-scan", scope: "registry:shop", last_status: "failed", last_started_at: ago(30 * HOUR), last_finished_at: ago(30 * HOUR - 60_000), last_complete_at: ago(54 * HOUR), next_due_at: ago(4 * HOUR) },
-      { scanner: "config-scan", scope: "hosts", last_status: "complete", last_started_at: ago(3 * HOUR), last_finished_at: ago(3 * HOUR - 60_000), last_complete_at: ago(3 * HOUR), next_due_at: formatTs(now + 23 * HOUR) },
+      { scanner: "image-scan", scope: "registry:shop", last_status: "failed", last_started_at: ago(30 * HOUR), last_finished_at: ago(30 * HOUR - 60_000), last_complete_at: ago(54 * HOUR), next_due_at: null, overdue: true },
+      { scanner: "config-scan", scope: "hosts", last_status: "complete", last_started_at: ago(3 * HOUR), last_finished_at: ago(3 * HOUR - 60_000), last_complete_at: ago(3 * HOUR), next_due_at: formatTs(now + 23 * HOUR), overdue: false },
     ],
     settings: { fix_days: { critical: 1, high: 7, medium: 30, low: 90 }, channel_ids: [], digest_enabled: true, digest_hour: 8, digest_timezone: "UTC" },
     views: [],

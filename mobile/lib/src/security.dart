@@ -403,15 +403,7 @@ class SecurityRulesController extends DetailController<SecurityRuleList> {
   Future<SecurityRuleList> fetch() => _client.securityRules();
 }
 
-/// One scanner's scope, and whether its next run is late.
-class SecurityScanRow {
-  const SecurityScanRow(this.scan, {required this.overdue});
-
-  final SecurityScan scan;
-  final bool overdue;
-}
-
-class SecurityScansController extends DetailController<List<SecurityScanRow>> {
+class SecurityScansController extends DetailController<List<SecurityScan>> {
   SecurityScansController(this._client);
 
   final OpenlogClient _client;
@@ -422,29 +414,7 @@ class SecurityScansController extends DetailController<List<SecurityScanRow>> {
   @override
   bool get endpointMayBeMissing => true;
 
-  /// The server clears `next_due_at` once it has reported a late scan as a
-  /// finding, so the time alone says "late" for a minute and nothing after
-  /// that. The findings it made are the rest of the answer.
   @override
-  Future<List<SecurityScanRow>> fetch() async {
-    final scans = (await _client.securityScans()).scans;
-    if (scans.isEmpty) return const [];
-    final reported = await _client.securityFindings(
-      statuses: const ['open', 'acknowledged', 'accepted'],
-      source: 'openlog',
-      ruleId: 'openlog.scan-overdue',
-      limit: 200,
-    );
-    final late = {for (final f in reported.findings) (f.subject.id, f.item)};
-    final now = DateTime.now();
-    return [
-      for (final s in scans)
-        SecurityScanRow(
-          s,
-          overdue:
-              (s.nextDueAt?.isBefore(now) ?? false) ||
-              late.contains((s.scanner, s.scope)),
-        ),
-    ];
-  }
+  Future<List<SecurityScan>> fetch() async =>
+      (await _client.securityScans()).scans;
 }

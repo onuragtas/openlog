@@ -361,37 +361,21 @@ void main() {
     expect(server.requests.last.query, 'state=ended&limit=50&offset=0');
   });
 
-  test('a late scan stays late after the server has reported it', () async {
-    final server = await FakeServer.start((req, seen) {
-      if (seen.path.endsWith('/scans')) {
-        writeJson(req, 200, {
-          'scans': [
-            // Reported already, which clears the time.
-            scan('trivy', 'hosts/a'),
-            scan('trivy', 'hosts/b', due: '2099-01-01T00:00:00Z'),
-            scan('nuclei', 'web', due: '2020-01-01T00:00:00Z'),
-          ],
-        });
-        return;
-      }
-      expect(seen.query, contains('rule_id=openlog.scan-overdue'));
-      writeJson(
-        req,
-        200,
-        findingPage([
-          {
-            ...finding('x'),
-            'subject': {'type': 'scanner', 'id': 'trivy'},
-            'item': 'hosts/a',
-          },
-        ]),
-      );
-    });
+  test('whether a scan is late is the answer of the server', () async {
+    final server = await FakeServer.start(
+      (req, seen) => writeJson(req, 200, {
+        'scans': [
+          scan('trivy', 'hosts/a', overdue: true),
+          scan('trivy', 'hosts/b', due: '2020-01-01T00:00:00Z'),
+        ],
+      }),
+    );
     addTearDown(server.stop);
     final c = SecurityScansController(client(server));
     addTearDown(c.dispose);
     await c.refresh();
-    expect([for (final r in c.value!) r.overdue], [true, false, true]);
+    expect([for (final s in c.value!) s.overdue], [true, false]);
+    expect(server.requests, hasLength(1));
   });
 
   test('only http and https references are links', () {

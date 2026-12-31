@@ -34,6 +34,7 @@ shared_pkgs=(
 	./internal/operator
 	./internal/updatereq
 	./internal/synthetics
+	./internal/security
 )
 # Packages that start their own compose project when OPENLOG_TEST_POSTGRES_DSN is unset.
 self_pkgs=(

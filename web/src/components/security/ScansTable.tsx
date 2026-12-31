@@ -9,8 +9,6 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { translateOptional } from "@/i18n/dynamic";
-import { useNow } from "@/lib/hooks";
-import { scanOverdue } from "@/lib/security";
 
 function scanVariant(status: string): "success" | "warning" | "destructive" | "muted" {
   return status === "complete" ? "success" : status === "partial" ? "warning" : status === "failed" ? "destructive" : "muted";
@@ -18,7 +16,6 @@ function scanVariant(status: string): "success" | "warning" | "destructive" | "m
 
 export function ScansTable() {
   const { t } = useTranslation();
-  const now = useNow();
   const q = useQuery(securityScansQuery());
   return (
     <Section title={t("security.scans.title")} description={t("security.scans.description")}>
@@ -57,14 +54,10 @@ export function ScansTable() {
                   <DateTimeText value={s.last_complete_at} relative />
                 </TableCell>
                 <TableCell label={t("security.scans.nextDue")}>
-                  {s.next_due_at ? (
-                    <span className="inline-flex flex-wrap items-center gap-1.5">
-                      <DateTimeText value={s.next_due_at} relative />
-                      {scanOverdue(s, now) && <Badge variant="destructive">{t("security.scans.late")}</Badge>}
-                    </span>
-                  ) : (
-                    "–"
-                  )}
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    {s.next_due_at ? <DateTimeText value={s.next_due_at} relative /> : !s.overdue && "–"}
+                    {s.overdue && <Badge variant="destructive">{t("security.scans.late")}</Badge>}
+                  </span>
                 </TableCell>
               </TableRow>
             ))}

@@ -105,7 +105,12 @@ Map<String, Object?> exception(String id, {Object? expires}) => {
   'end_reason': '',
 };
 
-Map<String, Object?> scan(String scanner, String scope, {String? due}) => {
+Map<String, Object?> scan(
+  String scanner,
+  String scope, {
+  String? due,
+  bool overdue = false,
+}) => {
   'scanner': scanner,
   'scope': scope,
   'last_status': 'complete',
@@ -113,4 +118,5 @@ Map<String, Object?> scan(String scanner, String scope, {String? due}) => {
   'last_finished_at': _t,
   'last_complete_at': _t,
   'next_due_at': due,
+  'overdue': overdue,
 };

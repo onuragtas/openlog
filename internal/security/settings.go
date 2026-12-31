@@ -108,18 +108,22 @@ type ScanScope struct {
 	LastFinishedAt *time.Time
 	LastCompleteAt *time.Time
 	NextDueAt      *time.Time
+	// Overdue: the announced next run has not come. NextDueAt is cleared once that was reported, the finding about it stays.
+	Overdue bool
 }
 
 // ScanScopes lists what external scanners reported about, so that a scope without findings can be told from one nobody scans.
 func (s *Store) ScanScopes(ctx context.Context, orgID string) ([]ScanScope, error) {
-	rows, err := s.pool.Query(ctx, `SELECT scanner, scope, last_status, last_started_at, last_finished_at, last_complete_started_at, next_due_at
-		FROM security_scan_scopes WHERE org_id = $1 ORDER BY scanner, scope LIMIT 1000`, orgID)
+	rows, err := s.pool.Query(ctx, `SELECT scanner, scope, last_status, last_started_at, last_finished_at, last_complete_started_at, next_due_at,
+		coalesce(next_due_at < now(), false) OR EXISTS (SELECT 1 FROM security_findings f WHERE f.org_id = x.org_id AND f.source = 'openlog'
+			AND f.rule_id = 'openlog.scan-overdue' AND f.subject_id = x.scanner AND f.scope = 'scan:' || x.scanner || '/' || x.scope AND f.status <> 'resolved')
+		FROM security_scan_scopes x WHERE org_id = $1 ORDER BY scanner, scope LIMIT 1000`, orgID)
 	if err != nil {
 		return nil, err
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ScanScope, error) {
 		var x ScanScope
-		return x, row.Scan(&x.Scanner, &x.Scope, &x.LastStatus, &x.LastStartedAt, &x.LastFinishedAt, &x.LastCompleteAt, &x.NextDueAt)
+		return x, row.Scan(&x.Scanner, &x.Scope, &x.LastStatus, &x.LastStartedAt, &x.LastFinishedAt, &x.LastCompleteAt, &x.NextDueAt, &x.Overdue)
 	})
 	if out == nil {
 		out = []ScanScope{}

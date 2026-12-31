@@ -88,7 +88,8 @@ func (s *memOutbox) ClaimDeliveries(_ context.Context, instance string, n int, t
 		}
 		blocked := false
 		for _, o := range s.rows {
-			if o.n.IncidentID == r.n.IncidentID && o.n.ChannelID == r.n.ChannelID && o.seq < r.seq &&
+			// Like SQL, where NULL = NULL is not true: rows without an incident do not wait for each other.
+			if r.n.IncidentID != "" && o.n.IncidentID == r.n.IncidentID && o.n.ChannelID == r.n.ChannelID && o.seq < r.seq &&
 				(o.n.Status == StatusPending || o.n.Status == StatusSending) {
 				blocked = true
 			}
@@ -406,5 +407,29 @@ func TestDispatcherRenotifyAndDeletedChannel(t *testing.T) {
 	d.RunOnce(context.Background())
 	if s.status("n-gone") != StatusFailed {
 		t.Fatalf("deleted channel: %s", s.status("n-gone"))
+	}
+}
+
+// A finding has no incident: it is delivered on its own, and a mute of its host postpones it.
+func TestDispatcherDeliversFindingsWithoutAnIncident(t *testing.T) {
+	kr := testKeyring(t)
+	s := newMemOutbox()
+	seedOutbox(t, kr, s, 1)
+	sender := &fakeSender{fail: func(string, int) notify.Result { return notify.Result{StatusCode: 200} }}
+	for id, host := range map[string]string{"f-1": "web-1", "f-2": "web-2"} {
+		payload, _ := json.Marshal(notify.Event{Event: notify.EventFinding, IdempotencyKey: id, Incident: notify.IncidentInfo{Labels: map[string]string{"host.name": host}}})
+		s.add(Notification{ID: id, OrgID: "org-1", ChannelID: "ch-1", ChannelType: "webhook", Kind: KindFinding, IdempotencyKey: id, Payload: payload})
+	}
+	s.addMute(Mute{ID: "m1", OrgID: "org-1", Name: "maintenance", StartsAt: t0.Add(-time.Minute), EndsAt: t0.Add(time.Hour),
+		Matchers: []MuteMatcher{{Label: "host.name", Op: "eq", Value: "web-1"}}})
+	d := newTestDispatcher(s, sender, kr, "a")
+	d.RunOnce(context.Background())
+	if s.status("f-1") != StatusPending || s.status("f-2") != StatusDelivered {
+		t.Fatalf("muted %s, other %s", s.status("f-1"), s.status("f-2"))
+	}
+	s.advance(time.Hour)
+	d.RunOnce(context.Background())
+	if s.status("f-1") != StatusDelivered || sender.count("f-1") != 1 {
+		t.Fatalf("after the mute: %s", s.status("f-1"))
 	}
 }

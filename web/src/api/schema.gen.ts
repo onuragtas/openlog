@@ -5821,8 +5821,13 @@ export interface components {
              * @description Start of the latest complete run
              */
             last_complete_at: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Null when unknown and once a missed run was reported
+             */
             next_due_at: string | null;
+            /** @description The announced next run has not come */
+            overdue: boolean;
         };
         SecurityResults: {
             run: {

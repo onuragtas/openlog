@@ -548,7 +548,7 @@ func (s *Server) listSecurityScans(w http.ResponseWriter, r *http.Request, p *au
 	out := make([]map[string]any, 0, len(list))
 	for _, x := range list {
 		out = append(out, map[string]any{"scanner": x.Scanner, "scope": x.Scope, "last_status": x.LastStatus, "last_started_at": optTime(x.LastStartedAt),
-			"last_finished_at": optTime(x.LastFinishedAt), "last_complete_at": optTime(x.LastCompleteAt), "next_due_at": optTime(x.NextDueAt)})
+			"last_finished_at": optTime(x.LastFinishedAt), "last_complete_at": optTime(x.LastCompleteAt), "next_due_at": optTime(x.NextDueAt), "overdue": x.Overdue})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"scans": out})
 	return nil

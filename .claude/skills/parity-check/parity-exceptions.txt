@@ -127,3 +127,10 @@ PUT /api/v1/synthetics/checks/{}  # Writing a configuration: rule, channel, SLO 
 PUT /api/v1/usage/query-limits  # Exporting and storage settings.
 GET /api/v1/apm/errors/groups/{}/comments  # The web reads comments from the group's detail, and the phone asks for them when they are opened: the same data.
 PATCH /api/v1/sso/connections/{}  # Mobile's enforcement switch; the web sets it through PUT .../enforcement. To be checked if single sign-on ever comes to the phone.
+DELETE /api/v1/security/rules/{}  # Writing a security log rule; the phone shows the rules.
+GET /api/v1/security/settings  # Security settings are set once, on the web.
+POST /api/v1/security/rules  # Writing a security log rule; the phone shows the rules.
+PUT /api/v1/security/rules/{}  # Writing a security log rule; the phone shows the rules.
+PUT /api/v1/security/rules/{}/enabled  # Changing which security log rules run is configuration; the phone shows their state.
+PUT /api/v1/security/settings  # Security settings are set once, on the web.
+params GET /api/v1/security/exceptions  # Both page by limit and offset; the web passes them as one object, which the script does not see.

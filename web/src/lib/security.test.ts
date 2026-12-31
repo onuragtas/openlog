@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedActions, dateInDays, exceptionExpiry, findingsFilter, MAX_EXCEPTION_DAYS, parseFindingsSearch, safeReference, scanOverdue, subjectText } from "./security";
+import { allowedActions, dateInDays, exceptionExpiry, findingsFilter, MAX_EXCEPTION_DAYS, parseFindingsSearch, safeReference, subjectText } from "./security";
 
 const NOW = new Date(2027, 0, 1, 12, 0, 0).getTime();
 const DAY = 86_400_000;
@@ -54,10 +54,7 @@ it("knows which changes a status allows", () => {
   expect(allowedActions("resolved")).toEqual({ acknowledge: false, resolve: false, reopen: true, accept: false });
 });
 
-it("names a subject and marks a late scan", () => {
+it("names a subject", () => {
   expect(subjectText({ type: "host", id: "abc", name: "web-1" })).toBe("web-1");
   expect(subjectText({ type: "image", id: "shop/web:1", name: "" })).toBe("image: shop/web:1");
-  const scan = { scanner: "s", scope: "x", last_status: "complete", last_started_at: null, last_finished_at: null, last_complete_at: null };
-  expect(scanOverdue({ ...scan, next_due_at: new Date(NOW - 1000).toISOString() }, NOW)).toBe(true);
-  expect(scanOverdue({ ...scan, next_due_at: null }, NOW)).toBe(false);
 });

@@ -26329,6 +26329,7 @@ class SecurityScan {
     this.lastFinishedAt,
     this.lastCompleteAt,
     this.nextDueAt,
+    required this.overdue,
   });
 
   factory SecurityScan.fromJson(Object? json, [String path = 'SecurityScan']) {
@@ -26341,6 +26342,7 @@ class SecurityScan {
       lastFinishedAt: _opt(m, 'last_finished_at', path, _time),
       lastCompleteAt: _opt(m, 'last_complete_at', path, _time),
       nextDueAt: _opt(m, 'next_due_at', path, _time),
+      overdue: _req(m, 'overdue', path, _bool),
     );
   }
 
@@ -26355,6 +26357,7 @@ class SecurityScan {
     if (lastCompleteAt != null)
       'last_complete_at': lastCompleteAt!.toUtc().toIso8601String(),
     if (nextDueAt != null) 'next_due_at': nextDueAt!.toUtc().toIso8601String(),
+    'overdue': overdue,
   };
 
   final String scanner;
@@ -26364,6 +26367,7 @@ class SecurityScan {
   final DateTime? lastFinishedAt;
   final DateTime? lastCompleteAt;
   final DateTime? nextDueAt;
+  final bool overdue;
 }
 
 /// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie (alerting.md §5.3).

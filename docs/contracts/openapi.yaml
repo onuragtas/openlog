@@ -9308,7 +9308,7 @@ components:
         digest_timezone: { type: string }
     SecurityScan:
       type: object
-      required: [scanner, scope, last_status, last_started_at, last_finished_at, last_complete_at, next_due_at]
+      required: [scanner, scope, last_status, last_started_at, last_finished_at, last_complete_at, next_due_at, overdue]
       properties:
         scanner: { type: string }
         scope: { type: string }
@@ -9316,7 +9316,8 @@ components:
         last_started_at: { type: [string, "null"], format: date-time }
         last_finished_at: { type: [string, "null"], format: date-time }
         last_complete_at: { type: [string, "null"], format: date-time, description: Start of the latest complete run }
-        next_due_at: { type: [string, "null"], format: date-time }
+        next_due_at: { type: [string, "null"], format: date-time, description: Null when unknown and once a missed run was reported }
+        overdue: { type: boolean, description: The announced next run has not come }
     SecurityResults:
       type: object
       required: [run]
