@@ -5872,4 +5872,490 @@ class LEn extends L {
 
   @override
   String get rumPageSortRoute => 'Route';
+
+  @override
+  String get navSecurity => 'Security';
+
+  @override
+  String get securityTabFindings => 'Findings';
+
+  @override
+  String get securityTabExceptions => 'Exceptions';
+
+  @override
+  String get securityTabRules => 'Rules';
+
+  @override
+  String get securityTabScans => 'Scans';
+
+  @override
+  String get securitySearch => 'Title, item, rule or subject';
+
+  @override
+  String get securityEmpty => 'No finding matches these filters.';
+
+  @override
+  String get securityNotLoaded => 'This could not be loaded.';
+
+  @override
+  String get securityConflict =>
+      'This changed in the meantime. Refresh to see how it is now.';
+
+  @override
+  String get securityNotChanged =>
+      'Nothing was changed: the finding is no longer in a status that allows this. Refresh to see how it is now.';
+
+  @override
+  String securityExpiryLimit(int days) {
+    return 'The end must be in the future and at most $days days away.';
+  }
+
+  @override
+  String get securityFilters => 'Filters';
+
+  @override
+  String get securityFiltersApply => 'Apply';
+
+  @override
+  String get securityFiltersReset => 'Reset';
+
+  @override
+  String get securityFilterStatus => 'Status';
+
+  @override
+  String get securityFilterSource => 'Source';
+
+  @override
+  String get securityFilterKind => 'Kind';
+
+  @override
+  String get securityFilterOverdue => 'Only past their fix target';
+
+  @override
+  String get securityAll => 'All';
+
+  @override
+  String get securityAllStatuses => 'All statuses';
+
+  @override
+  String get securityStatusOpen => 'Open';
+
+  @override
+  String get securityStatusAcknowledged => 'Acknowledged';
+
+  @override
+  String get securityStatusAccepted => 'Risk accepted';
+
+  @override
+  String get securityStatusResolved => 'Resolved';
+
+  @override
+  String get securityKindEvent => 'Event';
+
+  @override
+  String get securityKindState => 'State';
+
+  @override
+  String get securitySourceRules => 'Log rules';
+
+  @override
+  String get securitySourceOpenlog => 'Scan health';
+
+  @override
+  String get securitySeverityInfo => 'Info';
+
+  @override
+  String get securityOverdue => 'Overdue';
+
+  @override
+  String securityOverdueCount(int count) {
+    return 'Overdue: $count';
+  }
+
+  @override
+  String securityMatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count findings match',
+      one: '$count finding matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securitySortSeverity => 'Severity';
+
+  @override
+  String get securitySortLastSeen => 'Last seen';
+
+  @override
+  String get securitySortFirstSeen => 'First seen';
+
+  @override
+  String get securitySortDue => 'Fix target';
+
+  @override
+  String get securitySortTitle => 'Title';
+
+  @override
+  String get securitySortSubject => 'Subject';
+
+  @override
+  String securitySelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get securitySelect => 'Select finding';
+
+  @override
+  String securitySelectLimit(int count) {
+    return 'At most $count findings can be changed at once.';
+  }
+
+  @override
+  String get securityClearSelection => 'Clear selection';
+
+  @override
+  String get securityAcknowledge => 'Acknowledge';
+
+  @override
+  String get securityResolve => 'Resolve';
+
+  @override
+  String get securityReopen => 'Reopen';
+
+  @override
+  String securityBulkResolveTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Resolve $count findings?',
+      one: 'Resolve $count finding?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityBulkResolveBody =>
+      'They leave the open list. A finding that is seen again opens again.';
+
+  @override
+  String securityBulkDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count findings changed.',
+      one: '$count finding changed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityBulkSkipped(int changed, int skipped) {
+    return '$changed changed, $skipped skipped: their status does not allow this change or they no longer exist.';
+  }
+
+  @override
+  String get securityStale =>
+      'Your change is saved. The history and the fix target below are from before it.';
+
+  @override
+  String get securityAuditNote =>
+      'Opening a finding is recorded in the audit log, so this page does not refresh by itself.';
+
+  @override
+  String get securityAssign => 'Assign';
+
+  @override
+  String get securityAssignTitle => 'Assign to';
+
+  @override
+  String get securityUnassign => 'Nobody';
+
+  @override
+  String get securityAddNote => 'Add note';
+
+  @override
+  String get securityNote => 'Note';
+
+  @override
+  String get securitySave => 'Save';
+
+  @override
+  String get securityAccept => 'Accept the risk';
+
+  @override
+  String get securityAcceptHint =>
+      'The finding stays out of the open list until the end date, then it is open again. There are no permanent exceptions.';
+
+  @override
+  String get securityReason => 'Reason';
+
+  @override
+  String get securityOwner => 'Owner of the risk';
+
+  @override
+  String get securityExpiry => 'Accepted for';
+
+  @override
+  String securityDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get securityPickDate => 'Pick a date';
+
+  @override
+  String securityExpiresOn(String when) {
+    return 'Ends $when';
+  }
+
+  @override
+  String securityEndedOn(String when) {
+    return 'Ended $when';
+  }
+
+  @override
+  String get securityEndExpired => 'Expired';
+
+  @override
+  String get securityEndRevoked => 'Revoked';
+
+  @override
+  String get securityEndReplaced => 'Replaced by a newer one';
+
+  @override
+  String securityOwnerIs(String email) {
+    return 'Owner: $email';
+  }
+
+  @override
+  String get securityOwnerGone => 'account deleted';
+
+  @override
+  String get securityRevoke => 'Revoke';
+
+  @override
+  String get securityRevokeTitle => 'Revoke this exception?';
+
+  @override
+  String get securityRevokeBody => 'The finding is open again right away.';
+
+  @override
+  String get securityExceptionsActive => 'Active';
+
+  @override
+  String get securityExceptionsEnded => 'Ended';
+
+  @override
+  String get securityExceptionsEmpty => 'No exception here.';
+
+  @override
+  String get securityOpenFinding => 'Open finding';
+
+  @override
+  String get securityFinding => 'Finding';
+
+  @override
+  String get securityOpenHost => 'Open host';
+
+  @override
+  String get securitySubject => 'Subject';
+
+  @override
+  String get securityItem => 'Item';
+
+  @override
+  String get securityRule => 'Rule';
+
+  @override
+  String get securityScope => 'Scope';
+
+  @override
+  String get securityAssignee => 'Assignee';
+
+  @override
+  String get securityNobody => 'nobody';
+
+  @override
+  String get securityOccurrences => 'Seen';
+
+  @override
+  String get securityReopened => 'Reopened';
+
+  @override
+  String get securityHostIdentity => 'Host identity';
+
+  @override
+  String get securityHostVerified => 'verified';
+
+  @override
+  String get securityHostNotVerified => 'not verified';
+
+  @override
+  String get securityHostNotChecked => 'not checked';
+
+  @override
+  String get securityNoTarget => 'none';
+
+  @override
+  String get securityAcknowledgedBy => 'Acknowledged by';
+
+  @override
+  String get securityResolvedBy => 'Resolved';
+
+  @override
+  String get securityResolvedFixed => 'a complete scan no longer saw it';
+
+  @override
+  String get securityDescription => 'Description';
+
+  @override
+  String get securityRemediation => 'Remediation';
+
+  @override
+  String get securityReferences => 'References';
+
+  @override
+  String get securityEvidence => 'Evidence';
+
+  @override
+  String get securityHistory => 'History';
+
+  @override
+  String get securityLinkFailed => 'The link could not be opened.';
+
+  @override
+  String get securityByOpenlog => 'openlog';
+
+  @override
+  String get securityHistoryOpened => 'Opened';
+
+  @override
+  String get securityHistoryReopened => 'Reopened';
+
+  @override
+  String get securityHistoryExpired => 'Exception expired';
+
+  @override
+  String get securityHistoryRevoked => 'Exception revoked';
+
+  @override
+  String get securityHistoryAssigned => 'Assignment changed';
+
+  @override
+  String get securityHistoryNotified => 'Notification sent';
+
+  @override
+  String get securityRulesHint =>
+      'Rules are written and switched on or off on the web.';
+
+  @override
+  String get securityRulesEmpty => 'There are no rules.';
+
+  @override
+  String get securityRuleOn => 'On';
+
+  @override
+  String get securityRuleOff => 'Off';
+
+  @override
+  String get securityRuleBuiltin => 'Built-in';
+
+  @override
+  String get securityRuleError => 'Not evaluated';
+
+  @override
+  String securityRuleOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings',
+      one: '$count open finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityEvaluation => 'Evaluation';
+
+  @override
+  String get securityStreamBuiltin => 'Built-in rules';
+
+  @override
+  String get securityStreamCustom => 'Your own rules';
+
+  @override
+  String securityEvaluatedTo(String when) {
+    return 'logs read up to $when';
+  }
+
+  @override
+  String get securityNotEvaluated => 'not evaluated yet';
+
+  @override
+  String get securityScansHint =>
+      'The latest run of every external scanner. A scope that is not listed has never been scanned.';
+
+  @override
+  String get securityScansEmpty => 'No scanner has sent results yet.';
+
+  @override
+  String get securityScanComplete => 'Complete';
+
+  @override
+  String get securityScanPartial => 'Partial';
+
+  @override
+  String get securityScanFailed => 'Failed';
+
+  @override
+  String get securityScanReceiving => 'First run is being received';
+
+  @override
+  String get securityScanLastRun => 'Last run';
+
+  @override
+  String get securityScanLastComplete => 'Last complete run';
+
+  @override
+  String get securityScanNext => 'Next run expected';
+
+  @override
+  String get securityNever => 'never';
+
+  @override
+  String get roleFindingsWriter => 'Findings writer';
+
+  @override
+  String get roleFindingsWriterHint => 'Can only send scanner results.';
+
+  @override
+  String get ruleTypeSecurityFinding => 'Security finding';
+
+  @override
+  String get ruleTypeSecurityDigest => 'Security digest';
+
+  @override
+  String get deliveryKindOpened => 'opened';
+
+  @override
+  String get deliveryKindAcknowledged => 'acknowledged';
+
+  @override
+  String get deliveryKindResolved => 'resolved';
+
+  @override
+  String get deliveryKindRenotify => 're-notify';
+
+  @override
+  String get deliveryKindTest => 'test';
+
+  @override
+  String get deliveryKindFinding => 'security finding';
+
+  @override
+  String get deliveryKindDigest => 'security digest';
 }

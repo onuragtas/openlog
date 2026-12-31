@@ -22,8 +22,9 @@ import { parseApiTime } from "./time";
 const EXPIRY = ["never", "d30", "d90", "d365"] as const;
 type Expiry = (typeof EXPIRY)[number];
 const EXPIRY_DAYS: Record<Expiry, number | null> = { never: null, d30: 30, d90: 90, d365: 365 };
-/** Key roles, weakest first; "viewer" only reads and stays the default (D-133). */
-const KEY_ROLES: readonly ApiKeyRole[] = ["viewer", "member", "admin"];
+/** Key roles, weakest first; "viewer" only reads and stays the default (D-133). findings_writer reads nothing: it is for a scanner (D-161). */
+const KEY_ROLES: readonly ApiKeyRole[] = ["viewer", "member", "admin", "findings_writer"];
+const USAGE = { viewer: "settings.apiKeys.usageRead", member: "settings.apiKeys.usageWriting", admin: "settings.apiKeys.usageWriting", findings_writer: "settings.apiKeys.usageFindings" } as const;
 
 const KEY_COLUMNS = {
   name: (k: ApiKey) => k.name,
@@ -99,7 +100,7 @@ export function ApiKeysSettings() {
                 <NativeSelect id={`${id}-role`} value={role} onChange={(e) => setRole(e.target.value as ApiKeyRole)}>
                   {KEY_ROLES.map((r) => (
                     <option key={r} value={r}>
-                      {t(`settings.roles.${r}`)}
+                      {r === "findings_writer" ? t("settings.apiKeys.findingsWriterOption") : t(`settings.roles.${r}`)}
                     </option>
                   ))}
                 </NativeSelect>
@@ -126,7 +127,7 @@ export function ApiKeysSettings() {
           <SecretReveal
             label={t("settings.apiKeys.created", { name: created.name })}
             secret={created.key}
-            note={t(created.role === "viewer" ? "settings.apiKeys.usageRead" : "settings.apiKeys.usageWriting")}
+            note={t(USAGE[created.role])}
             onDone={() => setCreated(null)}
           />
         )}

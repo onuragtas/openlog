@@ -2935,6 +2935,130 @@ class OpenlogClient {
   Future<void> revokeBrowserKey(String id) =>
       _send('DELETE', '/api/v1/browser-keys/${Uri.encodeComponent(id)}');
 
+  /// One page of security findings, with counts over all of them whatever the
+  /// filters. No status at all means every status, as the contract has it.
+  Future<SecurityFindingList> securityFindings({
+    List<String> statuses = const [],
+    List<String> severities = const [],
+    String kind = '',
+    String source = '',
+    String ruleId = '',
+    bool overdue = false,
+    String q = '',
+    String sort = 'severity',
+    String dir = 'desc',
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (statuses.isNotEmpty) 'status': statuses.join(','),
+      if (severities.isNotEmpty) 'severity': severities.join(','),
+      if (kind.isNotEmpty) 'kind': kind,
+      if (source.isNotEmpty) 'source': source,
+      if (ruleId.isNotEmpty) 'rule_id': ruleId,
+      if (overdue) 'overdue': 'true',
+      if (q.isNotEmpty) 'q': q,
+      'sort': sort,
+      'dir': dir,
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return SecurityFindingList.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/findings?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// One finding. The server writes every call to the audit log, so this is
+  /// for a person opening or refreshing it and never for a timer.
+  Future<SecurityFindingDetail> securityFinding(String id) async =>
+      SecurityFindingDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/findings/${Uri.encodeComponent(id)}',
+        ),
+      );
+
+  /// Acknowledges, reopens or resolves findings. The answer names only the
+  /// ones that changed.
+  Future<SecurityStatusChange> setSecurityFindingStatus(
+    List<String> ids,
+    String status,
+  ) async => SecurityStatusChange.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/findings/status',
+      body: {'ids': ids, 'status': status},
+    ),
+  );
+
+  /// Makes a member responsible; an empty [userId] makes nobody.
+  Future<SecurityFindingDetail> assignSecurityFinding(
+    String id,
+    String userId,
+  ) async => SecurityFindingDetail.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/security/findings/${Uri.encodeComponent(id)}/assignee',
+      body: {'user_id': userId},
+    ),
+  );
+
+  Future<SecurityFindingDetail> addSecurityFindingNote(
+    String id,
+    String note,
+  ) async => SecurityFindingDetail.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/findings/${Uri.encodeComponent(id)}/notes',
+      body: {'note': note},
+    ),
+  );
+
+  /// Accepts the risk of a finding until [expiresAt].
+  Future<SecurityException> createSecurityException(
+    String id, {
+    required String reason,
+    required String ownerUserId,
+    required DateTime expiresAt,
+  }) async => SecurityException.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/findings/${Uri.encodeComponent(id)}/exception',
+      body: {
+        'reason': reason,
+        'owner_user_id': ownerUserId,
+        'expires_at': expiresAt.toUtc().toIso8601String(),
+      },
+    ),
+  );
+
+  /// The accepted risks: the running ones, or the ones that ended.
+  Future<SecurityExceptionPage> securityExceptions({
+    String state = 'active',
+    int limit = 50,
+    int offset = 0,
+  }) async => SecurityExceptionPage.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/exceptions?state=$state&limit=$limit&offset=$offset',
+    ),
+  );
+
+  /// Ends a running exception; its finding is open again.
+  Future<void> revokeSecurityException(String id) =>
+      _send('DELETE', '/api/v1/security/exceptions/${Uri.encodeComponent(id)}');
+
+  /// The log rules, and how far the logs have been evaluated.
+  Future<SecurityRuleList> securityRules() async =>
+      SecurityRuleList.fromJson(await _send('GET', '/api/v1/security/rules'));
+
+  /// The latest run of every external scanner and scope.
+  Future<SecurityScanPage> securityScans() async =>
+      SecurityScanPage.fromJson(await _send('GET', '/api/v1/security/scans'));
+
   /// Who is in the organization.
   Future<MemberPage> members() async =>
       MemberPage.fromJson(await _send('GET', '/api/v1/members'));

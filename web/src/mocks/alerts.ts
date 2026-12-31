@@ -152,6 +152,11 @@ function seed(): MockState {
       ] }),
     delivery({ id: "n-4", incident_id: INC.disk, rule_id: RULE.disk, rule_name: "Disk almost full", channel_id: CH.slack, channel_name: "#ops-alerts",
       channel_type: "slack", kind: "opened", status: "delivered", created_at: ago(3 * 3_600_000), finished_at: ago(3 * 3_600_000 - 1200) }),
+    // Security findings and their digest are delivered like alerts but belong to no incident.
+    delivery({ id: "n-5", incident_id: null, rule_id: null, rule_name: "SSH password login after repeated failures", channel_id: CH.email, channel_name: "On-call e-mail",
+      channel_type: "email", kind: "finding", status: "delivered", created_at: ago(5 * 3_600_000), finished_at: ago(5 * 3_600_000 - 1200) }),
+    delivery({ id: "n-6", incident_id: null, rule_id: null, rule_name: "Security digest", channel_id: CH.email, channel_name: "On-call e-mail",
+      channel_type: "email", kind: "security_digest", status: "delivered", created_at: ago(9 * 3_600_000), finished_at: ago(9 * 3_600_000 - 1200) }),
   ];
   const channels: AlertChannel[] = [
     { id: CH.slack, name: "#ops-alerts", type: "slack", enabled: true, config: {}, secret_hints: { url: "https://hooks.slack.com/…/•••Xk2p" },

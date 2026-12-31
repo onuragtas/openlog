@@ -8,14 +8,21 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../api/schema.g.dart' show Role;
+import '../roles.dart';
 import 'theme.dart';
 
 /// One destination, in the order the web lists it.
 class NavItem {
-  const NavItem(this.icon, this.label);
+  const NavItem(this.icon, this.label, {this.permission});
 
   final IconData icon;
   final String Function(L) label;
+
+  /// What a role has to be allowed for the entry to be listed. Null is
+  /// everybody. The entry keeps its place in [navItems] either way, so the
+  /// shell's lists stay in step whoever is signed in.
+  final String? permission;
 }
 
 /// Order taken from web/src/components/AppShell.tsx. The web lists
@@ -35,6 +42,11 @@ final navItems = <NavItem>[
   NavItem(Icons.radar_outlined, (l) => l.navSynthetics),
   NavItem(Icons.event_repeat_outlined, (l) => l.navJobs),
   NavItem(Icons.gpp_maybe_outlined, (l) => l.navVulnerabilities),
+  NavItem(
+    Icons.security_outlined,
+    (l) => l.navSecurity,
+    permission: 'security.read',
+  ),
   NavItem(Icons.article_outlined, (l) => l.navLogs),
   NavItem(Icons.account_tree_outlined, (l) => l.navTraces),
   NavItem(Icons.show_chart_outlined, (l) => l.navMetrics),
@@ -53,12 +65,16 @@ class NavDrawer extends StatelessWidget {
     required this.onSelect,
     required this.onSignOut,
     required this.signOutEnabled,
+    this.role,
   });
 
   final int selected;
   final ValueChanged<int> onSelect;
   final VoidCallback onSignOut;
   final bool signOutEnabled;
+
+  /// The signed-in person's role, which decides what is listed.
+  final Role? role;
 
   @override
   Widget build(BuildContext context) {
@@ -87,14 +103,16 @@ class NavDrawer extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 children: [
                   for (var i = 0; i < navItems.length; i++)
-                    _Item(
-                      item: navItems[i],
-                      active: i == selected,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        onSelect(i);
-                      },
-                    ),
+                    if (navItems[i].permission == null ||
+                        can(role, navItems[i].permission!))
+                      _Item(
+                        item: navItems[i],
+                        active: i == selected,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onSelect(i);
+                        },
+                      ),
                 ],
               ),
             ),

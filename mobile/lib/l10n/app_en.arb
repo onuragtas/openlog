@@ -3503,5 +3503,248 @@
   "listLoadMore": "Load more",
   "listLoadMoreRetry": "Could not load, try again",
   "rumPageSortTtfb": "Time to first byte",
-  "rumPageSortRoute": "Route"
+  "rumPageSortRoute": "Route",
+  "navSecurity": "Security",
+  "securityTabFindings": "Findings",
+  "securityTabExceptions": "Exceptions",
+  "securityTabRules": "Rules",
+  "securityTabScans": "Scans",
+  "securitySearch": "Title, item, rule or subject",
+  "securityEmpty": "No finding matches these filters.",
+  "securityNotLoaded": "This could not be loaded.",
+  "securityConflict": "This changed in the meantime. Refresh to see how it is now.",
+  "securityNotChanged": "Nothing was changed: the finding is no longer in a status that allows this. Refresh to see how it is now.",
+  "securityExpiryLimit": "The end must be in the future and at most {days} days away.",
+  "@securityExpiryLimit": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "securityFilters": "Filters",
+  "securityFiltersApply": "Apply",
+  "securityFiltersReset": "Reset",
+  "securityFilterStatus": "Status",
+  "securityFilterSource": "Source",
+  "securityFilterKind": "Kind",
+  "securityFilterOverdue": "Only past their fix target",
+  "securityAll": "All",
+  "securityAllStatuses": "All statuses",
+  "securityStatusOpen": "Open",
+  "securityStatusAcknowledged": "Acknowledged",
+  "securityStatusAccepted": "Risk accepted",
+  "securityStatusResolved": "Resolved",
+  "securityKindEvent": "Event",
+  "securityKindState": "State",
+  "securitySourceRules": "Log rules",
+  "securitySourceOpenlog": "Scan health",
+  "securitySeverityInfo": "Info",
+  "securityOverdue": "Overdue",
+  "securityOverdueCount": "Overdue: {count}",
+  "@securityOverdueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityMatching": "{count, plural, one{{count} finding matches} other{{count} findings match}}",
+  "@securityMatching": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securitySortSeverity": "Severity",
+  "securitySortLastSeen": "Last seen",
+  "securitySortFirstSeen": "First seen",
+  "securitySortDue": "Fix target",
+  "securitySortTitle": "Title",
+  "securitySortSubject": "Subject",
+  "securitySelected": "{count} selected",
+  "@securitySelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securitySelect": "Select finding",
+  "securitySelectLimit": "At most {count} findings can be changed at once.",
+  "@securitySelectLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityClearSelection": "Clear selection",
+  "securityAcknowledge": "Acknowledge",
+  "securityResolve": "Resolve",
+  "securityReopen": "Reopen",
+  "securityBulkResolveTitle": "{count, plural, one{Resolve {count} finding?} other{Resolve {count} findings?}}",
+  "@securityBulkResolveTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityBulkResolveBody": "They leave the open list. A finding that is seen again opens again.",
+  "securityBulkDone": "{count, plural, one{{count} finding changed.} other{{count} findings changed.}}",
+  "@securityBulkDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityBulkSkipped": "{changed} changed, {skipped} skipped: their status does not allow this change or they no longer exist.",
+  "@securityBulkSkipped": {
+    "placeholders": {
+      "changed": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "securityStale": "Your change is saved. The history and the fix target below are from before it.",
+  "securityAuditNote": "Opening a finding is recorded in the audit log, so this page does not refresh by itself.",
+  "securityAssign": "Assign",
+  "securityAssignTitle": "Assign to",
+  "securityUnassign": "Nobody",
+  "securityAddNote": "Add note",
+  "securityNote": "Note",
+  "securitySave": "Save",
+  "securityAccept": "Accept the risk",
+  "securityAcceptHint": "The finding stays out of the open list until the end date, then it is open again. There are no permanent exceptions.",
+  "securityReason": "Reason",
+  "securityOwner": "Owner of the risk",
+  "securityExpiry": "Accepted for",
+  "securityDays": "{count} days",
+  "@securityDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityPickDate": "Pick a date",
+  "securityExpiresOn": "Ends {when}",
+  "@securityExpiresOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "securityEndedOn": "Ended {when}",
+  "@securityEndedOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "securityEndExpired": "Expired",
+  "securityEndRevoked": "Revoked",
+  "securityEndReplaced": "Replaced by a newer one",
+  "securityOwnerIs": "Owner: {email}",
+  "@securityOwnerIs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "securityOwnerGone": "account deleted",
+  "securityRevoke": "Revoke",
+  "securityRevokeTitle": "Revoke this exception?",
+  "securityRevokeBody": "The finding is open again right away.",
+  "securityExceptionsActive": "Active",
+  "securityExceptionsEnded": "Ended",
+  "securityExceptionsEmpty": "No exception here.",
+  "securityOpenFinding": "Open finding",
+  "securityFinding": "Finding",
+  "securityOpenHost": "Open host",
+  "securitySubject": "Subject",
+  "securityItem": "Item",
+  "securityRule": "Rule",
+  "securityScope": "Scope",
+  "securityAssignee": "Assignee",
+  "securityNobody": "nobody",
+  "securityOccurrences": "Seen",
+  "securityReopened": "Reopened",
+  "securityHostIdentity": "Host identity",
+  "securityHostVerified": "verified",
+  "securityHostNotVerified": "not verified",
+  "securityHostNotChecked": "not checked",
+  "securityNoTarget": "none",
+  "securityAcknowledgedBy": "Acknowledged by",
+  "securityResolvedBy": "Resolved",
+  "securityResolvedFixed": "a complete scan no longer saw it",
+  "securityDescription": "Description",
+  "securityRemediation": "Remediation",
+  "securityReferences": "References",
+  "securityEvidence": "Evidence",
+  "securityHistory": "History",
+  "securityLinkFailed": "The link could not be opened.",
+  "securityByOpenlog": "openlog",
+  "securityHistoryOpened": "Opened",
+  "securityHistoryReopened": "Reopened",
+  "securityHistoryExpired": "Exception expired",
+  "securityHistoryRevoked": "Exception revoked",
+  "securityHistoryAssigned": "Assignment changed",
+  "securityHistoryNotified": "Notification sent",
+  "securityRulesHint": "Rules are written and switched on or off on the web.",
+  "securityRulesEmpty": "There are no rules.",
+  "securityRuleOn": "On",
+  "securityRuleOff": "Off",
+  "securityRuleBuiltin": "Built-in",
+  "securityRuleError": "Not evaluated",
+  "securityRuleOpen": "{count, plural, one{{count} open finding} other{{count} open findings}}",
+  "@securityRuleOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityEvaluation": "Evaluation",
+  "securityStreamBuiltin": "Built-in rules",
+  "securityStreamCustom": "Your own rules",
+  "securityEvaluatedTo": "logs read up to {when}",
+  "@securityEvaluatedTo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "securityNotEvaluated": "not evaluated yet",
+  "securityScansHint": "The latest run of every external scanner. A scope that is not listed has never been scanned.",
+  "securityScansEmpty": "No scanner has sent results yet.",
+  "securityScanComplete": "Complete",
+  "securityScanPartial": "Partial",
+  "securityScanFailed": "Failed",
+  "securityScanReceiving": "First run is being received",
+  "securityScanLastRun": "Last run",
+  "securityScanLastComplete": "Last complete run",
+  "securityScanNext": "Next run expected",
+  "securityNever": "never",
+  "roleFindingsWriter": "Findings writer",
+  "roleFindingsWriterHint": "Can only send scanner results.",
+  "ruleTypeSecurityFinding": "Security finding",
+  "ruleTypeSecurityDigest": "Security digest",
+  "deliveryKindOpened": "opened",
+  "deliveryKindAcknowledged": "acknowledged",
+  "deliveryKindResolved": "resolved",
+  "deliveryKindRenotify": "re-notify",
+  "deliveryKindTest": "test",
+  "deliveryKindFinding": "security finding",
+  "deliveryKindDigest": "security digest"
 }

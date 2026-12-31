@@ -41,6 +41,9 @@ dependencies:
   # auto-refresh interval is one, and the web keeps the same choice in
   # localStorage.
   shared_preferences: ^2.3.2
+  # Opens the reference links of a security finding in the browser. Nothing
+  # else in the app is a link.
+  url_launcher: ^6.3.0
   # Required by the generated localizations.
   intl: any
 

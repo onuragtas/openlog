@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../security.dart' show maxExceptionDays;
 import '../session.dart';
 
 /// The sentence to show for [failure], or null when there is nothing to say.
@@ -68,6 +69,12 @@ String? failureText(
       return l.dashboardsForbidden;
     case 'sectionForbidden':
       return l.sectionForbidden;
+    case 'securityConflict':
+      return l.securityConflict;
+    case 'securityNotChanged':
+      return l.securityNotChanged;
+    case 'securityExpiryLimit':
+      return l.securityExpiryLimit(maxExceptionDays);
     case 'alreadyResolved':
       return l.alertsAlreadyResolved;
     case 'detailGone':

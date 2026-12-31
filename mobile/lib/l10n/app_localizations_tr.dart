@@ -5865,4 +5865,485 @@ class LTr extends L {
 
   @override
   String get rumPageSortRoute => 'Rota';
+
+  @override
+  String get navSecurity => 'Güvenlik';
+
+  @override
+  String get securityTabFindings => 'Bulgular';
+
+  @override
+  String get securityTabExceptions => 'İstisnalar';
+
+  @override
+  String get securityTabRules => 'Kurallar';
+
+  @override
+  String get securityTabScans => 'Taramalar';
+
+  @override
+  String get securitySearch => 'Başlık, öğe, kural veya konu';
+
+  @override
+  String get securityEmpty => 'Bu filtrelere uyan bulgu yok.';
+
+  @override
+  String get securityNotLoaded => 'Bu yüklenemedi.';
+
+  @override
+  String get securityConflict =>
+      'Bu arada değişmiş. Güncel halini görmek için yenileyin.';
+
+  @override
+  String get securityNotChanged =>
+      'Değişiklik yapılmadı: bulgunun durumu artık buna izin vermiyor. Güncel halini görmek için yenileyin.';
+
+  @override
+  String securityExpiryLimit(int days) {
+    return 'Bitiş ileri bir tarihte ve en çok $days gün sonra olmalı.';
+  }
+
+  @override
+  String get securityFilters => 'Filtreler';
+
+  @override
+  String get securityFiltersApply => 'Uygula';
+
+  @override
+  String get securityFiltersReset => 'Sıfırla';
+
+  @override
+  String get securityFilterStatus => 'Durum';
+
+  @override
+  String get securityFilterSource => 'Kaynak';
+
+  @override
+  String get securityFilterKind => 'Tür';
+
+  @override
+  String get securityFilterOverdue => 'Yalnızca düzeltme hedefi geçenler';
+
+  @override
+  String get securityAll => 'Tümü';
+
+  @override
+  String get securityAllStatuses => 'Tüm durumlar';
+
+  @override
+  String get securityStatusOpen => 'Açık';
+
+  @override
+  String get securityStatusAcknowledged => 'Üstlenildi';
+
+  @override
+  String get securityStatusAccepted => 'Risk kabul edildi';
+
+  @override
+  String get securityStatusResolved => 'Çözüldü';
+
+  @override
+  String get securityKindEvent => 'Olay';
+
+  @override
+  String get securityKindState => 'Durum tespiti';
+
+  @override
+  String get securitySourceRules => 'Log kuralları';
+
+  @override
+  String get securitySourceOpenlog => 'Tarama sağlığı';
+
+  @override
+  String get securitySeverityInfo => 'Bilgi';
+
+  @override
+  String get securityOverdue => 'Gecikti';
+
+  @override
+  String securityOverdueCount(int count) {
+    return 'Geciken: $count';
+  }
+
+  @override
+  String securityMatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulgu eşleşiyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securitySortSeverity => 'Önem';
+
+  @override
+  String get securitySortLastSeen => 'Son görülme';
+
+  @override
+  String get securitySortFirstSeen => 'İlk görülme';
+
+  @override
+  String get securitySortDue => 'Düzeltme hedefi';
+
+  @override
+  String get securitySortTitle => 'Başlık';
+
+  @override
+  String get securitySortSubject => 'Konu';
+
+  @override
+  String securitySelected(int count) {
+    return '$count seçili';
+  }
+
+  @override
+  String get securitySelect => 'Bulguyu seç';
+
+  @override
+  String securitySelectLimit(int count) {
+    return 'Tek seferde en çok $count bulgu değiştirilebilir.';
+  }
+
+  @override
+  String get securityClearSelection => 'Seçimi temizle';
+
+  @override
+  String get securityAcknowledge => 'Üstlen';
+
+  @override
+  String get securityResolve => 'Çözüldü yap';
+
+  @override
+  String get securityReopen => 'Yeniden aç';
+
+  @override
+  String securityBulkResolveTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulgu çözüldü yapılsın mı?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityBulkResolveBody =>
+      'Açık listesinden çıkarlar. Yeniden görülen bulgu yeniden açılır.';
+
+  @override
+  String securityBulkDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulgu değişti.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityBulkSkipped(int changed, int skipped) {
+    return '$changed bulgu değişti, $skipped bulgu atlandı: durumları bu değişikliğe izin vermiyor veya artık yoklar.';
+  }
+
+  @override
+  String get securityStale =>
+      'Değişikliğiniz kaydedildi. Aşağıdaki geçmiş ve düzeltme hedefi değişiklikten önceye ait.';
+
+  @override
+  String get securityAuditNote =>
+      'Bir bulguyu açmak denetim kaydına yazılır; bu yüzden sayfa kendiliğinden yenilenmez.';
+
+  @override
+  String get securityAssign => 'Ata';
+
+  @override
+  String get securityAssignTitle => 'Kime atansın?';
+
+  @override
+  String get securityUnassign => 'Hiç kimse';
+
+  @override
+  String get securityAddNote => 'Not ekle';
+
+  @override
+  String get securityNote => 'Not';
+
+  @override
+  String get securitySave => 'Kaydet';
+
+  @override
+  String get securityAccept => 'Riski kabul et';
+
+  @override
+  String get securityAcceptHint =>
+      'Bulgu bitiş tarihine kadar açık listesinden çıkar, sonra yeniden açılır. Süresiz istisna yoktur.';
+
+  @override
+  String get securityReason => 'Gerekçe';
+
+  @override
+  String get securityOwner => 'Riskin sahibi';
+
+  @override
+  String get securityExpiry => 'Kabul süresi';
+
+  @override
+  String securityDays(int count) {
+    return '$count gün';
+  }
+
+  @override
+  String get securityPickDate => 'Tarih seç';
+
+  @override
+  String securityExpiresOn(String when) {
+    return 'Bitiş: $when';
+  }
+
+  @override
+  String securityEndedOn(String when) {
+    return 'Bitti: $when';
+  }
+
+  @override
+  String get securityEndExpired => 'Süresi doldu';
+
+  @override
+  String get securityEndRevoked => 'Geri alındı';
+
+  @override
+  String get securityEndReplaced => 'Yenisiyle değiştirildi';
+
+  @override
+  String securityOwnerIs(String email) {
+    return 'Sahibi: $email';
+  }
+
+  @override
+  String get securityOwnerGone => 'hesap silinmiş';
+
+  @override
+  String get securityRevoke => 'Geri al';
+
+  @override
+  String get securityRevokeTitle => 'Bu istisna geri alınsın mı?';
+
+  @override
+  String get securityRevokeBody => 'Bulgu hemen yeniden açılır.';
+
+  @override
+  String get securityExceptionsActive => 'Yürürlükte';
+
+  @override
+  String get securityExceptionsEnded => 'Bitenler';
+
+  @override
+  String get securityExceptionsEmpty => 'Burada istisna yok.';
+
+  @override
+  String get securityOpenFinding => 'Bulguyu aç';
+
+  @override
+  String get securityFinding => 'Bulgu';
+
+  @override
+  String get securityOpenHost => 'Sunucuyu aç';
+
+  @override
+  String get securitySubject => 'Konu';
+
+  @override
+  String get securityItem => 'Öğe';
+
+  @override
+  String get securityRule => 'Kural';
+
+  @override
+  String get securityScope => 'Kapsam';
+
+  @override
+  String get securityAssignee => 'Atanan';
+
+  @override
+  String get securityNobody => 'kimse';
+
+  @override
+  String get securityOccurrences => 'Görülme sayısı';
+
+  @override
+  String get securityReopened => 'Yeniden açılma sayısı';
+
+  @override
+  String get securityHostIdentity => 'Sunucu kimliği';
+
+  @override
+  String get securityHostVerified => 'doğrulandı';
+
+  @override
+  String get securityHostNotVerified => 'doğrulanamadı';
+
+  @override
+  String get securityHostNotChecked => 'kontrol edilmedi';
+
+  @override
+  String get securityNoTarget => 'yok';
+
+  @override
+  String get securityAcknowledgedBy => 'Üstlenen';
+
+  @override
+  String get securityResolvedBy => 'Çözülme';
+
+  @override
+  String get securityResolvedFixed => 'eksiksiz bir tarama artık görmedi';
+
+  @override
+  String get securityDescription => 'Açıklama';
+
+  @override
+  String get securityRemediation => 'Ne yapmalı';
+
+  @override
+  String get securityReferences => 'Kaynaklar';
+
+  @override
+  String get securityEvidence => 'Kanıt';
+
+  @override
+  String get securityHistory => 'Geçmiş';
+
+  @override
+  String get securityLinkFailed => 'Bağlantı açılamadı.';
+
+  @override
+  String get securityByOpenlog => 'openlog';
+
+  @override
+  String get securityHistoryOpened => 'Açıldı';
+
+  @override
+  String get securityHistoryReopened => 'Yeniden açıldı';
+
+  @override
+  String get securityHistoryExpired => 'İstisnanın süresi doldu';
+
+  @override
+  String get securityHistoryRevoked => 'İstisna geri alındı';
+
+  @override
+  String get securityHistoryAssigned => 'Atama değişti';
+
+  @override
+  String get securityHistoryNotified => 'Bildirim gönderildi';
+
+  @override
+  String get securityRulesHint => 'Kurallar web\'de yazılır, açılıp kapatılır.';
+
+  @override
+  String get securityRulesEmpty => 'Kural yok.';
+
+  @override
+  String get securityRuleOn => 'Açık';
+
+  @override
+  String get securityRuleOff => 'Kapalı';
+
+  @override
+  String get securityRuleBuiltin => 'Yerleşik';
+
+  @override
+  String get securityRuleError => 'Değerlendirilmiyor';
+
+  @override
+  String securityRuleOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count açık bulgu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityEvaluation => 'Değerlendirme';
+
+  @override
+  String get securityStreamBuiltin => 'Yerleşik kurallar';
+
+  @override
+  String get securityStreamCustom => 'Kendi kurallarınız';
+
+  @override
+  String securityEvaluatedTo(String when) {
+    return 'loglar $when anına kadar okundu';
+  }
+
+  @override
+  String get securityNotEvaluated => 'henüz değerlendirilmedi';
+
+  @override
+  String get securityScansHint =>
+      'Her harici tarayıcının son çalışması. Listede olmayan bir kapsam hiç taranmamıştır.';
+
+  @override
+  String get securityScansEmpty => 'Henüz hiçbir tarayıcı sonuç göndermedi.';
+
+  @override
+  String get securityScanComplete => 'Eksiksiz';
+
+  @override
+  String get securityScanPartial => 'Kısmi';
+
+  @override
+  String get securityScanFailed => 'Başarısız';
+
+  @override
+  String get securityScanReceiving => 'İlk çalışma alınıyor';
+
+  @override
+  String get securityScanLastRun => 'Son çalışma';
+
+  @override
+  String get securityScanLastComplete => 'Son eksiksiz çalışma';
+
+  @override
+  String get securityScanNext => 'Beklenen sonraki çalışma';
+
+  @override
+  String get securityNever => 'hiç';
+
+  @override
+  String get roleFindingsWriter => 'Bulgu gönderici';
+
+  @override
+  String get roleFindingsWriterHint => 'Yalnızca tarayıcı sonucu gönderebilir.';
+
+  @override
+  String get ruleTypeSecurityFinding => 'Güvenlik bulgusu';
+
+  @override
+  String get ruleTypeSecurityDigest => 'Güvenlik özeti';
+
+  @override
+  String get deliveryKindOpened => 'açılış';
+
+  @override
+  String get deliveryKindAcknowledged => 'onaylandı';
+
+  @override
+  String get deliveryKindResolved => 'çözülme';
+
+  @override
+  String get deliveryKindRenotify => 'yeniden bildirim';
+
+  @override
+  String get deliveryKindTest => 'test';
+
+  @override
+  String get deliveryKindFinding => 'güvenlik bulgusu';
+
+  @override
+  String get deliveryKindDigest => 'güvenlik özeti';
 }

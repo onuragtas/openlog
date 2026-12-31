@@ -7,6 +7,18 @@ import '../api/schema.g.dart';
 import 'list_scaffold.dart';
 import 'severity.dart';
 
+/// What a notification was about, in the web's words.
+String deliveryKindLabel(L l, AlertNotificationKind kind) => switch (kind) {
+  AlertNotificationKind.opened => l.deliveryKindOpened,
+  AlertNotificationKind.acknowledged => l.deliveryKindAcknowledged,
+  AlertNotificationKind.resolved => l.deliveryKindResolved,
+  AlertNotificationKind.renotify => l.deliveryKindRenotify,
+  AlertNotificationKind.test => l.deliveryKindTest,
+  AlertNotificationKind.finding => l.deliveryKindFinding,
+  AlertNotificationKind.securityDigest => l.deliveryKindDigest,
+  AlertNotificationKind.unknown => kind.wire,
+};
+
 /// One notification: where it was supposed to go, whether it got there, and the
 /// server's error if it did not -- which is the difference between "nobody was
 /// told" and "nobody looked".
@@ -95,6 +107,13 @@ class DeliveryTile extends StatelessWidget {
                   ),
                 ),
               ],
+              if (detailed && delivery.kind != AlertNotificationKind.unknown)
+                Text(
+                  deliveryKindLabel(l, delivery.kind),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               if (delivery.attempts > 1)
                 Text(
                   l.deliveryAttempts(delivery.attempts),

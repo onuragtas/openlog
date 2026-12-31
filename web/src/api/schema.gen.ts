@@ -1373,6 +1373,277 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Findings of the organization, one page of them, with counts over all findings whatever the filters (security.md §3). Admin or higher. */
+        get: operations["listSecurityFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Acknowledges, reopens or resolves up to 200 findings. Findings that do not exist or whose status does not allow the change are left out of `changed`. Accepting a risk is creating an exception. Admin or higher; audit events security.finding.acknowledge, .reopen, .resolve. */
+        post: operations["setSecurityFindingStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description A finding with its evidence and history. Every call is audited (security.finding.view). Admin or higher. */
+        get: operations["getSecurityFinding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/assignee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Makes a member of the organization responsible; an empty user_id clears it. Audit event security.finding.assign. */
+        put: operations["assignSecurityFinding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds a line to the history. Audit event security.finding.note. */
+        post: operations["addSecurityFindingNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/exception": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accepts the risk of a finding until `expires_at`, at most 90 days away; the finding is open again after that. Replaces a running exception. A resolved finding cannot be accepted (409). Audit event security.exception.create. */
+        post: operations["createSecurityException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Running exceptions, soonest expiry first, or past ones, newest first. Admin or higher. */
+        get: operations["listSecurityExceptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/exceptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Ends a running exception; its finding is open again. Audit event security.exception.revoke. */
+        delete: operations["revokeSecurityException"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The built-in log rules and the organization's own, with how far the logs have been evaluated (security.md §4, §5). Admin or higher. */
+        get: operations["listSecurityRules"];
+        put?: never;
+        /** @description Creates a rule from its YAML. A rule that uses something unsupported, or whose own samples (openlog.tests) come out differently, is refused with the reason (400). Audit event security.rule.create. */
+        post: operations["createSecurityRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Replaces a rule of the organization; its id cannot change. Audit event security.rule.update. */
+        put: operations["updateSecurityRule"];
+        post?: never;
+        /** @description Deletes a rule of the organization; its findings stay. A built-in rule can only be switched off. Audit event security.rule.delete. */
+        delete: operations["deleteSecurityRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/{id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Switches a rule on or off. A rule that learns starts learning again when it is switched on. Audit events security.rule.enable, .disable. */
+        put: operations["enableSecurityRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSecuritySettings"];
+        /** @description Full replacement. Audit event security.settings.update. */
+        put: operations["updateSecuritySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The latest run of every external scanner and scope. A scope that is not listed has never been scanned. Admin or higher. */
+        get: operations["listSecurityScans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Results of an external scanner in openlog's own format (security.md §7). Only a complete run resolves findings, and only state findings of the same scanner inside its scopes that the run did not report. Sending a finished run again changes nothing (`duplicate`). A run older than the latest complete one of a scope is refused (409). An API key with the role findings_writer, or admin or higher. At most 16 MiB and 5000 findings per request. */
+        post: operations["ingestSecurityResults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/results/sarif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A SARIF 2.1.0 file as a tool wrote it (security.md §7). What SARIF does not say is in the query. A file that says that its tool failed, or that has no results array, is recorded as partial whatever `status` says. */
+        post: operations["ingestSecuritySarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vulnerabilities": {
         parameters: {
             query?: never;
@@ -5332,6 +5603,287 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        SecuritySeverity: "critical" | "high" | "medium" | "low" | "info";
+        /** @enum {string} */
+        SecurityFindingStatus: "open" | "acknowledged" | "accepted" | "resolved";
+        /** @description What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account. */
+        SecuritySubject: {
+            type: string;
+            id: string;
+            name?: string;
+        };
+        /** @description Every text comes from monitored hosts and scanners; show it as plain text. */
+        SecurityFinding: {
+            /** Format: uuid */
+            id: string;
+            /** @description rules (log rules), openlog (about a scan itself) or the name of a scanner */
+            source: string;
+            rule_id: string;
+            /**
+             * @description event: it happened, a person closes it. state: a complete run that no longer sees it closes it
+             * @enum {string}
+             */
+            kind: "event" | "state";
+            severity: components["schemas"]["SecuritySeverity"];
+            title: string;
+            subject: components["schemas"]["SecuritySubject"];
+            /** @description What tells findings of one rule on one subject apart; may be empty */
+            item: string;
+            status: components["schemas"]["SecurityFindingStatus"];
+            assignee_user_id: string;
+            assignee_email: string;
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** @description Stops at 1000 for events */
+            occurrences: number;
+            /**
+             * Format: date-time
+             * @description When it last became open; the fix target counts from here
+             */
+            opened_at: string;
+            /**
+             * Format: date-time
+             * @description Fix target; null for info
+             */
+            due_at: string | null;
+            overdue: boolean;
+            /** @description The running exception of an accepted finding */
+            exception: components["schemas"]["SecurityException"] | null;
+        };
+        SecurityFindingDetail: components["schemas"]["SecurityFinding"] & {
+            description: string;
+            remediation: string;
+            /** @description http and https addresses only */
+            references: string[];
+            scope: string;
+            /** @description Whether the host proved its identity; null = not checked */
+            host_verified: boolean | null;
+            reopen_count: number;
+            /** Format: date-time */
+            acknowledged_at: string | null;
+            acknowledged_by_email: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            resolved_by_email: string;
+            /**
+             * @description fixed: a complete run no longer saw it
+             * @enum {string}
+             */
+            resolve_reason: "" | "manual" | "fixed";
+            /** @description At most 10 masked samples, oldest first */
+            evidence: {
+                /** Format: date-time */
+                at: string;
+                text: string;
+                attributes: {
+                    [key: string]: string;
+                };
+            }[];
+            /** @description Newest first, at most 200 */
+            history: components["schemas"]["SecurityHistoryEntry"][];
+        };
+        SecurityHistoryEntry: {
+            /** Format: date-time */
+            at: string;
+            /** @description opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note or notified */
+            kind: string;
+            /** @description Empty when openlog or an API key did it */
+            actor_email: string;
+            actor_api_key_name: string;
+            note: string;
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        SecurityFindingList: {
+            findings: components["schemas"]["SecurityFinding"][];
+            /** @description Findings that match the filters */
+            total: number;
+            has_more: boolean;
+            /** @description Counts over all findings of the organization */
+            summary: {
+                by_status: {
+                    [key: string]: number;
+                };
+                /** @description Open and acknowledged findings */
+                by_severity: {
+                    [key: string]: number;
+                };
+                overdue: number;
+                sources: string[];
+            };
+        };
+        SecurityFindingStatusInput: {
+            ids: string[];
+            /** @enum {string} */
+            status: "open" | "acknowledged" | "resolved";
+            note?: string;
+        };
+        SecurityExceptionInput: {
+            reason: string;
+            /**
+             * Format: uuid
+             * @description A member of the organization
+             */
+            owner_user_id: string;
+            /** @description RFC3339 or unix milliseconds, at most 90 days away */
+            expires_at: string;
+        };
+        SecurityException: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            finding_id: string;
+            finding_title?: string;
+            finding_severity?: string;
+            subject?: components["schemas"]["SecuritySubject"];
+            reason: string;
+            /** @description Empty when the account was deleted */
+            owner_user_id: string;
+            owner_email: string;
+            created_by_email?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** @enum {string} */
+            end_reason: "" | "expired" | "revoked" | "replaced";
+        };
+        SecurityRuleInput: {
+            /** @description The rule as YAML (security.md §4) */
+            source: string;
+        };
+        SecurityRule: {
+            id: string;
+            title: string;
+            description: string;
+            severity: string;
+            builtin: boolean;
+            enabled: boolean;
+            /** @description 0 = the rule does not learn */
+            learn_days: number;
+            references: string[];
+            false_positives: string[];
+            source: string;
+            open_findings: number;
+            /** @description Why a stored rule is not evaluated; empty = it is */
+            error: string;
+            updated_by_email: string;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        SecurityRuleList: {
+            rules: components["schemas"]["SecurityRule"][];
+            /** @description How far the built-in rules and the organization's own have read the logs */
+            evaluation: {
+                /** @enum {string} */
+                stream: "builtin" | "custom";
+                /** Format: date-time */
+                evaluated_to: string | null;
+                /** Format: date-time */
+                last_run_at: string | null;
+                last_error: string;
+            }[];
+        };
+        SecuritySettings: {
+            fix_days: {
+                /** @default 1 */
+                critical: number;
+                /** @default 7 */
+                high: number;
+                /** @default 30 */
+                medium: number;
+                /** @default 90 */
+                low: number;
+            };
+            /** @description Alert channels used when no routing rule matches */
+            channel_ids: string[];
+            digest_enabled: boolean;
+            digest_hour: number;
+            digest_timezone: string;
+        };
+        SecurityScan: {
+            scanner: string;
+            scope: string;
+            /** @description complete, partial or failed; empty = the first run is still being received */
+            last_status: string;
+            /** Format: date-time */
+            last_started_at: string | null;
+            /** Format: date-time */
+            last_finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description Start of the latest complete run
+             */
+            last_complete_at: string | null;
+            /** Format: date-time */
+            next_due_at: string | null;
+        };
+        SecurityResults: {
+            run: {
+                /** @description The scanner's own id of this execution */
+                id: string;
+                scanner: string;
+                /** @description What the run looked at */
+                scope: string[];
+                /**
+                 * @description Required unless more is true
+                 * @enum {string}
+                 */
+                status?: "complete" | "partial" | "failed";
+                /**
+                 * @description Further requests with the same id follow
+                 * @default false
+                 */
+                more: boolean;
+                /** Format: date-time */
+                started_at: string;
+                /** Format: date-time */
+                finished_at?: string;
+                error?: string;
+                /** @description How soon the next run is expected; past it a finding says that the scan stopped */
+                next_within_seconds?: number;
+            };
+            findings?: {
+                rule_id: string;
+                severity: components["schemas"]["SecuritySeverity"];
+                title: string;
+                description?: string;
+                remediation?: string;
+                references?: string[];
+                subject: components["schemas"]["SecuritySubject"];
+                /** @description Tells findings of one rule on one subject apart, such as a package or port. Never a value that changes on its own */
+                item?: string;
+                /** @description One of the run's scopes; may be left out when there is one */
+                scope?: string;
+                evidence?: {
+                    text: string;
+                    attributes?: {
+                        [key: string]: string;
+                    };
+                }[];
+            }[];
+        };
+        SecurityRunResult: {
+            /** Format: uuid */
+            id: string;
+            run_id: string;
+            scanner: string;
+            scope: string[];
+            /** @enum {string} */
+            status: "receiving" | "complete" | "partial" | "failed";
+            findings: number;
+            /** @description New and reopened findings */
+            opened: number;
+            resolved: number;
+            error: string;
+            duplicate: boolean;
+        };
         UsagePeriod: {
             /** @description YYYY-MM */
             id: string;
@@ -9190,7 +9742,7 @@ export interface components {
                 id: string;
                 name: string;
                 /** @enum {string} */
-                role: "viewer" | "member" | "admin";
+                role: "viewer" | "member" | "admin" | "findings_writer";
             } | null;
             /** @description The organization of this request (X-Openlog-Org-Id or the default one); null without memberships. */
             organization: components["schemas"]["OrgRef"] | null;
@@ -9263,7 +9815,7 @@ export interface components {
              * @description What the key may do (api.md "Roles", D-133); owner is not a key role
              * @enum {string}
              */
-            role: "viewer" | "member" | "admin";
+            role: "viewer" | "member" | "admin" | "findings_writer";
             /**
              * @description Derived from role and kept for older clients: read for a viewer key, write for a member or admin key
              * @enum {string}
@@ -9741,8 +10293,13 @@ export interface components {
         AlertResolveReason: "recovered" | "manual" | "no_data" | "expired" | "rule_disabled" | "rule_deleted" | "rule_changed";
         /** @enum {string} */
         AlertChannelType: "slack" | "email" | "webhook" | "teams" | "pagerduty" | "opsgenie";
+        /**
+         * @description What a routing rule can match on; security_finding and security_digest are not alert rules (security.md §6)
+         * @enum {string}
+         */
+        AlertRouteRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "security_finding" | "security_digest";
         /** @enum {string} */
-        AlertNotificationKind: "opened" | "acknowledged" | "resolved" | "renotify" | "test";
+        AlertNotificationKind: "opened" | "acknowledged" | "resolved" | "renotify" | "test" | "finding" | "security_digest";
         /** @enum {string} */
         AlertNotificationStatus: "pending" | "sending" | "delivered" | "failed" | "suppressed";
         AlertLabels: {
@@ -10140,7 +10697,7 @@ export interface components {
         AlertRouteMatch: {
             severities?: components["schemas"]["AlertSeverity"][];
             services?: string[];
-            rule_types?: components["schemas"]["AlertRuleType"][];
+            rule_types?: components["schemas"]["AlertRouteRuleType"][];
             labels?: components["schemas"]["AlertRouteMatcher"][];
             time_window?: components["schemas"]["AlertRouteWindow"] | null;
         };
@@ -14084,6 +14641,536 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             504: components["responses"]["Timeout"];
+        };
+    };
+    listSecurityFindings: {
+        parameters: {
+            query?: {
+                /** @description One or more of open, acknowledged, accepted, resolved, comma-separated; absent = all */
+                status?: string;
+                /** @description One or more of critical, high, medium, low, info, comma-separated */
+                severity?: string;
+                /** @description event or state */
+                kind?: string;
+                /** @description rules, openlog or the name of a scanner */
+                source?: string;
+                rule_id?: string;
+                subject_type?: string;
+                /** @description With subject_type=host the host.id */
+                subject_id?: string;
+                assignee_user_id?: string;
+                /** @description Only findings past their fix target */
+                overdue?: boolean;
+                /** @description Substring of title, item, rule or subject, ignoring case */
+                q?: string;
+                sort?: "severity" | "last_seen" | "first_seen" | "due" | "title" | "subject";
+                /** @description Default asc for due, title and subject, desc for the others */
+                dir?: "asc" | "desc";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of findings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFindingList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setSecurityFindingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityFindingStatusInput"];
+            };
+        };
+        responses: {
+            /** @description The findings that changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        changed: string[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Finding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFindingDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    assignSecurityFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    user_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Finding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFindingDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addSecurityFindingNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Finding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFindingDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSecurityException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityExceptionInput"];
+            };
+        };
+        responses: {
+            /** @description Created exception */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityException"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityExceptions: {
+        parameters: {
+            query?: {
+                state?: "active" | "ended";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of exceptions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exceptions: components["schemas"]["SecurityException"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    revokeSecurityException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRuleList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Created rule */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRule"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Updated rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRule"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    enableSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecuritySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecuritySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecuritySettings"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scans */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scans: components["schemas"]["SecurityScan"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ingestSecurityResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityResults"];
+            };
+        };
+        responses: {
+            /** @description What the run did */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRunResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    ingestSecuritySarif: {
+        parameters: {
+            query: {
+                scanner: string;
+                run_id: string;
+                /** @description One scope, such as repository:acme/shop */
+                scope: string;
+                status: "complete" | "partial" | "failed";
+                /** @description RFC3339 or unix milliseconds */
+                started_at: string;
+                /** @description How soon the next run is expected, such as 26h */
+                next_within?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/sarif+json": Record<string, never>;
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description What the run did */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRunResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
         };
     };
     listVulnerabilities: {
@@ -18378,11 +19465,11 @@ export interface operations {
                 "application/json": {
                     name: string;
                     /**
-                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
+                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. findings_writer can send results of a security scanner and do nothing else (D-161). A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
                      * @default viewer
                      * @enum {string}
                      */
-                    role?: "viewer" | "member" | "admin";
+                    role?: "viewer" | "member" | "admin" | "findings_writer";
                     /** @description RFC3339 or unix milliseconds, in the future */
                     expires_at?: string | null;
                 };

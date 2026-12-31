@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
-import { Activity, Bell, Boxes, CalendarClock, Container, Database, Flame, LayoutDashboard, LineChart, LogOut, Menu, MonitorSmartphone, MoreVertical, Plug, PlusCircle, Radar, Rocket, ScrollText, SearchCode, Server, Settings, ShieldAlert, Ship, Target, Waypoints, Wallet, X } from "lucide-react";
+import { Activity, Bell, Boxes, CalendarClock, Container, Database, Flame, LayoutDashboard, LineChart, LogOut, Menu, MonitorSmartphone, MoreVertical, Plug, PlusCircle, Radar, Rocket, ScrollText, SearchCode, Server, Settings, ShieldAlert, ShieldHalf, Ship, Target, Waypoints, Wallet, X } from "lucide-react";
 import { AddDataButton } from "@/components/onboarding/AddDataButton";
 import { Popover } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { logout, useMe } from "@/api/account";
+import { can } from "@/api/roles";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { AccountLanguageSwitch } from "@/components/LanguageSwitch";
 import { UserLanguageSync } from "@/components/UserLanguageSync";
@@ -27,6 +28,7 @@ import { useNavDrawer } from "@/lib/nav-drawer";
 import { isCustomRange, type RangeSpec } from "@/lib/time";
 import { useState } from "react";
 
+/** An entry with a `permission` is shown only to roles that have it; without one everybody sees it. */
 const NAV = [
   { to: "/add-data", icon: PlusCircle, label: "addData.nav" },
   { to: "/hosts", icon: Server, label: "nav.hosts" },
@@ -42,6 +44,7 @@ const NAV = [
   { to: "/synthetics", icon: Radar, label: "nav.synthetics" },
   { to: "/jobs", icon: CalendarClock, label: "nav.jobs" },
   { to: "/vulnerabilities", icon: ShieldAlert, label: "nav.vulnerabilities" },
+  { to: "/security", icon: ShieldHalf, label: "nav.security", permission: "security.read" },
   { to: "/logs", icon: ScrollText, label: "nav.logs" },
   { to: "/traces", icon: Waypoints, label: "nav.traces" },
   { to: "/metrics", icon: LineChart, label: "nav.metrics" },
@@ -103,6 +106,7 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const role = useMe().data?.role;
   return (
     <>
       <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
@@ -111,7 +115,7 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
         {closeButton}
       </div>
       <nav aria-label={t("nav.main")} className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
-        {NAV.map(({ to, icon: Icon, label }) => (
+        {NAV.filter((item) => !("permission" in item) || can(role, item.permission)).map(({ to, icon: Icon, label }) => (
           <Link
             key={to}
             to={to}
@@ -194,7 +198,7 @@ export function AppShell() {
   const { t } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [drawerOpen, setDrawerOpen] = useNavDrawer(pathname);
-  const showRange = !pathname.startsWith("/traces/") && !pathname.startsWith("/settings") && pathname !== "/inventory" && pathname !== "/hosts" && pathname !== "/fleet" && !pathname.startsWith("/alerts") && !pathname.startsWith("/add-data");
+  const showRange = !pathname.startsWith("/traces/") && !pathname.startsWith("/settings") && pathname !== "/inventory" && pathname !== "/hosts" && pathname !== "/fleet" && !pathname.startsWith("/alerts") && !pathname.startsWith("/security") && !pathname.startsWith("/add-data");
 
   return (
     <div className="flex h-full min-h-0">

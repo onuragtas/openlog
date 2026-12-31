@@ -1,0 +1,138 @@
+// Settings of the Security area: fix targets, where findings are sent and the daily digest (docs/contracts/security.md §6, D-161).
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { alertChannelsQuery, type AlertChannel } from "@/api/alerts";
+import { SECURITY_LISTS_KEY, securitySettingsQuery, updateSecuritySettings, type SecuritySettings } from "@/api/security";
+import { ChannelTypeLabel } from "@/components/alerts/badges";
+import { Field, Section } from "@/components/alerts/fields";
+import { WriteGuard } from "@/components/ReadOnly";
+import { FormError } from "@/components/settings/common";
+import { ErrorState, LoadingState } from "@/components/StateViews";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { FIX_SEVERITIES } from "@/lib/security";
+
+const MAX_CHANNELS = 20;
+
+export function FindingSettings() {
+  const settings = useQuery(securitySettingsQuery());
+  const channels = useQuery(alertChannelsQuery());
+  if (settings.isPending || channels.isPending) return <LoadingState />;
+  if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+  // Without the channels a save could drop the chosen ones unseen.
+  if (channels.isError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+  return <SettingsForm settings={settings.data} channels={channels.data.channels} />;
+}
+
+function SettingsForm({ settings, channels }: { settings: SecuritySettings; channels: AlertChannel[] }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const queryClient = useQueryClient();
+  const [days, setDays] = useState(() => Object.fromEntries(FIX_SEVERITIES.map((s) => [s, String(settings.fix_days[s])])) as Record<(typeof FIX_SEVERITIES)[number], string>);
+  // A channel that was deleted would make the server refuse the whole form.
+  const [chosen, setChosen] = useState(() => settings.channel_ids.filter((x) => channels.some((c) => c.id === x)));
+  const [digest, setDigest] = useState(settings.digest_enabled);
+  const [hour, setHour] = useState(settings.digest_hour);
+  const [timezone, setTimezone] = useState(settings.digest_timezone);
+  const save = useMutation({
+    mutationFn: (input: SecuritySettings) => updateSecuritySettings(input),
+    onSuccess: (next) => {
+      queryClient.setQueryData(securitySettingsQuery().queryKey, next);
+      // Fix targets move every due date.
+      void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
+    },
+  });
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      data-testid="security-settings"
+      onChange={() => save.isSuccess && save.reset()}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate({
+          fix_days: { critical: Number(days.critical), high: Number(days.high), medium: Number(days.medium), low: Number(days.low) },
+          channel_ids: chosen,
+          digest_enabled: digest,
+          digest_hour: hour,
+          digest_timezone: timezone.trim(),
+        });
+      }}
+    >
+      <Section title={t("security.settings.fixTargets")} description={t("security.settings.fixTargetsHint")}>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {FIX_SEVERITIES.map((s) => (
+            <Field key={s} id={`${id}-${s}`} label={t("security.settings.daysFor", { severity: t(`security.severity.${s}`) })}>
+              <Input id={`${id}-${s}`} type="number" inputMode="numeric" required min={1} max={365} step={1} value={days[s]} onChange={(e) => setDays({ ...days, [s]: e.target.value })} />
+            </Field>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={t("security.settings.channels")} description={t("security.settings.channelsHint")}>
+        {channels.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("security.settings.noChannels")}</p>
+        ) : (
+          <div role="group" aria-label={t("security.settings.channels")} className="flex flex-wrap gap-2">
+            {channels.map((c) => (
+              <label key={c.id} className="flex min-h-10 min-w-0 items-center gap-2 rounded-md border px-2 py-1 text-sm has-checked:border-primary">
+                <input
+                  type="checkbox"
+                  checked={chosen.includes(c.id)}
+                  disabled={!chosen.includes(c.id) && chosen.length >= MAX_CHANNELS}
+                  onChange={(e) => setChosen(e.target.checked ? [...chosen, c.id] : chosen.filter((x) => x !== c.id))}
+                />
+                <ChannelTypeLabel type={c.type} />
+                <span className="[overflow-wrap:anywhere]">{c.name}</span>
+                {!c.enabled && <Badge variant="muted">{t("security.settings.channelOff")}</Badge>}
+              </label>
+            ))}
+          </div>
+        )}
+        {chosen.length === 0 && (
+          <p role="note" className="rounded-lg border border-warning/60 bg-warning/10 px-3 py-2 text-sm">
+            {t("security.settings.noneChosen")}
+          </p>
+        )}
+      </Section>
+
+      <Section title={t("security.settings.digest")} description={t("security.settings.digestHint")}>
+        <label className="flex w-fit items-center gap-2 text-sm">
+          <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} />
+          {t("security.settings.digestEnabled")}
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id={`${id}-hour`} label={t("security.settings.digestHour")}>
+            <NativeSelect id={`${id}-hour`} disabled={!digest} value={String(hour)} onChange={(e) => setHour(Number(e.target.value))}>
+              {Array.from({ length: 24 }, (_, h) => (
+                <option key={h} value={h}>
+                  {`${String(h).padStart(2, "0")}:00`}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field id={`${id}-tz`} label={t("security.settings.timezone")}>
+            <Input id={`${id}-tz`} disabled={!digest} value={timezone} placeholder="Europe/Istanbul" onChange={(e) => setTimezone(e.target.value)} />
+          </Field>
+        </div>
+      </Section>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <WriteGuard>
+          <Button type="submit" disabled={save.isPending}>
+            {t("security.settings.save")}
+          </Button>
+        </WriteGuard>
+        <FormError error={save.error} />
+        {save.isSuccess && (
+          <p role="status" className="text-sm text-success-text">
+            {t("security.settings.saved")}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
