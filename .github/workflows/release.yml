@@ -43,6 +43,7 @@ jobs:
       commit: ${{ steps.meta.outputs.commit }}
       date: ${{ steps.meta.outputs.date }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: meta
         name: version and channel from the tag
         env:
@@ -68,6 +69,15 @@ jobs:
             echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_OUTPUT"
           echo "release $version on channel $channel"
+      # Before anything is built: a release no installed agent can verify would strand the whole fleet.
+      - name: installed agents can verify this release (signing keys)
+        env:
+          OPENLOG_RELEASE_SIGNING_KEY: ${{ secrets.OPENLOG_RELEASE_SIGNING_KEY }}
+          OPENLOG_RELEASE_SIGNING_KEY_2: ${{ secrets.OPENLOG_RELEASE_SIGNING_KEY_2 }}
+          OPENLOG_RELEASE_PUBLIC_KEYS: ${{ vars.OPENLOG_RELEASE_PUBLIC_KEYS }}
+          OPENLOG_RELEASE_ALLOW_KEY_BREAK: ${{ vars.OPENLOG_RELEASE_ALLOW_KEY_BREAK }}
+          PREVIOUS_SIG_URL: https://github.com/${{ github.repository }}/releases/latest/download/manifest.json.sig
+        run: scripts/check-release-keys.sh
 
   # Go agent module tags need `make release-prepare VERSION=X.Y.Z` before tagging. A tag without it
   # still releases the backend and the infra agent; only the Go module tags are skipped (warning).

@@ -399,6 +399,16 @@ Rotasyon, kurulu ajanları güvendikleri anahtarsız asla bırakmamalıdır:
 anahtarı bırak. Yalnızca eski anahtara güvenen bir sürümün ötesine hiç güncellenmemiş ajanların yeniden kurulması gerekir (`install.sh` veya paket).
 Olayı duyur; fleet taşınana kadar fleet politikalarında `mode=off` düşün.
 
+Bu sürüm için ayarlar: `OPENLOG_RELEASE_SIGNING_KEY=<seed2>`, `OPENLOG_RELEASE_SIGNING_KEY_2=<seed1>` (ele geçirilmiş anahtar son
+kez imzalar), `OPENLOG_RELEASE_PUBLIC_KEYS=<key2>` ve `release-public-keys.txt` içinde yalnızca ikinci anahtar. Fleet
+güncellendikten sonra `OPENLOG_RELEASE_SIGNING_KEY_2`'yi sil.
+
+**Sürüm önce bunu kontrol eder.** `scripts/check-release-keys.sh`, hiçbir şey derlenmeden önce `prepare` job'ında çalışır. İmza
+anahtarlarını son kararlı sürümün imzalarıyla karşılaştırır ve ortak anahtar yoksa durur, çünkü kurulu bütün ajanlar böyle bir
+sürümü reddeder. `OPENLOG_RELEASE_PUBLIC_KEYS` içinde imza anahtarlarından hiçbiri yoksa da durur. O noktada tag zaten vardır:
+secret'ı düzelt, sonra başarısız `release.yml` çalışmasını yeniden başlat. Yine de yayınlayıp fleet'i yeniden kurmak için (eski
+seed kayıpsa) yalnızca o sürüm için `OPENLOG_RELEASE_ALLOW_KEY_BREAK=true` repository değişkenini ayarla ve sonra sil.
+
 ## Yerel imzalı sürümler (testler) {#local-signed-releases-tests}
 
 Ajan self-update, fleet, updater ve e2e testleri kullanır. **Test anahtarları tek kullanımlıktır ve gerçek bir sürüm için asla kullanılmamalı,

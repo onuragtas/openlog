@@ -422,6 +422,17 @@ agents that only trust it) that trusts only the new key, then drop the old key. 
 updated past a release trusting only the old key have to be reinstalled (`install.sh` or a
 package). Announce the incident; consider `mode=off` in fleet policies until the fleet is migrated.
 
+For that release the settings are: `OPENLOG_RELEASE_SIGNING_KEY=<seed2>`, `OPENLOG_RELEASE_SIGNING_KEY_2=<seed1>` (the
+compromised key signs one last time), `OPENLOG_RELEASE_PUBLIC_KEYS=<key2>` and only key 2 in `release-public-keys.txt`.
+Delete `OPENLOG_RELEASE_SIGNING_KEY_2` once the fleet has updated.
+
+**The release checks this first.** `scripts/check-release-keys.sh` runs in the `prepare` job, before anything is built. It
+compares the signing keys with the signatures of the latest stable release and stops when they have no key in common,
+because every installed agent would refuse such a release. It also stops when no signing key is in
+`OPENLOG_RELEASE_PUBLIC_KEYS`. The tag already exists at that point: fix the secret, then re-run the failed `release.yml`
+run. To publish anyway and reinstall the fleet (the old seed is lost), set the repository variable
+`OPENLOG_RELEASE_ALLOW_KEY_BREAK=true` for that one release and delete it afterwards.
+
 ## Local signed releases (tests)
 
 Used by agent self-update, fleet, updater and e2e tests. **Test keys are throwaway and must never be
