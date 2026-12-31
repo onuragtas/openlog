@@ -44,6 +44,8 @@ type Finding struct {
 	ResolvedAt      *time.Time
 	ResolvedByEmail string
 	ResolveReason   string
+	// Deployments are those in whose window every change this finding reports happened (deployments.go).
+	Deployments []Deployment
 	// Exception is the running exception of an accepted finding.
 	Exception *Exception
 	History   []HistoryEntry // Get only
@@ -68,6 +70,9 @@ const dueExpr = `(f.opened_at + make_interval(days => CASE f.severity WHEN 'crit
 
 const overdueExpr = `(` + statusExpr + ` IN ('open', 'acknowledged') AND coalesce(` + dueExpr + ` < now(), false))`
 
+// duringDeployExpr sorts what happened next to a deployment after what did not, among findings that are otherwise equal.
+const duringDeployExpr = `(f.deployments <> '[]'::jsonb)`
+
 // severityExpr orders by severity, most severe highest.
 const severityExpr = `array_position(ARRAY['info', 'low', 'medium', 'high', 'critical'], f.severity)`
 
@@ -75,7 +80,7 @@ const findingColumns = `f.id::text, f.source, f.rule_id, f.kind, f.severity, f.t
 	f.subject_id, f.subject_name, f.item, f.scope, ` + statusExpr + `, coalesce(f.assignee_user_id::text, ''), coalesce(ua.email, ''), f.evidence,
 	f.host_verified, f.first_seen_at, f.last_seen_at, f.occurrences, f.opened_at, f.reopen_count, ` + dueExpr + `, ` + overdueExpr + `,
 	f.acknowledged_at, coalesce(uk.email, ''), f.resolved_at, coalesce(ur.email, ''), f.resolve_reason,
-	coalesce(e.id::text, ''), coalesce(e.reason, ''), coalesce(e.owner_user_id::text, ''), coalesce(e.owner_email, ''), e.created_at, e.expires_at`
+	coalesce(e.id::text, ''), coalesce(e.reason, ''), coalesce(e.owner_user_id::text, ''), coalesce(e.owner_email, ''), e.created_at, e.expires_at, f.deployments`
 
 const findingFrom = ` FROM security_findings f LEFT JOIN security_settings s ON s.org_id = f.org_id
 	LEFT JOIN users ua ON ua.id = f.assignee_user_id LEFT JOIN users uk ON uk.id = f.acknowledged_by LEFT JOIN users ur ON ur.id = f.resolved_by
@@ -84,17 +89,20 @@ const findingFrom = ` FROM security_findings f LEFT JOIN security_settings s ON 
 func scanFinding(row pgx.Row) (*Finding, error) {
 	var (
 		f                Finding
-		evidence         []byte
+		evidence, deploy []byte
 		e                Exception
 		created, expires *time.Time
 	)
 	if err := row.Scan(&f.ID, &f.Source, &f.RuleID, &f.Kind, &f.Severity, &f.Title, &f.Description, &f.Remediation, &f.References, &f.Subject.Type,
 		&f.Subject.ID, &f.Subject.Name, &f.Item, &f.Scope, &f.Status, &f.AssigneeID, &f.AssigneeEmail, &evidence, &f.HostVerified, &f.FirstSeenAt,
 		&f.LastSeenAt, &f.Occurrences, &f.OpenedAt, &f.ReopenCount, &f.DueAt, &f.Overdue, &f.AcknowledgedAt, &f.AcknowledgedBy, &f.ResolvedAt,
-		&f.ResolvedByEmail, &f.ResolveReason, &e.ID, &e.Reason, &e.OwnerID, &e.OwnerEmail, &created, &expires); err != nil {
+		&f.ResolvedByEmail, &f.ResolveReason, &e.ID, &e.Reason, &e.OwnerID, &e.OwnerEmail, &created, &expires, &deploy); err != nil {
 		return nil, mapErr(err)
 	}
 	if err := json.Unmarshal(evidence, &f.Evidence); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(deploy, &f.Deployments); err != nil {
 		return nil, err
 	}
 	if e.ID != "" && f.Status == StatusAccepted {
@@ -194,7 +202,7 @@ func (s *Store) List(ctx context.Context, orgID string, f Filter) ([]Finding, in
 		limit = 50
 	}
 	rows, err := s.pool.Query(ctx, `SELECT `+findingColumns+findingFrom+where+
-		fmt.Sprintf(" ORDER BY %s %s NULLS LAST, f.last_seen_at DESC, f.id LIMIT %d OFFSET %d", col, dir, limit, max(0, f.Offset)), args...)
+		fmt.Sprintf(" ORDER BY %s %s NULLS LAST, "+duringDeployExpr+", f.last_seen_at DESC, f.id LIMIT %d OFFSET %d", col, dir, limit, max(0, f.Offset)), args...)
 	if err != nil {
 		return nil, 0, err
 	}

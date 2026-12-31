@@ -158,6 +158,9 @@ type Observation struct {
 	// KeepResolved updates an open finding but does not reopen a resolved one: a source that was reported once and that a person
 	// has looked at is known.
 	KeepResolved bool
+	// Change says that this reports a change on a host, such as a file that is not what it was. The deployments whose window it
+	// happened in are then named next to the finding (deployments.go).
+	Change bool
 	// HostVerified reports whether the host proved its identity (HostVerifier); nil = not checked.
 	HostVerified *bool
 }

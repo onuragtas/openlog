@@ -47,6 +47,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	}
 	route("GET /api/v1/security/findings", auth.ActReadSecurity, s.listFindings)
 	route("GET /api/v1/security/findings/{id}", auth.ActReadSecurity, s.getFinding)
+	mux.Handle("GET /api/v1/security/findings/{id}/timeline", s.wrap("GET /api/v1/security/findings/{id}/timeline", s.findingTimeline)) // timeline.go
 	route("POST /api/v1/security/findings/status", auth.ActWriteSecurity, s.setFindingStatus)
 	route("PUT /api/v1/security/findings/{id}/assignee", auth.ActWriteSecurity, s.assignFinding)
 	route("POST /api/v1/security/findings/{id}/notes", auth.ActWriteSecurity, s.addFindingNote)
@@ -140,6 +141,8 @@ type findingJSON struct {
 	DueAt          *string                `json:"due_at"`
 	Overdue        bool                   `json:"overdue"`
 	Exception      *securityExceptionJSON `json:"exception"`
+	// Deployments are those in whose window every change this finding reports happened. They say nothing about its cause.
+	Deployments []security.Deployment `json:"deployments"`
 }
 
 type findingDetailJSON struct {
@@ -173,10 +176,14 @@ func exceptionResponse(e *security.Exception) *securityExceptionJSON {
 }
 
 func findingResponse(f *security.Finding) findingJSON {
+	deployments := f.Deployments
+	if deployments == nil {
+		deployments = []security.Deployment{}
+	}
 	return findingJSON{ID: f.ID, Source: f.Source, RuleID: f.RuleID, Kind: f.Kind, Severity: f.Severity, Title: f.Title, Subject: f.Subject, Item: f.Item,
 		Status: f.Status, AssigneeUserID: f.AssigneeID, AssigneeEmail: f.AssigneeEmail, FirstSeenAt: formatTime(f.FirstSeenAt),
 		LastSeenAt: formatTime(f.LastSeenAt), Occurrences: f.Occurrences, OpenedAt: formatTime(f.OpenedAt), DueAt: optTime(f.DueAt), Overdue: f.Overdue,
-		Exception: exceptionResponse(f.Exception)}
+		Exception: exceptionResponse(f.Exception), Deployments: deployments}
 }
 
 func findingDetailResponse(f *security.Finding) findingDetailJSON {

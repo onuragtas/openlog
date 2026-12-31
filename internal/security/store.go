@@ -400,10 +400,12 @@ func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, 
 			acknowledged_at = CASE WHEN $20 THEN NULL ELSE acknowledged_at END, acknowledged_by = CASE WHEN $20 THEN NULL ELSE acknowledged_by END,
 			resolved_at = CASE WHEN $16 = 'resolved' THEN resolved_at END, resolved_by = CASE WHEN $16 = 'resolved' THEN resolved_by END,
 			resolve_reason = CASE WHEN $16 = 'resolved' THEN resolve_reason ELSE '' END,
-			resolved_as_of = CASE WHEN $16 = 'resolved' THEN resolved_as_of END, updated_at = $19
+			resolved_as_of = CASE WHEN $16 = 'resolved' THEN resolved_as_of END, updated_at = $19, is_change = CASE WHEN $3 THEN $21 ELSE is_change END,
+			deployments = CASE WHEN $22 THEN '[]'::jsonb ELSE deployments END, deployments_checked_at = CASE WHEN $22 THEN NULL ELSE deployments_checked_at END
 		WHERE id = $1`,
 		f.id, severity, describe, latest.Title, latest.Description, latest.Remediation, refs, latest.Subject.Name, latest.Scope,
-		latest.HostVerified, evidence, firstSeen, lastSeen, f.occurrences, nullID(runID), status, acceptedUntil, reopened && f.status == StatusResolved, now, reopened)
+		latest.HostVerified, evidence, firstSeen, lastSeen, f.occurrences, nullID(runID), status, acceptedUntil, reopened && f.status == StatusResolved, now, reopened,
+		latest.Change, latest.Change && (f.kind == KindEvent || f.isNew || reopened)) // another change needs a deployment of its own
 
 	if !f.isNew && !reopened {
 		return nil, nil
