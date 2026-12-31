@@ -455,7 +455,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, p *Principal, name string, r
 		role = RoleViewer
 	}
 	if !role.ValidKeyRole() {
-		return APIKey{}, "", invalid("role must be one of viewer, member, admin, findings_writer")
+		return APIKey{}, "", invalid("role must be one of viewer, member, admin, findings_writer, scanner")
 	}
 	if err := s.gate(p, ActCreateAPIKey); err != nil {
 		return APIKey{}, "", err
@@ -464,7 +464,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, p *Principal, name string, r
 		if err := s.gate(p, ActCreateWritingAPIKey); err != nil {
 			return APIKey{}, "", err
 		}
-		if role != RoleFindingsWriter && !p.Role.AtLeast(role) {
+		if !role.machineOnly() && !p.Role.AtLeast(role) {
 			return APIKey{}, "", denied("you cannot create an API key with more permissions than your own role")
 		}
 	}

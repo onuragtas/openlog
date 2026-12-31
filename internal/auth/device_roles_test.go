@@ -42,7 +42,7 @@ func TestADeviceSessionIsRefusedEveryUserOnlyAction(t *testing.T) {
 // UserOnly stays allowed, or the mobile console could not read the telemetry it exists to show.
 func TestADeviceSessionKeepsTheRoleItsUserHas(t *testing.T) {
 	for action, perm := range matrix {
-		if perm.UserOnly {
+		if perm.UserOnly || perm.ScannerOnly { // the second is refused to the same person in a browser too
 			continue
 		}
 		dev := &Principal{Kind: KindDevice, UserID: "u1", OrgID: "o1", TenantID: "t1", Role: RoleOwner}

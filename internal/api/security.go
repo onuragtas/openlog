@@ -63,6 +63,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("GET /api/v1/security/scans", auth.ActReadSecurity, s.listSecurityScans)
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
+	s.scannerRoutes(route) // scanner.go
 }
 
 func securityError(err error) error {
@@ -558,9 +559,23 @@ func (s *Server) listSecurityScans(w http.ResponseWriter, r *http.Request, p *au
 
 func (s *Server) applyRun(w http.ResponseWriter, r *http.Request, p *auth.Principal, run security.Run) error {
 	run.APIKeyID = p.APIKeyID
+	var job *security.ScanJob
+	if allowed(p, auth.ActRunScans) { // openlog-scanner: the results of the scan it holds and of nothing else
+		var err error
+		if run, job, err = s.security.PrepareScanRun(r.Context(), p.OrgID, p.APIKeyID, run); err != nil {
+			return err
+		}
+	} else if strings.HasPrefix(run.Scanner, security.ReservedScannerPrefix) {
+		return badRequest("run.scanner: names that begin with %s are those of openlog's own scans", security.ReservedScannerPrefix)
+	}
 	res, err := s.security.ApplyRun(r.Context(), p.OrgID, run)
 	if err != nil {
 		return err
+	}
+	if job != nil && !run.More {
+		if err := s.security.FinishScan(r.Context(), p.OrgID, job, res, s.now()); err != nil {
+			return err
+		}
 	}
 	if !run.More && !res.Duplicate {
 		s.accounts.Audit(r.Context(), p, s.accounts.Meta(r), "security.results.ingest", "security_run", res.ID,

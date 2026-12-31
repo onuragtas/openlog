@@ -28,6 +28,7 @@ import (
 	"github.com/onuragtas/openlog/internal/logging"
 	"github.com/onuragtas/openlog/internal/processor"
 	"github.com/onuragtas/openlog/internal/queue"
+	"github.com/onuragtas/openlog/internal/scantarget"
 	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/slo"
 	"github.com/onuragtas/openlog/internal/sourcemaps"
@@ -309,6 +310,8 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		srv.SetAPMErrorStates(apm.PGErrorStates{Pool: pgPool}) // error inbox workflow (apm.md §3.4)
 		srv.SetSLOs(slo.NewPGStore(pgPool))                    // service level objectives (slo.md)
 		srv.SetSecurity(security.NewStore(pgPool, cfg.Alert.PublicURL))
+		// Where anybody can create an organization, its admins are not the people whose network the scanner stands in (D-162).
+		srv.SetScanner(!cfg.Usage.SaaSMode && !cfg.API.Auth.SignupEnabled, scantarget.NewProver(nil))
 		sourceMapService = newSourceMaps(cfg, pgPool, log)
 		srv.SetSourceMaps(sourceMapService)     // browser stack symbolication (rum.md §8)
 		srv.SetSymbols(newSymbols(cfg, pgPool)) // mobile crash symbolication (mobile-crash.md §3)

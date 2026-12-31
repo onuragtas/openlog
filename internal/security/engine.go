@@ -144,7 +144,8 @@ func (e *Engine) timedWork(ctx context.Context) {
 	} else if n > 0 {
 		e.o.Log.Info("security exceptions expired; their findings are open again", "findings", n)
 	}
-	for name, fn := range map[string]func(context.Context) error{"overdue scans": e.store.SweepScans, "digests": e.store.SendDigests, "pruning": e.store.Prune} {
+	for name, fn := range map[string]func(context.Context) error{"overdue scans": e.store.SweepScans,
+		"stopped scanners": func(ctx context.Context) error { return e.store.SweepScanJobs(ctx, "") }, "digests": e.store.SendDigests, "pruning": e.store.Prune} {
 		if err := fn(ctx); err != nil && ctx.Err() == nil {
 			e.o.Log.Warn("security maintenance failed", "task", name, "err", err)
 		}
@@ -424,8 +425,14 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 			}
 		}
 	}
-	hits, err := ev.correlate(ctx, hits)
-	if err != nil || len(hits) == 0 {
+	guard, err := ev.scanGuard(ctx, hits)
+	if err != nil {
+		return err
+	}
+	if hits, err = guard.withoutScans(ctx, hits); err != nil {
+		return err
+	}
+	if hits, err = ev.correlate(ctx, hits, guard); err != nil || len(hits) == 0 {
 		return err
 	}
 	learned, err := ev.learn(ctx, hits)
@@ -474,8 +481,62 @@ func (h *hit) observation() Observation {
 		Evidence: []Evidence{{At: e.At, Text: e.Raw, Attributes: attrs}}}
 }
 
+// scanGuard knows when the hosts of hits were being scanned, as far back as a correlation looks.
+func (ev *evaluation) scanGuard(ctx context.Context, hits []hit) (*scanGuard, error) {
+	if len(hits) == 0 {
+		return &scanGuard{}, nil
+	}
+	var hosts []string
+	from, to := hits[0].event.At, hits[0].event.At
+	for _, h := range hits {
+		if !slices.Contains(hosts, h.event.HostID) {
+			hosts = append(hosts, h.event.HostID)
+		}
+		if h.event.At.Before(from) {
+			from = h.event.At
+		}
+		to = later(to, h.event.At)
+	}
+	return ev.e.store.newScanGuard(ctx, ev.st.OrgID, hosts, from.Add(-ev.span), to)
+}
+
+// withoutScans leaves out the hits that openlog's own scanner caused.
+func (g *scanGuard) withoutScans(ctx context.Context, hits []hit) ([]hit, error) {
+	var mine []suppressible
+	for _, h := range hits {
+		if x, ok := g.explains(h.event, h.rule.ID); ok {
+			mine = append(mine, x)
+		}
+	}
+	excused, err := g.suppress(ctx, mine)
+	if err != nil || len(excused) == 0 {
+		return hits, err
+	}
+	return slices.DeleteFunc(slices.Clone(hits), func(h hit) bool { return excused[h.event.key] }), nil
+}
+
+// enoughBefore reports whether enough events came before h that openlog's own scanner did not cause.
+func (g *scanGuard) enoughBefore(ctx context.Context, h hit, before []Event) (bool, error) {
+	c := h.rule.Correlate
+	if h.rule.countBefore(h.event, h.fields, before) < c.Count {
+		return false, nil
+	}
+	var mine []suppressible
+	for i := range before {
+		if x, ok := g.explains(&before[i], h.rule.ID); ok {
+			mine = append(mine, x)
+		}
+	}
+	excused, err := g.suppress(ctx, mine)
+	if err != nil || len(excused) == 0 {
+		return err == nil, err
+	}
+	rest := slices.DeleteFunc(slices.Clone(before), func(e Event) bool { return excused[e.key] })
+	return h.rule.countBefore(h.event, h.fields, rest) >= c.Count, nil
+}
+
 // correlate keeps the hits that enough other events came before.
-func (ev *evaluation) correlate(ctx context.Context, hits []hit) ([]hit, error) {
+func (ev *evaluation) correlate(ctx context.Context, hits []hit, guard *scanGuard) ([]hit, error) {
 	type key struct{ rule, host, values string }
 	groups := map[key][]hit{}
 	var order []key
@@ -521,7 +582,11 @@ func (ev *evaluation) correlate(ctx context.Context, hits []hit) ([]hit, error) 
 					return nil, err
 				}
 			}
-			if h.rule.countBefore(h.event, h.fields, mine) >= c.Count {
+			ok, err := guard.enoughBefore(ctx, h, mine)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
 				out = append(out, h)
 			}
 		}
@@ -837,6 +902,7 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_finding_events WHERE occurred_at < $1`, maxLogAge + 48*time.Hour},
 		{`DELETE FROM security_scan_buckets WHERE bucket < $1`, fullHorizon + 24*time.Hour},
 		{`DELETE FROM security_runs WHERE created_at < $1 AND status <> 'receiving'`, 90 * 24 * time.Hour},
+		{`DELETE FROM security_scan_jobs WHERE started_at < $1 AND status <> 'running'`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_findings WHERE status = 'resolved' AND resolved_at < $1`, 400 * 24 * time.Hour}, // like alert incidents
 	} {
