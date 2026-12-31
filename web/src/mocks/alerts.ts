@@ -665,8 +665,12 @@ export const alertHandlers = [
   http.post(`${API}/channels`, guarded("manage", async ({ request }) => {
     const b = await json<{ name: string; type: AlertChannel["type"]; enabled: boolean; config: AlertChannel["config"]; secrets: Record<string, string> }>(request);
     if (!b.name?.trim()) return fail("invalid_argument", "name: must be 1-200 characters");
-    if (!b.type) return fail("invalid_argument", "type: must be slack, email, webhook or teams");
-    if (b.type !== "email" && !b.secrets?.url) return fail("invalid_argument", "secrets.url: required");
+    if (!b.type) return fail("invalid_argument", "type: must be slack, email, webhook, teams, pagerduty, opsgenie or telegram");
+    if (b.type === "telegram") {
+      if (!b.secrets?.bot_token) return fail("invalid_argument", "secrets.bot_token: required");
+      if (!b.config?.telegram?.chat_id) return fail("invalid_argument", "config.telegram.chat_id: required");
+    }
+    if (["slack", "webhook", "teams"].includes(b.type) && !b.secrets?.url) return fail("invalid_argument", "secrets.url: required");
     if (b.type === "email" && !(b.config?.to ?? []).length) return fail("invalid_argument", "config.to: 1-50 recipients");
     const generated = b.type === "webhook" && !b.secrets?.hmac_secret ? { hmac_secret: "5f0c".padEnd(64, "a1b2") } : undefined;
     const hints: Record<string, string> = {};
@@ -675,6 +679,7 @@ export const alertHandlers = [
       hints.url = `${u.protocol}//${u.host}/…/•••${b.secrets.url.slice(-4)}`;
     }
     if (b.secrets?.hmac_secret || generated) hints.hmac_secret = "•••••••• (set)";
+    if (b.secrets?.bot_token) hints.bot_token = "•••••••• (set)";
     if (b.secrets?.smtp_password) hints.smtp_password = "•••••••• (set)";
     const ch: AlertChannel = { id: uuid(), name: b.name.trim(), type: b.type, enabled: b.enabled ?? true, config: b.config ?? {}, secret_hints: hints,
       created_by_email: "admin@openlog.local", created_at: formatTs(Date.now()), updated_at: formatTs(Date.now()), last_delivery: null };

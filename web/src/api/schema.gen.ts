@@ -9740,7 +9740,7 @@ export interface components {
         /** @enum {string} */
         AlertResolveReason: "recovered" | "manual" | "no_data" | "expired" | "rule_disabled" | "rule_deleted" | "rule_changed";
         /** @enum {string} */
-        AlertChannelType: "slack" | "email" | "webhook" | "teams" | "pagerduty" | "opsgenie";
+        AlertChannelType: "slack" | "email" | "webhook" | "teams" | "pagerduty" | "opsgenie" | "telegram";
         /** @enum {string} */
         AlertNotificationKind: "opened" | "acknowledged" | "resolved" | "renotify" | "test";
         /** @enum {string} */
@@ -10033,7 +10033,7 @@ export interface components {
             events: components["schemas"]["AlertIncidentEvent"][];
             deliveries: components["schemas"]["AlertDelivery"][];
         };
-        /** @description Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie (alerting.md §5.3). */
+        /** @description Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3). */
         AlertChannelConfig: {
             to?: string[];
             smtp?: {
@@ -10071,14 +10071,21 @@ export interface components {
                 }[];
                 tags?: string[];
             };
+            telegram?: {
+                /** @description Numeric chat id (negative for groups and channels) or the @username of a public channel or group */
+                chat_id: string;
+                /** @description Topic of a forum group; absent or 0 = the chat itself */
+                message_thread_id?: number;
+            };
         };
-        /** @description Write-only. slack/teams/webhook: url; webhook: hmac_secret; email: smtp_password; pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key. */
+        /** @description Write-only. slack/teams/webhook: url; webhook: hmac_secret; email: smtp_password; pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key; telegram: bot_token. */
         AlertChannelSecrets: {
             url?: string;
             hmac_secret?: string;
             smtp_password?: string;
             routing_key?: string;
             api_key?: string;
+            bot_token?: string;
         };
         AlertChannelInput: {
             name: string;

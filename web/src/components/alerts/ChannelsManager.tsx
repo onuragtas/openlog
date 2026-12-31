@@ -28,7 +28,7 @@ import { usePermissions } from "@/lib/org-writable";
 import { ChannelTypeLabel } from "./badges";
 import { Field } from "./fields";
 
-const TYPES: AlertChannelType[] = ["slack", "email", "webhook", "teams", "pagerduty", "opsgenie"];
+const TYPES: AlertChannelType[] = ["slack", "email", "webhook", "teams", "pagerduty", "opsgenie", "telegram"];
 const REGIONS = ["us", "eu"] as const;
 const PRIORITIES = ["P1", "P2", "P3", "P4", "P5"] as const;
 
@@ -55,6 +55,10 @@ function ChannelForm({ channel, onDone, onGenerated }: { channel: AlertChannel |
   const [responder, setResponder] = useState(og0?.responders?.[0]?.name ?? "");
   const [tags, setTags] = useState((og0?.tags ?? []).join(", "));
   const onCall = type === "pagerduty" || type === "opsgenie";
+  const tg0 = channel?.config.telegram;
+  const [botToken, setBotToken] = useState("");
+  const [chatId, setChatId] = useState(tg0?.chat_id ?? "");
+  const [threadId, setThreadId] = useState(tg0?.message_thread_id ? String(tg0.message_thread_id) : "");
   const id = (n: string) => `${uid}-${n}`;
 
   const save = useMutation({
@@ -77,6 +81,9 @@ function ChannelForm({ channel, onDone, onGenerated }: { channel: AlertChannel |
           },
         };
         if (providerKey.trim()) input.secrets = { api_key: providerKey.trim() };
+      } else if (type === "telegram") {
+        input.config = { telegram: { chat_id: chatId.trim(), ...(threadId.trim() ? { message_thread_id: Number(threadId) } : {}) } };
+        if (botToken.trim()) input.secrets = { bot_token: botToken.trim() };
       } else {
         if (url.trim()) input.secrets = { url: url.trim() };
         if (type === "webhook" && hmac) input.secrets = { ...input.secrets, hmac_secret: hmac };
@@ -197,6 +204,18 @@ function ChannelForm({ channel, onDone, onGenerated }: { channel: AlertChannel |
             </>
           )}
         </div>
+      ) : type === "telegram" ? (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field id={id("token")} label={t("alerts.channels.botToken")} hint={channel?.secret_hints.bot_token ? t("alerts.channels.urlKeep", { hint: channel.secret_hints.bot_token }) : t("alerts.channels.botTokenHint")}>
+            <Input id={id("token")} type="password" autoComplete="new-password" required={!channel} value={botToken} onChange={(e) => setBotToken(e.target.value)} aria-describedby={`${id("token")}-hint`} />
+          </Field>
+          <Field id={id("chat")} label={t("alerts.channels.chatId")} hint={t("alerts.channels.chatIdHint")}>
+            <Input id={id("chat")} autoComplete="off" required value={chatId} placeholder="-1001234567890" onChange={(e) => setChatId(e.target.value)} aria-describedby={`${id("chat")}-hint`} />
+          </Field>
+          <Field id={id("thread")} label={t("alerts.channels.threadId")} hint={t("alerts.channels.threadIdHint")}>
+            <Input id={id("thread")} inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={threadId} onChange={(e) => setThreadId(e.target.value)} aria-describedby={`${id("thread")}-hint`} />
+          </Field>
+        </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id={id("url")} label={t("alerts.channels.url")} hint={channel?.secret_hints.url ? t("alerts.channels.urlKeep", { hint: channel.secret_hints.url }) : undefined}>
@@ -257,7 +276,11 @@ function ChannelRow({ channel, canManage, onEdit }: { channel: AlertChannel; can
         ? t("alerts.channels.onCallDestination", { region, detail: t(`alerts.channels.types.${channel.type}`) })
         : channel.type === "opsgenie"
           ? t("alerts.channels.onCallDestination", { region, detail: channel.config.opsgenie?.priority || t("alerts.channels.priorityAuto") })
-          : (channel.secret_hints.url ?? "");
+          : channel.type === "telegram"
+            ? channel.config.telegram?.message_thread_id
+              ? t("alerts.channels.telegramTopic", { chat: channel.config.telegram.chat_id, topic: channel.config.telegram.message_thread_id })
+              : (channel.config.telegram?.chat_id ?? "")
+            : (channel.secret_hints.url ?? "");
   return (
     <TableRow data-testid="channel-row">
       <TableCell>

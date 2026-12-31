@@ -6,6 +6,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { login } from "@/api/account";
+import type { AlertChannelInput } from "@/api/alerts";
 import { setSelectedOrg } from "@/api/auth";
 import { applyPrefill, createAlertSearch } from "@/lib/alerts";
 import { ThemeProvider } from "@/lib/theme";
@@ -145,6 +146,43 @@ describe("alerting UI", () => {
     const slackRow = screen.getByText("#ops-alerts").closest("tr")!;
     await user.click(within(slackRow).getByRole("button", { name: "Send test" }));
     expect(await within(slackRow).findByRole("status")).toHaveTextContent(/Test notification delivered \(status 200/);
+  }, 40_000);
+
+  it("channels: creates a Telegram channel and keeps the token when it is edited", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    const bodies: AlertChannelInput[] = [];
+    const record = ({ request }: { request: Request }) => {
+      if (request.method !== "GET" && request.url.includes("/alerts/channels")) void request.clone().json().then((b) => bodies.push(b as AlertChannelInput));
+    };
+    server.events.on("request:start", record);
+    try {
+      renderUi(<ChannelsManager />);
+      await user.click(await screen.findByRole("button", { name: "New channel" }));
+      await user.type(screen.getByLabelText("Name"), "Ops chat");
+      await user.selectOptions(screen.getByLabelText("Type"), "telegram");
+      expect(screen.getByLabelText("Bot token")).toHaveAttribute("type", "password");
+      await user.type(screen.getByLabelText("Bot token"), " 123456789:AAtest ");
+      await user.type(screen.getByLabelText("Chat ID"), "-1001234567890");
+      await user.type(screen.getByLabelText("Topic ID"), "42");
+      await user.click(screen.getByRole("button", { name: "Create channel" }));
+
+      const row = (await screen.findByText("Ops chat")).closest("tr")!;
+      expect(within(row).getByText("-1001234567890 · topic 42")).toBeInTheDocument();
+      expect(within(row).getByText("Telegram")).toBeInTheDocument();
+
+      await user.click(within(row).getByRole("button", { name: "Edit" }));
+      expect(screen.getByLabelText("Bot token")).toHaveValue("");
+      await user.clear(screen.getByLabelText("Topic ID"));
+      await user.click(screen.getByRole("button", { name: "Save channel" }));
+      expect(await screen.findByText("-1001234567890")).toBeInTheDocument();
+      expect(bodies).toEqual([
+        { name: "Ops chat", type: "telegram", enabled: true, config: { telegram: { chat_id: "-1001234567890", message_thread_id: 42 } }, secrets: { bot_token: "123456789:AAtest" } },
+        { name: "Ops chat", type: "telegram", enabled: true, config: { telegram: { chat_id: "-1001234567890" } }, secrets: {} },
+      ]);
+    } finally {
+      server.events.removeListener("request:start", record);
+    }
   }, 40_000);
 
   it("mutes: creates a mute with a label matcher", async () => {
