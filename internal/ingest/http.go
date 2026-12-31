@@ -15,8 +15,10 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/queue"
 	"github.com/onuragtas/openlog/internal/tenant"
+	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
 )
 
 const (
@@ -86,6 +88,10 @@ func (s *Service) httpExport(sig queue.Signal) http.Handler {
 			s.httpError(w, sig, isJSON, http.StatusBadRequest, codes.InvalidArgument, "cannot read body: "+err.Error())
 			return
 		}
+		identity, ok := s.verifyHost(w, r, sig, isJSON, tenantID, key, body) // host signature (identity.go, D-160)
+		if !ok {
+			return
+		}
 
 		msg := newRequest(sig)
 		if isJSON {
@@ -101,6 +107,22 @@ func (s *Service) httpExport(sig queue.Signal) http.Handler {
 		if isJSON {
 			size = proto.Size(msg)
 		}
+		hd, err := s.checkHostIDs(r.Context(), tenantID, &identity, msg, r.RemoteAddr) // identity.go
+		switch {
+		case err != nil:
+			s.identityUnavailable(w, sig, isJSON)
+			return
+		case hd.refuse:
+			s.refuseIdentity(w, sig, isJSON, identity.Reason)
+			return
+		case hd.gate.all:
+			s.refuseIdentity(w, sig, isJSON, wire.ReasonUnsigned)
+			return
+		}
+		ctx := r.Context()
+		if hd.verified != "" {
+			ctx = hostidentity.WithVerifiedHost(ctx, hd.verified)
+		}
 		if d, ok := s.checkLimit(tenantID, sig, size); !ok { // tenant quota (limit.go, D-014, D-080)
 			w.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(d.RetryAfter)))
 			s.httpError(w, sig, isJSON, http.StatusTooManyRequests, codes.ResourceExhausted, d.Message)
@@ -113,12 +135,13 @@ func (s *Service) httpExport(sig queue.Signal) http.Handler {
 			return
 		}
 		p := prepare(sig, tenantID, msg)
+		applyGateToPrepared(&p, hd.gate)
 		applyGateToPrepared(&p, gd)
 		raw := body
 		if isJSON {
 			raw = nil
 		}
-		if err := s.export(r.Context(), sig, tenantID, p, raw); err != nil {
+		if err := s.export(ctx, sig, tenantID, p, raw); err != nil {
 			w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter/time.Second)))
 			s.httpError(w, sig, isJSON, http.StatusServiceUnavailable, codes.Unavailable, "backend temporarily unavailable, retry later")
 			return

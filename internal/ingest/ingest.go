@@ -22,6 +22,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/onuragtas/openlog/internal/config"
+	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/queue"
 	"github.com/onuragtas/openlog/internal/rum"
 	"github.com/onuragtas/openlog/internal/tenant"
@@ -57,6 +58,8 @@ type Service struct {
 	limiter Limiter
 	// gate enforces suspension and host limits (SaaS mode, gate.go); nil: none.
 	gate Gate
+	// identity checks host signatures (identity.go, D-160); nil: none (static auth mode).
+	identity *hostidentity.Verifier
 	// rum resolves browser keys for POST /v1/rum (rum.go, D-136); nil: the endpoint answers 404, so an
 	// installation that never creates a browser key exposes no public ingest path at all.
 	rum RUMKeys
@@ -138,6 +141,7 @@ func (s *Service) export(ctx context.Context, sig queue.Signal, tenantID string,
 		RequestID:  newRequestID(),
 		ReceivedAt: s.now(),
 	}
+	msg.VerifiedHost, _ = hostidentity.VerifiedHost(ctx)
 	ctx, cancel := context.WithTimeout(ctx, s.cfg.ProduceTimeout)
 	defer cancel()
 	start := time.Now()

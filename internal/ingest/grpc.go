@@ -19,9 +19,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/queue"
 	"github.com/onuragtas/openlog/internal/tenant"
 	"github.com/onuragtas/openlog/internal/version"
+	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
 )
 
 func (s *Service) newGRPCServer() *grpc.Server {
@@ -86,13 +88,26 @@ func (s *Service) grpcExport(ctx context.Context, sig queue.Signal, msg proto.Me
 	if err != nil {
 		return prepared{}, status.Error(codes.Unauthenticated, "invalid or missing license key")
 	}
+	remoteAddr := ""
+	if pr, ok := peer.FromContext(ctx); ok && pr.Addr != nil {
+		remoteAddr = pr.Addr.String()
+	}
 	if s.gate != nil { // SaaS organization state (gate.go, D-105)
-		if pr, ok := peer.FromContext(ctx); ok && pr.Addr != nil {
-			s.gate.ObserveSource(tenantID, pr.Addr.String())
+		if remoteAddr != "" {
+			s.gate.ObserveSource(tenantID, remoteAddr)
 		}
 		if _, suspended := s.gate.Suspended(tenantID); suspended {
 			return prepared{}, grpcErrorInfo(codes.PermissionDenied, suspendedMessage, ReasonOrgSuspended, 0)
 		}
+	}
+	// Signatures are an OTLP/HTTP feature: a gRPC handler never sees the bytes that were sent. Every gRPC request is
+	// therefore unsigned, and the rule for unsigned host data applies to it (identity.go).
+	hd, err := s.checkHostIDs(ctx, tenantID, &hostidentity.Result{}, msg, remoteAddr)
+	if err != nil {
+		return prepared{}, unavailableError()
+	}
+	if hd.gate.all {
+		return prepared{}, grpcErrorInfo(codes.PermissionDenied, hostidentity.RefusedMessage(wire.ReasonUnsigned), ReasonHostIdentity, 0)
 	}
 	if d, ok := s.checkLimit(tenantID, sig, proto.Size(msg)); !ok { // tenant quota (limit.go)
 		return prepared{}, resourceExhaustedError(d)
@@ -102,6 +117,7 @@ func (s *Service) grpcExport(ctx context.Context, sig queue.Signal, msg proto.Me
 		return prepared{}, grpcErrorInfo(codes.ResourceExhausted, gd.message, ReasonQuotaExceeded, hostRetryAfter)
 	}
 	p := prepare(sig, tenantID, msg)
+	applyGateToPrepared(&p, hd.gate)
 	applyGateToPrepared(&p, gd)
 	if err := s.export(ctx, sig, tenantID, p, nil); err != nil {
 		return prepared{}, unavailableError()

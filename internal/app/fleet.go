@@ -13,6 +13,7 @@ import (
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/fleet"
 	"github.com/onuragtas/openlog/internal/fleet/catalog"
+	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/ingest"
 	"github.com/onuragtas/openlog/internal/intsettings"
 	"github.com/onuragtas/openlog/internal/release"
@@ -52,7 +53,7 @@ func releaseCatalog(ctx context.Context, cfg config.Config, reg prometheus.Regis
 // listener. pool is nil in static auth mode (sync answers without updates or integration config); keys
 // decrypts integration setting passwords. The returned function waits for the final write of queued sync
 // reports; call it before closing pool.
-func startFleetIngest(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, keys *secrets.Keyring, res tenant.Resolver, svc *ingest.Service, reg prometheus.Registerer, log *slog.Logger) (wait func()) {
+func startFleetIngest(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, keys *secrets.Keyring, res tenant.Resolver, identity *hostidentity.Verifier, svc *ingest.Service, reg prometheus.Registerer, log *slog.Logger) (wait func()) {
 	log = log.With("job", "fleet-sync")
 	var (
 		states *fleet.StateCache
@@ -70,7 +71,7 @@ func startFleetIngest(ctx context.Context, cfg config.Config, pool *pgxpool.Pool
 	}
 	syncSvc := fleet.NewSyncService(res, states, rec, cat, fleet.SyncOptions{
 		PollInterval: cfg.Fleet.SyncInterval, RolloutPollInterval: cfg.Fleet.RolloutSyncInterval, ServeMirror: cfg.Fleet.ReleaseServeMirror, MirrorBaseURL: cfg.Fleet.ReleaseMirrorBaseURL,
-		Keys: keys, Registerer: reg, Log: log,
+		Keys: keys, Identity: identity, Registerer: reg, Log: log,
 	})
 	svc.SetHTTPRoutes(syncSvc.Register)
 	return func() { <-done }

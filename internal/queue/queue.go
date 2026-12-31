@@ -55,6 +55,8 @@ const (
 	HeaderTenantID      = "openlog-tenant-id"
 	HeaderReceivedAt    = "openlog-received-at"
 	HeaderRequestID     = "openlog-request-id"
+	// HeaderVerifiedHost is the host.id a request was signed for; absent when no identity was proven (D-160).
+	HeaderVerifiedHost = "openlog-verified-host"
 
 	SchemaVersion = "1"
 
@@ -110,11 +112,13 @@ type Message struct {
 	TenantID   string
 	RequestID  string
 	ReceivedAt time.Time
+	// VerifiedHost is the proven host.id of the request, "" when there is none (internal/hostidentity).
+	VerifiedHost string
 }
 
 // Record converts a Message to a franz-go record with the contract headers.
 func (m Message) Record() *kgo.Record {
-	return &kgo.Record{
+	r := &kgo.Record{
 		Topic: m.Topic,
 		Key:   []byte(m.Key),
 		Value: m.Value,
@@ -125,6 +129,10 @@ func (m Message) Record() *kgo.Record {
 			{Key: HeaderRequestID, Value: []byte(m.RequestID)},
 		},
 	}
+	if m.VerifiedHost != "" {
+		r.Headers = append(r.Headers, kgo.RecordHeader{Key: HeaderVerifiedHost, Value: []byte(m.VerifiedHost)})
+	}
+	return r
 }
 
 // HeaderValue returns the value of header key on r, if present.

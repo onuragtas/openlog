@@ -17,9 +17,10 @@ import (
 
 type fleetEnv struct {
 	*accountEnv
-	fleet *fleettest.MemStore
-	orgID string
-	owner *client
+	fleet  *fleettest.MemStore
+	orgID  string
+	owner  *client
+	server *Server
 }
 
 func newFleetEnv(t *testing.T) *fleetEnv {
@@ -35,7 +36,7 @@ func newFleetEnv(t *testing.T) *fleetEnv {
 	s.SetAccounts(svc)
 	fs := fleettest.NewMemStore()
 	s.SetFleet(fleet.NewManager(fs, nil, fleet.ManagerOptions{}))
-	e := &fleetEnv{accountEnv: &accountEnv{h: s.srv.Handler, svc: svc, st: st, conn: conn}, fleet: fs}
+	e := &fleetEnv{accountEnv: &accountEnv{h: s.srv.Handler, svc: svc, st: st, conn: conn}, fleet: fs, server: s}
 	e.owner = e.login(t, "owner@example.com", ownerPassword)
 	org := decode[orgJSON](t, e.owner.do(http.MethodGet, "/api/v1/orgs/current", nil))
 	e.orgID = org.ID
