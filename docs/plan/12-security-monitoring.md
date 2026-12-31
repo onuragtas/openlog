@@ -59,13 +59,16 @@ API cevabında ve logda görünmez.
 
 ### Faz 3 — Host kimliği
 
+Durum: **uygulandı** (D-160). Sözleşme: `docs/contracts/host-identity.md`. "Bulgu üretir" kısmı faz 4'ündür: reddedilen ve bekleyen anahtarlar
+`host_identity_candidates` ve `host_identity_failures` tablolarında hazırdır.
+
 Bugün lisans anahtarını ele geçiren biri başka bir host adına "her şey normal" verisi gönderebilir. Güvenlik verisi bu hâliyle
 kanıt sayılmaz; bu yüzden faz 4 ve 6 buna bağlıdır.
 
 - Agent ilk açılışta Ed25519 anahtarı üretir; özel anahtar makineden çıkmaz.
 - Kayıt: host'un ilk anahtarı lisans anahtarıyla kaydolur. Aynı `host.id` için farklı anahtar kabul edilmez ve bulgu üretir; değişim
   yönetici onayı ister.
-- İstekler gövde özeti, zaman ve sıra numarasıyla imzalanır. mTLS seçilmedi: TLS'i çoğu kurulumda öndeki proxy sonlandırır.
+- İstekler gövde özeti, zaman ve tek kullanımlık rastgele sayıyla (nonce) imzalanır. mTLS seçilmedi: TLS'i çoğu kurulumda öndeki proxy sonlandırır.
 - Mod: `off` → `observe` (uyuşmazlık yalnız raporlanır) → `enforce`. Eski agent'lar `observe`'da çalışmaya devam eder.
 - Güvenlik verisi imzasız kabul edilmez; dil agent'ları ve üçüncü taraf OTLP bundan etkilenmez.
 

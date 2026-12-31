@@ -159,8 +159,11 @@ func RunIngest(ctx context.Context, cfg config.Config, adm *admin.Server, log *s
 	defer startRUMIngest(ctx, cfg, pgPool, svc, adm.Registry(), log)()
 	// SaaS mode quota enforcement (usage.go, D-080).
 	startIngestQuota(ctx, cfg, pgPool, svc, adm.Registry(), log)
+	// Host signatures (hostidentity.go, D-160); writes what it observed before the pool closes.
+	identity, stopIdentity := startHostIdentityIngest(ctx, cfg, pgPool, svc, adm.Registry(), log)
+	defer stopIdentity()
 	// Agent sync + release mirror (internal/fleet); flushes queued reports before the pool closes.
-	defer startFleetIngest(ctx, cfg, pgPool, keys, res, svc, adm.Registry(), log)()
+	defer startFleetIngest(ctx, cfg, pgPool, keys, res, identity, svc, adm.Registry(), log)()
 	err = svc.Run(ctx, ShutdownTimeout)
 	cctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	prod.Close(cctx)
@@ -382,6 +385,7 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 			RelinkMaxAge: cfg.APM.RelinkMaxAge,
 		}, log.With("job", "apm-link"), adm.Registry()).Run
 	}
+	startHostIdentityAPI(pgPool, srv) // hostidentity.go
 	fleetController := startFleetAPI(ctx, cfg, pgPool, srv, adm.Registry(), log)
 	startLeaderTasks(ctx, cfg, pgPool, srv, log, fleetController, apmLinker, append(append(usageTasks, dashboardTasks...), ssoTasks...)...)
 	if cfg.API.UIEnabled {

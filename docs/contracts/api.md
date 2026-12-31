@@ -63,7 +63,7 @@ means the operation needs a signed-in user whatever the key's role.
 
 | Operation | viewer | member | admin | owner | Key |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Telemetry, `GET /orgs/current`, `GET /members`, `GET /fleet/*`, `GET /onboarding` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Telemetry, `GET /orgs/current`, `GET /members`, `GET /fleet/*`, `GET /host-identity*`, `GET /onboarding` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Own sessions, leave organization, own account (logout, password, language, personal data export) | ✓ | ✓ | ✓ | ✓ | |
 | `GET /license-keys`, `GET /api-keys` | | ✓ | ✓ | ✓ | ✓ |
 | `POST /api-keys`, revoke own API keys | | ✓ | ✓ | ✓ | |
@@ -77,7 +77,7 @@ means the operation needs a signed-in user whatever the key's role.
 | Create, import and duplicate dashboards; change/delete **own** dashboards | | ✓ | ✓ | ✓ | ✓ |
 | Change/delete any non-private dashboard | | | ✓ | ✓ | ✓ |
 | `PATCH /orgs/current` (also the APM Apdex settings and the tail sampling policy), `GET /audit-log`, integration setting changes, any alert rule or mute, alert channels and test sends | | | ✓ | ✓ | ✓ |
-| Invitations, create/revoke license keys, revoke any API key, create an API key above `viewer`, change roles/remove members (not owners), fleet changes (`PUT /fleet/policy`, host overrides, pause/resume, deploy now, rollback), `POST /version/check` and `POST /version/update` (signed-in users only; with `OPENLOG_SIGNUP_ENABLED=true` only superadmins, whatever their role) | | | ✓ | ✓ | |
+| Invitations, create/revoke license keys, revoke any API key, create an API key above `viewer`, change roles/remove members (not owners), host identity changes (`PUT /host-identity`, key decisions), fleet changes (`PUT /fleet/policy`, host overrides, pause/resume, deploy now, rollback), `POST /version/check` and `POST /version/update` (signed-in users only; with `OPENLOG_SIGNUP_ENABLED=true` only superadmins, whatever their role) | | | ✓ | ✓ | |
 | Grant or remove the owner role, invite owners, remove owners, the organization's query limits | | | | ✓ | |
 
 An organization always keeps at least one owner (`409 failed_precondition`).
@@ -1616,6 +1616,41 @@ down to `to_version`, with the policy's waves; it supersedes the open rollout. `
 lower than that version. `409`: catalog unavailable, no agent runs a newer version, or `to_version` is below the
 `rollback_floor` of the version rolled back from. The controller does not start a new upgrade to the version rolled
 back from; a newer release does.
+
+## Host identity
+
+Whether a host's data is proven to come from it ([host-identity.md](host-identity.md)). Reads need any role (API keys too); changes need an admin
+or owner in a browser session: API keys and device sessions get `403`. Not available with `OPENLOG_AUTH_MODE=static` (`404`). Ingest
+follows a change within 30 seconds.
+
+### `GET /api/v1/host-identity` · `PUT /api/v1/host-identity` `{"mode": "off"|"observe"|"enforce"}`
+```json
+{"mode": "observe", "counts": {"active": 41, "revoked": 0, "pending": 1, "failing": 2, "unenrolled": 3}}
+```
+`pending`: hosts for which another key waits for a decision. `failing`: hosts with a failed check in the last 24 hours, which is what `enforce`
+would refuse. `unenrolled`: agents that synced in the last 24 hours and have no key. Audit `host_identity.mode`.
+
+### `GET /api/v1/host-identity/hosts?state=&q=&limit=&cursor=`
+Hosts with a key, by host id. `state`: `pending`, `failing`, `revoked` or absent for all; `q` a substring of host name or id; `limit` default 100, max
+500; `next_cursor` or null.
+```json
+{"hosts": [{"host_id": "…", "host_name": "db-1", "fingerprint": "…64 hex…", "status": "active", "enrolled_at": "…", "enrolled_from": "192.0.2.10",
+            "last_verified_at": "…" | null, "approved_at": "…" | null, "approved_by_email": "…" | null, "revoked_at": null,
+            "other_keys": [{"fingerprint": "…", "status": "pending", "requests": 42, "first_seen_at": "…", "last_seen_at": "…", "last_address": "192.0.2.11"}],
+            "failures": [{"reason": "key_mismatch", "requests": 42, "first_at": "…", "last_at": "…", "last_address": "192.0.2.11"}]}],
+ "next_cursor": null}
+```
+`other_keys` lists the pending ones first. Clients show a `reason` or `status` they do not know as it is.
+
+### `GET /api/v1/host-identity/hosts/{host_id}`
+`{"mode": "observe", "host": Host | null}`: `null` when no key is bound to the host id.
+
+### `POST /api/v1/host-identity/hosts/{host_id}/approve` · `…/reject` · `…/revoke` `{"fingerprint"}`
+Return the host. `approve` and `reject` decide about one of `other_keys`, `revoke` about the host's own key. `400` when the fingerprint is not 64 hex
+digits, `404` when the host has no such key, `409` when a key to revoke is no longer the host's. Audit `host_identity.approve`, `.reject`, `.revoke`.
+
+### `DELETE /api/v1/host-identity/hosts/{host_id}`
+Forgets the host's key and its records (`204`); the next key that signs for the host id is bound. Audit `host_identity.forget`.
 
 ## Integration settings
 

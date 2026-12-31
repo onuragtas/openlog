@@ -3,6 +3,11 @@
 POST /api/v1/auth/device  # A phone keeps a device token, and a browser has a session cookie instead.
 POST /api/v1/auth/login  # The browser's cookie session. A phone signs in through /auth/device.
 POST /api/v1/auth/logout  # Ends the browser's cookie session. A phone revokes its device token.
+PUT /api/v1/host-identity  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
+DELETE /api/v1/host-identity/hosts/{}  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
+POST /api/v1/host-identity/hosts/{}/approve  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
+POST /api/v1/host-identity/hosts/{}/reject  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
+POST /api/v1/host-identity/hosts/{}/revoke  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
 
 # The same data reached another way, so a second path would add nothing.
 GET /api/v1/logs  # Mobile reads logs through POST /logs/query, which is the explorer's endpoint and the only one that applies filters. Scoped logs (a trace, a pod, a container) go the same way.

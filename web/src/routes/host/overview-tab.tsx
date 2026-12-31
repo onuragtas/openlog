@@ -7,6 +7,7 @@ import { useMe } from "@/api/account";
 import { fleetHostQuery } from "@/api/fleet";
 import { hostQuery, metricQuery } from "@/api/queries";
 import { PHPAccessNotice } from "@/components/onboarding/PHPAccessNotice";
+import { HostIdentityPanel } from "@/components/fleet/HostIdentityPanel";
 import { JavaAgentPanel } from "@/components/fleet/JavaAgentPanel";
 import { usePermissions } from "@/lib/org-writable";
 import { can } from "@/api/roles";
@@ -189,6 +190,8 @@ export function HostOverviewTab({ hostId }: { hostId: string }) {
   return (
     <div className="flex flex-col gap-4">
       {phpAccess && <PHPAccessNotice access={phpAccess} os={os} />}
+      {/* Whether this host's data is proven to come from it (host-identity.md). */}
+      <HostIdentityPanel hostId={hostId} canManage={canManageFleet} />
       {/* JVMs with the openlog Java agent and the jar the infra agent keeps current (java-agent.md §2). */}
       {fleetHost?.java_agent && <JavaAgentPanel host={fleetHost} canManage={canManageFleet} />}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

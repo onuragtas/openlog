@@ -468,6 +468,10 @@ automatically on a failure rate, and can be rolled back to a named version. A si
 pinned. Agents that cannot update themselves (containers) are counted separately rather than reported as
 failures.
 
+**Host identity.** Every infra agent signs what it sends with a key that never leaves the machine, and openlog binds each host to its key.
+A stolen license key is then not enough to report for one of your hosts. It starts by observing; you decide when to enforce
+([guide](operations/host-identity.md)).
+
 ---
 
 ## Alerts

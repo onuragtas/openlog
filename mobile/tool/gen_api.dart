@@ -100,6 +100,7 @@ const schemaTargets = <String>[
   'KubernetesPodDetail', // one pod, its containers and the services on it
   'KubernetesPodTimeseries', // what it has been doing
   'KubernetesEventList', // and why it is not doing it, when it is not
+  'HostIdentityOverview', // whether hosts prove who they are, and how many do
   'DiscoveredService', // the body of a discovered_service inventory item,
   // which is where an integration reports whether it is collecting
   'DashboardSummary', // the dashboard list
@@ -190,6 +191,8 @@ const responseTargets = <String>[
   'get /api/v1/inventory/search 200 InventoryPage',
   'get /api/v1/fleet/hosts 200 FleetHostPage',
   'get /api/v1/fleet/rollouts 200 FleetRolloutPage',
+  'get /api/v1/host-identity/hosts 200 HostIdentityPage',
+  'get /api/v1/host-identity/hosts/{host_id} 200 HostIdentityAnswer',
   'post /api/v1/integrations/settings 201 IntegrationSetting',
   'get /api/v1/profiles/services 200 ProfileServicePage',
   'get /api/v1/profiles/functions 200 ProfileFunctionPage',

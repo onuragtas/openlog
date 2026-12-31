@@ -165,6 +165,10 @@ most every 5 s), while keys that are not cached get `503` / `UNAVAILABLE` with `
 and retry, D-014) instead of `401`. `last_used_at` is written asynchronously, at most once a minute per key
 per pod. Metric: `openlog_license_key_resolutions_total{result="hit|miss|negative|stale|unavailable"}`.
 
+**Host identity (`postgres` mode).** Ingest checks the signatures of infra agents against the keys bound to their hosts. Their cache follows
+the same rules and also uses `OPENLOG_AUTH_CACHE_MAX_STALE`; there is nothing else to configure. The mode is a setting of the organization
+([host-identity.md](host-identity.md)).
+
 ## `openlog-processor`
 
 | Variable | Default | Description |

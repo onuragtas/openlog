@@ -405,6 +405,9 @@ make docker                  # build context repo köküdür
 # Sürüm, commit, derleme tarihi, kurulum yöntemi ve güncelleme yeteneği.
 openlog-infra-agent -version
 
+# Host id'si ve bu host'un anahtarının parmak izi; onaylamadan önce konsoldakiyle karşılaştırmak için.
+sudo openlog-infra-agent -identity
+
 # Debug: bir tur topla ve OTLP payload'ını JSON olarak yazdır; hiçbir şey gönderilmez.
 sudo openlog-infra-agent -once | jq '.discovered_services'
 
@@ -709,6 +712,7 @@ Güvenilirlik:
 - Toplama ve gönderim birbirinden ayrıdır. Toplayıcılar kendi sabit takvimlerinde çalışır ve yalnızca payload'ları kuyruğa koyar, böylece yavaş veya erişilemeyen bir ingest asla bir örneği geciktirmez veya atlatmaz.
 - Sınırlı bir bellek içi kuyruğu (64 payload / 16 MiB) tek bir exporter goroutine'i boşaltır.
 - Payload'lar gzip ile sıkıştırılır ve `openlog-license-key` header'ıyla `<endpoint>/v1/metrics`, `/v1/logs` ve (PHP forwarder) `/v1/traces` adreslerine gönderilir.
+- Her istek, ilk açılışta `<state_dir>/identity` içinde üretilen host'un Ed25519 anahtarıyla imzalanır ([host kimliği](/tr/operations/host-identity)). Payload'lar gönderilirken imzalanır, bu yüzden tampondakilerin süresi dolmaz. Host kimliği yüzünden reddedilen bir payload (başka bir anahtar, yanlış saat), sorun çözülene kadar tamponda kalır. `host.identity: off` imzalamayı kapatır.
 - Ağ hatalarında, 429 veya 503'te exporter üstel backoff ve jitter ile yeniden dener, `Retry-After`'a uyar.
 - Bellek kuyruğu dolunca veya bir gönderim başarısız olmaya devam edince disk tamponuna taşar. Tampon en fazla `buffer.max_bytes` tutar; dolunca en eski payload'lar atılır ve `openlog.agent.export.items{outcome="dropped"}` içinde sayılır.
 - Her payload kuyruğa girerken bir sıra numarası alır ve exporter, bellekte veya diskte beklemesine bakmadan her zaman bekleyen en düşük numaralıyı gönderir. Böylece teslimat yeniden başlatmalar ve kesintiler boyunca FIFO kalır.

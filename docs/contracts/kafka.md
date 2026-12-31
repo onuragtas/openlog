@@ -42,6 +42,7 @@ Topics are created by `openlog-migrate` (or by the Helm chart's Strimzi `KafkaTo
 | `openlog-tenant-id` | tenant id resolved from the license key |
 | `openlog-received-at` | ingest receive time, unix nanoseconds, decimal string |
 | `openlog-request-id` | unique id per ingest request |
+| `openlog-verified-host` | only on records of a request whose host signature was verified: the proven `host.id` ([host-identity.md](host-identity.md) §6). Absent = not proven; `openlog-sampler` does not carry it over |
 
 - Producer settings: `acks=all`, idempotent producer enabled, compression `zstd`.
 - Ingest returns success to the client **only after** the produce is acknowledged.

@@ -14,8 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DateTimeText, SettingsSection } from "./common";
 
 /** Action prefixes offered as filters (label key = prefix without the trailing dot). */
-const AUDIT_ACTION_PREFIXES =["org.", "member.", "invitation.", "license_key.", "api_key.", "user.", "session.", "fleet.", "integration_setting.", "update.", "alert"] as const;
-type ActionGroup = "org" | "member" | "invitation" | "license_key" | "api_key" | "user" | "session" | "fleet" | "integration_setting" | "update" | "alert";
+const AUDIT_ACTION_PREFIXES =["org.", "member.", "invitation.", "license_key.", "api_key.", "user.", "session.", "fleet.", "host_identity.", "integration_setting.", "update.", "alert"] as const;
+type ActionGroup = "org" | "member" | "invitation" | "license_key" | "api_key" | "user" | "session" | "fleet" | "host_identity" | "integration_setting" | "update" | "alert";
 
 const PERIOD_DAYS = { d1: 1, d7: 7, d30: 30, d90: 90, all: 0 } as const;
 type Period = keyof typeof PERIOD_DAYS;

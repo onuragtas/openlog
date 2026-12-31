@@ -27,6 +27,7 @@ import (
 	"github.com/onuragtas/openlog/internal/dashboard"
 	"github.com/onuragtas/openlog/internal/fleet"
 	"github.com/onuragtas/openlog/internal/fleet/catalog"
+	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/intsettings"
 	"github.com/onuragtas/openlog/internal/jobs"
 	"github.com/onuragtas/openlog/internal/savedview"
@@ -61,8 +62,10 @@ type Server struct {
 	updates  updatereq.Queue // nil: no update requests (updates.go; static auth mode)
 	checkNow func(ctx context.Context) error
 	fleet    *fleet.Manager // nil: no fleet endpoints (static auth mode)
-	apm      *apmState      // APM settings (apm.go); nil: default Apdex T
-	alerts   *alert.Manager // nil: no alerting endpoints (alerts.go; static auth mode)
+	// hostIdentity: host keys (host_identity.go, D-160); nil in static auth mode.
+	hostIdentity *hostidentity.Manager
+	apm          *apmState      // APM settings (apm.go); nil: default Apdex T
+	alerts       *alert.Manager // nil: no alerting endpoints (alerts.go; static auth mode)
 	// nil: no integration settings endpoints (intsettings.go; static auth mode)
 	intSettings *intsettings.Manager
 	dashboards  *dashboard.Manager // nil: no dashboard endpoints (dashboards.go; static auth mode)
@@ -181,6 +184,7 @@ func (s *Server) Handler() http.Handler {
 	s.versionRoutes(mux)
 	s.updateRoutes(mux)
 	s.fleetRoutes(mux)
+	s.hostIdentityRoutes(mux) // host_identity.go
 	s.alertRoutes(mux)
 	s.integrationSettingsRoutes(mux)
 	s.oqlRoutes(mux)            // oql.go

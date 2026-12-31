@@ -17,6 +17,7 @@ import '../sections.dart';
 import '../session.dart';
 import 'failure_text.dart';
 import 'detail_scaffold.dart';
+import 'host_identity_screen.dart';
 import 'list_scaffold.dart';
 import 'sections_screen.dart';
 import 'severity.dart';
@@ -61,6 +62,15 @@ class FleetBody extends StatelessWidget {
                 canManage: canManage,
               ),
               _Policy(controller: c, canManage: canManage),
+              if (c.identity case final identity?)
+                HostIdentityTile(
+                  overview: identity,
+                  onOpen: () => openHostIdentities(
+                    context,
+                    session: session,
+                    client: c.client,
+                  ),
+                ),
               const SizedBox(height: 10),
             ],
           );

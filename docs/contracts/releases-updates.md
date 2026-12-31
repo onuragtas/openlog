@@ -88,7 +88,9 @@ Default location: `https://github.com/onuragtas/openlog/releases/latest/download
 
 ## 3. Agent ↔ backend: `POST /v1/openlog/agent/sync`
 
-Served by `openlog-ingest` on the OTLP HTTP port, same auth as OTLP (`openlog-license-key` / Bearer). JSON.
+Served by `openlog-ingest` on the OTLP HTTP port, same auth as OTLP (`openlog-license-key` / Bearer). JSON. The agent signs the
+request with its host key; with host identity in mode `enforce`, a sync for a host that has a key is answered only with that key's signature
+(`403`, code `host_identity`; [host-identity.md](host-identity.md) §5).
 
 ### Request
 

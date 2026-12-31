@@ -3067,6 +3067,270 @@ abstract class L {
   /// **'Latest {version}'**
   String fleetLatest(String version);
 
+  /// No description provided for @identityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Host identity'**
+  String get identityTitle;
+
+  /// No description provided for @identityModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: signatures are not checked.'**
+  String get identityModeOff;
+
+  /// No description provided for @identityModeObserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Observe: signatures are checked and counted, nothing is refused.'**
+  String get identityModeObserve;
+
+  /// No description provided for @identityModeEnforce.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce: host data of a host with a key needs its signature.'**
+  String get identityModeEnforce;
+
+  /// No description provided for @identityWaitingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} host has a key waiting for a decision} other{{count} hosts have a key waiting for a decision}}'**
+  String identityWaitingShort(int count);
+
+  /// No description provided for @identityActive.
+  ///
+  /// In en, this message translates to:
+  /// **'With a key'**
+  String get identityActive;
+
+  /// No description provided for @identityPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get identityPending;
+
+  /// No description provided for @identityFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed checks'**
+  String get identityFailing;
+
+  /// No description provided for @identityRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get identityRevoked;
+
+  /// No description provided for @identityUnenrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a key'**
+  String get identityUnenrolled;
+
+  /// No description provided for @identityAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get identityAll;
+
+  /// No description provided for @identityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No hosts match.'**
+  String get identityEmpty;
+
+  /// No description provided for @identityEmptyPending.
+  ///
+  /// In en, this message translates to:
+  /// **'No key is waiting for a decision.'**
+  String get identityEmptyPending;
+
+  /// No description provided for @identitySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Host name or id'**
+  String get identitySearch;
+
+  /// No description provided for @identityVerdictOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get identityVerdictOff;
+
+  /// No description provided for @identityVerdictNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get identityVerdictNone;
+
+  /// No description provided for @identityVerdictPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Key waiting'**
+  String get identityVerdictPending;
+
+  /// No description provided for @identityVerdictRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Key revoked'**
+  String get identityVerdictRevoked;
+
+  /// No description provided for @identityVerdictFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed checks'**
+  String get identityVerdictFailing;
+
+  /// No description provided for @identityVerdictVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get identityVerdictVerified;
+
+  /// No description provided for @identityVerdictWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not seen yet'**
+  String get identityVerdictWaiting;
+
+  /// No description provided for @identityExplainOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Host identity is off for this organization.'**
+  String get identityExplainOff;
+
+  /// No description provided for @identityExplainNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No key is bound to this host. Its agent is older, or host.identity is off in its configuration.'**
+  String get identityExplainNone;
+
+  /// No description provided for @identityExplainPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Another key signs for this host id: a reinstalled machine, a clone, or somebody else. Compare the fingerprint and decide in the web console, under Fleet.'**
+  String get identityExplainPending;
+
+  /// No description provided for @identityExplainRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'The key of this host was revoked. Another key needs an approval.'**
+  String get identityExplainRevoked;
+
+  /// No description provided for @identityExplainFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Some data that names this host failed a check in the last 24 hours.'**
+  String get identityExplainFailing;
+
+  /// No description provided for @identityExplainVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'This host\'s agent signs its data, and the signatures match its key.'**
+  String get identityExplainVerified;
+
+  /// No description provided for @identityExplainWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is accepted and has not been used since.'**
+  String get identityExplainWaiting;
+
+  /// No description provided for @identityFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Key fingerprint'**
+  String get identityFingerprint;
+
+  /// No description provided for @identityLastVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Last verified {when}'**
+  String identityLastVerified(String when);
+
+  /// No description provided for @identityNeverVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Never verified'**
+  String get identityNeverVerified;
+
+  /// No description provided for @identityOtherKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Other keys that signed for this host'**
+  String get identityOtherKeys;
+
+  /// No description provided for @identityKeyPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get identityKeyPending;
+
+  /// No description provided for @identityKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get identityKeyRejected;
+
+  /// No description provided for @identityKeyReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous key'**
+  String get identityKeyReplaced;
+
+  /// No description provided for @identityFailures.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed checks'**
+  String get identityFailures;
+
+  /// No description provided for @identityRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} request} other{{count} requests}}'**
+  String identityRequests(int count);
+
+  /// No description provided for @identityReasonUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Host data without a signature'**
+  String get identityReasonUnsigned;
+
+  /// No description provided for @identityReasonKeyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed with another key'**
+  String get identityReasonKeyMismatch;
+
+  /// No description provided for @identityReasonRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed with the revoked key'**
+  String get identityReasonRevoked;
+
+  /// No description provided for @identityReasonBadSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature does not match the request'**
+  String get identityReasonBadSignature;
+
+  /// No description provided for @identityReasonReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Request received twice'**
+  String get identityReasonReplay;
+
+  /// No description provided for @identityReasonClockSkew.
+  ///
+  /// In en, this message translates to:
+  /// **'The host\'s clock is more than 5 minutes off'**
+  String get identityReasonClockSkew;
+
+  /// No description provided for @identityReasonPayloadMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The data names another host than the signature'**
+  String get identityReasonPayloadMismatch;
+
   /// No description provided for @fleetNoCatalog.
   ///
   /// In en, this message translates to:

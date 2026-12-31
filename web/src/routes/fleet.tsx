@@ -5,6 +5,7 @@ import { fleetPolicyQuery, fleetSummaryQuery } from "@/api/fleet";
 import { PageHeader } from "@/components/AppShell";
 import { FleetHostsTable } from "@/components/fleet/FleetHostsTable";
 import { FleetSummaryCards } from "@/components/fleet/FleetSummaryCards";
+import { HostIdentitySection } from "@/components/fleet/HostIdentitySection";
 import { PolicyEditor } from "@/components/fleet/PolicyEditor";
 import { RolloutPanel } from "@/components/fleet/RolloutPanel";
 import { ErrorState, LoadingState } from "@/components/StateViews";
@@ -51,6 +52,8 @@ export function FleetPage() {
           )}
         </CardContent>
       </Card>
+
+      <HostIdentitySection canManage={canManage} />
 
       <section aria-labelledby="fleet-hosts-title" className="flex flex-col gap-3">
         <h2 id="fleet-hosts-title" className="text-base font-semibold">

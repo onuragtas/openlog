@@ -458,6 +458,7 @@ geçmez. Geçersiz bir label deseni o container için gruplamayı kapatır (bir 
 | `process_metrics.enabled` | `true` | süreç başına metrikler (§2) |
 | `process_metrics.top_n_cpu` / `top_n_memory` | `20` / `20` | top-N boyutları; birleşim raporlanır |
 | `host.cloud_metadata` | `auto` | `auto` = §1'in cloud instance bilgileri için başlangıçta bir kez instance metadata servisine sor; `off` = asla yoklama |
+| `host.identity` | `auto` | `auto` = `state_dir`'de bir anahtar tut ve her isteği onunla imzala ([host-identity.md](/tr/contracts/host-identity)); `off` = imzasız gönder |
 | `containers.enabled` | `true` | container envanteri ve metrikleri |
 | `containers.docker_socket` | `/var/run/docker.sock` | `host.root_path` altında host yolu; yedek olarak `/run/docker.sock` denenir |
 | `containers.cri_sockets` | `[/run/containerd/containerd.sock, /run/k3s/containerd/containerd.sock, /var/run/crio/crio.sock]` | containerd / CRI-O'nun CRI (`runtime.v1`) socket'leri, `host.root_path` altında host yolları (`/var/run/…`, `/run/…` olarak da denenir); yanıt veren her socket'in container'ları Docker'ınkilere eklenir (id ile birleşim, Docker kazanır); Docker çalışırken CRI hataları yok sayılır; CRI servisi olmayan socket'e 5 dk boyunca tekrar sorulmaz; `[]` kapatır |

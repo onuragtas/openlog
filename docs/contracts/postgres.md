@@ -168,6 +168,8 @@ row keeps its meaning after the key is renamed or deleted).
 | `fleet.rollout.pause`, `fleet.rollout.resume`, `fleet.rollout.deploy_now` (`details.from_wave`/`wave`), `fleet.rollback` (`details.from_version`/`to_version`) | rollout |
 | `update.check_requested`, `update.apply_requested` (`details.from`/`to`/`ignore_maintenance_window`/`engine`) | update_request |
 | `fleet.rollout.create`, `fleet.rollout.advance`, `fleet.rollout.halt`, `fleet.rollout.complete`, `fleet.rollout.supersede` (actor email `openlog-controller`, no user) | rollout |
+| `host_identity.mode` (`details.from`/`to`) | organization |
+| `host_identity.approve` (`details.fingerprint`/`previous_fingerprint`), `host_identity.reject`, `host_identity.revoke`, `host_identity.forget` (`details.fingerprint`) | host (target id = host id); written in the transaction of the change |
 | `integration_setting.create`, `integration_setting.update`, `integration_setting.delete` (`details.integration`/`host_id`/`changed`/`password_changed`) | integration_setting |
 | `apm.error_group.update` (`details.service_name`/`service_namespace`/`environment`, `status` and `assignee_user_id` from/to, `resolved_in_version`), `apm.error_group.comment`, `apm.error_group.comment_delete` (`details.comment_id`) | apm_error_group (target id = 16 hex digit group id) |
 | `apm.error_group.regressed` (actor email `openlog-apm`, no user; `details.resolved_at`/`resolved_in_version`/`occurrence_at`/`version`) | apm_error_group |
@@ -369,6 +371,22 @@ dropped; agents report again on their next sync.
   update check) every `OPENLOG_FLEET_CONTROLLER_INTERVAL`: per organization with agents it reads the policy,
   overrides, current rollout and the recently synced `agent_hosts` rows, then updates counters and state with
   conditional writes (`WHERE state = <expected>`), so concurrent admin actions win.
+
+## Host identity (`0111_host_identity`)
+
+One signing key per host ([host-identity.md](host-identity.md)). Public keys only. `organizations.host_identity_mode` (`off`·`observe`·`enforce`,
+default `observe`).
+
+- `host_identities`: `(org_id, host_id)` PK, `public_key` (32 bytes), `status` (`active`·`revoked`), `enrolled_at` (when this key was bound),
+  `enrolled_from` (address ingest saw), `last_verified_at` (at most once a minute), `approved_by`/`approved_at` (NULL = bound by first use),
+  `revoked_at`. Written by ingest with `INSERT … ON CONFLICT DO NOTHING`, so the primary key decides between two first enrolments.
+- `host_identity_candidates`: other keys that signed for a bound host. `(org_id, host_id, public_key)` PK, `status`
+  (`pending`·`rejected`·`replaced`), `first_seen_at`, `last_seen_at`, `requests`, `last_addr`, `decided_by`, `decided_at`. At most 20 pending per host.
+- `host_identity_failures`: requests that failed a check, per bound host. `(org_id, host_id, reason)` PK, `requests`, `first_at`, `last_at`, `last_addr`.
+  `reason` is one of host-identity.md §3 or `unsigned`; there is no constraint, so a reader must accept one it does not know.
+
+Both reference `host_identities` with `ON DELETE CASCADE`. Ingest writes them in batches every 10 seconds. Each ingest replica reads an
+organization's bindings at most every 30 seconds.
 
 ## Integration settings (`0008_integration_settings`)
 

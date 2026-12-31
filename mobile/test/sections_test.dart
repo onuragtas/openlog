@@ -641,6 +641,7 @@ void main() {
         '/api/v1/fleet/hosts',
         '/api/v1/fleet/policy',
         '/api/v1/fleet/rollouts',
+        '/api/v1/host-identity',
       },
     );
     expect(c.summary!.outdated, 3);

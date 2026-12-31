@@ -460,6 +460,7 @@ passes a record that was not sent. An invalid label pattern disables grouping fo
 | `process_metrics.enabled` | `true` | per-process metrics (§2) |
 | `process_metrics.top_n_cpu` / `top_n_memory` | `20` / `20` | top-N sizes; the union is reported |
 | `host.cloud_metadata` | `auto` | `auto` = ask the instance metadata service once at start-up for the cloud instance facts of §1; `off` = never probe |
+| `host.identity` | `auto` | `auto` = keep a key in `state_dir` and sign every request with it ([host-identity.md](host-identity.md)); `off` = send unsigned requests |
 | `containers.enabled` | `true` | container inventory and metrics |
 | `containers.docker_socket` | `/var/run/docker.sock` | host path under `host.root_path`; `/run/docker.sock` is tried as a fallback |
 | `containers.cri_sockets` | `[/run/containerd/containerd.sock, /run/k3s/containerd/containerd.sock, /var/run/crio/crio.sock]` | CRI (`runtime.v1`) sockets of containerd / CRI-O, host paths under `host.root_path` (`/var/run/…` also tried as `/run/…`); containers of every answering socket are added to Docker's (union by id, Docker wins); CRI errors are ignored while Docker works; a socket without the CRI service is not asked again for 5 min; `[]` disables |

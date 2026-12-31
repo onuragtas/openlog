@@ -12,6 +12,7 @@ import '../sections.dart';
 import '../session.dart';
 import 'cost_host_screen.dart';
 import 'detail_scaffold.dart';
+import 'host_identity_screen.dart';
 import 'host_tabs.dart';
 import 'list_scaffold.dart';
 import 'service_screen.dart';
@@ -155,6 +156,15 @@ class _HostScreenState extends State<HostScreen> {
               ),
               child: HostCostSummary(cost: _c.cost!),
             ),
+          ],
+        ),
+
+      if (_c.identity case final identity?)
+        DetailSection(
+          key: const Key('host-identity'),
+          title: l.identityTitle,
+          children: [
+            HostIdentityView(mode: identity.mode, host: identity.host),
           ],
         ),
 

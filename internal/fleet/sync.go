@@ -18,9 +18,11 @@ import (
 
 	"github.com/onuragtas/openlog/internal/alert/secrets"
 	"github.com/onuragtas/openlog/internal/fleet/catalog"
+	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/intsettings"
 	"github.com/onuragtas/openlog/internal/tenant"
 	"github.com/onuragtas/openlog/internal/version"
+	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
 )
 
 // Ingest paths (contract §3).
@@ -45,6 +47,8 @@ type SyncOptions struct {
 	Registerer prometheus.Registerer
 	Log        *slog.Logger
 	Now        func() time.Time
+	// Identity checks host signatures (D-160); nil: none.
+	Identity *hostidentity.Verifier
 }
 
 // SyncService serves the agent sync and release mirror endpoints on ingest.
@@ -229,6 +233,9 @@ func (s *SyncService) handleSync(w http.ResponseWriter, r *http.Request) {
 		s.jsonError(w, http.StatusBadRequest, "invalid_argument", "host_id is required (at most 256 bytes)")
 		return
 	}
+	if !s.checkIdentity(w, r, tenantID, req.HostID, body) {
+		return
+	}
 	now := s.o.Now()
 	rep := HostReport{
 		HostID: req.HostID, HostName: clip(req.HostName, 256), AgentName: clip(req.Agent.Name, 128),
@@ -291,6 +298,42 @@ func (s *SyncService) handleSync(w http.ResponseWriter, r *http.Request) {
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	_ = enc.Encode(resp)
+}
+
+// checkIdentity verifies that the request comes from the host it names (docs/contracts/host-identity.md §5). All of a
+// sync is host data: it changes the host's fleet entry, and the answer carries the host's integration settings,
+// passwords included. It writes the response and returns false when the request is refused.
+func (s *SyncService) checkIdentity(w http.ResponseWriter, r *http.Request, tenantID, hostID string, body []byte) bool {
+	id := s.o.Identity
+	if id == nil {
+		return true
+	}
+	reason := ""
+	res, err := id.Verify(r.Context(), hostidentity.Request{TenantID: tenantID, LicenseKey: tenant.KeyFromHTTP(r.Header),
+		Method: r.Method, Path: r.URL.Path, Header: r.Header, RemoteAddr: r.RemoteAddr, Body: body})
+	if err == nil && !res.Signed {
+		var refused map[string]bool
+		if refused, err = id.HostData(r.Context(), tenantID, []string{hostID}, r.RemoteAddr); refused[hostID] {
+			reason = wire.ReasonUnsigned
+		}
+	}
+	if err != nil {
+		w.Header().Set("Retry-After", "5")
+		s.jsonError(w, http.StatusServiceUnavailable, "unavailable", "host identity temporarily unavailable, retry later")
+		return false
+	}
+	if signed, ok := res.Verified(); ok && signed != hostID {
+		id.PayloadMismatch(&res, r.RemoteAddr)
+	}
+	if res.Refuse() {
+		reason = res.Reason
+	}
+	if reason == "" {
+		return true
+	}
+	hostidentity.SetRefused(w.Header(), reason)
+	s.jsonError(w, http.StatusForbidden, "host_identity", hostidentity.RefusedMessage(reason))
+	return false
 }
 
 // integrationsConfig returns the host's remote integration config when its revision differs from the one the

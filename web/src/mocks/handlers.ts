@@ -9,6 +9,7 @@ import { containerHandlers, containerLogs } from "./containers";
 import { costHandlers } from "./costs";
 import { kubernetesHandlers, kubernetesLogs } from "./kubernetes";
 import { fleetHandlers } from "./fleet";
+import { hostIdentityHandlers } from "./host-identity";
 import { integrationSettingsHandlers } from "./integrationSettings";
 import { dashboardHandlers } from "./dashboards";
 import { dashboardSharingHandlers } from "./dashboardSharing";
@@ -334,6 +335,7 @@ export const handlers = [
 
   ...accountHandlers,
   ...fleetHandlers,
+  ...hostIdentityHandlers,
   ...integrationSettingsHandlers,
   ...containerHandlers,
   ...costHandlers, // mocks/costs.ts: infrastructure cost estimates (D-134)

@@ -105,6 +105,7 @@ export default defineConfig({
           { text: "Operasyon", collapsed: true, items: [
             { text: "Güncelleme", link: "/tr/operations/upgrading" },
             { text: "Ajan güncellemeleri", link: "/tr/operations/agent-updates" },
+            { text: "Host kimliği", link: "/tr/operations/host-identity" },
             { text: "Ölçekleme", link: "/tr/operations/scaling" },
             { text: "Disk alanı", link: "/tr/operations/disk-space" },
             { text: "Katmanlı depolama", link: "/tr/operations/tiered-storage" },
@@ -142,6 +143,7 @@ export default defineConfig({
             { text: "Maliyet", link: "/tr/contracts/cost" },
             { text: "Sürümler ve güncellemeler", link: "/tr/contracts/releases-updates" },
             { text: "Semantik kurallar", link: "/tr/contracts/semantic-conventions" },
+            { text: "Host kimliği", link: "/tr/contracts/host-identity" },
             { text: "PostgreSQL şeması", link: "/tr/contracts/postgres" },
             { text: "Kafka", link: "/tr/contracts/kafka" },
             { text: "Java ajanı", link: "/tr/contracts/java-agent" },
@@ -262,6 +264,7 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: "Upgrading", link: "/operations/upgrading" },
+          { text: "Host identity", link: "/operations/host-identity" },
           { text: "Scaling", link: "/operations/scaling" },
           { text: "Disk space", link: "/operations/disk-space" },
           { text: "Tiered storage", link: "/operations/tiered-storage" },
@@ -290,6 +293,7 @@ export default defineConfig({
           { text: "Crash reporting", link: "/contracts/mobile-crash" },
           { text: "Profiles", link: "/contracts/profiles" },
           { text: "Database monitoring", link: "/contracts/db-monitoring" },
+          { text: "Host identity", link: "/contracts/host-identity" },
         ],
       },
     ],

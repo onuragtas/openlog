@@ -1245,6 +1245,32 @@ enum OnboardingAuthMode {
   }
 }
 
+/// HostIdentityMode of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum HostIdentityMode {
+  off('off'),
+  observe('observe'),
+  enforce('enforce'),
+  unknown('');
+
+  const HostIdentityMode(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static HostIdentityMode fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// DiscoveredServiceIntegrationStatus of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -10079,6 +10105,74 @@ class KubernetesEventList {
   };
 
   final List<KubernetesEvent> events;
+}
+
+/// `HostIdentityOverview` of the openlog API contract.
+class HostIdentityOverview {
+  const HostIdentityOverview({required this.mode, required this.counts});
+
+  factory HostIdentityOverview.fromJson(
+    Object? json, [
+    String path = 'HostIdentityOverview',
+  ]) {
+    final m = _obj(json, path);
+    return HostIdentityOverview(
+      mode: _req(m, 'mode', path, HostIdentityMode.fromJson),
+      counts: _req(
+        m,
+        'counts',
+        path,
+        (v, p) => HostIdentityOverviewCounts.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'mode': mode.wire,
+    'counts': counts.toJson(),
+  };
+
+  final HostIdentityMode mode;
+  final HostIdentityOverviewCounts counts;
+}
+
+/// `HostIdentityOverviewCounts` of the openlog API contract.
+class HostIdentityOverviewCounts {
+  const HostIdentityOverviewCounts({
+    required this.active,
+    required this.revoked,
+    required this.pending,
+    required this.failing,
+    required this.unenrolled,
+  });
+
+  factory HostIdentityOverviewCounts.fromJson(
+    Object? json, [
+    String path = 'HostIdentityOverviewCounts',
+  ]) {
+    final m = _obj(json, path);
+    return HostIdentityOverviewCounts(
+      active: _req(m, 'active', path, _int),
+      revoked: _req(m, 'revoked', path, _int),
+      pending: _req(m, 'pending', path, _int),
+      failing: _req(m, 'failing', path, _int),
+      unenrolled: _req(m, 'unenrolled', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'active': active,
+    'revoked': revoked,
+    'pending': pending,
+    'failing': failing,
+    'unenrolled': unenrolled,
+  };
+
+  final int active;
+  final int revoked;
+  final int pending;
+  final int failing;
+  final int unenrolled;
 }
 
 /// Body of `discovered_service` items (semantic-conventions §3.4). Unknown fields must be ignored; any field may be missing.
@@ -20672,6 +20766,63 @@ class FleetRolloutPage {
   final List<FleetRollout> rollouts;
 }
 
+/// `HostIdentityPage` of the openlog API contract.
+class HostIdentityPage {
+  const HostIdentityPage({required this.hosts, this.nextCursor});
+
+  factory HostIdentityPage.fromJson(
+    Object? json, [
+    String path = 'HostIdentityPage',
+  ]) {
+    final m = _obj(json, path);
+    return HostIdentityPage(
+      hosts: _req(
+        m,
+        'hosts',
+        path,
+        (v, p) => _list<HostIdentityHost>(
+          v,
+          p,
+          (v, p) => HostIdentityHost.fromJson(v, p),
+        ),
+      ),
+      nextCursor: _opt(m, 'next_cursor', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'hosts': [for (final e in hosts) e.toJson()],
+    'next_cursor': ?nextCursor,
+  };
+
+  final List<HostIdentityHost> hosts;
+  final String? nextCursor;
+}
+
+/// `HostIdentityAnswer` of the openlog API contract.
+class HostIdentityAnswer {
+  const HostIdentityAnswer({required this.mode, this.host});
+
+  factory HostIdentityAnswer.fromJson(
+    Object? json, [
+    String path = 'HostIdentityAnswer',
+  ]) {
+    final m = _obj(json, path);
+    return HostIdentityAnswer(
+      mode: _req(m, 'mode', path, HostIdentityMode.fromJson),
+      host: _opt(m, 'host', path, (v, p) => HostIdentityHost.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'mode': mode.wire,
+    if (host != null) 'host': host!.toJson(),
+  };
+
+  final HostIdentityMode mode;
+  final HostIdentityHost? host;
+}
+
 /// `ProfileServicePage` of the openlog API contract.
 class ProfileServicePage {
   const ProfileServicePage({required this.services, this.hasMore});
@@ -23962,6 +24113,93 @@ class FleetHostUpdate {
   final DateTime? changedAt;
 }
 
+/// `HostIdentityHost` of the openlog API contract.
+class HostIdentityHost {
+  const HostIdentityHost({
+    required this.hostId,
+    required this.hostName,
+    required this.fingerprint,
+    required this.status,
+    required this.enrolledAt,
+    required this.enrolledFrom,
+    this.lastVerifiedAt,
+    this.approvedAt,
+    this.approvedByEmail,
+    this.revokedAt,
+    required this.otherKeys,
+    required this.failures,
+  });
+
+  factory HostIdentityHost.fromJson(
+    Object? json, [
+    String path = 'HostIdentityHost',
+  ]) {
+    final m = _obj(json, path);
+    return HostIdentityHost(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      fingerprint: _req(m, 'fingerprint', path, _str),
+      status: _req(m, 'status', path, _str),
+      enrolledAt: _req(m, 'enrolled_at', path, _time),
+      enrolledFrom: _req(m, 'enrolled_from', path, _str),
+      lastVerifiedAt: _opt(m, 'last_verified_at', path, _time),
+      approvedAt: _opt(m, 'approved_at', path, _time),
+      approvedByEmail: _opt(m, 'approved_by_email', path, _str),
+      revokedAt: _opt(m, 'revoked_at', path, _time),
+      otherKeys: _req(
+        m,
+        'other_keys',
+        path,
+        (v, p) => _list<HostIdentityKey>(
+          v,
+          p,
+          (v, p) => HostIdentityKey.fromJson(v, p),
+        ),
+      ),
+      failures: _req(
+        m,
+        'failures',
+        path,
+        (v, p) => _list<HostIdentityFailure>(
+          v,
+          p,
+          (v, p) => HostIdentityFailure.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'fingerprint': fingerprint,
+    'status': status,
+    'enrolled_at': enrolledAt.toUtc().toIso8601String(),
+    'enrolled_from': enrolledFrom,
+    if (lastVerifiedAt != null)
+      'last_verified_at': lastVerifiedAt!.toUtc().toIso8601String(),
+    if (approvedAt != null)
+      'approved_at': approvedAt!.toUtc().toIso8601String(),
+    'approved_by_email': ?approvedByEmail,
+    if (revokedAt != null) 'revoked_at': revokedAt!.toUtc().toIso8601String(),
+    'other_keys': [for (final e in otherKeys) e.toJson()],
+    'failures': [for (final e in failures) e.toJson()],
+  };
+
+  final String hostId;
+  final String hostName;
+  final String fingerprint;
+  final String status;
+  final DateTime enrolledAt;
+  final String enrolledFrom;
+  final DateTime? lastVerifiedAt;
+  final DateTime? approvedAt;
+  final String? approvedByEmail;
+  final DateTime? revokedAt;
+  final List<HostIdentityKey> otherKeys;
+  final List<HostIdentityFailure> failures;
+}
+
 /// `ProfileService` of the openlog API contract.
 class ProfileService {
   const ProfileService({
@@ -25932,6 +26170,88 @@ class FleetHostJavaAgent {
   final FleetJavaOverride? override;
   final FleetHostJavaAgentStatus status;
   final String? statusTarget;
+}
+
+/// A key other than the bound one that signed for the host.
+class HostIdentityKey {
+  const HostIdentityKey({
+    required this.fingerprint,
+    required this.status,
+    required this.requests,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.lastAddress,
+  });
+
+  factory HostIdentityKey.fromJson(
+    Object? json, [
+    String path = 'HostIdentityKey',
+  ]) {
+    final m = _obj(json, path);
+    return HostIdentityKey(
+      fingerprint: _req(m, 'fingerprint', path, _str),
+      status: _req(m, 'status', path, _str),
+      requests: _req(m, 'requests', path, _int),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      lastAddress: _req(m, 'last_address', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'fingerprint': fingerprint,
+    'status': status,
+    'requests': requests,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'last_address': lastAddress,
+  };
+
+  final String fingerprint;
+  final String status;
+  final int requests;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final String lastAddress;
+}
+
+/// Requests about the host that failed one kind of check.
+class HostIdentityFailure {
+  const HostIdentityFailure({
+    required this.reason,
+    required this.requests,
+    required this.firstAt,
+    required this.lastAt,
+    required this.lastAddress,
+  });
+
+  factory HostIdentityFailure.fromJson(
+    Object? json, [
+    String path = 'HostIdentityFailure',
+  ]) {
+    final m = _obj(json, path);
+    return HostIdentityFailure(
+      reason: _req(m, 'reason', path, _str),
+      requests: _req(m, 'requests', path, _int),
+      firstAt: _req(m, 'first_at', path, _time),
+      lastAt: _req(m, 'last_at', path, _time),
+      lastAddress: _req(m, 'last_address', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'reason': reason,
+    'requests': requests,
+    'first_at': firstAt.toUtc().toIso8601String(),
+    'last_at': lastAt.toUtc().toIso8601String(),
+    'last_address': lastAddress,
+  };
+
+  final String reason;
+  final int requests;
+  final DateTime firstAt;
+  final DateTime lastAt;
+  final String lastAddress;
 }
 
 /// How busy the host is over the last 5 minutes, from the same metrics its own charts draw. Every field is null when the host sent no such metric in the window — an agent that stopped reporting must not read as 0 %.

@@ -86,7 +86,9 @@ Varsayılan konum: `https://github.com/onuragtas/openlog/releases/latest/downloa
 
 ## 3. Ajan ↔ backend: `POST /v1/openlog/agent/sync` {#_3-agent-↔-backend-post-v1-openlog-agent-sync}
 
-OTLP HTTP portunda `openlog-ingest` sunar, OTLP ile aynı kimlik doğrulama (`openlog-license-key` / Bearer). JSON.
+OTLP HTTP portunda `openlog-ingest` sunar, OTLP ile aynı kimlik doğrulama (`openlog-license-key` / Bearer). JSON. Agent isteği
+host anahtarıyla imzalar; host kimliği `enforce` modundayken, anahtarı olan bir host için sync yalnızca o anahtarın imzasıyla cevaplanır
+(`403`, kod `host_identity`; [host-identity.md](/tr/contracts/host-identity) §5).
 
 ### İstek {#request}
 
