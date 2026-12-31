@@ -11446,6 +11446,29 @@ components:
              os, package, systemd_unit, user, windows_service]
       description: The inventory categories whose changes are recorded. What merely runs ("process") is not one of them.
     InventoryChangeKind: { type: string, enum: [added, removed, changed] }
+    InventoryChangePart:
+      type: object
+      required: [category, key, kind]
+      properties:
+        category: { $ref: "#/components/schemas/InventoryChangeCategory" }
+        key: { type: string }
+        kind: { $ref: "#/components/schemas/InventoryChangeKind" }
+        old: { type: object, additionalProperties: true }
+        new: { type: object, additionalProperties: true }
+    InventoryChangeDeployment:
+      type: object
+      description: An ApmDeployment and the service it is of.
+      required: [service, timestamp, t, service_namespace, environment, version, previous_version, initial, rollback]
+      properties:
+        service: { type: string }
+        timestamp: { $ref: "#/components/schemas/Timestamp" }
+        t: { type: integer, description: Unix milliseconds }
+        service_namespace: { type: string }
+        environment: { type: string }
+        version: { type: string }
+        previous_version: { type: string }
+        initial: { type: boolean }
+        rollback: { type: boolean }
     InventoryChange:
       type: object
       required: [time, previous_time, category, key, kind, old, new, explained_by, related, deployments]
@@ -11461,25 +11484,11 @@ components:
         related:
           type: array
           description: The parts of a package upgrade, which have no row of their own
-          items:
-            type: object
-            required: [category, key, kind]
-            properties:
-              category: { $ref: "#/components/schemas/InventoryChangeCategory" }
-              key: { type: string }
-              kind: { $ref: "#/components/schemas/InventoryChangeKind" }
-              old: { type: object, additionalProperties: true }
-              new: { type: object, additionalProperties: true }
+          items: { $ref: "#/components/schemas/InventoryChangePart" }
         deployments:
           type: array
           description: Deployments of the host's services near the change, at most 3
-          items:
-            allOf:
-              - type: object
-                required: [service]
-                properties:
-                  service: { type: string }
-              - $ref: "#/components/schemas/ApmDeployment"
+          items: { $ref: "#/components/schemas/InventoryChangeDeployment" }
     JobScheduleKind:
       type: string
       enum: [cron, interval]

@@ -734,6 +734,7 @@ enum AlertRuleType {
   oql('oql'),
   sloBurn('slo_burn'),
   anomaly('anomaly'),
+  inventoryChange('inventory_change'),
   unknown('');
 
   const AlertRuleType(this.wire);
@@ -1056,6 +1057,31 @@ enum StatusPageComponentsItemDaysItemStatus {
     Object? v,
     String path,
   ) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// VulnCatalogStatusFeedsItemSource of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnCatalogStatusFeedsItemSource {
+  kev('kev'),
+  epss('epss'),
+  unknown('');
+
+  const VulnCatalogStatusFeedsItemSource(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static VulnCatalogStatusFeedsItemSource fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -1455,6 +1481,32 @@ enum VulnSeverity {
       if (e.wire == s) return e;
     }
     return unknown;
+  }
+}
+
+/// VulnAnswer of the contract.
+///
+/// `unknownToThisBuild` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnAnswer {
+  yes('yes'),
+  no('no'),
+  unknown('unknown'),
+  unknownToThisBuild('');
+
+  const VulnAnswer(this.wire);
+
+  /// The value as the API spells it; empty for unknownToThisBuild.
+  final String wire;
+
+  static VulnAnswer fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknownToThisBuild;
   }
 }
 
@@ -2185,6 +2237,32 @@ enum AlertNotificationStatus {
   final String wire;
 
   static AlertNotificationStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// InventoryChangeKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum InventoryChangeKind {
+  added('added'),
+  removed('removed'),
+  changed('changed'),
+  unknown('');
+
+  const InventoryChangeKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static InventoryChangeKind fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -3668,6 +3746,42 @@ enum JobRunStatus {
   final String wire;
 
   static JobRunStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// InventoryChangeCategory of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum InventoryChangeCategory {
+  container('container'),
+  discoveredService('discovered_service'),
+  hardware('hardware'),
+  kernelModule('kernel_module'),
+  launchdService('launchd_service'),
+  listeningPort('listening_port'),
+  mount('mount'),
+  networkInterface('network_interface'),
+  os('os'),
+  package('package'),
+  systemdUnit('systemd_unit'),
+  user('user'),
+  windowsService('windows_service'),
+  unknown('');
+
+  const InventoryChangeCategory(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static InventoryChangeCategory fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -8393,6 +8507,7 @@ class VulnCatalogStatus {
     required this.ecosystems,
     this.lastSyncedAt,
     required this.sources,
+    this.feeds,
   });
 
   factory VulnCatalogStatus.fromJson(
@@ -8415,6 +8530,16 @@ class VulnCatalogStatus {
           (v, p) => VulnCatalogStatusSourcesItem.fromJson(v, p),
         ),
       ),
+      feeds: _opt(
+        m,
+        'feeds',
+        path,
+        (v, p) => _list<VulnCatalogStatusFeedsItem>(
+          v,
+          p,
+          (v, p) => VulnCatalogStatusFeedsItem.fromJson(v, p),
+        ),
+      ),
     );
   }
 
@@ -8425,6 +8550,7 @@ class VulnCatalogStatus {
     if (lastSyncedAt != null)
       'last_synced_at': lastSyncedAt!.toUtc().toIso8601String(),
     'sources': [for (final e in sources) e.toJson()],
+    if (feeds != null) 'feeds': [for (final e in feeds!) e.toJson()],
   };
 
   final int vulnerabilities;
@@ -8432,6 +8558,7 @@ class VulnCatalogStatus {
   final int ecosystems;
   final DateTime? lastSyncedAt;
   final List<VulnCatalogStatusSourcesItem> sources;
+  final List<VulnCatalogStatusFeedsItem>? feeds;
 }
 
 /// `VulnCatalogStatusSourcesItem` of the openlog API contract.
@@ -8469,6 +8596,51 @@ class VulnCatalogStatusSourcesItem {
   final String source;
   final String ecosystem;
   final DateTime syncedAt;
+  final int count;
+  final String error;
+}
+
+/// `VulnCatalogStatusFeedsItem` of the openlog API contract.
+class VulnCatalogStatusFeedsItem {
+  const VulnCatalogStatusFeedsItem({
+    required this.source,
+    required this.syncedAt,
+    this.succeededAt,
+    required this.count,
+    required this.error,
+  });
+
+  factory VulnCatalogStatusFeedsItem.fromJson(
+    Object? json, [
+    String path = 'VulnCatalogStatusFeedsItem',
+  ]) {
+    final m = _obj(json, path);
+    return VulnCatalogStatusFeedsItem(
+      source: _req(
+        m,
+        'source',
+        path,
+        VulnCatalogStatusFeedsItemSource.fromJson,
+      ),
+      syncedAt: _req(m, 'synced_at', path, _time),
+      succeededAt: _opt(m, 'succeeded_at', path, _time),
+      count: _req(m, 'count', path, _int),
+      error: _req(m, 'error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'source': source.wire,
+    'synced_at': syncedAt.toUtc().toIso8601String(),
+    if (succeededAt != null)
+      'succeeded_at': succeededAt!.toUtc().toIso8601String(),
+    'count': count,
+    'error': error,
+  };
+
+  final VulnCatalogStatusFeedsItemSource source;
+  final DateTime syncedAt;
+  final DateTime? succeededAt;
   final int count;
   final String error;
 }
@@ -10877,6 +11049,14 @@ class VulnFinding {
     required this.summary,
     required this.firstSeen,
     required this.lastSeen,
+    this.exploited,
+    this.exploitedSince,
+    this.ransomware,
+    this.epss,
+    this.epssPercentile,
+    this.running,
+    this.exposed,
+    this.evidence,
   });
 
   factory VulnFinding.fromJson(Object? json, [String path = 'VulnFinding']) {
@@ -10895,6 +11075,14 @@ class VulnFinding {
       summary: _req(m, 'summary', path, _str),
       firstSeen: _req(m, 'first_seen', path, _time),
       lastSeen: _req(m, 'last_seen', path, _time),
+      exploited: _opt(m, 'exploited', path, VulnAnswer.fromJson),
+      exploitedSince: _opt(m, 'exploited_since', path, _str),
+      ransomware: _opt(m, 'ransomware', path, _bool),
+      epss: _opt(m, 'epss', path, _num),
+      epssPercentile: _opt(m, 'epss_percentile', path, _num),
+      running: _opt(m, 'running', path, VulnAnswer.fromJson),
+      exposed: _opt(m, 'exposed', path, VulnAnswer.fromJson),
+      evidence: _opt(m, 'evidence', path, _str),
     );
   }
 
@@ -10912,6 +11100,14 @@ class VulnFinding {
     'summary': summary,
     'first_seen': firstSeen.toUtc().toIso8601String(),
     'last_seen': lastSeen.toUtc().toIso8601String(),
+    if (exploited != null) 'exploited': exploited!.wire,
+    'exploited_since': ?exploitedSince,
+    'ransomware': ?ransomware,
+    'epss': ?epss,
+    'epss_percentile': ?epssPercentile,
+    if (running != null) 'running': running!.wire,
+    if (exposed != null) 'exposed': exposed!.wire,
+    'evidence': ?evidence,
   };
 
   final String hostId;
@@ -10927,6 +11123,14 @@ class VulnFinding {
   final String summary;
   final DateTime firstSeen;
   final DateTime lastSeen;
+  final VulnAnswer? exploited;
+  final String? exploitedSince;
+  final bool? ransomware;
+  final double? epss;
+  final double? epssPercentile;
+  final VulnAnswer? running;
+  final VulnAnswer? exposed;
+  final String? evidence;
 }
 
 /// One advisory over all of its open findings, whichever page of them the response holds. A server older than this field does not send it.
@@ -10938,6 +11142,13 @@ class VulnAdvisorySummary {
     required this.summary,
     required this.findings,
     required this.withoutFix,
+    this.exploited,
+    this.exploitedSince,
+    this.ransomware,
+    this.epss,
+    this.epssPercentile,
+    this.running,
+    this.exposed,
   });
 
   factory VulnAdvisorySummary.fromJson(
@@ -10952,6 +11163,13 @@ class VulnAdvisorySummary {
       summary: _req(m, 'summary', path, _str),
       findings: _req(m, 'findings', path, _int),
       withoutFix: _req(m, 'without_fix', path, _int),
+      exploited: _opt(m, 'exploited', path, VulnAnswer.fromJson),
+      exploitedSince: _opt(m, 'exploited_since', path, _str),
+      ransomware: _opt(m, 'ransomware', path, _bool),
+      epss: _opt(m, 'epss', path, _num),
+      epssPercentile: _opt(m, 'epss_percentile', path, _num),
+      running: _opt(m, 'running', path, VulnAnswer.fromJson),
+      exposed: _opt(m, 'exposed', path, VulnAnswer.fromJson),
     );
   }
 
@@ -10962,6 +11180,13 @@ class VulnAdvisorySummary {
     'summary': summary,
     'findings': findings,
     'without_fix': withoutFix,
+    if (exploited != null) 'exploited': exploited!.wire,
+    'exploited_since': ?exploitedSince,
+    'ransomware': ?ransomware,
+    'epss': ?epss,
+    'epss_percentile': ?epssPercentile,
+    if (running != null) 'running': running!.wire,
+    if (exposed != null) 'exposed': exposed!.wire,
   };
 
   final String cve;
@@ -10970,6 +11195,13 @@ class VulnAdvisorySummary {
   final String summary;
   final int findings;
   final int withoutFix;
+  final VulnAnswer? exploited;
+  final String? exploitedSince;
+  final bool? ransomware;
+  final double? epss;
+  final double? epssPercentile;
+  final VulnAnswer? running;
+  final VulnAnswer? exposed;
 }
 
 /// `KubernetesWorkloadDetail` of the openlog API contract.
@@ -14018,8 +14250,14 @@ class AlertDelivery {
 /// seasonality (none, hourly, daily, weekly), lookback_days, direction (upper, lower, both), sensitivity
 /// (standard deviations, default 3), min_samples, min_deviation. The comparison is fixed (gte 1): the value is
 /// the deviation from the median of the same seasonal slot divided by sensitivity x 1.4826 x MAD.
+/// inventory_change (§2.13): category, key_pattern, kinds, unexplained_only, filters, window_seconds. The comparison is
+/// fixed (gte 1): the value is the number of times the change was recorded in the window.
 class AlertCondition {
   const AlertCondition({
+    this.category,
+    this.keyPattern,
+    this.kinds,
+    this.unexplainedOnly,
     this.metric,
     this.serviceName,
     this.serviceNamespace,
@@ -14059,6 +14297,16 @@ class AlertCondition {
   ]) {
     final m = _obj(json, path);
     return AlertCondition(
+      category: _opt(m, 'category', path, _str),
+      keyPattern: _opt(m, 'key_pattern', path, _str),
+      kinds: _opt(
+        m,
+        'kinds',
+        path,
+        (v, p) =>
+            _list<InventoryChangeKind>(v, p, InventoryChangeKind.fromJson),
+      ),
+      unexplainedOnly: _opt(m, 'unexplained_only', path, _bool),
       metric: _opt(m, 'metric', path, _str),
       serviceName: _opt(m, 'service_name', path, _str),
       serviceNamespace: _opt(m, 'service_namespace', path, _str),
@@ -14129,6 +14377,10 @@ class AlertCondition {
   }
 
   Map<String, Object?> toJson() => {
+    'category': ?category,
+    'key_pattern': ?keyPattern,
+    if (kinds != null) 'kinds': [for (final e in kinds!) e.wire],
+    'unexplained_only': ?unexplainedOnly,
     'metric': ?metric,
     'service_name': ?serviceName,
     'service_namespace': ?serviceNamespace,
@@ -14163,6 +14415,10 @@ class AlertCondition {
     'min_count': ?minCount,
   };
 
+  final String? category;
+  final String? keyPattern;
+  final List<InventoryChangeKind>? kinds;
+  final bool? unexplainedOnly;
   final String? metric;
   final String? serviceName;
   final String? serviceNamespace;
@@ -21251,6 +21507,46 @@ class HostVulnPage {
   final bool? hasMore;
 }
 
+/// `HostChangePage` of the openlog API contract.
+class HostChangePage {
+  const HostChangePage({
+    required this.hostId,
+    required this.changes,
+    required this.hasMore,
+  });
+
+  factory HostChangePage.fromJson(
+    Object? json, [
+    String path = 'HostChangePage',
+  ]) {
+    final m = _obj(json, path);
+    return HostChangePage(
+      hostId: _req(m, 'host_id', path, _str),
+      changes: _req(
+        m,
+        'changes',
+        path,
+        (v, p) => _list<InventoryChange>(
+          v,
+          p,
+          (v, p) => InventoryChange.fromJson(v, p),
+        ),
+      ),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'changes': [for (final e in changes) e.toJson()],
+    'has_more': hasMore,
+  };
+
+  final String hostId;
+  final List<InventoryChange> changes;
+  final bool hasMore;
+}
+
 /// `ContainerServicePage` of the openlog API contract.
 class ContainerServicePage {
   const ContainerServicePage({required this.services});
@@ -25058,6 +25354,83 @@ class JobSummary {
   final DateTime? lastAt;
 }
 
+/// `InventoryChange` of the openlog API contract.
+class InventoryChange {
+  const InventoryChange({
+    required this.time,
+    required this.previousTime,
+    required this.category,
+    required this.key,
+    required this.kind,
+    this.old,
+    this.newValue,
+    required this.explainedBy,
+    required this.related,
+    required this.deployments,
+  });
+
+  factory InventoryChange.fromJson(
+    Object? json, [
+    String path = 'InventoryChange',
+  ]) {
+    final m = _obj(json, path);
+    return InventoryChange(
+      time: _req(m, 'time', path, _time),
+      previousTime: _req(m, 'previous_time', path, _time),
+      category: _req(m, 'category', path, InventoryChangeCategory.fromJson),
+      key: _req(m, 'key', path, _str),
+      kind: _req(m, 'kind', path, InventoryChangeKind.fromJson),
+      old: _opt(m, 'old', path, (v, p) => _map<Object?>(v, p, _any)),
+      newValue: _opt(m, 'new', path, (v, p) => _map<Object?>(v, p, _any)),
+      explainedBy: _req(m, 'explained_by', path, _str),
+      related: _req(
+        m,
+        'related',
+        path,
+        (v, p) => _list<InventoryChangePart>(
+          v,
+          p,
+          (v, p) => InventoryChangePart.fromJson(v, p),
+        ),
+      ),
+      deployments: _req(
+        m,
+        'deployments',
+        path,
+        (v, p) => _list<InventoryChangeDeployment>(
+          v,
+          p,
+          (v, p) => InventoryChangeDeployment.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'time': time.toUtc().toIso8601String(),
+    'previous_time': previousTime.toUtc().toIso8601String(),
+    'category': category.wire,
+    'key': key,
+    'kind': kind.wire,
+    'old': ?old,
+    'new': ?newValue,
+    'explained_by': explainedBy,
+    'related': [for (final e in related) e.toJson()],
+    'deployments': [for (final e in deployments) e.toJson()],
+  };
+
+  final DateTime time;
+  final DateTime previousTime;
+  final InventoryChangeCategory category;
+  final String key;
+  final InventoryChangeKind kind;
+  final Map<String, Object?>? old;
+  final Map<String, Object?>? newValue;
+  final String explainedBy;
+  final List<InventoryChangePart> related;
+  final List<InventoryChangeDeployment> deployments;
+}
+
 /// `VulnGroup` of the openlog API contract.
 class VulnGroup {
   const VulnGroup({
@@ -25070,6 +25443,15 @@ class VulnGroup {
     required this.packages,
     required this.firstSeen,
     required this.lastSeen,
+    this.exploited,
+    this.exploitedSince,
+    this.ransomware,
+    this.epss,
+    this.epssPercentile,
+    this.running,
+    this.exposed,
+    this.runningHosts,
+    this.exposedHosts,
   });
 
   factory VulnGroup.fromJson(Object? json, [String path = 'VulnGroup']) {
@@ -25084,6 +25466,15 @@ class VulnGroup {
       packages: _req(m, 'packages', path, (v, p) => _list<String>(v, p, _str)),
       firstSeen: _req(m, 'first_seen', path, _time),
       lastSeen: _req(m, 'last_seen', path, _time),
+      exploited: _opt(m, 'exploited', path, VulnAnswer.fromJson),
+      exploitedSince: _opt(m, 'exploited_since', path, _str),
+      ransomware: _opt(m, 'ransomware', path, _bool),
+      epss: _opt(m, 'epss', path, _num),
+      epssPercentile: _opt(m, 'epss_percentile', path, _num),
+      running: _opt(m, 'running', path, VulnAnswer.fromJson),
+      exposed: _opt(m, 'exposed', path, VulnAnswer.fromJson),
+      runningHosts: _opt(m, 'running_hosts', path, _int),
+      exposedHosts: _opt(m, 'exposed_hosts', path, _int),
     );
   }
 
@@ -25097,6 +25488,15 @@ class VulnGroup {
     'packages': packages,
     'first_seen': firstSeen.toUtc().toIso8601String(),
     'last_seen': lastSeen.toUtc().toIso8601String(),
+    if (exploited != null) 'exploited': exploited!.wire,
+    'exploited_since': ?exploitedSince,
+    'ransomware': ?ransomware,
+    'epss': ?epss,
+    'epss_percentile': ?epssPercentile,
+    if (running != null) 'running': running!.wire,
+    if (exposed != null) 'exposed': exposed!.wire,
+    'running_hosts': ?runningHosts,
+    'exposed_hosts': ?exposedHosts,
   };
 
   final String vulnId;
@@ -25108,6 +25508,15 @@ class VulnGroup {
   final List<String> packages;
   final DateTime firstSeen;
   final DateTime lastSeen;
+  final VulnAnswer? exploited;
+  final String? exploitedSince;
+  final bool? ransomware;
+  final double? epss;
+  final double? epssPercentile;
+  final VulnAnswer? running;
+  final VulnAnswer? exposed;
+  final int? runningHosts;
+  final int? exposedHosts;
 }
 
 /// `DbInstance` of the openlog API contract.
@@ -26054,6 +26463,100 @@ class JobMonitorState {
   final DateTime expectedAt;
   final int consecutiveFailures;
   final bool late;
+}
+
+/// `InventoryChangePart` of the openlog API contract.
+class InventoryChangePart {
+  const InventoryChangePart({
+    required this.category,
+    required this.key,
+    required this.kind,
+    this.old,
+    this.newValue,
+  });
+
+  factory InventoryChangePart.fromJson(
+    Object? json, [
+    String path = 'InventoryChangePart',
+  ]) {
+    final m = _obj(json, path);
+    return InventoryChangePart(
+      category: _req(m, 'category', path, InventoryChangeCategory.fromJson),
+      key: _req(m, 'key', path, _str),
+      kind: _req(m, 'kind', path, InventoryChangeKind.fromJson),
+      old: _opt(m, 'old', path, (v, p) => _map<Object?>(v, p, _any)),
+      newValue: _opt(m, 'new', path, (v, p) => _map<Object?>(v, p, _any)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'category': category.wire,
+    'key': key,
+    'kind': kind.wire,
+    'old': ?old,
+    'new': ?newValue,
+  };
+
+  final InventoryChangeCategory category;
+  final String key;
+  final InventoryChangeKind kind;
+  final Map<String, Object?>? old;
+  final Map<String, Object?>? newValue;
+}
+
+/// An ApmDeployment and the service it is of.
+class InventoryChangeDeployment {
+  const InventoryChangeDeployment({
+    required this.service,
+    required this.timestamp,
+    required this.t,
+    required this.serviceNamespace,
+    required this.environment,
+    required this.version,
+    required this.previousVersion,
+    required this.initial,
+    required this.rollback,
+  });
+
+  factory InventoryChangeDeployment.fromJson(
+    Object? json, [
+    String path = 'InventoryChangeDeployment',
+  ]) {
+    final m = _obj(json, path);
+    return InventoryChangeDeployment(
+      service: _req(m, 'service', path, _str),
+      timestamp: _req(m, 'timestamp', path, _time),
+      t: _req(m, 't', path, _int),
+      serviceNamespace: _req(m, 'service_namespace', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      version: _req(m, 'version', path, _str),
+      previousVersion: _req(m, 'previous_version', path, _str),
+      initial: _req(m, 'initial', path, _bool),
+      rollback: _req(m, 'rollback', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'timestamp': timestamp.toUtc().toIso8601String(),
+    't': t,
+    'service_namespace': serviceNamespace,
+    'environment': environment,
+    'version': version,
+    'previous_version': previousVersion,
+    'initial': initial,
+    'rollback': rollback,
+  };
+
+  final String service;
+  final DateTime timestamp;
+  final int t;
+  final String serviceNamespace;
+  final String environment;
+  final String version;
+  final String previousVersion;
+  final bool initial;
+  final bool rollback;
 }
 
 /// `ApmAgentVersion` of the openlog API contract.

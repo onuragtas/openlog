@@ -7668,6 +7668,30 @@ export interface components {
         InventoryChangeCategory: "container" | "discovered_service" | "hardware" | "kernel_module" | "launchd_service" | "listening_port" | "mount" | "network_interface" | "os" | "package" | "systemd_unit" | "user" | "windows_service";
         /** @enum {string} */
         InventoryChangeKind: "added" | "removed" | "changed";
+        InventoryChangePart: {
+            category: components["schemas"]["InventoryChangeCategory"];
+            key: string;
+            kind: components["schemas"]["InventoryChangeKind"];
+            old?: {
+                [key: string]: unknown;
+            };
+            new?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description An ApmDeployment and the service it is of. */
+        InventoryChangeDeployment: {
+            service: string;
+            timestamp: components["schemas"]["Timestamp"];
+            /** @description Unix milliseconds */
+            t: number;
+            service_namespace: string;
+            environment: string;
+            version: string;
+            previous_version: string;
+            initial: boolean;
+            rollback: boolean;
+        };
         InventoryChange: {
             time: components["schemas"]["Timestamp"];
             previous_time: components["schemas"]["Timestamp"];
@@ -7685,21 +7709,9 @@ export interface components {
             /** @description The package item (dpkg:nginx) whose installation, upgrade or removal explains it; '' when none does */
             explained_by: string;
             /** @description The parts of a package upgrade, which have no row of their own */
-            related: {
-                category: components["schemas"]["InventoryChangeCategory"];
-                key: string;
-                kind: components["schemas"]["InventoryChangeKind"];
-                old?: {
-                    [key: string]: unknown;
-                };
-                new?: {
-                    [key: string]: unknown;
-                };
-            }[];
+            related: components["schemas"]["InventoryChangePart"][];
             /** @description Deployments of the host's services near the change, at most 3 */
-            deployments: ({
-                service: string;
-            } & components["schemas"]["ApmDeployment"])[];
+            deployments: components["schemas"]["InventoryChangeDeployment"][];
         };
         /**
          * @description cron: the crontab expression that starts the job. interval: the job reports at least this often, which is what a daemon's heartbeat is.

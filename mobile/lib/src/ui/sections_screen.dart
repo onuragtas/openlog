@@ -18,6 +18,7 @@ import 'monitor_screens.dart';
 import 'oql_view.dart' show formatNumber;
 import 'severity.dart';
 import 'theme.dart';
+import 'vuln_priority.dart' show priorityTags;
 
 /// A section: a search box over a list of cards.
 class SectionBody<T> extends StatefulWidget {
@@ -480,12 +481,28 @@ Widget vulnCard(BuildContext context, VulnGroup v, {VoidCallback? onOpen}) {
     subtitle: v.summary,
     tags: [
       Tag(label: severity, level: level),
+      ...priorityTags(
+        l,
+        exploited: v.exploited,
+        ransomware: v.ransomware,
+        running: v.running,
+        exposed: v.exposed,
+      ),
       for (final p in v.packages.take(2)) Tag(label: p),
     ],
     stats: [
       // Zero is "the feed carries no score", as on the web.
       (label: l.statScore, value: formatScore(v.score), emphasis: null),
+      (label: l.infraSortEpss, value: formatEpss(v.epss), emphasis: null),
       (label: l.statHosts, value: '${v.hosts}', emphasis: null),
+      if ((v.runningHosts ?? 0) > 0) ...[
+        (label: l.vulnRunningYes, value: '${v.runningHosts}', emphasis: null),
+        (
+          label: l.vulnExposedYes,
+          value: '${v.exposedHosts ?? 0}',
+          emphasis: null,
+        ),
+      ],
     ],
   );
 }

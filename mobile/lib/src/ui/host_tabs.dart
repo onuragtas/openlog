@@ -21,6 +21,7 @@ import 'monitor_screens.dart';
 import 'oql_view.dart' show formatNumber;
 import 'sparkline.dart';
 import 'theme.dart';
+import 'vuln_priority.dart';
 
 class HostMetricsScreen extends StatefulWidget {
   const HostMetricsScreen({
@@ -351,6 +352,7 @@ class _HostVulnerabilitiesScreenState extends State<HostVulnerabilitiesScreen> {
               label: (s) => infraSortLabel(l, s),
             ),
           ),
+          header: _c.notOffered ? null : const PriorityHint(),
           footer: LoadMoreTile(controller: _c),
           itemBuilder: (context, i) => FindingCard(
             finding: _c.items[i],

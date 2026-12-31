@@ -10542,6 +10542,234 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Route'**
   String get rumPageSortRoute;
+
+  /// No description provided for @hostTabChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get hostTabChanges;
+
+  /// No description provided for @ruleTypeInventoryChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory change'**
+  String get ruleTypeInventoryChange;
+
+  /// No description provided for @invContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Containers'**
+  String get invContainer;
+
+  /// No description provided for @infraSortPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get infraSortPriority;
+
+  /// No description provided for @infraSortEpss.
+  ///
+  /// In en, this message translates to:
+  /// **'EPSS'**
+  String get infraSortEpss;
+
+  /// No description provided for @infraSortTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get infraSortTime;
+
+  /// No description provided for @infraSortCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get infraSortCategory;
+
+  /// No description provided for @infraSortItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get infraSortItem;
+
+  /// No description provided for @changesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Differences between consecutive inventory snapshots, kept for 90 days. What only runs is left out, and a package upgrade is one row.'**
+  String get changesHint;
+
+  /// No description provided for @changesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes in this range.'**
+  String get changesEmpty;
+
+  /// No description provided for @changesEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The first snapshot of a host is where its history starts, so a new host shows nothing until something changes.'**
+  String get changesEmptyHint;
+
+  /// No description provided for @changeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get changeAdded;
+
+  /// No description provided for @changeRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get changeRemoved;
+
+  /// No description provided for @changeChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get changeChanged;
+
+  /// No description provided for @changeDeployment.
+  ///
+  /// In en, this message translates to:
+  /// **'Deployment'**
+  String get changeDeployment;
+
+  /// No description provided for @changesSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Item contains'**
+  String get changesSearch;
+
+  /// No description provided for @changesAnyCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Any category'**
+  String get changesAnyCategory;
+
+  /// No description provided for @changesAnyKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Any change'**
+  String get changesAnyKind;
+
+  /// No description provided for @changesHidePackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide package changes'**
+  String get changesHidePackages;
+
+  /// No description provided for @changesLastDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Last day} other{Last {count} days}}'**
+  String changesLastDays(int count);
+
+  /// No description provided for @changeByPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Explained by the package {name}'**
+  String changeByPackage(String name);
+
+  /// No description provided for @changeRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more part of this upgrade} other{{count} more parts of this upgrade}}'**
+  String changeRelated(int count);
+
+  /// No description provided for @vulnPriorityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What to fix first is on top: exploited in the wild (CISA KEV), then running on the host, then listening beyond the host itself, then severity. EPSS, the probability of exploitation within 30 days, decides between equals. “Unknown” is not “no”: it ranks between the two.'**
+  String get vulnPriorityHint;
+
+  /// No description provided for @vulnExploitedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Exploited'**
+  String get vulnExploitedYes;
+
+  /// No description provided for @vulnExploitedNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known exploited'**
+  String get vulnExploitedNo;
+
+  /// No description provided for @vulnExploitedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Exploited: unknown'**
+  String get vulnExploitedUnknown;
+
+  /// No description provided for @vulnRansomware.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by ransomware'**
+  String get vulnRansomware;
+
+  /// No description provided for @vulnRunningYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get vulnRunningYes;
+
+  /// No description provided for @vulnRunningNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not running'**
+  String get vulnRunningNo;
+
+  /// No description provided for @vulnRunningUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Running: unknown'**
+  String get vulnRunningUnknown;
+
+  /// No description provided for @vulnExposedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to the network'**
+  String get vulnExposedYes;
+
+  /// No description provided for @vulnExposedNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No network port'**
+  String get vulnExposedNo;
+
+  /// No description provided for @vulnExposedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Network port: unknown'**
+  String get vulnExposedUnknown;
+
+  /// No description provided for @vulnFeedKev.
+  ///
+  /// In en, this message translates to:
+  /// **'Exploited (KEV)'**
+  String get vulnFeedKev;
+
+  /// No description provided for @vulnFeedEpss.
+  ///
+  /// In en, this message translates to:
+  /// **'EPSS'**
+  String get vulnFeedEpss;
+
+  /// No description provided for @vulnFeedSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {count} entries, synced {when}'**
+  String vulnFeedSynced(String name, int count, String when);
+
+  /// No description provided for @vulnFeedNever.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: never synced, so its answers are unknown'**
+  String vulnFeedNever(String name);
+
+  /// No description provided for @vulnFeedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'last attempt failed: {error}'**
+  String vulnFeedFailed(String error);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -39,6 +39,7 @@ String inventoryCategoryLabel(L l, String category) => switch (category) {
   'launchd_service' => l.invLaunchdService,
   'windows_service' => l.invWindowsService,
   'discovered_service' => l.invDiscoveredService,
+  'container' => l.invContainer,
   // The API accepts any string, so an installation can report a category this
   // build has never heard of. Its own name beats "unknown".
   _ => category,

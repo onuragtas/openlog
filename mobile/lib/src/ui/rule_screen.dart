@@ -26,6 +26,7 @@ String ruleTypeLabel(L l, AlertRuleType type) => switch (type) {
   AlertRuleType.oql => l.ruleTypeOql,
   AlertRuleType.sloBurn => l.ruleTypeSloBurn,
   AlertRuleType.anomaly => l.ruleTypeAnomaly,
+  AlertRuleType.inventoryChange => l.ruleTypeInventoryChange,
   AlertRuleType.unknown => type.wire,
 };
 

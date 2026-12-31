@@ -960,9 +960,9 @@ class JobsController extends SectionController<JobMonitor> {
 class VulnerabilitiesController extends PagedSectionController<VulnGroup> {
   VulnerabilitiesController(super.client)
     : super(
-        sort: 'severity',
+        sort: 'priority',
         dir: 'asc',
-        ascendingSorts: const {'advisory', 'severity'},
+        ascendingSorts: const {'priority', 'advisory', 'severity'},
       );
 
   /// One severity's advisories, or empty for all of them. The web's counters

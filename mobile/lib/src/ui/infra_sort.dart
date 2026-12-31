@@ -37,8 +37,17 @@ const podSorts = [
 ];
 const nodeSorts = ['name', 'status', 'kubelet', 'last_seen', 'cluster'];
 const workloadSorts = ['name', 'kind', 'health', 'replicas', 'cluster'];
-const vulnerabilitySorts = ['severity', 'advisory', 'score', 'hosts'];
+const vulnerabilitySorts = [
+  'priority',
+  'advisory',
+  'severity',
+  'score',
+  'epss',
+  'hosts',
+];
+const changeSorts = ['time', 'kind', 'category', 'key'];
 const advisoryFindingSorts = [
+  'priority',
   'severity',
   'host',
   'package',
@@ -46,9 +55,11 @@ const advisoryFindingSorts = [
   'ecosystem',
 ];
 const hostFindingSorts = [
+  'priority',
   'severity',
   'advisory',
   'score',
+  'epss',
   'package',
   'version',
 ];
@@ -103,5 +114,10 @@ String infraSortLabel(L l, String column) => switch (column) {
   'package' => l.infraSortPackage,
   'version' => l.infraSortVersion,
   'ecosystem' => l.infraSortEcosystem,
+  'priority' => l.infraSortPriority,
+  'epss' => l.infraSortEpss,
+  'time' => l.infraSortTime,
+  'category' => l.infraSortCategory,
+  'key' => l.infraSortItem,
   _ => column,
 };

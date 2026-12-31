@@ -25,14 +25,15 @@ export interface ChangeFilters {
 export const hostChangesQuery = (hostId: string, filters: ChangeFilters, list: ListState<ChangeSort>) =>
   queryOptions({
     queryKey: ["changes", hostId, filters, list],
-    queryFn: async ({ signal }) =>
-      unwrap(
+    queryFn: async ({ signal }) => {
+      const from = new Date(Date.now() - filters.days * 86_400_000).toISOString();
+      return unwrap(
         await api.GET("/api/v1/hosts/{host_id}/changes", {
           params: {
             path: { host_id: hostId },
             query: {
               ...list,
-              from: new Date(Date.now() - filters.days * 86_400_000).toISOString(),
+              from,
               ...(filters.category ? { category: filters.category } : {}),
               ...(filters.kind ? { kind: filters.kind } : {}),
               ...(filters.unexplained ? { explained: false } : {}),
@@ -41,7 +42,8 @@ export const hostChangesQuery = (hostId: string, filters: ChangeFilters, list: L
           },
           signal,
         }),
-      ),
+      );
+    },
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
