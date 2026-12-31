@@ -48,6 +48,7 @@ type harness struct {
 	conn   clickhouse.Conn
 	tenant string
 	now    time.Time
+	origin time.Time // midnight before the test began: fixed, because now moves on and may pass midnight
 	ins    *faultyInserter
 	d      *Differ
 }
@@ -92,6 +93,7 @@ func newHarness(t *testing.T) *harness {
 }
 
 func (h *harness) restart() {
+	h.origin = h.now.Truncate(24 * time.Hour).Add(-24 * time.Hour)
 	h.d = NewDiffer(h.conn, h.ins, DifferOptions{Log: quiet, Now: func() time.Time { return h.now }})
 }
 
@@ -156,7 +158,7 @@ func (h *harness) changes(host string) []string {
 	return out
 }
 
-func (h *harness) start() time.Time { return h.now.Truncate(24 * time.Hour).Add(-24 * time.Hour) }
+func (h *harness) start() time.Time { return h.origin }
 
 func (h *harness) want(host string, want ...string) {
 	h.t.Helper()
