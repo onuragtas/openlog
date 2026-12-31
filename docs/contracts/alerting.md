@@ -452,6 +452,8 @@ Rows in `alert_notifications` are inserted in the evaluation (or API) transactio
 | `resolved` | incident resolved (any reason) | `<incident_id>:resolved:<channel_id>` |
 | `renotify` | open, unacknowledged incident after `renotify_interval_seconds` since the last notification | `<incident_id>:renotify:<n>:<channel_id>` |
 | `test` | `POST /alerts/channels/{id}/test` (sent synchronously by the API) | `test:<notification_id>` |
+| `finding` | a severe security event opens or reopens ([security.md](security.md) §6); no incident | `finding:<finding_id>:<reopen count>:<channel_id>` |
+| `security_digest` | the daily digest of findings; no incident | `security-digest:<org_id>:<unix time>:<channel_id>` |
 
 The key is `UNIQUE` (`INSERT … ON CONFLICT DO NOTHING`) and sent to receivers (§5.3). Channels of `opened` = the
 channels of the routing rule that matches the incident, else the enabled rule channels when the incident opens
@@ -663,7 +665,7 @@ enabled channels of its rule (`channel_ids`, §2.1).
 | `channel_ids` | 1–20 channels of the organization (unknown id → `400`); disabled channels of a matching route are dropped |
 | `match.severities` | `critical`, `warning`, `info`; empty = any |
 | `match.services` | exact `service.name` of the incident labels; empty = any |
-| `match.rule_types` | rule types of §2.1; empty = any |
+| `match.rule_types` | rule types of §2.1, `security_finding` and `security_digest` ([security.md](security.md) §6); empty = any |
 | `match.labels` | ≤ 20 matchers `{"label", "op": "eq\|neq\|contains", "value"}` on incident labels (the operators of §5.2), AND-ed |
 | `match.time_window` | local window: IANA `timezone` (default `UTC`), `days` (empty = every day), `start_time`/`end_time` `HH:MM`; `end_time` ≤ `start_time` means the next day |
 

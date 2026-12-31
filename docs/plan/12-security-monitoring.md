@@ -1,6 +1,6 @@
 # 12 — Güvenlik izleme
 
-Durum: **öneri** (2027-01-01, D-157). Kod yazılmadı.
+Durum: **öneri** (2027-01-01, D-157). Faz 4 uygulandı (D-161, `docs/contracts/security.md`).
 
 ## Amaç
 

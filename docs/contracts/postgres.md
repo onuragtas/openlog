@@ -444,6 +444,13 @@ copy per organization would multiply tens of megabytes by the number of tenants 
 answer. The findings — which host runs which vulnerable version — are tenant data and live in ClickHouse
 (`host_vulnerabilities`, D-142).
 
+## Security findings (`0112_security_findings`, `0113_security_notifications`)
+
+Findings, their history and exceptions, runs of external scanners, log rules and the state of the engine that evaluates them. The tables are
+listed in [security.md](security.md) §8 and explained in the migration. `security_findings` is unique by organization and `fingerprint`, and its
+CHECK constraints keep an accepted finding from having no end date. `0113` adds the outbox kinds `finding` and `security_digest`, and the API key role
+`findings_writer`.
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

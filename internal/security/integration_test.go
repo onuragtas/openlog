@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/internal/alert/notify"
 	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/migrate"
@@ -540,6 +541,14 @@ func TestRoutingRulesDecideWhereFindingsGo(t *testing.T) {
 	e.observe(e.event("x", "a", SeverityCritical))
 	if n := e.count(`SELECT count(*) FROM alert_notifications WHERE org_id = $1 AND channel_id = $2`, e.org, routed); n != 1 || e.sent("finding") != 1 {
 		t.Fatalf("%d to the routed channel of %d", n, e.sent("finding"))
+	}
+	// The dispatcher takes a row without an incident from the real outbox.
+	claimed, err := alert.NewPGStore(e.s.pool).ClaimDeliveries(e.ctx, "test", 10000, time.Minute)
+	e.must(err)
+	if !slices.ContainsFunc(claimed, func(d *alert.Delivery) bool {
+		return d.OrgID == e.org && d.Kind == alert.KindFinding && d.Incident == nil && d.Channel != nil && d.Channel.ID == routed
+	}) {
+		t.Fatal("the finding was not claimed")
 	}
 }
 

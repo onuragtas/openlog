@@ -470,6 +470,13 @@ failures.
 
 ---
 
+## Security findings
+
+Rules over the system logs of your hosts find logins from new addresses, guessed passwords, unexpected sudo, new privileged accounts, cleared logs and
+suspicious commands. Results of your own scanners come in over the API, as SARIF or JSON. Every finding has a severity, a fix target, an owner and a history;
+accepting a risk always has an end date. Severe events reach your alert channels at once, the rest once a day. Admins and owners only. The hosts must send
+their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
+
 ## Alerts
 
 ![Incidents](images/alerts-incidents.png)

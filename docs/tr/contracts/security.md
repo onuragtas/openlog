@@ -1,0 +1,239 @@
+# Sözleşme: Güvenlik bulguları (D-161)
+
+openlog, zaten sakladığı loglar üzerinde güvenlik kurallarını çalıştırır, dış tarayıcıların sonuçlarını içeri alır ve ikisini de durumu, sahibi ve
+düzeltme hedefi olan **bulgular** olarak tutar.
+
+Bu dosya `security_*` tabloları (`migrations/postgres/0112_security_findings.sql`, `0113_security_notifications.sql`), `internal/security` paketi ve
+`/api/v1/security/*` API'si ([openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/contracts/openapi.yaml)) için bağlayıcıdır.
+Yalnızca PostgreSQL auth modunda çalışır.
+
+## 1. Bulgular {#_1-findings}
+
+| Parça | Anlamı |
+|---|---|
+| `source` | `rules` (log kuralları, §4), `openlog` (taramanın kendisi hakkında, §7) veya bir tarayıcının adı |
+| `rule_id` | kural ya da tarayıcının o kontrole verdiği id |
+| `kind` | `event`: oldu. `state`: düzeltilene kadar böyle |
+| `severity` | `critical`, `high`, `medium`, `low`, `info` |
+| `subject` | neyle ilgili olduğu: `type` (`host.id` ile `host` ya da `image`, `repository`, `domain`…), `id`, `name` |
+| `item` | aynı kuralın aynı konudaki bulgularını ayırır: kullanıcı ve adres, paket, port gibi |
+| `evidence` | en çok 1 KiB'lık en çok 10 örnek: ilk ikisi ve en yenileri |
+
+**Kimlik.** Bir organizasyon içinde `source`, `rule_id`, `subject.type`, `subject.id` ve `item` aynıysa iki gözlem aynı bulgudur
+(`security_findings.fingerprint`, benzersiz). Hiçbiri, sorun aynı kalırken değişen bir değer içeremez: satır numarası, yaş, sayaç ya da zaman olmaz.
+"26 saatlik" ile "27 saatlik" iki ayrı bulgu olurdu.
+
+**Metin yabancıdır.** Başlık, item ve kanıt izlenen host'lardan ve tarayıcılardan gelir. Saklanmadan önce sınırlanır, kontrol karakterlerinden
+arındırılır ve maskelenir (parola, token, anahtar, URL içindeki kimlik bilgisi); bütün konsollar ve kanallar düz metin olarak gösterir. Maskeleme sırrın
+biçimini arar; sıradan bir kelimeye benzeyen sırrı bulamaz.
+
+**Host kimliği.** `host_verified` değeri `null`, yani "kontrol edilmedi": `host.id` gönderenin beyanıdır, dolayısıyla lisans anahtarı olan biri başka bir
+host adına log gönderebilir.
+
+## 2. Bulgunun yaşam döngüsü {#_2-life-of-a-finding}
+
+| Durum | Anlamı | Sonrası |
+|---|---|---|
+| `open` | kimse bir karar vermedi | onaylama, kabul, çözme |
+| `acknowledged` | biri üzerinde çalışıyor | yeniden açma, kabul, çözme |
+| `accepted` | risk bir tarihe kadar kabul edildi (istisna) | istisna bitince açılır |
+| `resolved` | bir kişi (`manual`) ya da onu artık görmeyen tam bir tarama (`fixed`) kapattı | yeniden görülünce açılır |
+
+Bu kurallar, yazan kim olursa olsun, satır kilitliyken depoda uygulanır:
+
+- Bir olay kaç kez gelirse gelsin bir kez sayılır. 1000 olaydan sonra bulgunun sayacı durur, son görülme zamanı ilerler.
+- Olay bulgusunu yalnızca bir kişi kapatır. Durum bulgusunu tam bir tarama da kapatır (§7).
+- **Sessizlik hiçbir şeyi kapatmaz.** Veri göndermeyi bırakan host, hata veren tarama ve gelmeyen tarama bulguları olduğu gibi bırakır.
+- Yeni bir olay ya da sorunu yeniden gören bir tarama, çözülmüş bulguyu yeniden açar. Onaylanmış olan onaylı kalır.
+
+**İstisna** için gerekçe, organizasyon üyesi bir sahip ve en çok 90 gün sonrası bir bitiş tarihi gerekir; tablo daha uzununu reddeder. Kalıcı istisna yoktur.
+Bitince bulgu yeniden açıktır: o andan itibaren açık görünür, bildirimi yaklaşık bir dakika içinde gider. İstisna sürerken düzelip geri gelen bulgu yine kabul
+edilmiş olur.
+
+**Düzeltme hedefi** critical, high, medium ve low için 1, 7, 30 ve 90 gündür ve bulgunun son açıldığı andan sayılır. Organizasyon değiştirebilir. `info`
+için hedef yoktur.
+
+Çözülmüş bulgular 400 gün sonra silinir.
+
+## 3. Yetkiler {#_3-permissions}
+
+| Yetki | Ne | Kim |
+|---|---|---|
+| `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner |
+| `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
+| `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları |
+
+Bulgular bir organizasyonun zayıf yerlerini söyler; bu yüzden member ve viewer görmez. Yetkiler `internal/auth/roles.go` içindeki matrisin satırlarıdır;
+tek bir üyeye ayrıca verilemez.
+
+`findings_writer` yalnızca API anahtarları için bir roldür. Böyle bir anahtar sonuç gönderir, başka hiçbir şey yapamaz, okuyamaz da; tarayıcılarda bunu kullan.
+
+Audit log: `security.finding.view` (ayrıntının her okunuşu), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
+`security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
+`security.results.ingest`.
+
+## 4. Kurallar {#_4-rules}
+
+Kural, YAML yazılmış bir [Sigma](https://sigmahq.io) kuralıdır. Desteklenmeyen bir şey varsa kural kaydedilirken gerekçesiyle reddedilir; hiçbir şey sessizce
+yok sayılmaz.
+
+```yaml
+title: Backup removed
+id: acme.backup-tampering
+level: high
+logsource: {product: linux, service: backup}
+detection:
+  selection:
+    message|contains: 'backup removed by'
+  test:
+    user: ci
+  condition: selection and not test
+openlog:
+  finding: 'Backup removed by {user}'
+  item: '{user}'
+  remediation: Restore the backup and ask the user.
+  extract:
+    - 'removed by (?P<user>\S+)$'
+  tests:
+    - {expect: match, program: backup, message: 'backup removed by mallory'}
+    - {expect: clean, program: backup, message: 'backup removed by ci'}
+```
+
+| Anahtar | Desteklenen |
+|---|---|
+| `id` | `a-z0-9._-`, en çok 100. `openlog.` ayrılmıştır. Sonradan değişemez |
+| `level` | `critical`, `high`, `medium`, `low`, `informational` |
+| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` ve `syslog` (herhangi bir program) ya da bir programın adı. `category` yok |
+| alanlar | `message`, `program`, `pid`, `unit`, `command`, `source`, `file.path`, `host.name`, `syslog.host` ve `openlog.extract`'in buldukları |
+| modifier | `contains`, `startswith`, `endswith`, `re` (RE2), `re\|i`, `all`. `re` dışında büyük/küçük harf fark etmez. `*` ve `?` joker karakterleri yok |
+| `condition` | `and`, `or`, `not`, parantez, `1 of x*`, `all of x*`, `1 of them`, `all of them`. `timeframe` ve toplama yok; `correlate`'e bak |
+
+Her eşleşme yolunun, mesajda geçen en az 4 karakterlik bir metne ihtiyacı vardır. ClickHouse bununla süzer; böyle bir metni olmayan kural her log satırını
+okumak zorunda kalırdı.
+
+`openlog` bloğu, Sigma'da karşılığı olmayan şeyleri taşır:
+
+| Anahtar | Anlamı |
+|---|---|
+| `extract` | mesaj üzerinde adlandırılmış gruplu RE2 kalıpları. Verildiyse biri eşleşmek zorundadır. `src_ip` ayrıca `src_net` üretir: adresin kendisi ya da IPv6 adresinin /64'ü |
+| `finding`, `item` | `{alan}` ile başlık ve item. `{pid}` ve `{message}` reddedilir: her olay yeni bulgu olurdu |
+| `learn` | `{value, days}`: yalnızca o host'ta daha önce görülmemiş değerleri bildirir. Öğrenme `days` gün sürer (varsayılan 7) ve şunların geç olanından başlar: host'un sistem logu ilk göründü, kural açıldı |
+| `correlate` | `{selection, extract, same, count, within}`: yalnızca aynı host'ta, `same` alanları eşit en az `count` adet `selection` olayı en çok 1 sa önce geldiyse bildirir |
+| `tests` | `match` olması ya da `clean` kalması gereken örnekler. Örnekleri farklı sonuçlanan kural kaydedilemez |
+
+Bir organizasyonun 100 kendi kuralı olabilir. Öğrenilen ya da bir kez bildirilen değer bilinir kalır: oradan sonraki girişler açık bulguyu günceller, kapalı olanı
+yeniden açmaz. Kuralı açmak öğrenmeyi yeniden başlatır.
+
+**Yerleşik kurallar** (`internal/security/rules`); her birinin Debian, Ubuntu ve RHEL örnekleri vardır:
+
+| Kural | Önem |
+|---|---|
+| `openlog.ssh-login-new-source` host için yeni bir adresten SSH girişi | high |
+| `openlog.ssh-success-after-failures` 30 dk içinde aynı adresten 5 başarısız denemeden sonra parolayla giriş | critical |
+| `openlog.ssh-password-login` parolayla SSH girişi | medium |
+| `openlog.sudo-new-user` bir kullanıcının ilk sudo kullanımı | medium |
+| `openlog.sudo-refused` sudo reddedildi ya da 3 yanlış parola | high |
+| `openlog.account-created` login shell'i olan hesap oluşturuldu | high |
+| `openlog.account-root-id` kullanıcı id'si 0 olan ikinci hesap | critical |
+| `openlog.privileged-group` sudo, wheel, docker… grubuna üye eklendi | high |
+| `openlog.password-changed` parola değişti | medium |
+| `openlog.log-tampering` sistem logu sudo ya da cron ile silindi, boşaltıldı veya kapatıldı | critical |
+| `openlog.journal-reset` journal istek üzerine döndürüldü ya da bozulup yenilendi | medium |
+| `openlog.suspicious-command` shell'e aktarılan indirme, ağa bağlı shell, gizlenmiş içerik, /tmp'den çalışan cron işi | critical |
+
+## 5. Değerlendirme {#_5-evaluation}
+
+Kurallar işletim sisteminin loglarını okur: journald ve syslog'un yazdığı dosyalar (`auth.log`, `secure`, `syslog`, `messages`, `cron`…). Container'lar ve
+uygulamalar dışarıda kalır, çünkü yazdıkları host hakkında bir şey kanıtlamaz. Infra agent bu logları yalnızca istenirse gönderir (`logs.journald.enabled` ya da
+`logs.files`; ikisi de varsayılan olarak kapalı); **bunlar olmadan hiçbir kural eşleşemez**. Yerel bir kullanıcının başka bir program adıyla yazdığı satır
+(`logger -t sshd`) journal'da tanınır, dosyada tanınmaz. Başkalarının loglarını syslog ile toplayan host, kendisi olarak raporlanır.
+
+`openlog-alert` her organizasyonu dakikada bir, iki akışta (yerleşik ve kendi kuralları) değerlendirir; her akış lease ile tek pod'a aittir
+(`security_rule_streams`). Hiçbir şey kaçmaz, hiçbir şey iki kez sayılmaz:
+
+- akışın imleci ancak bulgular saklandıktan sonra ilerler; çökme işi tekrarlatır, kaybettirmez; tekrar zararsızdır (§2);
+- her çalışma son 3 dakikayı yeniden okur, sınırına (50.000 aday satır) takılan çalışma kaldığı yerden sürer;
+- son 2 saat için 5 dakikada bir, son 3 gün için saatte bir, her on dakikanın kayıt sayısı son değerlendirildiği andaki sayıyla karşılaştırılır ve değişen
+  yeniden değerlendirilir. Agent'ın kesintiden sonra gönderdikleri böyle bulunur. 3 günden geç gelen loglar değerlendirilmez.
+
+Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fazla büyük sorgu yarı zaman aralığıyla yeniden denenir, hiçbir zaman atlanmaz;
+`GET /security/rules` her akışın nereye kadar okuduğunu ve son hatasını gösterir. Metrikler: `openlog_security_rule_runs_total`,
+`openlog_security_findings_total`, `openlog_security_rule_lag_seconds`. `OPENLOG_SECURITY_RULES_ENABLED=false` kuralları durdurur
+([config.md](/tr/contracts/config)).
+
+## 6. Bildirimler {#_6-notifications}
+
+Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
+
+- **Anında:** critical ve high `event` bulguları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
+  mesaj bunu söyler.
+- **Günlük özet:** açılan diğer her şey, `digest_timezone` diliminde `digest_hour` saatinde (varsayılan 08:00 UTC). Yalnızca yeni bir şey varsa gönderilir;
+  PagerDuty ve Opsgenie'ye gitmez.
+- Açık bir bulgu hiçbir zaman tekrar hatırlatılmaz.
+
+Routing kuralları `security_finding` ve `security_digest` kural türlerini, önemi (`critical` → `critical`, `high` → `warning`, diğerleri → `info`) ve
+`host.id`, `host.name`, `security.severity`, `security.source`, `security.rule`, `security.kind`, `security.subject` label'larını görür. Hiçbir kural eşleşmezse
+güvenlik ayarlarındaki kanallar kullanılır; kanal seçilmemişse bir şey gönderilmez ve bulgular özeti bekler. `rule_ids` içermeyen ve label'larla
+eşleşen bir mute, mesajı bitişine kadar erteler.
+
+Webhook'lar `security.finding` ve `security.digest` olaylarını bilinen payload ile, bulgu `incident` alanlarında olacak şekilde alır. PagerDuty ya da
+Opsgenie'ye bildirilen bulgu orada elle kapatılır.
+
+## 7. Dış tarayıcı sonuçları {#_7-results-of-external-scanners}
+
+`POST /api/v1/security/results` openlog'un kendi biçimini alır:
+
+```sh
+curl -fsS https://apm.resoft.org/api/v1/security/results \
+  -H "Authorization: Bearer $OPENLOG_FINDINGS_KEY" -H 'Content-Type: application/json' -d '{
+  "run": {"id": "2027-01-05T02:00", "scanner": "nuclei", "scope": ["domain:example.com"], "status": "complete",
+          "started_at": "2027-01-05T02:00:00Z", "next_within_seconds": 93600},
+  "findings": [{"rule_id": "exposed-admin", "severity": "high", "title": "Admin page is public",
+                "subject": {"type": "domain", "id": "example.com"}, "item": "443/tcp",
+                "evidence": [{"text": "GET /admin 200"}]}]}'
+```
+
+`POST /api/v1/security/results/sarif` bir aracın yazdığı SARIF 2.1.0 dosyasını olduğu gibi alır; gerisi sorgudadır:
+
+```sh
+curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&run_id=$CI_JOB_ID&scope=repository:acme/shop&status=complete&started_at=$STARTED&next_within=26h" \
+  -H "Authorization: Bearer $OPENLOG_FINDINGS_KEY" -H 'Content-Type: application/sarif+json' --data-binary @results.sarif
+```
+
+| `run` alanı | Anlamı |
+|---|---|
+| `scanner` | araç, `a-z0-9._-`; bulgularının `source` değeri. `rules` ve `openlog` ayrılmıştır |
+| `id` | tarayıcının bu çalışmaya verdiği id. Bitmiş bir çalışmayı yeniden göndermek hiçbir şeyi değiştirmez (`duplicate: true`) |
+| `scope` | nelere bakıldığını söyleyen 1–100 ad. Her bulgu bunlardan birindedir |
+| `status` | `complete`: kapsamdaki her şeye bakıldı. `partial`: bir kısmına. `failed`: hiçbir sonuç çıkarılamaz |
+| `started_at` | çalışmaları sıralar. Bir kapsamın son tam çalışmasından önce başlamış olan reddedilir (`409`) |
+| `more` | aynı `id` ile başka istekler gelecek; çalışma bunu içermeyen ilk istekle biter. 5000'den çok bulgu ya da 16 MiB'tan büyük gövde için |
+| `next_within_seconds` | sonraki çalışmanın ne kadar içinde beklendiği |
+
+**Bulguyu yalnızca tam bir çalışma çözer:** aynı tarayıcının, çalışmanın kapsamlarındaki, bu çalışmanın ve daha yenisinin bildirmediği durum bulguları.
+`complete` değerini yalnızca kapsamın tamamına bakıldıysa gönder: boş ve tam bir çalışma kapsamdaki her şeyi kapatır.
+
+`partial` ya da `failed` olan, son isteği gelmeyen (6 saat) veya `next_within_seconds` içinde gelmeyen çalışma `openlog.scan-failed` ya da
+`openlog.scan-overdue` bulgusunu açar; sonraki tam çalışma kapatır.
+
+**SARIF.** Kimlik kural, dosya ve fingerprint'tir, hiçbir zaman satır değildir; bir kuralın bir dosyadaki fingerprint'siz sonuçları, satırlarını listeleyen tek
+bulgudur. Önem `security-severity` değerinden (9, 7, 4), yoksa `level`'dan gelir. Bastırılmış, geçmiş ve artık olmayan sonuçlar alınmaz. Aracının başarısız
+olduğunu söyleyen ya da `results` içermeyen dosya, `status` ne derse desin `partial` kaydedilir.
+
+### 7.1 openlog içindeki kod için {#_7-1-for-code-inside-openlog}
+
+`security.Store.Observe` olayları, `security.Store.ApplyRun` bir çalışmanın sonucunu yazar; ikisi de §2'deki garantileri korur. `Observe` bir `EventKey` ister;
+bu, tek bir olayı tanımlar ve aynı olayı yeniden göndermeyi zararsız kılar. Host kimliğini doğrulayabilen bir kaynak `security.HostVerifier` arayüzünü
+uygular; yeri `IDENTITY HOOK` ile işaretlidir.
+
+## 8. Saklama {#_8-storage}
+
+| Tablo | İçeriği |
+|---|---|
+| `security_findings`, `security_finding_history`, `security_finding_events` | bulgular, geçmişleri ve sayılmış olayların anahtarları (16 gün) |
+| `security_exceptions` | istisnalar, bitenler dahil |
+| `security_settings`, `security_rules` | ayarlar; organizasyonun kuralları ve kapatılan yerleşik kurallar |
+| `security_runs`, `security_scan_scopes` | çalışmalar (90 gün) ve tarayıcı ile kapsam başına sonuncusu |
+| `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | değerlendirmenin durumu (§5); öğrenilen değer 180 gün kullanılmazsa unutulur |
+
+Bulgular, istisnalar ve kurallar organizasyonun veri dışa aktarımına dahildir. ClickHouse'a bir şey yazılmaz.
