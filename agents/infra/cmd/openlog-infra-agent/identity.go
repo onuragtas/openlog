@@ -3,7 +3,10 @@ package main
 import (
 	"fmt"
 	"io"
+	"iter"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/onuragtas/openlog/agents/infra/internal/config"
 	"github.com/onuragtas/openlog/libs/release/hostidentity"
@@ -23,7 +26,19 @@ func runIdentity(stdout, stderr io.Writer, cfg *config.Config) int {
 	}
 	for _, k := range keys {
 		fmt.Fprintln(stdout, "host id:    ", k.HostID())
-		fmt.Fprintln(stdout, "fingerprint:", k.Fingerprint())
+		fmt.Fprintln(stdout, "fingerprint:", strings.Join(slices.Collect(chunks(k.Fingerprint(), 4)), " "))
 	}
 	return 0
+}
+
+// chunks splits a fingerprint into groups, as the console shows it.
+func chunks(s string, n int) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for ; len(s) > n; s = s[n:] {
+			if !yield(s[:n]) {
+				return
+			}
+		}
+		yield(s)
+	}
 }
