@@ -15,6 +15,7 @@ import (
 
 	"github.com/onuragtas/openlog/agents/infra/internal/config"
 	"github.com/onuragtas/openlog/agents/infra/internal/exporter"
+	"github.com/onuragtas/openlog/libs/release/hostidentity"
 )
 
 // Poll interval bounds (releases-updates.md §3).
@@ -54,8 +55,10 @@ type Syncer struct {
 	Endpoint   string
 	LicenseKey string
 	UserAgent  string
-	Client     *http.Client
-	Log        *slog.Logger
+	// Identity signs every sync as this host; nil sends unsigned requests.
+	Identity *hostidentity.Key
+	Client   *http.Client
+	Log      *slog.Logger
 	// Request builds the next request body.
 	Request func() SyncRequest
 	// Handle processes an instruction (may block for the duration of an update).
@@ -96,6 +99,14 @@ func (s *Syncer) Once(ctx context.Context) (*SyncResponse, error) {
 	req.Header.Set(exporter.LicenseHeader, s.LicenseKey)
 	if s.UserAgent != "" {
 		req.Header.Set("User-Agent", s.UserAgent)
+	}
+	if s.Identity != nil {
+		sig, err := s.Identity.Sign(hostidentity.Request{Method: http.MethodPost, Path: SyncPath, LicenseKey: s.LicenseKey,
+			BodySHA256: hostidentity.BodyDigest(body)}, time.Now())
+		if err != nil {
+			return nil, fmt.Errorf("sync: %w", err)
+		}
+		req.Header.Set(hostidentity.Header, sig)
 	}
 	client := s.Client
 	if client == nil {

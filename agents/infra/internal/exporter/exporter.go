@@ -17,6 +17,8 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/onuragtas/openlog/libs/release/hostidentity"
+
 	logspb "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
@@ -39,7 +41,9 @@ type Error struct {
 	StatusCode int // 0 for transport errors
 	Retryable  bool
 	RetryAfter time.Duration
-	Err        error
+	// IdentityRefused is why the ingest refused the host identity of the request (hostidentity.Reason*), "" otherwise.
+	IdentityRefused string
+	Err             error
 }
 
 func (e *Error) Error() string {
@@ -70,6 +74,11 @@ type Exporter struct {
 	BaseBackoff time.Duration // first retry delay
 	MaxBackoff  time.Duration // cap for a single delay, including Retry-After
 
+	// Identity signs every request as this host; nil sends unsigned requests.
+	Identity *hostidentity.Key
+	// Now is the clock of signatures; replaceable in tests.
+	Now func() time.Time
+
 	// Sleep waits between attempts; replaceable in tests.
 	Sleep func(ctx context.Context, d time.Duration) error
 }
@@ -94,6 +103,9 @@ func (e *Exporter) Send(ctx context.Context, signal Signal, payload []byte) erro
 	if err != nil {
 		return &Error{Err: err}
 	}
+	// Over the uncompressed payload: a proxy may recompress the body. Every attempt below is signed anew, so a payload
+	// that waited in the disk buffer for hours carries the time it is sent at.
+	digest := hostidentity.BodyDigest(payload)
 	attempts := max(e.MaxAttempts, 1)
 	var last *Error
 	for attempt := 0; attempt < attempts; attempt++ {
@@ -109,7 +121,7 @@ func (e *Exporter) Send(ctx context.Context, signal Signal, payload []byte) erro
 				return &Error{Err: err}
 			}
 		}
-		last = e.post(ctx, signal, body)
+		last = e.post(ctx, signal, body, digest)
 		if last == nil {
 			return nil
 		}
@@ -120,14 +132,26 @@ func (e *Exporter) Send(ctx context.Context, signal Signal, payload []byte) erro
 	return last
 }
 
-func (e *Exporter) post(ctx context.Context, signal Signal, body []byte) *Error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, e.Endpoint+"/v1/"+string(signal), bytes.NewReader(body))
+func (e *Exporter) post(ctx context.Context, signal Signal, body []byte, digest [32]byte) *Error {
+	path := "/v1/" + string(signal)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, e.Endpoint+path, bytes.NewReader(body))
 	if err != nil {
 		return &Error{Err: err}
 	}
 	req.Header.Set("Content-Type", "application/x-protobuf")
 	req.Header.Set("Content-Encoding", "gzip")
 	req.Header.Set(LicenseHeader, e.LicenseKey)
+	if e.Identity != nil {
+		now := time.Now
+		if e.Now != nil {
+			now = e.Now
+		}
+		sig, err := e.Identity.Sign(hostidentity.Request{Method: http.MethodPost, Path: path, LicenseKey: e.LicenseKey, BodySHA256: digest}, now())
+		if err != nil {
+			return &Error{Err: err, Retryable: true}
+		}
+		req.Header.Set(hostidentity.Header, sig)
+	}
 	if e.UserAgent != "" {
 		req.Header.Set("User-Agent", e.UserAgent)
 	}
@@ -151,8 +175,26 @@ func (e *Exporter) post(ctx context.Context, signal Signal, body []byte) *Error 
 		out.RetryAfter = ParseRetryAfter(resp.Header.Get("Retry-After"), time.Now())
 	case http.StatusBadGateway, http.StatusGatewayTimeout, http.StatusRequestTimeout:
 		out.Retryable = true
+	case http.StatusForbidden:
+		out.IdentityRefused = resp.Header.Get(hostidentity.RefusedHeader)
+		out.Retryable = identityRetryable(out.IdentityRefused)
+		if out.Retryable {
+			out.RetryAfter = ParseRetryAfter(resp.Header.Get("Retry-After"), time.Now())
+		}
 	}
 	return out
+}
+
+// identityRetryable reports whether a payload refused with this identity reason is worth keeping: an administrator
+// approves the key, the clock is corrected, a new signature replaces a replayed one. Until then the disk buffer holds
+// the data. Only a payload that itself names another host can never be accepted.
+func identityRetryable(reason string) bool {
+	switch reason {
+	case hostidentity.ReasonKeyMismatch, hostidentity.ReasonRevoked, hostidentity.ReasonClockSkew, hostidentity.ReasonReplay,
+		hostidentity.ReasonBadSignature, hostidentity.ReasonHostLimit:
+		return true
+	}
+	return false
 }
 
 // backoff returns an exponential delay with jitter in [d/2, d).

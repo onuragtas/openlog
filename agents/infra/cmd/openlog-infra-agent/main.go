@@ -52,6 +52,7 @@ func run() int {
 	configure := flag.Bool("configure", false, "create the configuration file if missing (restricted permissions) and set -license-key and -endpoint in it, keeping everything else; then exit")
 	licenseKey := flag.String("license-key", "", "license key for -configure")
 	endpointFlag := flag.String("endpoint", "", "OTLP/HTTP endpoint for -configure")
+	showIdentity := flag.Bool("identity", false, "print the host id and fingerprint of this host's identity key, to compare with the console before approving it; then exit")
 	verifyRelease := flag.String("verify-release", "", "verify the Ed25519 signature (<manifest>.sig) of a release manifest with this binary's trusted keys, then exit")
 	artifact := flag.String("artifact", "", "with -verify-release: also check this file's size and sha256 against the manifest artifact of the same name")
 	uninstallService := flag.Bool("uninstall-service", false, "macOS: boot out and remove the LaunchDaemon; Windows: stop and delete the service; then exit")
@@ -91,6 +92,13 @@ func run() int {
 		}
 		printVersion(os.Stdout, cfg)
 		return 0
+	}
+	if *showIdentity {
+		if loadErr != nil {
+			fmt.Fprintln(os.Stderr, loadErr)
+			return 2
+		}
+		return runIdentity(os.Stdout, os.Stderr, cfg) // identity.go
 	}
 	if *selfTest {
 		if loadErr != nil {
@@ -188,7 +196,7 @@ func run() int {
 	prof := newEBPFProfilerManager(cfg, ver, install, mgr, cancel, log) // ebpfprofiler.go
 	prof.Startup()
 	syncer := &update.Syncer{
-		Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey, UserAgent: update.AgentName + "/" + ver,
+		Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey, UserAgent: update.AgentName + "/" + ver, Identity: a.Identity(),
 		Client: &http.Client{Timeout: 30 * time.Second}, Log: log.With("component", "sync"),
 		Handle: mgr.Handle, Kick: mergeKicks(ctx, mgr.Kick(), php.Kick(), java.Kick(), prof.Kick()), InitialDelay: -1,
 		Integrations: a.ApplyRemoteIntegrations,

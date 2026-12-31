@@ -10,6 +10,7 @@ log_level: info                  # debug, info, warn, error
 
 host:
   root_path: /                   # /host when running in a container with the host root mounted
+  # identity: auto               # sign requests with a key kept in state_dir; off when state_dir does not survive a restart
   extra_attributes: {}           # e.g. { env: prod, team: payments } — added to every resource
 
 collectors:

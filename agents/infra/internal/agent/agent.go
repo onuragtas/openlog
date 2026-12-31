@@ -34,6 +34,7 @@ import (
 	"github.com/onuragtas/openlog/agents/infra/internal/resource"
 	"github.com/onuragtas/openlog/agents/infra/internal/selfmon"
 	"github.com/onuragtas/openlog/agents/infra/rules"
+	"github.com/onuragtas/openlog/libs/release/hostidentity"
 
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	logspb "go.opentelemetry.io/proto/otlp/logs/v1"
@@ -76,6 +77,8 @@ type Agent struct {
 	fs      *hostfs.FS
 	stats   *selfmon.Stats
 	hostID  string
+	// identity signs requests as this host; nil when host.identity is off or no key could be stored (identity.go).
+	identity *hostidentity.Key
 
 	res     *resourcepb.Resource
 	metrics *metrics.Set
@@ -147,6 +150,7 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 		if err := resource.PublishHostID(resource.RuntimeDir, hostID); err != nil {
 			log.Debug("host.id not published for APM agents", "error", err)
 		}
+		a.identity = loadIdentity(cfg, hostID, persisted && err == nil, log)
 	}
 	var info resource.Info
 	if a.fs.NativeOS() {
@@ -204,6 +208,7 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 	}
 	if forExport {
 		a.exp = exporter.New(cfg.Endpoint, cfg.LicenseKey, version, cfg.Export.Timeout.D())
+		a.exp.Identity = a.identity
 		a.buf, err = buffer.Open(cfg.Buffer.Dir, cfg.Buffer.MaxBytes)
 		if err != nil {
 			return nil, err
@@ -250,6 +255,9 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 
 // Stats returns the self-telemetry counters (shared with the update manager).
 func (a *Agent) Stats() *selfmon.Stats { return a.stats }
+
+// Identity is the key requests are signed with, or nil (identity.go).
+func (a *Agent) Identity() *hostidentity.Key { return a.identity }
 
 // HostID returns the resolved host.id.
 func (a *Agent) HostID() string { return a.hostID }

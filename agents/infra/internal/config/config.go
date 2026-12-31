@@ -244,7 +244,14 @@ type HostConfig struct {
 	// start-up for provider, instance type, region and lifecycle (semantic-conventions §1). "off"
 	// skips the probe entirely, e.g. on a machine whose metadata address is used for something else.
 	CloudMetadata string `yaml:"cloud_metadata"`
+	// Identity is "auto" (default) or "off": keep an Ed25519 key in state_dir and sign every request
+	// with it (docs/contracts/host-identity.md). "off" is for agents whose state_dir does not survive
+	// a restart: each new key would need an administrator's approval.
+	Identity string `yaml:"identity"`
 }
+
+// IdentityEnabled reports whether requests are signed with the host key.
+func (h HostConfig) IdentityEnabled() bool { return h.Identity != "off" }
 
 // CloudMetadataEnabled reports whether the instance metadata probe should run.
 func (h HostConfig) CloudMetadataEnabled() bool { return h.CloudMetadata != "off" }
@@ -409,6 +416,11 @@ func (c *Config) Validate(requireExport bool) error {
 	case "", "auto", "off":
 	default:
 		add("host.cloud_metadata must be auto or off (got %q)", c.Host.CloudMetadata)
+	}
+	switch c.Host.Identity {
+	case "", "auto", "off":
+	default:
+		add("host.identity must be auto or off (got %q)", c.Host.Identity)
 	}
 	if c.StateDir == "" {
 		add("state_dir must not be empty")
