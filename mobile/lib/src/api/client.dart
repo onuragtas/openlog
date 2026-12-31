@@ -3054,6 +3054,20 @@ class OpenlogClient {
         ),
       );
 
+  /// What openlog knows about the same host, service or address around a
+  /// finding, [window] to either side (`15m`, `1h`...). Audited like the
+  /// finding itself.
+  Future<SecurityTimeline> securityFindingTimeline(
+    String id, {
+    String window = '1h',
+  }) async => SecurityTimeline.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/findings/${Uri.encodeComponent(id)}/timeline'
+          '?before=$window&after=$window',
+    ),
+  );
+
   /// Acknowledges, reopens or resolves findings. The answer names only the
   /// ones that changed.
   Future<SecurityStatusChange> setSecurityFindingStatus(

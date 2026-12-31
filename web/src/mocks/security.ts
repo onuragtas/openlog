@@ -11,6 +11,8 @@ import type {
   SecurityRule,
   SecurityScan,
   SecuritySettings,
+  SecurityTimeline,
+  SecurityTimelineEvent,
 } from "@/api/security";
 import { authenticate, mockMembers, mockUser } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
@@ -110,6 +112,7 @@ function seed(): MockSecurity {
       finding({
         id: MOCK_FINDING_IDS.sudo, title: "Unexpected use of sudo: alice as postgres", severity: "medium", status: "acknowledged", rule_id: "openlog.sudo-new-user", item: "alice as postgres",
         subject: { type: "host", id: HOST_IDS.db, name: "db-1.shop.internal" }, host_verified: false, due_at: formatTs(now + 20 * DAY), acknowledged_at: ago(HOUR), acknowledged_by_email: "grace@example.com",
+        deployments: [{ service: "checkout", namespace: "shop", environment: "production", version: "1.5.0", previous_version: "1.4.0", at: ago(2 * HOUR) }],
       }),
       finding({
         id: MOCK_FINDING_IDS.accepted, title: "PermitRootLogin is enabled", severity: "medium", kind: "state", source: "config-scan", rule_id: "ssh-root-login", subject: web, status: "accepted",
@@ -156,6 +159,38 @@ function seed(): MockSecurity {
 let db = seed();
 
 /** Restores the seed data (Vitest). */
+/** A break-in as a timeline would show it: a probe that was answered, guessed passwords, the login, and what changed after it. */
+function mockTimeline(f: SecurityFindingDetail, request: Request): SecurityTimeline {
+  const span = { "15m": 15, "1h": 60, "6h": 360, "24h": 1440 }[new URL(request.url).searchParams.get("before") ?? "1h"] ?? 60;
+  const at = Date.parse(f.last_seen_at);
+  const min = (m: number) => formatTs(at + m * 60_000);
+  const event = (m: number, e: Partial<SecurityTimelineEvent> & Pick<SecurityTimelineEvent, "source" | "type" | "relation">): SecurityTimelineEvent & { m: number } => ({
+    m, time: min(m), until: null, not_before: null, title: "", severity: "", count: 1, service: "", address: "", trace_id: "", finding_id: "", details: {}, ...e,
+  });
+  const host = f.subject.type === "host";
+  const all = [
+    event(0, { source: "findings", type: "finding_event", relation: "this", title: f.evidence.at(-1)?.text ?? f.title, severity: f.severity, finding_id: f.id, details: { rule_id: f.rule_id } }),
+    ...(host
+      ? [
+          event(-200, { source: "deployments", type: "deployment", relation: "service", title: "1.5.0", service: "checkout", details: { previous_version: "1.4.0", environment: "production", rollback: "false" } }),
+          event(-42, { source: "requests", type: "request_probe", relation: "host", title: "/.env", until: min(-40), service: "checkout", address: "203.0.113.7", count: 31, trace_id: "5b8efff798038103d269b633813fc60c", details: { answered: "1", tool: "nikto/2.5" } }),
+          event(-20, { source: "logins", type: "login_failed", relation: "address", title: "Failed password for root from 203.0.113.7 port 50112 ssh2", until: min(-11), count: 214, address: "203.0.113.7", details: { user: "root, admin" } }),
+          event(4, { source: "errors", type: "error_group", relation: "host", title: '<img src=x onerror="alert(2)">', service: "checkout", count: 3, details: { error_type: "TypeError", new: "true", group_id: "00000000000000ff" } }),
+          event(12, { source: "changes", type: "inventory_change", relation: "host", title: "tcp:0.0.0.0:4444", not_before: min(-48), details: { category: "listening_port", kind: "added", explained_by: "", during_deployment: "false" } }),
+        ]
+      : []),
+  ].filter((e) => Math.abs(e.m) <= span);
+  const count = (s: string) => all.filter((e) => e.source === s).length;
+  const events = all.sort((a, b) => a.m - b.m).map(({ m: _, ...e }) => e);
+  return {
+    finding_id: f.id, at: min(0), from: min(-span), to: min(span), basis: "correlation", truncated: false, events,
+    scope: { host_id: host ? f.subject.id : "", services: host ? ["checkout"] : [], addresses: host ? ["203.0.113.7"] : [] },
+    sources: ["findings", "requests", "errors", "logins", "changes", "deployments", "host_events"].map((source) => ({
+      source, count: count(source), truncated: false, message: "", status: source === "host_events" ? (host ? "unavailable" : "none") : host || source === "findings" ? "ok" : "none",
+    })),
+  };
+}
+
 export function resetMockSecurity(): void {
   db = seed();
 }
@@ -272,6 +307,11 @@ export const securityHandlers = [
     if (!f) return fail("not_found", "not found");
     db.views.push(f.id);
     return HttpResponse.json(f);
+  })),
+  http.get(`${API}/findings/:id/timeline`, admin((info) => {
+    const f = db.findings.find((x) => x.id === info.params.id);
+    if (!f) return fail("not_found", "not found");
+    return HttpResponse.json(mockTimeline(f, info.request));
   })),
   http.put(`${API}/findings/:id/assignee`, admin(async (info) => {
     const f = db.findings.find((x) => x.id === idOf(info));

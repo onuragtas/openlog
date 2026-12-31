@@ -12352,6 +12352,7 @@ class SecurityFindingDetail {
     this.dueAt,
     required this.overdue,
     this.exception,
+    this.deployments,
     required this.description,
     required this.remediation,
     required this.references,
@@ -12400,6 +12401,16 @@ class SecurityFindingDetail {
         'exception',
         path,
         (v, p) => SecurityException.fromJson(v, p),
+      ),
+      deployments: _opt(
+        m,
+        'deployments',
+        path,
+        (v, p) => _list<SecurityDeployment>(
+          v,
+          p,
+          (v, p) => SecurityDeployment.fromJson(v, p),
+        ),
       ),
       description: _req(m, 'description', path, _str),
       remediation: _req(m, 'remediation', path, _str),
@@ -12464,6 +12475,8 @@ class SecurityFindingDetail {
     if (dueAt != null) 'due_at': dueAt!.toUtc().toIso8601String(),
     'overdue': overdue,
     if (exception != null) 'exception': exception!.toJson(),
+    if (deployments != null)
+      'deployments': [for (final e in deployments!) e.toJson()],
     'description': description,
     'remediation': remediation,
     'references': references,
@@ -12499,6 +12512,7 @@ class SecurityFindingDetail {
   final DateTime? dueAt;
   final bool overdue;
   final SecurityException? exception;
+  final List<SecurityDeployment>? deployments;
   final String description;
   final String remediation;
   final List<String> references;
@@ -12548,6 +12562,120 @@ class SecurityFindingDetailEvidenceItem {
   final DateTime at;
   final String text;
   final Map<String, String> attributes;
+}
+
+/// What openlog knows around a finding, ordered by time. Every text comes from monitored systems; show it as plain text.
+class SecurityTimeline {
+  const SecurityTimeline({
+    required this.findingId,
+    required this.at,
+    required this.from,
+    required this.to,
+    required this.basis,
+    required this.scope,
+    required this.events,
+    required this.truncated,
+    required this.sources,
+  });
+
+  factory SecurityTimeline.fromJson(
+    Object? json, [
+    String path = 'SecurityTimeline',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimeline(
+      findingId: _req(m, 'finding_id', path, _str),
+      at: _req(m, 'at', path, _time),
+      from: _req(m, 'from', path, _time),
+      to: _req(m, 'to', path, _time),
+      basis: _req(m, 'basis', path, _str),
+      scope: _req(
+        m,
+        'scope',
+        path,
+        (v, p) => SecurityTimelineScope.fromJson(v, p),
+      ),
+      events: _req(
+        m,
+        'events',
+        path,
+        (v, p) => _list<SecurityTimelineEvent>(
+          v,
+          p,
+          (v, p) => SecurityTimelineEvent.fromJson(v, p),
+        ),
+      ),
+      truncated: _req(m, 'truncated', path, _bool),
+      sources: _req(
+        m,
+        'sources',
+        path,
+        (v, p) => _list<SecurityTimelineSource>(
+          v,
+          p,
+          (v, p) => SecurityTimelineSource.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'finding_id': findingId,
+    'at': at.toUtc().toIso8601String(),
+    'from': from.toUtc().toIso8601String(),
+    'to': to.toUtc().toIso8601String(),
+    'basis': basis,
+    'scope': scope.toJson(),
+    'events': [for (final e in events) e.toJson()],
+    'truncated': truncated,
+    'sources': [for (final e in sources) e.toJson()],
+  };
+
+  final String findingId;
+  final DateTime at;
+  final DateTime from;
+  final DateTime to;
+  final String basis;
+  final SecurityTimelineScope scope;
+  final List<SecurityTimelineEvent> events;
+  final bool truncated;
+  final List<SecurityTimelineSource> sources;
+}
+
+/// `SecurityTimelineScope` of the openlog API contract.
+class SecurityTimelineScope {
+  const SecurityTimelineScope({
+    required this.hostId,
+    required this.services,
+    required this.addresses,
+  });
+
+  factory SecurityTimelineScope.fromJson(
+    Object? json, [
+    String path = 'SecurityTimelineScope',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimelineScope(
+      hostId: _req(m, 'host_id', path, _str),
+      services: _req(m, 'services', path, (v, p) => _list<String>(v, p, _str)),
+      addresses: _req(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'services': services,
+    'addresses': addresses,
+  };
+
+  final String hostId;
+  final List<String> services;
+  final List<String> addresses;
 }
 
 /// `SecurityRuleList` of the openlog API contract.
@@ -18799,6 +18927,7 @@ class SecurityFinding {
     this.dueAt,
     required this.overdue,
     this.exception,
+    this.deployments,
   });
 
   factory SecurityFinding.fromJson(
@@ -18835,6 +18964,16 @@ class SecurityFinding {
         path,
         (v, p) => SecurityException.fromJson(v, p),
       ),
+      deployments: _opt(
+        m,
+        'deployments',
+        path,
+        (v, p) => _list<SecurityDeployment>(
+          v,
+          p,
+          (v, p) => SecurityDeployment.fromJson(v, p),
+        ),
+      ),
     );
   }
 
@@ -18857,6 +18996,8 @@ class SecurityFinding {
     if (dueAt != null) 'due_at': dueAt!.toUtc().toIso8601String(),
     'overdue': overdue,
     if (exception != null) 'exception': exception!.toJson(),
+    if (deployments != null)
+      'deployments': [for (final e in deployments!) e.toJson()],
   };
 
   final String id;
@@ -18877,6 +19018,7 @@ class SecurityFinding {
   final DateTime? dueAt;
   final bool overdue;
   final SecurityException? exception;
+  final List<SecurityDeployment>? deployments;
 }
 
 /// What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account.
@@ -18983,6 +19125,49 @@ class SecurityException {
   final SecurityExceptionEndReason endReason;
 }
 
+/// `SecurityDeployment` of the openlog API contract.
+class SecurityDeployment {
+  const SecurityDeployment({
+    required this.service,
+    required this.namespace,
+    required this.environment,
+    required this.version,
+    required this.previousVersion,
+    required this.at,
+  });
+
+  factory SecurityDeployment.fromJson(
+    Object? json, [
+    String path = 'SecurityDeployment',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDeployment(
+      service: _req(m, 'service', path, _str),
+      namespace: _req(m, 'namespace', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      version: _req(m, 'version', path, _str),
+      previousVersion: _req(m, 'previous_version', path, _str),
+      at: _req(m, 'at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'namespace': namespace,
+    'environment': environment,
+    'version': version,
+    'previous_version': previousVersion,
+    'at': at.toUtc().toIso8601String(),
+  };
+
+  final String service;
+  final String namespace;
+  final String environment;
+  final String version;
+  final String previousVersion;
+  final DateTime at;
+}
+
 /// `SecurityHistoryEntry` of the openlog API contract.
 class SecurityHistoryEntry {
   const SecurityHistoryEntry({
@@ -19024,6 +19209,120 @@ class SecurityHistoryEntry {
   final String actorApiKeyName;
   final String note;
   final Map<String, Object?> details;
+}
+
+/// `SecurityTimelineEvent` of the openlog API contract.
+class SecurityTimelineEvent {
+  const SecurityTimelineEvent({
+    required this.time,
+    this.until,
+    this.notBefore,
+    required this.source,
+    required this.type,
+    required this.relation,
+    required this.title,
+    required this.severity,
+    required this.count,
+    required this.service,
+    required this.address,
+    required this.traceId,
+    required this.findingId,
+    required this.details,
+  });
+
+  factory SecurityTimelineEvent.fromJson(
+    Object? json, [
+    String path = 'SecurityTimelineEvent',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimelineEvent(
+      time: _req(m, 'time', path, _time),
+      until: _opt(m, 'until', path, _time),
+      notBefore: _opt(m, 'not_before', path, _time),
+      source: _req(m, 'source', path, _str),
+      type: _req(m, 'type', path, _str),
+      relation: _req(m, 'relation', path, _str),
+      title: _req(m, 'title', path, _str),
+      severity: _req(m, 'severity', path, _str),
+      count: _req(m, 'count', path, _int),
+      service: _req(m, 'service', path, _str),
+      address: _req(m, 'address', path, _str),
+      traceId: _req(m, 'trace_id', path, _str),
+      findingId: _req(m, 'finding_id', path, _str),
+      details: _req(m, 'details', path, (v, p) => _map<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'time': time.toUtc().toIso8601String(),
+    if (until != null) 'until': until!.toUtc().toIso8601String(),
+    if (notBefore != null) 'not_before': notBefore!.toUtc().toIso8601String(),
+    'source': source,
+    'type': type,
+    'relation': relation,
+    'title': title,
+    'severity': severity,
+    'count': count,
+    'service': service,
+    'address': address,
+    'trace_id': traceId,
+    'finding_id': findingId,
+    'details': details,
+  };
+
+  final DateTime time;
+  final DateTime? until;
+  final DateTime? notBefore;
+  final String source;
+  final String type;
+  final String relation;
+  final String title;
+  final String severity;
+  final int count;
+  final String service;
+  final String address;
+  final String traceId;
+  final String findingId;
+  final Map<String, String> details;
+}
+
+/// `SecurityTimelineSource` of the openlog API contract.
+class SecurityTimelineSource {
+  const SecurityTimelineSource({
+    required this.source,
+    required this.status,
+    required this.count,
+    required this.truncated,
+    required this.message,
+  });
+
+  factory SecurityTimelineSource.fromJson(
+    Object? json, [
+    String path = 'SecurityTimelineSource',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimelineSource(
+      source: _req(m, 'source', path, _str),
+      status: _req(m, 'status', path, _str),
+      count: _req(m, 'count', path, _int),
+      truncated: _req(m, 'truncated', path, _bool),
+      message: _req(m, 'message', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'source': source,
+    'status': status,
+    'count': count,
+    'truncated': truncated,
+    'message': message,
+  };
+
+  final String source;
+  final String status;
+  final int count;
+  final bool truncated;
+  final String message;
 }
 
 /// `SecurityRule` of the openlog API contract.
@@ -26628,6 +26927,7 @@ class InventoryChange {
     required this.explainedBy,
     required this.related,
     required this.deployments,
+    this.duringDeployment,
   });
 
   factory InventoryChange.fromJson(
@@ -26664,6 +26964,7 @@ class InventoryChange {
           (v, p) => InventoryChangeDeployment.fromJson(v, p),
         ),
       ),
+      duringDeployment: _opt(m, 'during_deployment', path, _bool),
     );
   }
 
@@ -26678,6 +26979,7 @@ class InventoryChange {
     'explained_by': explainedBy,
     'related': [for (final e in related) e.toJson()],
     'deployments': [for (final e in deployments) e.toJson()],
+    'during_deployment': ?duringDeployment,
   };
 
   final DateTime time;
@@ -26690,6 +26992,7 @@ class InventoryChange {
   final String explainedBy;
   final List<InventoryChangePart> related;
   final List<InventoryChangeDeployment> deployments;
+  final bool? duringDeployment;
 }
 
 /// `VulnGroup` of the openlog API contract.

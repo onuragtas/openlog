@@ -17,7 +17,7 @@ import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, Tabl
 import { formatNumber } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import { FINDING_KINDS, findingsFilter, SECURITY_PAGE_SIZES, SECURITY_SEVERITIES, STATUS_FILTERS, subjectText, type FindingKind, type FindingsSearch, type StatusFilter } from "@/lib/security";
-import { DueText, FindingStatusBadge, SecuritySeverityBadge } from "./parts";
+import { DeploymentLabel, DueText, FindingStatusBadge, SecuritySeverityBadge } from "./parts";
 
 export interface FindingsListProps {
   search: FindingsSearch;
@@ -229,7 +229,10 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
                         {f.item && <p className="truncate text-xs text-muted-foreground">{f.item}</p>}
                       </TableCell>
                       <TableCell className="max-md:w-auto">
-                        <SecuritySeverityBadge severity={f.severity} />
+                        <div className="flex flex-wrap gap-1">
+                          <SecuritySeverityBadge severity={f.severity} />
+                          <DeploymentLabel deployments={f.deployments} />
+                        </div>
                       </TableCell>
                       <TableCell className="max-md:w-auto">
                         <FindingStatusBadge status={f.status} />

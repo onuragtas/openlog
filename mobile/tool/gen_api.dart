@@ -122,6 +122,7 @@ const schemaTargets = <String>[
   'MetricSeriesResponse', // the series of one host metric
   'SecurityFindingList', // what the log rules and the scanners found
   'SecurityFindingDetail', // one finding with its evidence and its history
+  'SecurityTimeline', // and what else happened around it
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
 ];
 

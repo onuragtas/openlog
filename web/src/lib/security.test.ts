@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedActions, dateInDays, exceptionExpiry, findingsFilter, MAX_EXCEPTION_DAYS, parseFindingsSearch, safeReference, subjectText } from "./security";
+import { allowedActions, dateInDays, exceptionExpiry, findingsFilter, MAX_EXCEPTION_DAYS, parseFindingsSearch, safeReference, subjectText, timelineDetails } from "./security";
 
 const NOW = new Date(2027, 0, 1, 12, 0, 0).getTime();
 const DAY = 86_400_000;
@@ -57,4 +57,14 @@ it("knows which changes a status allows", () => {
 it("names a subject", () => {
   expect(subjectText({ type: "host", id: "abc", name: "web-1" })).toBe("web-1");
   expect(subjectText({ type: "image", id: "shop/web:1", name: "" })).toBe("image: shop/web:1");
+});
+
+it("shows the details of a timeline event that say something", () => {
+  // The mobile console's timelineDetails is tested with the same values.
+  const details = { user: "root", during_deployment: "true", new: "true", group_id: "ff", answered: "0", refused: "3", rollback: "false", tool: "", count: "0" };
+  expect(timelineDetails({ details } as never)).toEqual([
+    { key: "count", value: "0" },
+    { key: "refused", value: "3" },
+    { key: "user", value: "root" },
+  ]);
 });

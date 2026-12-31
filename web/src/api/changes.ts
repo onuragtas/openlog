@@ -10,7 +10,7 @@ export type InventoryChange = S["InventoryChange"];
 export type InventoryChangeCategory = S["InventoryChangeCategory"];
 export type InventoryChangeKind = S["InventoryChangeKind"];
 
-export type ChangeSort = "time" | "category" | "key" | "kind";
+export type ChangeSort = "time" | "category" | "key" | "kind" | "relevance";
 
 export interface ChangeFilters {
   /** The last n days, up to the 90 that are kept. */

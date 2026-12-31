@@ -70,7 +70,10 @@ String packageName(String key) => key.substring(key.indexOf(':') + 1);
 
 class HostChangesController extends PagedListController<InventoryChange> {
   HostChangesController(this._client, this.hostId)
-    : super(sort: 'time', ascendingSorts: const {'category', 'key', 'kind'});
+    : super(
+        sort: 'time',
+        ascendingSorts: const {'category', 'key', 'kind', 'relevance'},
+      );
 
   final OpenlogClient _client;
   final String hostId;

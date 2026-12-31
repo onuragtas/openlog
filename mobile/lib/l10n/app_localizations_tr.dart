@@ -6650,4 +6650,231 @@ class LTr extends L {
 
   @override
   String get deliveryKindDigest => 'güvenlik özeti';
+
+  @override
+  String get changesUnusualFirst => 'Önce olağan dışı olanlar';
+
+  @override
+  String get changeDuringDeployment => 'Deployment sırasında';
+
+  @override
+  String get changeDuringDeploymentHint =>
+      'Bir sürüm bunu genellikle değiştirir ve yakınında bir deployment vardı; bu yüzden diğerlerinden sonra sıralanır. Bu kanıt değildir: trace gönderebilen herkes bir deployment gösterebilir.';
+
+  @override
+  String get securityDeploymentHint =>
+      'Bu bulgunun bildirdiği her değişiklik bir deployment\'ın yakınında oldu. Aynı önemdeki diğer bulgulardan sonra sıralanır; önemi, düzeltme hedefi ve bildirimleri aynıdır. Deployment, trace\'lerin söylediğidir, kanıt değildir.';
+
+  @override
+  String get timelineTitle => 'Bu bulgunun çevresi';
+
+  @override
+  String get timelineHint =>
+      'Aynı host, servis veya adres hakkında o sırada openlog\'un bildikleri. Açılması denetim kaydına yazılır.';
+
+  @override
+  String get timelineShow => 'Zaman çizelgesini göster';
+
+  @override
+  String get timelineWindow => 'Öncesi ve sonrası';
+
+  @override
+  String get timelineWindow15m => '15 dakika';
+
+  @override
+  String get timelineWindow1h => '1 saat';
+
+  @override
+  String get timelineWindow6h => '6 saat';
+
+  @override
+  String get timelineWindow24h => '24 saat';
+
+  @override
+  String get timelineCorrelation =>
+      'Bu olaylar zaman olarak yakın. Bu bir korelasyondur: buradaki hiçbir şey birinin diğerine neden olduğunu söylemez.';
+
+  @override
+  String timelineAddresses(String addresses) {
+    return 'Ayrıca aranan adresler: $addresses';
+  }
+
+  @override
+  String timelineFailed(String source, String message) {
+    return '$source okunamadı, bazı olaylar eksik olabilir: $message';
+  }
+
+  @override
+  String timelineCut(String sources) {
+    return 'Çok fazla olay olduğu için yalnızca bir kısmı gösteriliyor: $sources';
+  }
+
+  @override
+  String timelineMissing(String sources) {
+    return 'Burada kaydedilmiyor: $sources';
+  }
+
+  @override
+  String get timelineTruncated =>
+      'Yalnızca bulguya en yakın olaylar gösteriliyor.';
+
+  @override
+  String get timelineEmpty =>
+      'Bu sürede hiçbir şey kaydedilmemiş. Trace\'ler, loglar ve değişiklikler yalnızca belirli bir süre saklanır.';
+
+  @override
+  String timelineBetween(String from, String to) {
+    return '$from ile $to arasında';
+  }
+
+  @override
+  String timelineTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kez',
+      one: '$count kez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineService(String name) {
+    return 'Servis: $name';
+  }
+
+  @override
+  String timelineAddress(String address) {
+    return '$address adresinden';
+  }
+
+  @override
+  String get timelineNewError => 'Yeni';
+
+  @override
+  String get timelineOpenTrace => 'Trace\'i aç';
+
+  @override
+  String get timelineOpenFinding => 'Bulguyu aç';
+
+  @override
+  String get timelineSourceFindings => 'Bulgular';
+
+  @override
+  String get timelineSourceRequests => 'İstekler';
+
+  @override
+  String get timelineSourceErrors => 'Hatalar';
+
+  @override
+  String get timelineSourceLogins => 'Girişler';
+
+  @override
+  String get timelineSourceChanges => 'Değişiklikler';
+
+  @override
+  String get timelineSourceDeployments => 'Deployment\'lar';
+
+  @override
+  String get timelineSourceHostEvents => 'Süreçler ve bağlantılar';
+
+  @override
+  String get timelineRelationThis => 'Bu bulgu';
+
+  @override
+  String get timelineRelationSubject => 'Aynı konu';
+
+  @override
+  String get timelineRelationHost => 'Aynı host';
+
+  @override
+  String get timelineRelationService => 'Aynı servis';
+
+  @override
+  String get timelineRelationAddress => 'Aynı adres';
+
+  @override
+  String get timelineTypeFinding => 'Bulgu';
+
+  @override
+  String get timelineTypeFindingOpened => 'Bulgu açıldı';
+
+  @override
+  String get timelineTypeFindingResolved => 'Bulgu çözüldü';
+
+  @override
+  String get timelineTypeProbe => 'Yoklama istekleri';
+
+  @override
+  String get timelineTypeStatusBurst =>
+      'Çok sayıda reddedilen veya başarısız istek';
+
+  @override
+  String get timelineTypeNewRoute => 'Önceki hafta kullanılmayan route';
+
+  @override
+  String get timelineTypeAddressRequests => 'Adresten gelen istekler';
+
+  @override
+  String get timelineTypeError => 'Hata';
+
+  @override
+  String get timelineTypeLoginOk => 'SSH girişi';
+
+  @override
+  String get timelineTypeLoginFailed => 'Başarısız SSH girişleri';
+
+  @override
+  String get timelineTypeInventoryChange => 'Envanter değişikliği';
+
+  @override
+  String get timelineTypeDeployment => 'Deployment';
+
+  @override
+  String get timelineTypeProcess => 'Süreç başladı';
+
+  @override
+  String get timelineTypeConnection => 'Bağlantı açıldı';
+
+  @override
+  String get timelineTypeFile => 'Dosya değişti';
+
+  @override
+  String get timelineDetailRule => 'Kural';
+
+  @override
+  String get timelineDetailSource => 'Kaynak';
+
+  @override
+  String get timelineDetailStatus => 'Durum';
+
+  @override
+  String get timelineDetailAnswered => 'Başarıyla yanıtlanan';
+
+  @override
+  String get timelineDetailTool => 'Araç';
+
+  @override
+  String get timelineDetailRefused => 'Reddedilen veya başarısız';
+
+  @override
+  String get timelineDetailErrorType => 'Hata türü';
+
+  @override
+  String get timelineDetailUser => 'Kullanıcı';
+
+  @override
+  String get timelineDetailCategory => 'Kategori';
+
+  @override
+  String get timelineDetailKind => 'Değişiklik';
+
+  @override
+  String get timelineDetailPackage => 'Paket';
+
+  @override
+  String get timelineDetailPrevious => 'Önceki';
+
+  @override
+  String get timelineDetailEnvironment => 'Ortam';
 }

@@ -109,6 +109,70 @@ describe("findings list", () => {
   });
 });
 
+describe("the timeline of a finding", () => {
+  it("is asked for, says that it is correlation, and shows foreign text as text", async () => {
+    const seen: URLSearchParams[] = [];
+    server.use(
+      http.get("*/api/v1/security/findings/:id/timeline", ({ request }) => {
+        seen.push(new URL(request.url).searchParams);
+        return undefined;
+      }),
+    );
+    const { client, router, user } = await open(`/security/findings/${MOCK_FINDING_IDS.login}`);
+    await screen.findByTestId("security-finding");
+    expect(seen).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Show the timeline" }));
+    const list = await screen.findByTestId("finding-timeline");
+    expect(Object.fromEntries(seen[0]!)).toEqual({ before: "1h", after: "1h" });
+    expect(list).toHaveTextContent("nothing here says that one caused another");
+    expect(list).toHaveTextContent("Not recorded here: Processes and connections");
+    const events = within(list).getAllByTestId("timeline-event");
+    expect(events.map((e) => e.querySelector("span")!.textContent)).toEqual(["Probing requests", "Failed SSH logins", "Finding", "Error", "Inventory change"]);
+    expect(events[0]!).toHaveTextContent("Answered with success: 1");
+    expect(events[1]!).toHaveTextContent("214 times");
+    expect(events[3]!).toHaveTextContent('<img src=x onerror="alert(2)">');
+    expect(list.querySelector("img")).toBeNull();
+    expect(events[4]!).toHaveTextContent(/Between .+ and .+/);
+
+    // Read once: a refresh or a new focus is not another look at it.
+    await refreshActiveQueries(client);
+    fireEvent(window, new Event("focus"));
+    expect(seen).toHaveLength(1);
+
+    await user.click(within(list).getByRole("button", { name: "Logins (1)" }));
+    expect(within(list).queryByText("Failed SSH logins")).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Before and after"), "6h");
+    await waitFor(() => expect(seen).toHaveLength(2));
+    expect(await screen.findByText("1.5.0")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open the trace" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/traces/5b8efff798038103d269b633813fc60c"));
+  });
+
+  it("says which source failed or was cut", async () => {
+    server.use(
+      http.get("*/api/v1/security/findings/:id/timeline", () =>
+        HttpResponse.json({
+          finding_id: "x", at: "2027-01-01T00:00:00Z", from: "2027-01-01T00:00:00Z", to: "2027-01-01T00:00:00Z", basis: "correlation", truncated: true, events: [],
+          scope: { host_id: "h", services: [], addresses: [] },
+          sources: [{ source: "requests", status: "failed", count: 0, truncated: false, message: "query timed out" }, { source: "logins", status: "ok", count: 0, truncated: true, message: "" }],
+        }),
+      ),
+    );
+    const { user } = await open(`/security/findings/${MOCK_FINDING_IDS.login}`);
+    await user.click(await screen.findByRole("button", { name: "Show the timeline" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Requests could not be read, so events may be missing: query timed out");
+    expect(screen.getByTestId("timeline-notes")).toHaveTextContent("because there was too much: Logins");
+  });
+
+  it("names the deployment a change happened next to, and keeps the severity", async () => {
+    await open(`/security/findings/${MOCK_FINDING_IDS.sudo}`);
+    const page = await screen.findByTestId("security-finding");
+    expect(within(page).getByText("During a deployment")).toBeInTheDocument();
+    expect(within(page).getByText("Medium")).toBeInTheDocument();
+    expect(screen.getByTestId("finding-deployments")).toHaveTextContent("checkout 1.4.0 → 1.5.0");
+  });
+});
+
 describe("one finding", () => {
   it("shows markup literally and links only http(s) references", async () => {
     await open(`/security/findings/${MOCK_FINDING_IDS.hostile}`);

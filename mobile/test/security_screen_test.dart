@@ -410,6 +410,121 @@ void main() {
     expect(find.byKey(const Key('finding-revoke')), findsOneWidget);
   });
 
+  testWidgets('the timeline says it is correlation and what is missing', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final (sections, requests) = sectionsAnswering(
+      (r) => r.url.path.endsWith('/timeline')
+          ? (
+              200,
+              timeline(
+                [
+                  timelineEvent(
+                    'request_probe',
+                    'requests',
+                    title: '/.env',
+                    count: 31,
+                    traceId: 't1',
+                    details: {'answered': '1'},
+                  ),
+                  timelineEvent(
+                    'finding_event',
+                    'findings',
+                    title: '<b>x</b>',
+                    relation: 'this',
+                  ),
+                  timelineEvent('something_new', 'later'),
+                ],
+                sources: [
+                  timelineSource('findings', 'ok', count: 1),
+                  timelineSource('requests', 'ok', count: 1, truncated: true),
+                  timelineSource('logins', 'failed', message: 'timed out'),
+                  timelineSource('host_events', 'unavailable'),
+                ],
+              ),
+            )
+          : (200, detail('a')),
+    );
+    await show(
+      tester,
+      SecurityFindingScreen(
+        session: SessionController(store: MemoryTokenStore()),
+        sections: sections,
+        id: 'a',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(requests.where((r) => r.url.path.endsWith('/timeline')), isEmpty);
+    await tester.tap(find.byKey(const Key('finding-timeline')));
+    await tester.pumpAndSettle();
+
+    expect(requests.last.url.queryParameters, {'before': '1h', 'after': '1h'});
+    expect(
+      find.textContaining('nothing here says that one caused another'),
+      findsOneWidget,
+    );
+    expect(find.text('/.env'), findsOneWidget);
+    expect(find.text('31 times'), findsOneWidget);
+    expect(find.textContaining('Answered with success: 1'), findsOneWidget);
+    expect(find.text('<b>x</b>'), findsOneWidget);
+    expect(find.text('something_new'), findsOneWidget);
+    expect(find.textContaining('Logins could not be read'), findsOneWidget);
+    expect(
+      find.text('Not recorded here: Processes and connections'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('too much: Requests'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('timeline-source-requests')));
+    await tester.pumpAndSettle();
+    expect(find.text('/.env'), findsNothing);
+
+    final reads = requests.length;
+    await tester.tap(find.byKey(const Key('timeline-window')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6 hours').last);
+    await tester.pumpAndSettle();
+    expect(requests.length, reads + 1);
+    expect(requests.last.url.queryParameters['before'], '6h');
+  });
+
+  testWidgets('a finding next to a deployment says so and keeps its severity', (
+    tester,
+  ) async {
+    final (sections, _) = sectionsAnswering(
+      (_) => (
+        200,
+        {
+          ...detail('a'),
+          'deployments': [
+            {
+              'service': 'shop',
+              'namespace': '',
+              'environment': 'prod',
+              'version': '1.5.0',
+              'previous_version': '1.4.0',
+              'at': '2026-12-01T10:00:00Z',
+            },
+          ],
+        },
+      ),
+    );
+    await show(
+      tester,
+      SecurityFindingScreen(
+        session: SessionController(store: MemoryTokenStore()),
+        sections: sections,
+        id: 'a',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('During a deployment'), findsOneWidget);
+    expect(find.text('High'), findsOneWidget);
+    expect(find.textContaining('shop 1.4.0 → 1.5.0'), findsOneWidget);
+  });
+
   testWidgets('a route names the security messages it matches', (tester) async {
     late L l;
     await show(

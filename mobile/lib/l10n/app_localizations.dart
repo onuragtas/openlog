@@ -11892,6 +11892,402 @@ abstract class L {
   /// In en, this message translates to:
   /// **'security digest'**
   String get deliveryKindDigest;
+
+  /// No description provided for @changesUnusualFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual first'**
+  String get changesUnusualFirst;
+
+  /// No description provided for @changeDuringDeployment.
+  ///
+  /// In en, this message translates to:
+  /// **'During a deployment'**
+  String get changeDuringDeployment;
+
+  /// No description provided for @changeDuringDeploymentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A release usually changes this and there was one near it, so it is sorted after the others. That is not proof: whoever can send traces can make a deployment appear.'**
+  String get changeDuringDeploymentHint;
+
+  /// No description provided for @securityDeploymentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.'**
+  String get securityDeploymentHint;
+
+  /// No description provided for @timelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Around this finding'**
+  String get timelineTitle;
+
+  /// No description provided for @timelineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What openlog knows about the same host, service or address in the time around it. Opening it is written to the audit log.'**
+  String get timelineHint;
+
+  /// No description provided for @timelineShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the timeline'**
+  String get timelineShow;
+
+  /// No description provided for @timelineWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Before and after'**
+  String get timelineWindow;
+
+  /// No description provided for @timelineWindow15m.
+  ///
+  /// In en, this message translates to:
+  /// **'15 minutes'**
+  String get timelineWindow15m;
+
+  /// No description provided for @timelineWindow1h.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get timelineWindow1h;
+
+  /// No description provided for @timelineWindow6h.
+  ///
+  /// In en, this message translates to:
+  /// **'6 hours'**
+  String get timelineWindow6h;
+
+  /// No description provided for @timelineWindow24h.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get timelineWindow24h;
+
+  /// No description provided for @timelineCorrelation.
+  ///
+  /// In en, this message translates to:
+  /// **'These events are close in time. That is correlation: nothing here says that one caused another.'**
+  String get timelineCorrelation;
+
+  /// No description provided for @timelineAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Also looked for: {addresses}'**
+  String timelineAddresses(String addresses);
+
+  /// No description provided for @timelineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} could not be read, so events may be missing: {message}'**
+  String timelineFailed(String source, String message);
+
+  /// No description provided for @timelineCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Only part is shown, because there was too much: {sources}'**
+  String timelineCut(String sources);
+
+  /// No description provided for @timelineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded here: {sources}'**
+  String timelineMissing(String sources);
+
+  /// No description provided for @timelineTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the events closest to the finding are shown.'**
+  String get timelineTruncated;
+
+  /// No description provided for @timelineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was recorded in this time. Traces, logs and changes are only kept for a while.'**
+  String get timelineEmpty;
+
+  /// No description provided for @timelineBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'Between {from} and {to}'**
+  String timelineBetween(String from, String to);
+
+  /// No description provided for @timelineTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} time} other{{count} times}}'**
+  String timelineTimes(int count);
+
+  /// No description provided for @timelineService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service {name}'**
+  String timelineService(String name);
+
+  /// No description provided for @timelineAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'from {address}'**
+  String timelineAddress(String address);
+
+  /// No description provided for @timelineNewError.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get timelineNewError;
+
+  /// No description provided for @timelineOpenTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the trace'**
+  String get timelineOpenTrace;
+
+  /// No description provided for @timelineOpenFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the finding'**
+  String get timelineOpenFinding;
+
+  /// No description provided for @timelineSourceFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get timelineSourceFindings;
+
+  /// No description provided for @timelineSourceRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get timelineSourceRequests;
+
+  /// No description provided for @timelineSourceErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get timelineSourceErrors;
+
+  /// No description provided for @timelineSourceLogins.
+  ///
+  /// In en, this message translates to:
+  /// **'Logins'**
+  String get timelineSourceLogins;
+
+  /// No description provided for @timelineSourceChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get timelineSourceChanges;
+
+  /// No description provided for @timelineSourceDeployments.
+  ///
+  /// In en, this message translates to:
+  /// **'Deployments'**
+  String get timelineSourceDeployments;
+
+  /// No description provided for @timelineSourceHostEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Processes and connections'**
+  String get timelineSourceHostEvents;
+
+  /// No description provided for @timelineRelationThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This finding'**
+  String get timelineRelationThis;
+
+  /// No description provided for @timelineRelationSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Same subject'**
+  String get timelineRelationSubject;
+
+  /// No description provided for @timelineRelationHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Same host'**
+  String get timelineRelationHost;
+
+  /// No description provided for @timelineRelationService.
+  ///
+  /// In en, this message translates to:
+  /// **'Same service'**
+  String get timelineRelationService;
+
+  /// No description provided for @timelineRelationAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Same address'**
+  String get timelineRelationAddress;
+
+  /// No description provided for @timelineTypeFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding'**
+  String get timelineTypeFinding;
+
+  /// No description provided for @timelineTypeFindingOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding opened'**
+  String get timelineTypeFindingOpened;
+
+  /// No description provided for @timelineTypeFindingResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding resolved'**
+  String get timelineTypeFindingResolved;
+
+  /// No description provided for @timelineTypeProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Probing requests'**
+  String get timelineTypeProbe;
+
+  /// No description provided for @timelineTypeStatusBurst.
+  ///
+  /// In en, this message translates to:
+  /// **'Many refused or failed requests'**
+  String get timelineTypeStatusBurst;
+
+  /// No description provided for @timelineTypeNewRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route not used in the week before'**
+  String get timelineTypeNewRoute;
+
+  /// No description provided for @timelineTypeAddressRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests from the address'**
+  String get timelineTypeAddressRequests;
+
+  /// No description provided for @timelineTypeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get timelineTypeError;
+
+  /// No description provided for @timelineTypeLoginOk.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH login'**
+  String get timelineTypeLoginOk;
+
+  /// No description provided for @timelineTypeLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed SSH logins'**
+  String get timelineTypeLoginFailed;
+
+  /// No description provided for @timelineTypeInventoryChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory change'**
+  String get timelineTypeInventoryChange;
+
+  /// No description provided for @timelineTypeDeployment.
+  ///
+  /// In en, this message translates to:
+  /// **'Deployment'**
+  String get timelineTypeDeployment;
+
+  /// No description provided for @timelineTypeProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Process started'**
+  String get timelineTypeProcess;
+
+  /// No description provided for @timelineTypeConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection opened'**
+  String get timelineTypeConnection;
+
+  /// No description provided for @timelineTypeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File changed'**
+  String get timelineTypeFile;
+
+  /// No description provided for @timelineDetailRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule'**
+  String get timelineDetailRule;
+
+  /// No description provided for @timelineDetailSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get timelineDetailSource;
+
+  /// No description provided for @timelineDetailStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get timelineDetailStatus;
+
+  /// No description provided for @timelineDetailAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered with success'**
+  String get timelineDetailAnswered;
+
+  /// No description provided for @timelineDetailTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool'**
+  String get timelineDetailTool;
+
+  /// No description provided for @timelineDetailRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused or failed'**
+  String get timelineDetailRefused;
+
+  /// No description provided for @timelineDetailErrorType.
+  ///
+  /// In en, this message translates to:
+  /// **'Error type'**
+  String get timelineDetailErrorType;
+
+  /// No description provided for @timelineDetailUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get timelineDetailUser;
+
+  /// No description provided for @timelineDetailCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get timelineDetailCategory;
+
+  /// No description provided for @timelineDetailKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get timelineDetailKind;
+
+  /// No description provided for @timelineDetailPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get timelineDetailPackage;
+
+  /// No description provided for @timelineDetailPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get timelineDetailPrevious;
+
+  /// No description provided for @timelineDetailEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get timelineDetailEnvironment;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

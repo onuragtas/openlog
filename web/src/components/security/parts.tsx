@@ -1,7 +1,7 @@
 // Small pieces the Security screens share. Text of a finding comes from attackers and scanners: every piece renders it as a text node,
 // and nothing but ReferenceList makes a link.
 import { useTranslation } from "react-i18next";
-import type { SecurityFindingStatus } from "@/api/security";
+import type { SecurityDeployment, SecurityFindingStatus } from "@/api/security";
 import { DateTimeText } from "@/components/settings/common";
 import { Badge } from "@/components/ui/badge";
 import { translateOptional } from "@/i18n/dynamic";
@@ -16,6 +16,13 @@ export function FindingStatusBadge({ status }: { status: SecurityFindingStatus }
   const { t } = useTranslation();
   const variant = status === "open" ? "warning" : status === "resolved" ? "success" : status === "accepted" ? "outline" : "muted";
   return <Badge variant={variant}>{t(`security.status.${status}`)}</Badge>;
+}
+
+/** Every change of the finding happened next to a deployment. A hint and not an explanation, so it never replaces anything. */
+export function DeploymentLabel({ deployments }: { deployments: SecurityDeployment[] | undefined }) {
+  const { t } = useTranslation();
+  if (!deployments?.length) return null;
+  return <Badge variant="secondary">{t("changes.duringDeployment")}</Badge>;
 }
 
 /** The fix target, marked when it has passed. */

@@ -528,6 +528,8 @@ class _FindingCard extends StatelessWidget {
                             label: l.securityOverdue,
                             level: SeverityLevel.critical,
                           ),
+                        if ((f.deployments ?? const []).isNotEmpty)
+                          Tag(label: l.changeDuringDeployment),
                         if (f.assigneeEmail.isNotEmpty)
                           Tag(
                             label: f.assigneeEmail,

@@ -409,6 +409,8 @@ class Sections {
   );
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
+  SecurityTimelineController securityTimeline(String id) =>
+      SecurityTimelineController(client, id);
 
   /// Made per screen, like the instance's: each is about one statement, one
   /// instance or one transaction the person opened.

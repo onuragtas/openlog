@@ -55,6 +55,11 @@ function Details({ change }: { change: InventoryChange }) {
           </ul>
         </details>
       )}
+      {change.during_deployment && (
+        <p className="text-xs">
+          <Badge variant="outline" title={t("changes.duringDeploymentHint")}>{t("changes.duringDeployment")}</Badge>
+        </p>
+      )}
       {change.deployments.map((d) => (
         <p key={`${d.service}/${d.service_namespace}/${d.environment}/${d.t}`} className="text-xs" data-testid="change-deployment">
           <Badge variant="secondary">{t("changes.deployment")}</Badge>{" "}
@@ -124,6 +129,10 @@ export function HostChanges({ hostId }: { hostId: string }) {
         <label className="flex h-9 items-center gap-2 text-sm">
           <input type="checkbox" checked={filters.unexplained} onChange={(e) => set({ unexplained: e.target.checked })} />
           {t("changes.filters.unexplained")}
+        </label>
+        <label className="flex h-9 items-center gap-2 text-sm">
+          <input type="checkbox" checked={list.state.sort === "relevance"} onChange={(e) => (e.target.checked ? list.head.onSort("relevance", "asc") : list.head.onSort("time", "desc"))} />
+          {t("changes.filters.unusualFirst")}
         </label>
       </div>
 

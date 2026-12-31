@@ -1446,6 +1446,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/findings/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description What openlog knows about the same host, service or address around a finding: suspicious requests, errors, logins, inventory changes, deployments, other findings and, with a sensor, processes and connections (security.md §9). Every call is audited (security.finding.timeline). Admin or higher. */
+        get: operations["getSecurityFindingTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/findings/{id}/assignee": {
         parameters: {
             query?: never;
@@ -5783,6 +5802,87 @@ export interface components {
             overdue: boolean;
             /** @description The running exception of an accepted finding */
             exception: components["schemas"]["SecurityException"] | null;
+            /** @description Deployments in whose window every change this finding reports happened, at most 3. The finding is sorted after others of the same severity; its severity, fix target and notifications stay as they are (security.md §9). */
+            deployments?: components["schemas"]["SecurityDeployment"][];
+        };
+        SecurityDeployment: {
+            service: string;
+            namespace: string;
+            environment: string;
+            version: string;
+            previous_version: string;
+            /**
+             * Format: date-time
+             * @description The first request of the new version
+             */
+            at: string;
+        };
+        /** @description What openlog knows around a finding, ordered by time. Every text comes from monitored systems; show it as plain text. */
+        SecurityTimeline: {
+            /** Format: uuid */
+            finding_id: string;
+            /**
+             * Format: date-time
+             * @description The moment the timeline is around
+             */
+            at: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @description Always correlation: the events are close in time on the same host, service or address, and nothing says that one caused another */
+            basis: string;
+            scope: {
+                host_id: string;
+                services: string[];
+                /** @description Addresses the finding names */
+                addresses: string[];
+            };
+            events: components["schemas"]["SecurityTimelineEvent"][];
+            /** @description Events further from the moment were left out */
+            truncated: boolean;
+            sources: components["schemas"]["SecurityTimelineSource"][];
+        };
+        SecurityTimelineEvent: {
+            /** Format: date-time */
+            time: string;
+            /**
+             * Format: date-time
+             * @description The last of something that repeated
+             */
+            until: string | null;
+            /**
+             * Format: date-time
+             * @description Only an interval is known: it happened between not_before and time
+             */
+            not_before: string | null;
+            /** @description findings, requests, errors, logins, changes, deployments or host_events */
+            source: string;
+            /** @description finding_event, finding_opened, finding_resolved, request_probe, status_burst, new_route, address_requests, error_group, login_ok, login_failed, sudo, su, inventory_change, deployment, host_process, host_connection or host_file; others may be added */
+            type: string;
+            /** @description What connects it to the finding: this, subject, host, service or address */
+            relation: string;
+            title: string;
+            /** @description Of a finding; else empty */
+            severity: string;
+            /** @description How often; for requests and errors of stored traces, which can be a sample */
+            count: number;
+            service: string;
+            address: string;
+            trace_id: string;
+            finding_id: string;
+            details: {
+                [key: string]: string;
+            };
+        };
+        SecurityTimelineSource: {
+            source: string;
+            /** @description ok; none: does not apply to this finding; unavailable: openlog has no such data; failed: see message */
+            status: string;
+            count: number;
+            /** @description There was more than is shown */
+            truncated: boolean;
+            message: string;
         };
         SecurityFindingDetail: components["schemas"]["SecurityFinding"] & {
             description: string;
@@ -8380,6 +8480,8 @@ export interface components {
             related: components["schemas"]["InventoryChangePart"][];
             /** @description Deployments of the host's services near the change, at most 3 */
             deployments: components["schemas"]["InventoryChangeDeployment"][];
+            /** @description A release usually changes this category and one of the deployments was near, so the change is sorted after the others of its snapshot. It says nothing about the cause: whoever can send spans can make a deployment appear. */
+            during_deployment?: boolean;
         };
         /**
          * @description cron: the crontab expression that starts the job. interval: the job reports at least this often, which is what a daemon's heartbeat is.
@@ -13067,7 +13169,8 @@ export interface operations {
                 explained?: boolean;
                 /** @description Text in the key or in the parts of an upgrade */
                 q?: string;
-                sort?: "time" | "category" | "key" | "kind";
+                /** @description relevance: first what neither the package manager nor a deployment is a usual reason for */
+                sort?: "time" | "category" | "key" | "kind" | "relevance";
                 limit?: number;
                 /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
                 dir?: components["parameters"]["ListDir"];
@@ -15113,6 +15216,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SecurityFindingDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecurityFindingTimeline: {
+        parameters: {
+            query?: {
+                /** @description RFC3339 or unix milliseconds; default the newest event of the finding, or when it opened */
+                at?: string;
+                /** @description Go duration of 1m to 24h */
+                before?: string;
+                /** @description Go duration of 1m to 24h */
+                after?: string;
+                /** @description One or more of findings, requests, errors, logins, changes, deployments, host_events, comma-separated; absent = all */
+                source?: string;
+                /** @description The events closest to the moment are kept */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Timeline */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityTimeline"];
                 };
             };
             400: components["responses"]["BadRequest"];

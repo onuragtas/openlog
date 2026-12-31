@@ -236,6 +236,14 @@ class ChangeCard extends StatelessWidget {
                   ],
                 ),
               ),
+            if (c.duringDeployment ?? false)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Tooltip(
+                  message: l.changeDuringDeploymentHint,
+                  child: Tag(label: l.changeDuringDeployment),
+                ),
+              ),
             for (final d in c.deployments)
               Padding(
                 padding: const EdgeInsets.only(top: 6),

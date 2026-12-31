@@ -945,7 +945,7 @@ paths:
         - { name: kind, in: query, schema: { $ref: "#/components/schemas/InventoryChangeKind" } }
         - { name: explained, in: query, schema: { type: boolean }, description: "true: only what a package explains; false: only the rest" }
         - { name: q, in: query, schema: { type: string }, description: Text in the key or in the parts of an upgrade }
-        - { name: sort, in: query, schema: { type: string, enum: [time, category, key, kind], default: time } }
+        - { name: sort, in: query, schema: { type: string, enum: [time, category, key, kind, relevance], default: time }, description: "relevance: first what neither the package manager nor a deployment is a usual reason for" }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 100 } }
         - { $ref: "#/components/parameters/ListDir" }
         - { $ref: "#/components/parameters/ListOffset" }
@@ -2520,6 +2520,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SecurityFindingDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/findings/{id}/timeline:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityFindingTimeline
+      description: >-
+        What openlog knows about the same host, service or address around a finding: suspicious requests, errors, logins, inventory changes,
+        deployments, other findings and, with a sensor, processes and connections (security.md §9). Every call is audited
+        (security.finding.timeline). Admin or higher.
+      parameters:
+        - { name: at, in: query, schema: { type: string }, description: "RFC3339 or unix milliseconds; default the newest event of the finding, or when it opened" }
+        - { name: before, in: query, schema: { type: string, default: 1h }, description: Go duration of 1m to 24h }
+        - { name: after, in: query, schema: { type: string, default: 1h }, description: Go duration of 1m to 24h }
+        - { name: source, in: query, schema: { type: string }, description: "One or more of findings, requests, errors, logins, changes, deployments, host_events, comma-separated; absent = all" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 300 }, description: The events closest to the moment are kept }
+      responses:
+        "200":
+          description: Timeline
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityTimeline" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -9378,6 +9405,73 @@ components:
         exception:
           description: The running exception of an accepted finding
           oneOf: [{ $ref: "#/components/schemas/SecurityException" }, { type: "null" }]
+        deployments:
+          type: array
+          description: >-
+            Deployments in whose window every change this finding reports happened, at most 3. The finding is sorted after others of the same
+            severity; its severity, fix target and notifications stay as they are (security.md §9).
+          items: { $ref: "#/components/schemas/SecurityDeployment" }
+    SecurityDeployment:
+      type: object
+      required: [service, namespace, environment, version, previous_version, at]
+      properties:
+        service: { type: string }
+        namespace: { type: string }
+        environment: { type: string }
+        version: { type: string }
+        previous_version: { type: string }
+        at: { type: string, format: date-time, description: The first request of the new version }
+    SecurityTimeline:
+      type: object
+      description: What openlog knows around a finding, ordered by time. Every text comes from monitored systems; show it as plain text.
+      required: [finding_id, at, from, to, basis, scope, events, truncated, sources]
+      properties:
+        finding_id: { type: string, format: uuid }
+        at: { type: string, format: date-time, description: The moment the timeline is around }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        basis: { type: string, description: "Always correlation: the events are close in time on the same host, service or address, and nothing says that one caused another" }
+        scope:
+          type: object
+          required: [host_id, services, addresses]
+          properties:
+            host_id: { type: string }
+            services: { type: array, items: { type: string } }
+            addresses: { type: array, items: { type: string }, description: Addresses the finding names }
+        events: { type: array, items: { $ref: "#/components/schemas/SecurityTimelineEvent" } }
+        truncated: { type: boolean, description: Events further from the moment were left out }
+        sources: { type: array, items: { $ref: "#/components/schemas/SecurityTimelineSource" } }
+    SecurityTimelineEvent:
+      type: object
+      required: [time, until, not_before, source, type, relation, title, severity, count, service, address, trace_id, finding_id, details]
+      properties:
+        time: { type: string, format: date-time }
+        until: { type: [string, "null"], format: date-time, description: The last of something that repeated }
+        not_before: { type: [string, "null"], format: date-time, description: "Only an interval is known: it happened between not_before and time" }
+        source: { type: string, description: "findings, requests, errors, logins, changes, deployments or host_events" }
+        type:
+          type: string
+          description: >-
+            finding_event, finding_opened, finding_resolved, request_probe, status_burst, new_route, address_requests, error_group, login_ok,
+            login_failed, sudo, su, inventory_change, deployment, host_process, host_connection or host_file; others may be added
+        relation: { type: string, description: "What connects it to the finding: this, subject, host, service or address" }
+        title: { type: string }
+        severity: { type: string, description: Of a finding; else empty }
+        count: { type: integer, description: "How often; for requests and errors of stored traces, which can be a sample" }
+        service: { type: string }
+        address: { type: string }
+        trace_id: { type: string }
+        finding_id: { type: string }
+        details: { type: object, additionalProperties: { type: string } }
+    SecurityTimelineSource:
+      type: object
+      required: [source, status, count, truncated, message]
+      properties:
+        source: { type: string }
+        status: { type: string, description: "ok; none: does not apply to this finding; unavailable: openlog has no such data; failed: see message" }
+        count: { type: integer }
+        truncated: { type: boolean, description: There was more than is shown }
+        message: { type: string }
     SecurityFindingDetail:
       allOf:
         - { $ref: "#/components/schemas/SecurityFinding" }
@@ -12290,6 +12384,11 @@ components:
           type: array
           description: Deployments of the host's services near the change, at most 3
           items: { $ref: "#/components/schemas/InventoryChangeDeployment" }
+        during_deployment:
+          type: boolean
+          description: >-
+            A release usually changes this category and one of the deployments was near, so the change is sorted after the others of its
+            snapshot. It says nothing about the cause: whoever can send spans can make a deployment appear.
     JobScheduleKind:
       type: string
       enum: [cron, interval]

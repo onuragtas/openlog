@@ -13,6 +13,24 @@ OpenlogClient client(FakeServer s) =>
     OpenlogClient(baseUrl: s.baseUrl)..token = 'olm_x';
 
 void main() {
+  test('the details of a timeline event that say something', () {
+    // The web console's timelineDetails is tested with the same values.
+    expect(
+      timelineDetails(const {
+        'user': 'root',
+        'during_deployment': 'true',
+        'new': 'true',
+        'group_id': 'ff',
+        'answered': '0',
+        'refused': '3',
+        'rollback': 'false',
+        'tool': '',
+        'count': '0',
+      }),
+      const [('count', '0'), ('refused', '3'), ('user', 'root')],
+    );
+  });
+
   test('the list opens on what still needs somebody', () async {
     final server = await FakeServer.start(
       (req, seen) => writeJson(req, 200, findingPage([finding('a')])),

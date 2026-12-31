@@ -84,7 +84,7 @@ export function SecurityFindingPage() {
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("security.detail.back")}
       </Link>
-      <FindingDetail key={id} id={id} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} />
+      <FindingDetail key={id} id={id} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} onOpenTrace={(traceId) => void navigate({ to: "/traces/$traceId", params: { traceId } })} onOpenFinding={(other) => void navigate({ to: "/security/findings/$id", params: { id: other } })} />
     </div>
   );
 }
