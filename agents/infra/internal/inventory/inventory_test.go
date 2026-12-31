@@ -201,7 +201,7 @@ func attrs(kvs []*commonKeyValue) map[string]string {
 
 func TestParsers(t *testing.T) {
 	apk := ParseApkInstalled([]byte("C:Q1abc=\nP:musl\nV:1.2.4-r2\nA:x86_64\nS:383152\n\nP:redis\nV:7.2.4-r0\nA:aarch64\n\n"))
-	if len(apk) != 2 || apk[1] != (Package{"apk", "redis", "7.2.4-r0", "aarch64"}) {
+	if len(apk) != 2 || apk[1] != (Package{Manager: "apk", Name: "redis", Version: "7.2.4-r0", Arch: "aarch64", Source: "redis"}) {
 		t.Errorf("apk = %+v", apk)
 	}
 	arm := ParseCPUInfo([]byte("processor\t: 0\nBogoMIPS\t: 50.00\nCPU implementer\t: 0x41\nCPU part\t: 0xd0c\n\nprocessor\t: 1\nCPU implementer\t: 0x41\n"))

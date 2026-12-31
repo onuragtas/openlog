@@ -21,14 +21,14 @@ func TestReadSQLiteWithWAL(t *testing.T) {
 		t.Fatalf("packages = %d, want 64 (gpg-pubkey skipped)", len(pkgs))
 	}
 	want := []Package{
-		{"bash", "5.1.8-9.el9", "x86_64"},
-		{"openssl", "1:3.0.7-27.el9", "x86_64"},
-		{"kernel-core", "5.14.0-427.13.1.el9_4", "x86_64"},
+		{Name: "bash", Version: "5.1.8-9.el9", Arch: "x86_64"},
+		{Name: "openssl", Version: "1:3.0.7-27.el9", Arch: "x86_64"},
+		{Name: "kernel-core", Version: "5.14.0-427.13.1.el9_4", Arch: "x86_64"},
 	}
 	if !reflect.DeepEqual(pkgs[:3], want) {
 		t.Errorf("first packages = %+v", pkgs[:3])
 	}
-	if last := pkgs[len(pkgs)-1]; last != (Package{"redis", "6.2.7-1.el9", "aarch64"}) {
+	if last := pkgs[len(pkgs)-1]; last != (Package{Name: "redis", Version: "6.2.7-1.el9", Arch: "aarch64"}) {
 		t.Errorf("WAL package = %+v", last)
 	}
 
@@ -87,8 +87,37 @@ func TestParseHeaderI18N(t *testing.T) {
 func TestParseQueryOutput(t *testing.T) {
 	out := "bash\t5.1.8-9.el9\tx86_64\ngpg-pubkey\t8483c65d-5ccc5b19\t(none)\nopenssl\t1:3.0.7-27.el9\tx86_64\nbroken line\n"
 	got := ParseQueryOutput([]byte(out))
-	want := []Package{{"bash", "5.1.8-9.el9", "x86_64"}, {"openssl", "1:3.0.7-27.el9", "x86_64"}}
+	want := []Package{{Name: "bash", Version: "5.1.8-9.el9", Arch: "x86_64"}, {Name: "openssl", Version: "1:3.0.7-27.el9", Arch: "x86_64"}}
 	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestParseSourceRPM(t *testing.T) {
+	for file, want := range map[string][2]string{
+		"openssl-3.0.7-27.el9.src.rpm":                {"openssl", "3.0.7-27.el9"},
+		"java-17-openjdk-17.0.9.0.9-2.el9.src.rpm":    {"java-17-openjdk", "17.0.9.0.9-2.el9"},
+		"nodejs-18.19.1-1.module+el9.3.0+1+a.src.rpm": {"nodejs", "18.19.1-1.module+el9.3.0+1+a"},
+		"vendor-tool-1.0-1.nosrc.rpm":                 {"vendor-tool", "1.0-1"},
+		"(none)":                                      {"", ""},
+		"":                                            {"", ""},
+	} {
+		if n, v := ParseSourceRPM(file); n != want[0] || v != want[1] {
+			t.Errorf("%s = %q %q", file, n, v)
+		}
+	}
+}
+
+func TestParseQueryOutputWithSource(t *testing.T) {
+	out := "openssl-libs\t1:3.0.7-27.el9\tx86_64\topenssl-3.0.7-27.el9.src.rpm\t(none)\n" +
+		"nodejs\t1:18.19.1-1.module+el9.3.0+1+a\tx86_64\tnodejs-18.19.1-1.module+el9.3.0+1+a.src.rpm\tnodejs:18:9030020240301:rhel9\n" +
+		"bash\t5.1.8-9.el9\tx86_64\tbash-5.1.8-9.el9.src.rpm\n"
+	want := []Package{
+		{Name: "openssl-libs", Version: "1:3.0.7-27.el9", Arch: "x86_64", SourceName: "openssl", SourceVersion: "3.0.7-27.el9"},
+		{Name: "nodejs", Version: "1:18.19.1-1.module+el9.3.0+1+a", Arch: "x86_64", SourceName: "nodejs", SourceVersion: "18.19.1-1.module+el9.3.0+1+a", Module: "nodejs:18"},
+		{Name: "bash", Version: "5.1.8-9.el9", Arch: "x86_64", SourceName: "bash", SourceVersion: "5.1.8-9.el9"},
+	}
+	if got := ParseQueryOutput([]byte(out)); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v", got)
 	}
 }

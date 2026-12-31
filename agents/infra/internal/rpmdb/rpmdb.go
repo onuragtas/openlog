@@ -16,6 +16,11 @@ type Package struct {
 	Name    string
 	Version string // [epoch:]version-release, like dpkg's epoch:upstream-revision
 	Arch    string
+	// SourceName and SourceVersion (version-release, without the epoch SOURCERPM does not carry) are the source package.
+	SourceName    string
+	SourceVersion string
+	// Module is the "name:stream" of the module the package is from, "" for an ordinary package.
+	Module string
 }
 
 // rpm header tags and types.
@@ -25,6 +30,8 @@ const (
 	tagRelease = 1002
 	tagEpoch   = 1003
 	tagArch    = 1022
+	tagSource  = 1044 // SOURCERPM
+	tagModule  = 5096 // MODULARITYLABEL
 
 	typeInt32       = 4
 	typeString      = 6
@@ -100,7 +107,7 @@ func ParseHeader(blob []byte) (Package, error) {
 		typ := binary.BigEndian.Uint32(e[4:8])
 		off := int(int32(binary.BigEndian.Uint32(e[8:12])))
 		switch tag {
-		case tagName, tagVersion, tagRelease, tagArch:
+		case tagName, tagVersion, tagRelease, tagArch, tagSource, tagModule:
 			if typ != typeString && typ != typeI18NString && typ != typeStringArray {
 				continue
 			}
@@ -114,6 +121,10 @@ func ParseHeader(blob []byte) (Package, error) {
 				release = v
 			case tagArch:
 				p.Arch = v
+			case tagSource:
+				p.SourceName, p.SourceVersion = ParseSourceRPM(v)
+			case tagModule:
+				p.Module = moduleStream(v)
 			}
 		case tagEpoch:
 			if typ == typeInt32 && off >= 0 && off+4 <= len(store) {
@@ -123,6 +134,29 @@ func ParseHeader(blob []byte) (Package, error) {
 	}
 	p.Version = formatEVR(epoch, p.Version, release)
 	return p, nil
+}
+
+// ParseSourceRPM splits "openssl-3.0.7-27.el9.src.rpm" into name and version-release.
+func ParseSourceRPM(file string) (name, version string) {
+	nvr := strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(file, ".rpm"), ".nosrc"), ".src")
+	r := strings.LastIndexByte(nvr, '-')
+	if r <= 0 {
+		return "", ""
+	}
+	v := strings.LastIndexByte(nvr[:r], '-')
+	if v <= 0 {
+		return "", ""
+	}
+	return nvr[:v], nvr[v+1:]
+}
+
+// moduleStream keeps the first two parts of a modularity label, name:stream:version:context.
+func moduleStream(label string) string {
+	f := strings.SplitN(label, ":", 3)
+	if len(f) < 2 || f[0] == "" || f[1] == "" {
+		return ""
+	}
+	return f[0] + ":" + f[1]
 }
 
 func formatEVR(epoch int, version, release string) string {
@@ -136,38 +170,53 @@ func formatEVR(epoch int, version, release string) string {
 	return v
 }
 
-// QueryFormat is the rpm --queryformat used by ReadCLI.
-const QueryFormat = `%{NAME}\t%|EPOCH?{%{EPOCH}:}:{}|%{VERSION}-%{RELEASE}\t%{ARCH}\n`
+// QueryFormat is the rpm --queryformat used by ReadCLI. ModuleQueryFormat also asks for the module, a tag that rpm knows
+// since 4.14 (RHEL 8); an older one refuses the whole query for it.
+const (
+	queryFields       = `%{NAME}\t%|EPOCH?{%{EPOCH}:}:{}|%{VERSION}-%{RELEASE}\t%{ARCH}\t%{SOURCERPM}`
+	QueryFormat       = queryFields + `\n`
+	ModuleQueryFormat = queryFields + `\t%{MODULARITYLABEL}\n`
+)
 
 // ReadCLI runs "rpm -qa" (for Berkeley DB / ndb databases on older
 // distributions). root is passed as --root when it is not "/".
 func ReadCLI(ctx context.Context, rpmPath, root string) ([]Package, error) {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	args := []string{"-qa", "--queryformat", QueryFormat}
-	if root != "" && root != "/" {
-		args = append([]string{"--root", root}, args...)
+	var out []byte
+	var err error
+	for _, format := range []string{ModuleQueryFormat, QueryFormat} {
+		args := []string{"-qa", "--queryformat", format}
+		if root != "" && root != "/" {
+			args = append([]string{"--root", root}, args...)
+		}
+		if out, err = exec.CommandContext(ctx, rpmPath, args...).Output(); err == nil {
+			return ParseQueryOutput(out), nil
+		}
 	}
-	out, err := exec.CommandContext(ctx, rpmPath, args...).Output()
-	if err != nil {
-		return nil, err
-	}
-	return ParseQueryOutput(out), nil
+	return nil, err
 }
 
-// ParseQueryOutput parses lines produced with QueryFormat.
+// ParseQueryOutput parses lines produced with QueryFormat or ModuleQueryFormat.
 func ParseQueryOutput(out []byte) []Package {
 	var pkgs []Package
 	for line := range strings.Lines(string(out)) {
 		f := strings.Split(strings.TrimRight(line, "\n"), "\t")
-		if len(f) != 3 || f[0] == "" || f[0] == "gpg-pubkey" {
+		if len(f) < 3 || len(f) > 5 || f[0] == "" || f[0] == "gpg-pubkey" {
 			continue
 		}
 		arch := f[2]
 		if arch == "(none)" {
 			arch = ""
 		}
-		pkgs = append(pkgs, Package{Name: f[0], Version: f[1], Arch: arch})
+		p := Package{Name: f[0], Version: f[1], Arch: arch}
+		if len(f) > 3 {
+			p.SourceName, p.SourceVersion = ParseSourceRPM(f[3])
+		}
+		if len(f) > 4 {
+			p.Module = moduleStream(f[4]) // "(none)" has no stream
+		}
+		pkgs = append(pkgs, p)
 	}
 	return pkgs
 }
