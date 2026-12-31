@@ -412,6 +412,9 @@ make docker                  # build context is the repository root
 # Version, commit, build date, install method and update capability.
 openlog-infra-agent -version
 
+# The host id and the fingerprint of this host's key, to compare with the console before approving it.
+sudo openlog-infra-agent -identity
+
 # Debug: collect one round and print the OTLP payload as JSON; nothing is sent.
 sudo openlog-infra-agent -once | jq '.discovered_services'
 
@@ -734,6 +737,7 @@ Reliability:
 - Collection and export are decoupled. Collectors run on their own fixed schedule and only enqueue payloads, so a slow or unavailable ingest never delays or skips a sample.
 - A bounded in-memory queue (64 payloads / 16 MiB) is drained by a single exporter goroutine.
 - Payloads are gzip-compressed and posted to `<endpoint>/v1/metrics`, `/v1/logs` and (PHP forwarder) `/v1/traces` with the `openlog-license-key` header.
+- Every request is signed with the host's Ed25519 key, created on the first start in `<state_dir>/identity` ([host identity](../../docs/operations/host-identity.md)). Payloads are signed when they are sent, so buffered ones never expire. A payload refused because of the host's identity (another key, a wrong clock) stays in the buffer until that is resolved. `host.identity: off` turns signing off.
 - On network errors, 429 or 503 the exporter retries with exponential backoff and jitter, honouring `Retry-After`.
 - The memory queue spills to the on-disk buffer when it is full, or when a send keeps failing. The buffer holds at most `buffer.max_bytes`; when full, the oldest payloads are dropped and counted in `openlog.agent.export.items{outcome="dropped"}`.
 - Every payload gets a sequence number when it is enqueued, and the exporter always sends the lowest pending one, whether it waits in memory or on disk. Delivery therefore stays FIFO across restarts and outages.

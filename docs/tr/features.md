@@ -427,6 +427,10 @@ olarak yayınlanır ve bir şey sunulmadan önce kataloğun imzası doğrulanır
 hata oranında otomatik durur ve adı belli bir sürüme geri alınabilir. Tek bir makine bekletilebilir veya sabitlenebilir. Kendini güncelleyemeyen ajanlar
 (container'lar) başarısız olarak raporlanmak yerine ayrı sayılır.
 
+**Host kimliği.** Her infra ajanı gönderdiğini makineden hiç çıkmayan bir anahtarla imzalar ve openlog her host'u kendi anahtarına bağlar. Çalınmış bir
+lisans anahtarı o zaman host'larından biri adına veri göndermeye yetmez. Gözlemle başlar; ne zaman zorunlu olacağına sen karar verirsin
+([rehber](/tr/operations/host-identity)).
+
 ---
 
 ## Alerts {#alerts}

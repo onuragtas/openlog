@@ -167,6 +167,8 @@ satır, anahtar yeniden adlandırıldıktan veya silindikten sonra da anlamını
 | `fleet.rollout.pause`, `fleet.rollout.resume`, `fleet.rollout.deploy_now` (`details.from_wave`/`wave`), `fleet.rollback` (`details.from_version`/`to_version`) | rollout |
 | `update.check_requested`, `update.apply_requested` (`details.from`/`to`/`ignore_maintenance_window`/`engine`) | update_request |
 | `fleet.rollout.create`, `fleet.rollout.advance`, `fleet.rollout.halt`, `fleet.rollout.complete`, `fleet.rollout.supersede` (aktör e-postası `openlog-controller`, kullanıcı yok) | rollout |
+| `host_identity.mode` (`details.from`/`to`) | organization |
+| `host_identity.approve` (`details.fingerprint`/`previous_fingerprint`), `host_identity.reject`, `host_identity.revoke`, `host_identity.forget` (`details.fingerprint`) | host (hedef id = host id); değişikliğin transaction'ında yazılır |
 | `integration_setting.create`, `integration_setting.update`, `integration_setting.delete` (`details.integration`/`host_id`/`changed`/`password_changed`) | integration_setting |
 | `apm.error_group.update` (`details.service_name`/`service_namespace`/`environment`, `status` ve `assignee_user_id` from/to, `resolved_in_version`), `apm.error_group.comment`, `apm.error_group.comment_delete` (`details.comment_id`) | apm_error_group (hedef id = 16 hex basamaklı grup id'si) |
 | `apm.error_group.regressed` (aktör e-postası `openlog-apm`, kullanıcı yok; `details.resolved_at`/`resolved_in_version`/`occurrence_at`/`version`) | apm_error_group |
@@ -368,6 +370,22 @@ atılır; ajanlar sonraki sync'lerinde yeniden raporlar.
   check ile paylaşılır) her `OPENLOG_FLEET_CONTROLLER_INTERVAL` aralığında çalışır: ajanı olan organizasyon başına politikayı,
   override'ları, geçerli rollout'u ve yakın zamanda sync olmuş `agent_hosts` satırlarını okur, sonra sayaçları ve durumu
   koşullu yazmalarla günceller (`WHERE state = <expected>`), böylece eşzamanlı admin aksiyonları kazanır.
+
+## Host kimliği (`0111_host_identity`) {#host-identity-0111-host-identity}
+
+Host başına bir imza anahtarı ([host-identity.md](/tr/contracts/host-identity)). Yalnızca açık anahtarlar. `organizations.host_identity_mode`
+(`off`·`observe`·`enforce`, varsayılan `observe`).
+
+- `host_identities`: `(org_id, host_id)` PK, `public_key` (32 bayt), `status` (`active`·`revoked`), `enrolled_at` (bu anahtarın bağlandığı an),
+  `enrolled_from` (ingest'in gördüğü adres), `last_verified_at` (en fazla dakikada bir), `approved_by`/`approved_at` (NULL = ilk kullanımda bağlandı),
+  `revoked_at`. Ingest `INSERT … ON CONFLICT DO NOTHING` ile yazar; iki ilk kayıt arasında birincil anahtar karar verir.
+- `host_identity_candidates`: bağlı bir host için imza atan diğer anahtarlar. `(org_id, host_id, public_key)` PK, `status`
+  (`pending`·`rejected`·`replaced`), `first_seen_at`, `last_seen_at`, `requests`, `last_addr`, `decided_by`, `decided_at`. Host başına en fazla 20 bekleyen.
+- `host_identity_failures`: bağlı host başına, bir denetimi geçemeyen istekler. `(org_id, host_id, reason)` PK, `requests`, `first_at`, `last_at`, `last_addr`.
+  `reason`, host-identity.md §3'tekilerden biri ya da `unsigned`'dır; kısıt yoktur, okuyan bilmediği bir değeri de kabul etmelidir.
+
+İkisi de `host_identities`'e `ON DELETE CASCADE` ile bağlıdır. Ingest 10 saniyede bir toplu yazar. Her ingest replikası bir organizasyonun
+bağlarını en fazla 30 saniyede bir okur.
 
 ## Entegrasyon ayarları (`0008_integration_settings`) {#integration-settings-0008-integration-settings}
 

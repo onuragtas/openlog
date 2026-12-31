@@ -165,6 +165,10 @@ cache'te olmayan anahtarlar ise `401` yerine `Retry-After` ile `503` / `UNAVAILA
 ve yeniden dener, D-014). `last_used_at` asenkron yazılır, pod başına anahtar başına dakikada en fazla bir kez.
 Metrik: `openlog_license_key_resolutions_total{result="hit|miss|negative|stale|unavailable"}`.
 
+**Host kimliği (`postgres` modu).** Ingest, infra agent'ların imzalarını host'larına bağlı anahtarlarla denetler. Bunların cache'i de aynı kurallara
+uyar ve `OPENLOG_AUTH_CACHE_MAX_STALE`'i kullanır; yapılandırılacak başka bir şey yoktur. Mod, organizasyonun ayarıdır
+([host-identity.md](/tr/contracts/host-identity)).
+
 ## `openlog-processor` {#openlog-processor}
 
 | Değişken | Varsayılan | Açıklama |

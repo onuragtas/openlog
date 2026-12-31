@@ -42,6 +42,7 @@ Topic'leri `openlog-migrate` (veya Helm chart'ının Strimzi `KafkaTopic` kaynak
 | `openlog-tenant-id` | lisans anahtarından çözülen tenant id |
 | `openlog-received-at` | ingest'in alma zamanı, unix nanosaniye, ondalık string |
 | `openlog-request-id` | ingest isteği başına benzersiz id |
+| `openlog-verified-host` | yalnızca host imzası doğrulanmış bir isteğin kayıtlarında: kanıtlanmış `host.id` ([host-identity.md](/tr/contracts/host-identity) §6). Yoksa kanıtlanmamıştır; `openlog-sampler` bunu taşımaz |
 
 - Producer ayarları: `acks=all`, idempotent producer açık, sıkıştırma `zstd`.
 - Ingest, istemciye başarıyı **ancak** üretim onaylandıktan sonra döner.

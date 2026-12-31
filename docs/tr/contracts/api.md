@@ -60,7 +60,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 
 | İşlem | viewer | member | admin | owner | Anahtar |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Telemetri, `GET /orgs/current`, `GET /members`, `GET /fleet/*`, `GET /onboarding` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Telemetri, `GET /orgs/current`, `GET /members`, `GET /fleet/*`, `GET /host-identity*`, `GET /onboarding` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Kendi oturumları, organizasyondan ayrılma, kendi hesabı (çıkış, parola, dil, kişisel veri dışa aktarımı) | ✓ | ✓ | ✓ | ✓ | |
 | `GET /license-keys`, `GET /api-keys` | | ✓ | ✓ | ✓ | ✓ |
 | `POST /api-keys`, kendi API anahtarlarını iptal etme | | ✓ | ✓ | ✓ | |
@@ -74,7 +74,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | Dashboard oluşturma, içe aktarma ve çoğaltma; **kendi** dashboard'larını değiştirme/silme | | ✓ | ✓ | ✓ | ✓ |
 | Özel olmayan herhangi bir dashboard'u değiştirme/silme | | | ✓ | ✓ | ✓ |
 | `PATCH /orgs/current` (APM Apdex ayarları ve tail sampling politikası dahil), `GET /audit-log`, entegrasyon ayarı değişiklikleri, herhangi bir alert kuralı veya mute, alert kanalları ve test gönderimleri | | | ✓ | ✓ | ✓ |
-| Davetler, lisans anahtarı oluşturma/iptal etme, herhangi bir API anahtarını iptal etme, `viewer` üstünde API anahtarı oluşturma, rol değiştirme/üye çıkarma (owner'lar hariç), fleet değişiklikleri (`PUT /fleet/policy`, host override'ları, duraklatma/sürdürme, hemen dağıtma, rollback), `POST /version/check` ve `POST /version/update` (yalnızca giriş yapmış kullanıcılar; `OPENLOG_SIGNUP_ENABLED=true` ile, rolleri ne olursa olsun yalnızca superadmin'ler) | | | ✓ | ✓ | |
+| Davetler, lisans anahtarı oluşturma/iptal etme, herhangi bir API anahtarını iptal etme, `viewer` üstünde API anahtarı oluşturma, rol değiştirme/üye çıkarma (owner'lar hariç), host kimliği değişiklikleri (`PUT /host-identity`, anahtar kararları), fleet değişiklikleri (`PUT /fleet/policy`, host override'ları, duraklatma/sürdürme, hemen dağıtma, rollback), `POST /version/check` ve `POST /version/update` (yalnızca giriş yapmış kullanıcılar; `OPENLOG_SIGNUP_ENABLED=true` ile, rolleri ne olursa olsun yalnızca superadmin'ler) | | | ✓ | ✓ | |
 | Owner rolü verme veya kaldırma, owner davet etme, owner çıkarma, organizasyonun sorgu limitleri | | | | ✓ | |
 
 Bir organizasyonda her zaman en az bir owner kalır (`409 failed_precondition`).
@@ -1580,6 +1580,41 @@ ajanlara her `OPENLOG_FLEET_ROLLOUT_SYNC_INTERVAL` (60 sn) sync yapmaları söyl
 Mevcut upgrade rollout'unun hedefinden (veya çalışan en yeni sürümden) `to_version`'a inen, politikanın wave'leriyle bir rollback rollout'u oluşturur (`201`, Rollout); açık rollout'un yerini alır. `400`: doğrulanmış sürüm değil veya o sürümden
 düşük değil. `409`: katalog kullanılamıyor, hiçbir ajan daha yeni sürüm çalıştırmıyor veya `to_version`, geri alınan sürümün
 `rollback_floor` değerinin altında. Controller, geri alınan sürüme yeni bir upgrade başlatmaz; daha yeni bir sürüm başlatır.
+
+## Host kimliği {#host-identity}
+
+Bir host'un verisinin gerçekten ondan geldiği kanıtlanmış mı ([host-identity.md](/tr/contracts/host-identity)). Okumak için her rol yeter (API
+anahtarları dahil); değişiklikler tarayıcı oturumunda bir admin ya da owner ister: API anahtarları ve cihaz oturumları `403` alır.
+`OPENLOG_AUTH_MODE=static` ile kullanılamaz (`404`). Ingest bir değişikliğe 30 saniye içinde uyar.
+
+### `GET /api/v1/host-identity` · `PUT /api/v1/host-identity` `{"mode": "off"|"observe"|"enforce"}` {#get-api-v1-host-identity-put-api-v1-host-identity-mode-off-observe-enforce}
+```json
+{"mode": "observe", "counts": {"active": 41, "revoked": 0, "pending": 1, "failing": 2, "unenrolled": 3}}
+```
+`pending`: başka bir anahtarı karar bekleyen host'lar. `failing`: son 24 saatte bir denetimi geçemeyen host'lar, yani `enforce`'un reddedeceği.
+`unenrolled`: son 24 saatte sync yapan ve anahtarı olmayan agent'lar. Denetim: `host_identity.mode`.
+
+### `GET /api/v1/host-identity/hosts?state=&q=&limit=&cursor=` {#get-api-v1-host-identity-hosts-state-q-limit-cursor}
+Anahtarı olan host'lar, host id sırasıyla. `state`: `pending`, `failing`, `revoked` ya da hepsi için boş; `q` host adında ya da id'sinde geçen metin;
+`limit` varsayılan 100, en fazla 500; `next_cursor` ya da null.
+```json
+{"hosts": [{"host_id": "…", "host_name": "db-1", "fingerprint": "…64 hex…", "status": "active", "enrolled_at": "…", "enrolled_from": "192.0.2.10",
+            "last_verified_at": "…" | null, "approved_at": "…" | null, "approved_by_email": "…" | null, "revoked_at": null,
+            "other_keys": [{"fingerprint": "…", "status": "pending", "requests": 42, "first_seen_at": "…", "last_seen_at": "…", "last_address": "192.0.2.11"}],
+            "failures": [{"reason": "key_mismatch", "requests": 42, "first_at": "…", "last_at": "…", "last_address": "192.0.2.11"}]}],
+ "next_cursor": null}
+```
+`other_keys` önce karar bekleyenleri listeler. İstemciler bilmedikleri bir `reason` ya da `status`'u olduğu gibi gösterir.
+
+### `GET /api/v1/host-identity/hosts/{host_id}` {#get-api-v1-host-identity-hosts-host-id}
+`{"mode": "observe", "host": Host | null}`: host id'ye bağlı anahtar yoksa `null`.
+
+### `POST /api/v1/host-identity/hosts/{host_id}/approve` · `…/reject` · `…/revoke` `{"fingerprint"}` {#post-api-v1-host-identity-hosts-host-id-approve-reject-revoke-fingerprint}
+Host'u döner. `approve` ve `reject`, `other_keys`'ten biri hakkında, `revoke` host'un kendi anahtarı hakkındadır. Parmak izi 64 hex basamak değilse
+`400`, host'un öyle bir anahtarı yoksa `404`, iptal edilecek anahtar artık host'unki değilse `409`. Denetim: `host_identity.approve`, `.reject`, `.revoke`.
+
+### `DELETE /api/v1/host-identity/hosts/{host_id}` {#delete-api-v1-host-identity-hosts-host-id}
+Host'un anahtarını ve kayıtlarını unutur (`204`); host id için imzalayan ilk anahtar bağlanır. Denetim: `host_identity.forget`.
 
 ## Entegrasyon ayarları {#integration-settings}
 
