@@ -250,12 +250,20 @@ func (d *Differ) host(ctx context.Context, h hostWork) ([]Change, []mark, error)
 // A collector that fails leaves its category empty in a snapshot that is otherwise complete. Taken at its word that is
 // every package removed and, an hour later, installed again. So a category with nothing in it is "not known": its removal
 // is not recorded, and when it is back it is compared with the last snapshot that had it.
+//
+// Two of them can be empty on a healthy host. When no earlier snapshot had any, the first container or the first service is
+// new, and not a collector that came back. Services are derived from the processes and packages, so they are left alone in a
+// snapshot that lost either.
 func (d *Differ) compare(ctx context.Context, h hostWork, base, cur snapshot, counts categoryCounts, marks []mark) ([]Change, error) {
 	var both []string
 	older := map[snapshot][]string{}
 	for _, category := range Categories {
 		n := counts[category]
+		derived := category == "discovered_service"
 		switch {
+		case derived && (counts.gap("process") || counts.gap("package")):
+		case n[1] == 0 && derived && n[0] > 0 && counts["process"][1] > 0:
+			both = append(both, category) // looked for and not there
 		case n[1] == 0:
 		case n[0] > 0:
 			both = append(both, category)
@@ -266,6 +274,8 @@ func (d *Differ) compare(ctx context.Context, h hostWork, base, cur snapshot, co
 			}
 			if prev != nil {
 				older[*prev] = append(older[*prev], category)
+			} else if derived || category == "container" {
+				both = append(both, category)
 			}
 		}
 	}
@@ -357,6 +367,11 @@ func (c categoryCounts) total(side int) uint64 {
 		n += v[side]
 	}
 	return n
+}
+
+// gap reports a category that only one of the two snapshots has.
+func (c categoryCounts) gap(category string) bool {
+	return (c[category][0] == 0) != (c[category][1] == 0)
 }
 
 // counts are distinct: Kafka delivers at least once, and a record that arrived twice does not make up for one that is missing.

@@ -1050,7 +1050,7 @@ Yalnızca PostgreSQL auth modunda: static modda leader yoktur ve liste boş kal�
   son tam olanla karşılaştırılır. Bir host'un geçmişi ilk snapshot'ıyla başlar ve bu ilk snapshot hiçbir şey kaydetmez. 7 günlük sessizlikten
   sonraki ilk snapshot da öyledir, çünkü ondan önceki artık saklanmıyordur.
 - **Boş kategori "toplanamadı" demektir**, "her şey silindi" değil. Geri geldiğinde, onu içeren son snapshot'la karşılaştırılır. Bunun bedeli,
-  bir kategorinin son öğesinin silinmesinin kaydedilmemesidir.
+  bir kategorinin son öğesinin silinmesinin kaydedilmemesidir. Servisler istisnadır, çünkü toplananlardan türetilirler.
 - **Yalnızca yapılandırma karşılaştırılır ve yalnızca karşılaştırılan alanlar saklanır.** Süreç numaraları, sayaçlar, durumlar, bellek, CPU
   frekansı, açılış zamanı ve birim açıklamaları bunların arasında değildir.
 

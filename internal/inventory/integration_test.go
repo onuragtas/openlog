@@ -267,11 +267,27 @@ func TestDifferFailedCollector(t *testing.T) {
 		step()
 		h.snapshot("h", "s2", at(60), u) // the package database was locked
 		step()
-		h.snapshot("h", "s3", at(120), u, pkg("bash", "1"), pkg("nginx", "2"), container("c", "web", "w:1", "1", ""))
+		h.snapshot("h", "s3", at(120), u, pkg("bash", "1"), pkg("nginx", "2"), container("c", "web", "w:1", "1", ""), port("tcp", "0.0.0.0", 22, "/usr/sbin/sshd", 1))
 		h.mustRun()
-		// nginx changed at some point since s1; containers were never seen before, so they have no history to differ from.
-		h.want("h", "changed package dpkg:nginx @120<0")
+		// nginx changed at some point since s1, and web is the host's first container. Ports were never collected before (every
+		// host has some), so they have no history to differ from.
+		h.want("h", "added container web @120<60", "changed package dpkg:nginx @120<0")
 	}
+}
+
+// Services are derived from processes and packages: gone when those were looked at, not known when they were not.
+func TestDifferServices(t *testing.T) {
+	h := newHarness(t)
+	at := func(min int) time.Time { return h.start().Add(time.Duration(min) * time.Minute) }
+	base := [][3]string{pkg("bash", "1"), {"process", "/usr/bin/bash", `{"exe":"/usr/bin/bash"}`}}
+	nginx := service("nginx", "package", "1", "nginx")
+	h.snapshot("h", "s1", at(0), base...)
+	h.snapshot("h", "s2", at(60), append(base, nginx)...)
+	h.snapshot("h", "s3", at(120), base[1]) // no packages, and so no service either
+	h.snapshot("h", "s4", at(180), append(base, nginx)...)
+	h.snapshot("h", "s5", at(240), base...)
+	h.mustRun()
+	h.want("h", "added discovered_service nginx:package @60<0", "removed discovered_service nginx:package @240<180")
 }
 
 // What is stored of the baseline can be gone (it is kept for 7 days). Then the history starts again instead of reporting

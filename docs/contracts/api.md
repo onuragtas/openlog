@@ -1074,7 +1074,8 @@ PostgreSQL auth mode only: static mode has no leader, and the list stays empty.
   one is compared with the last whole one. A host's first snapshot is where its history starts and records nothing. So does the first one
   after 7 days of silence, because the snapshot before it is no longer stored.
 - **An empty category is "not collected"**, not "everything was removed". When it is back, it is compared with the last snapshot that had it.
-  The price is that the removal of the last item of a category is not recorded.
+  The price is that the removal of the last item of a category is not recorded. Services are the exception, because they are derived from what
+  was collected.
 - **Only configuration is compared, and only the compared fields are stored.** Process ids, counters, states, memory, CPU frequency, boot
   time and unit descriptions are not among them.
 
