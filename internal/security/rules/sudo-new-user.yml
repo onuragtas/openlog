@@ -1,0 +1,32 @@
+title: Unexpected use of sudo
+id: openlog.sudo-new-user
+status: stable
+description: A user ran a command with sudo who has not done so on this host before. The users of the first 7 days are learned.
+level: medium
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection:
+    message|contains|all: ['USER=', 'COMMAND=']
+  refused:
+    message|contains: ['NOT in sudoers', 'incorrect password attempt', 'command not allowed', 'a password is required']
+  condition: selection and not refused
+falsepositives:
+  - A new administrator, or a deployment tool that has changed its account.
+openlog:
+  finding: 'Unexpected use of sudo: {user} as {target}'
+  item: '{user} as {target}'
+  remediation: Check that the user is meant to have these rights. If not, remove them from the sudo or wheel group and from /etc/sudoers.d.
+  extract:
+    - '^(?P<user>\S+) : .*?\bUSER=(?P<target>\S+) ;.*?\bCOMMAND='
+  learn:
+    value: '{user} as {target}'
+    days: 7
+  tests:
+    - {os: debian, expect: match, program: sudo, message: '    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt update', known: [deploy as root]}
+    - {os: ubuntu, expect: match, line: '2027-01-05T10:11:12.123456+00:00 web-1 sudo:   ubuntu : PWD=/srv ; USER=postgres ; COMMAND=/usr/bin/psql', known: [ubuntu as root]}
+    - {os: rhel, expect: match, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/bin/systemctl restart nginx'}
+    - {os: debian, expect: clean, program: sudo, message: '    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt update', known: [alice as root]}
+    - {os: ubuntu, expect: clean, line: '2027-01-05T10:11:12.123456+00:00 web-1 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by ubuntu(uid=1000)'}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  bob : user NOT in sudoers ; TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/bin/bash'}

@@ -15,6 +15,10 @@ const (
 	RoleAdmin  Role = "admin"
 	RoleMember Role = "member"
 	RoleViewer Role = "viewer"
+
+	// RoleFindingsWriter exists only for API keys (D-161): it may send the results of a security scanner and nothing else, not even
+	// read. It has no rank, so every Permission with a minimum role refuses it; Permission.Writer is what lets it in.
+	RoleFindingsWriter Role = "findings_writer"
 )
 
 var roleRank = map[Role]int{RoleViewer: 1, RoleMember: 2, RoleAdmin: 3, RoleOwner: 4}
@@ -30,7 +34,9 @@ func (r Role) AtLeast(min Role) bool {
 // ValidKeyRole reports whether r may be given to an API key. Owner is not a key
 // role: the owner-only operations (granting ownership, deleting the
 // organization) are account lifecycle and stay with a human.
-func (r Role) ValidKeyRole() bool { return r == RoleViewer || r == RoleMember || r == RoleAdmin }
+func (r Role) ValidKeyRole() bool {
+	return r == RoleViewer || r == RoleMember || r == RoleAdmin || r == RoleFindingsWriter
+}
 
 // Action is something a principal can do inside an organization.
 type Action string
@@ -116,6 +122,13 @@ const (
 	// ActReadOrgExports reads the organization's data exports (privacy.go, D-107).
 	ActReadOrgExports Action = "org_exports.read"
 
+	// Security findings (docs/contracts/security.md §3, D-161). They say where an organization is weak, so reading them is a permission
+	// of its own that a viewer or member does not have. Writing is acknowledging, accepting, resolving, rules and settings.
+	ActReadSecurity  Action = "security.read"
+	ActWriteSecurity Action = "security.write"
+	// ActIngestFindings is sending the results of an external scanner.
+	ActIngestFindings Action = "security.ingest"
+
 	// ActManageOwnAccount is everything a principal does to its own account rather than to an
 	// organization: sign out, change the password or language, list and revoke sessions, export
 	// or delete personal data. It needs no membership, and no API key can do it.
@@ -130,6 +143,8 @@ type Permission struct {
 	// (members, invitations, keys), on the caller's own account, and on the machines of the
 	// installation (fleet rollouts, backend updates) are for signed-in people.
 	UserOnly bool
+	// FindingsWriter also admits an API key with RoleFindingsWriter.
+	FindingsWriter bool
 }
 
 // matrix is the permission matrix (docs/contracts/api.md "Roles"). It is the only
@@ -167,6 +182,11 @@ var matrix = map[Action]Permission{
 	ActEraseAnalytics: {Min: RoleAdmin},
 	// Not user-only either: the caller is a build machine.
 	ActManageSymbols: {Min: RoleAdmin},
+
+	ActReadSecurity:  {Min: RoleAdmin},
+	ActWriteSecurity: {Min: RoleAdmin},
+	// The caller is a scanner or a build machine, usually with a key that can do nothing else.
+	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.
 	ActManageMembers:       {Min: RoleAdmin, UserOnly: true},
@@ -218,6 +238,9 @@ func Allow(p *Principal, perm Permission) error {
 	}
 	if !p.HasOrg() {
 		return denied("you are not a member of any organization")
+	}
+	if perm.FindingsWriter && p.Kind == KindAPIKey && p.Role == RoleFindingsWriter {
+		return nil
 	}
 	if !p.Role.AtLeast(perm.Min) {
 		if p.Kind == KindAPIKey {

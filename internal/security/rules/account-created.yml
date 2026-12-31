@@ -1,0 +1,29 @@
+title: Account created
+id: openlog.account-created
+status: stable
+description: A user account was created. Accounts that packages create for their services (no login shell) are not reported.
+level: high
+logsource:
+  product: linux
+  service: useradd
+detection:
+  selection:
+    message|startswith: 'new user: '
+  service:
+    message|contains: ['shell=/usr/sbin/nologin', 'shell=/sbin/nologin', 'shell=/bin/false', 'shell=/usr/bin/false']
+  condition: selection and not service
+falsepositives:
+  - A new colleague, or a configuration tool that sets up the host.
+openlog:
+  finding: 'Account created: {user}'
+  item: '{user}'
+  remediation: Check who created the account and why. If nobody can say, lock it (usermod -L -e 1 NAME) and look for how it came about.
+  extract:
+    - '^new user: name=(?P<user>[^,]+), UID=(?P<uid>\d+)'
+  tests:
+    - {os: debian, expect: match, program: useradd, message: 'new user: name=mallory, UID=1002, GID=1002, home=/home/mallory, shell=/bin/bash, from=/dev/pts/0'}
+    - {os: ubuntu, expect: match, line: '2027-01-05T10:11:12.123456+00:00 web-1 useradd[5151]: new user: name=mallory, UID=1002, GID=1002, home=/home/mallory, shell=/bin/sh, from=/dev/pts/1'}
+    - {os: rhel, expect: match, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 useradd[5151]: new user: name=mallory, UID=1002, GID=1002, home=/home/mallory, shell=/bin/bash, from=/dev/pts/0'}
+    - {os: debian, expect: clean, program: useradd, message: 'new user: name=redis, UID=112, GID=120, home=/var/lib/redis, shell=/usr/sbin/nologin, from=none'}
+    - {os: ubuntu, expect: clean, line: '2027-01-05T10:11:12.123456+00:00 web-1 useradd[5151]: new group: name=mallory, GID=1002'}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 useradd[5151]: new user: name=nginx, UID=991, GID=989, home=/var/lib/nginx, shell=/sbin/nologin, from=none'}

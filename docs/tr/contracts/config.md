@@ -465,6 +465,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_ALERT_QUERY_TIMEOUT` | `20s` | Değerlendirme ve önizleme sorgularının ClickHouse `max_execution_time` değeri |
 | `OPENLOG_ALERT_MAX_RULES_PER_ORG` | `1000` | api: organizasyon başına kural |
 | `OPENLOG_ALERT_EVALUATION_HISTORY` | `true` | Değerlendirme özetlerini ClickHouse `alert_evaluations`'a yazar (doğrudan shard insert'leri, 5 sn'de bir toplu; [alerting.md](/tr/contracts/alerting) §3.6). Doğrudan processor insert'lerinde olduğu gibi `system.clusters`'taki replica `host_name:port` değerine erişilebilmeli |
+| `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Her organizasyonun güvenlik log kurallarını alarm değerlendiricisinde çalıştırır; organizasyon ve dakika başına bir ClickHouse sorgusu ([security.md](/tr/contracts/security) §5). `false` yalnızca kuralları durdurur: tarayıcı sonuçları, istisnalar ve günlük özet çalışmaya devam eder |
 | `OPENLOG_ALERT_DISPATCH_WORKERS` | `4` | Pod başına eşzamanlı teslim |
 | `OPENLOG_ALERT_DELIVERY_TIMEOUT` | `10s` | HTTP/SMTP teslim denemesi başına |
 | `OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS` | `10` | Sonra bildirim `failed` olur (24 saatten sonra da) |

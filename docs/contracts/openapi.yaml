@@ -51,6 +51,8 @@ tags:
     description: Cron and heartbeat monitoring — the job reports, openlog notices the silence (api.md "Job monitoring", D-141)
   - name: vulnerabilities
     description: Vulnerable packages per host, matched from the inventory against an OSV feed (api.md "Vulnerabilities", D-142)
+  - name: security
+    description: Security findings, exceptions, log rules and results of external scanners (security.md, D-161)
   - name: db
     description: Database query performance monitoring — statements, waits, blocking sessions, plans (db-monitoring.md, D-138)
   - name: rum
@@ -2414,6 +2416,376 @@ paths:
         "504": { $ref: "#/components/responses/Timeout" }
 
   # ---------------------------------------------------------------- synthetics
+  /api/v1/security/findings:
+    get:
+      tags: [security]
+      operationId: listSecurityFindings
+      description: >-
+        Findings of the organization, one page of them, with counts over all findings whatever the filters (security.md §3). Admin or higher.
+      parameters:
+        - { name: status, in: query, schema: { type: string }, description: "One or more of open, acknowledged, accepted, resolved, comma-separated; absent = all" }
+        - { name: severity, in: query, schema: { type: string }, description: "One or more of critical, high, medium, low, info, comma-separated" }
+        - { name: kind, in: query, schema: { type: string }, description: "event or state" }
+        - { name: source, in: query, schema: { type: string }, description: "rules, openlog or the name of a scanner" }
+        - { name: rule_id, in: query, schema: { type: string } }
+        - { name: subject_type, in: query, schema: { type: string } }
+        - { name: subject_id, in: query, schema: { type: string }, description: "With subject_type=host the host.id" }
+        - { name: assignee_user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: overdue, in: query, schema: { type: boolean, default: false }, description: Only findings past their fix target }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Substring of title, item, rule or subject, ignoring case" }
+        - { name: sort, in: query, schema: { type: string, enum: [severity, last_seen, first_seen, due, title, subject], default: severity } }
+        - { name: dir, in: query, schema: { type: string, enum: [asc, desc] }, description: "Default asc for due, title and subject, desc for the others" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: A page of findings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityFindingList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/findings/status:
+    post:
+      tags: [security]
+      operationId: setSecurityFindingStatus
+      description: >-
+        Acknowledges, reopens or resolves up to 200 findings. Findings that do not exist or whose status does not allow the change are left
+        out of `changed`. Accepting a risk is creating an exception. Admin or higher; audit events security.finding.acknowledge, .reopen, .resolve.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityFindingStatusInput" }
+      responses:
+        "200":
+          description: The findings that changed
+          content:
+            application/json:
+              schema: { type: object, required: [changed], properties: { changed: { type: array, items: { type: string, format: uuid } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/findings/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityFinding
+      description: A finding with its evidence and history. Every call is audited (security.finding.view). Admin or higher.
+      responses:
+        "200":
+          description: Finding
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityFindingDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/findings/{id}/assignee:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: assignSecurityFinding
+      description: Makes a member of the organization responsible; an empty user_id clears it. Audit event security.finding.assign.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [user_id], properties: { user_id: { type: string } } }
+      responses:
+        "200":
+          description: Finding
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityFindingDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/findings/{id}/notes:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: addSecurityFindingNote
+      description: Adds a line to the history. Audit event security.finding.note.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [note], properties: { note: { type: string, minLength: 1, maxLength: 4000 } } }
+      responses:
+        "200":
+          description: Finding
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityFindingDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/findings/{id}/exception:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: createSecurityException
+      description: >-
+        Accepts the risk of a finding until `expires_at`, at most 90 days away; the finding is open again after that. Replaces a running
+        exception. A resolved finding cannot be accepted (409). Audit event security.exception.create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityExceptionInput" }
+      responses:
+        "201":
+          description: Created exception
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityException" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/exceptions:
+    get:
+      tags: [security]
+      operationId: listSecurityExceptions
+      description: Running exceptions, soonest expiry first, or past ones, newest first. Admin or higher.
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [active, ended], default: active } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: A page of exceptions
+          content:
+            application/json:
+              schema: { type: object, required: [exceptions, total, has_more], properties: { exceptions: { type: array, items: { $ref: "#/components/schemas/SecurityException" } }, total: { type: integer }, has_more: { type: boolean } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/exceptions/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: revokeSecurityException
+      description: Ends a running exception; its finding is open again. Audit event security.exception.revoke.
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/rules:
+    get:
+      tags: [security]
+      operationId: listSecurityRules
+      description: The built-in log rules and the organization's own, with how far the logs have been evaluated (security.md §4, §5). Admin or higher.
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityRuleList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: createSecurityRule
+      description: >-
+        Creates a rule from its YAML. A rule that uses something unsupported, or whose own samples (openlog.tests) come out differently, is
+        refused with the reason (400). Audit event security.rule.create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityRuleInput" }
+      responses:
+        "201":
+          description: Created rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityRule" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/rules/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: updateSecurityRule
+      description: Replaces a rule of the organization; its id cannot change. Audit event security.rule.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityRuleInput" }
+      responses:
+        "200":
+          description: Updated rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityRule" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityRule
+      description: Deletes a rule of the organization; its findings stay. A built-in rule can only be switched off. Audit event security.rule.delete.
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/rules/{id}/enabled:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: enableSecurityRule
+      description: >-
+        Switches a rule on or off. A rule that learns starts learning again when it is switched on. Audit events security.rule.enable, .disable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/settings:
+    get:
+      tags: [security]
+      operationId: getSecuritySettings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecuritySettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [security]
+      operationId: updateSecuritySettings
+      description: Full replacement. Audit event security.settings.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecuritySettings" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecuritySettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/scans:
+    get:
+      tags: [security]
+      operationId: listSecurityScans
+      description: The latest run of every external scanner and scope. A scope that is not listed has never been scanned. Admin or higher.
+      responses:
+        "200":
+          description: Scans
+          content:
+            application/json:
+              schema: { type: object, required: [scans], properties: { scans: { type: array, items: { $ref: "#/components/schemas/SecurityScan" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/results:
+    post:
+      tags: [security]
+      operationId: ingestSecurityResults
+      description: >-
+        Results of an external scanner in openlog's own format (security.md §7). Only a complete run resolves findings, and only state findings
+        of the same scanner inside its scopes that the run did not report. Sending a finished run again changes nothing (`duplicate`). A run older than the latest
+        complete one of a scope is refused (409). An API key with the role findings_writer, or admin or higher. At most 16 MiB and 5000 findings per request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityResults" }
+      responses:
+        "200":
+          description: What the run did
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityRunResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/results/sarif:
+    post:
+      tags: [security]
+      operationId: ingestSecuritySarif
+      description: >-
+        A SARIF 2.1.0 file as a tool wrote it (security.md §7). What SARIF does not say is in the query. A file that says that its tool
+        failed, or that has no results array, is recorded as partial whatever `status` says.
+      parameters:
+        - { name: scanner, in: query, required: true, schema: { type: string, pattern: "^[a-z0-9][a-z0-9._-]{0,63}$" } }
+        - { name: run_id, in: query, required: true, schema: { type: string, maxLength: 200 } }
+        - { name: scope, in: query, required: true, schema: { type: string, maxLength: 512 }, description: "One scope, such as repository:acme/shop" }
+        - { name: status, in: query, required: true, schema: { type: string, enum: [complete, partial, failed] } }
+        - { name: started_at, in: query, required: true, schema: { type: string }, description: RFC3339 or unix milliseconds }
+        - { name: next_within, in: query, schema: { type: string }, description: "How soon the next run is expected, such as 26h" }
+        - { name: error, in: query, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/sarif+json:
+            schema: { type: object }
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: What the run did
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityRunResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /api/v1/vulnerabilities:
     get:
       tags: [vulnerabilities]
@@ -5767,10 +6139,11 @@ paths:
                 name: { type: string, minLength: 1, maxLength: 200 }
                 role:
                   type: string
-                  enum: [viewer, member, admin]
+                  enum: [viewer, member, admin, findings_writer]
                   default: viewer
                   description: >-
                     What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys.
+                    findings_writer can send results of a security scanner and do nothing else (D-161).
                     A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
                 expires_at:
                   type: [string, "null"]
@@ -8752,6 +9125,254 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
 
   schemas:
+    SecuritySeverity: { type: string, enum: [critical, high, medium, low, info] }
+    SecurityFindingStatus: { type: string, enum: [open, acknowledged, accepted, resolved] }
+    SecuritySubject:
+      type: object
+      required: [type, id]
+      description: What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account.
+      properties:
+        type: { type: string }
+        id: { type: string }
+        name: { type: string }
+    SecurityFinding:
+      type: object
+      description: Every text comes from monitored hosts and scanners; show it as plain text.
+      required: [id, source, rule_id, kind, severity, title, subject, item, status, assignee_user_id, assignee_email, first_seen_at, last_seen_at,
+        occurrences, opened_at, due_at, overdue, exception]
+      properties:
+        id: { type: string, format: uuid }
+        source: { type: string, description: "rules (log rules), openlog (about a scan itself) or the name of a scanner" }
+        rule_id: { type: string }
+        kind: { type: string, enum: [event, state], description: "event: it happened, a person closes it. state: a complete run that no longer sees it closes it" }
+        severity: { $ref: "#/components/schemas/SecuritySeverity" }
+        title: { type: string }
+        subject: { $ref: "#/components/schemas/SecuritySubject" }
+        item: { type: string, description: "What tells findings of one rule on one subject apart; may be empty" }
+        status: { $ref: "#/components/schemas/SecurityFindingStatus" }
+        assignee_user_id: { type: string }
+        assignee_email: { type: string }
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        occurrences: { type: integer, description: "Stops at 1000 for events" }
+        opened_at: { type: string, format: date-time, description: When it last became open; the fix target counts from here }
+        due_at: { type: [string, "null"], format: date-time, description: Fix target; null for info }
+        overdue: { type: boolean }
+        exception:
+          description: The running exception of an accepted finding
+          oneOf: [{ $ref: "#/components/schemas/SecurityException" }, { type: "null" }]
+    SecurityFindingDetail:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityFinding" }
+        - type: object
+          required: [description, remediation, references, scope, host_verified, reopen_count, acknowledged_at, acknowledged_by_email, resolved_at,
+            resolved_by_email, resolve_reason, evidence, history]
+          properties:
+            description: { type: string }
+            remediation: { type: string }
+            references: { type: array, items: { type: string }, description: http and https addresses only }
+            scope: { type: string }
+            host_verified: { type: [boolean, "null"], description: Whether the host proved its identity; null = not checked }
+            reopen_count: { type: integer }
+            acknowledged_at: { type: [string, "null"], format: date-time }
+            acknowledged_by_email: { type: string }
+            resolved_at: { type: [string, "null"], format: date-time }
+            resolved_by_email: { type: string }
+            resolve_reason: { type: string, enum: ["", manual, fixed], description: "fixed: a complete run no longer saw it" }
+            evidence:
+              type: array
+              description: At most 10 masked samples, oldest first
+              items:
+                type: object
+                required: [at, text, attributes]
+                properties:
+                  at: { type: string, format: date-time }
+                  text: { type: string }
+                  attributes: { type: object, additionalProperties: { type: string } }
+            history:
+              type: array
+              description: Newest first, at most 200
+              items: { $ref: "#/components/schemas/SecurityHistoryEntry" }
+    SecurityHistoryEntry:
+      type: object
+      required: [at, kind, actor_email, actor_api_key_name, note, details]
+      properties:
+        at: { type: string, format: date-time }
+        kind: { type: string, description: "opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note or notified" }
+        actor_email: { type: string, description: "Empty when openlog or an API key did it" }
+        actor_api_key_name: { type: string }
+        note: { type: string }
+        details: { type: object, additionalProperties: true }
+    SecurityFindingList:
+      type: object
+      required: [findings, total, has_more, summary]
+      properties:
+        findings: { type: array, items: { $ref: "#/components/schemas/SecurityFinding" } }
+        total: { type: integer, description: Findings that match the filters }
+        has_more: { type: boolean }
+        summary:
+          type: object
+          description: Counts over all findings of the organization
+          required: [by_status, by_severity, overdue, sources]
+          properties:
+            by_status: { type: object, additionalProperties: { type: integer } }
+            by_severity: { type: object, additionalProperties: { type: integer }, description: Open and acknowledged findings }
+            overdue: { type: integer }
+            sources: { type: array, items: { type: string } }
+    SecurityFindingStatusInput:
+      type: object
+      required: [ids, status]
+      properties:
+        ids: { type: array, minItems: 1, maxItems: 200, items: { type: string, format: uuid } }
+        status: { type: string, enum: [open, acknowledged, resolved] }
+        note: { type: string, maxLength: 4000 }
+    SecurityExceptionInput:
+      type: object
+      required: [reason, owner_user_id, expires_at]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+        owner_user_id: { type: string, format: uuid, description: A member of the organization }
+        expires_at: { type: string, description: "RFC3339 or unix milliseconds, at most 90 days away" }
+    SecurityException:
+      type: object
+      required: [id, finding_id, reason, owner_user_id, owner_email, created_at, expires_at, ended_at, end_reason]
+      properties:
+        id: { type: string, format: uuid }
+        finding_id: { type: string, format: uuid }
+        finding_title: { type: string }
+        finding_severity: { type: string }
+        subject: { $ref: "#/components/schemas/SecuritySubject" }
+        reason: { type: string }
+        owner_user_id: { type: string, description: Empty when the account was deleted }
+        owner_email: { type: string }
+        created_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        end_reason: { type: string, enum: ["", expired, revoked, replaced] }
+    SecurityRuleInput:
+      type: object
+      required: [source]
+      properties:
+        source: { type: string, maxLength: 65536, description: "The rule as YAML (security.md §4)" }
+    SecurityRule:
+      type: object
+      required: [id, title, description, severity, builtin, enabled, learn_days, references, false_positives, source, open_findings, error,
+        updated_by_email, updated_at]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        severity: { type: string }
+        builtin: { type: boolean }
+        enabled: { type: boolean }
+        learn_days: { type: integer, description: "0 = the rule does not learn" }
+        references: { type: array, items: { type: string } }
+        false_positives: { type: array, items: { type: string } }
+        source: { type: string }
+        open_findings: { type: integer }
+        error: { type: string, description: "Why a stored rule is not evaluated; empty = it is" }
+        updated_by_email: { type: string }
+        updated_at: { type: [string, "null"], format: date-time }
+    SecurityRuleList:
+      type: object
+      required: [rules, evaluation]
+      properties:
+        rules: { type: array, items: { $ref: "#/components/schemas/SecurityRule" } }
+        evaluation:
+          type: array
+          description: How far the built-in rules and the organization's own have read the logs
+          items:
+            type: object
+            required: [stream, evaluated_to, last_run_at, last_error]
+            properties:
+              stream: { type: string, enum: [builtin, custom] }
+              evaluated_to: { type: [string, "null"], format: date-time }
+              last_run_at: { type: [string, "null"], format: date-time }
+              last_error: { type: string }
+    SecuritySettings:
+      type: object
+      required: [fix_days, channel_ids, digest_enabled, digest_hour, digest_timezone]
+      properties:
+        fix_days:
+          type: object
+          required: [critical, high, medium, low]
+          properties:
+            critical: { type: integer, minimum: 1, maximum: 365, default: 1 }
+            high: { type: integer, minimum: 1, maximum: 365, default: 7 }
+            medium: { type: integer, minimum: 1, maximum: 365, default: 30 }
+            low: { type: integer, minimum: 1, maximum: 365, default: 90 }
+        channel_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: Alert channels used when no routing rule matches }
+        digest_enabled: { type: boolean }
+        digest_hour: { type: integer, minimum: 0, maximum: 23 }
+        digest_timezone: { type: string }
+    SecurityScan:
+      type: object
+      required: [scanner, scope, last_status, last_started_at, last_finished_at, last_complete_at, next_due_at]
+      properties:
+        scanner: { type: string }
+        scope: { type: string }
+        last_status: { type: string, description: "complete, partial or failed; empty = the first run is still being received" }
+        last_started_at: { type: [string, "null"], format: date-time }
+        last_finished_at: { type: [string, "null"], format: date-time }
+        last_complete_at: { type: [string, "null"], format: date-time, description: Start of the latest complete run }
+        next_due_at: { type: [string, "null"], format: date-time }
+    SecurityResults:
+      type: object
+      required: [run]
+      properties:
+        run:
+          type: object
+          required: [id, scanner, scope, started_at]
+          properties:
+            id: { type: string, maxLength: 200, description: The scanner's own id of this execution }
+            scanner: { type: string, pattern: "^[a-z0-9][a-z0-9._-]{0,63}$" }
+            scope: { type: array, minItems: 1, maxItems: 100, items: { type: string, maxLength: 512 }, description: What the run looked at }
+            status: { type: string, enum: [complete, partial, failed], description: Required unless more is true }
+            more: { type: boolean, default: false, description: Further requests with the same id follow }
+            started_at: { type: string, format: date-time }
+            finished_at: { type: string, format: date-time }
+            error: { type: string }
+            next_within_seconds: { type: integer, minimum: 0, description: "How soon the next run is expected; past it a finding says that the scan stopped" }
+        findings:
+          type: array
+          maxItems: 5000
+          items:
+            type: object
+            required: [rule_id, severity, title, subject]
+            properties:
+              rule_id: { type: string, maxLength: 200 }
+              severity: { $ref: "#/components/schemas/SecuritySeverity" }
+              title: { type: string }
+              description: { type: string }
+              remediation: { type: string }
+              references: { type: array, items: { type: string } }
+              subject: { $ref: "#/components/schemas/SecuritySubject" }
+              item: { type: string, maxLength: 1024, description: "Tells findings of one rule on one subject apart, such as a package or port. Never a value that changes on its own" }
+              scope: { type: string, description: One of the run's scopes; may be left out when there is one }
+              evidence:
+                type: array
+                maxItems: 10
+                items:
+                  type: object
+                  required: [text]
+                  properties:
+                    text: { type: string }
+                    attributes: { type: object, additionalProperties: { type: string } }
+    SecurityRunResult:
+      type: object
+      required: [id, run_id, scanner, scope, status, findings, opened, resolved, error, duplicate]
+      properties:
+        id: { type: string, format: uuid }
+        run_id: { type: string }
+        scanner: { type: string }
+        scope: { type: array, items: { type: string } }
+        status: { type: string, enum: [receiving, complete, partial, failed] }
+        findings: { type: integer }
+        opened: { type: integer, description: New and reopened findings }
+        resolved: { type: integer }
+        error: { type: string }
+        duplicate: { type: boolean }
     # ---- usage, plans and quotas (usage.md) ----
     UsagePeriod:
       type: object
@@ -13232,7 +13853,7 @@ components:
               properties:
                 id: { type: string }
                 name: { type: string }
-                role: { type: string, enum: [viewer, member, admin] }
+                role: { type: string, enum: [viewer, member, admin, findings_writer] }
             - { type: "null" }
         organization:
           description: The organization of this request (X-Openlog-Org-Id or the default one); null without memberships.
@@ -13330,7 +13951,7 @@ components:
         id: { type: string }
         name: { type: string }
         prefix: { type: string }
-        role: { type: string, enum: [viewer, member, admin], description: "What the key may do (api.md \"Roles\", D-133); owner is not a key role" }
+        role: { type: string, enum: [viewer, member, admin, findings_writer], description: "What the key may do (api.md \"Roles\", D-133); owner is not a key role" }
         scope: { type: string, enum: [read, write], description: "Derived from role and kept for older clients: read for a viewer key, write for a member or admin key" }
         created_by_user_id: { type: string }
         created_by_email: { type: string }
@@ -13896,7 +14517,11 @@ components:
     AlertIncidentState: { type: string, enum: [open, acknowledged, resolved] }
     AlertResolveReason: { type: string, enum: [recovered, manual, no_data, expired, rule_disabled, rule_deleted, rule_changed] }
     AlertChannelType: { type: string, enum: [slack, email, webhook, teams, pagerduty, opsgenie] }
-    AlertNotificationKind: { type: string, enum: [opened, acknowledged, resolved, renotify, test] }
+    AlertRouteRuleType:
+      type: string
+      description: What a routing rule can match on; security_finding and security_digest are not alert rules (security.md §6)
+      enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, security_finding, security_digest]
+    AlertNotificationKind: { type: string, enum: [opened, acknowledged, resolved, renotify, test, finding, security_digest] }
     AlertNotificationStatus: { type: string, enum: [pending, sending, delivered, failed, suppressed] }
     AlertLabels:
       type: object
@@ -14382,7 +15007,7 @@ components:
           items: { type: string }
         rule_types:
           type: array
-          items: { $ref: "#/components/schemas/AlertRuleType" }
+          items: { $ref: "#/components/schemas/AlertRouteRuleType" }
         labels:
           type: array
           maxItems: 20

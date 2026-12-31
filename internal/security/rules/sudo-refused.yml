@@ -1,0 +1,27 @@
+title: sudo was refused
+id: openlog.sudo-refused
+status: stable
+description: Somebody tried to use sudo without the right to, or failed to give their password several times.
+level: high
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection:
+    message|contains: ['NOT in sudoers', 'command not allowed', '3 incorrect password attempts']
+  condition: selection
+falsepositives:
+  - A user who does not know that they lack the right.
+openlog:
+  finding: 'sudo was refused: {user}'
+  item: '{user}'
+  remediation: Ask the user what they were doing. If it was not them, their account or a program running as them has been taken over.
+  extract:
+    - '^(?P<user>\S+) : '
+  tests:
+    - {os: debian, expect: match, program: sudo, message: '      bob : user NOT in sudoers ; TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/bin/bash'}
+    - {os: ubuntu, expect: match, line: '2027-01-05T10:11:12.123456+00:00 web-1 sudo: www-data : 3 incorrect password attempts ; TTY=unknown ; PWD=/var/www ; USER=root ; COMMAND=/bin/sh'}
+    - {os: rhel, expect: match, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  bob : command not allowed ; TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/bin/cat /etc/shadow'}
+    - {os: debian, expect: clean, program: sudo, message: '    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt update'}
+    - {os: ubuntu, expect: clean, line: '2027-01-05T10:11:12.123456+00:00 web-1 sudo: pam_unix(sudo:auth): authentication failure; logname=alice uid=1000 euid=0 tty=/dev/pts/0 ruser=alice rhost=  user=alice'}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sudo[4242]:  alice : 1 incorrect password attempt ; TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/bin/ls'}

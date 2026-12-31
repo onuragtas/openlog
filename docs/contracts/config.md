@@ -465,6 +465,7 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_ALERT_QUERY_TIMEOUT` | `20s` | ClickHouse `max_execution_time` of evaluation and preview queries |
 | `OPENLOG_ALERT_MAX_RULES_PER_ORG` | `1000` | api: rules per organization |
 | `OPENLOG_ALERT_EVALUATION_HISTORY` | `true` | Write evaluation summaries to ClickHouse `alert_evaluations` (direct shard inserts, batched every 5 s; [alerting.md](alerting.md) §3.6). The replica `host_name:port` of `system.clusters` must be reachable, as for direct processor inserts |
+| `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Evaluate the security log rules of every organization in the alert evaluator, one ClickHouse query per organization and minute ([security.md](security.md) §5). `false` stops the rules only: results of scanners, exceptions and the daily digest keep working |
 | `OPENLOG_ALERT_DISPATCH_WORKERS` | `4` | Concurrent deliveries per pod |
 | `OPENLOG_ALERT_DELIVERY_TIMEOUT` | `10s` | Per HTTP/SMTP delivery attempt |
 | `OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS` | `10` | Then the notification is `failed` (also after 24 h) |

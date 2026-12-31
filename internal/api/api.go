@@ -30,6 +30,7 @@ import (
 	"github.com/onuragtas/openlog/internal/intsettings"
 	"github.com/onuragtas/openlog/internal/jobs"
 	"github.com/onuragtas/openlog/internal/savedview"
+	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/slo"
 	"github.com/onuragtas/openlog/internal/sourcemaps"
 	"github.com/onuragtas/openlog/internal/symbols"
@@ -92,6 +93,8 @@ type Server struct {
 	savedViews *savedview.Manager
 	// service level objectives and their error budgets (slos.go, slo.md); nil: none (static auth mode)
 	slos slo.Store
+	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
+	security *security.Store
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)
 	synthetics synthetics.Store
 	// cron and heartbeat monitors (jobs.go, D-141); nil: none (static auth mode)
@@ -205,6 +208,7 @@ func (s *Server) Handler() http.Handler {
 	s.browserKeyRoutes(mux)     // browserkeys.go: the RUM SDK's public keys (D-136)
 	s.sourceMapRoutes(mux)      // sourcemaps.go: source maps that un-minify browser stacks (rum.md §8)
 	s.cloudRoutes(mux)          // cloudconnect.go: managed cloud service metrics (D-135)
+	s.securityRoutes(mux)       // security.go: findings, exceptions, rules and scanner results (D-161)
 	s.costRoutes(mux)           // cost.go: per-host, per-service and per-container cost estimates (D-134)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, &apiError{http.StatusNotFound, "not_found", "no such endpoint"})

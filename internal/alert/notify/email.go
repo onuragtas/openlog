@@ -64,7 +64,7 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	add("Rule", ev.Rule.Name)
 	add("Severity", ev.Rule.Severity)
 	add("State", ev.Incident.State)
-	if ev.Event != EventTest {
+	if ev.Event != EventTest && !ev.security() {
 		add("Value", fmtFloat(ev.Incident.Value))
 		add("Threshold", fmtFloat(ev.Incident.Threshold))
 	}
@@ -73,7 +73,11 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	if ev.Incident.ResolvedAt != nil {
 		add("Resolved", *ev.Incident.ResolvedAt)
 	}
-	add("Incident", ev.Incident.URL)
+	if ev.security() {
+		add("Link", ev.Incident.URL)
+	} else {
+		add("Incident", ev.Incident.URL)
+	}
 	add("Runbook", ev.Rule.RunbookURL)
 	add("Organization", ev.Organization.Name)
 	text := strings.Join(lines, "\r\n") + "\r\n"
@@ -92,9 +96,13 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	if ev.Event == EventResolved {
 		color = "#1e8449"
 	}
+	summaryStyle := ""
+	if ev.security() {
+		summaryStyle = ` style="white-space:pre-line"` // the daily digest is a list
+	}
 	htmlBody := `<!doctype html><html><body style="font-family:system-ui,sans-serif;font-size:14px">` +
 		`<h2 style="color:` + color + `;margin:0 0 8px">` + html.EscapeString(prefix+": "+ev.Rule.Name) + `</h2>` +
-		`<p>` + html.EscapeString(summaryOrTest(ev)) + `</p><table>` + rows.String() + `</table></body></html>`
+		`<p` + summaryStyle + `>` + html.EscapeString(summaryOrTest(ev)) + `</p><table>` + rows.String() + `</table></body></html>`
 
 	part := func(ctype, body string) {
 		b.WriteString("--" + boundary + "\r\n")

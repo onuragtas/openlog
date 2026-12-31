@@ -1,0 +1,848 @@
+package security
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/onuragtas/openlog/internal/api/query"
+)
+
+// Streams.
+const (
+	StreamBuiltin = "builtin"
+	StreamCustom  = "custom"
+)
+
+// How the engine reads (docs/contracts/security.md §5). Every record is evaluated at least once, and evaluating it again changes
+// nothing (Observation.EventKey), so each of these may overlap:
+//
+//   - the live scan reads what is new, and again the last few minutes, because most records arrive seconds late;
+//   - the sweep compares how many records every ten minutes hold with how many they held when they were last evaluated, and evaluates
+//     those that changed again. It finds what an agent sent hours later, whenever that is.
+const (
+	streamLease   = 2 * time.Minute
+	runTimeout    = 100 * time.Second // below the lease: a run that lost it has already stopped
+	scanOverlap   = 3 * time.Minute
+	maxScanChunk  = time.Hour
+	minScanChunk  = 10 * time.Second
+	pageSize      = 5000
+	maxLivePages  = 10
+	bucketStep    = 10 * time.Minute
+	recentSweep   = 5 * time.Minute
+	recentHorizon = 2 * time.Hour
+	fullSweep     = time.Hour
+	fullHorizon   = 72 * time.Hour
+	maxSweep      = 36 // buckets per run
+	maxLogAge     = 14 * 24 * time.Hour
+	maxPreceding  = 2000
+	streamsAtOnce = 4
+)
+
+// EngineOptions configure an Engine.
+type EngineOptions struct {
+	Instance string
+	// RulesDisabled leaves only the store's timed work: expiring exceptions, digests, overdue scans.
+	RulesDisabled bool
+	// Interval between two evaluations of an organization.
+	Interval time.Duration
+	// Delay keeps the live scan behind now, so that most records have arrived.
+	Delay time.Duration
+	// Verifier is the IDENTITY HOOK, see HostVerifier; nil = hosts are not verified.
+	Verifier   HostVerifier
+	Log        *slog.Logger
+	Registerer prometheus.Registerer
+	Now        func() time.Time
+}
+
+// Engine evaluates detection rules over the logs and does the store's timed work.
+type Engine struct {
+	store *Store
+	logs  LogReader
+	o     EngineOptions
+
+	mu     sync.Mutex
+	chunks map[string]time.Duration // stream key -> how much to read at once, smaller after a query that was too large
+
+	cRuns     *prometheus.CounterVec
+	cFindings *prometheus.CounterVec
+	hLag      prometheus.Histogram
+}
+
+// NewEngine creates an engine.
+func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
+	if o.Interval <= 0 {
+		o.Interval = time.Minute
+	}
+	if o.Delay <= 0 {
+		o.Delay = 15 * time.Second
+	}
+	if o.Verifier == nil {
+		o.Verifier = noVerifier{}
+	}
+	if o.Log == nil {
+		o.Log = slog.Default()
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{},
+		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
+			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
+		cFindings: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_findings_total",
+			Help: "Security findings opened or reopened by the log rules."}, []string{"change"}),
+		hLag: prometheus.NewHistogram(prometheus.HistogramOpts{Name: "openlog_security_rule_lag_seconds",
+			Help: "How far behind now an organization's logs were evaluated.", Buckets: prometheus.ExponentialBuckets(10, 2, 12)}),
+	}
+	if o.Registerer != nil {
+		o.Registerer.MustRegister(e.cRuns, e.cFindings, e.hLag)
+	}
+	return e
+}
+
+// Run works until ctx is done. Any number of engines may run: the database hands each stream to one of them.
+func (e *Engine) Run(ctx context.Context) {
+	var lastTimed time.Time
+	for ctx.Err() == nil {
+		if now := e.o.Now(); now.Sub(lastTimed) >= time.Minute {
+			lastTimed = now
+			e.timedWork(ctx)
+		}
+		var (
+			n   int
+			err error
+		)
+		if !e.o.RulesDisabled {
+			n, err = e.RunOnce(ctx)
+		}
+		if err != nil && ctx.Err() == nil {
+			e.o.Log.Warn("security rules round failed", "err", err)
+		}
+		if n > 0 && err == nil {
+			continue
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
+func (e *Engine) timedWork(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, runTimeout)
+	defer cancel()
+	if n, err := e.store.ExpireExceptions(ctx); err != nil {
+		e.o.Log.Warn("cannot expire security exceptions", "err", err)
+	} else if n > 0 {
+		e.o.Log.Info("security exceptions expired; their findings are open again", "findings", n)
+	}
+	for name, fn := range map[string]func(context.Context) error{"overdue scans": e.store.SweepScans, "digests": e.store.SendDigests, "pruning": e.store.Prune} {
+		if err := fn(ctx); err != nil && ctx.Err() == nil {
+			e.o.Log.Warn("security maintenance failed", "task", name, "err", err)
+		}
+	}
+}
+
+// RunOnce evaluates the streams that are due and returns how many there were.
+func (e *Engine) RunOnce(ctx context.Context) (int, error) {
+	due, err := e.store.claimStreams(ctx, e.o.Instance, streamsAtOnce)
+	if err != nil {
+		return 0, err
+	}
+	var wg sync.WaitGroup
+	for _, st := range due {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			// A run that started finishes during shutdown; its time is bounded.
+			rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), runTimeout)
+			defer cancel()
+			e.runStream(rctx, st)
+		}()
+	}
+	wg.Wait()
+	return len(due), nil
+}
+
+// stream is a claimed row of security_rule_streams.
+type stream struct {
+	OrgID, TenantID, Name     string
+	Cursor                    time.Time // zero = never ran
+	Behind                    bool
+	StartedAt                 time.Time
+	LastRecentSweep, LastFull time.Time
+}
+
+func (st *stream) key() string { return st.OrgID + "/" + st.Name }
+
+func (e *Engine) runStream(ctx context.Context, st stream) {
+	next := st
+	msg, err := e.evaluate(ctx, st, &next)
+	result := "ok"
+	if err != nil {
+		result, msg = "error", err.Error()
+		e.o.Log.Warn("security rules evaluation failed", "org_id", st.OrgID, "stream", st.Name, "err", err)
+	}
+	if !next.Cursor.IsZero() {
+		e.hLag.Observe(max(0, e.o.Now().Sub(next.Cursor).Seconds()))
+	}
+	fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	wait := e.o.Interval
+	if next.Behind && err == nil {
+		wait = 0
+	}
+	if err := e.store.finishStream(fctx, e.o.Instance, &next, wait, Clean(msg, 2000)); err != nil {
+		result = "lease_lost"
+		e.o.Log.Warn("cannot record security rules evaluation", "org_id", st.OrgID, "stream", st.Name, "err", err)
+	}
+	e.cRuns.WithLabelValues(result).Inc()
+}
+
+// evaluate advances next as far as it got; what is in next is true even when an error follows.
+func (e *Engine) evaluate(ctx context.Context, st stream, next *stream) (string, error) {
+	rules, msg, err := e.store.activeRules(ctx, st.OrgID, st.Name)
+	if err != nil {
+		return "", err
+	}
+	now := e.o.Now().UTC()
+	end := now.Add(-e.o.Delay).Truncate(time.Microsecond) // what PostgreSQL keeps of the cursor
+	if st.Cursor.IsZero() || len(rules) == 0 {
+		// Rules apply from the moment they are switched on, not to what was logged before.
+		next.Cursor, next.Behind = later(end, st.Cursor), false
+		next.StartedAt = later(end, st.StartedAt)
+		return msg, nil
+	}
+	ev := &evaluation{e: e, st: &st, rules: rules}
+	if err := ev.prepare(ctx, st.Cursor); err != nil {
+		return msg, err
+	}
+	if err := e.live(ctx, ev, &st, next, end); err != nil {
+		return msg, err
+	}
+	if next.Behind {
+		return msg, nil // the live scan comes first
+	}
+	return msg, e.sweep(ctx, ev, &st, next, now)
+}
+
+func (e *Engine) live(ctx context.Context, ev *evaluation, st, next *stream, end time.Time) error {
+	if !end.After(st.Cursor) {
+		return nil
+	}
+	from := st.Cursor
+	if oldest := end.Add(-maxLogAge); from.Before(oldest) {
+		from = oldest // older logs no longer exist
+	}
+	chunk := e.chunk(st.key(), 0)
+	to := end
+	if to.Sub(from) > chunk {
+		to = from.Add(chunk)
+	}
+	start := from
+	if !st.Behind {
+		start = later(from.Add(-scanOverlap), st.StartedAt)
+	}
+	reached, err := ev.scan(ctx, start, to, maxLivePages)
+	if err != nil {
+		if tooLarge(err) {
+			e.chunk(st.key(), -1)
+		}
+		return err
+	}
+	e.chunk(st.key(), 1)
+	next.Cursor = later(reached, st.Cursor)
+	next.Behind = reached.Before(end)
+	return nil
+}
+
+// chunk returns how much time to read at once; dir -1 halves it and 1 doubles it back.
+func (e *Engine) chunk(key string, dir int) time.Duration {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	c, ok := e.chunks[key]
+	if !ok {
+		c = maxScanChunk
+	}
+	switch dir {
+	case -1:
+		c = max(c/2, minScanChunk)
+	case 1:
+		c = min(c*2, maxScanChunk)
+	}
+	e.chunks[key] = c
+	return c
+}
+
+func tooLarge(err error) bool {
+	var le *query.LimitError
+	return errors.Is(err, context.DeadlineExceeded) || errors.As(err, &le)
+}
+
+func later(a, b time.Time) time.Time {
+	if a.After(b) {
+		return a
+	}
+	return b
+}
+
+// sweep evaluates again what has changed since it was evaluated.
+func (e *Engine) sweep(ctx context.Context, ev *evaluation, st, next *stream, now time.Time) error {
+	horizon, full := recentHorizon, false
+	switch {
+	case now.Sub(st.LastFull) >= fullSweep:
+		horizon, full = fullHorizon, true
+	case now.Sub(st.LastRecentSweep) < recentSweep:
+		return nil
+	}
+	// Only whole steps that the live scan has passed, and nothing from before the rules were switched on.
+	to := next.Cursor.Add(-scanOverlap).Truncate(bucketStep)
+	from := later(now.Add(-horizon), st.StartedAt).Truncate(bucketStep)
+	done := true
+	if to.After(from) {
+		// Counted before they are read: a record that arrives in between makes the count wrong, and the step is read once more.
+		counts, err := e.logs.Counts(ctx, st.TenantID, from, to, bucketStep)
+		if err != nil {
+			return fmt.Errorf("count logs: %w", err)
+		}
+		known, err := e.store.scanBuckets(ctx, st, from)
+		if err != nil {
+			return err
+		}
+		var changed []time.Time
+		for b, n := range counts {
+			if known[b] != n {
+				changed = append(changed, b)
+			}
+		}
+		slices.SortFunc(changed, func(a, b time.Time) int { return b.Compare(a) }) // newest first
+		if len(changed) > maxSweep {
+			changed, done = changed[:maxSweep], false
+		}
+		for _, b := range changed {
+			// A late failure in this step can complete a sequence that ends after it.
+			if err := ev.scanAll(ctx, later(b, st.StartedAt), b.Add(bucketStep+ev.span)); err != nil {
+				return fmt.Errorf("late logs of %s: %w", b.Format(time.RFC3339), err)
+			}
+			if err := e.store.saveBucket(ctx, st, b, counts[b]); err != nil {
+				return err
+			}
+		}
+	}
+	if !done {
+		return nil // continues with the next run
+	}
+	next.LastRecentSweep = now
+	if full {
+		next.LastFull = now
+	}
+	return nil
+}
+
+// evaluation applies one set of rules to one organization's logs.
+type evaluation struct {
+	e        *Engine
+	st       *stream
+	rules    []*Rule
+	keywords []string
+	span     time.Duration // the longest correlation
+	// activated is when each learning rule was switched on for this organization.
+	activated map[string]time.Time
+}
+
+func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
+	var learning []string
+	for _, r := range ev.rules {
+		ev.keywords = append(ev.keywords, r.keywords...)
+		if r.Correlate != nil {
+			ev.span = max(ev.span, r.Correlate.Within)
+		}
+		if r.Learn != nil {
+			learning = append(learning, r.ID)
+		}
+	}
+	slices.Sort(ev.keywords)
+	ev.keywords = slices.Compact(ev.keywords)
+	var err error
+	ev.activated, err = ev.e.store.learningSince(ctx, ev.st.OrgID, learning, activation)
+	return err
+}
+
+// scan evaluates [from, to) up to maxPages pages and returns how far it got.
+func (ev *evaluation) scan(ctx context.Context, from, to time.Time, maxPages int) (time.Time, error) {
+	var pos Position
+	for page := 0; page < maxPages || maxPages == 0; page++ {
+		recs, after, err := ev.e.logs.Page(ctx, ev.st.TenantID, PageQuery{Keywords: ev.keywords, SystemFilesOnly: ev.st.Name == StreamBuiltin,
+			From: from, To: to, After: pos, Limit: pageSize})
+		if err != nil {
+			return from, err
+		}
+		if err := ev.apply(ctx, recs); err != nil {
+			return from, err
+		}
+		if len(recs) < pageSize {
+			return to, nil
+		}
+		pos = after
+	}
+	// Records of the same instant may be left, so the next run starts at it and not after it. Should one instant hold more than a run
+	// reads, going past it is the only way on; the sweep, which has no limit, reads it again.
+	if at := pos.At.Truncate(time.Microsecond); at.After(from) {
+		return at, nil
+	}
+	return from.Add(time.Microsecond), nil
+}
+
+func (ev *evaluation) scanAll(ctx context.Context, from, to time.Time) error {
+	_, err := ev.scan(ctx, from, to, 0)
+	return err
+}
+
+// hit is an event that matched a rule.
+type hit struct {
+	rule   *Rule
+	event  *Event
+	fields map[string]string
+}
+
+// apply evaluates one page and stores what it found.
+func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
+	var hits []hit
+	for i := range recs {
+		e := ParseEvent(recs[i])
+		for _, r := range ev.rules {
+			if fields, ok := r.Match(&e); ok {
+				hits = append(hits, hit{r, &e, fields})
+			}
+		}
+	}
+	hits, err := ev.correlate(ctx, hits)
+	if err != nil || len(hits) == 0 {
+		return err
+	}
+	learned, err := ev.learn(ctx, hits)
+	if err != nil {
+		return err
+	}
+	obs := make([]Observation, 0, len(hits))
+	for _, h := range hits {
+		if h.rule.Learn != nil && !learned.isNew(h) && !learned.reported(h) {
+			continue
+		}
+		o := h.observation()
+		// A source that was reported once is known: more logins from it update an open finding and do not reopen a closed one.
+		o.KeepResolved = h.rule.Learn != nil && !learned.isNew(h)
+		o.HostVerified = ev.e.o.Verifier.VerifyHost(ev.st.TenantID, h.event.HostID, h.event.At) // IDENTITY HOOK
+		obs = append(obs, o)
+	}
+	for start := 0; start < len(obs); start += MaxFindingsPerWrite {
+		res, err := ev.e.store.Observe(ctx, ev.st.OrgID, obs[start:min(start+MaxFindingsPerWrite, len(obs))])
+		if err != nil {
+			return err
+		}
+		ev.e.cFindings.WithLabelValues("opened").Add(float64(res.Opened))
+		ev.e.cFindings.WithLabelValues("reopened").Add(float64(res.Reopened))
+	}
+	// After the findings: a crash in between repeats them, which changes nothing. The other way round it would lose them.
+	return ev.e.store.saveBaselines(ctx, ev.st.OrgID, learned.updates)
+}
+
+func (h *hit) observation() Observation {
+	r, e := h.rule, h.event
+	attrs := map[string]string{"program": e.Program, "log.source": e.Fields["source"]}
+	for _, k := range []string{"pid", "file.path", "syslog.host"} {
+		if v := e.Fields[k]; v != "" {
+			attrs[k] = v
+		}
+	}
+	for k, v := range h.fields {
+		if _, std := e.Fields[k]; !std {
+			attrs[k] = v
+		}
+	}
+	return Observation{Source: SourceRules, RuleID: r.ID, Kind: KindEvent, Severity: r.Severity, Title: fill(r.FindingTitle, h.fields),
+		Description: r.Description, Remediation: r.Remediation, References: r.References,
+		Subject: Subject{Type: SubjectHost, ID: e.HostID, Name: e.HostName}, Item: Clean(fill(r.Item, h.fields), 1000), ObservedAt: e.At, EventKey: e.key,
+		Evidence: []Evidence{{At: e.At, Text: e.Raw, Attributes: attrs}}}
+}
+
+// correlate keeps the hits that enough other events came before.
+func (ev *evaluation) correlate(ctx context.Context, hits []hit) ([]hit, error) {
+	type key struct{ rule, host, values string }
+	groups := map[key][]hit{}
+	var order []key
+	out := hits[:0:0]
+	for _, h := range hits {
+		if h.rule.Correlate == nil {
+			out = append(out, h)
+			continue
+		}
+		k := key{h.rule.ID, h.event.HostID, strings.Join(sameValues(h), "\x00")}
+		if groups[k] == nil {
+			order = append(order, k)
+		}
+		groups[k] = append(groups[k], h)
+	}
+	for _, k := range order {
+		g := groups[k]
+		c := g[0].rule.Correlate
+		first, last := g[0].event.At, g[0].event.At
+		for _, h := range g {
+			if h.event.At.Before(first) {
+				first = h.event.At
+			}
+			last = later(last, h.event.At)
+		}
+		read := func(from, to time.Time) ([]Event, error) {
+			recs, err := ev.e.logs.Preceding(ctx, ev.st.TenantID, k.host, c.keywords, sameValues(g[0]), from, to, maxPreceding)
+			events := make([]Event, len(recs))
+			for i := range recs {
+				events[i] = ParseEvent(recs[i])
+			}
+			return events, err
+		}
+		before, err := read(first.Add(-c.Within), last)
+		if err != nil {
+			return nil, err
+		}
+		for _, h := range g {
+			mine := before
+			// The newest ones were read; an earlier hit needs its own.
+			if len(before) == maxPreceding && h.rule.countBefore(h.event, h.fields, before) < c.Count {
+				if mine, err = read(h.event.At.Add(-c.Within), h.event.At); err != nil {
+					return nil, err
+				}
+			}
+			if h.rule.countBefore(h.event, h.fields, mine) >= c.Count {
+				out = append(out, h)
+			}
+		}
+	}
+	return out, nil
+}
+
+func sameValues(h hit) []string {
+	out := make([]string, len(h.rule.Correlate.Same))
+	for i, f := range h.rule.Correlate.Same {
+		out[i] = h.fields[f]
+	}
+	return out
+}
+
+// baselineKey is one value of one rule on one host.
+type baselineKey struct{ rule, host, value string }
+
+type baseline struct {
+	first, last time.Time
+	reported    bool
+}
+
+// learnResult says what the learning rules know after a page.
+type learnResult struct {
+	fresh   map[*Event]map[string]bool // hits whose value is new, by rule
+	known   map[baselineKey]baseline
+	updates map[baselineKey]baseline
+}
+
+func (l *learnResult) isNew(h hit) bool { return l.fresh[h.event][h.rule.ID] }
+func (l *learnResult) reported(h hit) bool {
+	return l.known[h.baselineKey()].reported
+}
+
+func (h *hit) baselineKey() baselineKey {
+	return baselineKey{h.rule.ID, h.event.HostID, orDefault(Clean(fill(h.rule.Learn.Value, h.fields), 500), "-")}
+}
+
+// learn decides for every hit of a learning rule whether its value is known, still being learned or new.
+func (ev *evaluation) learn(ctx context.Context, hits []hit) (*learnResult, error) {
+	res := &learnResult{fresh: map[*Event]map[string]bool{}, known: map[baselineKey]baseline{}, updates: map[baselineKey]baseline{}}
+	var (
+		hosts []string
+		keys  []baselineKey
+	)
+	for i := range hits {
+		if hits[i].rule.Learn != nil {
+			hosts = append(hosts, hits[i].event.HostID)
+			keys = append(keys, hits[i].baselineKey())
+		}
+	}
+	if len(keys) == 0 {
+		return res, nil
+	}
+	slices.Sort(hosts)
+	hosts = slices.Compact(hosts)
+	since, err := ev.hostsSince(ctx, hosts)
+	if err != nil {
+		return nil, err
+	}
+	if res.known, err = ev.e.store.baselines(ctx, ev.st.OrgID, keys); err != nil {
+		return nil, err
+	}
+	ordered := make([]hit, 0, len(keys))
+	for _, h := range hits {
+		if h.rule.Learn != nil {
+			ordered = append(ordered, h)
+		}
+	}
+	slices.SortStableFunc(ordered, func(a, b hit) int { return a.event.At.Compare(b.event.At) })
+	for _, h := range ordered {
+		k := h.baselineKey()
+		b, ok := res.known[k]
+		if !ok {
+			learnedAt := later(since[h.event.HostID], ev.activated[h.rule.ID]).Add(time.Duration(h.rule.Learn.Days) * 24 * time.Hour)
+			b = baseline{first: h.event.At, last: h.event.At, reported: !h.event.At.Before(learnedAt)}
+			if b.reported {
+				if res.fresh[h.event] == nil {
+					res.fresh[h.event] = map[string]bool{}
+				}
+				res.fresh[h.event][h.rule.ID] = true
+			}
+		}
+		if h.event.At.Before(b.first) {
+			b.first = h.event.At
+		}
+		b.last = later(b.last, h.event.At)
+		res.known[k], res.updates[k] = b, b
+	}
+	return res, nil
+}
+
+// hostsSince returns when the system log of each host was first seen.
+func (ev *evaluation) hostsSince(ctx context.Context, hosts []string) (map[string]time.Time, error) {
+	since, err := ev.e.store.hostLearning(ctx, ev.st.OrgID, hosts)
+	if err != nil {
+		return nil, err
+	}
+	var missing []string
+	for _, h := range hosts {
+		if _, ok := since[h]; !ok {
+			missing = append(missing, h)
+		}
+	}
+	if len(missing) == 0 {
+		return since, nil
+	}
+	now := ev.e.o.Now().UTC()
+	first, err := ev.e.logs.FirstSeen(ctx, ev.st.TenantID, missing, now.Add(-maxLogAge))
+	if err != nil {
+		return nil, err
+	}
+	found := map[string]time.Time{}
+	for _, h := range missing {
+		at, ok := first[h]
+		if !ok {
+			at = now
+		}
+		since[h], found[h] = at, at
+	}
+	return since, ev.e.store.saveHostLearning(ctx, ev.st.OrgID, found)
+}
+
+// ---- store of the engine ----
+
+func (s *Store) claimStreams(ctx context.Context, instance string, n int) ([]stream, error) {
+	// A row per organization that lives; the statement writes only when one is missing.
+	if _, err := s.pool.Exec(ctx, `INSERT INTO security_rule_streams (org_id, stream, started_at, next_run_at)
+		SELECT o.id, v.name, $1, $1 FROM organizations o CROSS JOIN (VALUES ('builtin'), ('custom')) v(name)
+		WHERE o.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM security_rule_streams x WHERE x.org_id = o.id AND x.stream = v.name)
+		  AND (v.name = 'builtin' OR EXISTS (SELECT 1 FROM security_rules r WHERE r.org_id = o.id AND r.source_yaml <> ''))
+		ON CONFLICT DO NOTHING`, s.clock()); err != nil {
+		return nil, err
+	}
+	// The lease is measured with the database's clock: two pods whose clocks differ must not both hold it.
+	rows, err := s.pool.Query(ctx, `WITH due AS (SELECT x.org_id, x.stream FROM security_rule_streams x
+			JOIN organizations o ON o.id = x.org_id AND o.deleted_at IS NULL
+			WHERE x.next_run_at <= $4 AND x.lease_until < now() ORDER BY x.next_run_at LIMIT $2 FOR UPDATE OF x SKIP LOCKED)
+		UPDATE security_rule_streams s SET owner = $1, lease_until = now() + make_interval(secs => $3)
+		FROM due, organizations o WHERE s.org_id = due.org_id AND s.stream = due.stream AND o.id = s.org_id
+		RETURNING s.org_id::text, o.tenant_id, s.stream, s.cursor_at, s.behind, s.started_at, s.last_recent_sweep_at, s.last_full_sweep_at`,
+		instance, n, streamLease.Seconds(), s.clock())
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (stream, error) {
+		var (
+			st                   stream
+			cursor, recent, full *time.Time
+		)
+		err := row.Scan(&st.OrgID, &st.TenantID, &st.Name, &cursor, &st.Behind, &st.StartedAt, &recent, &full)
+		for _, x := range []struct {
+			to   *time.Time
+			from *time.Time
+		}{{&st.Cursor, cursor}, {&st.LastRecentSweep, recent}, {&st.LastFull, full}} {
+			if x.from != nil {
+				*x.to = x.from.UTC()
+			}
+		}
+		st.StartedAt = st.StartedAt.UTC()
+		return st, err
+	})
+}
+
+// finishStream records how far a run got and gives the lease back, unless another instance has taken it over.
+func (s *Store) finishStream(ctx context.Context, instance string, st *stream, wait time.Duration, msg string) error {
+	now := s.clock()
+	tag, err := s.pool.Exec(ctx, `UPDATE security_rule_streams SET owner = '', lease_until = 'epoch', next_run_at = $4, cursor_at = $5, behind = $6,
+		last_run_at = $7, last_recent_sweep_at = $8, last_full_sweep_at = $9, last_error = $10, started_at = $11
+		WHERE org_id = $1 AND stream = $2 AND owner = $3 AND lease_until > now()`,
+		st.OrgID, st.Name, instance, now.Add(wait), nullTime(st.Cursor), st.Behind, now, nullTime(st.LastRecentSweep), nullTime(st.LastFull), msg, st.StartedAt)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrLeaseLost
+	}
+	return nil
+}
+
+func (s *Store) scanBuckets(ctx context.Context, st *stream, from time.Time) (map[time.Time]int64, error) {
+	rows, err := s.pool.Query(ctx, `SELECT bucket, records FROM security_scan_buckets WHERE org_id = $1 AND stream = $2 AND bucket >= $3`, st.OrgID, st.Name, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[time.Time]int64{}
+	for rows.Next() {
+		var (
+			b time.Time
+			n int64
+		)
+		if err := rows.Scan(&b, &n); err != nil {
+			return nil, err
+		}
+		out[b.UTC()] = n
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) saveBucket(ctx context.Context, st *stream, bucket time.Time, n int64) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO security_scan_buckets (org_id, stream, bucket, records) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (org_id, stream, bucket) DO UPDATE SET records = EXCLUDED.records`, st.OrgID, st.Name, bucket, n)
+	return err
+}
+
+// learningSince returns when each rule was switched on, which for one not seen before is at.
+func (s *Store) learningSince(ctx context.Context, orgID string, rules []string, at time.Time) (map[string]time.Time, error) {
+	out := map[string]time.Time{}
+	if len(rules) == 0 {
+		return out, nil
+	}
+	if _, err := s.pool.Exec(ctx, `INSERT INTO security_learning (org_id, rule_id, host_id, since) SELECT $1, r, '', $3 FROM unnest($2::text[]) r
+		ON CONFLICT DO NOTHING`, orgID, rules, at); err != nil {
+		return nil, err
+	}
+	return s.learning(ctx, `SELECT rule_id, since FROM security_learning WHERE org_id = $1 AND host_id = '' AND rule_id = ANY($2)`, orgID, rules)
+}
+
+func (s *Store) hostLearning(ctx context.Context, orgID string, hosts []string) (map[string]time.Time, error) {
+	return s.learning(ctx, `SELECT host_id, since FROM security_learning WHERE org_id = $1 AND rule_id = '' AND host_id = ANY($2)`, orgID, hosts)
+}
+
+func (s *Store) learning(ctx context.Context, sql, orgID string, names []string) (map[string]time.Time, error) {
+	rows, err := s.pool.Query(ctx, sql, orgID, names)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]time.Time{}
+	for rows.Next() {
+		var (
+			name string
+			at   time.Time
+		)
+		if err := rows.Scan(&name, &at); err != nil {
+			return nil, err
+		}
+		out[name] = at.UTC()
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) saveHostLearning(ctx context.Context, orgID string, since map[string]time.Time) error {
+	b := &pgx.Batch{}
+	for _, h := range sortedKeys(since) {
+		b.Queue(`INSERT INTO security_learning (org_id, rule_id, host_id, since) VALUES ($1, '', $2, $3) ON CONFLICT DO NOTHING`, orgID, h, since[h])
+	}
+	return s.pool.SendBatch(ctx, b).Close()
+}
+
+func splitKeys(keys []baselineKey) (rules, hosts, values []string) {
+	for _, k := range keys {
+		rules, hosts, values = append(rules, k.rule), append(hosts, k.host), append(values, k.value)
+	}
+	return
+}
+
+func (s *Store) baselines(ctx context.Context, orgID string, keys []baselineKey) (map[baselineKey]baseline, error) {
+	rules, hosts, values := splitKeys(keys)
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT b.rule_id, b.host_id, b.value, b.first_seen, b.last_seen, b.reported
+		FROM unnest($2::text[], $3::text[], $4::text[]) k(rule_id, host_id, value) JOIN security_baselines b
+		ON b.org_id = $1 AND b.rule_id = k.rule_id AND b.host_id = k.host_id AND b.value = k.value`, orgID, rules, hosts, values)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[baselineKey]baseline{}
+	for rows.Next() {
+		var (
+			k baselineKey
+			b baseline
+		)
+		if err := rows.Scan(&k.rule, &k.host, &k.value, &b.first, &b.last, &b.reported); err != nil {
+			return nil, err
+		}
+		out[k] = b
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) saveBaselines(ctx context.Context, orgID string, all map[baselineKey]baseline) error {
+	if len(all) == 0 {
+		return nil
+	}
+	keys := make([]baselineKey, 0, len(all))
+	for k := range all {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b baselineKey) int {
+		return strings.Compare(a.rule+"\x00"+a.host+"\x00"+a.value, b.rule+"\x00"+b.host+"\x00"+b.value)
+	})
+	return s.inTx(ctx, func(tx pgx.Tx) error {
+		b := &pgx.Batch{}
+		for _, k := range keys {
+			v := all[k]
+			b.Queue(`INSERT INTO security_baselines (org_id, rule_id, host_id, value, first_seen, last_seen, reported) VALUES ($1, $2, $3, $4, $5, $6, $7)
+				ON CONFLICT (org_id, rule_id, host_id, value) DO UPDATE SET first_seen = least(security_baselines.first_seen, EXCLUDED.first_seen),
+				last_seen = greatest(security_baselines.last_seen, EXCLUDED.last_seen)`, orgID, k.rule, k.host, k.value, v.first, v.last, v.reported)
+		}
+		return tx.SendBatch(ctx, b).Close()
+	})
+}
+
+// Prune deletes what no longer has a use. Event keys outlive every log they could be read from again.
+func (s *Store) Prune(ctx context.Context) error {
+	now := s.clock()
+	for _, p := range []struct {
+		sql string
+		age time.Duration
+	}{
+		{`DELETE FROM security_finding_events WHERE occurred_at < $1`, maxLogAge + 48*time.Hour},
+		{`DELETE FROM security_scan_buckets WHERE bucket < $1`, fullHorizon + 24*time.Hour},
+		{`DELETE FROM security_runs WHERE created_at < $1 AND status <> 'receiving'`, 90 * 24 * time.Hour},
+		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
+		{`DELETE FROM security_findings WHERE status = 'resolved' AND resolved_at < $1`, 400 * 24 * time.Hour}, // like alert incidents
+	} {
+		if _, err := s.pool.Exec(ctx, p.sql, now.Add(-p.age)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
