@@ -413,11 +413,11 @@ func newNotification(r *Rule, inc *Incident, ch ChannelRef, kind, seq, publicURL
 		Kind: kind, IdempotencyKey: key, Payload: payload, Status: StatusPending}
 }
 
-// ackChannelTypes are the channel types that track the incident lifecycle at the receiver: only they are told
-// that an incident was acknowledged (§5.1).
-var ackChannelTypes = map[string]bool{notify.TypePagerDuty: true, notify.TypeOpsgenie: true}
+// ackChannelTypes are the channel types that are told that an incident was acknowledged (§5.1): the on-call providers,
+// which track the incident lifecycle, and Telegram, where the people in the chat see that somebody took it.
+var ackChannelTypes = map[string]bool{notify.TypePagerDuty: true, notify.TypeOpsgenie: true, notify.TypeTelegram: true}
 
-// ackNotifications enqueues acknowledge notifications to the lifecycle-aware channels the incident was opened
+// ackNotifications enqueues acknowledge notifications to those channels the incident was opened
 // with. types maps channel id → channel type (loaded by the store).
 func ackNotifications(r *Rule, inc *Incident, types map[string]string, publicURL string, newID func() string) []Notification {
 	out := []Notification{}

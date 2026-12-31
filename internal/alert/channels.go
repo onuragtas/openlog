@@ -5,9 +5,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/mail"
 	"net/url"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,6 +34,8 @@ type ChannelConfig struct {
 	// On-call providers (§5.3); their integration key / API key is a secret.
 	PagerDuty *notify.PagerDutyConfig `json:"pagerduty,omitempty"`
 	Opsgenie  *notify.OpsgenieConfig  `json:"opsgenie,omitempty"`
+	// Telegram is the chat; the bot token is a secret.
+	Telegram *notify.TelegramConfig `json:"telegram,omitempty"`
 }
 
 // ChannelInput is the API representation of a channel write.
@@ -74,6 +79,7 @@ var channelSecretKeys = map[string]map[string]bool{
 	notify.TypeEmail:     {"smtp_password": true},
 	notify.TypePagerDuty: {"routing_key": true},
 	notify.TypeOpsgenie:  {"api_key": true},
+	notify.TypeTelegram:  {"bot_token": true},
 }
 
 // PreparedChannel is a validated channel write.
@@ -100,7 +106,7 @@ func PrepareChannel(in ChannelInput, existing *Channel, existingSecrets map[stri
 	}
 	allowed, ok := channelSecretKeys[p.Type]
 	if !ok {
-		return nil, invalid("type", "must be slack, email, webhook, teams, pagerduty or opsgenie")
+		return nil, invalid("type", "must be slack, email, webhook, teams, pagerduty, opsgenie or telegram")
 	}
 	if existing != nil && existing.Type != p.Type {
 		return nil, invalid("type", "cannot be changed")
@@ -121,6 +127,9 @@ func PrepareChannel(in ChannelInput, existing *Channel, existingSecrets map[stri
 	// Each config section belongs to one channel type.
 	if (p.Config.PagerDuty != nil && p.Type != notify.TypePagerDuty) || (p.Config.Opsgenie != nil && p.Type != notify.TypeOpsgenie) {
 		return nil, invalid("config", "%s channels have no pagerduty or opsgenie settings", p.Type)
+	}
+	if p.Config.Telegram != nil && p.Type != notify.TypeTelegram {
+		return nil, invalid("config", "%s channels have no telegram settings", p.Type)
 	}
 	switch p.Type {
 	case notify.TypeSlack, notify.TypeTeams, notify.TypeWebhook:
@@ -209,6 +218,25 @@ func PrepareChannel(in ChannelInput, existing *Channel, existingSecrets map[stri
 		if err := validateOpsgenie(p.Config.Opsgenie); err != nil {
 			return nil, prefixField("config.opsgenie", err)
 		}
+	case notify.TypeTelegram:
+		if len(p.Config.To) > 0 || p.Config.SMTP != nil {
+			return nil, invalid("config", "%s channels only have config.telegram", p.Type)
+		}
+		token := strings.TrimSpace(p.Secrets["bot_token"])
+		if token == "" {
+			return nil, invalid("secrets.bot_token", "required")
+		}
+		// The token becomes part of the request path, so nothing that could change the path is accepted.
+		if !telegramToken.MatchString(token) {
+			return nil, invalid("secrets.bot_token", "must be the token @BotFather gave, like 123456789:AA…")
+		}
+		p.Secrets["bot_token"] = token
+		if p.Config.Telegram == nil {
+			return nil, invalid("config.telegram.chat_id", "required")
+		}
+		if err := validateTelegram(p.Config.Telegram); err != nil {
+			return nil, prefixField("config.telegram", err)
+		}
 	}
 	p.Hints = SecretHints(p.Secrets)
 	return p, nil
@@ -275,6 +303,30 @@ func validateOpsgenie(c *notify.OpsgenieConfig) error {
 		return invalid("tags", "at most 18 tags")
 	}
 	c.Tags = tags
+	return nil
+}
+
+var (
+	telegramToken    = regexp.MustCompile(`^[0-9]{1,20}:[A-Za-z0-9_-]{20,100}$`)
+	telegramUsername = regexp.MustCompile(`^@[A-Za-z][A-Za-z0-9_]{3,31}$`)
+)
+
+// validateTelegram checks and normalizes the chat of a telegram channel.
+func validateTelegram(c *notify.TelegramConfig) error {
+	c.ChatID = strings.TrimSpace(c.ChatID)
+	if c.ChatID == "" {
+		return invalid("chat_id", "required")
+	}
+	if !telegramUsername.MatchString(c.ChatID) {
+		id, err := strconv.ParseInt(c.ChatID, 10, 64)
+		if err != nil || id == 0 {
+			return invalid("chat_id", "must be a numeric chat id (negative for groups and channels) or @channel")
+		}
+		c.ChatID = strconv.FormatInt(id, 10)
+	}
+	if c.MessageThreadID < 0 || c.MessageThreadID > math.MaxInt32 {
+		return invalid("message_thread_id", "must be a positive topic id")
+	}
 	return nil
 }
 
@@ -361,6 +413,8 @@ func TargetFor(ch *Channel, sec map[string]string) notify.Target {
 		t.Key, t.PagerDuty = sec["routing_key"], ch.Config.PagerDuty
 	case notify.TypeOpsgenie:
 		t.Key, t.Opsgenie = sec["api_key"], ch.Config.Opsgenie
+	case notify.TypeTelegram:
+		t.Key, t.Telegram = sec["bot_token"], ch.Config.Telegram
 	}
 	return t
 }

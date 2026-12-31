@@ -13895,7 +13895,7 @@ components:
     AlertSeriesStateName: { type: string, enum: [ok, pending, firing] }
     AlertIncidentState: { type: string, enum: [open, acknowledged, resolved] }
     AlertResolveReason: { type: string, enum: [recovered, manual, no_data, expired, rule_disabled, rule_deleted, rule_changed] }
-    AlertChannelType: { type: string, enum: [slack, email, webhook, teams, pagerduty, opsgenie] }
+    AlertChannelType: { type: string, enum: [slack, email, webhook, teams, pagerduty, opsgenie, telegram] }
     AlertNotificationKind: { type: string, enum: [opened, acknowledged, resolved, renotify, test] }
     AlertNotificationStatus: { type: string, enum: [pending, sending, delivered, failed, suppressed] }
     AlertLabels:
@@ -14247,7 +14247,7 @@ components:
       type: object
       description: >
         Non-secret settings, one section per channel type. email: to (required), smtp (optional override);
-        pagerduty: pagerduty; opsgenie: opsgenie (alerting.md §5.3).
+        pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3).
       properties:
         to:
           type: array
@@ -14286,18 +14286,31 @@ components:
               type: array
               maxItems: 18
               items: { type: string }
+        telegram:
+          type: object
+          required: [chat_id]
+          properties:
+            chat_id:
+              type: string
+              description: Numeric chat id (negative for groups and channels) or the @username of a public channel or group
+            message_thread_id:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+              description: Topic of a forum group; absent or 0 = the chat itself
 
     AlertChannelSecrets:
       type: object
       description: >
         Write-only. slack/teams/webhook: url; webhook: hmac_secret; email: smtp_password;
-        pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key.
+        pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key; telegram: bot_token.
       properties:
         url: { type: string }
         hmac_secret: { type: string }
         smtp_password: { type: string }
         routing_key: { type: string }
         api_key: { type: string }
+        bot_token: { type: string }
 
     AlertChannelInput:
       type: object

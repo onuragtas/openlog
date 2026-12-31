@@ -21,6 +21,7 @@ const (
 	TypeEmail     = "email"
 	TypePagerDuty = "pagerduty"
 	TypeOpsgenie  = "opsgenie"
+	TypeTelegram  = "telegram"
 )
 
 // SMTPConfig is an SMTP server (global OPENLOG_SMTP_* or a channel override).
@@ -41,10 +42,11 @@ type Target struct {
 	HMACSecret string
 	To         []string
 	SMTP       *SMTPConfig // channel override; nil = global server
-	// Key is the PagerDuty integration key or the Opsgenie API key of an on-call channel.
+	// Key is the PagerDuty integration key, the Opsgenie API key or the Telegram bot token.
 	Key       string
 	PagerDuty *PagerDutyConfig
 	Opsgenie  *OpsgenieConfig
+	Telegram  *TelegramConfig
 }
 
 // Result is the outcome of one delivery attempt.
@@ -76,6 +78,7 @@ type Sender struct {
 	// Base URLs of the on-call providers; empty = the public endpoint of the channel's region.
 	pagerDutyURL string
 	opsgenieURL  string
+	telegramURL  string // empty = telegramEndpoint
 }
 
 // ErrBlockedDestination is returned when OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS refuses an address.
@@ -145,6 +148,9 @@ func (s *Sender) SetProviderEndpoints(pagerDuty, opsgenie string) {
 	s.pagerDutyURL, s.opsgenieURL = pagerDuty, opsgenie
 }
 
+// SetTelegramEndpoint overrides the Bot API base URL (tests). It is not a setting: a channel must not choose the host.
+func (s *Sender) SetTelegramEndpoint(base string) { s.telegramURL = base }
+
 // Send delivers ev to t. threadKey is the idempotency key of the opening notification (e-mail threading).
 func (s *Sender) Send(ctx context.Context, t Target, ev Event, threadKey string) Result {
 	start := time.Now()
@@ -164,6 +170,8 @@ func (s *Sender) Send(ctx context.Context, t Target, ev Event, threadKey string)
 		r = s.sendPagerDuty(ctx, t, ev)
 	case TypeOpsgenie:
 		r = s.sendOpsgenie(ctx, t, ev)
+	case TypeTelegram:
+		r = s.sendTelegram(ctx, t, ev)
 	default:
 		r = Result{Err: fmt.Errorf("unknown channel type %q", t.Type)}
 	}

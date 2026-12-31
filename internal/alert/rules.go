@@ -65,8 +65,8 @@ const (
 // Notification kinds.
 const (
 	KindOpened = "opened"
-	// KindAcknowledged is enqueued when a user acknowledges an incident, for the channels that track the
-	// lifecycle (PagerDuty, Opsgenie); the other channel types do not receive it (§5.1).
+	// KindAcknowledged is enqueued when a user acknowledges an incident, for the channels that show who
+	// is on it (PagerDuty, Opsgenie, Telegram); the other channel types do not receive it (§5.1).
 	KindAcknowledged = "acknowledged"
 	KindResolved     = "resolved"
 	KindRenotify     = "renotify"

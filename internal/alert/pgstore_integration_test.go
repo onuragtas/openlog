@@ -527,3 +527,40 @@ func TestSecretRotationAndMutes(t *testing.T) {
 		t.Errorf("audit events %d", audits)
 	}
 }
+
+// 0108_alert_telegram: a telegram channel is stored with its chat readable and its token only encrypted, and its test and
+// acknowledge rows pass the constraints of the outbox.
+func TestTelegramChannelIsStored(t *testing.T) {
+	f := newFixture(t)
+	const token = "123456789:AAtestTOKENtestTOKENtestTOKENtest01"
+	p, err := alert.PrepareChannel(alert.ChannelInput{Name: "ops chat", Type: notify.TypeTelegram, Secrets: map[string]string{"bot_token": token},
+		Config: alert.ChannelConfig{Telegram: &notify.TelegramConfig{ChatID: "-1001234567890", MessageThreadID: 42}}}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.NewString()
+	stored, keyID, err := alert.EncryptSecrets(f.keys, f.orgID, id, p.Secrets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch, err := f.store.CreateChannel(ctx, f.orgID, id, p, stored, keyID, f.actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tg := ch.Config.Telegram; ch.Type != notify.TypeTelegram || tg == nil || tg.ChatID != "-1001234567890" || tg.MessageThreadID != 42 {
+		t.Errorf("stored channel %+v", ch.Config)
+	}
+	n := alert.Notification{ID: uuid.NewString(), OrgID: f.orgID, ChannelID: id, ChannelType: ch.Type, Kind: alert.KindTest,
+		IdempotencyKey: "test:" + id, Payload: json.RawMessage(`{}`), Status: alert.StatusDelivered}
+	if err := f.store.RecordTest(ctx, n, alert.Attempt{Attempt: 1, Instance: "api", StartedAt: time.Now(), Success: true, StatusCode: 200}, f.actor); err != nil {
+		t.Fatal(err)
+	}
+	var plain int
+	if err := pgPool.QueryRow(ctx, `SELECT (SELECT count(*) FROM alert_channels c WHERE c.id = $1 AND c::text LIKE '%AAtest%')
+		+ (SELECT count(*) FROM audit_log a WHERE a.org_id = $2 AND a::text LIKE '%AAtest%')`, id, f.orgID).Scan(&plain); err != nil || plain != 0 {
+		t.Errorf("%d rows hold the token in plain text (%v)", plain, err)
+	}
+	if _, err := pgPool.Exec(ctx, `UPDATE alert_channels SET type = 'telegraph' WHERE id = $1`, id); err == nil {
+		t.Error("an unknown channel type passed the constraint")
+	}
+}

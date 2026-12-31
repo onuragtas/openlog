@@ -73,6 +73,39 @@ func TestAlertOnCallChannels(t *testing.T) {
 	}
 }
 
+func TestAlertTelegramChannelHidesTheToken(t *testing.T) {
+	const token = "123456789:AAtestTOKENtestTOKENtestTOKENtest01"
+	e := newAlertEnv(t)
+	rec := e.owner.do(http.MethodPost, "/api/v1/alerts/channels", map[string]any{"name": "ops chat", "type": "telegram",
+		"config":  map[string]any{"telegram": map[string]any{"chat_id": "-1001234567890", "message_thread_id": 42}},
+		"secrets": map[string]string{"bot_token": token}})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create telegram channel: %d %s", rec.Code, rec.Body)
+	}
+	bodies := []string{rec.Body.String()}
+	ch := decode[map[string]any](t, rec)
+	tg := ch["config"].(map[string]any)["telegram"].(map[string]any)
+	if tg["chat_id"] != "-1001234567890" || tg["message_thread_id"] != float64(42) || ch["secret_hints"].(map[string]any)["bot_token"] != "•••••••• (set)" {
+		t.Errorf("channel %v", ch)
+	}
+	path := "/api/v1/alerts/channels/" + ch["id"].(string)
+	rec = e.owner.do(http.MethodPut, path, map[string]any{"name": "ops", "type": "telegram", "config": map[string]any{"telegram": map[string]any{"chat_id": "@ops_alerts"}}})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update without the token: %d %s", rec.Code, rec.Body)
+	}
+	bodies = append(bodies, rec.Body.String(), e.owner.do(http.MethodGet, path, nil).Body.String(), e.owner.do(http.MethodGet, "/api/v1/alerts/channels", nil).Body.String())
+	rec = e.owner.do(http.MethodPost, "/api/v1/alerts/channels", map[string]any{"name": "x", "type": "telegram",
+		"config": map[string]any{"telegram": map[string]any{"chat_id": "1"}}, "secrets": map[string]string{"bot_token": token + "/x"}})
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("malformed token: %d %s", rec.Code, rec.Body)
+	}
+	for _, b := range append(bodies, rec.Body.String()) {
+		if strings.Contains(b, "AAtest") {
+			t.Errorf("a response carries the bot token: %s", b)
+		}
+	}
+}
+
 // createChannel creates a channel and returns its id.
 func createChannel(t *testing.T, c *client, body map[string]any) string {
 	t.Helper()

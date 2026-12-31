@@ -1,0 +1,211 @@
+package notify
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf16"
+)
+
+// Telegram Bot API (docs/contracts/alerting.md §5.3). openlog only calls sendMessage: it never reads what people write
+// to the bot. The bot token is part of the request URL, so no error of this file may carry the URL or the token.
+
+// telegramEndpoint is fixed: a configurable address would let a channel reach hosts of its author's choice.
+const telegramEndpoint = "https://api.telegram.org"
+
+const (
+	// telegramMaxText is the sendMessage limit, which Telegram counts in UTF-16 code units.
+	telegramMaxText = 4096
+	// telegramMaxTail bounds the part that is kept when the text is cut.
+	telegramMaxTail = 1024
+	// telegramMaxRetryAfter is the longest wait taken from a 429: the outbox gives up after a day by default.
+	telegramMaxRetryAfter = 24 * time.Hour
+	telegramTruncated     = "… [truncated: longer than Telegram's 4096-character limit]"
+)
+
+// TelegramConfig holds the non-secret settings of a telegram channel (the bot token is a secret).
+type TelegramConfig struct {
+	// ChatID is a numeric chat id (negative for groups and channels) or the @username of a public channel or group.
+	ChatID string `json:"chat_id"`
+	// MessageThreadID selects a topic of a forum group; 0 = the chat itself.
+	MessageThreadID int64 `json:"message_thread_id,omitempty"`
+}
+
+// telegramResponse is the part of a Bot API answer that openlog reads.
+type telegramResponse struct {
+	OK          bool   `json:"ok"`
+	Description string `json:"description"`
+	Parameters  struct {
+		RetryAfter      int64 `json:"retry_after"`
+		MigrateToChatID int64 `json:"migrate_to_chat_id"`
+	} `json:"parameters"`
+}
+
+// oneLine replaces line breaks, control characters and text-direction overrides with spaces. Labels and summaries may
+// come from a monitored host, which could otherwise add lines that look like openlog's own.
+func oneLine(s string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' || unicode.Is(unicode.Bidi_Control, r) {
+			return ' '
+		}
+		return r
+	}, s))
+}
+
+func utf16Len(s string) int {
+	n := 0
+	for _, r := range s {
+		n += utf16.RuneLen(r)
+	}
+	return n
+}
+
+// truncateUTF16 cuts s to at most n UTF-16 code units without splitting a character.
+func truncateUTF16(s string, n int) string {
+	used := 0
+	for i, r := range s {
+		if used += utf16.RuneLen(r); used > n {
+			return s[:i]
+		}
+	}
+	return s
+}
+
+// TelegramText renders the plain-text message. A text over the limit is cut before the incident link and says so.
+func TelegramText(ev Event) string {
+	prefix, emoji := title(ev)
+	head := fmt.Sprintf("%s %s: %s", emoji, prefix, oneLine(ev.Rule.Name))
+	if ev.Event == EventTest {
+		head = emoji + " openlog test notification"
+	}
+	lines := []string{head, oneLine(summaryOrTest(ev)), ""}
+	add := func(name, value string) {
+		if value = oneLine(value); value != "" {
+			lines = append(lines, name+": "+value)
+		}
+	}
+	add("Organization", ev.Organization.Name)
+	if ev.Event != EventTest {
+		add("Severity", ev.Rule.Severity)
+		add("Value", fmtFloat(ev.Incident.Value)+" (threshold "+fmtFloat(ev.Incident.Threshold)+")")
+		add("Opened", ev.Incident.OpenedAt)
+		add("Acknowledged", derefString(ev.Incident.AcknowledgedAt))
+		resolved := derefString(ev.Incident.ResolvedAt)
+		if r := derefString(ev.Incident.ResolveReason); resolved != "" && r != "" {
+			resolved += " (" + r + ")"
+		}
+		add("Resolved", resolved)
+		add("Runbook", ev.Rule.RunbookURL)
+		// Last, because labels are what makes a message long.
+		add("Labels", sortedLabels(ev.Incident.Labels))
+	}
+	body, tail := strings.Join(lines, "\n"), ""
+	if u := oneLine(ev.Incident.URL); u != "" {
+		tail = "\nIncident: " + u
+	}
+	if utf16Len(body)+utf16Len(tail) <= telegramMaxText {
+		return body + tail
+	}
+	if utf16Len(tail) > telegramMaxTail {
+		body, tail = body+tail, ""
+	}
+	return truncateUTF16(body, telegramMaxText-utf16Len(telegramTruncated)-utf16Len(tail)) + telegramTruncated + tail
+}
+
+// TelegramMessage renders the sendMessage body. There is no parse_mode on purpose: text from a monitored host must not
+// be read as formatting.
+func TelegramMessage(ev Event, cfg *TelegramConfig) map[string]any {
+	if cfg == nil {
+		cfg = &TelegramConfig{}
+	}
+	m := map[string]any{
+		"chat_id":              cfg.ChatID,
+		"text":                 TelegramText(ev),
+		"link_preview_options": map[string]any{"is_disabled": true},
+	}
+	if id, err := strconv.ParseInt(cfg.ChatID, 10, 64); err == nil {
+		m["chat_id"] = id
+	}
+	if cfg.MessageThreadID != 0 {
+		m["message_thread_id"] = cfg.MessageThreadID
+	}
+	return m
+}
+
+func (s *Sender) sendTelegram(ctx context.Context, t Target, ev Event) Result {
+	res := s.postTelegram(ctx, t, ev)
+	res.Err = redact(res.Err, t.Key)
+	return res
+}
+
+func (s *Sender) postTelegram(ctx context.Context, t Target, ev Event) Result {
+	base := s.telegramURL
+	if base == "" {
+		base = telegramEndpoint
+	}
+	body, err := json.Marshal(TelegramMessage(ev, t.Telegram))
+	if err != nil {
+		return Result{Err: err}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/bot"+t.Key+"/sendMessage", bytes.NewReader(body))
+	if err != nil {
+		return Result{Err: errors.New("invalid URL")} // err quotes the URL
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", s.opts.UserAgent)
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return networkResult(scrubURL(err))
+	}
+	defer resp.Body.Close()
+	var out telegramResponse
+	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out)
+	res := classifyHTTP(resp, s.now())
+	if res.OK() {
+		// Something between openlog and Telegram (a proxy, a captive portal) can answer 200 without delivering.
+		if decodeErr != nil || !out.OK {
+			res.Err, res.Retryable = fmt.Errorf("HTTP %d without a Telegram confirmation", resp.StatusCode), true
+		}
+		return res
+	}
+	if out.Parameters.RetryAfter > 0 && res.Retryable {
+		res.RetryAfter = time.Duration(min(out.Parameters.RetryAfter, int64(telegramMaxRetryAfter/time.Second))) * time.Second
+	}
+	res.Err = telegramError(res, out)
+	return res
+}
+
+// telegramError adds Telegram's description and what to do about it to the HTTP status.
+func telegramError(res Result, out telegramResponse) error {
+	msg := res.Err.Error()
+	if d := truncate(oneLine(out.Description), 300); d != "" {
+		msg += ": " + d
+	}
+	switch {
+	case out.Parameters.MigrateToChatID != 0:
+		msg += fmt.Sprintf(" (set the chat id to %d)", out.Parameters.MigrateToChatID)
+	case res.StatusCode == http.StatusUnauthorized, res.StatusCode == http.StatusNotFound:
+		msg += " (the bot token is wrong or was revoked)"
+	case res.StatusCode == http.StatusForbidden:
+		msg += " (the bot may not write to this chat: add it to the group or channel, or send it /start in a private chat)"
+	case res.StatusCode == http.StatusBadRequest && strings.Contains(out.Description, "chat not found"):
+		msg += " (check the chat id, and that the bot is a member of the chat)"
+	}
+	return errors.New(msg)
+}
+
+// redact removes secret from the text of err. An error without it is returned as is, so errors.Is keeps working.
+func redact(err error, secret string) error {
+	if err == nil || secret == "" || !strings.Contains(err.Error(), secret) {
+		return err
+	}
+	return errors.New(strings.ReplaceAll(err.Error(), secret, "•••"))
+}
