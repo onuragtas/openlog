@@ -41,12 +41,19 @@ type OpsgenieConfig struct {
 	Tags       []string            `json:"tags,omitempty"`
 }
 
+// TelegramConfig is the non-secret part of a telegram channel; its bot token is the secret bot_token.
+type TelegramConfig struct {
+	ChatID          string `json:"chat_id"`
+	MessageThreadID int64  `json:"message_thread_id,omitempty"`
+}
+
 // ChannelConfig holds the non-secret settings of a channel; each section belongs to one channel type.
 type ChannelConfig struct {
 	To        []string         `json:"to,omitempty"`
 	SMTP      *SMTPOverride    `json:"smtp,omitempty"`
 	PagerDuty *PagerDutyConfig `json:"pagerduty,omitempty"`
 	Opsgenie  *OpsgenieConfig  `json:"opsgenie,omitempty"`
+	Telegram  *TelegramConfig  `json:"telegram,omitempty"`
 }
 
 // Channel is a notification channel as the API reads and writes it.
@@ -56,8 +63,8 @@ type Channel struct {
 	Type    string        `json:"type"`
 	Enabled bool          `json:"enabled"`
 	Config  ChannelConfig `json:"config"`
-	// Secrets is write-only (url, hmac_secret, smtp_password, routing_key, api_key). Omitted fields keep
-	// their stored value, so a write that changes nothing else may send none.
+	// Secrets is write-only (url, hmac_secret, smtp_password, routing_key, api_key, bot_token). Omitted
+	// fields keep their stored value, so a write that changes nothing else may send none.
 	Secrets map[string]string `json:"secrets,omitempty"`
 	// SecretHints are the masked values a read returns instead of the secrets.
 	SecretHints map[string]string `json:"secret_hints,omitempty"`

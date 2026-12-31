@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"math"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
@@ -21,10 +23,13 @@ import (
 // openlog_notification_channel — where incidents are delivered (docs/contracts/alerting.md §5.3–§5.4).
 //
 // Secrets (a Slack or webhook URL, an HMAC secret, an SMTP password, a PagerDuty routing key, an Opsgenie API
-// key) are write-only: openlog encrypts them with AES-256-GCM and never returns them, answering with masked
-// secret_hints instead. The `secrets` attribute is therefore marked sensitive — Terraform prints
+// key, a Telegram bot token) are write-only: openlog encrypts them with AES-256-GCM and never returns them,
+// answering with masked secret_hints instead. The `secrets` attribute is therefore marked sensitive — Terraform prints
 // `(sensitive value)` for it in a plan — and a read never touches it, because the API has nothing to compare
 // against. The value does end up in the state file, so the state belongs in an encrypted backend.
+
+// telegramChatID accepts only the form openlog stores, so that the state never differs from the configuration.
+var telegramChatID = regexp.MustCompile(`^(-?[1-9][0-9]{0,18}|@[A-Za-z][A-Za-z0-9_]{3,31})$`)
 
 var (
 	_ resource.Resource                = (*notificationChannelResource)(nil)
@@ -56,6 +61,7 @@ type channelConfigModel struct {
 	SMTP      *smtpModel           `tfsdk:"smtp"`
 	PagerDuty *pagerDutyModel      `tfsdk:"pagerduty"`
 	Opsgenie  *opsgenieConfigModel `tfsdk:"opsgenie"`
+	Telegram  *telegramConfigModel `tfsdk:"telegram"`
 }
 
 type smtpModel struct {
@@ -77,6 +83,11 @@ type opsgenieConfigModel struct {
 	Tags       types.List               `tfsdk:"tags"`
 }
 
+type telegramConfigModel struct {
+	ChatID          types.String `tfsdk:"chat_id"`
+	MessageThreadID types.Int64  `tfsdk:"message_thread_id"`
+}
+
 type opsgenieResponderModel struct {
 	Type types.String `tfsdk:"type"`
 	Name types.String `tfsdk:"name"`
@@ -89,8 +100,8 @@ func (r *notificationChannelResource) Metadata(_ context.Context, req resource.M
 
 func (r *notificationChannelResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A notification channel: Slack, e-mail, a generic webhook, Microsoft Teams, PagerDuty or " +
-			"Opsgenie (docs/contracts/alerting.md §5.3). Needs `OPENLOG_SECRETS_KEY` on the server.",
+		MarkdownDescription: "A notification channel: Slack, e-mail, a generic webhook, Microsoft Teams, PagerDuty, " +
+			"Opsgenie or Telegram (docs/contracts/alerting.md §5.3). Needs `OPENLOG_SECRETS_KEY` on the server.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -104,9 +115,9 @@ func (r *notificationChannelResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"type": schema.StringAttribute{
 				Required: true,
-				MarkdownDescription: "`slack`, `email`, `webhook`, `teams`, `pagerduty` or `opsgenie`. openlog does not " +
+				MarkdownDescription: "`slack`, `email`, `webhook`, `teams`, `pagerduty`, `opsgenie` or `telegram`. openlog does not " +
 					"allow the type of a channel to change, so changing it here replaces the channel.",
-				Validators:    []validator.String{stringvalidator.OneOf("slack", "email", "webhook", "teams", "pagerduty", "opsgenie")},
+				Validators:    []validator.String{stringvalidator.OneOf("slack", "email", "webhook", "teams", "pagerduty", "opsgenie", "telegram")},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"enabled": schema.BoolAttribute{
@@ -120,7 +131,8 @@ func (r *notificationChannelResource) Schema(_ context.Context, _ resource.Schem
 				Sensitive:   true,
 				ElementType: types.StringType,
 				MarkdownDescription: "Write-only secrets of the channel, by name: `url` (slack, teams, webhook), " +
-					"`hmac_secret` (webhook), `smtp_password` (email), `routing_key` (pagerduty), `api_key` (opsgenie). " +
+					"`hmac_secret` (webhook), `smtp_password` (email), `routing_key` (pagerduty), `api_key` (opsgenie), " +
+					"`bot_token` (telegram). " +
 					"openlog stores them encrypted and never returns them, so Terraform cannot detect a change made " +
 					"elsewhere; the masked `secret_hints` show which ones are set. A webhook created without an " +
 					"`hmac_secret` gets a generated one in `generated_secrets`.",
@@ -212,6 +224,24 @@ func (r *notificationChannelResource) Schema(_ context.Context, _ resource.Schem
 							},
 						},
 					},
+					"telegram": schema.SingleNestedAttribute{
+						Optional:            true,
+						MarkdownDescription: "`telegram` channels. The token of the bot is the `bot_token` secret.",
+						Attributes: map[string]schema.Attribute{
+							"chat_id": schema.StringAttribute{
+								Required: true,
+								MarkdownDescription: "Chat the bot writes to: a numeric id (negative for groups and channels) or " +
+									"the `@username` of a public channel or group.",
+								Validators: []validator.String{stringvalidator.RegexMatches(telegramChatID,
+									"must be a numeric chat id (negative for groups and channels) or @channel")},
+							},
+							"message_thread_id": schema.Int64Attribute{
+								Optional:            true,
+								MarkdownDescription: "Topic of a forum group. Leave it out to write to the chat itself.",
+								Validators:          []validator.Int64{int64validator.Between(1, math.MaxInt32)},
+							},
+						},
+					},
 				},
 			},
 			"secret_hints": schema.MapAttribute{
@@ -284,6 +314,9 @@ func (m *channelModel) apiChannel(ctx context.Context, diags *diagnostics) clien
 		}
 		in.Config.Opsgenie = cfg
 	}
+	if tg := c.Telegram; tg != nil {
+		in.Config.Telegram = &client.TelegramConfig{ChatID: tg.ChatID.ValueString(), MessageThreadID: tg.MessageThreadID.ValueInt64()}
+	}
 	return in
 }
 
@@ -338,6 +371,12 @@ func (m *channelModel) applyChannel(ctx context.Context, x *client.Channel, diag
 			})
 		}
 		cfg.Opsgenie = og
+	}
+	if tg := x.Config.Telegram; tg != nil {
+		cfg.Telegram = &telegramConfigModel{ChatID: types.StringValue(tg.ChatID), MessageThreadID: types.Int64Null()}
+		if tg.MessageThreadID != 0 {
+			cfg.Telegram.MessageThreadID = types.Int64Value(tg.MessageThreadID)
+		}
 	}
 	m.Config = cfg
 }
