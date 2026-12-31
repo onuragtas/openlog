@@ -862,6 +862,71 @@
       }
     }
   },
+  "identityTitle": "Host identity",
+  "identityModeOff": "Off: signatures are not checked.",
+  "identityModeObserve": "Observe: signatures are checked and counted, nothing is refused.",
+  "identityModeEnforce": "Enforce: host data of a host with a key needs its signature.",
+  "identityWaitingShort": "{count, plural, one{{count} host has a key waiting for a decision} other{{count} hosts have a key waiting for a decision}}",
+  "@identityWaitingShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityActive": "With a key",
+  "identityPending": "Waiting",
+  "identityFailing": "Failed checks",
+  "identityRevoked": "Revoked",
+  "identityUnenrolled": "Without a key",
+  "identityAll": "All",
+  "identityEmpty": "No hosts match.",
+  "identityEmptyPending": "No key is waiting for a decision.",
+  "identitySearch": "Host name or id",
+  "identityVerdictOff": "Not checked",
+  "identityVerdictNone": "Not verified",
+  "identityVerdictPending": "Key waiting",
+  "identityVerdictRevoked": "Key revoked",
+  "identityVerdictFailing": "Failed checks",
+  "identityVerdictVerified": "Verified",
+  "identityVerdictWaiting": "Not seen yet",
+  "identityExplainOff": "Host identity is off for this organization.",
+  "identityExplainNone": "No key is bound to this host. Its agent is older, or host.identity is off in its configuration.",
+  "identityExplainPending": "Another key signs for this host id: a reinstalled machine, a clone, or somebody else. Compare the fingerprint and decide in the web console, under Fleet.",
+  "identityExplainRevoked": "The key of this host was revoked. Another key needs an approval.",
+  "identityExplainFailing": "Some data that names this host failed a check in the last 24 hours.",
+  "identityExplainVerified": "This host's agent signs its data, and the signatures match its key.",
+  "identityExplainWaiting": "The key is accepted and has not been used since.",
+  "identityFingerprint": "Key fingerprint",
+  "identityLastVerified": "Last verified {when}",
+  "@identityLastVerified": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "identityNeverVerified": "Never verified",
+  "identityOtherKeys": "Other keys that signed for this host",
+  "identityKeyPending": "Waiting",
+  "identityKeyRejected": "Rejected",
+  "identityKeyReplaced": "Previous key",
+  "identityFailures": "Failed checks",
+  "identityRequests": "{count, plural, one{{count} request} other{{count} requests}}",
+  "@identityRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityReasonUnsigned": "Host data without a signature",
+  "identityReasonKeyMismatch": "Signed with another key",
+  "identityReasonRevoked": "Signed with the revoked key",
+  "identityReasonBadSignature": "Signature does not match the request",
+  "identityReasonReplay": "Request received twice",
+  "identityReasonClockSkew": "The host's clock is more than 5 minutes off",
+  "identityReasonPayloadMismatch": "The data names another host than the signature",
   "fleetNoCatalog": "No release catalogue; the server cannot tell what is latest.",
   "fleetUnsupported": "unsupported",
   "fleetStatePrefix": "update {state}",

@@ -1630,6 +1630,168 @@ class LEn extends L {
   }
 
   @override
+  String get identityTitle => 'Host identity';
+
+  @override
+  String get identityModeOff => 'Off: signatures are not checked.';
+
+  @override
+  String get identityModeObserve =>
+      'Observe: signatures are checked and counted, nothing is refused.';
+
+  @override
+  String get identityModeEnforce =>
+      'Enforce: host data of a host with a key needs its signature.';
+
+  @override
+  String identityWaitingShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts have a key waiting for a decision',
+      one: '$count host has a key waiting for a decision',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get identityActive => 'With a key';
+
+  @override
+  String get identityPending => 'Waiting';
+
+  @override
+  String get identityFailing => 'Failed checks';
+
+  @override
+  String get identityRevoked => 'Revoked';
+
+  @override
+  String get identityUnenrolled => 'Without a key';
+
+  @override
+  String get identityAll => 'All';
+
+  @override
+  String get identityEmpty => 'No hosts match.';
+
+  @override
+  String get identityEmptyPending => 'No key is waiting for a decision.';
+
+  @override
+  String get identitySearch => 'Host name or id';
+
+  @override
+  String get identityVerdictOff => 'Not checked';
+
+  @override
+  String get identityVerdictNone => 'Not verified';
+
+  @override
+  String get identityVerdictPending => 'Key waiting';
+
+  @override
+  String get identityVerdictRevoked => 'Key revoked';
+
+  @override
+  String get identityVerdictFailing => 'Failed checks';
+
+  @override
+  String get identityVerdictVerified => 'Verified';
+
+  @override
+  String get identityVerdictWaiting => 'Not seen yet';
+
+  @override
+  String get identityExplainOff =>
+      'Host identity is off for this organization.';
+
+  @override
+  String get identityExplainNone =>
+      'No key is bound to this host. Its agent is older, or host.identity is off in its configuration.';
+
+  @override
+  String get identityExplainPending =>
+      'Another key signs for this host id: a reinstalled machine, a clone, or somebody else. Compare the fingerprint and decide in the web console, under Fleet.';
+
+  @override
+  String get identityExplainRevoked =>
+      'The key of this host was revoked. Another key needs an approval.';
+
+  @override
+  String get identityExplainFailing =>
+      'Some data that names this host failed a check in the last 24 hours.';
+
+  @override
+  String get identityExplainVerified =>
+      'This host\'s agent signs its data, and the signatures match its key.';
+
+  @override
+  String get identityExplainWaiting =>
+      'The key is accepted and has not been used since.';
+
+  @override
+  String get identityFingerprint => 'Key fingerprint';
+
+  @override
+  String identityLastVerified(String when) {
+    return 'Last verified $when';
+  }
+
+  @override
+  String get identityNeverVerified => 'Never verified';
+
+  @override
+  String get identityOtherKeys => 'Other keys that signed for this host';
+
+  @override
+  String get identityKeyPending => 'Waiting';
+
+  @override
+  String get identityKeyRejected => 'Rejected';
+
+  @override
+  String get identityKeyReplaced => 'Previous key';
+
+  @override
+  String get identityFailures => 'Failed checks';
+
+  @override
+  String identityRequests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests',
+      one: '$count request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get identityReasonUnsigned => 'Host data without a signature';
+
+  @override
+  String get identityReasonKeyMismatch => 'Signed with another key';
+
+  @override
+  String get identityReasonRevoked => 'Signed with the revoked key';
+
+  @override
+  String get identityReasonBadSignature =>
+      'Signature does not match the request';
+
+  @override
+  String get identityReasonReplay => 'Request received twice';
+
+  @override
+  String get identityReasonClockSkew =>
+      'The host\'s clock is more than 5 minutes off';
+
+  @override
+  String get identityReasonPayloadMismatch =>
+      'The data names another host than the signature';
+
+  @override
   String get fleetNoCatalog =>
       'No release catalogue; the server cannot tell what is latest.';
 

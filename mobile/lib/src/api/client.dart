@@ -1475,6 +1475,42 @@ class OpenlogClient {
     );
   }
 
+  /// Whether the organization checks host signatures, and how many hosts are
+  /// in which state. An older server answers 404.
+  Future<HostIdentityOverview> hostIdentity() async =>
+      HostIdentityOverview.fromJson(
+        await _send('GET', '/api/v1/host-identity'),
+      );
+
+  /// Hosts with a key, by host id. [state] is pending, failing, revoked or
+  /// empty for all of them.
+  Future<HostIdentityPage> hostIdentities({
+    String state = '',
+    String q = '',
+    int limit = 50,
+    String? cursor,
+  }) async {
+    final query = <String, String>{'limit': '$limit'};
+    if (state.isNotEmpty) query['state'] = state;
+    if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
+    if (q.trim().isNotEmpty) query['q'] = q.trim();
+    return HostIdentityPage.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/host-identity/hosts?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// One host's key; its `host` is null when no key is bound to it.
+  Future<HostIdentityAnswer> hostIdentityOf(String hostId) async =>
+      HostIdentityAnswer.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}',
+        ),
+      );
+
   /// Inventory items of one category whose key contains [q], across every
   /// host's latest snapshot.
   ///

@@ -765,6 +765,71 @@
       }
     }
   },
+  "identityTitle": "Host kimliği",
+  "identityModeOff": "Kapalı: imzalar denetlenmiyor.",
+  "identityModeObserve": "Gözlem: imzalar denetleniyor ve sayılıyor, hiçbir veri reddedilmiyor.",
+  "identityModeEnforce": "Zorunlu: anahtarı olan bir host'un verisi kendi imzasını gerektiriyor.",
+  "identityWaitingShort": "{count, plural, one{{count} host'un anahtarı karar bekliyor} other{{count} host'un anahtarı karar bekliyor}}",
+  "@identityWaitingShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityActive": "Anahtarlı",
+  "identityPending": "Bekleyen",
+  "identityFailing": "Geçemeyen",
+  "identityRevoked": "İptal edilen",
+  "identityUnenrolled": "Anahtarsız",
+  "identityAll": "Tümü",
+  "identityEmpty": "Eşleşen host yok.",
+  "identityEmptyPending": "Karar bekleyen anahtar yok.",
+  "identitySearch": "Host adı ya da id'si",
+  "identityVerdictOff": "Denetlenmiyor",
+  "identityVerdictNone": "Doğrulanmamış",
+  "identityVerdictPending": "Anahtar bekliyor",
+  "identityVerdictRevoked": "Anahtar iptal",
+  "identityVerdictFailing": "Denetimi geçemeyen veri",
+  "identityVerdictVerified": "Doğrulandı",
+  "identityVerdictWaiting": "Henüz görülmedi",
+  "identityExplainOff": "Bu organizasyonda host kimliği kapalı.",
+  "identityExplainNone": "Bu host'a bağlı anahtar yok. Agent'ı eski ya da yapılandırmasında host.identity kapalı.",
+  "identityExplainPending": "Bu host id'si için başka bir anahtar imza atıyor: yeniden kurulmuş bir makine, bir klon ya da başka biri. Parmak izini karşılaştırıp kararı web konsolunda, Filo sayfasında ver.",
+  "identityExplainRevoked": "Bu host'un anahtarı iptal edildi. Başka bir anahtar onay ister.",
+  "identityExplainFailing": "Son 24 saatte bu host'u adlandıran bazı veriler denetimi geçemedi.",
+  "identityExplainVerified": "Bu host'un agent'ı verisini imzalıyor ve imzalar anahtarıyla eşleşiyor.",
+  "identityExplainWaiting": "Anahtar kabul edildi, o zamandan beri kullanılmadı.",
+  "identityFingerprint": "Anahtar parmak izi",
+  "identityLastVerified": "Son doğrulama {when}",
+  "@identityLastVerified": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "identityNeverVerified": "Hiç doğrulanmadı",
+  "identityOtherKeys": "Bu host için imza atan diğer anahtarlar",
+  "identityKeyPending": "Bekliyor",
+  "identityKeyRejected": "Reddedildi",
+  "identityKeyReplaced": "Önceki anahtar",
+  "identityFailures": "Geçemeyen denetimler",
+  "identityRequests": "{count, plural, one{{count} istek} other{{count} istek}}",
+  "@identityRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityReasonUnsigned": "İmzasız host verisi",
+  "identityReasonKeyMismatch": "Başka bir anahtarla imzalanmış",
+  "identityReasonRevoked": "İptal edilen anahtarla imzalanmış",
+  "identityReasonBadSignature": "İmza istekle eşleşmiyor",
+  "identityReasonReplay": "Aynı istek iki kez geldi",
+  "identityReasonClockSkew": "Host'un saati 5 dakikadan fazla sapmış",
+  "identityReasonPayloadMismatch": "Veri, imzadakinden başka bir host'u adlandırıyor",
   "fleetNoCatalog": "Sürüm kataloğu yok; sunucu en yenisinin hangisi olduğunu bilemiyor.",
   "fleetUnsupported": "desteklenmiyor",
   "fleetStatePrefix": "güncelleme {state}",

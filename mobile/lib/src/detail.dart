@@ -661,6 +661,10 @@ class HostController extends DetailController<Host> {
   /// the same way: estimates are optional, so no answer means no card.
   CostHostDetail? cost;
 
+  /// Whether this host proves who it is. Null when the server has no such
+  /// endpoint, and then the section does not appear.
+  HostIdentityAnswer? identity;
+
   @override
   String get forbiddenKind => 'sectionForbidden';
 
@@ -708,6 +712,16 @@ class HostController extends DetailController<Host> {
       // Costs are off here, or this server is older than the endpoint.
     } on ApiShapeError {
       // The same: no answer it can read, no card.
+    }
+    identity = null;
+    try {
+      identity = await _client.hostIdentityOf(hostId);
+    } on ApiUnreachable {
+      rethrow;
+    } on ApiException {
+      // An older server, or one with static keys.
+    } on ApiShapeError {
+      // No answer it can read, no section.
     }
     return host;
   }

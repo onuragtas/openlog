@@ -1627,6 +1627,166 @@ class LTr extends L {
   }
 
   @override
+  String get identityTitle => 'Host kimliği';
+
+  @override
+  String get identityModeOff => 'Kapalı: imzalar denetlenmiyor.';
+
+  @override
+  String get identityModeObserve =>
+      'Gözlem: imzalar denetleniyor ve sayılıyor, hiçbir veri reddedilmiyor.';
+
+  @override
+  String get identityModeEnforce =>
+      'Zorunlu: anahtarı olan bir host\'un verisi kendi imzasını gerektiriyor.';
+
+  @override
+  String identityWaitingShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host\'un anahtarı karar bekliyor',
+      one: '$count host\'un anahtarı karar bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get identityActive => 'Anahtarlı';
+
+  @override
+  String get identityPending => 'Bekleyen';
+
+  @override
+  String get identityFailing => 'Geçemeyen';
+
+  @override
+  String get identityRevoked => 'İptal edilen';
+
+  @override
+  String get identityUnenrolled => 'Anahtarsız';
+
+  @override
+  String get identityAll => 'Tümü';
+
+  @override
+  String get identityEmpty => 'Eşleşen host yok.';
+
+  @override
+  String get identityEmptyPending => 'Karar bekleyen anahtar yok.';
+
+  @override
+  String get identitySearch => 'Host adı ya da id\'si';
+
+  @override
+  String get identityVerdictOff => 'Denetlenmiyor';
+
+  @override
+  String get identityVerdictNone => 'Doğrulanmamış';
+
+  @override
+  String get identityVerdictPending => 'Anahtar bekliyor';
+
+  @override
+  String get identityVerdictRevoked => 'Anahtar iptal';
+
+  @override
+  String get identityVerdictFailing => 'Denetimi geçemeyen veri';
+
+  @override
+  String get identityVerdictVerified => 'Doğrulandı';
+
+  @override
+  String get identityVerdictWaiting => 'Henüz görülmedi';
+
+  @override
+  String get identityExplainOff => 'Bu organizasyonda host kimliği kapalı.';
+
+  @override
+  String get identityExplainNone =>
+      'Bu host\'a bağlı anahtar yok. Agent\'ı eski ya da yapılandırmasında host.identity kapalı.';
+
+  @override
+  String get identityExplainPending =>
+      'Bu host id\'si için başka bir anahtar imza atıyor: yeniden kurulmuş bir makine, bir klon ya da başka biri. Parmak izini karşılaştırıp kararı web konsolunda, Filo sayfasında ver.';
+
+  @override
+  String get identityExplainRevoked =>
+      'Bu host\'un anahtarı iptal edildi. Başka bir anahtar onay ister.';
+
+  @override
+  String get identityExplainFailing =>
+      'Son 24 saatte bu host\'u adlandıran bazı veriler denetimi geçemedi.';
+
+  @override
+  String get identityExplainVerified =>
+      'Bu host\'un agent\'ı verisini imzalıyor ve imzalar anahtarıyla eşleşiyor.';
+
+  @override
+  String get identityExplainWaiting =>
+      'Anahtar kabul edildi, o zamandan beri kullanılmadı.';
+
+  @override
+  String get identityFingerprint => 'Anahtar parmak izi';
+
+  @override
+  String identityLastVerified(String when) {
+    return 'Son doğrulama $when';
+  }
+
+  @override
+  String get identityNeverVerified => 'Hiç doğrulanmadı';
+
+  @override
+  String get identityOtherKeys => 'Bu host için imza atan diğer anahtarlar';
+
+  @override
+  String get identityKeyPending => 'Bekliyor';
+
+  @override
+  String get identityKeyRejected => 'Reddedildi';
+
+  @override
+  String get identityKeyReplaced => 'Önceki anahtar';
+
+  @override
+  String get identityFailures => 'Geçemeyen denetimler';
+
+  @override
+  String identityRequests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count istek',
+      one: '$count istek',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get identityReasonUnsigned => 'İmzasız host verisi';
+
+  @override
+  String get identityReasonKeyMismatch => 'Başka bir anahtarla imzalanmış';
+
+  @override
+  String get identityReasonRevoked => 'İptal edilen anahtarla imzalanmış';
+
+  @override
+  String get identityReasonBadSignature => 'İmza istekle eşleşmiyor';
+
+  @override
+  String get identityReasonReplay => 'Aynı istek iki kez geldi';
+
+  @override
+  String get identityReasonClockSkew =>
+      'Host\'un saati 5 dakikadan fazla sapmış';
+
+  @override
+  String get identityReasonPayloadMismatch =>
+      'Veri, imzadakinden başka bir host\'u adlandırıyor';
+
+  @override
   String get fleetNoCatalog =>
       'Sürüm kataloğu yok; sunucu en yenisinin hangisi olduğunu bilemiyor.';
 

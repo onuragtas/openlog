@@ -18,6 +18,7 @@ import 'detail.dart';
 import 'agents.dart';
 import 'discovery.dart';
 import 'fields.dart';
+import 'host_identity.dart';
 import 'errors.dart';
 import 'integration_settings.dart';
 import 'keys.dart';
@@ -1138,6 +1139,9 @@ class FleetController extends PagedSectionController<FleetHost> {
   /// rather than let two pauses race.
   bool acting = false;
 
+  /// Host identity: null when the server does not have it.
+  HostIdentityOverview? identity;
+
   /// The first page brings the summary, the policy and the rollouts with
   /// it; a next page is only more hosts.
   @override
@@ -1151,7 +1155,9 @@ class FleetController extends PagedSectionController<FleetHost> {
       client.fleetHosts(q: query.trim()),
       client.fleetPolicy(),
       client.fleetRollouts(),
+      hostIdentityOrNull(client),
     ]);
+    identity = answers[4] as HostIdentityOverview?;
     summary = answers[0] as FleetSummary;
     policy = answers[2] as FleetPolicy;
     rollouts = (answers[3] as FleetRolloutPage).rollouts;
