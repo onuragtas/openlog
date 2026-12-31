@@ -44,6 +44,11 @@ func TestSignVerify(t *testing.T) {
 	if !c.Verify(testRequest()) {
 		t.Fatal("valid signature refused")
 	}
+	padded := testRequest()
+	padded.LicenseKey = " license\n"
+	if !c.Verify(padded) {
+		t.Fatal("blanks around the license key break the signature; HTTP removes them on the way")
+	}
 	if h == mustSign(t, k, testRequest()) {
 		t.Fatal("two signatures of the same request share a nonce")
 	}

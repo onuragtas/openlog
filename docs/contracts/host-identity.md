@@ -50,7 +50,7 @@ openlog-host-identity-v1
 - **The digest is of the uncompressed body.** Gateways and proxies may remove or redo `Content-Encoding`; the decoded bytes are what
   both ends agree on and what ingest acts on. Ingest already limits the decompressed size, for signed and unsigned requests alike.
 - **The path is the route below the configured endpoint** (`/v1/logs`), so a proxy may serve ingest under a prefix.
-- **The license key** ties a request to one organization: it cannot be handed to another one.
+- **The license key**, hashed without surrounding blanks, ties a request to one organization: it cannot be handed to another one.
 - **Signed when sent**, once per attempt. The disk buffer holds payloads without signatures, so a batch from a two-day outage carries
   the time it is sent at.
 - mTLS was not chosen because a proxy usually ends the TLS connection. A proxy that changes the decoded body breaks the

@@ -89,7 +89,8 @@ type Claim struct {
 // message is the signed byte string. Every variable field is either of fixed length, encoded without newlines, or
 // (method, path) unable to contain one, so two different requests never produce the same message.
 func (c *Claim) message(r Request) []byte {
-	key := sha256.Sum256([]byte(r.LicenseKey))
+	// Trimmed like the header it travels in: HTTP removes surrounding blanks, a configuration file may not.
+	key := sha256.Sum256([]byte(strings.TrimSpace(r.LicenseKey)))
 	return []byte(strings.Join([]string{
 		context,
 		r.Method,

@@ -50,7 +50,7 @@ openlog-host-identity-v1
 - **Özet, sıkıştırılmamış gövdenindir.** Gateway ve proxy'ler `Content-Encoding`'i kaldırabilir ya da yeniden yapabilir; iki ucun üzerinde
   anlaştığı ve ingest'in işlediği şey açılmış baytlardır. Ingest açılmış boyutu imzalı imzasız her istekte zaten sınırlar.
 - **Path, yapılandırılan endpoint'in altındaki yoldur** (`/v1/logs`); proxy ingest'i bir önek altında sunabilir.
-- **Lisans anahtarı** isteği tek bir organizasyona bağlar: aynı istek başka bir organizasyona verilemez.
+- Çevresindeki boşluklar olmadan özeti alınan **lisans anahtarı** isteği tek bir organizasyona bağlar: aynı istek başka bir organizasyona verilemez.
 - **Gönderilirken imzalanır**, her denemede yeniden. Disk buffer'ı imzasız payload tutar; iki günlük kesintiden kalan bir paket de
   gönderildiği andaki zamanı taşır.
 - mTLS seçilmedi, çünkü TLS bağlantısını genellikle bir proxy sonlandırır. Açılmış gövdeyi değiştiren bir proxy imzayı bozar
