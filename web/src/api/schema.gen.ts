@@ -3483,6 +3483,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host-identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The organization's host identity mode and how many hosts are in which state (host-identity.md). */
+        get: operations["getHostIdentity"];
+        /** @description Admin or owner, signed in. Changes the mode; ingest follows within 30 seconds. Audit action host_identity.mode. */
+        put: operations["putHostIdentity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host-identity/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHostIdentities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host-identity/hosts/{host_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description One host's identity. host is null when no key is bound to the host id, which is not an error. */
+        get: operations["getHostIdentityHost"];
+        put?: never;
+        post?: never;
+        /** @description Admin or owner, signed in. Forgets the host's key and everything recorded about it: the next key that signs for the host id is bound again. Audit action host_identity.forget. */
+        delete: operations["deleteHostIdentity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host-identity/hosts/{host_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin or owner, signed in. Makes another key that signed for the host its key; the previous one is kept as replaced and no longer accepted. Audit action host_identity.approve. */
+        post: operations["approveHostIdentityKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host-identity/hosts/{host_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin or owner, signed in. Marks another key as not belonging to the host; it can still be approved later. Audit action host_identity.reject. */
+        post: operations["rejectHostIdentityKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host-identity/hosts/{host_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin or owner, signed in. Stops accepting the host's key. The host id stays bound: another key needs an approval. 409 when the fingerprint is not the bound key's. Audit action host_identity.revoke. */
+        post: operations["revokeHostIdentityKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/hosts/{host_id}/override": {
         parameters: {
             query?: never;
@@ -9540,6 +9651,70 @@ export interface components {
             stale_after_seconds: number;
             catalog: components["schemas"]["FleetCatalogStatus"];
             current_rollout: components["schemas"]["FleetRollout"] | null;
+        };
+        /**
+         * @description off: signatures are not checked; observe (default): checked and counted, nothing is refused; enforce: host data of a host with a key is accepted only with that key's signature.
+         * @enum {string}
+         */
+        HostIdentityMode: "off" | "observe" | "enforce";
+        HostIdentityOverview: {
+            mode: components["schemas"]["HostIdentityMode"];
+            counts: {
+                /** @description Hosts with an accepted key */
+                active: number;
+                /** @description Hosts whose key was revoked */
+                revoked: number;
+                /** @description Hosts with another key waiting for a decision */
+                pending: number;
+                /** @description Hosts with a failed check in the last 24 hours */
+                failing: number;
+                /** @description Agents that synced in the last 24 hours without a key */
+                unenrolled: number;
+            };
+        };
+        HostIdentityDecision: {
+            /** @description SHA-256 of the public key, 64 hex digits: the key the decision is about */
+            fingerprint: string;
+        };
+        /** @description A key other than the bound one that signed for the host. */
+        HostIdentityKey: {
+            fingerprint: string;
+            /** @description pending, rejected or replaced (was the host's key before) */
+            status: string;
+            /** Format: int64 */
+            requests: number;
+            first_seen_at: components["schemas"]["Timestamp"];
+            last_seen_at: components["schemas"]["Timestamp"];
+            /** @description Address ingest saw; the proxy's when one terminates the connection */
+            last_address: string;
+        };
+        /** @description Requests about the host that failed one kind of check. */
+        HostIdentityFailure: {
+            /** @description unsigned, key_mismatch, revoked, bad_signature, replay, clock_skew, payload_mismatch or a newer one */
+            reason: string;
+            /** Format: int64 */
+            requests: number;
+            first_at: components["schemas"]["Timestamp"];
+            last_at: components["schemas"]["Timestamp"];
+            last_address: string;
+        };
+        HostIdentityHost: {
+            host_id: string;
+            /** @description From the agent's last sync; empty when unknown */
+            host_name: string;
+            /** @description SHA-256 of the bound public key, 64 hex digits */
+            fingerprint: string;
+            /** @description active or revoked */
+            status: string;
+            enrolled_at: components["schemas"]["Timestamp"];
+            enrolled_from: string;
+            last_verified_at: components["schemas"]["Timestamp"] | null;
+            approved_at: components["schemas"]["Timestamp"] | null;
+            /** @description null when the key was bound by first use */
+            approved_by_email: string | null;
+            revoked_at: components["schemas"]["Timestamp"] | null;
+            other_keys: components["schemas"]["HostIdentityKey"][];
+            failures: components["schemas"]["HostIdentityFailure"][];
         };
         FleetOverride: {
             /** @enum {string} */
@@ -18623,6 +18798,233 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getHostIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mode and counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostIdentityOverview"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    putHostIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mode: components["schemas"]["HostIdentityMode"];
+                };
+            };
+        };
+        responses: {
+            /** @description Mode stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostIdentityOverview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listHostIdentities: {
+        parameters: {
+            query?: {
+                /** @description pending: another key waits for a decision; failing: a check failed in the last 24 hours; revoked: the key was revoked. Without it, every host with a key. */
+                state?: "pending" | "failing" | "revoked";
+                /** @description Substring of host name or id */
+                q?: string;
+                /** @description Default 100, max 500. */
+                limit?: number;
+                /** @description next_cursor of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hosts with a key, ordered by host id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hosts: components["schemas"]["HostIdentityHost"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getHostIdentityHost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mode and host */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mode: components["schemas"]["HostIdentityMode"];
+                        host: components["schemas"]["HostIdentityHost"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteHostIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    approveHostIdentityKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostIdentityDecision"];
+            };
+        };
+        responses: {
+            /** @description The host after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostIdentityHost"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    rejectHostIdentityKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostIdentityDecision"];
+            };
+        };
+        responses: {
+            /** @description The host after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostIdentityHost"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeHostIdentityKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostIdentityDecision"];
+            };
+        };
+        responses: {
+            /** @description The host after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostIdentityHost"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     putFleetHostOverride: {

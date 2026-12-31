@@ -5935,6 +5935,185 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/host-identity:
+    get:
+      tags: [fleet]
+      operationId: getHostIdentity
+      description: The organization's host identity mode and how many hosts are in which state (host-identity.md).
+      responses:
+        "200":
+          description: Mode and counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HostIdentityOverview" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [fleet]
+      operationId: putHostIdentity
+      description: >-
+        Admin or owner, signed in. Changes the mode; ingest follows within 30 seconds. Audit action host_identity.mode.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { $ref: "#/components/schemas/HostIdentityMode" }
+      responses:
+        "200":
+          description: Mode stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HostIdentityOverview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/host-identity/hosts:
+    get:
+      tags: [fleet]
+      operationId: listHostIdentities
+      parameters:
+        - name: state
+          in: query
+          description: >-
+            pending: another key waits for a decision; failing: a check failed in the last 24 hours; revoked: the key was
+            revoked. Without it, every host with a key.
+          schema: { type: string, enum: [pending, failing, revoked] }
+        - { name: q, in: query, description: Substring of host name or id, schema: { type: string } }
+        - { name: limit, in: query, description: "Default 100, max 500.", schema: { type: integer, minimum: 1 } }
+        - { name: cursor, in: query, description: next_cursor of the previous page, schema: { type: string } }
+      responses:
+        "200":
+          description: Hosts with a key, ordered by host id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hosts, next_cursor]
+                properties:
+                  hosts:
+                    type: array
+                    items: { $ref: "#/components/schemas/HostIdentityHost" }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/host-identity/hosts/{host_id}:
+    parameters:
+      - { name: host_id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [fleet]
+      operationId: getHostIdentityHost
+      description: One host's identity. host is null when no key is bound to the host id, which is not an error.
+      responses:
+        "200":
+          description: Mode and host
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, host]
+                properties:
+                  mode: { $ref: "#/components/schemas/HostIdentityMode" }
+                  host:
+                    anyOf:
+                      - { $ref: "#/components/schemas/HostIdentityHost" }
+                      - { type: "null" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    delete:
+      tags: [fleet]
+      operationId: deleteHostIdentity
+      description: >-
+        Admin or owner, signed in. Forgets the host's key and everything recorded about it: the next key that signs for the
+        host id is bound again. Audit action host_identity.forget.
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/host-identity/hosts/{host_id}/approve:
+    parameters:
+      - { name: host_id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [fleet]
+      operationId: approveHostIdentityKey
+      description: >-
+        Admin or owner, signed in. Makes another key that signed for the host its key; the previous one is kept as
+        replaced and no longer accepted. Audit action host_identity.approve.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HostIdentityDecision" }
+      responses:
+        "200":
+          description: The host after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HostIdentityHost" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/host-identity/hosts/{host_id}/reject:
+    parameters:
+      - { name: host_id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [fleet]
+      operationId: rejectHostIdentityKey
+      description: >-
+        Admin or owner, signed in. Marks another key as not belonging to the host; it can still be approved later. Audit
+        action host_identity.reject.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HostIdentityDecision" }
+      responses:
+        "200":
+          description: The host after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HostIdentityHost" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/host-identity/hosts/{host_id}/revoke:
+    parameters:
+      - { name: host_id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [fleet]
+      operationId: revokeHostIdentityKey
+      description: >-
+        Admin or owner, signed in. Stops accepting the host's key. The host id stays bound: another key needs an approval.
+        409 when the fingerprint is not the bound key's. Audit action host_identity.revoke.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HostIdentityDecision" }
+      responses:
+        "200":
+          description: The host after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HostIdentityHost" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /api/v1/fleet/hosts/{host_id}/override:
     parameters:
       - { name: host_id, in: path, required: true, schema: { type: string } }
@@ -13686,6 +13865,80 @@ components:
         catalog: { $ref: "#/components/schemas/FleetCatalogStatus" }
         current_rollout:
           anyOf: [{ $ref: "#/components/schemas/FleetRollout" }, { type: "null" }]
+
+    HostIdentityMode:
+      type: string
+      enum: ["off", observe, enforce]
+      description: >-
+        off: signatures are not checked; observe (default): checked and counted, nothing is refused; enforce: host data of a
+        host with a key is accepted only with that key's signature.
+
+    HostIdentityOverview:
+      type: object
+      required: [mode, counts]
+      properties:
+        mode: { $ref: "#/components/schemas/HostIdentityMode" }
+        counts:
+          type: object
+          required: [active, revoked, pending, failing, unenrolled]
+          properties:
+            active: { type: integer, description: Hosts with an accepted key }
+            revoked: { type: integer, description: Hosts whose key was revoked }
+            pending: { type: integer, description: Hosts with another key waiting for a decision }
+            failing: { type: integer, description: Hosts with a failed check in the last 24 hours }
+            unenrolled: { type: integer, description: Agents that synced in the last 24 hours without a key }
+
+    HostIdentityDecision:
+      type: object
+      required: [fingerprint]
+      properties:
+        fingerprint: { type: string, description: "SHA-256 of the public key, 64 hex digits: the key the decision is about" }
+
+    HostIdentityKey:
+      type: object
+      description: A key other than the bound one that signed for the host.
+      required: [fingerprint, status, requests, first_seen_at, last_seen_at, last_address]
+      properties:
+        fingerprint: { type: string }
+        status: { type: string, description: "pending, rejected or replaced (was the host's key before)" }
+        requests: { type: integer, format: int64 }
+        first_seen_at: { $ref: "#/components/schemas/Timestamp" }
+        last_seen_at: { $ref: "#/components/schemas/Timestamp" }
+        last_address: { type: string, description: Address ingest saw; the proxy's when one terminates the connection }
+
+    HostIdentityFailure:
+      type: object
+      description: Requests about the host that failed one kind of check.
+      required: [reason, requests, first_at, last_at, last_address]
+      properties:
+        reason:
+          type: string
+          description: "unsigned, key_mismatch, revoked, bad_signature, replay, clock_skew, payload_mismatch or a newer one"
+        requests: { type: integer, format: int64 }
+        first_at: { $ref: "#/components/schemas/Timestamp" }
+        last_at: { $ref: "#/components/schemas/Timestamp" }
+        last_address: { type: string }
+
+    HostIdentityHost:
+      type: object
+      required: [host_id, host_name, fingerprint, status, enrolled_at, enrolled_from, last_verified_at, approved_at, approved_by_email, revoked_at, other_keys, failures]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string, description: From the agent's last sync; empty when unknown }
+        fingerprint: { type: string, description: "SHA-256 of the bound public key, 64 hex digits" }
+        status: { type: string, description: active or revoked }
+        enrolled_at: { $ref: "#/components/schemas/Timestamp" }
+        enrolled_from: { type: string }
+        last_verified_at: { anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+        approved_at: { anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+        approved_by_email: { type: [string, "null"], description: null when the key was bound by first use }
+        revoked_at: { anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+        other_keys:
+          type: array
+          items: { $ref: "#/components/schemas/HostIdentityKey" }
+        failures:
+          type: array
+          items: { $ref: "#/components/schemas/HostIdentityFailure" }
 
     FleetOverride:
       type: object
