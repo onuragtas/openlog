@@ -89,6 +89,9 @@ var TTLTables = []TTLTable{
 	// Vulnerability findings (0100_host_vulns, D-142) are per host and expire with the inventory they came
 	// from; 90 days in the alerts class, like the job runs.
 	{"host_vulnerabilities_local", "alerts", "toDateTime(last_seen)", 90},
+	// Inventory changes (0105_inventory_changes, D-159): 90 days in the same class. They are the only record of what a host
+	// looked like once the snapshots they came from are gone.
+	{"inventory_changes_local", "alerts", "toDateTime(time)", 90},
 }
 
 // TTLOptions are the inputs of the TTL plan.

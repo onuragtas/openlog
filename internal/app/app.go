@@ -366,6 +366,8 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 	usageTasks = append(usageTasks, startJobs(ctx, cfg, pgPool, conn, srv, adm.Registry(), log)...)
 	// vuln.go: vulnerable packages per host; the feed sync and the matcher run on the leader (D-142)
 	usageTasks = append(usageTasks, startVulnerabilities(ctx, cfg, pgPool, conn, srv, adm.Registry(), log)...)
+	// inventory.go: what changed on each host; the comparison of its snapshots runs on the leader (D-159)
+	usageTasks = append(usageTasks, startInventoryChanges(ctx, cfg, pgPool, conn, adm.Registry(), log)...)
 	// cloudconnect.go: managed cloud service metrics; the poller and the metric writer run on the leader (D-135)
 	cloudTasks, err := startCloudConnect(ctx, cfg, pgPool, conn, srv, adm.Registry(), log)
 	if err != nil {
