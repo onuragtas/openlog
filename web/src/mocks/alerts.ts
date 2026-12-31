@@ -356,6 +356,7 @@ const RULE_TYPES: AlertRuleTypeInfo[] = [
   { type: "log_match", available: true, reason: "" },
   { type: "no_data", available: true, reason: "" },
   { type: "discovery", available: true, reason: "" },
+  { type: "inventory_change", available: true, reason: "" },
   { type: "apm", available: true, reason: "" },
   { type: "apm_error", available: true, reason: "" },
   // OQL rules (not in openapi.yaml's AlertRuleType enum yet)

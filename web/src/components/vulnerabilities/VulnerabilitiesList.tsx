@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useListState } from "@/lib/list";
-import { advisoryLabel, formatScore, packagesText, SEVERITIES, severityBadgeVariant, totalCount } from "@/lib/vulnerabilities";
+import { advisoryLabel, formatEpss, formatScore, packagesText, SEVERITIES, severityBadgeVariant, totalCount } from "@/lib/vulnerabilities";
+import { FeedStatus, PriorityBadges, PriorityHint } from "./Priority";
 
 export interface VulnerabilitiesListProps {
   severity?: VulnSeverity;
@@ -22,7 +23,7 @@ export interface VulnerabilitiesListProps {
 export function VulnerabilitiesList({ severity, onSeverity, onOpen }: VulnerabilitiesListProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
-  const list = useListState<VulnSort>("severity", "asc", 50, "VulnerabilitiesList");
+  const list = useListState<VulnSort>("priority", "asc", 50, "VulnerabilitiesList");
   const q = useQuery(vulnerabilitiesQuery(severity, list.state));
   const { toFirstPage } = list;
   // Another severity is another list, so page three of this one means nothing there.
@@ -55,6 +56,9 @@ export function VulnerabilitiesList({ severity, onSeverity, onOpen }: Vulnerabil
         </span>
       </div>
 
+      <PriorityHint />
+      <FeedStatus feeds={catalog.data?.feeds} />
+
       <div className="rounded-xl border bg-card">
         {groups.length === 0 && list.state.offset === 0 ? (
           <EmptyState>
@@ -67,8 +71,10 @@ export function VulnerabilitiesList({ severity, onSeverity, onOpen }: Vulnerabil
               <TableHeader>
                 <TableRow>
                   <SortableHead column="advisory" defaultDir="asc" {...list.head}>{t("vulnerabilities.columns.advisory")}</SortableHead>
+                  <SortableHead column="priority" defaultDir="asc" {...list.head}>{t("vulnerabilities.columns.priority")}</SortableHead>
                   <SortableHead column="severity" defaultDir="asc" {...list.head}>{t("vulnerabilities.columns.severity")}</SortableHead>
                   <SortableHead column="score" className="text-right" {...list.head}>{t("vulnerabilities.columns.score")}</SortableHead>
+                  <SortableHead column="epss" className="text-right" {...list.head}>{t("vulnerabilities.columns.epss")}</SortableHead>
                   <SortableHead column="hosts" className="text-right" {...list.head}>{t("vulnerabilities.columns.hosts")}</SortableHead>
                   <TableHead>{t("vulnerabilities.columns.packages")}</TableHead>
                 </TableRow>
@@ -82,14 +88,21 @@ export function VulnerabilitiesList({ severity, onSeverity, onOpen }: Vulnerabil
                       </button>
                       {g.summary && <p className="truncate text-xs text-muted-foreground">{g.summary}</p>}
                     </TableCell>
+                    <TableCell className="whitespace-normal">
+                      <PriorityBadges facts={g} />
+                    </TableCell>
                     <TableCell className="max-md:w-auto">
                       <Badge variant={severityBadgeVariant(g.severity)}>{t(`vulnerabilities.severity.${g.severity}`)}</Badge>
                     </TableCell>
                     <TableCell label={t("vulnerabilities.columns.score")} className="text-right font-mono tabular-nums">
                       {formatScore(g.score)}
                     </TableCell>
+                    <TableCell label={t("vulnerabilities.columns.epss")} className="text-right font-mono tabular-nums">
+                      {formatEpss(g.epss)}
+                    </TableCell>
                     <TableCell label={t("vulnerabilities.columns.hosts")} className="text-right font-mono tabular-nums">
                       {g.hosts}
+                      {(g.running_hosts ?? 0) > 0 && <p className="font-sans text-xs text-muted-foreground">{t("vulnerabilities.priority.hosts", { running: g.running_hosts ?? 0, exposed: g.exposed_hosts ?? 0 })}</p>}
                     </TableCell>
                     <TableCell label={t("vulnerabilities.columns.packages")} className="max-w-72 truncate font-mono text-xs">
                       {packagesText(g.packages)}

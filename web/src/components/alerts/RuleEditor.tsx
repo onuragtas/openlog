@@ -37,7 +37,10 @@ import {
   type FilterDraft,
   type FilterOp,
   type RuleDraft,
+  isEventRule,
 } from "@/lib/alerts";
+import { translateOptional } from "@/i18n/dynamic";
+import { CHANGE_CATEGORIES, CHANGE_KINDS } from "@/lib/changes";
 import { OqlEditor } from "@/components/oql/OqlEditor";
 import { alertQueryIssues } from "@/lib/oql";
 import { usePermissions } from "@/lib/org-writable";
@@ -48,7 +51,7 @@ import { DurationField, Field, Section } from "./fields";
 // uPlot is loaded only when a preview is shown.
 const PreviewChart = lazy(() => import("./PreviewChart").then((m) => ({ default: m.PreviewChart })));
 
-const TYPES: AlertRuleType[] = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly"];
+const TYPES: AlertRuleType[] = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly", "inventory_change"];
 const AGGREGATIONS = ["avg", "min", "max", "sum", "last", "count", "rate", "p50", "p95", "p99"] as const;
 // A baseline reads the 1-minute rollup, which keeps no raw points for rate or percentiles (alerting.md §2.12).
 const ROLLUP_AGGREGATIONS = ["avg", "min", "max", "sum", "count", "last"] as const;
@@ -77,7 +80,7 @@ function kindOf(field: string): { kind: FieldKind; key: string } {
 }
 
 function allowedKinds(d: RuleDraft): FieldKind[] {
-  if (d.type === "discovery" || (d.type === "no_data" && d.signal === "host")) return ["host.id", "host.name", "resource"];
+  if (d.type === "discovery" || d.type === "inventory_change" || (d.type === "no_data" && d.signal === "host")) return ["host.id", "host.name", "resource"];
   return [...FIELD_KINDS];
 }
 
@@ -396,6 +399,49 @@ export function RuleEditor({ rule, initial, onSaved, onCancel }: RuleEditorProps
             <DurationField id={id("window")} label={t("alerts.editor.window")} seconds={draft.window_seconds} onChange={(s) => update({ window_seconds: s }, "window_seconds")} error={err("window_seconds")} />
             <DurationField id={id("lookback")} label={t("alerts.editor.lookback")} seconds={draft.lookback_seconds} onChange={(s) => update({ lookback_seconds: s }, "lookback_seconds")} error={err("lookback_seconds")} />
           </div>
+          {filtersEditor}
+        </>
+      );
+      break;
+    case "inventory_change":
+      condition = (
+        <>
+          <p className="text-sm text-muted-foreground">{t("alerts.editor.changeHint")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id={id("chgcat")} label={t("alerts.editor.changeCategory")}>
+              <NativeSelect id={id("chgcat")} value={draft.category} onChange={(e) => update({ category: e.target.value })}>
+                {CHANGE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {translateOptional(`inventory.categories.${c}`, c)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field id={id("chgkey")} label={t("alerts.editor.keyPattern")} hint={t("alerts.editor.keyPatternHint")}>
+              <Input id={id("chgkey")} value={draft.key_pattern} placeholder="tcp:0.0.0.0:*" onChange={(e) => update({ key_pattern: e.target.value })} {...describedBy(id("chgkey"), undefined, t("alerts.editor.keyPatternHint"))} />
+            </Field>
+            <DurationField id={id("window")} label={t("alerts.editor.window")} seconds={draft.window_seconds} onChange={(s) => update({ window_seconds: s }, "window_seconds")} error={err("window_seconds")} />
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-medium">{t("alerts.editor.changeKinds")}</legend>
+              <div className="flex flex-wrap gap-4">
+                {CHANGE_KINDS.map((k) => (
+                  <label key={k} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={draft.kinds.includes(k)}
+                      onChange={(e) => update({ kinds: CHANGE_KINDS.filter((x) => (x === k ? e.target.checked : draft.kinds.includes(x))) }, "kinds")}
+                    />
+                    {t(`changes.kinds.${k}`)}
+                  </label>
+                ))}
+              </div>
+              {err("kinds") && <p className="text-xs text-destructive-text" role="alert">{err("kinds")}</p>}
+            </fieldset>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.unexplained_only} onChange={(e) => update({ unexplained_only: e.target.checked })} />
+            {t("alerts.editor.unexplainedOnly")}
+          </label>
           {filtersEditor}
         </>
       );
@@ -763,7 +809,7 @@ export function RuleEditor({ rule, initial, onSaved, onCancel }: RuleEditorProps
         <Section title={t("alerts.editor.sections.evaluation")}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <DurationField id={id("interval")} label={t("alerts.editor.interval")} seconds={draft.interval_seconds} onChange={(s) => update({ interval_seconds: s }, "interval_seconds")} error={err("interval_seconds")} />
-            {draft.type !== "discovery" && draft.type !== "apm_error" && (
+            {!isEventRule(draft.type) && (
               <DurationField id={id("for")} label={t("alerts.editor.for")} hint={t("alerts.editor.forHint")} seconds={draft.for_seconds} onChange={(s) => update({ for_seconds: s }, "for_seconds")} error={err("for_seconds")} />
             )}
             <DurationField id={id("recfor")} label={t("alerts.editor.recoveryFor")} seconds={draft.recovery_for_seconds} onChange={(s) => update({ recovery_for_seconds: s }, "recovery_for_seconds")} error={err("recovery_for_seconds")} />

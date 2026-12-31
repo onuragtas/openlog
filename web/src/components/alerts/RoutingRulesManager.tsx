@@ -30,7 +30,7 @@ import { ChannelTypeLabel } from "./badges";
 import { Field } from "./fields";
 
 const SEVERITIES = ["critical", "warning", "info"] as const;
-const RULE_TYPES = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly"] as const;
+const RULE_TYPES = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly", "inventory_change"] as const;
 const OPS = ["eq", "neq", "contains"] as const;
 
 function browserTimeZone(): string {

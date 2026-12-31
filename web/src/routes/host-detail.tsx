@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/api/client";
 import { hostQuery } from "@/api/queries";
+import { HostChanges } from "@/components/changes/HostChanges";
 import { HostServices } from "@/components/apm/HostServices";
 import { HostCostCard } from "@/components/costs/HostCostCard";
 import { AttributeChips } from "@/components/AttributeChips";
@@ -112,6 +113,7 @@ export function HostDetailPage() {
         <TabsContent value="inventory">
           <HostInventoryTab hostId={hostId} />
         </TabsContent>
+        <TabsContent value="changes">{tab === "changes" && <HostChanges hostId={hostId} />}</TabsContent>
         {/* What is installed and what is dangerous about it are two tabs of the same screen (D-142). */}
         <TabsContent value="vulnerabilities">
           {tab === "vulnerabilities" && (

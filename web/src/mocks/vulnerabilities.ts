@@ -34,6 +34,14 @@ const FINDINGS: VulnFinding[] = [
     summary: "buffer overflow in libexample",
     first_seen: formatTs(now - 6 * 86_400_000),
     last_seen: formatTs(now - 3_600_000),
+    exploited: "yes",
+    exploited_since: "2026-11-03",
+    ransomware: true,
+    epss: 0.9711,
+    epss_percentile: 0.998,
+    running: "yes",
+    exposed: "yes",
+    evidence: "/usr/sbin/exampled → 0.0.0.0:8443/tcp",
   },
   {
     host_id: HOST_IDS.db,
@@ -49,6 +57,14 @@ const FINDINGS: VulnFinding[] = [
     summary: "buffer overflow in libexample",
     first_seen: formatTs(now - 6 * 86_400_000),
     last_seen: formatTs(now - 3_600_000),
+    exploited: "yes",
+    exploited_since: "2026-11-03",
+    ransomware: true,
+    epss: 0.9711,
+    epss_percentile: 0.998,
+    running: "unknown",
+    exposed: "unknown",
+    evidence: "",
   },
   {
     host_id: HOST_IDS.web,
@@ -65,6 +81,14 @@ const FINDINGS: VulnFinding[] = [
     summary: "denial of service in the TLS handshake",
     first_seen: formatTs(now - 2 * 86_400_000),
     last_seen: formatTs(now - 3_600_000),
+    exploited: "no",
+    exploited_since: null,
+    ransomware: false,
+    epss: 0.0004,
+    epss_percentile: 0.12,
+    running: "unknown",
+    exposed: "unknown",
+    evidence: "",
   },
   {
     host_id: HOST_IDS.web,
@@ -80,6 +104,14 @@ const FINDINGS: VulnFinding[] = [
     summary: "information disclosure in cookie handling",
     first_seen: formatTs(now - 86_400_000),
     last_seen: formatTs(now - 3_600_000),
+    exploited: "unknown",
+    exploited_since: null,
+    ransomware: false,
+    epss: null,
+    epss_percentile: null,
+    running: "unknown",
+    exposed: "unknown",
+    evidence: "",
   },
 ];
 
@@ -90,6 +122,9 @@ function groups(severity?: string): VulnGroup[] {
     const g = byVuln.get(f.vuln_id);
     if (g) {
       g.hosts += 1;
+      // The findings are listed worst first, so what the group says already is the worst of them.
+      if (f.running === "yes") g.running_hosts = (g.running_hosts ?? 0) + 1;
+      if (f.exposed === "yes") g.exposed_hosts = (g.exposed_hosts ?? 0) + 1;
       if (!g.packages.includes(f.package)) g.packages.push(f.package);
       continue;
     }
@@ -103,27 +138,38 @@ function groups(severity?: string): VulnGroup[] {
       packages: [f.package],
       first_seen: f.first_seen,
       last_seen: f.last_seen,
+      exploited: f.exploited,
+      exploited_since: f.exploited_since,
+      ransomware: f.ransomware,
+      epss: f.epss,
+      epss_percentile: f.epss_percentile,
+      running: f.running,
+      exposed: f.exposed,
+      running_hosts: f.running === "yes" ? 1 : 0,
+      exposed_hosts: f.exposed === "yes" ? 1 : 0,
     });
   }
   return [...byVuln.values()];
 }
 
 const SEVERITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+const ANSWER_RANK: Record<string, number> = { yes: 0, unknown: 1, no: 2 };
+// As priorityOf of the server: exploited, running, exposed, severity, EPSS.
+const priority = (v: Pick<VulnGroup, "exploited" | "running" | "exposed" | "severity" | "epss">) =>
+  ANSWER_RANK[v.exploited ?? "unknown"]! * 1000 + ANSWER_RANK[v.running ?? "unknown"]! * 100 + ANSWER_RANK[v.exposed ?? "unknown"]! * 10 + (SEVERITY_RANK[v.severity] ?? 4) + 0.9 * (1 - (v.epss ?? 0));
 
 const findingPage = (url: URL, findings: VulnFinding[]) =>
   pageOf(url, findings, {
-    severity: (f) => SEVERITY_RANK[f.severity] ?? 4, score: (f) => f.score, advisory: (f) => f.vuln_id, package: (f) => f.package, host: (f) => f.host_name || f.host_id, version: (f) => f.version, ecosystem: (f) => f.ecosystem,
-  }, { sort: "severity", asc: ["severity", "advisory", "package", "host", "version", "ecosystem"] });
+    priority, epss: (f) => f.epss, severity: (f) => SEVERITY_RANK[f.severity] ?? 4, score: (f) => f.score, advisory: (f) => f.vuln_id, package: (f) => f.package, host: (f) => f.host_name || f.host_id, version: (f) => f.version, ecosystem: (f) => f.ecosystem,
+  }, { sort: "priority", asc: ["priority", "severity", "advisory", "package", "host", "version", "ecosystem"] });
 
 export const vulnerabilityHandlers = [
   http.get(`${API}/vulnerabilities`, authed(({ request }) => {
     const url = new URL(request.url);
     const severity = url.searchParams.get("severity") ?? undefined;
-    // Critical first and then the most hosts, as the list the server sorts by severity.
-    const rank: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
     const list = pageOf(url, [...groups(severity)].sort((a, b) => b.hosts - a.hosts), {
-      severity: (g) => rank[g.severity] ?? 4, advisory: (g) => g.vuln_id, score: (g) => g.score, hosts: (g) => g.hosts,
-    }, { sort: "severity", asc: ["severity", "advisory"] });
+      priority, epss: (g) => g.epss, severity: (g) => SEVERITY_RANK[g.severity] ?? 4, advisory: (g) => g.vuln_id, score: (g) => g.score, hosts: (g) => g.hosts,
+    }, { sort: "priority", asc: ["priority", "severity", "advisory"] });
     const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, none: 0 };
     for (const g of groups()) counts[g.severity] = (counts[g.severity] ?? 0) + 1;
     return HttpResponse.json({ vulnerabilities: list.rows, has_more: list.has_more, severity_counts: counts });
@@ -138,6 +184,10 @@ export const vulnerabilityHandlers = [
         { source: "osv", ecosystem: "Debian:12", synced_at: formatTs(now - 4 * 3_600_000), count: 41_022, error: "" },
         { source: "osv", ecosystem: "Ubuntu:22.04", synced_at: formatTs(now - 4 * 3_600_000), count: 20_212, error: "" },
       ],
+      feeds: [
+        { source: "kev", synced_at: formatTs(now - 3_600_000), succeeded_at: formatTs(now - 4 * 3_600_000), count: 1883, error: "download kev: HTTP 503 Service Unavailable" },
+        { source: "epss", synced_at: formatTs(now - 4 * 3_600_000), succeeded_at: formatTs(now - 4 * 3_600_000), count: 41_377, error: "" },
+      ],
     }),
   )),
   http.get(`${API}/vulnerabilities/:id`, authed(({ params, request }) => {
@@ -151,7 +201,8 @@ export const vulnerabilityHandlers = [
       vuln_id: params.id,
       findings: list.rows,
       has_more: list.has_more,
-      advisory: { cve: first.cve, severity: first.severity, score: first.score, summary: first.summary, findings: findings.length, without_fix: findings.filter((f) => !f.fixed_in).length },
+      advisory: { cve: first.cve, severity: first.severity, score: first.score, summary: first.summary, findings: findings.length, without_fix: findings.filter((f) => !f.fixed_in).length,
+        exploited: first.exploited, exploited_since: first.exploited_since, ransomware: first.ransomware, epss: first.epss, epss_percentile: first.epss_percentile, running: first.running, exposed: first.exposed },
     });
   })),
   http.get(`${API}/hosts/:hostId/vulnerabilities`, authed(({ params, request }) => {

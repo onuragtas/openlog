@@ -203,7 +203,7 @@ const hostsRoute = createRoute({
   component: HostsPage,
 });
 
-export const HOST_TABS = ["overview", "services", "containers", "inventory", "vulnerabilities", "logs"] as const;
+export const HOST_TABS = ["overview", "services", "containers", "inventory", "changes", "vulnerabilities", "logs"] as const;
 export type HostTab = (typeof HOST_TABS)[number];
 
 export interface HostDetailSearch extends EmbeddedLogsSearch {
