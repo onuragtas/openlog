@@ -645,12 +645,16 @@ func (e *engineEnv) logs(recs []LogRecord) {
 func (e *engineEnv) tick(en *Engine, d time.Duration) {
 	e.Helper()
 	e.advance(d)
-	for range 50 {
-		n, err := en.RunOnce(e.ctx)
-		e.must(err)
-		if n == 0 {
+	for i := 0; ; i++ {
+		// Only this organization counts: others in the database are served in the same rounds.
+		if e.count(`SELECT count(*) FROM security_rule_streams WHERE org_id = $1 AND next_run_at <= $2`, e.org, e.clock()) == 0 && i > 0 {
 			break
 		}
+		if i == 5000 {
+			e.Fatal("the engine does not catch up")
+		}
+		_, err := en.RunOnce(e.ctx)
+		e.must(err)
 	}
 	if n := e.count(`SELECT count(*) FROM security_rule_streams WHERE org_id = $1 AND last_error <> ''`, e.org); n != 0 {
 		var msg string
