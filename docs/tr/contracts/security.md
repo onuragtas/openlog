@@ -80,7 +80,7 @@ tek bir üyeye ayrıca verilemez.
 `security_reader` da yalnızca API anahtarları için bir roldür. Böyle bir anahtar `viewer` anahtarının okuduklarını okur, ayrıca `security.read` yetkisi vardır ve hiçbir şeyi değiştirmez. Bulguları inceleyen
 araçlarda ([`openlog-mcp`](/tr/operations/mcp) gibi) bunu kullan: bulgu metninin bir kısmını saldırgan seçer ve onu okuyan aracın anahtarı bulgu kapatamamalıdır. Oluşturmak admin veya owner ister.
 
-Audit log: `security.finding.view` (ayrıntının her okunuşu), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
+Audit log: `security.finding.view` (ayrıntının her okunuşu), `security.finding.timeline` (§9), `security.finding.evidence` (sensörün yazdıkları, [security-sensor.md](security-sensor.md) §11), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
 `security.results.ingest`. Özel kontrollerinkiler [custom-checks.md](custom-checks.md) §7'dedir.
 

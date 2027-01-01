@@ -30,7 +30,7 @@ Host bir dakika içinde openlog'da **Güvenlik → Sensörler** altında görün
 
 Bir kez kurarsınız. Bundan sonra infra agent onu kendisiyle birlikte günceller ve yeni sürümün getirdiği özellikler başka bir adım istemeden çalışır. `config.yaml` içinde `security_agent.mode: manual` bunu kapatır.
 
-**Güvendiğiniz bir sunucuya kurun.** O anda sunucudaki dosyalar, servisler ve anahtarlar normal durum sayılır ve raporlanmaz. Sunucunun ayarları ise baştan itibaren raporlanır.
+**Güvendiğiniz bir sunucuya kurun.** O anda sunucudaki dosyalar, servisler ve anahtarlar normal durum sayılır ve raporlanmaz. Sunucunun ayarları ise baştan itibaren raporlanır; ne zaman yapıldığına bakılmadan yanlış olan dört şey de: ikinci bir root hesabı, `/etc/ld.so.preload` içinde bir kütüphane, PAM'in başlattığı bir program ve çalışan bir programa sokulmuş bir kütüphane. Hiçbir paketin olmayan programlar bir kez, düşük önemde bir bulguda listelenir: listeyi gözden geçirin.
 
 ## Sunucuda ne yapar {#what-it-does-on-the-host}
 
@@ -41,20 +41,21 @@ Bütçesi bir CPU'nun %2'si ve 100 MB'tır; aşarsa bunu bildirir. Testlerimizde
 
 ## İlk hafta {#the-first-week}
 
-- **Hemen:** SSH anahtarı, sudo, PAM, cron, servis ve setuid program değişiklikleri, şüpheli komutlar ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
+- **Hemen:** SSH anahtarı, sudo, PAM, cron, servis, setuid program, hesap ve giriş betiği değişiklikleri, hiçbir paketin olmayan yeni programlar, içerik kaybeden loglar, şüpheli komutlar ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
 - **7 gün sonra:** **Güvenlik → Dış bağlantılar** altında programlarınızın nerelere bağlandığını görürsünüz. Doğru olanlara izin verin. Shell'ler, yorumlayıcılar ve `curl` gibi araçlar ayrı listelenir, çünkü kendilerine ne söylenirse oraya bağlanırlar.
 - **Sonra** "izin listesi dışındaki bağlantılarda alarm ver" seçeneğini açın. Bundan sonra yeni bir hedef bulgudur.
 
 ## Sunucunun ayarları {#how-the-host-is-set-up}
 
 Sensör başladıktan bir dakika sonra ve ardından saatte bir (çok okuması gerekenler 6 saatte bir) şunları denetler: parolasız veritabanları, SSH, `sudo`, program argümanlarındaki sırlar, değiştirilmiş sistem programları, kernel modülleri, container'lara yazılan kod, webshell'ler, yedekler,
-sürekli yeniden başlayan servisler ve yeniden başlatma bekleyen güncellemeler. Sıradan bir Ubuntu ya da Debian hiçbir şey bildirmez.
+sürekli yeniden başlayan servisler, yeniden başlatma bekleyen güncellemeler, herkese cevap veren servisler (Docker API, Prometheus, Ollama…), host'a yol açan container'lar ve hesaplar. Sıradan bir Ubuntu ya da Debian hiçbir şey bildirmez.
 
 - Yanlış olan şey, host'un **Güvenlik** sekmesinde bir bulgudur. Düzeltildikten sonraki denetimde kendiliğinden kapanır.
 - Aynı sekmedeki **Ayar denetimleri**, hangi denetimin çalıştığını ve çalışmayanın nedenini gösterir. Çalışmayan denetim her şey yolunda demek değildir.
+- Aynı sekmedeki **Sertleştirme** bir puandır: yaklaşık 30 ayardan kaçının doğru olduğu ve diğerlerinin nasıl düzeltileceği. Çoğu öneridir. Yalnız dağıtımla gelen bir korumayı birisi kapattığında, host başına tek bir bulgu olur.
 - Sunucuda, hiçbir şey göndermeden görmek için: `sudo openlog-security-agent -checks`.
 
-openlog, artık güvenlik güncellemesi almayan işletim sistemini de bildirir. Bunun için infra agent yeterlidir.
+openlog, artık güvenlik güncellemesi almayan ve güncellemeleri 90 gün içinde bitecek işletim sistemini de bildirir. Bunun için infra agent yeterlidir.
 
 ## Yem dosyalar {#decoy-files}
 
@@ -66,6 +67,39 @@ sudo systemctl restart openlog-security-agent
 ```
 
 Birisi dosyayı açtığında bir dakika kadar içinde kritik bulgu alırsınız. Dosyayı yedeklerin ve virüs tarayıcılarının dışında bırakın, çünkü onlar da açar. Liste konsolda değil sunucudadır: sensör openlog'dan talimat almaz.
+
+## Bu sunucuda önemli olan dosyalar {#files-that-matter-on-this-host}
+
+Aynı dosyada üç ayar daha vardır. Değiştirdikten sonra sensörü yeniden başlatın.
+
+```sh
+# Every change of these files and directories is a finding.
+OPENLOG_SECURITY_WATCH=/etc/hosts,/srv/shop/config.yml
+# Only these programs may open the file. "jenkins" stands for the files that open every password kept in Jenkins.
+OPENLOG_SECURITY_GUARD=jenkins,/srv/shop/key.pem=shop-api|restic
+# The newest backup may be this old.
+OPENLOG_SECURITY_BACKUP_HOURS=26
+```
+
+- `WATCH`: bu dosya ve dizinlerin her değişikliği bulgudur. Her sürümde değişen dosyaları yazmayın.
+- `GUARD`: dosyayı yalnız yazılan programlar açabilir. `jenkins`, Jenkins'teki bütün parolaları açan dosyalar demektir. Jenkins'in dosyalarını bir yedek programı okuyorsa adını yazın: `jenkins=restic`. Yoksa her yedek kritik bulgu olur.
+- `BACKUP_HOURS`: en yeni yedek en çok bu kadar saatlik olabilir.
+
+## Proxy arkasındaki sunucular {#hosts-behind-a-proxy}
+
+CDN ya da proxy arkasındaki bir sunucuya yalnız onun adreslerinden ulaşılmalıdır. **Güvenlik → Ayarlar → İnternetten gelen bağlantılar** altında son 24 saatte sunucularınıza neyin bağlandığını görürsünüz. Kimin beklendiğini her satıra bir tane yazın ve bildirimi açın:
+
+```text
+203.0.113.0/24
+any 25
+any 443 mail-1
+```
+
+İlk satır proxy'nin ağıdır. İkincisi 25. portta herkesi, üçüncüsü `mail-1` sunucusunun 443. portunda herkesi bekler. Bir sunucuya bağlanan diğer her genel adres artık bulgudur; program ve port başına bir tane.
+
+## Kanıt {#evidence}
+
+Sensör kritik bir şey, örneğin ağa bağlı bir kabuk gördüğünde, neyin çalıştığını, kimin bağlı olduğunu, kimin giriş yaptığını ve geçici ve web dizinlerinde hangi dosyaların değiştiğini hemen yazar. Bulgunun sayfasında, **O anda sunucu** başlığı altında 30 gün durur.
 
 Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([nasıl](../contracts/security.md)).
 

@@ -5,7 +5,7 @@ programs are started and which connections they open. openlog compares, applies 
 [the guide](../guide/security-sensor.md).
 
 This file is binding for the events `openlog.security.*`, the tables `security_sensors`, `security_sensor_streams`, `security_file_*`, `security_outbound_*`,
-`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`) and `security_events` (`0107_security_sensor.sql`), and the API below `/api/v1/security/sensors`, `/events` and
+`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`, `0158_security_host_watch.sql`) and `security_events` (`0107_security_sensor.sql`), and the API below `/api/v1/security/sensors`, `/events`, `/inbound` and
 `/outbound`. Agent and backend share the event types: Go package `libs/release/sensorevent`.
 
 ## 1. What it is for, and what it is not
@@ -13,7 +13,7 @@ This file is binding for the events `openlog.security.*`, the tables `security_s
 - It **only reads**. It listens on no port, takes no commands and blocks nothing. openlog cannot make it do anything.
 - It sends **no contents**: of a file the hash, owner and mode, of an SSH key the fingerprint and its options, of the host's setup what is wrong with it (§10). Command lines are masked on the host by the
   same code as the infra agent's (`libs/release/mask`), which looks for the shape of a secret and cannot find one that looks like an ordinary word.
-- Listening ports, accounts and packages come from the infra agent ([inventory changes](api.md)) and are not collected twice.
+- The lists of listening ports, accounts and packages come from the infra agent ([inventory changes](api.md)). Of accounts the sensor reports what decides who becomes root (§4).
 - Linux only. It needs `openlog-infra-agent` on the same host, whose host id, key, license key and endpoint it uses.
 
 ## 2. Privileges
@@ -24,9 +24,9 @@ It has its own user (`openlog-security`) and systemd unit, and four capabilities
 |---|---|
 | `CAP_DAC_READ_SEARCH` | reading `sudoers`, crontabs and `authorized_keys`, whoever owns them; the infra agent's key |
 | `CAP_SYS_PTRACE` | which program another user's process runs, and whether its input is a network connection |
-| `CAP_BPF`, `CAP_PERFMON` | loading the two programs of §5 |
+| `CAP_BPF`, `CAP_PERFMON` | loading the programs of §5 |
 
-Everything is mounted read-only but its own state directory; `/etc/shadow` is not readable; binding a port is refused where systemd can (249 or newer). It is
+Everything is mounted read-only but its own state directory; the sandbox puts nothing readable in the place of `/etc/shadow` and `/etc/gshadow`, and the program does not open them (§4); binding a port is refused where systemd can (249 or newer). It is
 **not** harmless to break into: who controls it can read every other file of the host. What it starts (`rpm`, `systemctl show`) gets none of its capabilities.
 
 `PrivateTmp` is off on purpose: the host's `/tmp` and `/dev/shm` are where a setuid copy of a shell is put.
@@ -42,6 +42,9 @@ Events are OTLP log records on `POST /v1/logs` with `event.name` `openlog.securi
 | `process`, `connection` | the first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
 | `posture` | the result of one check of §10: when it changed, and every 6 hours |
 | `decoy` | a decoy file was opened (§10); at most one a minute and file |
+| `notice` | something the sensor itself could judge: a guarded file was opened, a log got smaller, a kernel module from outside was loaded (§10) |
+| `inbound` | who connected from the internet, summed up every 5 minutes for each program and port (§5) |
+| `evidence` | what the host looked like at a critical moment (§11) |
 | `programs` | which programs the host's services run, with their hashes ([program-origin.md](program-origin.md) §3): when that changes, and every hour |
 
 **Every request is signed** with the host's key as [host-identity.md](host-identity.md) §2 describes. Ingest takes these events only from a proven host, in every mode: unsigned
@@ -64,6 +67,10 @@ counted, reported and is the finding `openlog.sensor-events-lost`.
 | `preload` | `/etc/ld.so.preload`, `ld.so.conf`, `ld.so.conf.d` |
 | `authorized_keys` | of every user, and wherever `AuthorizedKeysFile` points |
 | `suid` | programs with the setuid or setgid bit |
+| `accounts` | `/etc/passwd` and `/etc/group`: names, ids, whether there is a login shell, whether the password field is empty, and the members of groups that can become root. Of `/etc/shadow` and `/etc/gshadow` owner, mode and that they were written |
+| `profile` | `/etc/profile`, `profile.d`, the start files of bash, zsh and csh in `/etc` and of root, `/etc/environment`, `rc.local`, `init.d`, `update-motd.d` |
+| `watched` | the files and directories of `OPENLOG_SECURITY_WATCH` (§8) |
+| `programs` | programs in `/usr/bin`, `/usr/sbin`, `/usr/local/bin`, `/usr/local/sbin` (and `/bin`, `/sbin`) that no package owns |
 
 - **Reading everything again is the truth.** Every minute (setuid programs: 30 seconds) every file is read and hashed anew; times and sizes are not trusted. Change notifications (inotify) only start the
   next pass earlier, so one that is missed delays a change and never loses it.
@@ -75,11 +82,17 @@ counted, reported and is the finding `openlog.sensor-events-lost`.
   within two minutes of the installation, and never on a shell, an interpreter or a similar tool. A service that is switched on is as good as the unit it links to. While a package manager runs, a change
   it does not explain is held back for at most 3 minutes, because its database is written after the files.
 
-What this cannot see: a change that is made and undone between two passes without a notification; a root user who also changes the package database, so that a file of theirs looks shipped.
+- **Who changed the accounts.** The hashes of passwords never leave the host, because the sensor never reads them: of `/etc/shadow` it looks at the inode, as process 1 sees it. A change is `by hand` when none of the tools for accounts (`useradd`, `usermod`, `passwd`,
+  `gpasswd`, `vipw`, `systemd-sysusers`…) was started on the host in the 10 minutes before (`vipw`: 2 hours). What changed while the sensor was starting is `unknown`, and is reported only for groups. That the password of an account is empty **in `/etc/shadow`** is therefore not known; only an empty
+  field in `/etc/passwd` is.
+- **Programs without a package.** What is there at the first look is one finding of low severity, `openlog.sensor-program-baseline`, with the list, to be looked at once. New ones are findings. One that only changed is none: that is what a release does in `/usr/local/bin`. Links that `update-alternatives`
+  makes, and links to programs of a package, are left out. Without `dpkg` or `rpm` nothing is reported. A file is hashed again when its inode changed, and not every minute.
+
+What this cannot see: a program of a package that is replaced, for the packages the check `packages` (§10) does not cover; a change that is made and undone between two passes without a notification; a root user who also changes the package database, so that a file of theirs looks shipped.
 
 ## 5. Processes and connections
 
-Two eBPF programs on the tracepoints `sched_process_exec` and `inet_sock_set_state` report every program that is started and every outgoing TCP connection attempt. They are assembled in Go, without clang, and read kernel structures at
+eBPF programs on the tracepoints `sched_process_exec` and `inet_sock_set_state` report every program that is started and every outgoing TCP connection attempt. They are assembled in Go, without clang, and read kernel structures at
 offsets taken from the running kernel's type description.
 
 **eBPF and not audit:** audit has one rule set and one reader per machine. Rules of our own would change what an `auditd` that is already there records, and an execve rule costs every system call of every process. The sensor
@@ -90,6 +103,11 @@ neither reads nor changes audit's rules, and works the same whether `auditd` run
 - A process that ends within about a millisecond is reported with what the kernel said about it; its parent's path and its sockets may be missing.
 - `Image` of a script is its interpreter, as the kernel sees it; the script is in the command line.
 - Connections to the host itself are left out. UDP is not reported.
+- **Connections from the internet** are counted in the kernel by address and port, when a TCP connection was accepted; no packet and no payload is looked at. Every 5 minutes they become one event for each program and port, with at most 500 addresses (of IPv6 the /64). When there are more, those that
+  came least often are kept: a proxy comes all the time, and who goes around it does not. In the kernel there is room for 8192 pairs of address and port between two looks (20 seconds). Private addresses are left out.
+- **Kernel modules** that are unsigned or not part of the kernel are reported the moment they are loaded, unless a package, or DKMS from one, brought them.
+- **Guarded files** (§8) are watched at `security_file_open`. This program is loaded only when files are named. Where the kernel does not allow it (arm64 before 6.0), only programs whose command line has the name of the file are noticed.
+- **The name a program asked for is not reported.** The kernel sees a name only in the packets or buffers of a DNS query, which are somebody else's payload, and the resolver's own record of it (`resolvectl monitor`, systemd-resolved's cache) is open to root only, which the sensor is not.
 
 **Budget.** Below 2% of one CPU (averaged over a minute) and 100 MB. When it goes over, it first stops telling command lines of the same program apart, then switches the eBPF programs off for 5 minutes. Files are never given up. Either is
 the finding `openlog.sensor-degraded`. Not more than 1200 different events a minute are sent; the rest is counted (`shed`) and is the same finding, because somebody may hide in the noise. Events that tell most (§6: no file, network input, became root, setuid) are never shed.
@@ -104,7 +122,8 @@ Rules are [Sigma rules](security.md#4-rules) with a `logsource.category`:
 |---|---|
 | `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
 | `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (`c2`, `hijacked` or `tor` for an address on a public list; [security.md](security.md) §13) |
-| `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `many`), `Detail`, `Package`, `Owner`, `Mode`, `User` |
+| `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `account_shell`, `account_group`, `baseline`, `many`), `Detail` (of `account_group` the group), `Package`, `Owner`, `Mode`, `User`, `Account`, `Tool` (of `accounts`: the tool that ran, `none` or `unknown`) |
+| `inbound_connection` | `Image`, `Port`, `Container`; built-in rules only |
 | `host_state` | `State`, `Reason`, `Detail`; built-in rules only |
 | `posture` | `Check`, `State`, `Object`, `Reason`; built-in rules only (§10) |
 
@@ -126,6 +145,14 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-shell-connection` a shell itself connects to the internet | T1059.004, T1095 | critical |
 | `openlog.sensor-outbound` not on the allowlist | T1071, T1041 | high |
 | `openlog.sensor-listed-connection` connection to a server that controls malware, or to a criminal network | T1071 | critical |
+| `openlog.sensor-account-file` accounts written by hand | T1136.001, T1098 | high |
+| `openlog.sensor-account-group`, `openlog.sensor-account-shell` a member of a group that can become root, not added by a tool; a shell for an account that had none | T1098 | high |
+| `openlog.sensor-profile` | T1546.004, T1037.004 | medium |
+| `openlog.sensor-watched-file` | T1565.001 | high |
+| `openlog.sensor-program-system`, `-program-local`, `-program-baseline` | T1036.005, T1554 | high, medium, low |
+| `openlog.sensor-log-shrunk` a record of logins, a system log or root's history lost content without a rotation | T1070.002 | high |
+| `openlog.sensor-module-loaded` | T1547.006 | high |
+| `openlog.sensor-inbound` off until switched on | T1190 | medium |
 | `openlog.sensor-silent` | T1562.001 | high, sent at once |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | medium |
 | `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium, medium, high (sent at once) |
@@ -140,9 +167,12 @@ More than 50 unexplained changes of one category in one report are 50 findings a
 ssh…) connect to whatever they are told to: they are listed for a decision one by one and never proposed. Internal addresses (RFC 1918, 100.64.0.0/10, link-local, ULA) are one destination, `internal`, and never a finding of this rule. A program with more than 5 addresses on one port is
 proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only after alerts were switched on, and only for hosts that have learned.
 
+**Inbound.** Nothing is a finding until an administrator switches the alerts on (Security → Settings) and says who is expected, such as the networks of a CDN: openlog cannot know which hosts are meant to be public. An entry is `ADDRESS [PORT] [HOST]`, with `any` for every address; at most 500. All unexpected
+addresses of one program and port are one finding. The settings page shows what connected in the last 24 hours and what of it is not expected.
+
 ## 7. API
 
-Permissions and audit are those of [findings](security.md#3-permissions). Audit log: `security.sensor.forget`, `.reset_baseline`, `security.outbound.allow`, `.reject`, `.delete`, `.alerts`.
+Permissions and audit are those of [findings](security.md#3-permissions). Audit log: `security.sensor.forget`, `.reset_baseline`, `security.outbound.allow`, `.reject`, `.delete`, `.alerts`, `security.inbound.update`, `security.finding.evidence`.
 
 | Endpoint | What |
 |---|---|
@@ -151,6 +181,8 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 | `POST /security/sensors/{host_id}/baseline` | the next complete report is the new state, for a host that was reinstalled |
 | `GET /security/events?host_id=` | processes and connections, kept for 30 days |
 | `GET /security/outbound`, `POST …/rules`, `DELETE …/rules/{id}`, `PUT …/alerts` | allowlist |
+| `GET`, `PUT /security/inbound` | who is expected to connect from the internet, whether anybody else is a finding, and what connected in the last 24 hours |
+| `GET /security/findings/{id}/evidence` | the packages of §11 that were taken around the times of a finding |
 
 ## 8. Installation, updates and settings
 
@@ -167,6 +199,9 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 | `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
 | `OPENLOG_SECURITY_CHECKS` the checks of §10 | `true` |
 | `OPENLOG_SECURITY_DECOYS` decoy files (§10), absolute paths separated by commas, at most 50 | none |
+| `OPENLOG_SECURITY_WATCH` files and directories of which every change is a finding, separated by commas, at most 100 | none |
+| `OPENLOG_SECURITY_GUARD` files only some programs may open, separated by commas, at most 100: `/file=program\|program`, with a name or a path for a program, or the preset `jenkins` (`master.key`, `hudson.util.Secret` and `credentials.xml`, for `java` only, where packages, the image and Docker volumes have them), `jenkins:/directory`, `jenkins=restic` | none |
+| `OPENLOG_SECURITY_BACKUP_HOURS` the newest backup may be this old | none: judged by how often backups came |
 | `OPENLOG_SECURITY_PROGRAMS` | `true`; `false`: do not report which programs the services run |
 | `OPENLOG_SECURITY_QUEUE_MB` | `64` |
 | `OPENLOG_SECURITY_CPU_PERCENT` | `2` |
@@ -214,7 +249,7 @@ like any other.
 
 | Check | Finding | Severity |
 |---|---|---|
-| `databases` every hour | `openlog.posture-database-exposed`: Redis, Valkey, MongoDB, PostgreSQL, MySQL, MariaDB, Elasticsearch, OpenSearch, ClickHouse or Memcached that other machines can reach, ports published by Docker included, and that asks for no password | critical |
+| `databases` every hour | `openlog.posture-database-reachable`, low: a database other machines can reach that asks for a password · `openlog.posture-database-exposed`: Redis, Valkey, MongoDB, PostgreSQL, MySQL, MariaDB, Elasticsearch, OpenSearch, ClickHouse or Memcached that other machines can reach, ports published by Docker included, and that asks for no password | critical |
 | `ssh` every hour | `openlog.posture-ssh-root` PermitRootLogin yes · `-ssh-password` passwords are let in · `-ssh-partly` either of them in a `Match` block | high, medium, low |
 | `sudo` every hour | `openlog.posture-sudo-nopasswd`: `NOPASSWD: ALL` as root, or `!authenticate` | high |
 | `secrets` every hour | `openlog.posture-secret-arguments`: a program that has run for 10 minutes has a password or token in its arguments | high |
@@ -222,12 +257,18 @@ like any other.
 | `kernel` every hour | `openlog.posture-kernel-module`: a module from outside the kernel and no package · `-kernel-hidden`: the trace of one, and none to be seen | high |
 | `container_code` every 6 hours | `openlog.posture-container-code`: code written into a running container after it started | high |
 | `webshells` every 6 hours | `openlog.posture-webshell`: web shells in web directories, and those and reverse shells in `/tmp`, `/var/tmp`, `/dev/shm`; on the host and in containers, volumes included | critical |
-| `backups` every hour | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: a database with data for more than 7 days and nothing that looks like a backup | high · medium |
+| `backups` every hour | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: a database with data for more than 7 days and nothing that looks like a backup · `-backup-local`: nothing in the jobs copies the backups to another machine | high · medium |
 | `services` every hour | `openlog.posture-service-restarts`: started again by systemd 10 times since the last look, or given up | medium |
 | `reboot` every hour | `openlog.posture-reboot`: an installed update waits for a restart. Updates that are missing are in the list of vulnerabilities | low |
+| `open_services` every hour | `openlog.posture-service-control`: the Docker API, kubelet, etcd, Consul, Jupyter, Kafka UI, Solr or CouchDB lets in whoever asks, and other machines can reach it · `-service-open`: Prometheus, Alertmanager, Grafana, Netdata, cAdvisor, InfluxDB or Ollama does | critical · high |
+| `containers` every hour | `openlog.posture-container-escape`: privileged, the socket of a container runtime, a directory the host lives from that can be written, `SYS_ADMIN` and its like, a disk · `-container-wide`: network or processes of the host, `/`, `/etc`, `/root` or `/home` to read | high · medium |
+| `accounts` every hour, and when they change | `openlog.posture-account-root`: an account other than root with the id 0 · `-account-no-password`: an empty password field in `/etc/passwd` | critical |
+| `preload` every hour, and when it changes | `openlog.posture-preload-file`: a library in `/etc/ld.so.preload` · `-pam-exec`: PAM starts a program no package installed · `-preload-env`: a running program with a library of `LD_PRELOAD` that no package installed and that is not part of its image | critical · high · high |
+| `hardening` every hour | `openlog.posture-hardening`: a protection every distribution comes with was switched off; one finding for a host | medium |
+| `guarded` at once | `openlog.posture-guarded-read`, an event | critical |
 | `decoys` at once | `openlog.posture-decoy-read`, an event · `-decoy-missing` | critical, medium |
 
-Two more come from the inventory and need no sensor: `openlog.host-os-unsupported` (high), a release without security updates, and `openlog.host-os-extended` (medium), one that gets them only with a subscription. The dates are in
+Three more come from the inventory and need no sensor: `openlog.host-os-unsupported` (high), a release without security updates, `openlog.host-os-extended` (medium), one that gets them only with a subscription, and `openlog.host-os-ending` (medium), one whose free updates end within 90 days. The dates are in
 `internal/security/eol.go`, from endoflife.date, with the day they were read; openlog asks nobody. A release that is not in the list is not judged. Checked every hour for hosts that sent an inventory within 26 hours.
 
 Critical ones are sent at once ([security.md](security.md#6-notifications)).
@@ -256,7 +297,14 @@ Nothing. Ubuntu 22.04, 24.04 and Debian 12, with OpenSSH, sudo, cron, PostgreSQL
 | `container_code` | What the start script of an image writes, in the 5 minutes after the container was created or started, does not count. Neither do caches, compiled templates, temporary directories and volumes |
 | `webshells` | The patterns need a command that comes from the request, or code packed twice |
 | `backups` | The distribution's copies of its own database (`dpkg-db-backup`) are left out. A new database has 7 days. A backup somebody made by hand has no rhythm and does not become stale |
-| `services`, `reboot`, `decoys` | Nothing restarts, waits or is named |
+| `services`, `reboot`, `decoys`, `guarded` | Nothing restarts, waits or is named |
+| `open_services` | None of these is part of a distribution's installation, and Docker listens on a socket |
+| `containers` | An image runs without any of this unless somebody says so. Only containers Docker itself started are judged, and only after 10 minutes, so that jobs of a CI are left out. Mounted files such as `/etc/localtime` do not count, and neither do directories of an application below `/etc` or `/root` |
+| `accounts`, `preload` | There is one account with the id 0, no `ld.so.preload` and no `pam_exec`. Programs and libraries of a package are a note; memory allocators and the helpers of test tools are left out |
+| `hardening` | Only what Debian and Ubuntu set themselves is a finding: random addresses, protected links, no source routing, the modes of the files that hold accounts, and what sshd refuses by default. The rest (firewall, automatic updates, kernel addresses, Docker's settings…) only counts towards the score |
+| `databases`, reachable | The packages listen on `127.0.0.1`. Publishing the port of a container is a decision, and low |
+| `backups`, local only | Without a job there is nothing to say. Jobs are searched for a tool or target that is another machine, and so are the scripts they start, one level deep |
+| `accounts`, `profile`, `programs` of §4 | Packages add accounts with the tools, change the other files as their own, and own their programs |
 
 ### What it does on the host
 
@@ -265,6 +313,16 @@ Nothing. Ubuntu 22.04, 24.04 and Debian 12, with OpenSSH, sudo, cron, PostgreSQL
   credentials, and only on an address other machines can reach. The others are judged by their configuration.
 - The containers' writable layers are found through `/proc` and Docker's own files. The Docker socket is not touched.
 - All checks run one after the other on one thread, which gets between 0.1% and 0.3% of a CPU, as much as the rest of the sensor leaves. `packages` is the longest: a few minutes to half an hour.
+
+### Hardening and its score
+
+The check compares about 30 settings after the benchmarks of the Center for Internet Security and sends all of them (`controls`), also those that are right. The host page shows how many are right and, folded, what is missing with the line that puts it right. It is not the whole benchmark and no
+certificate. A setting that cannot be read on a host does not count. A firewall is found by its configuration (ufw, firewalld, nftables, iptables-persistent, csf), because the rules in the kernel are only shown to who may change them; one in front of the host is not seen.
+
+### Logs that got smaller
+
+Once a minute the sizes of `wtmp`, `btmp`, `lastlog`, `auth.log`, `secure`, `syslog`, `messages`, `audit.log` and root's history are compared with the look before. A rotation moves the old file away or copies it first, so there is a file next to it that has the rest. Without one it is a finding. Of the history only one that
+lost nine tenths counts, because the shell shortens it itself.
 
 ### Decoy files
 
@@ -283,3 +341,17 @@ sensor takes no instructions from openlog (§1), and a list on the server would 
 - What containers wrote when their storage is not overlayfs; the check then did not run. Alpine has neither `dpkg` nor `rpm`, so `packages` does not run there.
 - A backup made by another machine or by the provider, and whether a backup can be restored.
 - A web shell that looks like ordinary code. The patterns are few on purpose.
+- Whether an address that connected from the internet was let through by a firewall on purpose.
+- Rights of containers that another runtime than Docker started (containerd, CRI-O, Podman).
+- That the password of an account is empty in `/etc/shadow` (§4).
+
+## 11. Evidence of a critical moment (D-186)
+
+Who breaks in tidies up. So the sensor writes down what the host looks like the moment it sees one of these, without being asked: a shell or interpreter on a network connection, a program without a file, a process that became root, a shell that connects to the internet, a download piped into a shell, a decoy or guarded
+file that was opened, and an unexplained change of `ld.so.preload` or PAM. openlog cannot ask for it: that would be a command (§1).
+
+- **What is in it:** the process (program, command, directory, user, parents, open files, capabilities), all processes as a tree, network connections with their programs, the last logins, names of files that changed in the last hour in `/tmp`, `/var/tmp`, `/dev/shm` and web directories, and the containers.
+- **What is not:** contents of files, and values of environment variables but for a few that hold no secret (`PATH`, `LD_PRELOAD`, `SSH_CONNECTION`…). Command lines are masked on the host, and once more when they are shown.
+- **Limits:** 200 KB; one package a day for the same trigger and program, and 3 in 10 minutes, so that nobody can fill the queue with them.
+- It is shown with findings of the host that were seen within a minute before and 3 minutes after, kept for 30 days, and every read is audited.
+- A process that ends within milliseconds has already ended when the package is made; the rest is still there.

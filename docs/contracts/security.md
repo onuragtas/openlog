@@ -80,7 +80,7 @@ Findings say where an organization is weak, so members and viewers do not see th
 `security_reader` is a role for API keys only, too. Such a key reads what a `viewer` key reads and has `security.read`, and it changes nothing. Use it for tools that analyse
 findings, such as [`openlog-mcp`](../operations/mcp.md): an attacker chooses part of the text of a finding, and the key of a tool that reads it should not be able to close one. Creating one needs an admin or owner.
 
-Audit log: `security.finding.view` (every read of the details), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
+Audit log: `security.finding.view` (every read of the details), `security.finding.timeline` (§9), `security.finding.evidence` (what the sensor wrote down, [security-sensor.md](security-sensor.md) §11), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
 `security.results.ingest`. Those of custom checks are in [custom-checks.md](custom-checks.md) §7.
 

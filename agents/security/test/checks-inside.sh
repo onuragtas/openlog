@@ -25,10 +25,10 @@ ordinary)
 	docker load -q -i /work/images.tar >/dev/null
 	id alice >/dev/null 2>&1 || useradd -m -s /bin/bash alice
 	db cache redis:7.4-alpine # not published
-	db cache-public -p 6390:6379 redis:7.4-alpine redis-server --requirepass "do-not-print-1"
-	db pg -p 5440:5432 -e POSTGRES_PASSWORD=do-not-print-2 postgres:16-alpine
-	db maria -p 3310:3306 -e MARIADB_ROOT_PASSWORD=do-not-print-3 mariadb:11.4
-	db mongo -p 27020:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=do-not-print-4 mongo:8.0
+	db cache-local -p 127.0.0.1:6390:6379 redis:7.4-alpine redis-server --requirepass "do-not-print-1"
+	db pg -p 127.0.0.1:5440:5432 -e POSTGRES_PASSWORD=do-not-print-2 postgres:16-alpine
+	db maria -p 127.0.0.1:3310:3306 -e MARIADB_ROOT_PASSWORD=do-not-print-3 mariadb:11.4
+	db mongo -p 127.0.0.1:27020:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=do-not-print-4 mongo:8.0
 	db mongo-inside mongo:8.0
 	db web -p 8090:80 nginx:alpine
 	sleep 25
@@ -57,6 +57,22 @@ wrong)
 	db open-pg -p 5441:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine
 	db open-maria -p 3311:3306 -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 mariadb:11.4
 	db open-mongo -p 27021:27017 mongo:8.0
+	db asks-cache -p 6392:6379 redis:7.4-alpine redis-server --requirepass "do-not-print-6"
+	db metrics -p 9095:9090 prom/prometheus:v3.1.0
+	db agent --privileged nginx:alpine
+	db ci -v /var/run/docker.sock:/var/run/docker.sock -v /etc/cron.d:/host-cron nginx:alpine
+	db node --network host --pid host -v /:/host:ro --entrypoint sleep nginx:alpine 36000
+	# The Docker API for everybody, next to the one on the socket.
+	( sleep 30; dockerd -H tcp://0.0.0.0:2375 -H unix:///run/second.sock --data-root /var/lib/docker2 --exec-root /run/docker2 --pidfile /run/docker2.pid --containerd /run/containerd/containerd.sock \
+		--bridge none --iptables=false --ip6tables=false --tls=false >/var/log/docker2.log 2>&1 ) >/dev/null 2>&1 &
+	echo 'toor:x:0:0::/root:/bin/bash' >>/etc/passwd
+	echo 'bob::1500:1500::/home/bob:/bin/bash' >>/etc/passwd
+	echo 'session optional pam_exec.so quiet /opt/hook.sh --key=do-not-print-7' >>/etc/pam.d/su
+	echo 'int x(void){return 0;}' >/root/h.c && gcc -shared -o /opt/hook.so /root/h.c
+	echo /opt/hook.so >/etc/ld.so.preload
+	systemd-run -q --unit hooked --setenv=LD_PRELOAD=/opt/hook.so --setenv=TOKEN=do-not-print-8 sleep 36000
+	chmod 644 /etc/shadow
+	sed -i '1i PermitEmptyPasswords yes' /etc/ssh/sshd_config
 	sed -i 's/^bind .*/bind 0.0.0.0/; s/^protected-mode yes/protected-mode no/' /etc/redis/redis.conf && systemctl restart redis-server
 	sed -i '1i PermitRootLogin yes\nPasswordAuthentication yes' /etc/ssh/sshd_config
 	echo 'alice ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/alice
@@ -104,10 +120,32 @@ expected)
 		backup_failed nightly-backup.timer
 		service_restarts broken.service
 		reboot_pending host
+		database_reachable Redis in container asks-cache
+		service_open Prometheus in container metrics
+		service_control Docker API
+		container_escape agent | privileged
+		container_escape ci | container runtime socket
+		container_escape ci | host directory /etc/cron.d
+		container_wide node | network
+		container_wide node | reads /
+		account_uid0 toor
+		account_no_password bob
+		pam_exec /etc/pam.d/su
+		preload_file /opt/hook.so
+		preload_env sleep | /opt/hook.so
+		backup_local_only host
+		hardening host
 	LIST
 	;;
 right)
-	docker rm -f open-cache open-pg open-maria open-mongo cache-public web >/dev/null
+	rm -f /etc/ld.so.preload
+	docker rm -f open-cache open-pg open-maria open-mongo web asks-cache metrics agent ci node >/dev/null
+	kill "$(cat /run/docker2.pid)" || true
+	sed -i '/^toor:/d; /^bob:/d' /etc/passwd
+	sed -i '/hook.sh/d' /etc/pam.d/su
+	systemctl stop hooked
+	chmod 640 /etc/shadow
+	sed -i '/^PermitEmptyPasswords yes$/d' /etc/ssh/sshd_config
 	sed -i 's/^bind .*/bind 127.0.0.1/; s/^protected-mode no/protected-mode yes/' /etc/redis/redis.conf && systemctl restart redis-server
 	sed -i '/^PermitRootLogin yes$/d; /^PasswordAuthentication yes$/d' /etc/ssh/sshd_config
 	rm -f /etc/sudoers.d/alice /etc/sudoers.d/ops /var/www/html/uploads/a.php /var/tmp/x /etc/cron.d/pg /run/reboot-required

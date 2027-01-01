@@ -28,6 +28,7 @@ mkdir -p "$work"
 arch=$(docker version --format '{{.Server.Arch}}')
 
 die() { echo "error: $*" >&2; exit 1; }
+ch() { docker exec "$name-ch" clickhouse-client --user openlog --password openlog -q "$1"; }
 sql() { docker exec "$name-pg" psql -U openlog -d openlog -qAt -F ' | ' -c "$1"; }
 
 build() { # NOBUILD=1: use what the last run built, so that several can run at once
@@ -91,7 +92,7 @@ start() {
 	docker exec -d "$1" sh -c 'mkdir -p /run/openlog-infra-agent; exec /work/openlog-infra-agent -config /etc/openlog-infra-agent/config.yaml >/var/log/infra.log 2>&1'
 	# The user and the capabilities of the systemd unit; without systemd the rest of its sandbox is not there.
 	docker exec -d -e "OPENLOG_SECURITY_CPU_PERCENT=${CPU:-}" -e "OPENLOG_SECURITY_DECOYS=${DECOYS:-}" \
-		-e "OPENLOG_SECURITY_CHECKS=${CHECKS:-}" "$1" sh /test/inside.sh sensor
+		-e "OPENLOG_SECURITY_CHECKS=${CHECKS:-}" -e "OPENLOG_SECURITY_WATCH=/etc/shop.conf" -e "OPENLOG_SECURITY_GUARD=/srv/app/key.pem=java" "$1" sh /test/inside.sh sensor
 }
 
 host_id() { docker exec "$1" cat /run/openlog-infra-agent/host-id; }
@@ -103,7 +104,7 @@ wait_sql() { # seconds, query that prints something when it is done
 }
 
 baseline() {
-	wait_sql 180 "SELECT 1 FROM security_file_heads WHERE host_id = '$1' HAVING count(*) = 8" || die "no baseline of $1"
+	wait_sql 180 "SELECT 1 FROM security_file_heads WHERE host_id = '$1' HAVING count(*) = 12" || die "no baseline of $1"
 	wait_sql 60 "SELECT 1 FROM security_sensors WHERE host_id = '$1' AND status->>'version' <> ''" || die "no status of $1"
 }
 
@@ -144,8 +145,25 @@ scenarios() {
 		attack_temp openlog.sensor-temp-program
 		attack_hidden_suid openlog.sensor-setuid-run
 		attack_command openlog.sensor-suspicious-command
+		attack_profile openlog.sensor-profile
+		attack_watched openlog.sensor-watched-file
+		attack_program openlog.sensor-program-system
+		attack_tool openlog.sensor-program-local
+		attack_guarded openlog.posture-guarded-read
+		attack_account openlog.sensor-account-file
+		attack_group openlog.sensor-account-group
+		attack_trail openlog.sensor-log-shrunk
 		attack_wipe openlog.sensor-cron
 	LIST
+	wait_sql 90 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.posture-account-root' AND status = 'open'" || { echo "FAIL  the second root account is no finding"; failed=1; }
+	# useradd does its work with the tools for accounts, and the log says what it did.
+	docker exec "$c" sh -c 'useradd -m carol && gpasswd -a carol adm' >/dev/null
+	sleep 15
+	[ "$(sql "SELECT count(*) FROM security_findings WHERE subject_id = '$id' AND (item LIKE 'carol%' OR rule_id = 'openlog.sensor-account-file' AND occurrences > 1)")" = 0 ] ||
+		{ echo "FAIL  useradd was taken for somebody's editor"; failed=1; }
+	echo "--- evidence the sensor took"
+	ch "SELECT JSONExtractString(detail, 'trigger'), JSONExtractString(detail, 'program'), length(detail), length(JSONExtractArrayRaw(detail, 'sections')) FROM openlog.security_events WHERE host_id = '$id' AND kind = 'evidence'"
+	[ "$(ch "SELECT count() > 0 FROM openlog.security_events WHERE host_id = '$id' AND kind = 'evidence' AND JSONExtractString(detail, 'trigger') = 'socket'")" = 1 ] || { echo "FAIL  no evidence of the shell"; failed=1; }
 	echo "--- all findings"
 	findings "$id"
 	docker exec "$c" sh /test/inside.sh usage || true
@@ -178,7 +196,7 @@ upgrade() {
 	sql "SELECT category, count(*), count(*) FILTER (WHERE data->>'pristine' = 'true') FROM security_files f WHERE host_id = '$id' AND changed_at >
 		(SELECT max(baseline_at) + interval '5 seconds' FROM security_file_heads h WHERE h.host_id = f.host_id) GROUP BY 1 ORDER BY 1"
 	local found
-	found=$(findings "$id" | grep -E 'sensor-(ssh|sudoers|sshd|pam|cron|systemd|preload|setuid|temp|priv|fileless|susp|reverse)' || true)
+	found=$(findings "$id" | grep -E 'sensor-(ssh|sudoers|sshd|pam|cron|systemd|preload|setuid|temp|priv|fileless|susp|reverse|account|profile|watched|program|log|module)|posture-(account|preload|pam|hardening)' || true)
 	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
 	if [ -n "$found" ]; then
 		echo "FAIL  an ordinary upgrade became findings:"
@@ -238,7 +256,7 @@ posture() {
 	baseline "$id"
 	wait_sql 240 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.posture-sudo-nopasswd' AND status = 'open'" || die "the setting is no finding"
 	# Comparing the system's programs with their packages is the last one and takes minutes, because the checks get 0.3% of a CPU.
-	wait_sql 1500 "SELECT 1 FROM security_posture WHERE host_id = '$id' HAVING count(*) = 12" || die "not every check reported"
+	wait_sql 1500 "SELECT 1 FROM security_posture WHERE host_id = '$id' HAVING count(*) = 18" || die "not every check reported"
 	docker exec "$c" sh /test/inside.sh usage | sed -n 1p
 	sql "SELECT check_name, complete_at IS NOT NULL, error FROM security_posture WHERE host_id = '$id' ORDER BY 1"
 	from=$(date +%s)

@@ -483,8 +483,8 @@ izlemediği maddede "İzlenmiyor" yazar. "3 açık" o üçüne götürür.
 
 Her sunucuda admin ve owner için bir **Güvenlik** sekmesi vardır: sensör olsun olmasın önce açık bulgular, sonra sensör ya da nasıl kurulacağı.
 
-Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, cron işi, servis ve setuid programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
-izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.
+Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, hesap, cron işi, servis ve setuid programlar, hiçbir paketin olmayan yeni programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
+izin listesinin dışındaki bağlantılar. Sunucunun ayarlarını da ölçer ve kritik bir anda sunucunun hâlini yazar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.
 
 **[Özel kontroller](/tr/guide/custom-checks)** kendi veriniz hakkındaki kurallardır: bir sunucunun kendi veritabanında çalıştırdığı salt okunur bir sorgu (örneğin işlemlerinin toplamını tutmayan bakiye) ya da hassas bir tabloya
 kimin yazdığını, yetki değiştirdiğini ya da yeme dokunduğunu bildiren bir izleme. openlog'da yazılan bir sorgunun orada çalışıp çalışmayacağına sunucunun sahibi karar verir.
