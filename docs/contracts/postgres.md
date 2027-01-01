@@ -525,6 +525,8 @@ tables: scanning cannot be on without a recorded consent, and an organization ha
 
 `0133_security_reviews` (D-173) adds `security_review_settings`, `security_reviews`, `security_review_steps` and `security_review_notes` ([security-review.md](security-review.md) §9). Two rules are in the tables: reviews cannot be on without a recorded consent and a key, and a finding has at most one review that waits or runs (partial unique index). `0134_security_questions` (D-177) adds `security_questions` and `security_question_steps`, the setting `questions`, and to `security_reviews` the Telegram message somebody waits under (`reply_*`).
 
+`0155_security_own_reviewer` (D-184) adds who makes the reviews of an organization (`provider`) with a switch and a consent of its own, `provider` and `session` of reviews and questions, `security_reviewers`, and `org_saas_state.reviewer_allowed` ([security-review.md](security-review.md) §11). `security_reviewers` belongs to the installation and not to an organization, so it is in no data export.
+
 `0116_security_finding_deployments` adds `is_change`, `deployments` and `deployments_checked_at` to `security_findings`: the deployments near a change
 ([security.md](security.md) §10). They label and sort, and no query filters by them.
 
@@ -825,7 +827,7 @@ PK `org_id`; no row = active, no trial, no support access. Suspension: `suspende
 (read by every ingest pod every `OPENLOG_QUOTA_REFRESH_INTERVAL` and every api pod every 15 s). Trial: `trial_plan_id`,
 `trial_started_at`, `trial_ends_at`, `trial_ended_at` (set by the leader when it assigns the fallback plan; partial index
 on running trials). Support access granted by an owner: `support_access_until`, `support_access_granted_by`,
-`support_access_granted_at`. `scanner_allowed` (0129): may use openlog-scanner although the installation is open to others. `updated_at`.
+`support_access_granted_at`. `scanner_allowed` (0129): may use openlog-scanner although the installation is open to others. `reviewer_allowed` (0155): may use the installation's openlog-reviewer. `updated_at`.
 
 ### `trial_notifications`
 PK `(org_id, trial_ends_at, days_left)`: claim of one trial e-mail per step (`days_left` 7/3/1, `0` = ended); released

@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/onuragtas/openlog/internal/confine"
 	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/version"
 )
@@ -60,7 +61,7 @@ type Runner struct {
 // NewRunner creates a runner. Its engines know the environment only until openlog has told it the settings from the console.
 func NewRunner(cfg Config, log *slog.Logger) *Runner {
 	hiddenDir = cfg.StateDir
-	return &Runner{engines: newEngines(cfg, nil), pressure: NewPressure(cfg.Pressure, "/proc"), instance: cfg.Instance, alive: cfg.AliveFile,
+	return &Runner{engines: newEngines(cfg, nil), pressure: confine.NewPressure(cfg.Pressure, "/proc"), instance: cfg.Instance, alive: cfg.AliveFile,
 		identity: &identity{cfg: cfg, log: log, refused: map[string]bool{}}, cfg: cfg,
 		poll: cfg.PollInterval, log: log, heartbeat: 30 * time.Second, watch: 5 * time.Second, sendFor: 10 * time.Minute, stopFor: 45 * time.Second}
 }
@@ -325,13 +326,13 @@ func Healthy(aliveFile string, within time.Duration) error {
 }
 
 // program runs one of the bundled programs. It gets an environment of its own, so no secret of the scanner's, cannot open the directory
-// with the scanner's key (sandbox_linux.go), and its output is handed over line by line. The whole process group ends with ctx.
+// with the scanner's key (internal/confine), and its output is handed over line by line. The whole process group ends with ctx.
 func program(ctx context.Context, dir string, env []string, path string, args []string, line func([]byte) error) (stderr string, err error) {
 	path, args = sandboxed(path, args)
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir = dir
 	cmd.Env = append([]string{"PATH=/usr/bin:/bin", "HOME=" + dir, "TMPDIR=" + dir, "XDG_CONFIG_HOME=" + filepath.Join(dir, "config"), "XDG_CACHE_HOME=" + filepath.Join(dir, "cache"), "NO_COLOR=1"}, env...)
-	ownGroup(cmd)
+	confine.OwnGroup(cmd)
 	cmd.WaitDelay = 10 * time.Second
 	tail := &tailBuffer{max: 8 << 10}
 	cmd.Stderr = tail

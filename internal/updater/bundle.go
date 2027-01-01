@@ -238,7 +238,7 @@ var (
 	envAssignRe = regexp.MustCompile(`^([A-Z][A-Za-z0-9_]*)=`)
 	// Credentials are never taken from the example: a missing value means the compose default has been in use since
 	// the volumes were created (same rule as install-server.sh).
-	envAdditionSkip = regexp.MustCompile(`^(OPENLOG_POSTGRES_PASSWORD|OPENLOG_CLICKHOUSE_.*|OPENLOG_SECRETS_KEY|OPENLOG_BOOTSTRAP_.*|OPENLOG_LICENSE_KEYS|OPENLOG_LOADGEN_KEY|OPENLOG_IMAGE)$`)
+	envAdditionSkip = regexp.MustCompile(`^(OPENLOG_POSTGRES_PASSWORD|OPENLOG_CLICKHOUSE_.*|OPENLOG_SECRETS_KEY|OPENLOG_REVIEWER_TOKEN|OPENLOG_BOOTSTRAP_.*|OPENLOG_LICENSE_KEYS|OPENLOG_LOADGEN_KEY|OPENLOG_IMAGE)$`)
 )
 
 // envAdditions returns the active lines of example whose variable env does not set.

@@ -15195,6 +15195,8 @@ class SecurityReviewSettings {
     required this.models,
     required this.secretsConfigured,
     required this.gateway,
+    this.provider,
+    this.own,
   });
 
   factory SecurityReviewSettings.fromJson(
@@ -15231,6 +15233,8 @@ class SecurityReviewSettings {
       ),
       secretsConfigured: _req(m, 'secrets_configured', path, _bool),
       gateway: _req(m, 'gateway', path, _bool),
+      provider: _opt(m, 'provider', path, _str),
+      own: _opt(m, 'own', path, (v, p) => SecurityOwnReviewer.fromJson(v, p)),
     );
   }
 
@@ -15255,6 +15259,8 @@ class SecurityReviewSettings {
     'models': [for (final e in models) e.toJson()],
     'secrets_configured': secretsConfigured,
     'gateway': gateway,
+    'provider': ?provider,
+    if (own != null) 'own': own!.toJson(),
   };
 
   final bool enabled;
@@ -15276,6 +15282,8 @@ class SecurityReviewSettings {
   final List<SecurityReviewModel> models;
   final bool secretsConfigured;
   final bool gateway;
+  final String? provider;
+  final SecurityOwnReviewer? own;
 }
 
 /// `SecurityQuestionList` of the openlog API contract.
@@ -15322,6 +15330,7 @@ class SecurityQuestionList {
 class SecurityReviewList {
   const SecurityReviewList({
     required this.active,
+    this.problem,
     required this.usedToday,
     required this.dailyLimit,
     required this.reviews,
@@ -15335,6 +15344,7 @@ class SecurityReviewList {
     final m = _obj(json, path);
     return SecurityReviewList(
       active: _req(m, 'active', path, _bool),
+      problem: _opt(m, 'problem', path, _str),
       usedToday: _req(m, 'used_today', path, _int),
       dailyLimit: _req(m, 'daily_limit', path, _int),
       reviews: _req(
@@ -15362,6 +15372,7 @@ class SecurityReviewList {
 
   Map<String, Object?> toJson() => {
     'active': active,
+    'problem': ?problem,
     'used_today': usedToday,
     'daily_limit': dailyLimit,
     'reviews': [for (final e in reviews) e.toJson()],
@@ -15369,6 +15380,7 @@ class SecurityReviewList {
   };
 
   final bool active;
+  final String? problem;
   final int usedToday;
   final int dailyLimit;
   final List<SecurityReview> reviews;
@@ -16305,6 +16317,7 @@ class SecurityBlockCheck {
 class SecurityReviewTest {
   const SecurityReviewTest({
     required this.ok,
+    this.pending,
     required this.model,
     required this.milliseconds,
     required this.errorCode,
@@ -16318,6 +16331,7 @@ class SecurityReviewTest {
     final m = _obj(json, path);
     return SecurityReviewTest(
       ok: _req(m, 'ok', path, _bool),
+      pending: _opt(m, 'pending', path, _bool),
       model: _req(m, 'model', path, _str),
       milliseconds: _req(m, 'milliseconds', path, _int),
       errorCode: _req(m, 'error_code', path, _str),
@@ -16327,6 +16341,7 @@ class SecurityReviewTest {
 
   Map<String, Object?> toJson() => {
     'ok': ok,
+    'pending': ?pending,
     'model': model,
     'milliseconds': milliseconds,
     'error_code': errorCode,
@@ -16334,6 +16349,7 @@ class SecurityReviewTest {
   };
 
   final bool ok;
+  final bool? pending;
   final String model;
   final int milliseconds;
   final String errorCode;
@@ -25099,6 +25115,66 @@ class SecurityReviewModel {
   final String name;
 }
 
+/// The reviewer of the installation as this organization sees it. Missing from older servers
+class SecurityOwnReviewer {
+  const SecurityOwnReviewer({
+    required this.setUp,
+    required this.available,
+    required this.problem,
+    required this.reviewers,
+    required this.consentVersion,
+    required this.requiredConsentVersion,
+    required this.consentEmail,
+    this.consentAt,
+  });
+
+  factory SecurityOwnReviewer.fromJson(
+    Object? json, [
+    String path = 'SecurityOwnReviewer',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityOwnReviewer(
+      setUp: _req(m, 'set_up', path, _bool),
+      available: _req(m, 'available', path, _bool),
+      problem: _req(m, 'problem', path, _str),
+      reviewers: _req(
+        m,
+        'reviewers',
+        path,
+        (v, p) => _list<SecurityReviewer>(
+          v,
+          p,
+          (v, p) => SecurityReviewer.fromJson(v, p),
+        ),
+      ),
+      consentVersion: _req(m, 'consent_version', path, _int),
+      requiredConsentVersion: _req(m, 'required_consent_version', path, _int),
+      consentEmail: _req(m, 'consent_email', path, _str),
+      consentAt: _opt(m, 'consent_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'set_up': setUp,
+    'available': available,
+    'problem': problem,
+    'reviewers': [for (final e in reviewers) e.toJson()],
+    'consent_version': consentVersion,
+    'required_consent_version': requiredConsentVersion,
+    'consent_email': consentEmail,
+    if (consentAt != null) 'consent_at': consentAt!.toUtc().toIso8601String(),
+  };
+
+  final bool setUp;
+  final bool available;
+  final String problem;
+  final List<SecurityReviewer> reviewers;
+  final int consentVersion;
+  final int requiredConsentVersion;
+  final String consentEmail;
+  final DateTime? consentAt;
+}
+
 /// `SecurityQuestion` of the openlog API contract.
 class SecurityQuestion {
   const SecurityQuestion({
@@ -27191,6 +27267,110 @@ class SecurityDmarcResult {
   final int full;
   final int unproven;
   final List<String> unprovenDomains;
+}
+
+/// `SecurityReviewer` of the openlog API contract.
+class SecurityReviewer {
+  const SecurityReviewer({
+    required this.instance,
+    required this.version,
+    required this.tool,
+    required this.toolVersion,
+    required this.state,
+    required this.connected,
+    required this.lastSeenAt,
+    this.lastJobAt,
+    this.test,
+  });
+
+  factory SecurityReviewer.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewer',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewer(
+      instance: _req(m, 'instance', path, _str),
+      version: _req(m, 'version', path, _str),
+      tool: _req(m, 'tool', path, _str),
+      toolVersion: _req(m, 'tool_version', path, _str),
+      state: _req(m, 'state', path, _str),
+      connected: _req(m, 'connected', path, _bool),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      lastJobAt: _opt(m, 'last_job_at', path, _time),
+      test: _opt(
+        m,
+        'test',
+        path,
+        (v, p) => SecurityReviewerTest.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'instance': instance,
+    'version': version,
+    'tool': tool,
+    'tool_version': toolVersion,
+    'state': state,
+    'connected': connected,
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    if (lastJobAt != null) 'last_job_at': lastJobAt!.toUtc().toIso8601String(),
+    if (test != null) 'test': test!.toJson(),
+  };
+
+  final String instance;
+  final String version;
+  final String tool;
+  final String toolVersion;
+  final String state;
+  final bool connected;
+  final DateTime lastSeenAt;
+  final DateTime? lastJobAt;
+  final SecurityReviewerTest? test;
+}
+
+/// `SecurityReviewerTest` of the openlog API contract.
+class SecurityReviewerTest {
+  const SecurityReviewerTest({
+    required this.requestedAt,
+    this.finishedAt,
+    required this.ok,
+    required this.errorCode,
+    required this.model,
+    required this.milliseconds,
+  });
+
+  factory SecurityReviewerTest.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewerTest',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewerTest(
+      requestedAt: _req(m, 'requested_at', path, _time),
+      finishedAt: _opt(m, 'finished_at', path, _time),
+      ok: _req(m, 'ok', path, _bool),
+      errorCode: _req(m, 'error_code', path, _str),
+      model: _req(m, 'model', path, _str),
+      milliseconds: _req(m, 'milliseconds', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'requested_at': requestedAt.toUtc().toIso8601String(),
+    if (finishedAt != null)
+      'finished_at': finishedAt!.toUtc().toIso8601String(),
+    'ok': ok,
+    'error_code': errorCode,
+    'model': model,
+    'milliseconds': milliseconds,
+  };
+
+  final DateTime requestedAt;
+  final DateTime? finishedAt;
+  final bool ok;
+  final String errorCode;
+  final String model;
+  final int milliseconds;
 }
 
 /// `SecurityReviewReason` of the openlog API contract.

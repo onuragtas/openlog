@@ -5970,6 +5970,9 @@ class LEn extends L {
   String get updateStepCleanup => 'Cleanup';
 
   @override
+  String get updateStepFollowers => 'Helpers';
+
+  @override
   String get updateStepContractMigrate => 'Contract migration';
 
   @override
@@ -6871,7 +6874,7 @@ class LEn extends L {
 
   @override
   String get reviewHint =>
-      'Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.';
+      'An AI looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.';
 
   @override
   String get reviewOff =>
@@ -6944,7 +6947,7 @@ class LEn extends L {
 
   @override
   String get reviewWarningHarmlessUnsupported =>
-      'Claude called this harmless without looking it up, so the verdict is unclear.';
+      'The AI called this harmless without looking it up, so the verdict is unclear.';
 
   @override
   String get reviewWarningInstructionsInData =>
@@ -6956,7 +6959,7 @@ class LEn extends L {
 
   @override
   String get reviewWarningLimitReached =>
-      'Claude wanted to check more than one review may.';
+      'The AI wanted to check more than one review may.';
 
   @override
   String get reviewErrorSwitchedOff => 'Reviews were switched off.';
@@ -7016,6 +7019,61 @@ class LEn extends L {
   @override
   String get reviewErrorInternal =>
       'openlog could not prepare the review. Its log says why.';
+
+  @override
+  String get reviewErrorNoReviewer => 'No reviewer is connected.';
+
+  @override
+  String get reviewErrorReviewerGone =>
+      'The reviewer stopped while it worked. Ask again.';
+
+  @override
+  String get reviewErrorReviewerBusy =>
+      'The server was too busy for an hour, so the reviewer did not start.';
+
+  @override
+  String get reviewErrorSignedOut =>
+      'Nobody is signed in to the tool of the reviewer. Security > Settings has the command.';
+
+  @override
+  String get reviewErrorToolLimit =>
+      'The tool of the reviewer has reached its usage limit, or its provider has a problem. Try again later.';
+
+  @override
+  String get reviewErrorToolFailed =>
+      'The tool of the reviewer failed. The log of openlog-reviewer on the server says why.';
+
+  @override
+  String get reviewerStateReady => 'Ready';
+
+  @override
+  String get reviewerStateIdle => 'Waiting to be chosen';
+
+  @override
+  String get reviewerStateBusyMachine =>
+      'Waits until the server has less to do';
+
+  @override
+  String get reviewerStateNotInstalled => 'Claude Code is not installed yet';
+
+  @override
+  String get reviewerStateInstalling => 'Claude Code is being installed';
+
+  @override
+  String get reviewerStateInstallFailed =>
+      'Claude Code could not be installed. The log of openlog-reviewer on the server says why; it tries again every ten minutes.';
+
+  @override
+  String get reviewerStateSignedOut => 'Nobody is signed in';
+
+  @override
+  String get reviewerStateToolFailed => 'The tool does not start';
+
+  @override
+  String get reviewNoReviewer => 'A review cannot be asked for now.';
+
+  @override
+  String get reviewStateOwn => 'On, with a reviewer on the server of openlog';
 
   @override
   String get reviewToolFinding => 'The finding';
@@ -7085,7 +7143,7 @@ class LEn extends L {
 
   @override
   String reviewStated(String verdict, int percent) {
-    return 'Claude had said: $verdict, $percent%.';
+    return 'The AI had said: $verdict, $percent%.';
   }
 
   @override
@@ -7149,7 +7207,7 @@ class LEn extends L {
 
   @override
   String get questionsHint =>
-      'What people asked Claude with /ask, and what it answered. Kept for 90 days.';
+      'What people asked the AI with /ask, and what it answered. Kept for 90 days.';
 
   @override
   String get questionsEmpty => 'Nobody has asked anything yet.';

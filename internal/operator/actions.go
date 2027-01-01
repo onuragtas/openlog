@@ -26,6 +26,8 @@ type Lifecycle struct {
 	SupportAccessGrantedAt *time.Time `json:"support_access_granted_at"`
 	// ScannerAllowed: the organization may use openlog-scanner although the installation is open to others.
 	ScannerAllowed bool `json:"scanner_allowed"`
+	// ReviewerAllowed: the organization may use the installation's openlog-reviewer, which works with the operator's own account.
+	ReviewerAllowed bool `json:"reviewer_allowed"`
 }
 
 // TrialActive reports whether a trial is running at now.
@@ -45,10 +47,10 @@ func (s Store) GetLifecycle(ctx context.Context, ref string) (Lifecycle, error) 
 	var l Lifecycle
 	err = s.Pool.QueryRow(ctx, `SELECT o.id::text, o.tenant_id, st.suspended_at, coalesce(st.suspend_reason, ''), coalesce(st.trial_plan_id, ''),
 		st.trial_started_at, st.trial_ends_at, st.trial_ended_at, st.support_access_until, st.support_access_granted_at,
-		coalesce(st.scanner_allowed, false)
+		coalesce(st.scanner_allowed, false), coalesce(st.reviewer_allowed, false)
 		FROM organizations o LEFT JOIN org_saas_state st ON st.org_id = o.id WHERE o.id = $1::uuid`, id).
 		Scan(&l.OrgID, &l.TenantID, &l.SuspendedAt, &l.SuspendReason, &l.TrialPlanID, &l.TrialStartedAt, &l.TrialEndsAt, &l.TrialEndedAt,
-			&l.SupportAccessUntil, &l.SupportAccessGrantedAt, &l.ScannerAllowed)
+			&l.SupportAccessUntil, &l.SupportAccessGrantedAt, &l.ScannerAllowed, &l.ReviewerAllowed)
 	l.Suspended = l.SuspendedAt != nil
 	return l, err
 }
@@ -107,19 +109,30 @@ func (s Store) Unsuspend(ctx context.Context, ref, reason string, a Actor) (Life
 
 // SetScannerAllowed lets an organization use openlog-scanner, or ends it. Audit org.scanner.allow, org.scanner.deny.
 func (s Store) SetScannerAllowed(ctx context.Context, ref string, allowed bool, reason string, a Actor) (Lifecycle, error) {
+	return s.setAllowed(ctx, ref, "scanner", allowed, reason, a)
+}
+
+// SetReviewerAllowed lets an organization use the installation's openlog-reviewer, or ends it (D-184). Audit org.reviewer.allow,
+// org.reviewer.deny.
+func (s Store) SetReviewerAllowed(ctx context.Context, ref string, allowed bool, reason string, a Actor) (Lifecycle, error) {
+	return s.setAllowed(ctx, ref, "reviewer", allowed, reason, a)
+}
+
+// setAllowed changes org_saas_state.<what>_allowed.
+func (s Store) setAllowed(ctx context.Context, ref, what string, allowed bool, reason string, a Actor) (Lifecycle, error) {
 	id, err := s.resolveOrg(ctx, ref)
 	if err != nil {
 		return Lifecycle{}, err
 	}
-	action := "org.scanner.deny"
+	action := "org." + what + ".deny"
 	if allowed {
-		action = "org.scanner.allow"
+		action = "org." + what + ".allow"
 	}
 	err = s.inTx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, ensureState, id); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE org_saas_state SET scanner_allowed = $2, updated_at = now() WHERE org_id = $1::uuid AND scanner_allowed <> $2`, id, allowed)
+		tag, err := tx.Exec(ctx, `UPDATE org_saas_state SET `+what+`_allowed = $2, updated_at = now() WHERE org_id = $1::uuid AND `+what+`_allowed <> $2`, id, allowed)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}

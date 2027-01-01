@@ -10,6 +10,8 @@ export type SecurityReviewList = S["SecurityReviewList"];
 export type SecurityReviewStep = S["SecurityReviewStep"];
 export type SecurityReviewSettings = S["SecurityReviewSettings"];
 export type SecurityReviewSettingsInput = S["SecurityReviewSettingsInput"];
+export type SecurityOwnReviewer = S["SecurityOwnReviewer"];
+export type SecurityReviewer = S["SecurityReviewer"];
 export type SecurityReviewTest = S["SecurityReviewTest"];
 export type SecurityReviewNote = S["SecurityReviewNote"];
 export type SecurityReviewNoteInput = S["SecurityReviewNoteInput"];
@@ -53,6 +55,11 @@ export const securityReviewSettingsQuery = () =>
     queryKey: ["security", "review-settings"],
     queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/review-settings", { signal })),
     retry: false,
+    // Somebody is at the server and waits for the page to see it: a sign-in, an installation, a test.
+    refetchInterval: (q) => {
+      const s = q.state.data;
+      return s?.provider === "own" && (s.own?.problem || s.own?.reviewers.some((r) => r.test && !r.test.finished_at)) ? REVIEW_POLL_MS : false;
+    },
   });
 
 export async function updateSecurityReviewSettings(input: SecurityReviewSettingsInput): Promise<SecurityReviewSettings> {

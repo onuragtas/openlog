@@ -576,3 +576,60 @@ func TestRewriteEnvFileAppends(t *testing.T) {
 		t.Errorf("got %q", b)
 	}
 }
+
+// openlog-reviewer runs from openlog's image and follows it; one that does not start, or has an image of its own, changes nothing for openlog.
+func TestComposeFollowers(t *testing.T) {
+	const reviewer = "proj-openlog-reviewer-1"
+	setup := func(t *testing.T, imageID string) *composeFixture {
+		f := newComposeFixture(t)
+		f.docker.addImage("own/reviewer:1", "sha256:own", "1")
+		var c Container
+		roundTrip(map[string]any{"Id": "rev1", "Name": "/" + reviewer, "Image": imageID,
+			"Config":     map[string]any{"Image": img090, "Entrypoint": []string{"/usr/local/bin/openlog-reviewer"}, "Labels": map[string]string{labelProject: "proj", labelService: "openlog-reviewer"}},
+			"HostConfig": map[string]any{"Binds": []string{"proj_reviewer-state:/var/lib/openlog-reviewer:rw"}, "NetworkMode": "proj_reviewer", "ReadonlyRootfs": true, "Memory": 805306368}}, &c)
+		f.docker.add(c, true)
+		return f
+	}
+	step := func(f *composeFixture) string {
+		for _, s := range f.store.st.Steps {
+			if s.Name == "followers" {
+				return s.Status
+			}
+		}
+		return ""
+	}
+	t.Run("updated", func(t *testing.T) {
+		f := setup(t, "sha256:img090")
+		if err := f.runner.RunOnce(t.Context()); err != nil || f.store.st.State != StateSucceeded || step(f) != "ok" {
+			t.Fatalf("%v %+v", err, f.store.st)
+		}
+		c := f.docker.byName(reviewer)
+		if c == nil || !c.running || c.c.Image != "sha256:img091" || f.docker.containers["rev1"] != nil {
+			t.Fatalf("%+v", c)
+		}
+		if e := toStrings(c.c.Config["Entrypoint"]); len(e) != 1 || e[0] != "/usr/local/bin/openlog-reviewer" {
+			t.Errorf("entrypoint %v", e)
+		}
+	})
+	t.Run("does not start", func(t *testing.T) {
+		f := setup(t, "sha256:img090")
+		f.docker.startErr = func(c *Container) error {
+			if strings.TrimPrefix(c.Name, "/") == reviewer && c.Image != "sha256:img090" {
+				return errors.New("no such program")
+			}
+			return nil
+		}
+		if err := f.runner.RunOnce(t.Context()); err != nil || f.store.st.State != StateSucceeded || step(f) != "failed" {
+			t.Fatalf("%v %+v", err, f.store.st)
+		}
+		if c := f.docker.byName(reviewer); c == nil || !c.running || c.c.ID != "rev1" {
+			t.Fatalf("the old one is not back: %+v", c)
+		}
+	})
+	t.Run("own image", func(t *testing.T) {
+		f := setup(t, "sha256:own")
+		if err := f.runner.RunOnce(t.Context()); err != nil || step(f) != "" || f.docker.containers["rev1"] == nil {
+			t.Fatalf("%v %+v", err, f.store.st)
+		}
+	})
+}

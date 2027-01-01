@@ -5967,6 +5967,9 @@ class LTr extends L {
   String get updateStepCleanup => 'Temizlik';
 
   @override
+  String get updateStepFollowers => 'Yardımcılar';
+
+  @override
   String get updateStepContractMigrate => 'Contract migration';
 
   @override
@@ -6861,7 +6864,7 @@ class LTr extends L {
 
   @override
   String get reviewHint =>
-      'Claude, openlog\'un bu bulgunun çevresinde bildiklerine bakar ve görüş verir. Yalnızca okur, bulguyu hiçbir zaman değiştirmez.';
+      'AI, openlog\'un bu bulgunun çevresinde bildiklerine bakar ve görüş verir. Yalnızca okur, bulguyu hiçbir zaman değiştirmez.';
 
   @override
   String get reviewOff =>
@@ -6934,7 +6937,7 @@ class LTr extends L {
 
   @override
   String get reviewWarningHarmlessUnsupported =>
-      'Claude buna bakmadan zararsız dedi, bu yüzden karar belirsiz.';
+      'AI buna bakmadan zararsız dedi, bu yüzden karar belirsiz.';
 
   @override
   String get reviewWarningInstructionsInData =>
@@ -6946,7 +6949,7 @@ class LTr extends L {
 
   @override
   String get reviewWarningLimitReached =>
-      'Claude, bir incelemenin izin verdiğinden fazlasına bakmak istedi.';
+      'AI, bir incelemenin izin verdiğinden fazlasına bakmak istedi.';
 
   @override
   String get reviewErrorSwitchedOff => 'İncelemeler kapatıldı.';
@@ -7005,6 +7008,61 @@ class LTr extends L {
   @override
   String get reviewErrorInternal =>
       'openlog incelemeyi hazırlayamadı. Nedeni kendi logunda yazıyor.';
+
+  @override
+  String get reviewErrorNoReviewer => 'Bağlı bir inceleyici yok.';
+
+  @override
+  String get reviewErrorReviewerGone =>
+      'İnceleyici çalışırken durdu. Yeniden iste.';
+
+  @override
+  String get reviewErrorReviewerBusy =>
+      'Sunucu bir saat boyunca çok yoğundu, inceleyici başlamadı.';
+
+  @override
+  String get reviewErrorSignedOut =>
+      'İnceleyicinin aracında oturum açılmamış. Komut Güvenlik > Ayarlar\'da.';
+
+  @override
+  String get reviewErrorToolLimit =>
+      'İnceleyicinin aracı kullanım sınırına ulaştı ya da sağlayıcısında sorun var. Daha sonra yeniden dene.';
+
+  @override
+  String get reviewErrorToolFailed =>
+      'İnceleyicinin aracı hata verdi. Nedeni sunucuda openlog-reviewer\'ın logunda yazıyor.';
+
+  @override
+  String get reviewerStateReady => 'Hazır';
+
+  @override
+  String get reviewerStateIdle => 'Seçilmeyi bekliyor';
+
+  @override
+  String get reviewerStateBusyMachine => 'Sunucunun işi azalana kadar bekliyor';
+
+  @override
+  String get reviewerStateNotInstalled => 'Claude Code henüz kurulu değil';
+
+  @override
+  String get reviewerStateInstalling => 'Claude Code kuruluyor';
+
+  @override
+  String get reviewerStateInstallFailed =>
+      'Claude Code kurulamadı. Nedeni sunucuda openlog-reviewer\'ın logunda yazıyor; on dakikada bir yeniden dener.';
+
+  @override
+  String get reviewerStateSignedOut => 'Oturum açılmamış';
+
+  @override
+  String get reviewerStateToolFailed => 'Araç başlamıyor';
+
+  @override
+  String get reviewNoReviewer => 'Şu anda inceleme istenemez.';
+
+  @override
+  String get reviewStateOwn =>
+      'Açık, openlog\'un sunucusundaki bir inceleyiciyle';
 
   @override
   String get reviewToolFinding => 'Bulgu';
@@ -7072,7 +7130,7 @@ class LTr extends L {
 
   @override
   String reviewStated(String verdict, int percent) {
-    return 'Claude\'un söylediği: $verdict, %$percent.';
+    return 'AI\'ın söylediği: $verdict, %$percent.';
   }
 
   @override
@@ -7134,7 +7192,7 @@ class LTr extends L {
 
   @override
   String get questionsHint =>
-      '/sor ile Claude\'a sorulanlar ve cevapları. 90 gün saklanır.';
+      '/sor ile AI\'a sorulanlar ve cevapları. 90 gün saklanır.';
 
   @override
   String get questionsEmpty => 'Henüz kimse bir şey sormadı.';

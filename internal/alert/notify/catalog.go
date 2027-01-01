@@ -2,7 +2,10 @@ package notify
 
 // turkish are the texts of messages by their English ones. TestCatalog fails on one that is missing, and on one that nobody says any more.
 var turkish = map[string]string{
-	"The security log is kept for fewer days: %s": "Güvenlik logu daha az gün tutuluyor: %s",
+	"No reviewer is connected, so nobody could answer. Security > Settings says what to do":                                       "Bağlı bir inceleyici yok, bu yüzden kimse cevap veremez. Ne yapılacağı Güvenlik > Ayarlar'da yazar",
+	"The reviewer cannot work yet. Security > Settings says what is missing":                                                      "İnceleyici henüz çalışamıyor. Eksik olan Güvenlik > Ayarlar'da yazar",
+	"The review was asked for. The verdict comes as a reply":                                                                      "İnceleme istendi. Karar cevap olarak gelir",
+	"The security log is kept for fewer days: %s":                                                                                 "Güvenlik logu daha az gün tutuluyor: %s",
 	"Still learning until %s (%s), on up to %d hosts: %s. These rules report nothing new before that; all others report at once.": "%s (%s) zamanına kadar öğreniyor, en çok %d sunucuda: %s. Bu kurallar o zamana kadar yeni bir şey bildirmez; diğerleri hemen bildirir.",
 	"%d accepted or expected":                        "%d kabul ya da beklenen",
 	"%d acknowledged":                                "%d üstlenildi",
@@ -65,7 +68,6 @@ var turkish = map[string]string{
 	"By: %s":                           "Yapan: %s",
 	"Changes of %s in the last 7 days": "%s: son 7 günün değişiklikleri",
 	"Claude is looking. The answer comes as a reply.": "Claude bakıyor. Cevap yanıt olarak gelecek.",
-	"Claude is looking. The verdict comes as a reply": "Claude bakıyor. Karar yanıt olarak gelecek",
 	"Closed: %d.":                             "Kapanan: %d.",
 	"Command":                                 "Komut",
 	"Custom check deleted: %s":                "Özel kontrol silindi: %s",

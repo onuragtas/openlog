@@ -112,11 +112,12 @@ var OrgDocuments = []document{
 	{"security_origin_items.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_origin_items x WHERE x.org_id::text = $1 ORDER BY x.host_id, x.kind, x.name, x.hash`},
 	// Without the key of the Anthropic account.
 	{"security_review_settings.json", false, `SELECT jsonb_build_object('enabled', x.enabled, 'automatic', x.automatic, 'questions', x.questions, 'model', x.model, 'language', x.language,
-		'daily_limit', x.daily_limit, 'api_key_set', x.api_key <> '', 'consent_version', x.consent_version, 'consent_at', x.consent_at, 'updated_at', x.updated_at)
+		'daily_limit', x.daily_limit, 'api_key_set', x.api_key <> '', 'consent_version', x.consent_version, 'consent_at', x.consent_at, 'provider', x.provider,
+		'own_enabled', x.own_enabled, 'own_consent_version', x.own_consent_version, 'own_consent_at', x.own_consent_at, 'updated_at', x.updated_at)
 		FROM security_review_settings x WHERE x.org_id::text = $1`},
-	{"security_reviews.json", false, `SELECT to_jsonb(r) - 'org_id' - 'requested_by' - 'owner' - 'lease_until' - 'reply_channel_id' - 'reply_message_id' - 'reply_thread_id' FROM security_reviews r
+	{"security_reviews.json", false, `SELECT to_jsonb(r) - 'org_id' - 'requested_by' - 'owner' - 'session' - 'lease_until' - 'reply_channel_id' - 'reply_message_id' - 'reply_thread_id' FROM security_reviews r
 		WHERE r.org_id::text = $1 ORDER BY r.requested_at, r.id LIMIT 100000`},
-	{"security_questions.json", false, `SELECT to_jsonb(q) - 'org_id' - 'asked_by' - 'owner' - 'lease_until' - 'reply_channel_id' - 'reply_message_id' - 'reply_thread_id'
+	{"security_questions.json", false, `SELECT to_jsonb(q) - 'org_id' - 'asked_by' - 'owner' - 'session' - 'lease_until' - 'reply_channel_id' - 'reply_message_id' - 'reply_thread_id'
 		FROM security_questions q WHERE q.org_id::text = $1 ORDER BY q.asked_at, q.id LIMIT 100000`},
 	{"security_review_notes.json", false, `SELECT to_jsonb(n) - 'org_id' - 'created_by' - 'updated_by' FROM security_review_notes n
 		WHERE n.org_id::text = $1 ORDER BY n.created_at, n.id`},

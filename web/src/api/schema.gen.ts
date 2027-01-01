@@ -1782,7 +1782,7 @@ export interface paths {
         };
         /** @description Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404. */
         get: operations["getSecurityReviewSettings"];
-        /** @description Signed-in admins only, on a device after a step-up. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
+        /** @description Signed-in admins only, on a device after a step-up. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text; each provider has a text of its own. Audit events security.review.settings.update and security.review.consent. */
         put: operations["updateSecurityReviewSettings"];
         post?: never;
         delete?: never;
@@ -1800,8 +1800,99 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Signed-in admins only, on a device after a step-up. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
+        /** @description Signed-in admins only, on a device after a step-up. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. With the provider own the reviewer makes the test in a few seconds: the answer says pending, and own.reviewers[].test of the settings how it ended. 429 within ten seconds of the last one. */
         post: operations["testSecurityReviewSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Says that the reviewer is there and gives it the next review when its state is ready. What it gets is recorded first (security-review.md §11). 404: the installation has no reviewer. */
+        post: operations["pollSecurityReviewer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. How a test ended. */
+        post: operations["finishSecurityReviewerTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/jobs/{id}/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Keeps the review for a minute. 409: it is over, stop. */
+        post: operations["keepSecurityReviewerJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/jobs/{id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. One question of the tool. The answer is masked, marked as data and recorded like one of a review with an API key. */
+        post: operations["askSecurityReviewerJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/jobs/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. The answer of the tool, which is checked (security-review.md §3), or the code of why there is none. */
+        post: operations["finishSecurityReviewerJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7243,6 +7334,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operator/orgs/{org}/allow-reviewer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let the organization use the installation's openlog-reviewer, which works with the operator's own account (superadmin, on a device after a step-up; audit org.reviewer.allow) */
+        post: operations["allowOrgReviewer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/orgs/{org}/deny-reviewer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End that (superadmin, on a device after a step-up; audit org.reviewer.deny) */
+        post: operations["denyOrgReviewer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operator/orgs/{org}/trial": {
         parameters: {
             query?: never;
@@ -8687,6 +8816,53 @@ export interface components {
             secrets_configured: boolean;
             /** @description The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) */
             gateway: boolean;
+            /** @description Who makes the reviews: api (openlog with the organization's Anthropic API key) or own (openlog-reviewer of the installation, security-review.md §11). Missing from older servers */
+            provider?: string;
+            own?: components["schemas"]["SecurityOwnReviewer"];
+        };
+        /** @description The reviewer of the installation as this organization sees it. Missing from older servers */
+        SecurityOwnReviewer: {
+            /** @description False: the installation has none, because OPENLOG_REVIEWER_TOKEN is empty */
+            set_up: boolean;
+            /** @description This organization may choose it: it is the only one of an installation that is not open to others, or the operator allowed it */
+            available: boolean;
+            /** @description Why it cannot be asked now: no_reviewer, or the state of the reviewer; empty = it can */
+            problem: string;
+            /** @description The one seen last first; empty while available is false */
+            reviewers: components["schemas"]["SecurityReviewer"][];
+            /** @description The version of the text for an own reviewer that somebody agreed to; 0 = nobody did */
+            consent_version: number;
+            required_consent_version: number;
+            consent_email: string;
+            /** Format: date-time */
+            consent_at: string | null;
+        };
+        SecurityReviewer: {
+            /** @description Its name; the id of the container or the name of the pod unless OPENLOG_REVIEWER_INSTANCE says otherwise */
+            instance: string;
+            version: string;
+            /** @description claude-code or command */
+            tool: string;
+            /** @description Empty = not installed */
+            tool_version: string;
+            /** @description ready, idle (nobody chose it), not_installed, installing, install_failed, signed_out, tool_failed or busy_machine (it waits until the machine has less to do) */
+            state: string;
+            connected: boolean;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** Format: date-time */
+            last_job_at: string | null;
+            test: {
+                /** Format: date-time */
+                requested_at: string;
+                /** Format: date-time */
+                finished_at: string | null;
+                ok: boolean;
+                /** @description A state or a SecurityReview.error_code */
+                error_code: string;
+                model: string;
+                milliseconds: number;
+            } | null;
         };
         SecurityReviewSettingsInput: {
             enabled: boolean;
@@ -8701,9 +8877,13 @@ export interface components {
             api_key?: string;
             /** @description The version of the text that the person agrees to with this request */
             consent_version?: number;
+            /** @description api or own; missing = unchanged */
+            provider?: string;
         };
         SecurityReviewTest: {
             ok: boolean;
+            /** @description A reviewer makes the test; the settings say how it ended. Missing from older servers */
+            pending?: boolean;
             model: string;
             milliseconds: number;
             /** @description See SecurityReview.error_code */
@@ -8844,6 +9024,8 @@ export interface components {
         SecurityReviewList: {
             /** @description A review can be asked for */
             active: boolean;
+            /** @description With an own reviewer: why nobody would take a review now, as SecurityOwnReviewer.problem. Missing from older servers */
+            problem?: string;
             used_today: number;
             daily_limit: number;
             /** @description Newest first */
@@ -10603,6 +10785,8 @@ export interface components {
             support_access_granted_at: string | null;
             /** @description The organization may use openlog-scanner although the installation is open to others. Missing from older servers */
             scanner_allowed?: boolean;
+            /** @description The organization may use the installation's openlog-reviewer. Missing from older servers */
+            reviewer_allowed?: boolean;
         };
         SupportSession: {
             id: string;
@@ -14299,7 +14483,7 @@ export interface components {
             finished_at?: string;
             backup_file?: string;
             steps?: {
-                /** @description backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, cleanup, contract-migrate, self-update (Compose, D-120) */
+                /** @description backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, followers, cleanup, contract-migrate, self-update (Compose, D-120) */
                 name: string;
                 /** @enum {string} */
                 status: "running" | "ok" | "failed";
@@ -20304,7 +20488,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            /** @description OPENLOG_SECRETS_KEY is not set, so the key cannot be stored */
+            /** @description OPENLOG_SECRETS_KEY is not set, so the key cannot be stored; or the reviewer of the installation is not set up, or its operator has not allowed it for this organization */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20336,7 +20520,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            /** @description No usable key is stored */
+            /** @description No usable key is stored, or no reviewer is connected */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20345,6 +20529,187 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    pollSecurityReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    version?: string;
+                    tool?: string;
+                    tool_version?: string;
+                    /** @description See SecurityReviewer.state */
+                    state?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Work */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Some organization chose it. Until then it installs and starts nothing */
+                        wanted: boolean;
+                        test: boolean;
+                        /** @description id, kind (finding, question), language, system, prompt, answer_schema, questions (name, description, input_schema), deadline_at */
+                        job: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    finishSecurityReviewerTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    error_code?: string;
+                    model?: string;
+                    milliseconds?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    keepSecurityReviewerJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    askSecurityReviewerJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    name?: string;
+                    input?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The answer as it was recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        text: string;
+                        failed: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    finishSecurityReviewerJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    answer?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description signed_out, tool_limit, tool_failed, timeout, invalid_answer, refused or reviewer_gone. Nothing that the tool printed comes along */
+                    error_code?: string;
+                    model?: string;
+                    /** @description requests, input_tokens, cached_tokens, output_tokens as the tool says */
+                    usage?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -31618,6 +31983,64 @@ export interface operations {
         };
     };
     denyOrgScanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorReason"];
+            };
+        };
+        responses: {
+            /** @description Lifecycle state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgLifecycle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    allowOrgReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorReason"];
+            };
+        };
+        responses: {
+            /** @description Lifecycle state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgLifecycle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    denyOrgReviewer: {
         parameters: {
             query?: never;
             header?: never;

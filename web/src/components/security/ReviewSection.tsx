@@ -32,11 +32,16 @@ export function ReviewSection({ finding }: { finding: SecurityFindingDetail }) {
     <Section title={t("security.review.title")} description={t("security.review.description")}>
       {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
       {q.data && !q.data.active && <p className="text-sm text-muted-foreground">{t("security.review.off")}</p>}
+      {q.data?.active && q.data.problem && (
+        <p role="status" className="text-sm text-warning-text" data-testid="review-problem">
+          {t("security.review.noReviewer")} {translateOptional(`security.review.errors.${q.data.problem}`, translateOptional(`security.review.own.states.${q.data.problem}`, q.data.problem))}
+        </p>
+      )}
       {newest && <Review key={newest.id} review={newest} finding={finding} />}
       {q.data?.active && (
         <div className="flex flex-wrap items-center gap-3">
           <SecurityWrite>
-            <Button type="button" size="sm" variant={newest ? "outline" : "default"} disabled={ask.isPending || reviewIsRunning(newest) || limited} onClick={() => ask.mutate()}>
+            <Button type="button" size="sm" variant={newest ? "outline" : "default"} disabled={ask.isPending || reviewIsRunning(newest) || limited || !!q.data.problem} onClick={() => ask.mutate()}>
               <Sparkles className="size-4" aria-hidden="true" />
               {newest ? t("security.review.again") : t("security.review.ask")}
             </Button>
@@ -160,7 +165,7 @@ function Review({ review: r, finding }: { review: SecurityReview; finding: Secur
         </>
       )}
       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-        {r.automatic ? t("security.review.byItself") : t("security.review.askedBy", { email: r.requested_by_email || t("security.review.somebody") })} · <DateTimeText value={r.requested_at} /> · {r.model}
+        {r.automatic ? t("security.review.byItself") : t("security.review.askedBy", { email: r.requested_by_email || t("security.review.somebody") })} · <DateTimeText value={r.requested_at} /> {r.model && `· ${r.model}`}
         {r.requests > 0 && ` · ${t("security.review.tokens", { input: formatNumber(r.input_tokens, locale), cached: formatNumber(r.cached_tokens, locale), output: formatNumber(r.output_tokens, locale) })}`}
       </p>
       {!reviewIsRunning(r) && (

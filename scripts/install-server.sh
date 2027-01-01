@@ -851,6 +851,11 @@ else
 	fi
 fi
 env_set OPENLOG_IMAGE "$IMAGE_REPO:$version"
+# openlog-reviewer proves itself to openlog with it (docs/contracts/security-review.md §11). Both containers are (re)created below.
+if [ -z "$(env_get OPENLOG_REVIEWER_TOKEN)" ]; then
+	env_set OPENLOG_REVIEWER_TOKEN "$(rand_hex 32)"
+	log "generated OPENLOG_REVIEWER_TOKEN"
+fi
 
 ip=$(server_ip)
 # Port settings may be HOST:PORT: checks connect to the bound address, URLs use the port only.

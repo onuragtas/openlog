@@ -100,7 +100,7 @@ class _SecurityQuestionsScreenState extends State<SecurityQuestionsScreen> {
                 q.askedByEmail.isEmpty ? l.securityOwnerGone : q.askedByEmail,
                 securityMoment(q.askedAt),
                 if (q.channel.isNotEmpty) q.channel,
-                q.model,
+                if (q.model.isNotEmpty) q.model,
                 if (q.requests > 0)
                   l.reviewTokens(
                     formatCount(q.inputTokens),

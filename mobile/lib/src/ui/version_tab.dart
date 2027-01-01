@@ -73,6 +73,7 @@ String updateStepLabel(L l, String name) => switch (name) {
   'rollout' => l.updateStepRollout,
   'health' => l.updateStepHealth,
   'rollback' => l.updateStepRollback,
+  'followers' => l.updateStepFollowers,
   'cleanup' => l.updateStepCleanup,
   'contract-migrate' => l.updateStepContractMigrate,
   _ => name,

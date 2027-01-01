@@ -115,6 +115,15 @@ func (r *Runner) Do(ctx context.Context, j *security.ReviewJob) {
 		}
 		res.Usage.Requests = max(res.Usage.Requests, 1)
 	}
+	fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTime)
+	defer cancel()
+	if err := r.finish(fctx, j, res); err != nil && !errors.Is(err, security.ErrNotFound) {
+		r.o.Log.Warn("cannot store the result of a security review", "org_id", j.OrgID, "review_id", j.ID, "err", err)
+	}
+}
+
+// finish counts how a review ended and stores it.
+func (r *Runner) finish(ctx context.Context, j *security.ReviewJob, res security.ReviewResult) error {
 	result := res.Verdict
 	if j.Question != nil {
 		result = "answered"
@@ -126,11 +135,7 @@ func (r *Runner) Do(ctx context.Context, j *security.ReviewJob) {
 	r.results.WithLabelValues(result).Inc()
 	r.tokens.WithLabelValues("in").Add(float64(res.Usage.InputTokens))
 	r.tokens.WithLabelValues("out").Add(float64(res.Usage.OutputTokens))
-	fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTime)
-	defer cancel()
-	if err := r.store.FinishReview(fctx, j, res); err != nil && !errors.Is(err, security.ErrNotFound) {
-		r.o.Log.Warn("cannot store the result of a security review", "org_id", j.OrgID, "review_id", j.ID, "err", err)
-	}
+	return r.store.FinishReview(ctx, j, res)
 }
 
 var errSwitchedOff = errors.New("reviews were switched off")
@@ -153,41 +158,46 @@ func (r *Runner) keep(ctx context.Context, stop context.CancelCauseFunc, j *secu
 }
 
 func (r *Runner) review(ctx context.Context, j *security.ReviewJob) security.ReviewResult {
-	internal := func(err error) security.ReviewResult {
+	c, err := r.prepare(ctx, j)
+	if err != nil {
 		if ctx.Err() == nil {
 			r.o.Log.Warn("cannot prepare a security review", "org_id", j.OrgID, "review_id", j.ID, "err", err)
 		}
 		return security.ReviewResult{ErrorCode: ErrInternal}
 	}
+	c.Step = func(ctx context.Context, st security.ReviewStep) error { return r.store.SaveReviewStep(ctx, j, st) }
+	return Review(ctx, r.o.Options, j.APIKey, c)
+}
+
+// prepare reads what a review starts from.
+func (r *Runner) prepare(ctx context.Context, j *security.ReviewJob) (*Case, error) {
+	now := time.Now()
 	if j.Question != nil {
 		notes, err := r.store.NotesForQuestion(ctx, j.OrgID)
 		if err != nil {
-			return internal(err)
+			return nil, err
 		}
 		src, err := r.sources(j.OrgID, j.TenantID, nil)
 		if err != nil {
-			return internal(err)
+			return nil, err
 		}
 		set, err := r.store.Settings(ctx, j.OrgID)
 		if err != nil {
-			return internal(err)
+			return nil, err
 		}
-		now := time.Now()
-		return Review(ctx, r.o.Options, j.APIKey, &Case{Question: j.Question, At: now, Now: now, Notes: notes, Language: j.Language, Zone: set.DigestTimezone, Model: j.Model, Source: src,
-			Step: func(ctx context.Context, st security.ReviewStep) error { return r.store.SaveReviewStep(ctx, j, st) }})
+		return &Case{Question: j.Question, At: now, Now: now, Notes: notes, Language: j.Language, Zone: set.DigestTimezone, Model: j.Model, Source: src}, nil
 	}
 	f, err := r.store.Get(ctx, j.OrgID, j.FindingID)
 	if err != nil {
-		return internal(err)
+		return nil, err
 	}
 	notes, err := r.store.NotesFor(ctx, j.OrgID, f)
 	if err != nil {
-		return internal(err)
+		return nil, err
 	}
 	src, err := r.sources(j.OrgID, j.TenantID, f)
 	if err != nil {
-		return internal(err)
+		return nil, err
 	}
-	return Review(ctx, r.o.Options, j.APIKey, &Case{Finding: f, At: Moment(f), Now: time.Now(), Notes: notes, Language: j.Language, Model: j.Model, Source: src,
-		Step: func(ctx context.Context, st security.ReviewStep) error { return r.store.SaveReviewStep(ctx, j, st) }})
+	return &Case{Finding: f, At: Moment(f), Now: now, Notes: notes, Language: j.Language, Model: j.Model, Source: src}, nil
 }

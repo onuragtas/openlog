@@ -51,6 +51,8 @@ var stepUpOperations = []operation{
 	{"GET", "/api/v1/operator/orgs", nil},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-scanner", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-scanner", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-reviewer", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-reviewer", map[string]any{"reason": "asked for it"}},
 }
 
 // browserOnly is a sample of what stays with the browser whatever the phone proved. TestStepUpOpensOnlyWhatIsListed has the whole matrix.

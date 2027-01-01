@@ -90,7 +90,7 @@ In a Telegram *channel*, where only administrators post, the buttons work and th
 | **Acknowledge** | Acknowledges the finding as you. The message then says who did it |
 | **Acknowledge all** | The same for every finding of the attack, or of the message |
 | **Open** | Opens the finding in openlog. Shown when `OPENLOG_PUBLIC_URL` is an address on the internet |
-| **Review with AI** | Asks Claude to look at the finding. The verdict comes as a reply. Shown when [reviews with AI](/operations/security-review) are switched on |
+| **Review with AI** | Asks for a review of the finding. The verdict comes as a reply. Shown when [reviews with AI](/operations/security-review) are switched on |
 | `/status` | Open findings by severity, and hosts that went silent |
 | `/findings` | The 10 most severe open findings |
 | `/ask <question>` | Asks Claude a question. See [below](#ask-a-question). `/sor` does the same |
@@ -109,7 +109,7 @@ Claude can answer questions about your hosts and findings in the chat:
 /ask are there open critical findings, and what should I do first?
 ```
 
-1. Switch on [reviews with AI](/operations/security-review) under **Security → Settings**. It needs an Anthropic API key of your organization.
+1. Switch on [reviews with AI](/operations/security-review) under **Security → Settings**. It needs an Anthropic API key of your organization, or a reviewer on your own machine.
 2. On the same page tick **Answer questions from Telegram**, and agree to what is sent to Anthropic.
 
 The answer comes as a reply within a minute or two and names what was checked. To go on, answer that message and begin with `/ask` again: Claude then knows the last three questions and answers.
