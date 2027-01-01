@@ -515,6 +515,13 @@ tables: scanning cannot be on without a recorded consent, and an organization ha
 `0116_security_finding_deployments` adds `is_change`, `deployments` and `deployments_checked_at` to `security_findings`: the deployments near a change
 ([security.md](security.md) §10). They label and sort, and no query filters by them.
 
+`0137_security_notices` (D-174) adds `context` and `context_at` to `security_findings`, and `security_notices`, the severe findings that wait to be sent. `0138_security_addresses` adds the public lists of bad addresses, what is known about
+addresses, and the settings with the encrypted AbuseIPDB key, which `openlog-alert rotate-secrets` re-encrypts. `0139_security_attacks` adds `links` and `phase` to `security_findings`, and the attacks with their findings; what changes them holds an advisory lock per
+organization. All of it is explained in [security.md](security.md) §6 and §12–14.
+
+`0140_telegram_buttons` adds `telegram_links` (who a Telegram account belongs to, unique per organization both ways), `telegram_link_codes` (one per person, as SHA-256) and `telegram_bots` (which process reads a bot, how far, and why not; the key is a
+hash of the token). See [alerting.md](alerting.md) §5.3.
+
 ## Security sensor (`0115_security_sensor`)
 
 `security_sensors` is a row per host with `openlog-security-agent`; ingest writes its `last_contact_at` directly, and `ingest_liveness` says since when an ingest process has been

@@ -459,7 +459,7 @@ variables (integration setting passwords in agent sync).
 | Variable | Default | Description |
 |---|---|---|
 | `OPENLOG_ALERT_ENABLED` | `true` | `openlog-allinone` only: run the evaluator and dispatcher in the process |
-| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets, integration setting passwords, secret header values of synthetic checks and the secrets of two-factor sign-in (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, integration settings cannot store passwords, two-factor sign-in cannot be set up, and header values of synthetic checks are stored without encryption. Keep it with your backups. Same value on every api, alert and ingest pod |
+| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets, integration setting passwords, secret header values of synthetic checks, AbuseIPDB keys and the secrets of two-factor sign-in (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, integration settings cannot store passwords, two-factor sign-in cannot be set up, and header values of synthetic checks are stored without encryption. Keep it with your backups. Same value on every api, alert and ingest pod |
 | `OPENLOG_SECRETS_KEY_PREVIOUS` | `` | Comma-separated old keys still accepted for decryption during a rotation (then run `openlog-alert rotate-secrets`) |
 | `OPENLOG_PUBLIC_URL` | `` | Web UI base URL for links in notifications (`https://openlog.example.com`); empty = no links |
 | `OPENLOG_ALERT_LEASE_TTL` | `30s` | Rule lease lifetime (≥ 5s): a dead pod's rules move after this long |

@@ -3,7 +3,7 @@
 Receive openlog's alerts in a Telegram chat, group, topic or channel. Any alert can go there: a Telegram channel works like the
 Slack or e-mail ones, and [routing rules](/contracts/alerting#_5-6-routing-rules) decide which incidents reach it.
 
-openlog only sends. It never reads what people write to the bot, so an incident is acknowledged in openlog, not in the chat.
+openlog only sends, unless you switch on [buttons](#buttons-under-security-findings). Without them it never reads what people write to the bot. An incident is acknowledged in openlog, not in the chat.
 
 ## Before you start
 
@@ -70,6 +70,31 @@ Messages are plain text, because host and log content can appear in them and mus
 addresses and `@names` into links by itself, so treat a link inside a summary or a label with the same care as the host it came from. A text longer
 than Telegram's 4096 characters is cut, and says so.
 
+A [security finding](/contracts/security#_6-notifications) says what happened, on which host, by whom and with which address. Several about one host within a minute come as one message.
+
+## Buttons under security findings
+
+Off by default. With them, an administrator can acknowledge a finding from the chat and ask for the state. openlog then reads the messages of the bot.
+
+1. Use a bot for openlog alone. Telegram gives a bot's messages to one program, so a second one reading them takes them away from openlog.
+2. Edit the channel under **Alerts → Channels** and switch on **Buttons under security findings**.
+3. Open **Security → Settings → Telegram buttons** and press **Link my Telegram account**. Send the line it shows, `/link …`, to the bot, in a private chat or in the channel's chat. It works once, within 10 minutes. Every administrator does this for
+   themselves, signed in to the web console.
+
+In a group, the bot sees `/link`, `/status` and `/findings` without being an administrator, and nothing else people write there, as long as its privacy mode is on. That is the default.
+
+| In the chat | What it does |
+|---|---|
+| **Acknowledge** | Acknowledges the finding as you. The message then says who did it |
+| **Acknowledge all** | The same for every finding of the attack, or of the message |
+| **Open** | Opens the finding in openlog. Shown when `OPENLOG_PUBLIC_URL` is an address on the internet |
+| `/status` | Open findings by severity, and hosts that went silent |
+| `/findings` | The 10 most severe open findings |
+
+Only people who linked their account and may change findings can do this, only in the chat of the channel. Anybody else gets no answer. Nothing in the chat can block, stop or change anything on a host.
+
+Whoever takes over your Telegram account can acknowledge findings in your name. Protect it with two-step verification, and unlink it in the settings when you lose a phone.
+
 ## When it fails
 
 The error appears under the test button and in the delivery log.
@@ -81,6 +106,8 @@ The error appears under the test button and in the delivery log.
 | `HTTP 400 … message thread not found` | The topic ID is wrong or the topic was deleted |
 | `HTTP 400 … upgraded to a supergroup` | The group got a new ID. The error contains it: edit the channel |
 | `HTTP 403` | The bot was removed or blocked, was never started, or may not post in the channel |
+| `another program reads the updates of this bot` | Two programs read one bot, so some presses are lost. Shown under **Security → Settings**. Give openlog a bot of its own |
+| `this bot sends its updates to a webhook` | The bot belongs to another program. Use another bot, or remove its webhook |
 | `HTTP 429` | Too many messages. openlog waits as long as Telegram asks and sends again; nothing to do |
 
 openlog does not retry the 400, 401, 403 and 404 errors, because only you can fix them.

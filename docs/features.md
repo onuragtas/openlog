@@ -496,8 +496,12 @@ A stolen license key is then not enough to report for one of your hosts. It star
 
 Rules over the system logs of your hosts find logins from new addresses, guessed passwords, unexpected sudo, new privileged accounts, cleared logs and
 suspicious commands. Results of your own scanners come in over the API, as SARIF or JSON. Every finding has a severity, a fix target, an owner and a history;
-accepting a risk always has an end date. Resolving several at once asks first and can be undone. Severe events reach your alert channels at once, the rest once a day. Admins and owners only. The hosts must send
+accepting a risk always has an end date. Resolving several at once asks first and can be undone. Severe events reach your alert channels within a minute, critical ones at once, the rest once a day. Admins and owners only. The hosts must send
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
+
+A finding says what openlog knew when it opened: the command, what started it, the container or service, the user and where they logged in from. For a public address it adds the name, network and country, whether it is one of your hosts, and whether it is
+on a public list of bad addresses. Findings that share an address, a file, or a user or program on one host are shown as one **attack** with one timeline, and dealt with together. A message about a finding carries the same, and in Telegram it can have
+[buttons](guide/telegram-alerts.md#buttons-under-security-findings) to acknowledge it.
 
 `openlog-scanner`, an optional container, scans your hosts (OpenVAS), domains (Nuclei, SPF, DKIM, DMARC, certificate logs), container images (Trivy) and GitHub accounts on a
 schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. It is set up with one command from the console and gets its own API key that nobody sees. See

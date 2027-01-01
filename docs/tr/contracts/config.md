@@ -488,7 +488,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_SMTP_TLS` | `starttls` | `starttls` (zorunlu), `tls` (implicit, port 465) veya `none` (kimlik bilgisine izin yok) |
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Yalnızca test için** |
 
-Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
+Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini, AbuseIPDB anahtarlarını ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
 `-check` 3 ile çıkar). Readiness kontrolleri: `postgres`, `clickhouse`. Metrikler: alerting.md §8. SIGTERM'de
 çalışan değerlendirmeler ve teslimler biter, sonra pod lease'lerini bırakır (grace period ≥ sorgu timeout'u + teslim
 timeout'u). `openlog-alert` kendini `component_heartbeats`'e kaydeder.

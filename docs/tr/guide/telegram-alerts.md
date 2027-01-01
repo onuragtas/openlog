@@ -3,7 +3,7 @@
 openlog alarmlarını bir Telegram sohbetinde, grubunda, konusunda veya kanalında al. Her alarm oraya gidebilir: Telegram kanalı Slack veya
 e-posta kanalı gibi çalışır, hangi incident'ların ulaşacağına [routing kuralları](/tr/contracts/alerting#_5-6-routing-rules) karar verir.
 
-openlog yalnızca gönderir. Bota yazılanları hiç okumaz, yani incident sohbette değil openlog'da onaylanır.
+[Düğmeleri](#buttons-under-security-findings) açmadığın sürece openlog yalnızca gönderir ve bota yazılanları hiç okumaz. Incident sohbette değil openlog'da onaylanır.
 
 ## Başlamadan önce
 
@@ -69,6 +69,31 @@ Mesajlar düz metindir, çünkü içlerinde host ve log içeriği bulunabilir ve
 `@adları` yine de kendiliğinden bağlantıya çevirir; özetteki veya label'daki bir bağlantıya, geldiği host'a güvendiğin kadar güven. Telegram'ın 4096
 karakter sınırını aşan metin kesilir ve kesildiği yazılır.
 
+[Güvenlik bulgusu](/tr/contracts/security#_6-notifications) ne olduğunu, hangi host'ta, kim tarafından ve hangi adresle olduğunu söyler. Aynı host'un bir dakika içindeki bulguları tek mesajda gelir.
+
+## Güvenlik bulgularının altında düğmeler {#buttons-under-security-findings}
+
+Varsayılan olarak kapalıdır. Açıkken bir yönetici bulguyu sohbetten üstlenebilir ve durumu sorabilir. openlog o zaman botun mesajlarını okur.
+
+1. Yalnızca openlog'a ait bir bot kullan. Telegram bir botun mesajlarını tek programa verir; okuyan ikinci program onları openlog'un elinden alır.
+2. **Alarmlar → Kanallar** altında kanalı düzenle ve **Güvenlik bulgularının altında düğmeler**'i aç.
+3. **Güvenlik → Ayarlar → Telegram düğmeleri**'ni aç ve **Telegram hesabımı bağla**'ya bas. Gösterdiği `/link …` satırını bota özel sohbette ya da kanalın sohbetinde gönder. 10 dakika içinde, bir kez kullanılır. Her yönetici bunu web konsolunda oturum
+   açarak kendisi için yapar.
+
+Grupta bot, yönetici olmadan `/link`, `/status` ve `/findings` komutlarını görür; gizlilik modu açık olduğu sürece (varsayılan budur) orada yazılan başka bir şeyi görmez.
+
+| Sohbette | Ne yapar |
+|---|---|
+| **Acknowledge** | Bulguyu senin adına üstlenir. Mesaj kimin yaptığını yazar |
+| **Acknowledge all** | Saldırının ya da mesajın bütün bulguları için aynısını yapar |
+| **Open** | Bulguyu openlog'da açar. `OPENLOG_PUBLIC_URL` internette bir adresse görünür |
+| `/status` | Öneme göre açık bulgular ve sessiz kalan host'lar |
+| `/findings` | En ciddi 10 açık bulgu |
+
+Bunu yalnızca hesabını bağlamış ve bulguları değiştirebilen kişiler, yalnızca kanalın sohbetinde yapabilir. Başkası cevap almaz. Sohbetten hiçbir host'ta bir şey engellenemez, durdurulamaz ya da değiştirilemez.
+
+Telegram hesabını ele geçiren biri senin adına bulgu üstlenebilir. Hesabını iki adımlı doğrulamayla koru, telefonunu kaybedersen ayarlardan bağlantıyı kaldır.
+
 ## Başarısız olduğunda
 
 Hata test düğmesinin altında ve teslimat kaydında görünür.
@@ -80,6 +105,8 @@ Hata test düğmesinin altında ve teslimat kaydında görünür.
 | `HTTP 400 … message thread not found` | Konu kimliği yanlış veya konu silinmiş |
 | `HTTP 400 … upgraded to a supergroup` | Grubun kimliği değişti. Yenisi hatada yazar: kanalı düzenle |
 | `HTTP 403` | Bot çıkarılmış, engellenmiş, hiç başlatılmamış veya kanala yazma izni yok |
+| `another program reads the updates of this bot` | Aynı botu iki program okuyor, bazı basışlar kaybolur. **Güvenlik → Ayarlar**'da görünür. openlog'a ayrı bir bot ver |
+| `this bot sends its updates to a webhook` | Bot başka bir programa ait. Başka bir bot kullan ya da webhook'unu kaldır |
 | `HTTP 429` | Çok fazla mesaj. openlog Telegram'ın istediği kadar bekleyip yeniden gönderir; yapman gereken bir şey yok |
 
 openlog 400, 401, 403 ve 404 hatalarını yeniden denemez, çünkü bunları yalnızca sen düzeltebilirsin.

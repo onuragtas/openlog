@@ -120,7 +120,7 @@ The block `openlog` holds what Sigma has no word for:
 
 | Key | Meaning |
 |---|---|
-| `extract` | RE2 patterns with named groups on the message. With any given, one of them has to match. `src_ip` also gives `src_net`: the address itself, or the /64 of an IPv6 address |
+| `extract` | RE2 patterns with named groups on the message. With any given, one of them has to match. `src_ip` also gives `src_net`: the address itself, or the /64 of an IPv6 address, and `src_listed`: `c2`, `hijacked` or `tor` when it is on a public list (§13), else empty. A sample says so with `listed` |
 | `finding`, `item` | title and item, with `{field}`. `{pid}` and `{message}` are refused: every event would be a new finding |
 | `learn` | `{value, days}`: report only values not seen on that host before. Learning takes `days` (default 7) from the later of: the host's system log first appeared, the rule was switched on |
 | `correlate` | `{selection, extract, same, count, within}`: report only when at least `count` events of `selection` with equal `same` fields came before on the same host, at most 1 h earlier |
@@ -137,6 +137,8 @@ openlog wrote itself in Turkish too, by the id of the rule (`web/src/i18n/rules.
 | `openlog.ssh-login-new-source` SSH login from an address new to the host | high |
 | `openlog.ssh-success-after-failures` password login after 5 failures from the same address in 30 min | critical |
 | `openlog.ssh-password-login` SSH login with a password | medium |
+| `openlog.ssh-login-listed` SSH login from an address on a list of malware control servers or criminal networks (§13) | critical |
+| `openlog.ssh-login-tor` SSH login through Tor; one finding per account | high |
 | `openlog.sudo-new-user` first use of sudo by a user | medium |
 | `openlog.sudo-refused` sudo refused, or 3 wrong passwords | high |
 | `openlog.account-created` account with a login shell created | high |
@@ -187,8 +189,10 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending` and `openlog.host-exploited-package`, when they open or reopen. At most 30 per organization and hour; the rest waits for the
-  digest, and the last message says so.
+- **Severe ones:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending` and `openlog.host-exploited-package`, when they open or reopen; and a milder event that makes an attack (§14)
+  high or critical. At most 30 per organization and hour; the rest waits for the digest, and the last message says so.
+- **One message per host and minute.** A critical finding goes out at once. A high one waits up to a minute for others about the same host, and they come as one message; a critical one takes along what waits. Telegram, Slack, Teams
+  and e-mail get them together. Webhooks, PagerDuty and Opsgenie get one message per finding, because their receivers keep count by finding. What is acknowledged or closed within that minute is not sent.
 - **Daily digest:** everything else that opened, at `digest_hour` in `digest_timezone` (default 08:00 UTC). It is sent only when there is something
   new, and not to PagerDuty or Opsgenie.
 - An open finding is never repeated.
@@ -204,7 +208,12 @@ and the labels `host.id`, `host.name`, `security.severity`, `security.source`, `
 the channels of the security settings are used; with none chosen, nothing is sent and the findings wait for the digest. A mute without `rule_ids`
 that matches the labels postpones the message until it ends.
 
-Webhooks get the events `security.finding` and `security.digest` in the usual payload, with the finding in the `incident` fields. A finding
+**What a message says.** Where, how severe and what; then the command or the log line, the address with what is known about it (§13), the user and how they logged in, the program and what started it, the container or unit, and when, in
+`digest_timezone`. All of it is from the context (§12), as plain text and bounded. To find these out a message waits at most 1.5 seconds; what is not known by then is missing from it and is on the page later. Another finding of an attack people
+were told about is "Added to an attack", with the severity of the attack; a critical one always comes in full.
+
+Webhooks get the events `security.finding` and `security.digest` in the usual payload, with the finding in the `incident` fields. `security.finding` also has `findings` (`id`, `rule_id`, `severity`, `title`, `subject`, `facts`, `context`, first and last
+time, `occurrences`) and, for an attack, `attack` (`id`, `severity`, `findings`, `hosts`, `reason`). A finding
 that PagerDuty or Opsgenie was told about has to be closed there by hand.
 
 ## 7. Results of external scanners
@@ -269,8 +278,13 @@ with `Server.SetHostEvents`; the timeline (§9) shows them, and says `unavailabl
 | `security_settings`, `security_rules` | settings; own rules and switched-off built-in ones |
 | `security_runs`, `security_scan_scopes` | runs (90 days) and the latest one per scanner and scope |
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | state of the evaluation (§5); a learned value is forgotten after 180 days without use |
+| `security_notices` | severe findings that wait to be sent (§6) |
+| `security_address_lists`, `security_address_list_entries` | the public lists of bad addresses, for the whole installation (§13) |
+| `security_address_info` | reverse DNS and network of public addresses, for the whole installation (asked again after 7 days, deleted after 30) |
+| `security_address_settings`, `security_address_reports` | what an organization chose, with its encrypted AbuseIPDB key, and the answers to it (30 days) |
+| `security_attacks`, `security_attack_findings` | attacks and their findings (§14) |
 
-Findings, exceptions and rules are part of the organization's data export. Nothing is written to ClickHouse.
+Findings, attacks, exceptions, rules and linked Telegram accounts are part of the organization's data export. Nothing is written to ClickHouse.
 
 ## 9. Timeline of a finding
 
@@ -357,3 +371,72 @@ open findings; the consoles link what is open with it, and a rule by its id.
 The map is `internal/security/compliance.go`. A new built-in rule has to be placed in it, or a test fails.
 
 The tables of the security sensor are in [security-sensor.md](security-sensor.md).
+
+## 12. Context
+
+A finding of a log or sensor rule carries `context`: what openlog knew when it opened (D-174). It is a map of text with a fixed vocabulary, shown above the evidence in both consoles and used for the message (§6).
+
+| Keys | From |
+|---|---|
+| `process`, `command_line`, `parent`, `pid`, `parent_pid`, `user`, `login_user`, `remote_address`, `remote_port`, `file`, `file_owner`, `package`, `sha256` | the event of the [security sensor](security-sensor.md) |
+| `user`, `target_user`, `command_line`, `directory`, `login_method`, `remote_address`, `remote_port` | the line of sshd or sudo |
+| `process_chain` | up to 6 programs, each started by the next, from the sensor's events of the 24 hours before |
+| `systemd_unit`, `container`, `image` | the host's inventory within 3 hours; only when the process itself is in it, or the program runs in one place |
+| `login_address`, `login_method`, `login_at`, `login_other_addresses` | the last SSH login of the user of the session within the 12 hours before. Linux does not say which login a session belongs to, so other addresses of the same user are named |
+
+- **Nothing more is collected from a host for it.** The host is not asked.
+- **It is not part of the identity** (§2): another process id or address is the same finding. It stays as it was when the finding opened, and is replaced when the finding opens again.
+- Values are masked like evidence, on one line, at most 300 bytes (`command_line` 1024).
+- Findings of scanners, and those that opened before openlog had this, have none. `security_findings.context_at` says when the last two rows of the table were looked up.
+
+## 13. Addresses
+
+For the addresses a finding names, at most 5, its page and message say whose they are:
+
+| What | How | Sent to |
+|---|---|---|
+| One of the organization's own hosts | the hosts' inventory of the last 24 hours | nobody |
+| `openlog-scanner` | the addresses entered for it | nobody |
+| On a public list | the lists below, downloaded and compared on the server | nobody |
+| Name (reverse DNS) | the server's DNS resolver | the DNS |
+| Network, its owner and the country it is registered in | [Team Cymru's IP to ASN mapping](https://www.team-cymru.com/ip-asn-mapping), a free DNS service | the DNS |
+| Reports of others | [AbuseIPDB](https://www.abuseipdb.com/), only with a key of the organization | AbuseIPDB |
+
+**Only the address is sent,** never a host name, a user or a text. Private, documentation, shared and reserved ranges are never sent. Answers are kept: name and network 7 days, AbuseIPDB 24 hours, failures one hour. At most 60 addresses a
+minute are looked up per process, and 800 a day asked of AbuseIPDB per organization (a free account has 1000). Whoever owns an address chooses its name, so the name proves nothing.
+
+**Switching it off.** Security → Settings → Addresses in findings, per organization. `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false` asks nobody for the whole server. The AbuseIPDB key is stored encrypted with `OPENLOG_SECRETS_KEY` and never
+returned.
+
+**Lists.** Every installation downloads them itself; openlog contains none and passes none on. Each has a setting with its URL, a mirror, or `off` ([config.md](config.md)). A download that is cut short or is something else leaves the stored list in use.
+
+| List | Kind | Terms |
+|---|---|---|
+| [abuse.ch Feodo Tracker](https://feodotracker.abuse.ch/) | `c2`: servers that control malware. Often only a few entries | [CC0](https://abuse.ch/terms-of-use/) (§3.4) |
+| [Spamhaus DROP and DROPv6](https://www.spamhaus.org/blocklists/do-not-route-or-peer/) | `hijacked`: whole networks that criminals run or took over | free of charge for any use; the source has to be named. © The Spamhaus Project. Downloaded once a day, as they ask |
+| [Tor exits](https://check.torproject.org/torbulkexitlist) | `tor`: where traffic leaves the Tor network | published by the Tor Project for this purpose; the page names no licence |
+
+A login from a `c2` or `hijacked` address (`openlog.ssh-login-listed`) and a connection to one (`openlog.sensor-listed-connection`) are critical findings of their own, next to what other rules say about the same event. **Tor** only makes a login a finding
+(`openlog.ssh-login-tor`, high): its exits are shared by everybody who uses it, and their addresses also serve other things, so a connection to one says little. Broader lists that mix in shared and recycled addresses are left out for the same reason.
+A sign-in to openlog itself is not compared with the lists.
+
+## 14. Attacks
+
+Somebody logs in from a new address, starts a program, and it connects somewhere: three findings of one story. openlog shows them as one **attack** (D-174), with one severity and one timeline.
+
+**Who takes part.** Events found by rules over logs and sensor events, and by the sign-in rules. States, vulnerabilities and results of scanners never do: what a hundred open vulnerabilities have in common is the host.
+
+**What links them:** the same public address (an IPv6 one by its /64) or the same file hash, on any host; or on one host the same user or the same program. Each has to be within **two hours** of an event of the attack, so an attack that goes on
+stays one. The user is who logged in, when that is known; root without a login, and programs that run everywhere such as `sshd`, `sudo` or `systemd`, link nothing.
+
+- **One finding is not an attack.** The second one that is linked makes it.
+- **Severity** is that of the worst finding, or one step above it when the attack is on several hosts, or combines at least two of access (logins, accounts, keys), execution (programs, services) and network (connections). `raised_by` says which.
+- **Status** follows from the findings: open while one is open, acknowledged when the rest is, resolved when none is left. Acknowledging or resolving an attack does so for each of its findings, with their own history and audit event.
+- Something new in an acknowledged attack opens it. A resolved attack gets nothing new: what comes later starts another one.
+- Links are not proof. Two administrators who work as the same user are one "attack" as well.
+
+The timeline holds the samples the findings kept (§1), at most 10 each, so it is not everything that happened. §9 shows more around one finding.
+
+### 14.1 For code inside openlog
+
+An `Observation` takes part when its `Links` are set; `eventLinks` makes them from the context. `security.Store.AddMessageButton` puts a further button under findings in Telegram, and `telegrambot.Bots.Handle` says what pressing it does.

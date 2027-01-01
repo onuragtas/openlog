@@ -457,9 +457,13 @@ lisans anahtarı o zaman host'larından biri adına veri göndermeye yetmez. Gö
 
 Host'larının sistem logları üzerindeki kurallar yeni adreslerden girişi, tahmin edilen parolayı, beklenmeyen sudo'yu, yeni ayrıcalıklı hesabı, silinen logu ve
 şüpheli komutu bulur. Kendi tarayıcılarının sonuçları API ile SARIF ya da JSON olarak gelir. Her bulgunun önemi, düzeltme hedefi, sahibi ve geçmişi vardır;
-risk kabulünün her zaman bir bitiş tarihi olur. Birden çok bulguyu çözmek önce sorar ve geri alınabilir. Ciddi olaylar alarm kanallarına anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
+risk kabulünün her zaman bir bitiş tarihi olur. Birden çok bulguyu çözmek önce sorar ve geri alınabilir. Ciddi olaylar alarm kanallarına bir dakika içinde, critical olanlar anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
 journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
 [Güvenlik bulguları](/tr/contracts/security).
+
+Bulgu, açıldığı anda openlog'un bildiklerini söyler: komut, onu neyin başlattığı, container ya da servis, kullanıcı ve nereden giriş yaptığı. Genel bir adres için adını, ağını ve ülkesini, kendi host'un olup olmadığını ve herkese açık bir kötü adres listesinde
+bulunup bulunmadığını ekler. Bir adresi, bir dosyayı ya da tek host üzerinde bir kullanıcıyı veya programı paylaşan bulgular tek zaman çizelgeli bir **saldırı** olarak görünür ve birlikte ele alınır. Bulgunun mesajı da aynı bilgiyi taşır; Telegram'da bulguyu
+üstlenmek için [düğmeleri](/tr/guide/telegram-alerts#buttons-under-security-findings) olabilir.
 
 İsteğe bağlı bir container olan `openlog-scanner`; host'larını (OpenVAS), alan adlarını (Nuclei, SPF, DKIM, DMARC, sertifika kayıtları), container image'larını (Trivy) ve GitHub hesaplarını bir takvime göre,
 her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar. Varsayılan olarak kapalıdır ve onay ister, çünkü testler taradıkları şeyde komut çalıştırabilir. Konsoldan alınan tek komutla kurulur ve kimsenin görmediği kendi API anahtarını alır. Bkz.

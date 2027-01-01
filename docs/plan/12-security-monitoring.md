@@ -1,6 +1,6 @@
 # 12 — Güvenlik izleme
 
-Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165.
+Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165. Bulgu bağlamı, adres bilgisi, saldırı grubu ve Telegram düğmeleri: D-174.
 
 ## Amaç
 
@@ -36,7 +36,8 @@ Her faz tek başına yayınlanabilir. Faz 1 ve 2 yeni yetki istemez.
 
 Normal alarmlar da güvenlik alarmları da aynı kanaldan gider; güvenliğe özel ikinci bir bildirim yolu kurulmaz.
 
-- Yeni kanal türü `telegram`: bot token'ı (şifreli `secrets` alanında) ve `chat_id`. Yalnız gönderir; bot gelen mesajı okumaz.
+- Yeni kanal türü `telegram`: bot token'ı (şifreli `secrets` alanında) ve `chat_id`. Yalnız gönderir; bot gelen mesajı okumaz. (D-174: kanalda düğmeler
+  açılırsa okur; yalnız hesabı bağlı yöneticinin onayını ve iki sorguyu işler.)
 - Mesaj düz metindir: host'tan gelen metin saldırgan kontrolünde olabilir, biçimlendirme olarak yorumlanmaz.
 - 4096 karakter sınırında kesilir ve kesildiği yazılır. `429` cevabındaki `retry_after` süresine uyulur.
 - Güvenlik bulguları mevcut yönlendirme kurallarıyla ayrı bir sohbete ayrılabilir.
