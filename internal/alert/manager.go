@@ -85,7 +85,9 @@ type ManagerOptions struct {
 	ErrorStates apm.ErrorStateStore
 	// SLOs holds the SLO definitions of slo_burn previews (nil: such previews fail).
 	SLOs slo.Store
-	Now  func() time.Time
+	// TestNote is a sentence a test message to a channel has to add (nil or "": none).
+	TestNote func(ctx context.Context, orgID, channelID string) (string, error)
+	Now      func() time.Time
 }
 
 // Manager implements the alerting API operations (docs/contracts/alerting.md §7). Role checks that depend only
@@ -340,6 +342,12 @@ func (m *Manager) TestChannel(ctx context.Context, orgID, id string, actor Actor
 		Rule:         notify.RuleInfo{Name: "Test notification", Severity: SeverityInfo},
 		Incident: notify.IncidentInfo{State: "test", Summary: "Test notification from openlog (channel " + ch.Name + ", sent by " + actor.Email + ")",
 			Labels: map[string]string{}, OpenedAt: fmtTime(now)},
+	}
+	if m.o.TestNote != nil {
+		// The test is about the channel: it does not fail for a sentence.
+		if note, err := m.o.TestNote(ctx, orgID, id); err == nil && note != "" {
+			ev.Incident.Summary += ". " + note
+		}
 	}
 	res := m.o.Sender.Send(ctx, TargetFor(ch, sec), ev, "")
 	out := &TestResult{Success: res.OK(), StatusCode: res.StatusCode, Duration: res.Duration, NotificationID: nid}

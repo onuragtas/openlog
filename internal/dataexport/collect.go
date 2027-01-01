@@ -86,14 +86,16 @@ var OrgDocuments = []document{
 		FROM security_address_settings x WHERE x.org_id::text = $1`},
 	{"telegram_links.json", false, `SELECT jsonb_build_object('email', u.email, 'telegram_user_id', l.telegram_user_id, 'telegram_name', l.telegram_name, 'linked_at', l.linked_at)
 		FROM telegram_links l JOIN users u ON u.id = l.user_id WHERE l.org_id::text = $1 ORDER BY u.email`},
-	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
-		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
+	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'strict_since', r.strict_since,
+		'strict_severity', r.strict_severity, 'created_at', r.created_at, 'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	{"security_checks.json", false, `SELECT jsonb_build_object('id', c.id, 'type', c.type, 'origin', c.origin, 'enabled', c.enabled, 'version', c.version, 'definition', c.definition,
 		'created_at', c.created_at, 'updated_at', c.updated_at) FROM security_checks c WHERE c.org_id::text = $1 ORDER BY c.id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
 	{"network_machines.json", false, `SELECT to_jsonb(m) - 'org_id' - 'decided_by' FROM network_machines m WHERE m.org_id::text = $1 ORDER BY m.first_seen_at, m.id`},
 	{"network_discovery.json", false, `SELECT jsonb_build_object('alert_new', d.alert_new, 'updated_at', d.updated_at) FROM network_discovery d WHERE d.org_id::text = $1`},
 	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
+	{"security_expected.json", false, `SELECT to_jsonb(x) - 'org_id' - 'created_by' - 'ended_by' FROM security_expected x WHERE x.org_id::text = $1 ORDER BY x.created_at, x.id`},
+	{"security_learned.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_learned_items x WHERE x.org_id::text = $1 ORDER BY x.rule_id, x.host_id, x.value, x.item`},
 	// Column by column: the mailbox's password is in this table.
 	{"security_dmarc_settings.json", false, `SELECT jsonb_build_object('min_messages', x.min_messages, 'host', x.host, 'username', x.username, 'folder', x.folder,
 		'password_set', x.password <> '', 'updated_at', x.updated_at) FROM security_dmarc_settings x WHERE x.org_id::text = $1`},

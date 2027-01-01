@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/onuragtas/openlog/internal/alert"
 )
 
 // What the learning rules know, until when they learn, and how a person ends it (docs/contracts/security.md §4.1, D-183).
@@ -653,4 +655,23 @@ func seenDestination(dest string) (string, netip.Addr) {
 	}
 	ip, _ := netip.ParseAddr(dest)
 	return ScopeExternal, ip
+}
+
+// TestNote is what a test message says to a channel that findings go to: the rules that do not report everything yet.
+func (s *Store) TestNote(ctx context.Context, orgID, channelID string) (string, error) {
+	route, err := s.loadRouting(ctx, orgID)
+	if err != nil {
+		return "", err
+	}
+	now := s.clock()
+	to := slices.Concat(route.channels(alert.TypeSecurityFinding, alert.SeverityWarning, map[string]string{"security.severity": SeverityHigh}, now),
+		route.channels(alert.TypeSecurityDigest, alert.SeverityInfo, map[string]string{}, now))
+	if !slices.ContainsFunc(to, func(c alert.ChannelRef) bool { return c.ID == channelID }) {
+		return "", nil
+	}
+	set, err := s.Settings(ctx, orgID)
+	if err != nil {
+		return "", err
+	}
+	return s.LearningNote(ctx, orgID, set.DigestTimezone)
 }
