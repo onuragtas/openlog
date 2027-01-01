@@ -279,6 +279,20 @@ class VulnerabilityController extends FindingsController {
   }
 }
 
+/// One piece of work opened: its hosts and its worst vulnerabilities.
+class VulnWorkItemController extends DetailController<VulnWorkDetail> {
+  VulnWorkItemController(this._client, this.id);
+
+  final OpenlogClient _client;
+  final String id;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  Future<VulnWorkDetail> fetch() => _client.vulnerabilityWorkItem(id);
+}
+
 /// The open findings of one host.
 class HostVulnerabilitiesController extends FindingsController {
   HostVulnerabilitiesController(this._client, this.hostId)

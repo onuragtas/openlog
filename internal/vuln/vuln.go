@@ -179,7 +179,9 @@ type Match struct {
 	// Subscription and SubscriptionFix name a fix that this host's repositories do not offer.
 	Subscription    string
 	SubscriptionFix string
-	Summary         string
+	// FixInstalled is the release of a newer kernel without the flaw that is installed and not running ("" without one).
+	FixInstalled string
+	Summary      string
 	// DetectedAt is the moment the matcher concluded it.
 	DetectedAt time.Time
 	// What decides how soon to fix it (exploit.go, exposure.go).

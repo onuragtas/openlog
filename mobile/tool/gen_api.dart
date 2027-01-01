@@ -228,6 +228,8 @@ const responseTargets = <String>[
   'get /api/v1/costs/summary 200 CostSummaryAnswer',
   'post /api/v1/alerts/mutes/preview 200 AlertMuteOccurrencePage',
   'get /api/v1/vulnerabilities 200 VulnPage',
+  'get /api/v1/vulnerabilities/work 200 VulnWorkPage',
+  'get /api/v1/vulnerabilities/work/{id} 200 VulnWorkDetail',
   'get /api/v1/db/instances 200 DbInstancePage',
   'get /api/v1/db/queries 200 DbQueryPage',
   'get /api/v1/db/sessions 200 DbSessionPage',

@@ -7,7 +7,6 @@ import '../auto_refresh.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../storage/prefs.dart';
-import 'app_libraries_screen.dart';
 import 'alerts_section.dart';
 import 'dashboards_screen.dart';
 import 'databases_section.dart';
@@ -32,7 +31,7 @@ import 'monitor_screens.dart';
 import 'rum_screen.dart';
 import 'security_section.dart';
 import 'traces_screen.dart';
-import 'vuln_catalog.dart';
+import 'vuln_work.dart';
 import 'sections_screen.dart';
 import 'services_screen.dart';
 import 'synthetic_screen.dart';
@@ -180,7 +179,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     s.slos.refresh,
     s.synthetics.refresh,
     s.jobs.refresh,
-    s.vulnerabilities.refresh,
+    () => refreshVulnWork(s),
     _securityRefresher(s),
     s.logs.refresh,
     s.traces.refresh,
@@ -437,62 +436,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
     );
     add(
-      (active) => SectionBody(
-        session: session,
-        controller: s.vulnerabilities,
-        searchKey: 'vulnerabilities-search',
-        // The contract has no search here and the box did nothing. What
-        // narrows this list is the severity, on the web as here.
-        searchable: false,
-        active: active,
-        emptyTitle: (l) => l.vulnerabilitiesEmpty,
-        sort: ListenableBuilder(
-          listenable: s.vulnerabilities,
-          builder: (context, _) => ListSortBar(
-            controller: s.vulnerabilities,
-            columns: vulnerabilitySorts,
-            label: (c) => infraSortLabel(L.of(context), c),
-          ),
-        ),
-        footer: LoadMoreTile(controller: s.vulnerabilities),
-        // Above the findings: an empty list here means three different things
-        // and only the catalog says which.
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // The packages of hosts are this list; the libraries inside
-            // applications are another.
-            Builder(
-              builder: (context) => TextButton.icon(
-                key: const Key('open-app-vulnerabilities'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        AppVulnerabilitiesScreen(session: session, sections: s),
-                  ),
-                ),
-                icon: const Icon(Icons.widgets_outlined, size: 16),
-                label: Text(L.of(context).appVulnsTitle),
-              ),
-            ),
-            VulnSeverityFilter(controller: s.vulnerabilities),
-            VulnCatalogNote(controller: s.vulnerabilities),
-          ],
-        ),
-        card: (context, x) => vulnCard(
-          context,
-          x,
-          onOpen: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => VulnerabilityScreen(
-                session: session,
-                sections: s,
-                id: x.vulnId,
-              ),
-            ),
-          ),
-        ),
-      ),
+      (active) => VulnWorkBody(session: session, sections: s, active: active),
     );
     add(
       (active) => SecuritySection(

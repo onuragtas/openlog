@@ -349,9 +349,13 @@ son çıktıyla. Ping URL'si crontab'da durduğu için doğası gereği herkese 
 
 ![Vulnerabilities](../images/vulnerabilities.png)
 
-Makinelerinin zaten bildirdiği paketler, yayınlanmış güvenlik bildirimleriyle eşleştirilir, önem derecesine göre sayılır; kataloğun eşitleme zamanı sayfada
-yazar. Sıra, ilk neyin düzeltileceğidir: sahada istismar edilen (CISA'nın KEV kataloğu), sonra çalışan, sonra ağa açık olan, sonra önem derecesi; eşitlikte
-EPSS belirler. openlog'un bilemediği yerde "bilinmiyor" yazar, "hayır" değil; kontrol edemediği makineleri de temiz diye değil, kapsam dışı diye gösterir.
+Sunucularınızın zaten bildirdiği paketler, yayınlanmış güvenlik duyurularıyla eşleştirilir ve yapılacak iş olarak listelenir: bir satır, bazı sunucularda güncellenecek tek bir
+paket ya da kernel'i güncelleme, reboot veya temizlik bekleyen tek bir sunucudur. Önce sahada istismar edilenler (CISA'nın KEV kataloğu), sonra çalışan ve ağa açık olanlar,
+sonra kritik ve yüksek olanlar gelir. Satırı açınca sunucular, CVE'ler, cevabın neye dayandığı ve kopyalanacak komut görünür; openlog komutu hiçbir zaman çalıştırmaz.
+
+Şimdi bir şey yapamayacağınız kayıtlar listenin altında, açılabilen bir sayıdır: henüz düzeltmesi olmayanlar, yalnızca abonelere açık düzeltmeler, çalışmayan eski
+kernel'ler, orta ve düşük önemdekiler. İstismar edilen bir açık, düzeltmesi olmasa da her zaman listelenir. openlog'un kontrol edemediği sunucular temiz diye değil, kapsam
+dışı diye gösterilir. **Tüm CVE'ler**, duyuru başına bir satırlık listedir; EPSS'i ve paket ya da CVE araması vardır.
 
 ![Güvenlik açığı ayrıntısı](../images/vulnerability-detail.png)
 

@@ -572,7 +572,7 @@ func (m *Matcher) resolveGone(ctx context.Context, hosts []Host, now time.Time) 
 func (m *Matcher) openFindings(ctx context.Context, hosts []Host) (map[string]Finding, error) {
 	at, params := hostParams(hosts)
 	rows, err := m.conn.Query(ch.Context(ctx, ch.WithParameters(params)), fmt.Sprintf(`SELECT tenant_id, host_id, host_name, vuln_id, cve, severity,
-		score, ecosystem, package, packages, version, fixed_in, fix_state, subscription, subscription_fix, summary, first_seen, last_seen,
+		score, ecosystem, package, packages, version, fixed_in, fix_state, subscription, subscription_fix, fix_installed, summary, first_seen, last_seen,
 		exploited, exploited_since, ransomware, epss, epss_percentile, running, exposed, evidence
 		FROM %s.host_vulnerabilities FINAL
 		WHERE resolved_at = toDateTime(0) AND %s`, m.o.Database, hostWhere))
@@ -586,7 +586,7 @@ func (m *Matcher) openFindings(ctx context.Context, hosts []Host) (map[string]Fi
 		var score, epss, percentile float32
 		x, e := &f.Exploitation, &f.Exposure
 		if err := rows.Scan(&f.TenantID, &f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &score,
-			&f.Ecosystem, &f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &f.Summary,
+			&f.Ecosystem, &f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &f.FixInstalled, &f.Summary,
 			&f.FirstSeen, &f.LastSeen,
 			&x.Exploited, &x.Since, &x.Ransomware, &epss, &percentile, &e.Running, &e.Exposed, &e.Evidence); err != nil {
 			return nil, err

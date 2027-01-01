@@ -7651,4 +7651,138 @@ class LTr extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String vulnWorkCount(int count) {
+    return 'Şimdi yapılacak $count iş';
+  }
+
+  @override
+  String get vulnWorkNone => 'Şimdi yapılacak iş yok';
+
+  @override
+  String get vulnWorkNoneChecked =>
+      'Kontrol edilen sunucularda yapılacak iş yok';
+
+  @override
+  String get vulnWorkUnknown => 'Henüz kontrol eden olmadı';
+
+  @override
+  String vulnWorkNoneHint(String n) {
+    return '$n açığın düzeltmesi bekleniyor.';
+  }
+
+  @override
+  String vulnWorkChecked(int count) {
+    return '$count sunucu kontrol edildi';
+  }
+
+  @override
+  String vulnWorkVulns(String n) {
+    return '$n CVE';
+  }
+
+  @override
+  String get vulnWorkWaiting => 'Şimdilik iş değil';
+
+  @override
+  String get vulnWaitingNoFix => 'Düzeltmesi yok';
+
+  @override
+  String get vulnWaitingSubscription => 'Yalnızca abonelikle';
+
+  @override
+  String get vulnWaitingOldKernels => 'Eski kernel\'ler';
+
+  @override
+  String get vulnWaitingLow => 'Orta ve düşük';
+
+  @override
+  String get vulnWaitingNoFixHint =>
+      'Dağıtım henüz düzeltme yayınlamadı. Yayınladığı anda burada iş olur.';
+
+  @override
+  String get vulnWaitingSubscriptionHint =>
+      'Düzeltme var, ama yalnızca aboneler alabiliyor; örneğin Ubuntu Pro ile.';
+
+  @override
+  String get vulnWaitingOldKernelsHint =>
+      'Kurulu olan ama çalışmayan kernel\'ler. Kaldırmak diskte de yer açar.';
+
+  @override
+  String get vulnWaitingLowHint =>
+      'Düzeltmesi var; hiçbiri kritik, yüksek, istismar edilen ya da ağa açık değil. Olağan bir güncelleme bunları kapatır.';
+
+  @override
+  String vulnActionUpdate(String package) {
+    return '$package güncelle';
+  }
+
+  @override
+  String get vulnActionReboot => 'Reboot et';
+
+  @override
+  String get vulnActionUpdateReboot => 'Kernel\'i güncelle ve reboot et';
+
+  @override
+  String get vulnActionRemoveKernel => 'Eski kernel\'leri kaldır';
+
+  @override
+  String vulnActionSubscription(String package, String subscription) {
+    return '$package: $subscription gerekiyor';
+  }
+
+  @override
+  String vulnActionNoFix(String package) {
+    return '$package: düzeltmesi yok, erişimi kısıtla';
+  }
+
+  @override
+  String vulnExplainUpdate(String to) {
+    return '$to sürümünü kurmak buradaki açıkların hepsini kapatır.';
+  }
+
+  @override
+  String vulnExplainReboot(String to, String from) {
+    return 'Düzeltilmiş kernel $to kurulu, ama hâlâ $from çalışıyor. Eksik olan yalnızca reboot.';
+  }
+
+  @override
+  String vulnExplainUpdateReboot(String from) {
+    return 'Çalışan kernel $from için düzeltme var, ama henüz kurulu değil. Reboot ile devreye girer.';
+  }
+
+  @override
+  String get vulnExplainRemoveKernel =>
+      'Bu açıklar yalnızca çalışmayan kernel\'lerde var. Sunucu onlardan biriyle açılmadıkça kimse kullanamaz.';
+
+  @override
+  String vulnExplainSubscription(
+    String to,
+    String subscription,
+    String package,
+  ) {
+    return '$to düzeltmesi yalnızca $subscription abonelerine açık. O zamana kadar $package paketine erişimi kısıtlayın ya da riski kabul edin.';
+  }
+
+  @override
+  String vulnExplainNoFix(String package) {
+    return 'Dağıtımın $package için düzeltmesi yok. Erişimi kısıtlayın, gerekmeyen yerde kapatın ya da riski kabul edin.';
+  }
+
+  @override
+  String get vulnWorkNeverRuns =>
+      'openlog yalnızca okur. Komutu sunucuda siz çalıştırın.';
+
+  @override
+  String get vulnWorkCopy => 'Komutu kopyala';
+
+  @override
+  String get vulnWorkGone => 'Burada artık açık kalan bir şey yok.';
+
+  @override
+  String get vulnAllCves => 'Tüm CVE\'ler';
+
+  @override
+  String get vulnSearch => 'Paket veya CVE';
 }

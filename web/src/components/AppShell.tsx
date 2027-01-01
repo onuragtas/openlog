@@ -25,6 +25,7 @@ import { AutoRefreshControl } from "@/components/AutoRefreshControl";
 import { useAutoRefresh } from "@/lib/use-auto-refresh";
 import { autoRefreshMs, effectiveRefresh, parseRefreshInterval, readStoredRefresh, storeRefresh } from "@/lib/auto-refresh";
 import { useNavDrawer } from "@/lib/nav-drawer";
+import { usesTimeRange } from "@/lib/page-range";
 import { isCustomRange, type RangeSpec } from "@/lib/time";
 import { useState } from "react";
 
@@ -198,7 +199,8 @@ export function AppShell() {
   const { t } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [drawerOpen, setDrawerOpen] = useNavDrawer(pathname);
-  const showRange = !pathname.startsWith("/traces/") && !pathname.startsWith("/settings") && pathname !== "/inventory" && pathname !== "/hosts" && pathname !== "/fleet" && !pathname.startsWith("/alerts") && !pathname.startsWith("/security") && !pathname.startsWith("/add-data");
+  const tab = useSearch({ strict: false, select: (x: { tab?: string }) => x.tab }) as string | undefined;
+  const showRange = usesTimeRange(pathname, tab);
 
   return (
     <div className="flex h-full min-h-0">

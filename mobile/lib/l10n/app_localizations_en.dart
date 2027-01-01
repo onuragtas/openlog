@@ -7673,4 +7673,150 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String vulnWorkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things to do now',
+      one: '$count thing to do now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vulnWorkNone => 'Nothing to do now';
+
+  @override
+  String get vulnWorkNoneChecked =>
+      'Nothing to do on the hosts that were checked';
+
+  @override
+  String get vulnWorkUnknown => 'Nobody has looked yet';
+
+  @override
+  String vulnWorkNoneHint(String n) {
+    return '$n vulnerabilities are waiting for a fix.';
+  }
+
+  @override
+  String vulnWorkChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts checked',
+      one: '$count host checked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vulnWorkVulns(String n) {
+    return '$n CVE';
+  }
+
+  @override
+  String get vulnWorkWaiting => 'Not work for now';
+
+  @override
+  String get vulnWaitingNoFix => 'No fix yet';
+
+  @override
+  String get vulnWaitingSubscription => 'Subscription only';
+
+  @override
+  String get vulnWaitingOldKernels => 'Old kernels';
+
+  @override
+  String get vulnWaitingLow => 'Medium and low';
+
+  @override
+  String get vulnWaitingNoFixHint =>
+      'The distribution has published no fix. It becomes work here as soon as there is one.';
+
+  @override
+  String get vulnWaitingSubscriptionHint =>
+      'The fix exists and only subscribers get it, such as with Ubuntu Pro.';
+
+  @override
+  String get vulnWaitingOldKernelsHint =>
+      'Kernels that are installed and not running. Removing them frees disk space too.';
+
+  @override
+  String get vulnWaitingLowHint =>
+      'There is a fix, and none of the flaws is critical, high, exploited or open to the network. An ordinary update closes them.';
+
+  @override
+  String vulnActionUpdate(String package) {
+    return 'Update $package';
+  }
+
+  @override
+  String get vulnActionReboot => 'Reboot';
+
+  @override
+  String get vulnActionUpdateReboot => 'Update the kernel and reboot';
+
+  @override
+  String get vulnActionRemoveKernel => 'Remove old kernels';
+
+  @override
+  String vulnActionSubscription(String package, String subscription) {
+    return '$package: needs $subscription';
+  }
+
+  @override
+  String vulnActionNoFix(String package) {
+    return '$package: no fix, limit access to it';
+  }
+
+  @override
+  String vulnExplainUpdate(String to) {
+    return 'Installing $to closes everything listed here.';
+  }
+
+  @override
+  String vulnExplainReboot(String to, String from) {
+    return 'The fixed kernel $to is installed, and $from is still running. Only the reboot is missing.';
+  }
+
+  @override
+  String vulnExplainUpdateReboot(String from) {
+    return 'The running kernel $from has a fix that is not installed yet. It takes effect with the reboot.';
+  }
+
+  @override
+  String get vulnExplainRemoveKernel =>
+      'Only kernels that are not running have these flaws. Nobody can use them until the host boots one of them.';
+
+  @override
+  String vulnExplainSubscription(
+    String to,
+    String subscription,
+    String package,
+  ) {
+    return 'The fix $to is only for subscribers of $subscription. Until then, limit who can reach $package, or accept the risk.';
+  }
+
+  @override
+  String vulnExplainNoFix(String package) {
+    return 'The distribution has no fix for $package. Limit who can reach it, turn it off where nobody needs it, or accept the risk.';
+  }
+
+  @override
+  String get vulnWorkNeverRuns =>
+      'openlog only reads. Run the command on the host yourself.';
+
+  @override
+  String get vulnWorkCopy => 'Copy the command';
+
+  @override
+  String get vulnWorkGone => 'Nothing is open here any more.';
+
+  @override
+  String get vulnAllCves => 'Every CVE';
+
+  @override
+  String get vulnSearch => 'Package or CVE';
 }

@@ -4234,6 +4234,65 @@ enum InventoryChangeCategory {
   }
 }
 
+/// VulnWorkAction of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnWorkAction {
+  update('update'),
+  reboot('reboot'),
+  updateReboot('update_reboot'),
+  removeKernel('remove_kernel'),
+  subscription('subscription'),
+  noFix('no_fix'),
+  unknown('');
+
+  const VulnWorkAction(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static VulnWorkAction fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// VulnWorkReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnWorkReason {
+  exploited('exploited'),
+  exposed('exposed'),
+  critical('critical'),
+  high('high'),
+  medium('medium'),
+  low('low'),
+  none('none'),
+  unknown('');
+
+  const VulnWorkReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static VulnWorkReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SecurityScanTargetVerifyMethod of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -24704,6 +24763,148 @@ class VulnPage {
   final bool? hasMore;
 }
 
+/// `VulnWorkPage` of the openlog API contract.
+class VulnWorkPage {
+  const VulnWorkPage({
+    required this.work,
+    required this.total,
+    required this.hasMore,
+    required this.waiting,
+    required this.coverage,
+  });
+
+  factory VulnWorkPage.fromJson(Object? json, [String path = 'VulnWorkPage']) {
+    final m = _obj(json, path);
+    return VulnWorkPage(
+      work: _req(
+        m,
+        'work',
+        path,
+        (v, p) => _list<VulnWork>(v, p, (v, p) => VulnWork.fromJson(v, p)),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+      waiting: _req(
+        m,
+        'waiting',
+        path,
+        (v, p) => VulnWorkPageWaiting.fromJson(v, p),
+      ),
+      coverage: _req(
+        m,
+        'coverage',
+        path,
+        (v, p) => VulnCoverageSummary.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'work': [for (final e in work) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+    'waiting': waiting.toJson(),
+    'coverage': coverage.toJson(),
+  };
+
+  final List<VulnWork> work;
+  final int total;
+  final bool hasMore;
+  final VulnWorkPageWaiting waiting;
+  final VulnCoverageSummary coverage;
+}
+
+/// `VulnWorkPageWaiting` of the openlog API contract.
+class VulnWorkPageWaiting {
+  const VulnWorkPageWaiting({
+    required this.noFix,
+    required this.subscription,
+    required this.oldKernels,
+    required this.low,
+  });
+
+  factory VulnWorkPageWaiting.fromJson(
+    Object? json, [
+    String path = 'VulnWorkPageWaiting',
+  ]) {
+    final m = _obj(json, path);
+    return VulnWorkPageWaiting(
+      noFix: _req(m, 'no_fix', path, (v, p) => VulnWaitingCount.fromJson(v, p)),
+      subscription: _req(
+        m,
+        'subscription',
+        path,
+        (v, p) => VulnWaitingCount.fromJson(v, p),
+      ),
+      oldKernels: _req(
+        m,
+        'old_kernels',
+        path,
+        (v, p) => VulnWaitingCount.fromJson(v, p),
+      ),
+      low: _req(m, 'low', path, (v, p) => VulnWaitingCount.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'no_fix': noFix.toJson(),
+    'subscription': subscription.toJson(),
+    'old_kernels': oldKernels.toJson(),
+    'low': low.toJson(),
+  };
+
+  final VulnWaitingCount noFix;
+  final VulnWaitingCount subscription;
+  final VulnWaitingCount oldKernels;
+  final VulnWaitingCount low;
+}
+
+/// `VulnWorkDetail` of the openlog API contract.
+class VulnWorkDetail {
+  const VulnWorkDetail({
+    required this.work,
+    required this.hosts,
+    required this.vulnerabilities,
+  });
+
+  factory VulnWorkDetail.fromJson(
+    Object? json, [
+    String path = 'VulnWorkDetail',
+  ]) {
+    final m = _obj(json, path);
+    return VulnWorkDetail(
+      work: _req(m, 'work', path, (v, p) => VulnWork.fromJson(v, p)),
+      hosts: _req(
+        m,
+        'hosts',
+        path,
+        (v, p) =>
+            _list<VulnWorkHost>(v, p, (v, p) => VulnWorkHost.fromJson(v, p)),
+      ),
+      vulnerabilities: _req(
+        m,
+        'vulnerabilities',
+        path,
+        (v, p) => _list<VulnWorkVulnerability>(
+          v,
+          p,
+          (v, p) => VulnWorkVulnerability.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'work': work.toJson(),
+    'hosts': [for (final e in hosts) e.toJson()],
+    'vulnerabilities': [for (final e in vulnerabilities) e.toJson()],
+  };
+
+  final VulnWork work;
+  final List<VulnWorkHost> hosts;
+  final List<VulnWorkVulnerability> vulnerabilities;
+}
+
 /// `DbInstancePage` of the openlog API contract.
 class DbInstancePage {
   const DbInstancePage({required this.instances, this.hasMore});
@@ -28885,6 +29086,246 @@ class VulnCoverageSummary {
   final int partial;
   final int notCovered;
   final List<VulnCoverageGap> gaps;
+}
+
+/// `VulnWork` of the openlog API contract.
+class VulnWork {
+  const VulnWork({
+    required this.id,
+    required this.action,
+    required this.reason,
+    required this.package,
+    required this.ecosystem,
+    required this.versionFrom,
+    required this.versionTo,
+    required this.subscription,
+    required this.hosts,
+    required this.hostNames,
+    required this.hostId,
+    required this.vulnerabilities,
+    required this.critical,
+    required this.high,
+    required this.exploited,
+    required this.running,
+    required this.exposed,
+    required this.firstSeen,
+    required this.commands,
+  });
+
+  factory VulnWork.fromJson(Object? json, [String path = 'VulnWork']) {
+    final m = _obj(json, path);
+    return VulnWork(
+      id: _req(m, 'id', path, _str),
+      action: _req(m, 'action', path, VulnWorkAction.fromJson),
+      reason: _req(m, 'reason', path, VulnWorkReason.fromJson),
+      package: _req(m, 'package', path, _str),
+      ecosystem: _req(m, 'ecosystem', path, _str),
+      versionFrom: _req(m, 'version_from', path, _str),
+      versionTo: _req(m, 'version_to', path, _str),
+      subscription: _req(m, 'subscription', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+      hostNames: _req(
+        m,
+        'host_names',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      hostId: _req(m, 'host_id', path, _str),
+      vulnerabilities: _req(m, 'vulnerabilities', path, _int),
+      critical: _req(m, 'critical', path, _int),
+      high: _req(m, 'high', path, _int),
+      exploited: _req(m, 'exploited', path, _int),
+      running: _req(m, 'running', path, VulnAnswer.fromJson),
+      exposed: _req(m, 'exposed', path, VulnAnswer.fromJson),
+      firstSeen: _req(m, 'first_seen', path, _time),
+      commands: _req(m, 'commands', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'action': action.wire,
+    'reason': reason.wire,
+    'package': package,
+    'ecosystem': ecosystem,
+    'version_from': versionFrom,
+    'version_to': versionTo,
+    'subscription': subscription,
+    'hosts': hosts,
+    'host_names': hostNames,
+    'host_id': hostId,
+    'vulnerabilities': vulnerabilities,
+    'critical': critical,
+    'high': high,
+    'exploited': exploited,
+    'running': running.wire,
+    'exposed': exposed.wire,
+    'first_seen': firstSeen.toUtc().toIso8601String(),
+    'commands': commands,
+  };
+
+  final String id;
+  final VulnWorkAction action;
+  final VulnWorkReason reason;
+  final String package;
+  final String ecosystem;
+  final String versionFrom;
+  final String versionTo;
+  final String subscription;
+  final int hosts;
+  final List<String> hostNames;
+  final String hostId;
+  final int vulnerabilities;
+  final int critical;
+  final int high;
+  final int exploited;
+  final VulnAnswer running;
+  final VulnAnswer exposed;
+  final DateTime firstSeen;
+  final List<String> commands;
+}
+
+/// `VulnWaitingCount` of the openlog API contract.
+class VulnWaitingCount {
+  const VulnWaitingCount({required this.work, required this.vulnerabilities});
+
+  factory VulnWaitingCount.fromJson(
+    Object? json, [
+    String path = 'VulnWaitingCount',
+  ]) {
+    final m = _obj(json, path);
+    return VulnWaitingCount(
+      work: _req(m, 'work', path, _int),
+      vulnerabilities: _req(m, 'vulnerabilities', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'work': work,
+    'vulnerabilities': vulnerabilities,
+  };
+
+  final int work;
+  final int vulnerabilities;
+}
+
+/// `VulnWorkHost` of the openlog API contract.
+class VulnWorkHost {
+  const VulnWorkHost({
+    required this.hostId,
+    required this.hostName,
+    required this.version,
+    required this.fixedIn,
+    required this.vulnerabilities,
+    required this.running,
+    required this.exposed,
+    required this.evidence,
+  });
+
+  factory VulnWorkHost.fromJson(Object? json, [String path = 'VulnWorkHost']) {
+    final m = _obj(json, path);
+    return VulnWorkHost(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      version: _req(m, 'version', path, _str),
+      fixedIn: _req(m, 'fixed_in', path, _str),
+      vulnerabilities: _req(m, 'vulnerabilities', path, _int),
+      running: _req(m, 'running', path, VulnAnswer.fromJson),
+      exposed: _req(m, 'exposed', path, VulnAnswer.fromJson),
+      evidence: _req(m, 'evidence', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'version': version,
+    'fixed_in': fixedIn,
+    'vulnerabilities': vulnerabilities,
+    'running': running.wire,
+    'exposed': exposed.wire,
+    'evidence': evidence,
+  };
+
+  final String hostId;
+  final String hostName;
+  final String version;
+  final String fixedIn;
+  final int vulnerabilities;
+  final VulnAnswer running;
+  final VulnAnswer exposed;
+  final String evidence;
+}
+
+/// `VulnWorkVulnerability` of the openlog API contract.
+class VulnWorkVulnerability {
+  const VulnWorkVulnerability({
+    required this.vulnId,
+    required this.cve,
+    required this.severity,
+    required this.score,
+    required this.summary,
+    required this.hosts,
+    this.exploited,
+    this.exploitedSince,
+    this.ransomware,
+    this.epss,
+    this.epssPercentile,
+    this.running,
+    this.exposed,
+  });
+
+  factory VulnWorkVulnerability.fromJson(
+    Object? json, [
+    String path = 'VulnWorkVulnerability',
+  ]) {
+    final m = _obj(json, path);
+    return VulnWorkVulnerability(
+      vulnId: _req(m, 'vuln_id', path, _str),
+      cve: _req(m, 'cve', path, _str),
+      severity: _req(m, 'severity', path, VulnSeverity.fromJson),
+      score: _req(m, 'score', path, _num),
+      summary: _req(m, 'summary', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+      exploited: _opt(m, 'exploited', path, VulnAnswer.fromJson),
+      exploitedSince: _opt(m, 'exploited_since', path, _str),
+      ransomware: _opt(m, 'ransomware', path, _bool),
+      epss: _opt(m, 'epss', path, _num),
+      epssPercentile: _opt(m, 'epss_percentile', path, _num),
+      running: _opt(m, 'running', path, VulnAnswer.fromJson),
+      exposed: _opt(m, 'exposed', path, VulnAnswer.fromJson),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'vuln_id': vulnId,
+    'cve': cve,
+    'severity': severity.wire,
+    'score': score,
+    'summary': summary,
+    'hosts': hosts,
+    if (exploited != null) 'exploited': exploited!.wire,
+    'exploited_since': ?exploitedSince,
+    'ransomware': ?ransomware,
+    'epss': ?epss,
+    'epss_percentile': ?epssPercentile,
+    if (running != null) 'running': running!.wire,
+    if (exposed != null) 'exposed': exposed!.wire,
+  };
+
+  final String vulnId;
+  final String cve;
+  final VulnSeverity severity;
+  final double score;
+  final String summary;
+  final int hosts;
+  final VulnAnswer? exploited;
+  final String? exploitedSince;
+  final bool? ransomware;
+  final double? epss;
+  final double? epssPercentile;
+  final VulnAnswer? running;
+  final VulnAnswer? exposed;
 }
 
 /// `DbInstance` of the openlog API contract.

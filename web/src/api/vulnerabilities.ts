@@ -24,13 +24,31 @@ export type VulnAnswer = S["VulnAnswer"];
 
 export type VulnSort = "priority" | "severity" | "epss" | "advisory" | "score" | "hosts";
 
-export const vulnerabilitiesQuery = (severity: VulnSeverity | undefined, list: ListState<VulnSort>) =>
+export const vulnerabilitiesQuery = (severity: VulnSeverity | undefined, list: ListState<VulnSort>, q = "") =>
   queryOptions({
-    queryKey: ["vulnerabilities", "list", severity ?? "", list],
+    queryKey: ["vulnerabilities", "list", severity ?? "", q, list],
     queryFn: async ({ signal }) =>
-      unwrap(await api.GET("/api/v1/vulnerabilities", { params: { query: { ...list, ...(severity ? { severity } : {}) } }, signal })),
+      unwrap(await api.GET("/api/v1/vulnerabilities", { params: { query: { ...list, ...(severity ? { severity } : {}), ...(q ? { q } : {}) } }, signal })),
     placeholderData: keepPreviousData,
     refetchInterval: VULN_REFRESH_MS,
+  });
+
+export type VulnWork = S["VulnWork"];
+export type VulnWaiting = S["VulnWaiting"];
+
+/** The findings as work to do (D-167): what to do now, or one of the counted groups. The server decides the order. */
+export const vulnerabilityWorkQuery = (waiting: VulnWaiting | undefined, page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["vulnerabilities", "work", waiting ?? "", page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/vulnerabilities/work", { params: { query: { ...page, ...(waiting ? { waiting } : {}) } }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: VULN_REFRESH_MS,
+  });
+
+export const vulnerabilityWorkItemQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["vulnerabilities", "work-item", id],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/vulnerabilities/work/{id}", { params: { path: { id } }, signal })),
   });
 
 export type VulnFindingSort = "priority" | "severity" | "epss" | "score" | "advisory" | "package" | "host" | "version" | "ecosystem";

@@ -95,7 +95,6 @@ export function HostDetailPage() {
           <AttributeChips attributes={h.resource_attributes} max={12} />
         </div>
         <HostServices hostId={hostId} />
-        <HostCostCard hostId={hostId} range={{ range: search.range, from: search.from, to: search.to }} />
       </div>
 
       <Tabs value={tab} onValueChange={(v) => void navigate({ search: (prev) => ({ ...prev, tab: v === "overview" ? undefined : (v as HostTab) }) })}>
@@ -107,6 +106,8 @@ export function HostDetailPage() {
           ))}
         </TabsList>
         <TabsContent value="overview">
+          {/* What it costs is of the chosen time range, like the charts below it. */}
+          <HostCostCard hostId={hostId} range={{ range: search.range, from: search.from, to: search.to }} />
           <HostOverviewTab hostId={hostId} />
         </TabsContent>
         <TabsContent value="services">

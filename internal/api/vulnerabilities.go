@@ -35,6 +35,8 @@ func worst(col string) string {
 	return "multiIf(countIf(" + col + " = 'yes') > 0, 'yes', countIf(" + col + " = 'no') = count(), 'no', 'unknown')"
 }
 
+const severityOrder = "multiIf(severity = 'critical', 0, severity = 'high', 1, severity = 'medium', 2, severity = 'low', 3, 4)"
+
 // vulnerabilitiesList starts with what to fix first, by the finding that is worst off, and then the advisory that affects the most
 // hosts: the order a person works down.
 var vulnerabilitiesList = listSpec{
@@ -132,6 +134,8 @@ func (s *Server) SetVulnerabilities(catalog vuln.Catalog) {
 func (s *Server) vulnRoutes(mux *http.ServeMux) {
 	route := func(pattern string, h handlerFunc) { mux.Handle(pattern, s.wrap(pattern, h)) }
 	route("GET /api/v1/vulnerabilities", s.listVulnerabilities)
+	route("GET /api/v1/vulnerabilities/work", s.vulnerabilityWork)
+	route("GET /api/v1/vulnerabilities/work/{id}", s.vulnerabilityWorkItem)
 	route("GET /api/v1/vulnerabilities/{id}", s.getVulnerability)
 	route("GET /api/v1/hosts/{host_id}/vulnerabilities", s.hostVulnerabilities)
 	if s.vulnCatalog != nil {
@@ -301,6 +305,12 @@ func (s *Server) listVulnerabilities(w http.ResponseWriter, r *http.Request, sc 
 		cq.Where("host_id = {host_id:String}").Param("host_id", hostID)
 	}
 
+	if text := strings.TrimSpace(r.URL.Query().Get("q")); text != "" {
+		const match = "(positionCaseInsensitiveUTF8(package, {q:String}) > 0 OR positionCaseInsensitiveUTF8(vuln_id, {q:String}) > 0 OR positionCaseInsensitiveUTF8(cve, {q:String}) > 0)"
+		q.Where(match).Param("q", text)
+		cq.Where(match).Param("q", text)
+	}
+
 	rows, err := sc.Query(r.Context(), q)
 	if err != nil {
 		return err
@@ -395,7 +405,7 @@ func (s *Server) getVulnerability(w http.ResponseWriter, r *http.Request, sc *qu
 func (s *Server) vulnAdvisory(r *http.Request, sc *query.Scope, id string) (*vulnAdvisoryJSON, error) {
 	q := sc.From(query.HostVulnerabilities).Final().Columns(
 		"any(cve) AS cve_id",
-		"argMin(severity, multiIf(severity = 'critical', 0, severity = 'high', 1, severity = 'medium', 2, severity = 'low', 3, 4)) AS sev",
+		"argMin(severity, "+severityOrder+") AS sev",
 		"toFloat64(max(score)) AS sc",
 		"any(summary) AS sum",
 		"count() AS n",

@@ -78,6 +78,7 @@ class Sections {
     SlosController? slos,
     SyntheticsController? synthetics,
     JobsController? jobs,
+    VulnWorkController? vulnWork,
     VulnerabilitiesController? vulnerabilities,
     LogsController? logs,
     LogPatternsController? logPatterns,
@@ -285,6 +286,7 @@ class Sections {
        slos = slos ?? SlosController(client),
        synthetics = synthetics ?? SyntheticsController(client),
        jobs = jobs ?? JobsController(client),
+       vulnWork = vulnWork ?? VulnWorkController(client),
        vulnerabilities = vulnerabilities ?? VulnerabilitiesController(client),
        logs = logs ?? LogsController(client),
        logPatterns = logPatterns ?? LogPatternsController(client),
@@ -458,6 +460,7 @@ class Sections {
   final SlosController slos;
   final SyntheticsController synthetics;
   final JobsController jobs;
+  final VulnWorkController vulnWork;
   final VulnerabilitiesController vulnerabilities;
   final LogsController logs;
 
@@ -693,6 +696,7 @@ class Sections {
     slos,
     synthetics,
     jobs,
+    vulnWork,
     vulnerabilities,
     securityFindings,
     securityExceptions,
@@ -1002,6 +1006,59 @@ class JobsController extends SectionController<JobMonitor> {
       (await client.jobMonitors(q: query)).monitors;
 }
 
+/// What to do about the vulnerabilities, in the server's order. There is no
+/// sort to pick: the order is the answer.
+class VulnWorkController extends PagedSectionController<VulnWork> {
+  VulnWorkController(super.client, {this.waiting});
+
+  /// One of the groups that are only counted, or null for what to do now.
+  final VulnWaiting? waiting;
+
+  /// The server is older than this list, and the CVEs are all it has.
+  bool notOffered = false;
+
+  int total = 0;
+  VulnWorkPageWaiting? counts;
+  VulnCoverageSummary? coverage;
+  VulnCatalogStatus? catalog;
+
+  /// A feed nobody read and hosts nobody looked at do not mean "nothing to do".
+  bool get nobodyLooked {
+    final c = coverage;
+    return (catalog != null && catalog!.lastSyncedAt == null) ||
+        (c != null && c.covered + c.partial == 0);
+  }
+
+  @override
+  Future<ListPage<VulnWork>> fetchPage(int offset) async {
+    try {
+      final page = await client.vulnerabilityWork(
+        waiting: waiting,
+        limit: limit,
+        offset: offset,
+      );
+      notOffered = false;
+      total = page.total;
+      counts = page.waiting;
+      coverage = page.coverage;
+      if (offset == 0 && waiting == null) {
+        try {
+          catalog = await client.vulnCatalogStatus();
+        } on ApiException {
+          catalog = null; // A note next to the list, as below.
+        } on ApiUnreachable {
+          catalog = null;
+        }
+      }
+      return ListPage(page.work, hasMore: page.hasMore);
+    } on ApiException catch (e) {
+      if (e.status != 404) rethrow;
+      notOffered = true;
+      return const ListPage([]);
+    }
+  }
+}
+
 class VulnerabilitiesController extends PagedSectionController<VulnGroup> {
   VulnerabilitiesController(super.client)
     : super(
@@ -1032,6 +1089,7 @@ class VulnerabilitiesController extends PagedSectionController<VulnGroup> {
   @override
   Future<ListPage<VulnGroup>> fetchPage(int offset) async {
     final page = await client.vulnerabilities(
+      q: query,
       severity: severity,
       sort: sort,
       dir: dir,

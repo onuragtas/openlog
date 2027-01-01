@@ -1704,8 +1704,7 @@ void main() {
       'SLOs': Key('slos-search'),
       'Synthetics': Key('synthetics-search'),
       'Job monitoring': Key('jobs-search'),
-      // No search box: the contract has no search here. The severity is it.
-      'Vulnerabilities': Key('vuln-severity-all'),
+      'Vulnerabilities': Key('vuln-work-body'),
       'Security': Key('security-body'),
       'Logs': Key('logs-search'),
       'Traces': Key('traces-search'),

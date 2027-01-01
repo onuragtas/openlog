@@ -382,9 +382,13 @@ because it lives in a crontab; the screen says so and offers to replace it.
 
 ![Vulnerabilities](images/vulnerabilities.png)
 
-The packages your hosts already report, matched against published advisories, counted by severity, with the
-catalog's sync time on the page. The order is what to fix first: exploited in the wild (CISA's KEV catalog), then running, then open to the
-network, then severity, with EPSS deciding between equals. Where openlog cannot tell, it says "unknown" and not "no", and hosts it cannot check are listed as not covered rather than as clean.
+The packages your hosts already report, matched against published advisories, as work to do: a row is one package to update on some hosts, or one host
+whose kernel needs an update, a reboot or a clean-up. First comes what is exploited in the wild (CISA's KEV catalog), then what runs and is open to the network, then
+critical and high. Open a row for the hosts, the CVEs, what the answer rests on and a command to copy; openlog never runs it.
+
+What you can't act on now is a number below the list that you can open: no fix yet, a fix for subscribers only, old kernels that do not run, and medium or low. An
+exploited flaw is always listed, even without a fix. Hosts openlog cannot check are listed as not covered rather than as clean. **Every CVE** is the list with one row
+per advisory, with EPSS and a search by package or CVE.
 
 ![Vulnerability detail](images/vulnerability-detail.png)
 

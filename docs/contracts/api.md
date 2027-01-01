@@ -2190,8 +2190,32 @@ that is open to the network has no known owner, or systemd holds it for someone 
 Both feeds are public and read with the advisories. `exploited: "no"` therefore says "not in the catalog of the last sync"; `feeds` of the
 catalog status below says when that was.
 
-### `GET /api/v1/vulnerabilities?severity=&host_id=&sort=&dir=&limit=&offset=`
-`sort`: `priority` (default, the order above, then the most hosts), `severity`, `advisory`, `score`, `epss`, `hosts`. `limit` defaults to and stops at 1000. `severity_counts` is of the whole list and not of the page, and the response carries `has_more` (see [Lists](#lists)).
+### `GET /api/v1/vulnerabilities/work?waiting=&limit=&offset=` · `GET /api/v1/vulnerabilities/work/{id}`
+The findings as work to do (D-167), which is what both consoles open with. A person does not close a CVE but updates a package, and one update closes all of
+them, so a row is **one package to update on some hosts**. The kernel is **one row per host**:
+
+| `action` | When | `commands` |
+|---|---|---|
+| `update` | there is a fixed version | the package manager of the release, with the installed packages by name |
+| `reboot` | the newest installed kernel has none of the host's fixable flaws and is not the one running | `sudo reboot` |
+| `update_reboot` | the running kernel has a fix that is not installed | the update, and the reboot on its own line |
+| `remove_kernel` | only installed kernels that do not run have the flaws | |
+| `subscription`, `no_fix` | listed only when a flaw in it is exploited: limit access to it, or accept the risk | none |
+
+The order is `reason`: `exploited`, then `exposed` (a process of the package runs and listens beyond the host), then `critical` and `high`. What is not work
+for now is counted in `waiting` and listed with `?waiting=`: `no_fix`, `subscription`, `old_kernels` and `low` (a fix, and nothing above medium). **An
+exploited flaw is never among these.** `version_to` is the newest of the fixed versions, as the release orders them, because that one closes all.
+
+openlog never runs `commands`; they are for copying. Package names come from the hosts, so a name that is not one is left out of them. An RPM host
+reports one kernel version only, so a reboot that is missing there reads `update_reboot`, and the kernel has to be matched once after an upgrade of openlog
+before `reboot` appears anywhere.
+
+`coverage` is the one below. Nobody may read an empty `work` as "nothing to do" while it counts hosts that are not covered. The row of an id also answers its
+`hosts` (at most 500, each with the version it needs and the `evidence`) and its `vulnerabilities` (the first 100). `404` once nothing in it is open. `limit`
+50 in the consoles, default and maximum 500. An older server answers `404` to both, and the consoles then show the list of CVEs.
+
+### `GET /api/v1/vulnerabilities?severity=&host_id=&q=&sort=&dir=&limit=&offset=`
+`q` is part of a package, an advisory or a CVE. `sort`: `priority` (default, the order above, then the most hosts), `severity`, `advisory`, `score`, `epss`, `hosts`. `limit` defaults to and stops at 1000. `severity_counts` is of the whole list and not of the page, and the response carries `has_more` (see [Lists](#lists)).
 
 The open findings grouped by advisory. An advisory stands where its worst finding does, `running` and `exposed` are `yes` when they are on any
 host and `no` only when they are on all, and `running_hosts` and `exposed_hosts` count the hosts. `severity_counts` is the fleet summary the header shows.
