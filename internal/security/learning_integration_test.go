@@ -475,4 +475,3 @@ func TestEndingTheLearningOfConnections(t *testing.T) {
 		t.Fatal("not removed")
 	}
 }
-
