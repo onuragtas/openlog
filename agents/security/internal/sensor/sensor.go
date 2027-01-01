@@ -805,6 +805,8 @@ type budget struct {
 	level    int
 	reason   string
 	since    time.Time
+	// graced: the last sample was of the start, which may cost more.
+	graced bool
 }
 
 func (b *budget) average() float64 {
@@ -824,7 +826,11 @@ func (b *budget) step(cpu float64, rss int64, now time.Time, grace bool) (int, s
 		b.samples = b.samples[1:]
 	}
 	if grace {
-		b.samples = b.samples[len(b.samples)-1:]
+		b.samples, b.graced = b.samples[len(b.samples)-1:], true
+		return b.level, b.reason
+	}
+	if b.graced { // the first walk ended somewhere in this sample; counted, it would make the next minute one over the limit
+		b.samples, b.graced = nil, false
 		return b.level, b.reason
 	}
 	over := ""
