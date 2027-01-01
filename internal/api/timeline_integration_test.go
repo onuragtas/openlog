@@ -208,7 +208,7 @@ func TestFindingTimeline(t *testing.T) {
 		span(x.tenant, "h1", "shop", at.Add(-20*time.Minute), "wp", "/wp-login.php", 200, "", 0), // a page this application has
 		span(x.tenant, "h1", "shop", at.Add(-9*time.Minute), "err", "/pay", 500, "", 77),
 		span(x.tenant, "h9", "other-host", at, "h9", "/.env", 200, "", 0),
-		span(x.tenant, "h9", "billing", at, "addr", "/export?token=abc", 200, attacker, 0),
+		span(x.tenant, "h9", "billing", at, "addr", "/export?token=wxyz", 200, attacker, 0),
 		span("someone-else", "h1", "secret", at, "leak", "/.env", 200, attacker, 78),
 		span(x.tenant, "h1", "shop", at.Add(-30*time.Hour), "outside", "/.env", 200, attacker, 0),
 	}
@@ -278,7 +278,7 @@ func TestFindingTimeline(t *testing.T) {
 			t.Errorf("%+v: %d, want %d", want, seen[want], n)
 		}
 	}
-	for _, no := range []string{"secret", "hunter2", "abc", "fake", "outside", "\"old\"", "GET /pay"} {
+	for _, no := range []string{"secret", "hunter2", "wxyz", "fake", "outside", "\"old\"", "GET /pay"} {
 		if strings.Contains(string(raw), no) {
 			t.Errorf("%q is in the timeline", no)
 		}
@@ -419,5 +419,31 @@ func TestFindingsDuringADeployment(t *testing.T) {
 	x.get(x.owner, "/api/v1/security/findings?q=in-window", 200, &after)
 	if len(after.Findings[0].Deployments) != 0 {
 		t.Errorf("still labelled: %+v", after.Findings[0].Deployments)
+	}
+}
+
+// A source that could not be asked must not say that it has nothing to do with the finding.
+func TestTimelineSaysThatTheServiceWasNotFound(t *testing.T) {
+	x := newApmxEnv(t)
+	at := time.Now().UTC().Add(-time.Hour)
+	if _, err := x.store.Observe(t.Context(), x.orgID, []security.Observation{{Source: "acme", RuleID: "r", Kind: security.KindEvent, Severity: "high", Title: "x",
+		Subject: security.Subject{Type: "service", ID: "shop"}, Item: "x", ObservedAt: at, EventKey: eventKey("s")}}); err != nil {
+		t.Fatal(err)
+	}
+	var list struct {
+		Findings []findingJSON `json:"findings"`
+	}
+	x.get(x.owner, "/api/v1/security/findings", 200, &list)
+	x.conn.Close() // ClickHouse is gone; the finding is in PostgreSQL
+	var tl timelineBody
+	x.get(x.owner, "/api/v1/security/findings/"+list.Findings[0].ID+"/timeline", 200, &tl)
+	status := map[string]string{}
+	for _, s := range tl.Sources {
+		status[s.Source] = s.Status
+	}
+	for source, want := range map[string]string{tlFindings: "ok", tlRequests: "failed", tlErrors: "failed", tlDeployments: "failed", tlLogins: "none"} {
+		if status[source] != want {
+			t.Errorf("%s: %q, want %q", source, status[source], want)
+		}
 	}
 }
