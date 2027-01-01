@@ -190,11 +190,15 @@ func ReadCLI(ctx context.Context, rpmPath, root string) ([]Package, error) {
 		if root != "" && root != "/" {
 			args = append([]string{"--root", root}, args...)
 		}
-		if out, err = exec.CommandContext(ctx, rpmPath, args...).Output(); err == nil {
-			return ParseQueryOutput(out), nil
+		// An rpm that does not know a tag complains about it once per package and still ends with success.
+		if out, err = exec.CommandContext(ctx, rpmPath, args...).Output(); err == nil && len(out) > 0 {
+			break
 		}
 	}
-	return nil, err
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueryOutput(out), nil
 }
 
 // ParseQueryOutput parses lines produced with QueryFormat or ModuleQueryFormat.

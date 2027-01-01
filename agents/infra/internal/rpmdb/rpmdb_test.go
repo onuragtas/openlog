@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 )
 
@@ -119,5 +120,22 @@ func TestParseQueryOutputWithSource(t *testing.T) {
 	}
 	if got := ParseQueryOutput([]byte(out)); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v", got)
+	}
+}
+
+// SUSE's rpm has no modules: it prints an error per package, nothing else, and exits with 0.
+func TestReadCLIWithoutModules(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a shell")
+	}
+	fake := filepath.Join(t.TempDir(), "rpm")
+	script := "#!/bin/sh\ncase \"$*\" in *MODULARITYLABEL*) echo 'error: unknown tag' >&2; exit 0;; esac\n" +
+		"printf 'zlib\\t1.2.13-150500.4.3.1\\tx86_64\\tzlib-1.2.13-150500.4.3.1.src.rpm\\n'\n"
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadCLI(t.Context(), fake, "/")
+	if err != nil || len(got) != 1 || got[0].SourceName != "zlib" {
+		t.Errorf("%+v %v", got, err)
 	}
 }
