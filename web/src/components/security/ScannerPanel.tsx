@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cancelSecurityScanJob, SECURITY_LISTS_KEY, securityScanJobsQuery, securityScannerQuery, securityScanSuppressedQuery, type SecurityScanJob, type SecurityScanner } from "@/api/security";
+import { cancelSecurityScanJob, removeSecurityScanner, SECURITY_LISTS_KEY, securityScanJobsQuery, securityScannerQuery, securityScanSuppressedQuery, type SecurityScanJob, type SecurityScanner } from "@/api/security";
 import { Section } from "@/components/alerts/fields";
 import { ConfirmAction } from "@/components/fleet/ConfirmAction";
 import { ListPager } from "@/components/ListPager";
@@ -15,6 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useListState } from "@/lib/list";
 import { scannerIsAway, scanVariant, SCAN_JOB_PAGE_SIZES } from "@/lib/security";
 import { OutsideText } from "./parts";
+import { ScannerInstall } from "./ScannerInstall";
+import { ScannerOptions } from "./ScannerOptions";
 import { ScannerSettings } from "./ScannerSettings";
 import { ScanTargets } from "./ScanTargets";
 
@@ -26,15 +28,18 @@ export function ScannerPanel() {
   if (!q.data.available || !q.data.settings) return <EmptyState>{t("security.scanner.unavailable")}</EmptyState>;
   return (
     <div className="flex flex-col gap-6" data-testid="scanner-panel">
-      <Scanners scanners={q.data.scanners ?? []} />
+      <Scanners scanners={q.data.scanners ?? []} pending={q.data.pending_code} />
       <ScannerSettings key={`${q.data.settings.enabled}-${q.data.settings.consent_version}`} settings={q.data.settings} consentVersion={q.data.consent_version} />
+      {q.data.options && <ScannerOptions options={q.data.options} scanners={q.data.scanners ?? []} />}
       <ScanTargets maxTargets={q.data.max_targets} />
       <ScanJobs />
     </div>
   );
 }
 
-function Scanners({ scanners }: { scanners: NonNullable<SecurityScanner["scanners"]> }) {
+type Scanner = NonNullable<SecurityScanner["scanners"]>[number];
+
+function Scanners({ scanners, pending }: { scanners: Scanner[]; pending: SecurityScanner["pending_code"] }) {
   const { t } = useTranslation();
   return (
     <Section title={t("security.scanner.status.title")} description={t("security.scanner.status.description")}>
@@ -43,31 +48,67 @@ function Scanners({ scanners }: { scanners: NonNullable<SecurityScanner["scanner
       ) : (
         <ul className="flex flex-col gap-3">
           {scanners.map((s) => (
-            <li key={s.instance} className="flex flex-col gap-2 rounded-lg border p-3 text-sm" data-testid="scanner">
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="font-medium [overflow-wrap:anywhere]">{s.instance}</span>
-                <span className="text-muted-foreground">{s.version}</span>
-                <Badge variant={scannerIsAway(s.last_seen_at) ? "destructive" : s.state ? "warning" : "success"}>
-                  {scannerIsAway(s.last_seen_at) ? t("security.scanner.status.away") : s.state ? t("security.scanner.status.paused") : t("security.scanner.status.working")}
-                </Badge>
-                <span className="text-xs text-muted-foreground">
-                  <DateTimeText value={s.last_seen_at} relative />
-                </span>
-              </p>
-              {s.state && <p className="text-muted-foreground [overflow-wrap:anywhere]">{s.state}</p>}
-              <ul className="flex flex-wrap gap-2">
-                {s.engines.map((e) => (
-                  <li key={e.scan} className="rounded-md border px-2 py-1 text-xs" title={e.error || undefined}>
-                    {[e.name, e.version, e.feed].filter(Boolean).join(" · ")} {!e.ready && <Badge variant="destructive">{t("security.scanner.status.notReady")}</Badge>}
-                    {e.error && <p className="max-w-96 text-destructive-text [overflow-wrap:anywhere]">{e.error}</p>}
-                  </li>
-                ))}
-              </ul>
-            </li>
+            <ScannerItem key={s.instance} scanner={s} />
           ))}
         </ul>
       )}
+      <ScannerInstall scanners={scanners} pending={pending} />
     </Section>
+  );
+}
+
+function ScannerItem({ scanner: s }: { scanner: Scanner }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const remove = useMutation({ mutationFn: removeSecurityScanner, onSuccess: () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY }) });
+  const away = scannerIsAway(s.last_seen_at);
+  // Set up, but its container has not asked for work yet.
+  const starting = !away && s.enrolled && s.engines.length === 0;
+  const [variant, label] = s.key_revoked
+    ? (["destructive", "revoked"] as const)
+    : away
+      ? (["destructive", "away"] as const)
+      : starting
+        ? (["muted", "starting"] as const)
+        : s.state
+          ? (["warning", "paused"] as const)
+          : (["success", "working"] as const);
+  return (
+    <li className="flex flex-col gap-2 rounded-lg border p-3 text-sm" data-testid="scanner">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium [overflow-wrap:anywhere]">{s.instance}</span>
+        <span className="text-muted-foreground">{s.version}</span>
+        <Badge variant={variant}>{t(`security.scanner.status.${label}`)}</Badge>
+        <span className="text-xs text-muted-foreground">
+          <DateTimeText value={s.last_seen_at} relative />
+        </span>
+        {s.id && (
+          <span className="ml-auto">
+            <WriteGuard>
+              <ConfirmAction
+                label={t("security.scanner.status.remove")}
+                confirmLabel={t("security.scanner.status.confirmRemove")}
+                destructive
+                pending={remove.isPending}
+                onConfirm={() => remove.mutate(s.id!)}
+              />
+            </WriteGuard>
+          </span>
+        )}
+      </div>
+      <FormError error={remove.error} />
+      {s.state && <p className="text-muted-foreground [overflow-wrap:anywhere]">{s.state}</p>}
+      {s.key_revoked && <p className="text-muted-foreground">{t("security.scanner.status.revokedHint")}</p>}
+      {s.enrolled === false && <p className="text-xs text-muted-foreground">{t("security.scanner.status.ownKey")}</p>}
+      <ul className="flex flex-wrap gap-2">
+        {s.engines.map((e) => (
+          <li key={e.scan} className="rounded-md border px-2 py-1 text-xs" title={e.error || undefined}>
+            {[e.name, e.version, e.feed].filter(Boolean).join(" · ")} {!e.ready && <Badge variant="destructive">{t("security.scanner.status.notReady")}</Badge>}
+            {e.error && <p className="max-w-96 text-destructive-text [overflow-wrap:anywhere]">{e.error}</p>}
+          </li>
+        ))}
+      </ul>
+    </li>
   );
 }
 

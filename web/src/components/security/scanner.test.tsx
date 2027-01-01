@@ -6,11 +6,12 @@ import userEvent from "@testing-library/user-event";
 import { http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { login } from "@/api/account";
-import type { SecurityScanSettingsInput, SecurityScanTargetInput } from "@/api/security";
+import type { SecurityScannerOptionsInput, SecurityScanSettingsInput, SecurityScanTargetInput } from "@/api/security";
+import { installerUrl, isLoopback, scannerCommand } from "@/lib/scanner-setup";
 import { scannerIsAway, splitList } from "@/lib/security";
 import { ThemeProvider } from "@/lib/theme";
 import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
-import { resetMockSecurity, setMockScannerAvailable } from "@/mocks/security";
+import { connectMockScanner, resetMockSecurity, setMockScannerAvailable } from "@/mocks/security";
 import { server } from "@/mocks/server";
 import { routeTree } from "@/router";
 import { SourceNotice } from "./parts";
@@ -101,6 +102,57 @@ describe("scanner", () => {
     expect(screen.getByTestId("scanner")).toHaveTextContent("no templates");
   });
 
+  it("shows a command for a new scanner and notices when it connects", async () => {
+    const user = await open();
+    await user.click(await screen.findByRole("button", { name: "Set up another scanner" }));
+    const command = await screen.findByTestId("scanner-command");
+    const code = `ole_${"0123456789abcdef".repeat(3)}`;
+    expect(command.textContent).toMatch(new RegExp(`install-server\\.sh \\| sudo sh -s -- --scanner-code ${code}$`));
+    await user.click(screen.getByLabelText(/On another machine with Docker/));
+    await user.click(screen.getByLabelText(/Also scan network services/));
+    expect(command).toHaveTextContent(`--scanner-code ${code} --api-url ${window.location.origin} --openvas`);
+    expect(screen.getByText(/Plan at least 8 GB/)).toBeInTheDocument();
+    expect(screen.getByText(/which another machine cannot reach/)).toBeInTheDocument(); // the tests run on localhost
+    connectMockScanner("web-2");
+    expect(await screen.findByTestId("scanner-connected", {}, { timeout: 6000 })).toHaveTextContent("web-2 is connected");
+    expect(screen.queryByTestId("scanner-command")).toBeNull();
+    expect(screen.getAllByTestId("scanner")[0]).toHaveTextContent("Starting");
+  }, 15_000);
+
+  it("removes a scanner after asking", async () => {
+    const user = await open();
+    const scanner = await screen.findByTestId("scanner");
+    await user.click(within(scanner).getByRole("button", { name: "Remove" }));
+    expect(screen.getByTestId("scanner")).toBeInTheDocument();
+    await user.click(within(scanner).getByRole("button", { name: "Remove and revoke its key" }));
+    await waitFor(() => expect(screen.queryByTestId("scanner")).toBeNull());
+  });
+
+  it("sends the GitHub token once, and not again when something else changes", async () => {
+    const sent = record<SecurityScannerOptionsInput>("put", "options");
+    const user = await open();
+    const form = await screen.findByTestId("scanner-options");
+    expect(within(form).getByTestId("from-environment-nuclei_rate")).toHaveTextContent("compose has this from its environment: 10");
+    const token = within(form).getByLabelText("GitHub token");
+    expect(token).toHaveAttribute("type", "password");
+    await user.type(token, "github_pat_0123456789abcdef");
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await within(form).findByTestId("token-stored");
+    expect(sent[0]).toEqual({ disabled_scans: [], nuclei_rate: 30, ct_url: "https://crt.sh", github_api_url: "https://api.github.com", github_token: "github_pat_0123456789abcdef" });
+    expect(token).toHaveValue("");
+    await user.click(within(form).getByLabelText(/Web exposure/));
+    await user.click(within(form).getByLabelText("Look for certificates of the domains"));
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({ disabled_scans: ["nuclei"], nuclei_rate: 30, ct_url: "off", github_api_url: "https://api.github.com" });
+    // Another address needs the token again.
+    const url = within(form).getByLabelText("GitHub API");
+    await user.clear(url);
+    await user.type(url, "https://github.example.com/api/v3");
+    expect(within(form).getByText(/only. Enter the token for the new address/)).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
   it("is not offered where organizations are customers", async () => {
     setMockScannerAvailable(false);
     await open();
@@ -110,6 +162,19 @@ describe("scanner", () => {
 });
 
 describe("rules of the page", () => {
+  it("makes commands that a shell reads in one way only", () => {
+    const code = `ole_${"a".repeat(48)}`;
+    expect(scannerCommand({ version: "0.1.157", code, apiUrl: "https://apm.resoft.org", openvas: true })).toBe(
+      `curl -fsSL https://github.com/onuragtas/openlog/releases/download/v0.1.157/install-server.sh | sudo sh -s -- --scanner-code ${code} --api-url https://apm.resoft.org --openvas`,
+    );
+    expect(scannerCommand({ version: "0.1.157" })).toMatch(/ --scanner$/);
+    for (const bad of ["ole_x", `${code};id`, `$(id)${code}`]) expect(scannerCommand({ code: bad })).toBeNull();
+    for (const bad of ["https://a b", "https://a;id", "https://a/$(id)", "javascript:alert(1)", "https://u:p@a"]) expect(scannerCommand({ code, apiUrl: bad })).toBeNull();
+    expect(installerUrl("0.0.0-dev")).toBe(installerUrl());
+    expect(installerUrl("1.0.0 && id")).toBe(installerUrl());
+    expect([isLoopback("http://127.0.0.1:8080"), isLoopback("http://localhost"), isLoopback("https://apm.resoft.org")]).toEqual([true, true, false]);
+  });
+
   it("knows a silent scanner and splits lists", () => {
     const now = Date.parse("2027-01-01T12:00:00Z");
     expect(scannerIsAway("2027-01-01T11:51:00Z", now)).toBe(false);

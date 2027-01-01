@@ -14,6 +14,10 @@ import type {
   SecurityScanJob,
   SecurityScanSettings,
   SecurityScanSettingsInput,
+  SecurityScanner,
+  SecurityScannerCode,
+  SecurityScannerOptions,
+  SecurityScannerOptionsInput,
   SecurityScanTarget,
   SecurityScanTargetInput,
   SecurityScanTargetUpdate,
@@ -68,6 +72,9 @@ interface MockSecurity {
   settings: SecuritySettings;
   scanAvailable: boolean;
   scanSettings: SecurityScanSettings;
+  scanOptions: SecurityScannerOptions;
+  scanCode: SecurityScannerCode | null;
+  scanners: NonNullable<SecurityScanner["scanners"]>;
   scanTargets: SecurityScanTarget[];
   scanJobs: SecurityScanJob[];
   /** Reads of a single finding: the server audits each one. */
@@ -168,6 +175,21 @@ function seed(): MockSecurity {
       enabled: false, window: { start: "01:00", end: "06:00", days: [0, 1, 2, 3, 4, 5, 6], timezone: "UTC" }, max_minutes: 120, min_qod: 70, source_addresses: [],
       consent_version: 0, consent_email: "", consent_at: null,
     },
+    scanOptions: {
+      nuclei_rate: 30, disabled_scans: [], ct_url: "https://crt.sh", secrets_configured: true,
+      github: { api_url: "https://api.github.com", token_set: false, token_set_at: null, token_set_by_email: "", token_unreadable: false },
+    },
+    scanCode: null,
+    scanners: [
+      {
+        id: "5ca00000-0000-4000-8000-000000000001", instance: "compose", version: "0.1.148", state: "", last_seen_at: formatTs(Date.now() - 30_000), enrolled: false, key_revoked: false,
+        environment: { api_key: "", nuclei_rate: "10" },
+        engines: [
+          { scan: "openvas", name: "OpenVAS", version: "API 1", feed: "202612310547", ready: true, error: "" },
+          { scan: "nuclei", name: "Nuclei", version: "v3.11.1", feed: "10.5.5", ready: false, error: "no templates" },
+        ],
+      },
+    ],
     scanTargets: [
       {
         id: "7a000000-0000-4000-8000-000000000001", kind: "host", ref: "host-web-1", name: "web-1", address: "10.0.0.11", options: {}, enabled: true, interval_days: 7, verified_at: null,
@@ -335,6 +357,13 @@ export function setMockScannerAvailable(on: boolean): void {
   db.scanAvailable = on;
 }
 
+/** A machine runs the command of the code that is waiting (tests). */
+export function connectMockScanner(instance: string): void {
+  if (!db.scanCode) throw new Error("no code");
+  db.scanners = [{ id: db.scanCode.id, instance, version: "0.1.157", state: "", last_seen_at: formatTs(Date.now()), engines: [], enrolled: true, key_revoked: false, environment: {} }, ...db.scanners];
+  db.scanCode = null;
+}
+
 const findTarget = (id: unknown) => db.scanTargets.find((x) => x.id === id);
 
 export const securityHandlers = [
@@ -342,16 +371,9 @@ export const securityHandlers = [
     HttpResponse.json(
       db.scanAvailable
         ? {
-            available: true, consent_version: 1, max_targets: 100, settings: db.scanSettings,
-            scanners: [
-              {
-                instance: "compose", version: "0.1.148", state: "", last_seen_at: formatTs(Date.now() - 30_000),
-                engines: [
-                  { scan: "openvas", name: "OpenVAS", version: "API 1", feed: "202612310547", ready: true, error: "" },
-                  { scan: "nuclei", name: "Nuclei", version: "v3.11.1", feed: "10.5.5", ready: false, error: "no templates" },
-                ],
-              },
-            ],
+            available: true, consent_version: 1, max_targets: 100, settings: db.scanSettings, options: db.scanOptions,
+            pending_code: db.scanCode && { id: db.scanCode.id, created_by_email: db.scanCode.created_by_email, expires_at: db.scanCode.expires_at },
+            scanners: db.scanners,
           }
         : { available: false, consent_version: 1, max_targets: 100 },
     ))),
@@ -361,6 +383,29 @@ export const securityHandlers = [
     const consent = b.consent_version === 1 && db.scanSettings.consent_version < 1 ? { consent_version: 1, consent_email: mockUser().email, consent_at: formatTs(Date.now()) } : {};
     db.scanSettings = { ...db.scanSettings, ...b, consent_version: db.scanSettings.consent_version, ...consent };
     return HttpResponse.json(db.scanSettings);
+  })),
+  http.post(`${API}/scanner/codes`, admin(() => {
+    db.scanCode = { id: crypto.randomUUID(), created_by_email: mockUser().email, expires_at: formatTs(Date.now() + 30 * 60_000) };
+    return HttpResponse.json({ ...db.scanCode, code: `ole_${"0123456789abcdef".repeat(3)}` }, { status: 201 });
+  })),
+  http.delete(`${API}/scanner/codes/:id`, admin(({ params }) => {
+    if (db.scanCode?.id !== params.id) return fail("not_found", "not found");
+    db.scanCode = null;
+    return new HttpResponse(null, { status: 204 });
+  })),
+  http.delete(`${API}/scanner/scanners/:id`, admin(({ params }) => {
+    const before = db.scanners.length;
+    db.scanners = db.scanners.filter((x) => x.id !== params.id);
+    return before === db.scanners.length ? fail("not_found", "not found") : HttpResponse.json({ key_revoked: true });
+  })),
+  http.put(`${API}/scanner/options`, admin(async ({ request }) => {
+    const b = (await json<SecurityScannerOptionsInput>(request)) as SecurityScannerOptionsInput;
+    const url = b.github_api_url || "https://api.github.com";
+    const old = db.scanOptions.github;
+    if (b.github_token === undefined && old.token_set && url !== old.api_url) return fail("invalid_argument", `github_token: the stored token is for ${old.api_url} only`);
+    const token = b.github_token === undefined ? old : { ...old, token_set: b.github_token !== "", token_set_at: b.github_token ? formatTs(Date.now()) : null, token_set_by_email: b.github_token ? mockUser().email : "" };
+    db.scanOptions = { ...db.scanOptions, nuclei_rate: b.nuclei_rate || 30, disabled_scans: b.disabled_scans ?? [], ct_url: b.ct_url || "https://crt.sh", github: { ...token, api_url: url } };
+    return HttpResponse.json(db.scanOptions);
   })),
   http.get(`${API}/scanner/candidates`, admin(() =>
     HttpResponse.json({ hosts: [{ host_id: "host-db-1", host_name: "db-1", addresses: ["10.0.0.12"] }], images: ["ghcr.io/acme/shop:1.4"] }))),

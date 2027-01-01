@@ -3476,33 +3476,6 @@ enum SecurityExceptionEndReason {
   }
 }
 
-/// SecurityScanKind of the contract.
-///
-/// `unknown` is not in the contract: it is what a value this build has never
-/// heard of becomes. A store build cannot be updated in step with the server it
-/// talks to, so a value added there must leave this app readable rather than
-/// throwing on a screen that would otherwise have worked.
-enum SecurityScanKind {
-  host('host'),
-  domain('domain'),
-  image('image'),
-  github('github'),
-  unknown('');
-
-  const SecurityScanKind(this.wire);
-
-  /// The value as the API spells it; empty for unknown.
-  final String wire;
-
-  static SecurityScanKind fromJson(Object? v, String path) {
-    final s = _str(v, path);
-    for (final e in values) {
-      if (e.wire == s) return e;
-    }
-    return unknown;
-  }
-}
-
 /// SecurityScanName of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -3523,6 +3496,33 @@ enum SecurityScanName {
   final String wire;
 
   static SecurityScanName fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityScanKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityScanKind {
+  host('host'),
+  domain('domain'),
+  image('image'),
+  github('github'),
+  unknown('');
+
+  const SecurityScanKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityScanKind fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -13138,6 +13138,8 @@ class SecurityScanner {
     required this.consentVersion,
     required this.maxTargets,
     this.settings,
+    this.options,
+    this.pendingCode,
     this.scanners,
   });
 
@@ -13155,6 +13157,18 @@ class SecurityScanner {
         'settings',
         path,
         (v, p) => SecurityScanSettings.fromJson(v, p),
+      ),
+      options: _opt(
+        m,
+        'options',
+        path,
+        (v, p) => SecurityScannerOptions.fromJson(v, p),
+      ),
+      pendingCode: _opt(
+        m,
+        'pending_code',
+        path,
+        (v, p) => SecurityScannerCode.fromJson(v, p),
       ),
       scanners: _opt(
         m,
@@ -13174,6 +13188,8 @@ class SecurityScanner {
     'consent_version': consentVersion,
     'max_targets': maxTargets,
     if (settings != null) 'settings': settings!.toJson(),
+    if (options != null) 'options': options!.toJson(),
+    if (pendingCode != null) 'pending_code': pendingCode!.toJson(),
     if (scanners != null) 'scanners': [for (final e in scanners!) e.toJson()],
   };
 
@@ -13181,12 +13197,18 @@ class SecurityScanner {
   final int consentVersion;
   final int maxTargets;
   final SecurityScanSettings? settings;
+  final SecurityScannerOptions? options;
+  final SecurityScannerCode? pendingCode;
   final List<SecurityScannerScannersItem>? scanners;
 }
 
 /// `SecurityScannerScannersItem` of the openlog API contract.
 class SecurityScannerScannersItem {
   const SecurityScannerScannersItem({
+    this.id,
+    this.enrolled,
+    this.keyRevoked,
+    this.environment,
     required this.instance,
     required this.version,
     required this.state,
@@ -13200,6 +13222,15 @@ class SecurityScannerScannersItem {
   ]) {
     final m = _obj(json, path);
     return SecurityScannerScannersItem(
+      id: _opt(m, 'id', path, _str),
+      enrolled: _opt(m, 'enrolled', path, _bool),
+      keyRevoked: _opt(m, 'key_revoked', path, _bool),
+      environment: _opt(
+        m,
+        'environment',
+        path,
+        (v, p) => _map<String>(v, p, _str),
+      ),
       instance: _req(m, 'instance', path, _str),
       version: _req(m, 'version', path, _str),
       state: _req(m, 'state', path, _str),
@@ -13218,6 +13249,10 @@ class SecurityScannerScannersItem {
   }
 
   Map<String, Object?> toJson() => {
+    'id': ?id,
+    'enrolled': ?enrolled,
+    'key_revoked': ?keyRevoked,
+    'environment': ?environment,
     'instance': instance,
     'version': version,
     'state': state,
@@ -13225,6 +13260,10 @@ class SecurityScannerScannersItem {
     'engines': [for (final e in engines) e.toJson()],
   };
 
+  final String? id;
+  final bool? enrolled;
+  final bool? keyRevoked;
+  final Map<String, String>? environment;
   final String instance;
   final String version;
   final String state;
@@ -20634,6 +20673,130 @@ class SecurityScanSettings {
   final int consentVersion;
   final String consentEmail;
   final DateTime? consentAt;
+}
+
+/// What scanners take from the console. Missing from older servers
+class SecurityScannerOptions {
+  const SecurityScannerOptions({
+    required this.nucleiRate,
+    required this.disabledScans,
+    required this.ctUrl,
+    required this.secretsConfigured,
+    required this.github,
+  });
+
+  factory SecurityScannerOptions.fromJson(
+    Object? json, [
+    String path = 'SecurityScannerOptions',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScannerOptions(
+      nucleiRate: _req(m, 'nuclei_rate', path, _int),
+      disabledScans: _req(
+        m,
+        'disabled_scans',
+        path,
+        (v, p) => _list<SecurityScanName>(v, p, SecurityScanName.fromJson),
+      ),
+      ctUrl: _req(m, 'ct_url', path, _str),
+      secretsConfigured: _req(m, 'secrets_configured', path, _bool),
+      github: _req(
+        m,
+        'github',
+        path,
+        (v, p) => SecurityScannerOptionsGithub.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'nuclei_rate': nucleiRate,
+    'disabled_scans': [for (final e in disabledScans) e.wire],
+    'ct_url': ctUrl,
+    'secrets_configured': secretsConfigured,
+    'github': github.toJson(),
+  };
+
+  final int nucleiRate;
+  final List<SecurityScanName> disabledScans;
+  final String ctUrl;
+  final bool secretsConfigured;
+  final SecurityScannerOptionsGithub github;
+}
+
+/// `SecurityScannerOptionsGithub` of the openlog API contract.
+class SecurityScannerOptionsGithub {
+  const SecurityScannerOptionsGithub({
+    required this.apiUrl,
+    required this.tokenSet,
+    this.tokenSetAt,
+    required this.tokenSetByEmail,
+    required this.tokenUnreadable,
+  });
+
+  factory SecurityScannerOptionsGithub.fromJson(
+    Object? json, [
+    String path = 'SecurityScannerOptionsGithub',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScannerOptionsGithub(
+      apiUrl: _req(m, 'api_url', path, _str),
+      tokenSet: _req(m, 'token_set', path, _bool),
+      tokenSetAt: _opt(m, 'token_set_at', path, _time),
+      tokenSetByEmail: _req(m, 'token_set_by_email', path, _str),
+      tokenUnreadable: _req(m, 'token_unreadable', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'api_url': apiUrl,
+    'token_set': tokenSet,
+    if (tokenSetAt != null)
+      'token_set_at': tokenSetAt!.toUtc().toIso8601String(),
+    'token_set_by_email': tokenSetByEmail,
+    'token_unreadable': tokenUnreadable,
+  };
+
+  final String apiUrl;
+  final bool tokenSet;
+  final DateTime? tokenSetAt;
+  final String tokenSetByEmail;
+  final bool tokenUnreadable;
+}
+
+/// `SecurityScannerCode` of the openlog API contract.
+class SecurityScannerCode {
+  const SecurityScannerCode({
+    required this.id,
+    required this.createdByEmail,
+    required this.expiresAt,
+    this.code,
+  });
+
+  factory SecurityScannerCode.fromJson(
+    Object? json, [
+    String path = 'SecurityScannerCode',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScannerCode(
+      id: _req(m, 'id', path, _str),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      code: _opt(m, 'code', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'created_by_email': createdByEmail,
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'code': ?code,
+  };
+
+  final String id;
+  final String createdByEmail;
+  final DateTime expiresAt;
+  final String? code;
 }
 
 /// `SecurityScanEngine` of the openlog API contract.

@@ -167,6 +167,9 @@ export async function updateSecuritySettings(input: SecuritySettings): Promise<S
 // ---- openlog-scanner (docs/contracts/scanner.md, D-162) ----
 
 export type SecurityScanner = S["SecurityScanner"];
+export type SecurityScannerCode = S["SecurityScannerCode"];
+export type SecurityScannerOptions = S["SecurityScannerOptions"];
+export type SecurityScannerOptionsInput = S["SecurityScannerOptionsInput"];
 export type SecurityScanSettings = S["SecurityScanSettings"];
 export type SecurityScanSettingsInput = S["SecurityScanSettingsInput"];
 export type SecurityScanTarget = S["SecurityScanTarget"];
@@ -187,6 +190,22 @@ export const securityScannerQuery = () =>
 
 export async function updateSecurityScanner(input: SecurityScanSettingsInput): Promise<SecurityScanSettings> {
   return unwrap(await api.PUT("/api/v1/security/scanner/settings", { body: input }));
+}
+
+export async function updateSecurityScannerOptions(input: SecurityScannerOptionsInput): Promise<SecurityScannerOptions> {
+  return unwrap(await api.PUT("/api/v1/security/scanner/options", { body: input }));
+}
+
+export async function createSecurityScannerCode(): Promise<SecurityScannerCode> {
+  return unwrap(await api.POST("/api/v1/security/scanner/codes", {}));
+}
+
+export async function deleteSecurityScannerCode(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/scanner/codes/{id}", { params: { path: { id } } }));
+}
+
+export async function removeSecurityScanner(id: string): Promise<{ key_revoked: boolean }> {
+  return unwrap(await api.DELETE("/api/v1/security/scanner/scanners/{id}", { params: { path: { id } } }));
 }
 
 export const securityScanCandidatesQuery = () =>
