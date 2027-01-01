@@ -25,6 +25,24 @@ type Exception struct {
 	EndReason      string
 }
 
+// blindness are the rules that say openlog no longer sees something. An accepted one would keep that quiet for months, which is what
+// somebody who switched the sensor off needs; so its exception ends within MaxBlindExceptionDuration.
+var blindness = map[string]bool{
+	RuleSensorSilent: true, builtinPrefix + "sensor-degraded": true, builtinPrefix + "sensor-events-lost": true, builtinPrefix + "host-identity-mismatch": true,
+	builtinPrefix + "log-tampering": true, builtinPrefix + "journal-reset": true, builtinPrefix + "database-audit-off": true,
+	builtinPrefix + "database-audit-silent": true, builtinPrefix + "check-silent": true, builtinPrefix + "installation-backup-untested": true,
+	// Of other parts of openlog that came later than this list.
+	builtinPrefix + "host-no-system-log": true, builtinPrefix + "journal-lost": true, builtinPrefix + "sensor-log-tampering": true,
+}
+
+// MaxExceptionOf is how long the findings of a rule may be accepted for.
+func MaxExceptionOf(ruleID string) time.Duration {
+	if blindness[ruleID] {
+		return MaxBlindExceptionDuration
+	}
+	return MaxExceptionDuration
+}
+
 // CreateException accepts the risk of a finding until expiresAt, replacing a running exception. There is no permanent exception:
 // expiresAt is required and at most MaxExceptionDuration away.
 func (s *Store) CreateException(ctx context.Context, orgID, findingID, reason, ownerID string, expiresAt time.Time, a Actor) (*Exception, error) {
@@ -47,10 +65,13 @@ func (s *Store) CreateException(ctx context.Context, orgID, findingID, reason, o
 		if err := lockAttacks(ctx, tx, orgID); err != nil {
 			return err
 		}
-		var status, title string
-		if err := tx.QueryRow(ctx, `SELECT status, title FROM security_findings WHERE org_id = $1 AND id::text = $2 FOR UPDATE`, orgID, findingID).
-			Scan(&status, &title); err != nil {
+		var status, title, rule string
+		if err := tx.QueryRow(ctx, `SELECT status, title, rule_id FROM security_findings WHERE org_id = $1 AND id::text = $2 FOR UPDATE`, orgID, findingID).
+			Scan(&status, &title, &rule); err != nil {
 			return mapErr(err)
+		}
+		if limit := MaxExceptionOf(rule); expiresAt.After(now.Add(limit)) {
+			return invalid("expires_at", "must be at most %d days away: the finding says that openlog does not see something", int(limit.Hours()/24))
 		}
 		if status == StatusResolved {
 			return ErrConflict

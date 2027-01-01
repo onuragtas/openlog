@@ -7059,6 +7059,9 @@ class LEn extends L {
   String get reviewToolOpenlogActivity => 'What openlog itself did';
 
   @override
+  String get reviewToolAllowedHere => 'What is allowed on the host';
+
+  @override
   String reviewUsed(int used, int limit) {
     return '$used of $limit reviews used in the last 24 hours';
   }

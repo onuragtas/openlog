@@ -4419,6 +4419,7 @@ export const tr: Messages = {
         seen_elsewhere: "Diğer host'larda görülmesi",
         earlier_decisions: "Önceki kararlar",
         openlog_activity: "openlog'un kendi yaptıkları",
+        allowed_here: "Host'ta izin verilenler",
       },
       settings: {
         title: "AI ile inceleme",

@@ -220,6 +220,68 @@ func (x *reviewSource) OpenlogActivity(ctx context.Context, r aireview.Range) (a
 	return out, nil
 }
 
+// allowedEach bounds every list of Allowed.
+const allowedEach = 100
+
+func (x *reviewSource) Allowed(ctx context.Context, hostID string) (any, error) {
+	here := func(id string) bool { return id == "" || id == hostID }
+	expected, _, err := x.s.security.ListExpected(ctx, x.orgID, "", false, 1000, 0)
+	if err != nil {
+		return nil, x.lost("the expected entries", err)
+	}
+	logins := []map[string]any{}
+	for _, e := range expected {
+		if here(e.HostID) && len(logins) < allowedEach {
+			logins = append(logins, map[string]any{"kind": e.Kind, "all_hosts": e.HostID == "", "user": e.User, "network": e.Network, "target": e.Target, "command": e.Command, "reason": e.Reason,
+				"entered_by": e.CreatedBy, "entered_at": e.CreatedAt, "until": e.ExpiresAt})
+		}
+	}
+	outbound, err := x.s.security.Outbound(ctx, x.orgID)
+	if err != nil {
+		return nil, x.lost("the allowed connections", err)
+	}
+	connections := []map[string]any{}
+	for _, r := range outbound.Rules {
+		if here(r.HostID) && len(connections) < allowedEach {
+			connections = append(connections, map[string]any{"decision": r.Decision, "all_hosts": r.HostID == "", "program": r.Program, "destination": r.Destination, "port": r.Port, "note": r.Note})
+		}
+	}
+	exceptions, _, err := x.s.security.ListExceptions(ctx, x.orgID, false, 1000, 0)
+	if err != nil {
+		return nil, x.lost("the accepted risks", err)
+	}
+	accepted := []map[string]any{}
+	for _, e := range exceptions {
+		if e.Subject.ID == hostID && len(accepted) < allowedEach {
+			accepted = append(accepted, map[string]any{"finding": e.FindingTitle, "reason": e.Reason, "owner": e.OwnerEmail, "until": e.ExpiresAt})
+		}
+	}
+	out := map[string]any{"host_id": hostID, "expected_logins_and_sudo": logins, "connections": connections, "connection_alerts_on": outbound.Alerts, "accepted_risks": accepted}
+	set, err := x.s.security.OriginSettings(ctx, x.orgID)
+	if err != nil {
+		return nil, x.lost("the origin of programs", err)
+	}
+	if set.State == security.OriginOff {
+		out["programs"] = "openlog does not know which programs the CI built: program origin is switched off"
+		return out, nil
+	}
+	items, total, err := x.s.security.OriginItems(ctx, x.orgID, security.OriginFilter{HostID: hostID, Limit: allowedEach})
+	if err != nil {
+		return nil, x.lost("the origin of programs", err)
+	}
+	programs := []map[string]any{}
+	for i := range items {
+		it := &items[i]
+		m := map[string]any{"kind": it.Kind, "name": it.Name, "used_by": it.UsedBy, "result": it.Verdict, "since": it.Since}
+		if it.Build != nil {
+			m["built_by"] = map[string]any{"job": it.Build.Job, "build": it.Build.Number, "commit": it.Build.Commit, "at": it.Build.BuiltAt}
+		}
+		programs = append(programs, m)
+	}
+	out["programs"], out["more_programs"] = programs, total > len(items)
+	return out, nil
+}
+
 // ---- for questions ----
 
 var errNoFinding = errors.New("there is no finding to start from")

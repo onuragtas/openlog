@@ -763,4 +763,13 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Kanıtta dosyanın adı ya da neden yazar. Özel anahtarı bir parola yöneticisine taşıyın ve sunucudan silin.',
   },
+  'openlog.build-reports-stopped': {
+    'title': 'CI artık derleme bildirmiyor',
+    'finding_en': 'No build has been reported for 30 days',
+    'finding': '30 gündür hiçbir derleme bildirilmedi',
+    'description':
+        'Sunuculardaki programların CI\'ınızdan gelmesi gerekiyor ve CI 30 gündür derleme bildirmedi. Yeni programlar bu durumda yabancı olanlardan ayırt edilemez, açık bulgular da kapanmaz.',
+    'remediation':
+        'Derlemeleri bildiren adımın pipeline\'larda hâlâ çalışıp çalışmadığına ve API anahtarının geçerli olup olmadığına bakın. Bulgu sonraki derlemeyle kapanır.',
+  },
 };

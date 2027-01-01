@@ -1,0 +1,21 @@
+title: The CI reports no builds any more
+id: openlog.build-reports-stopped
+status: stable
+description: >-
+  Programs on the hosts have to come from your CI, and the CI has reported no build for 30 days. New programs can then not be told from foreign ones, and findings that are open
+  do not close.
+level: low
+tags: [attack.defense_evasion, attack.t1562.006, attack.initial_access, attack.t1195.002]
+logsource: {product: openlog, category: program_origin}
+detection:
+  selection: {State: builds_stopped}
+  condition: selection
+falsepositives:
+  - Nothing was built for a month. Accept the finding, or switch the comparison off while the project rests.
+openlog:
+  finding: 'No build has been reported for 30 days'
+  remediation: >-
+    Look whether the step that reports builds still runs in the pipelines, and whether its API key is still valid. The finding closes with the next build.
+  tests:
+    - {expect: match, event: {State: builds_stopped}}
+    - {expect: clean, event: {State: unknown, Kind: program, Program: /opt/shop/api}}

@@ -4032,6 +4032,7 @@
   "reviewToolSeenElsewhere": "Seen on other hosts",
   "reviewToolEarlierDecisions": "Earlier decisions",
   "reviewToolOpenlogActivity": "What openlog itself did",
+  "reviewToolAllowedHere": "What is allowed on the host",
   "reviewUsed": "{used} of {limit} reviews used in the last 24 hours",
   "@reviewUsed": {
     "placeholders": {

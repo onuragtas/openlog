@@ -104,6 +104,8 @@ func (r recorded) OpenlogActivity(context.Context, Range) (any, error) {
 	return r.get("openlog_activity")
 }
 
+func (r recorded) Allowed(context.Context, string) (any, error) { return r.get(toolAllowed) }
+
 func (r recorded) Hosts(context.Context, string) (any, error) { return r.get("list_hosts") }
 func (r recorded) Findings(context.Context, FindingQuery) (any, error) {
 	return r.get("search_findings")

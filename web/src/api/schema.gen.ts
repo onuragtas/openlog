@@ -7591,6 +7591,8 @@ export interface components {
             /** @description rules (log rules), openlog (about a scan itself) or the name of a scanner */
             source: string;
             rule_id: string;
+            /** @description How long its risk may be accepted for: 90, or 7 when it says that openlog does not see something. Missing from older servers (90) */
+            max_exception_days?: number;
             /**
              * @description event: it happened, a person closes it. state: a complete run that no longer sees it closes it
              * @enum {string}
@@ -8815,7 +8817,7 @@ export interface components {
             evaluated_at: string;
         };
         ComplianceFramework: {
-            /** @description cis-v8 or iso-27001-2022 */
+            /** @description cis-v8, iso-27001-2022 or kvkk */
             id: string;
             name: string;
             /** @description How many controls the document has. openlog watches nothing of those that are not listed */

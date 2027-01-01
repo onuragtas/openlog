@@ -78,7 +78,7 @@ Yerinde bir build'den gelen program çalışınca ya da hash'i taşıyan bir bui
 - CI 30 gündür hiçbir şey göndermedi,
 - program yalnızca durdu; 7 gün sonra artık sayılmaz.
 
-Bir host ya da CI susmuşsa sayfa bunu söyler. CI sustuğunda da yeni bulgular açılmaya devam eder.
+Bir host ya da CI susmuşsa sayfa bunu söyler. CI sustuğunda da yeni bulgular açılmaya devam eder; bulgular açıkken CI 30 gün susarsa bu da tek bir düşük bulgudur (`openlog.build-reports-stopped`).
 
 ## 6. API {#_6-api}
 
@@ -96,4 +96,6 @@ Yetkiler [bulgularınkidir](/tr/contracts/security#3-permissions); `POST /securi
 `agents/security/test/run.sh programs IMAGE` bunu systemd'li container'larda, sensör kendi biriminin sandbox'ındayken ve gerçek bir backend'le tekrarlar. Son çalıştırma 2027-01-01, Debian 12 ve Rocky Linux 9 (arm64):
 CI'ın programı tanınır, elle kopyalanan bulgu olur, paketten gelen bildirilmez, Python'la çalışan servis kontrol edilemez olarak yazılır ve CI'ın programını değiştirmek kritik bulgudur. Rehberdeki adımların shell komutları da bu backend'e karşı çalıştırıldı.
 
-**Test edilmedi:** adımların GitHub Actions, GitLab CI ve Jenkins içinde çalışması; gerçek bir containerd ya da CRI-O (cevapları birim testlerinde taklit edilir); amd64.
+`packaging/test/report-jenkins-builds.sh`, bütün Jenkins için olan betiği Jenkins'inki gibi dizilmiş bir dizin ve gelenleri kaydeden bir sunucuyla sınar.
+
+**Test edilmedi:** betiğin gerçek bir Jenkins'te çalışması; adımların GitHub Actions, GitLab CI ve Jenkins içinde çalışması; gerçek bir containerd ya da CRI-O (cevapları birim testlerinde taklit edilir); amd64.

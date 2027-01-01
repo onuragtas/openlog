@@ -50,7 +50,7 @@ Bu kurallar, yazan kim olursa olsun, satır kilitliyken depoda uygulanır:
 
 **İstisna** için gerekçe, organizasyon üyesi bir sahip ve en çok 90 gün sonrası bir bitiş tarihi gerekir; tablo daha uzununu reddeder. Kalıcı istisna yoktur.
 Bitince bulgu yeniden açıktır: o andan itibaren açık görünür, bildirimi yaklaşık bir dakika içinde gider. İstisna sürerken düzelip geri gelen bulgu yine kabul
-edilmiş olur.
+edilmiş olur. openlog'un bir şeyi artık görmediğini söyleyen bulgu (sensör susuyor ya da olay kaybediyor, loglar kesildi, veritabanının denetim kaydı durdu, özel kontrol bildirmiyor, yedek denenmiyor) en çok 7 gün kabul edilebilir: kabul edilmişi bunu sessiz tutardı.
 
 **Düzeltme hedefi** critical, high, medium ve low için 1, 7, 30 ve 90 gündür ve bulgunun son açıldığı andan sayılır. Organizasyon değiştirebilir. `info`
 için hedef yoktur.
@@ -168,7 +168,7 @@ log ya da host istemez ve dakikada bir değerlendirilirler. Konu hesaptır (`acc
 | `openlog.signin-many-accounts` bir adresten bir saatte organizasyonun 5 hesabı için başarısız giriş | medium |
 
 Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) ve sunucunun ayarları hakkındakiler (`openlog.posture-*`) [security-sensor.md](security-sensor.md) §6 ve §10'dadır; veritabanları ve özel kontroller hakkındakiler (`openlog.database-*`, `openlog.check-*`) [custom-checks.md](custom-checks.md) §5 ve §6'dadır. DMARC raporlarıyla ilgili olanlar
-(`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) [dmarc.md](/tr/contracts/dmarc) §3'te, programların kaynağıyla ilgili olanlar (`openlog.program-*`, `openlog.image-unknown-origin`, kategori `program_origin`)
+(`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) [dmarc.md](/tr/contracts/dmarc) §3'te, openlog'un kendi yedekleriyle ilgili olanlar (`openlog.installation-*`, kategori `installation`, openlog'un sorunları bildirilen organizasyonda) [server-health.md](/tr/operations/server-health#the-weekly-restore-test)'de, programların kaynağıyla ilgili olanlar (`openlog.program-*`, `openlog.image-unknown-origin`, kategori `program_origin`)
 [program-origin.md](/tr/contracts/program-origin) §5'tedir. Bu kategoriler yalnızca yerleşik kurallar içindir.
 
 ### 4.1 Öğrenme, beklenen kayıtlar ve katı kip {#_4-1-learning-expected-entries-and-strict-mode}
@@ -298,6 +298,9 @@ curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&
 bulgudur. Önem `security-severity` değerinden (9, 7, 4), yoksa `level`'dan gelir. Bastırılmış, geçmiş ve artık olmayan sonuçlar alınmaz. Aracının başarısız
 olduğunu söyleyen ya da `results` içermeyen dosya, `status` ne derse desin `partial` kaydedilir.
 
+**Go: açığa gerçekten ulaşılıyor mu?** [govulncheck](https://go.dev/doc/security/vuln/), kodunuz açığı olan fonksiyonu çağırıyorsa SARIF'e `error`, modülü yalnızca istiyorsa `note` yazar; burada yüksek ve düşük
+olurlar. Bir reponun CI'ında tek adım: `govulncheck -format sarif ./... > results.sarif`, sonra yukarıdaki istek `scanner=govulncheck` ile.
+
 [openlog-scanner](/tr/contracts/scanner) kendi taramaları için aynı biçimi kullanır.
 
 ### 7.1 openlog içindeki kod için {#_7-1-for-code-inside-openlog}
@@ -382,11 +385,11 @@ host'a ulaşmış sürüm de sayılır.
 
 ## 11. Uyum görünümü {#_11-compliance-view}
 
-`GET /api/v1/security/compliance`, **CIS Controls v8** ve **ISO/IEC 27001:2022 Ek A** maddelerini numarasıyla listeler: openlog'da her birinin bir kısmını neyin izlediğini ve ne
+`GET /api/v1/security/compliance`, **CIS Controls v8** ve **ISO/IEC 27001:2022 Ek A** maddelerini numarasıyla, **KVKK**'nın teknik tedbirlerini de (Kişisel Veri Güvenliği Rehberi, Tablo 4.1) satır sırasıyla listeler: openlog'da her birinin bir kısmını neyin izlediğini ve ne
 bulduğunu gösterir (D-164). Yönetici ya da sahip ister.
 
 **Bu bir haritadır, denetim değildir.** Maddeler, hiçbir telemetride olmayan süreçleri ve kanıtları da ister. openlog hiçbir zaman bir maddenin karşılandığını söylemez; buradaki hiçbir
-durum sertifika değildir. Kısa açıklamalar openlog'un kendi ifadesidir; maddelerin kendisi iki belgededir.
+durum sertifika değildir. Kısa açıklamalar openlog'un kendi ifadesidir; maddelerin kendisi belgelerdedir.
 
 | `status` | Anlamı |
 |---|---|

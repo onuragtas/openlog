@@ -18,6 +18,7 @@ import (
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/objstore"
 	"github.com/onuragtas/openlog/internal/serversettings"
+	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
 
@@ -32,6 +33,8 @@ func TestExportOfSecurityLogs(t *testing.T) {
 	e.exec(`DELETE FROM system_state WHERE key = $1`, ExportStateKey)
 	e.now = e.clock().Truncate(exportSlice).Add(exportDelay)
 	at := e.clock().Add(-10 * time.Minute)
+	// Not the whole day before, for every organization other tests left.
+	e.must(postgres.PutSystemState(e.ctx, e.s.pool, ExportStateKey, ExportState{Until: e.clock().Add(-time.Hour).Truncate(exportSlice)}))
 	e.log(at, "h1", "sshd", "Accepted publickey for alice from 192.0.2.7")
 	e.log(at, "h1", "nginx", "GET /private?token=1")
 	e.logs([]LogRecord{{At: at, HostID: "h1", HostName: "h1", Body: "type=USER_AUTH msg=audit(1)", Attributes: map[string]string{attrLogSource: "file", attrLogPath: "/var/log/audit/audit.log"}},

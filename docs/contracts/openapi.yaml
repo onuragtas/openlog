@@ -11889,6 +11889,7 @@ components:
         id: { type: string, format: uuid }
         source: { type: string, description: "rules (log rules), openlog (about a scan itself) or the name of a scanner" }
         rule_id: { type: string }
+        max_exception_days: { type: integer, description: "How long its risk may be accepted for: 90, or 7 when it says that openlog does not see something. Missing from older servers (90)" }
         kind: { type: string, enum: [event, state], description: "event: it happened, a person closes it. state: a complete run that no longer sees it closes it" }
         severity: { $ref: "#/components/schemas/SecuritySeverity" }
         title: { type: string }
@@ -12987,7 +12988,7 @@ components:
       type: object
       required: [id, name, total, controls]
       properties:
-        id: { type: string, description: cis-v8 or iso-27001-2022 }
+        id: { type: string, description: "cis-v8, iso-27001-2022 or kvkk" }
         name: { type: string }
         total: { type: integer, description: How many controls the document has. openlog watches nothing of those that are not listed }
         controls: { type: array, items: { $ref: "#/components/schemas/ComplianceControl" } }

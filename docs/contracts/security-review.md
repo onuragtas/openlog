@@ -79,6 +79,7 @@ All of them read. None changes anything, runs anything on a host or reaches the 
 | `seen_elsewhere` | hosts and findings in which an address or a user name appears |
 | `earlier_decisions` | what people decided about findings of the same rule or host. Earlier reviews are not among them: a guess is not evidence |
 | `openlog_activity` | openlog's own scans, agents and sensor on the host, and whether an address is one of the organization's hosts |
+| `allowed_here` | what people entered as normal for the host: expected logins and sudo, allowed connections, accepted risks, and which of its programs and images the CI built |
 
 | Limit | Value |
 |---|---|
@@ -139,7 +140,7 @@ runs already and reviews that were switched off are said at once.
 
 - The question goes through `security_questions` like a review through `security_reviews`: same process, key, consent, masking, marking, limits (§5) and daily limit. It is taken before waiting reviews. An organization has one open question at a time (partial unique index), and the
   same message is never asked twice.
-- There is no finding to start from, so the questions Claude may ask are `list_hosts`, `search_findings`, `get_finding`, `logins`, and from §5 `timeline`, `search_logs`, `sensor_events`, `host_changes`, `seen_elsewhere` and `openlog_activity`, with the host named each time. Notes of every kind are given, the
+- There is no finding to start from, so the questions Claude may ask are `list_hosts`, `search_findings`, `get_finding`, `logins`, and from §5 `timeline`, `search_logs`, `sensor_events`, `host_changes`, `seen_elsewhere`, `openlog_activity` and `allowed_here`, with the host named each time. Notes of every kind are given, the
   newest 20.
 - The answer has facts, each with the questions it rests on. A fact without one, an answer that looked nothing up, and data that speaks to the reader are pointed out in the chat. The chat names what the facts rest on ("logins on web-1"); the console shows the facts and what was sent.
 - Times such as "last night" are in the time zone of the daily digest.

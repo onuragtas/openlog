@@ -153,6 +153,15 @@ jobs:
       # Fresh install of 0.1.6, idempotent re-run, upgrade to the latest stable release, downgrade refused.
       - run: sh packaging/test/install-server.sh
 
+  backup-restore:
+    name: encrypted backup, loss, restore (docker:dind)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --build-arg VERSION=9.9.9 -t openlog:backuptest .
+      - run: sh packaging/test/backup-restore.sh openlog:backuptest 9.9.9
+
   tls-e2e:
     name: TLS/SASL end to end (make tlstest)
     runs-on: ubuntu-24.04
@@ -207,7 +216,7 @@ jobs:
 
   report:
     name: report
-    needs: [go-integration, web-playwright, sensor-update, infra-aptlists, updater-acceptance, mixed-version, install-server-test, tls-e2e, tiered-e2e, sso-e2e]
+    needs: [go-integration, web-playwright, sensor-update, infra-aptlists, updater-acceptance, mixed-version, install-server-test, backup-restore, tls-e2e, tiered-e2e, sso-e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

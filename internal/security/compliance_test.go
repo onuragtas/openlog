@@ -39,6 +39,35 @@ func TestComplianceCatalog(t *testing.T) {
 	}
 }
 
+func TestComplianceKVKK(t *testing.T) {
+	controls := map[string]bool{}
+	for _, f := range frameworks {
+		for _, c := range f.controls {
+			controls[c.id] = true
+		}
+	}
+	for _, m := range kvkkMeasures {
+		for _, id := range m.controls {
+			if !controls[id] {
+				t.Errorf("measure %s names %s, which does not exist", m.row, id)
+			}
+		}
+	}
+	rows := regexp.MustCompile(`^([1-9]|1[0-7])$`)
+	for _, c := range kvkkControls() {
+		if !rows.MatchString(c.id) || len(c.checks) == 0 || c.title.EN == "" || c.title.TR == "" {
+			t.Errorf("%+v", c)
+		}
+		seen := map[string]bool{}
+		for _, id := range c.checks {
+			if seen[id] || checkTitles[id].EN == "" {
+				t.Errorf("measure %s: %s", c.id, id)
+			}
+			seen[id] = true
+		}
+	}
+}
+
 func TestComplianceStatus(t *testing.T) {
 	find := func(states map[string]CheckState, framework, id string) Control {
 		t.Helper()
@@ -77,6 +106,7 @@ func TestComplianceStatus(t *testing.T) {
 		{"cis-v8", "7.6", ControlNotMonitored, 0, 0},
 		{"iso-27001-2022", "A.8.5", ControlCovered, 0, 0},
 		{"iso-27001-2022", "A.8.7", ControlOpen, 2, 0}, // found before the rules stopped
+		{"kvkk", "15", ControlOpen, 2, 0},
 	} {
 		got := find(states, c.framework, c.id)
 		if got.Status != c.status || got.Open != c.open || got.Accepted != c.accepted {

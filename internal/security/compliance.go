@@ -148,6 +148,7 @@ var checkTitles = map[string]Text{
 	rulePrefix + "posture-backup-stale":         {"Backups stopped", "Yedekler durdu"},
 	rulePrefix + "posture-backup-readable":      {"Backups everybody can read", "Yedekleri herkes okuyabiliyor"},
 	rulePrefix + "posture-backup-missing":       {"Database without a backup", "Yedeği olmayan veritabanı"},
+	rulePrefix + "build-reports-stopped":        {"Builds that the CI reports", "CI'ın bildirdiği derlemeler"},
 	rulePrefix + "installation-backup-untested": {"Restore test of openlog's own backup", "openlog'un kendi yedeğinin geri yükleme denemesi"},
 	rulePrefix + "installation-backup-exposed":  {"Encryption of openlog's own backup", "openlog'un kendi yedeğinin şifrelenmesi"},
 	rulePrefix + "posture-service-restarts":     {"Service that keeps restarting", "Sürekli yeniden başlayan servis"},
@@ -192,11 +193,13 @@ func rules(names ...string) []string {
 	return out
 }
 
-var frameworks = []struct {
+type frameworkSpec struct {
 	id, name string
 	total    int
 	controls []controlSpec
-}{
+}
+
+var frameworks = []frameworkSpec{
 	{"cis-v8", "CIS Controls v8", 153, []controlSpec{
 		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, append([]string{CheckInventory}, rules("machine-new")...)},
 		{"2.1", Text{"Know the installed software", "Kurulu yazılımı bil"}, []string{CheckInventory}},
@@ -239,7 +242,7 @@ var frameworks = []struct {
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
 			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup", "posture-decoy-read", "posture-webshell", "posture-container-code")},
-		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("program-unknown-origin", "image-unknown-origin", "program-changed")...)},
+		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("program-unknown-origin", "image-unknown-origin", "program-changed", "build-reports-stopped")...)},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
 		{"A.8.29", Text{"Test security before a release", "Güvenliği yayından önce test et"}, []string{CheckScanCode}},
 	}},
@@ -247,8 +250,9 @@ var frameworks = []struct {
 
 // Compliance puts the state of the checks into the controls. A check without a state watches nothing.
 func Compliance(states map[string]CheckState) []Framework {
-	out := make([]Framework, 0, len(frameworks))
-	for _, f := range frameworks {
+	all := append(slices.Clone(frameworks), frameworkSpec{"kvkk", "KVKK", kvkkTotal, kvkkControls()}) // compliance_kvkk.go
+	out := make([]Framework, 0, len(all))
+	for _, f := range all {
 		fw := Framework{ID: f.id, Name: f.name, Total: f.total, Controls: make([]Control, 0, len(f.controls))}
 		for _, spec := range f.controls {
 			c := Control{ID: spec.id, Title: spec.title, Status: ControlNotMonitored, Checks: make([]CheckState, 0, len(spec.checks))}

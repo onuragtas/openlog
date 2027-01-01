@@ -4418,6 +4418,7 @@ export const en = {
         seen_elsewhere: "Seen on other hosts",
         earlier_decisions: "Earlier decisions",
         openlog_activity: "What openlog itself did",
+        allowed_here: "What is allowed on the host",
       },
       settings: {
         title: "Review with AI",

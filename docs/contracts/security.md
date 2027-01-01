@@ -50,7 +50,7 @@ These rules are enforced in the store with the row locked, whoever writes:
 
 **Exceptions** need a reason, an owner who is a member of the organization, and an expiry at most 90 days away; the table refuses a longer
 one. There is no permanent exception. When it ends the finding is open again: it reads as open from that moment, and is announced within about
-a minute. A finding that is fixed and comes back during its exception is accepted again.
+a minute. A finding that is fixed and comes back during its exception is accepted again. A finding that says openlog no longer sees something (the sensor is silent or loses events, logs were cut, the audit log of a database stopped, a custom check does not report, the backup is not tested) can be accepted for at most 7 days: an accepted one would keep that quiet.
 
 **Fix targets** are 1, 7, 30 and 90 days for critical, high, medium and low, counted from when the finding last became open. The organization
 can change them. `info` has none.
@@ -168,7 +168,7 @@ need no log and no host, and are evaluated every minute. The subject is the acco
 | `openlog.signin-many-accounts` failed sign-ins for 5 accounts of the organization from one address in an hour | medium |
 
 The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`), and about how a host is set up (`openlog.posture-*`), are in [security-sensor.md](security-sensor.md) §6 and §10, those about databases and custom checks (`openlog.database-*`, `openlog.check-*`) in [custom-checks.md](custom-checks.md) §5 and §6, those about DMARC reports
-(`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) in [dmarc.md](dmarc.md) §3, and those about the origin of programs (`openlog.program-*`, `openlog.image-unknown-origin`, category `program_origin`) in
+(`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) in [dmarc.md](dmarc.md) §3, those about openlog's own backups (`openlog.installation-*`, category `installation`, subject `installation`, in the organization that is told about problems of openlog) in [server-health.md](../operations/server-health.md#the-weekly-restore-test), and those about the origin of programs (`openlog.program-*`, `openlog.image-unknown-origin`, category `program_origin`) in
 [program-origin.md](program-origin.md) §5. These categories are for built-in rules only.
 
 ### 4.1 Learning, expected entries and strict mode
@@ -301,6 +301,9 @@ A run that is `partial` or `failed`, that never sends its last request (6 hours)
 lines. Severity comes from `security-severity` (9, 7, 4), else from `level`. Suppressed, passed and absent results are left out. A
 file that says that its tool failed, or that has no `results`, is recorded as `partial` whatever `status` says.
 
+**Go: is the flaw reached at all?** [govulncheck](https://go.dev/doc/security/vuln/) writes SARIF with the level `error` when your code calls the vulnerable function and `note` when it only requires the module, which become
+high and low here. One step in the CI of a repository: `govulncheck -format sarif ./... > results.sarif`, then the request above with `scanner=govulncheck`.
+
 [openlog-scanner](scanner.md) uses the same format for its own scans.
 
 ### 7.1 For code inside openlog
@@ -384,11 +387,11 @@ equals, with the label naming the deployment to check. The label covers a servic
 
 ## 11. Compliance view
 
-`GET /api/v1/security/compliance` lists controls of **CIS Controls v8** and **ISO/IEC 27001:2022 Annex A** by number, what in openlog watches a part of each, and what it
+`GET /api/v1/security/compliance` lists controls of **CIS Controls v8** and **ISO/IEC 27001:2022 Annex A** by number, and the technical measures of the Turkish data protection authority (**KVKK**, Table 4.1 of its guide on the security of personal data, by row): what in openlog watches a part of each, and what it
 found (D-164). Admin or owner.
 
 **It is a map, not an assessment.** A control also asks for processes and evidence that no telemetry has. openlog never says that a control is met, and no status here is a
-certification. The short descriptions are openlog's own; the controls themselves are in the two documents.
+certification. The short descriptions are openlog's own; the controls themselves are in the documents.
 
 | `status` | Meaning |
 |---|---|

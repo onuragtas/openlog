@@ -12541,6 +12541,12 @@ abstract class L {
   /// **'What openlog itself did'**
   String get reviewToolOpenlogActivity;
 
+  /// No description provided for @reviewToolAllowedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'What is allowed on the host'**
+  String get reviewToolAllowedHere;
+
   /// No description provided for @reviewUsed.
   ///
   /// In en, this message translates to:

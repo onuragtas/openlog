@@ -73,9 +73,8 @@ backup_and_test() {
 }
 lose_everything() {
 	dc --profile updater down -v --remove-orphans >/dev/null 2>&1
-	docker volume prune -af >/dev/null
 	rm -rf $D
-	[ -z "$(docker volume ls -q)$(docker ps -aq --filter label=com.docker.compose.project=openlog)" ] || fail "something is left"
+	[ -z "$(docker volume ls -q --filter label=com.docker.compose.project=openlog)$(docker ps -aq --filter label=com.docker.compose.project=openlog)" ] || fail "something is left"
 	echo "nothing is left"
 }
 '

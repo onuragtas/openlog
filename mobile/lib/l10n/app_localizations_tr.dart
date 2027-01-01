@@ -7048,6 +7048,9 @@ class LTr extends L {
   String get reviewToolOpenlogActivity => 'openlog\'un kendi yaptıkları';
 
   @override
+  String get reviewToolAllowedHere => 'Host\'ta izin verilenler';
+
+  @override
   String reviewUsed(int used, int limit) {
     return 'Son 24 saatte $limit incelemeden $used tanesi kullanıldı';
   }

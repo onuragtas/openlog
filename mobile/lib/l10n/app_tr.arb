@@ -3927,6 +3927,7 @@
   "reviewToolSeenElsewhere": "Diğer host'larda görülmesi",
   "reviewToolEarlierDecisions": "Önceki kararlar",
   "reviewToolOpenlogActivity": "openlog'un kendi yaptıkları",
+  "reviewToolAllowedHere": "Host'ta izin verilenler",
   "reviewUsed": "Son 24 saatte {limit} incelemeden {used} tanesi kullanıldı",
   "reviewLimited": "24 saatlik {limit} inceleme sınırına ulaşıldı.",
   "reviewRunning": "{count, plural, other{Verilere bakıyor… {count} kontrol yapıldı}}",

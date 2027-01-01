@@ -168,6 +168,8 @@ type findingJSON struct {
 	Deployments []security.Deployment `json:"deployments"`
 	// AttackID is the attack it belongs to, "" = none.
 	AttackID string `json:"attack_id"`
+	// MaxExceptionDays is how long its risk may be accepted for.
+	MaxExceptionDays int `json:"max_exception_days"`
 }
 
 // openVASNotice is what the Open Database License (§4.3) asks of whoever shows something made from the database. Keep the link.
@@ -226,7 +228,7 @@ func findingResponse(f *security.Finding) findingJSON {
 		Status: f.Status, AssigneeUserID: f.AssigneeID, AssigneeEmail: f.AssigneeEmail, FirstSeenAt: formatTime(f.FirstSeenAt),
 		LastSeenAt: formatTime(f.LastSeenAt), Occurrences: f.Occurrences, OpenedAt: formatTime(f.OpenedAt), DueAt: optTime(f.DueAt), Overdue: f.Overdue,
 		Exception: exceptionResponse(f.Exception), Deployments: deployments, Notice: findingNotice(f.Source),
-		AttackID: f.AttackID}
+		AttackID: f.AttackID, MaxExceptionDays: int(security.MaxExceptionOf(f.RuleID).Hours() / 24)}
 }
 
 func findingDetailResponse(f *security.Finding) findingDetailJSON {

@@ -79,6 +79,7 @@ Hepsi okur. Hiçbiri bir şeyi değiştirmez, host'ta bir şey çalıştırmaz, 
 | `seen_elsewhere` | bir adresin ya da kullanıcı adının geçtiği host'lar ve bulgular |
 | `earlier_decisions` | insanların aynı kuralın ya da host'un bulguları için verdiği kararlar. Önceki incelemeler bunların arasında değildir: tahmin kanıt değildir |
 | `openlog_activity` | openlog'un host'taki kendi taramaları, agent'ları ve sensörü; bir adresin organizasyonun host'larından biri olup olmadığı |
+| `allowed_here` | insanların host için normal diye girdikleri: beklenen girişler ve sudo, izinli bağlantılar, kabul edilen riskler; programlarından ve image'larından hangilerini CI'ın derlediği |
 
 | Sınır | Değer |
 |---|---|
@@ -139,7 +140,7 @@ söylenir.
 
 - Soru, incelemenin `security_reviews`'dan geçtiği gibi `security_questions`'dan geçer: aynı process, anahtar, onay, maskeleme, işaretleme, sınırlar (§5) ve günlük sınır. Bekleyen incelemelerden önce alınır. Organizasyonun aynı anda tek açık sorusu olur (kısmi unique index) ve
   aynı mesaj iki kez sorulmaz.
-- Başlanacak bir bulgu yoktur; bu yüzden Claude'un sorabilecekleri `list_hosts`, `search_findings`, `get_finding`, `logins` ve §5'ten `timeline`, `search_logs`, `sensor_events`, `host_changes`, `seen_elsewhere`, `openlog_activity`'dir; host her seferinde adlandırılır. Her türden not verilir, en
+- Başlanacak bir bulgu yoktur; bu yüzden Claude'un sorabilecekleri `list_hosts`, `search_findings`, `get_finding`, `logins` ve §5'ten `timeline`, `search_logs`, `sensor_events`, `host_changes`, `seen_elsewhere`, `openlog_activity`, `allowed_here`'dir; host her seferinde adlandırılır. Her türden not verilir, en
   yeni 20 tanesi.
 - Cevabın gerçekleri vardır ve her biri dayandığı soruları söyler. Dayanağı olmayan gerçek, hiçbir şeye bakmadan verilen cevap ve okuyana seslenen veri sohbette belirtilir. Sohbet, gerçeklerin neye dayandığını adlandırır ("web-1: girişler"); konsol gerçekleri ve gönderilen veriyi gösterir.
 - "Dün gece" gibi zamanlar günlük özetin saat dilimindedir.

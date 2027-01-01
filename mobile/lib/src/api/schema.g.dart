@@ -13574,6 +13574,7 @@ class SecurityFindingDetail {
     required this.id,
     required this.source,
     required this.ruleId,
+    this.maxExceptionDays,
     required this.kind,
     required this.severity,
     required this.title,
@@ -13620,6 +13621,7 @@ class SecurityFindingDetail {
       id: _req(m, 'id', path, _str),
       source: _req(m, 'source', path, _str),
       ruleId: _req(m, 'rule_id', path, _str),
+      maxExceptionDays: _opt(m, 'max_exception_days', path, _int),
       kind: _req(m, 'kind', path, SecurityFindingDetailKind.fromJson),
       severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
       title: _req(m, 'title', path, _str),
@@ -13728,6 +13730,7 @@ class SecurityFindingDetail {
     'id': id,
     'source': source,
     'rule_id': ruleId,
+    'max_exception_days': ?maxExceptionDays,
     'kind': kind.wire,
     'severity': severity.wire,
     'title': title,
@@ -13772,6 +13775,7 @@ class SecurityFindingDetail {
   final String id;
   final String source;
   final String ruleId;
+  final int? maxExceptionDays;
   final SecurityFindingDetailKind kind;
   final SecuritySeverity severity;
   final String title;
@@ -22670,6 +22674,7 @@ class SecurityFinding {
     required this.id,
     required this.source,
     required this.ruleId,
+    this.maxExceptionDays,
     required this.kind,
     required this.severity,
     required this.title,
@@ -22699,6 +22704,7 @@ class SecurityFinding {
       id: _req(m, 'id', path, _str),
       source: _req(m, 'source', path, _str),
       ruleId: _req(m, 'rule_id', path, _str),
+      maxExceptionDays: _opt(m, 'max_exception_days', path, _int),
       kind: _req(m, 'kind', path, SecurityFindingKind.fromJson),
       severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
       title: _req(m, 'title', path, _str),
@@ -22743,6 +22749,7 @@ class SecurityFinding {
     'id': id,
     'source': source,
     'rule_id': ruleId,
+    'max_exception_days': ?maxExceptionDays,
     'kind': kind.wire,
     'severity': severity.wire,
     'title': title,
@@ -22767,6 +22774,7 @@ class SecurityFinding {
   final String id;
   final String source;
   final String ruleId;
+  final int? maxExceptionDays;
   final SecurityFindingKind kind;
   final SecuritySeverity severity;
   final String title;

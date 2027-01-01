@@ -744,6 +744,8 @@ heartbeat is sent ([server-health.md](../operations/server-health.md)).
 | `update_check` | api leader (advisory lock `postgres.LeaderLock` = `0x6f6c2d6c656164`, shared with other leader jobs) | `{channel, checked_at, last_success_at, error, latest: {version, notes_url, released_at}}` |
 | `updater` | `openlog-updater` | the `UpdaterStatus` of GET /api/v1/version |
 | `updater_poll` | Compose `openlog-updater`, every 30 s | `{engine, mode, poll_seconds, polled_at}` (`update_requests.updater_listening`) |
+| `postgres_backup` | Compose `openlog-updater`, every 5 min and after each backup | the last backup, copy and restore test (`internal/backup.State`) |
+| `security_log_export`, `installation_findings` | api leader | how far the security logs were copied; the organization that has the findings about the installation (D-188) |
 | `postgres_backup` | Compose `openlog-updater` | last scheduled backup: times, file, size, errors, the copy to S3 |
 | `heartbeat` | api leader, every minute | `{checked_at, last_success_at, problem, error}` |
 

@@ -51,20 +51,28 @@ const exceptionPresets = <int>[7, 30, 90];
 /// fast would have its 90 days refused as too many.
 const _clockMargin = Duration(minutes: 5);
 
-DateTime _latestExpiry(DateTime now) =>
-    now.add(const Duration(days: maxExceptionDays)).subtract(_clockMargin);
+DateTime _latestExpiry(DateTime now, int maxDays) =>
+    now.add(Duration(days: maxDays)).subtract(_clockMargin);
 
 /// When an exception made [now] for [days] ends, never past the limit.
-DateTime exceptionExpiry(DateTime now, int days) {
+DateTime exceptionExpiry(
+  DateTime now,
+  int days, {
+  int maxDays = maxExceptionDays,
+}) {
   final at = now.add(Duration(days: days));
-  final latest = _latestExpiry(now);
+  final latest = _latestExpiry(now, maxDays);
   return at.isAfter(latest) ? latest : at;
 }
 
 /// The end of the picked [day], never past the limit.
-DateTime exceptionExpiryOn(DateTime now, DateTime day) {
+DateTime exceptionExpiryOn(
+  DateTime now,
+  DateTime day, {
+  int maxDays = maxExceptionDays,
+}) {
   final at = DateTime(day.year, day.month, day.day, 23, 59, 59);
-  final latest = _latestExpiry(now);
+  final latest = _latestExpiry(now, maxDays);
   return at.isAfter(latest) ? latest : at;
 }
 
@@ -390,7 +398,9 @@ class SecurityFindingController
   }) => _act(() async {
     final now = DateTime.now();
     if (!expiresAt.isAfter(now) ||
-        expiresAt.isAfter(now.add(const Duration(days: maxExceptionDays)))) {
+        expiresAt.isAfter(
+          now.add(Duration(days: value?.maxExceptionDays ?? maxExceptionDays)),
+        )) {
       failure = const SessionFailure('securityExpiryLimit', '');
       return false;
     }
