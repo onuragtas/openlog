@@ -29,8 +29,10 @@ const (
 	deepEvery = time.Hour
 	// quickEntries bounds the short walk, so that somebody's source tree in /home does not make it a long one.
 	quickEntries = 30_000
-	// deepShare is the CPU time the slow walk may use in one pass: a pass every 30 s makes that 0.7% of a CPU.
-	deepShare = 200 * time.Millisecond
+	// The CPU time the slow walk may use in one pass of 30 s: between 0.07% and 0.7% of a CPU, as much as the rest of the sensor leaves
+	// (AdaptDeepShare).
+	minDeepShare = 20 * time.Millisecond
+	maxDeepShare = 200 * time.Millisecond
 	// The first walk takes turns of firstShare and rests firstRest times as long: about 8% of a CPU until it is done.
 	firstShare = 20 * time.Millisecond
 	firstRest  = 11
@@ -51,6 +53,7 @@ type suidState struct {
 	// deep are the directories this walk has not read yet; deepDone: one walk has been finished.
 	deep     []deepDir
 	deepDone bool
+	share    time.Duration // 0 = minDeepShare
 	mounts   []mount
 	devs     map[uint64]bool // file systems where the bit has no effect
 }
@@ -102,7 +105,7 @@ func (c *Collector) collectSUID(ctx context.Context, n *names) Result {
 		}
 	}
 	if s.deepDone {
-		c.deepWalk(ctx, deepShare)
+		c.deepWalk(ctx, max(c.suid.share, minDeepShare))
 	} else {
 		for len(s.deep) > 0 && ctx.Err() == nil {
 			rest := time.NewTimer(firstRest * c.deepWalk(ctx, firstShare))
@@ -202,6 +205,18 @@ func (c *Collector) deepWalk(ctx context.Context, share time.Duration) time.Dura
 		used = threadTime() - start
 	}
 	return used
+}
+
+// AdaptDeepShare gives the slow walk more or less of the budget. used and limit are percents of a CPU over the last minute, the walk
+// included. It backs off fast and comes back slowly, and never stops: a walk that takes longer is better than none.
+func (c *Collector) AdaptDeepShare(used, limit float64) {
+	s := max(c.suid.share, minDeepShare)
+	if used > 0.75*limit {
+		s /= 2
+	} else if used < 0.6*limit {
+		s = s * 5 / 4
+	}
+	c.suid.share = min(max(s, minDeepShare), maxDeepShare)
 }
 
 // threadTime is the CPU time the calling thread has used.

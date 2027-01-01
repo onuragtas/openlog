@@ -65,7 +65,7 @@ Olay ile disk arasında en fazla bir saniye kadar vardır. Kuyruk dolunca önce 
 - **Karşılaştıran openlog'dur, host değil.** Her host'un dosyaları hakkında bildiğini saklar. Sensörün hafızası silinirse sensör tam rapor gönderir ve farklı olan her şey raporlanır.
 - **İlk tam rapor temeldir**, ne kadar şüpheli olursa olsun bulgu açmaz. Sensörü güvendiğiniz bir sunucuya kurun.
 - **Setuid programlar** 30 saniyede bir program dizinlerinde ve `/tmp`, `/var/tmp`, `/dev/shm`, `/opt`, `/srv`, `/var/www`, `/root`, `/home` altında (bu sırayla 30 000 girdi), saatte bir bütün yerel
-  dosya sistemlerinde aranır: bu gezi bir CPU'nun en fazla %0,7'sini kullanır, yani milyonlarca dosyası olan host'ta uzun
+  dosya sistemlerinde aranır: bu gezi sensörün geri kalanının bütçeden bıraktığı kadarını, bir CPU'nun en fazla %0,7'sini kullanır, yani milyonlarca dosyası olan host'ta uzun
   sürer; yalnızca başlangıç durumu için gereken ilki tek seferde ve yaklaşık %8 ile biter. Arada başka yerde oluşturulan, çalıştırıldığı anda bildirilir (`openlog.sensor-setuid-run`). Container dosya sistemleri ve `nosuid` bağlananlar dışarıdadır.
 - **Paketin getirdiği bulgu değildir.** İçeriği `dpkg` ya da `rpm` kaydıyla aynı olan dosya sessizce saklanır. `rpm` sahip ve izni de kaydeder. `dpkg` kaydetmez: orada setuid biti ancak kurulumdan
   sonraki iki dakika içinde konduysa paketten sayılır; shell, yorumlayıcı ve benzeri araçlarda hiçbir zaman sayılmaz. Açılmış bir servis, gösterdiği birim kadar güvenilirdir. Paket yöneticisi çalışırken açıklayamadığı değişiklik
