@@ -89,7 +89,7 @@ func (e *ComposeEngine) updateScanner(ctx context.Context, u *scannerUpdate, env
 	if err := e.Docker.PullImage(ctx, u.image); err != nil {
 		return "", fmt.Errorf("%s: %w", ScannerComponent, err)
 	}
-	detail, err := e.recreateFollowers(ctx, u.containers, u.image, scannerEnv(envFor))
+	detail, err := e.recreateFollowers(ctx, u.containers, u.image, ownEnv(envFor, "OPENLOG_SCANNER_"))
 	if err != nil {
 		e.failedScanner = u.image
 		return detail, err
@@ -105,9 +105,9 @@ func (e *ComposeEngine) updateScanner(ctx context.Context, u *scannerUpdate, env
 	return detail, nil
 }
 
-// scannerEnv keeps settings that are not the scanner's out of its container. With an old or unreadable compose file the refresh adds
-// OPENLOG_* variables of .env that it cannot place, secrets among them, and the scanner is to have none but its own.
-func scannerEnv(envFor envFunc) envFunc {
+// ownEnv keeps settings that are not the helper's out of its container. With an old or unreadable compose file the refresh adds OPENLOG_*
+// variables of .env that it cannot place, secrets among them, and the scanner and the reviewer are to have none but their own (prefix).
+func ownEnv(envFor envFunc, prefix string) envFunc {
 	if envFor == nil {
 		return nil
 	}
@@ -118,7 +118,7 @@ func scannerEnv(envFor envFunc) envFunc {
 			had[k] = true
 		}
 		foreign := func(k string) bool {
-			return !had[k] && strings.HasPrefix(k, "OPENLOG_") && !strings.HasPrefix(k, "OPENLOG_SCANNER_")
+			return !had[k] && strings.HasPrefix(k, "OPENLOG_") && !strings.HasPrefix(k, prefix)
 		}
 		m := envFor(service, env)
 		m.env = slices.DeleteFunc(slices.Clone(m.env), func(kv string) bool {
@@ -156,7 +156,7 @@ func (e *ComposeEngine) CatchUp(ctx context.Context, manifest func(context.Conte
 
 // updateFollowers moves openlog-reviewer and the scanner to the release that was just installed.
 func (e *ComposeEngine) updateFollowers(ctx context.Context, reviewers []ContainerSummary, scanner *scannerUpdate, image string, envFor envFunc) (string, error) {
-	detail, err := e.recreateFollowers(ctx, reviewers, image, envFor)
+	detail, err := e.recreateFollowers(ctx, reviewers, image, ownEnv(envFor, "OPENLOG_REVIEWER_"))
 	if scanner == nil {
 		return detail, err
 	}
