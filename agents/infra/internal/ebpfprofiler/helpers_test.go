@@ -165,6 +165,8 @@ type env struct {
 	// unitActive is what the injected UnitActive reports; restarts counts hand-overs to the privileged step.
 	unitActive bool
 	restarts   int
+	// component is what apply handles; the zero value is the profiler.
+	component Component
 }
 
 func newEnv(t *testing.T) *env {
@@ -244,7 +246,7 @@ func (e *env) apply(action, version string) *Status {
 	}
 	e.now = e.now.Add(time.Minute)
 	now := e.now
-	return Apply(context.Background(), ApplyOptions{Sys: e.sys(), StateDir: e.state, StatusDir: e.infra, OptOutFile: e.optOut, Config: e.cfg,
+	return Apply(context.Background(), ApplyOptions{Component: e.component, Sys: e.sys(), StateDir: e.state, StatusDir: e.infra, OptOutFile: e.optOut, Config: e.cfg,
 		Trusted: []ed25519.PublicKey{e.key.pub}, OS: e.goos, Arch: e.goarch, Now: func() time.Time { return now }})
 }
 

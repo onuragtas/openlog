@@ -363,6 +363,33 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Adresi openlog\'un önünde engelleyin ve organizasyonda iki adımlı girişi zorunlu yapın.',
   },
+  'openlog.ssh-login-listed': {
+    'title': 'Kötü bilinen bir adresten SSH girişi',
+    'finding_en': 'SSH login from a known bad address: {user} from {src_ip}',
+    'finding': 'Kötü bilinen bir adresten SSH girişi: {user}, {src_ip}',
+    'description':
+        'Biri, zararlı yazılım yöneten bir adresten (abuse.ch Feodo Tracker) ya da suçluların işlettiği bir ağdan (Spamhaus DROP) SSH ile giriş yaptı. İki liste de yalnızca bu işe yarayan sunucuları ve ağları içerir, çok kişinin paylaştığı adresleri değil.',
+    'remediation':
+        'Hesabı ele geçirilmiş sayın. Oturumlarını kapatın, hesabı kilitleyin, anahtarlarını authorized_keys\'ten silin ve girişten sonra ne yaptığına bakın.',
+  },
+  'openlog.ssh-login-tor': {
+    'title': 'Tor üzerinden SSH girişi',
+    'finding_en': 'SSH login through Tor: {user}',
+    'finding': 'Tor üzerinden SSH girişi: {user}',
+    'description':
+        'Biri, bulunduğu yeri gizleyen Tor ağı üzerinden SSH ile giriş yaptı. Tor tek başına saldırı değildir, ama sunucuları onunla yöneten az kişi vardır. Adres her seferinde değiştiği için hesap başına tek bulgu açılır.',
+    'remediation':
+        'Hesabın sahibine girişin ona ait olup olmadığını sorun. Değilse hesabı kilitleyin, anahtarlarını silin ve ne yaptığına bakın.',
+  },
+  'openlog.sensor-listed-connection': {
+    'title': 'Kötü bilinen bir adrese bağlantı',
+    'finding_en': '{Image} connected to a known bad address: {Destination}',
+    'finding': '{Image} kötü bilinen bir adrese bağlandı: {Destination}',
+    'description':
+        'Bir program, zararlı yazılım yöneten bir sunucuya (abuse.ch Feodo Tracker) ya da suçluların işlettiği bir ağa (Spamhaus DROP) bağlandı. Tor ağına giden bağlantılar burada bildirilmez, çünkü o adresler sıradan hizmetler de verir.',
+    'remediation':
+        'Programın ne olduğunu ve kimin başlattığını bulun. Bu adresle konuşması beklenmiyorsa host\'u zararlı yazılım bulaşmış sayın: inceleme için saklayın, ağdan ayırın ve üzerindeki kimlik bilgilerini yenileyin.',
+  },
   'openlog.dmarc-unauthorized-source': {
     'title': 'Bilinmeyen bir gönderici alan adınızı kullanıyor',
     'finding_en':

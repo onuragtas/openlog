@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -58,6 +59,8 @@ type Options struct {
 	Restart func()
 	// UnitActive reports whether the profiler service is running (default: systemctl is-active).
 	UnitActive func(ctx context.Context) bool
+	// UnitRestarts is how often systemd had to start the service again since it was started (default: systemctl show).
+	UnitRestarts func(ctx context.Context) int
 
 	Now          func() time.Time
 	Log          *slog.Logger
@@ -103,6 +106,9 @@ func NewManager(o Options) *Manager {
 	if o.UnitActive == nil {
 		o.UnitActive = o.Component.unitActive
 	}
+	if o.UnitRestarts == nil {
+		o.UnitRestarts = o.Component.unitRestarts
+	}
 	if o.RefreshEvery <= 0 {
 		o.RefreshEvery = time.Minute
 	}
@@ -146,6 +152,22 @@ func (c Component) unitActive(ctx context.Context) bool {
 	defer cancel()
 	return exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", c.UnitName).Run() == nil
 }
+
+// unitRestarts asks systemd; 0 where it cannot say.
+func (c Component) unitRestarts(ctx context.Context) int {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	b, err := exec.CommandContext(ctx, "systemctl", "show", "--property=NRestarts", "--value", c.UnitName).Output()
+	if err != nil {
+		return 0
+	}
+	n, _ := strconv.Atoi(strings.TrimSpace(string(b)))
+	return n
+}
+
+// maxRestarts is how often a new version may be started again before its check. One that crashes over and over is running at some moments, and the check
+// looks at one moment.
+const maxRestarts = 1
 
 // Kick is signalled when the report changed and should be synced soon.
 func (m *Manager) Kick() <-chan struct{} { return m.kick }
@@ -298,13 +320,15 @@ func (m *Manager) Report() Report {
 
 func (m *Manager) statusLocked() (string, string) {
 	switch {
-	case m.managed == ManagedPackage || m.managed == ManagedManual:
+	case (m.managed == ManagedPackage && !m.takesOver(m.effectiveLocked())) || m.managed == ManagedManual:
 		return StatusUnmanaged, fmt.Sprintf("%s was not installed by the infra agent (install.sh installs the package by default) "+
 			"and is left alone; the package manager keeps it updated", m.o.Config.InstallRoot)
 	case m.st.Phase == StateFailed:
 		return StatusError, m.st.Error
 	case m.st.Phase == StateDownloading || m.st.Phase == StateRestarting:
 		return StatusStaged, ""
+	case m.current == "" && m.packaged():
+		return StatusInstalled, ""
 	case m.current == "":
 		return StatusNotFound, ""
 	case !m.active && m.o.OS == "linux":
@@ -380,8 +404,14 @@ func (m *Manager) Evaluate(ctx context.Context) {
 		return
 	}
 	// An installation this agent did not make belongs to the package manager or to a person.
-	if managed == ManagedPackage || managed == ManagedManual {
+	if (managed == ManagedPackage && !m.takesOver(e)) || managed == ManagedManual {
 		return
+	}
+	if e.mode == config.EBPFProfilerModeUpdate {
+		if managed == ManagedNone {
+			return // nobody asked for it on this host
+		}
+		e.mode = config.EBPFProfilerModeAuto
 	}
 	switch e.mode {
 	case config.EBPFProfilerModeOff:
@@ -404,10 +434,27 @@ func (m *Manager) Evaluate(ctx context.Context) {
 	}
 }
 
+// takesOver reports whether an installation made by the package is kept current by this agent: it has to be one, and the host's configuration has to
+// leave that to the agent.
+func (m *Manager) takesOver(e effective) bool {
+	if !m.o.Component.TakesOverPackage || (e.mode != config.EBPFProfilerModeUpdate && e.mode != config.EBPFProfilerModeAuto) {
+		return false
+	}
+	return m.packaged()
+}
+
+func (m *Manager) packaged() bool {
+	fi, err := os.Lstat(filepath.Join(m.o.Config.InstallRoot, m.o.Component.Binary))
+	return m.o.Component.TakesOverPackage && err == nil && fi.Mode().IsRegular()
+}
+
 func (m *Manager) mayRestart() bool { return m.o.CanRestart == nil || m.o.CanRestart() }
 
 // blocked: a rolled back version is never retried automatically, a failed one not within FailedRetryDelay.
 func (m *Manager) blocked(st State, target string) bool {
+	if st.Action == ActionRollback && st.Failed == target {
+		return st.Phase == StateRolledBack || m.o.Now().Sub(st.ChangedAt) < FailedRetryDelay
+	}
 	if st.Version != target || (st.Action != ActionInstall && st.Action != ActionRollback) {
 		return false
 	}
@@ -547,11 +594,11 @@ func (m *Manager) releaseAvailable(e effective) bool {
 func (m *Manager) request(ctx context.Context, action, op, version string) {
 	id := newID()
 	m.mu.Lock()
-	keepErr := ""
+	keepErr, failed := "", ""
 	if action == ActionRollback {
-		keepErr = m.st.Error
+		keepErr, failed = m.st.Error, m.st.Version
 	}
-	m.st = State{RequestID: id, Action: action, Operation: op, Version: version, Error: keepErr}
+	m.st = State{RequestID: id, Action: action, Operation: op, Version: version, Failed: failed, Error: keepErr}
 	m.mu.Unlock()
 	m.handOver(ctx, id, action, version)
 }
@@ -605,6 +652,9 @@ func (m *Manager) verify(ctx context.Context) {
 	if !active && m.o.OS == "linux" {
 		problems = append(problems, m.o.Component.UnitName+" is not running")
 	}
+	if n := m.o.UnitRestarts(ctx); m.o.OS == "linux" && n > maxRestarts {
+		problems = append(problems, fmt.Sprintf("%s had to be started again %d times", m.o.Component.UnitName, n))
+	}
 	if len(problems) == 0 {
 		m.mu.Lock()
 		m.setLocked(StateApplied, "")
@@ -622,7 +672,7 @@ func (m *Manager) verify(ctx context.Context) {
 		prev = m.status.Previous
 	}
 	m.mu.Unlock()
-	if prev != "" && m.mayRestart() {
+	if (prev != "" || m.packaged()) && m.mayRestart() {
 		m.request(ctx, ActionRollback, OpRollback, prev)
 	}
 }

@@ -22,6 +22,9 @@ type Component struct {
 	Contract string
 	// Account is created when it does not exist. The packages do that in their preinstall script; "" = the operator's business.
 	Account string
+	// TakesOverPackage: an installation made by the .deb or .rpm is kept current too. Its files stay where they are: new versions go next to them, and the way
+	// back from a version that does not run is the packaged one.
+	TakesOverPackage bool
 	// OptOutName is the marker in the configuration directory with which a host refuses the component.
 	OptOutName string
 }
@@ -36,7 +39,7 @@ var Profiler = Component{Name: lib.ComponentEBPFProfiler, Title: "profiler", Bin
 	StateSubdir: StateSubdir, StatusFile: StatusFile, Contract: "ebpf-profiler.md", OptOutName: OptOutFile}
 
 // SecurityAgent is the security sensor.
-var SecurityAgent = Component{Name: lib.ComponentSecurityAgent, Title: "security sensor", Binary: "openlog-security-agent",
+var SecurityAgent = Component{TakesOverPackage: true, Name: lib.ComponentSecurityAgent, Title: "security sensor", Binary: "openlog-security-agent",
 	UnitFile: "packaging/systemd/openlog-security-agent.service", UnitName: "openlog-security-agent.service", StateSubdir: "security-agent",
 	StatusFile: "security-agent-status.json", Contract: "security-sensor.md", Account: "openlog-security",
 	OptOutName: "no-security-agent"}

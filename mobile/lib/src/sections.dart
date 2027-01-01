@@ -40,6 +40,7 @@ import 'rum.dart';
 import 'sampling.dart';
 import 'security.dart';
 import 'security_origin.dart';
+import 'security_review.dart';
 import 'security_sensor.dart';
 import 'saved_views.dart';
 import 'status.dart';
@@ -406,6 +407,9 @@ class Sections {
       SecurityFindingsController(client);
   late final SecurityExceptionsController securityExceptions =
       SecurityExceptionsController(client);
+  late final SecurityBlocksController securityBlocks = SecurityBlocksController(
+    client,
+  );
   late final SecurityRulesController securityRules = SecurityRulesController(
     client,
   );
@@ -414,10 +418,15 @@ class Sections {
   );
   late final SecurityScannerController securityScanner =
       SecurityScannerController(client);
+  late final SecurityReviewSettingsController securityReviewSettings =
+      SecurityReviewSettingsController(client);
 
-  /// The scans tab shows both.
-  Future<void> refreshSecurityScans() =>
-      Future.wait([securityScans.refresh(), securityScanner.refresh()]);
+  /// The scans tab shows all three.
+  Future<void> refreshSecurityScans() => Future.wait([
+    securityScans.refresh(),
+    securityScanner.refresh(),
+    securityReviewSettings.refresh(),
+  ]);
 
   late final SecurityComplianceController securityCompliance =
       SecurityComplianceController(client);
@@ -431,6 +440,8 @@ class Sections {
   late final SecurityOriginController securityOrigin = SecurityOriginController(
     client,
   );
+  SecurityReviewsController securityReviews(String findingId) =>
+      SecurityReviewsController(client, findingId);
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
   AppVulnerabilitiesController appVulnerabilities({String service = ''}) =>
@@ -707,9 +718,11 @@ class Sections {
     vulnerabilities,
     securityFindings,
     securityExceptions,
+    securityBlocks,
     securityRules,
     securityScans,
     securityScanner,
+    securityReviewSettings,
     securityCompliance,
     securitySensors,
     securityOutbound,

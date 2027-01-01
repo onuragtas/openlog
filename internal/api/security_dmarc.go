@@ -171,9 +171,17 @@ func (s *Server) getDMARCDomain(w http.ResponseWriter, r *http.Request, p *auth.
 	if err != nil {
 		return err
 	}
+	names := map[string]security.AddressDetails{}
+	if s.addresses != nil && len(d.Sources) > 0 {
+		list := make([]string, len(d.Sources))
+		for i := range d.Sources {
+			list[i] = d.Sources[i].Address
+		}
+		names = s.addresses.Describe(r.Context(), p.OrgID, list)
+	}
 	sources := make([]dmarcSourceJSON, 0, len(d.Sources))
 	for _, x := range d.Sources {
-		sources = append(sources, dmarcSourceJSON{Address: x.Address, Name: x.Details.Name, Owner: x.Details.Owner, Messages: x.Messages, SPF: x.SPF, DKIM: x.DKIM,
+		sources = append(sources, dmarcSourceJSON{Address: x.Address, Name: names[x.Address].Name, Owner: names[x.Address].Owner, Messages: x.Messages, SPF: x.SPF, DKIM: x.DKIM,
 			Passed: x.Passed, LastSeenAt: formatTime(x.LastSeen), Allowed: x.Allowed, Unauthorized: x.Unauthorized})
 	}
 	allowed := make([]dmarcAllowedJSON, 0, len(d.Allowed))

@@ -49,7 +49,7 @@ When more than 20 addresses of a domain would be findings, as in a forged campai
 
 **Allowed senders** are addresses or networks (at most a /16, or /32 for IPv6) per domain: forwarders and mailing lists, which break SPF and often DKIM. They are never reported, and the stricter policy is not proposed while they fail, because it would stop their messages.
 
-Names and owners of addresses are shown where openlog knows them; it asks nobody for them here.
+Names and owners of addresses come from [what openlog finds out about addresses](security.md#13-addresses), a few new ones each time the page is opened.
 
 ## 4. API
 

@@ -32,6 +32,9 @@ type DB struct {
 	// Run runs rpm; nil = exec.
 	Run func(ctx context.Context, args ...string) ([]byte, error)
 
+	// anyOwner is for tests, which do not run as root.
+	anyOwner bool
+
 	rpmKnown map[string][]rpmFile
 	rpmStamp string
 }
@@ -76,6 +79,7 @@ func (d *DB) Annotate(ctx context.Context, category string, files []sensorevent.
 		d.rpm(ctx, files)
 	}
 	if category == sensorevent.CategorySystemd {
+		d.openlogUnits(files)
 		d.unitLinks(ctx, files)
 	}
 }
@@ -92,6 +96,44 @@ func (d *DB) Owns(ctx context.Context, paths []string) map[string]bool {
 		out[f.Path] = f.Package != ""
 	}
 	return out
+}
+
+// openlogUnits recognizes the units that openlog's own updates write: the infra agent verifies a signed release, puts it below /opt/openlog and installs
+// the unit that came with it. Equal to that copy, which only root can write, means no more than "as shipped" does for a package, and no less.
+func (d *DB) openlogUnits(files []sensorevent.File) {
+	for i := range files {
+		f := &files[i]
+		dir, ok := map[string]string{"openlog-infra-agent.service": "infra-agent", "openlog-security-agent.service": "security-agent",
+			"openlog-ebpf-profiler.service": "ebpf-profiler"}[path.Base(f.Path)]
+		if !ok || f.Pristine || f.Type != "file" || f.SHA256 == "" || f.UID != 0 {
+			continue
+		}
+		if mode, err := strconv.ParseUint(f.Mode, 8, 32); err != nil || mode&0o022 != 0 {
+			continue
+		}
+		copies, _ := filepath.Glob(d.abs("/opt/openlog/" + dir + "/versions/*/packaging/systemd/" + path.Base(f.Path)))
+		for _, c := range copies {
+			rel := strings.TrimPrefix(c, strings.TrimSuffix(d.abs("/"), "/"))
+			if g, ok := d.stat(rel); ok && g.SHA256 == f.SHA256 && d.rootOnly(rel) {
+				f.Package, f.Pristine = "openlog", true
+				break
+			}
+		}
+	}
+}
+
+// rootOnly reports whether nobody but root can change the file or put another in its place.
+func (d *DB) rootOnly(p string) bool {
+	for ; p != "/" && p != "."; p = path.Dir(p) {
+		fi, err := os.Lstat(d.abs(p))
+		if err != nil || fi.Mode()&os.ModeSymlink != 0 || fi.Mode().Perm()&0o022 != 0 {
+			return false
+		}
+		if st, ok := fi.Sys().(*syscall.Stat_t); !ok || (st.Uid != 0 && !d.anyOwner) {
+			return false
+		}
+	}
+	return true
 }
 
 // unitLinks looks behind the links in /etc/systemd/system: a service that is switched on is a link to its unit, and is as good as that unit.

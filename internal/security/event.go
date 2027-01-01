@@ -50,7 +50,11 @@ type Event struct {
 	Fields map[string]string
 	// Verified is LogRecord.Verified: about this very event, not about the host in general.
 	Verified *bool
-	key      [16]byte
+	// context is what the event says about itself (context.go).
+	context map[string]string
+	// listed says which kind of public list an address is on, "" = none (address_lists.go); nil = not known.
+	listed func(address string) string
+	key    [16]byte
 }
 
 var (

@@ -340,6 +340,8 @@ func TestSilence(t *testing.T) {
 	if f.Kind != KindState || f.Status != StatusOpen || f.Severity != SeverityHigh {
 		t.Fatalf("%+v", f)
 	}
+	e.advance(noticeHold)
+	e.tell()
 	var notified int
 	e.must(e.s.pool.QueryRow(e.ctx, `SELECT count(*) FROM security_findings WHERE id = $1 AND digest_pending_since IS NOT NULL`, f.ID).Scan(&notified))
 	if notified != 1 {

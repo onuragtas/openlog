@@ -454,21 +454,22 @@ func TestChannelReadKeepsSecrets(t *testing.T) {
 
 func TestTelegramChannelRoundTrip(t *testing.T) {
 	ctx := context.Background()
-	for _, thread := range []types.Int64{types.Int64Value(42), types.Int64Null()} {
+	for i, thread := range []types.Int64{types.Int64Value(42), types.Int64Null(), types.Int64Null()} {
+		buttons := []types.Bool{types.BoolValue(true), types.BoolValue(false), types.BoolNull()}[i]
 		var diags diagnostics
 		m := &channelModel{Name: types.StringValue("ops chat"), Type: types.StringValue("telegram"), Secrets: types.MapNull(types.StringType),
 			Config: &channelConfigModel{To: types.ListNull(types.StringType),
-				Telegram: &telegramConfigModel{ChatID: types.StringValue("-1001234567890"), MessageThreadID: thread}}}
+				Telegram: &telegramConfigModel{ChatID: types.StringValue("-1001234567890"), MessageThreadID: thread, Buttons: buttons}}}
 		in := m.apiChannel(ctx, &diags)
-		if in.Config.Telegram == nil || in.Config.Telegram.ChatID != "-1001234567890" || in.Config.Telegram.MessageThreadID != thread.ValueInt64() {
+		if in.Config.Telegram == nil || in.Config.Telegram.ChatID != "-1001234567890" || in.Config.Telegram.MessageThreadID != thread.ValueInt64() || in.Config.Telegram.Buttons != buttons.ValueBool() {
 			t.Fatalf("telegram config sent: %+v", in.Config.Telegram)
 		}
 		m.applyChannel(ctx, &in, &diags)
 		if diags.HasError() {
 			t.Fatalf("applyChannel: %v", diags)
 		}
-		// An unset topic stays null, otherwise every plan would show a change.
-		if tg := m.Config.Telegram; tg == nil || tg.ChatID.ValueString() != "-1001234567890" || !tg.MessageThreadID.Equal(thread) {
+		// What was not set stays null, and a false stays false, otherwise every plan would show a change.
+		if tg := m.Config.Telegram; tg == nil || tg.ChatID.ValueString() != "-1001234567890" || !tg.MessageThreadID.Equal(thread) || !tg.Buttons.Equal(buttons) {
 			t.Errorf("telegram config read back: %+v", tg)
 		}
 	}

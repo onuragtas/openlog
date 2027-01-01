@@ -1,6 +1,6 @@
 # 12 — Güvenlik izleme
 
-Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165; DMARC raporları ve çalışan programların kaynağı D-176.
+Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165; DMARC raporları ve çalışan programların kaynağı D-176. Bulgu bağlamı, adres bilgisi, saldırı grubu ve Telegram düğmeleri: D-174.
 
 ## Amaç
 
@@ -9,7 +9,7 @@ openlog bir makinede ne çalıştığını ve hangi paketin açık olduğunu zat
 
 ## İlkeler
 
-1. **Agent yalnız okur.** Sunucudan komut almaz. Engelleme, süreç öldürme ve ağdan ayırma kapsam dışıdır.
+1. **Agent yalnız okur.** Sunucudan komut almaz. Süreç öldürme ve ağdan ayırma kapsam dışıdır; adres engelleme yalnız güvenlik duvarında, bir kişinin onayıyla ve sürelidir (D-178).
 2. **Ek yetki ayrı bileşende durur.** Infra agent'ın sandbox'ı gevşetilmez (D-148 ile aynı gerekçe).
 3. **Susan sensör bulgudur.** Veri gelmeyen host'un açık bulguları "düzeldi" sayılmaz.
 4. **Bulgu kimliği değişen sayıya bağlı değildir.** "26 saat önce" ile "27 saat önce" aynı bulgudur.
@@ -26,7 +26,7 @@ openlog bir makinede ne çalıştığını ve hangi paketin açık olduğunu zat
 | Log | journald ve dosya toplama, `log_match` alarmı | SSH, sudo ve audit kayıtlarını anlayan kural |
 | Alarm | Yönlendirme, susturma, incident; Slack, Teams, e-posta, webhook, PagerDuty, Opsgenie | Telegram; bulgu yaşam döngüsü (onay, istisna, düzeltme süresi) |
 | Kimlik | Organizasyon başına lisans anahtarı | Host başına kimlik: `host.id` gönderenin beyanıdır |
-| AI | Salt okunur MCP sunucusu (D-126) | Bulgu ve değişiklik geçmişi araçları |
+| AI | Salt okunur MCP sunucusu (D-126), bulgunun AI ile incelenmesi (D-173) | Bulgu ve değişiklik geçmişi araçları (eklendi) |
 
 ## Fazlar
 
@@ -36,7 +36,8 @@ Her faz tek başına yayınlanabilir. Faz 1 ve 2 yeni yetki istemez.
 
 Normal alarmlar da güvenlik alarmları da aynı kanaldan gider; güvenliğe özel ikinci bir bildirim yolu kurulmaz.
 
-- Yeni kanal türü `telegram`: bot token'ı (şifreli `secrets` alanında) ve `chat_id`. Yalnız gönderir; bot gelen mesajı okumaz.
+- Yeni kanal türü `telegram`: bot token'ı (şifreli `secrets` alanında) ve `chat_id`. Yalnız gönderir; bot gelen mesajı okumaz. (D-174: kanalda düğmeler
+  açılırsa okur; yalnız hesabı bağlı yöneticinin onayını ve iki sorguyu işler.)
 - Mesaj düz metindir: host'tan gelen metin saldırgan kontrolünde olabilir, biçimlendirme olarak yorumlanmaz.
 - 4096 karakter sınırında kesilir ve kesildiği yazılır. `429` cevabındaki `retry_after` süresine uyulur.
 - Güvenlik bulguları mevcut yönlendirme kurallarıyla ayrı bir sohbete ayrılabilir.
@@ -145,6 +146,28 @@ Yeni, isteğe bağlı bileşen: `openlog-security-agent` (`agents/security`). Ay
   bulguyu kapatamaz.
 - **Uyum görünümü:** bulguların CIS ve ISO 27001 teknik maddelerine eşlenmesi.
 
+### Faz 8 — Sunucunun sağlamlığı, inceleme ve özel kontroller
+
+Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-179.
+
+- **Sağlamlık (D-172):** sensör yalnız değişikliği değil, güvensiz durumu da bildirir: parolasız veritabanı, zayıf SSH ve sudo ayarı, değişmiş
+  sistem dosyası, webshell, çalışmayan yedek, desteği bitmiş işletim sistemi, okunmaması gereken yem dosya. Düzelince kendi kapanır.
+- **AI incelemesi (D-173):** organizasyonun kendi anahtarıyla, varsayılan kapalı. Salt okunur araçlarla bakar; karar yazar, hiçbir şeyi kapatamaz.
+- **Anlaşılır bildirim (D-174):** komut, süreç zinciri, oturum ve adres bilgisi; aynı saldırının bulguları tek kayıtta; Telegram'da onay düğmesi.
+- **Özel kontroller (D-175):** organizasyon kendi iş kuralını konsolda tanımlar: salt okunur SQL ile "olmaması gereken satırlar", hassas tabloya
+  uygulama dışından yazma, yem hesap ve tablo. Kod değişmez, tanım organizasyonun verisidir. Host sahibi kendi yapılandırmasında izin vermeden
+  konsoldan gelen SQL çalışmaz.
+- **DMARC ve program kökeni (D-176):** alan adı adına kimin e-posta gönderdiği; production'da çalışan programın CI'dan çıkıp çıkmadığı.
+- **Adres engelleme (D-178):** bir kişi onaylayınca adres, güvenlik duvarındaki tek bir listeye süreli eklenir. openlog sunucuda işlem yapmaz, duvarın
+  kurallarına dokunmaz; onaysız engel yoktur.
+- **Keşif (D-179):** agent'ların zaten gördüğü komşu adreslerden ve bağlantılardan, agent'ı olmayan makineler bulunur; ağ taranmaz. İsteyen,
+  onay verip tarayıcıya kendi özel ağını da yoklatabilir. Her makine "agent kur", "kurulamaz" ya da "bizim değil" olarak işaretlenir; ağa yeni
+  giren makine bulgu olabilir.
+- **Telegram'dan soru (D-177):** hesabını bağlamış kullanıcı AI incelemesine serbest soru sorar; aynı salt okunur araçlar ve günlük sınır.
+
+**Kabul:** temiz bir Ubuntu/Debian kurulumu sağlamlık bulgusu açmaz; özel kontrol sorgusu veritabanına yazamaz; log'a gizlenmiş bir talimat AI
+kararını değiştirmez.
+
 ## Tehdit modeli
 
 | Tehdit | Önlem |
@@ -158,7 +181,7 @@ Yeni, isteğe bağlı bileşen: `openlog-security-agent` (`agents/security`). Ay
 
 ## Kapsam dışı
 
-- Otomatik engelleme, süreç öldürme, host'u ağdan ayırma.
+- Otomatik engelleme, süreç öldürme, host'u ağdan ayırma. Onaylı ve süreli IP engeli güvenlik duvarında vardır (D-178, `docs/contracts/blocking.md`).
 - Kendi zafiyet tarayıcımızı yazmak; hazır tarayıcıların sonucu içeri alınır.
 - Windows ve macOS sensörü (faz 6 yalnız Linux).
 

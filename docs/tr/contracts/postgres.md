@@ -510,8 +510,22 @@ tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizas
 `0126_security_scanner_enrollment` (D-170), `security_scanner_enrollments` tablosunu (SHA-256 olarak tek kullanımlık kodlar ve her birinin karşılığında verilen anahtar) ve `security_scanners`'a `id`, `api_key_id`, `environment` kolonlarını ekler.
 `0127_security_scan_options`, tarayıcıların konsoldan aldığı ayarları ekler. Ayrı bir tablodur; çünkü daha eski bir api `security_scan_settings`'in her kolonunu dışa aktarır ve ayarlardan biri şifreli GitHub token'ıdır.
 
+`0133_security_reviews` (D-173), `security_review_settings`, `security_reviews`, `security_review_steps` ve `security_review_notes` tablolarını ekler ([security-review.md](/tr/contracts/security-review) §9). İki kural tablolardadır: kayıtlı onay ve anahtar olmadan inceleme açılamaz; bir bulgunun bekleyen ya da süren en çok bir incelemesi olur (kısmi unique index).
+
 `0116_security_finding_deployments`, `security_findings` tablosuna `is_change`, `deployments` ve `deployments_checked_at` ekler: bir değişikliğin yakınındaki
 deployment'lar ([security.md](/tr/contracts/security) §10). Yalnızca etiketler ve sıralarlar; hiçbir sorgu onlara göre filtrelemez.
+
+## Engelli adresler (`0148_security_blocks`) {#blocked-addresses-0148-security-blocks}
+
+`security_firewalls`, `security_blocks`, `security_block_targets` ve `security_block_settings`; [blocking.md](/tr/contracts/blocking) §7'de listelenir. CHECK kısıtları bitişi olmayan ya da 7 günden uzun engeli, kısmi unique index ise
+bir adresin ikinci etkin engelini reddeder. `security_block_targets` tablosunun güvenlik duvarına foreign key'i yoktur; geçmiş ondan uzun yaşar. Eski bir api pod'u bu tabloların hiçbirini kullanmaz.
+
+`0137_security_notices` (D-174), `security_findings`'e `context` ve `context_at` kolonlarını, ayrıca gönderilmeyi bekleyen ciddi bulguların tablosu `security_notices`'i ekler. `0138_security_addresses` herkese açık kötü adres listelerini, adresler hakkında bilinenleri ve
+şifreli AbuseIPDB anahtarıyla ayarları ekler; anahtarı `openlog-alert rotate-secrets` yeniden şifreler. `0139_security_attacks`, `security_findings`'e `links` ve `phase` kolonlarını, saldırıları ve bulgularını ekler; onları değiştiren her işlem organizasyon başına bir advisory lock
+tutar. Hepsinin açıklaması [security.md](/tr/contracts/security) §6 ve §12–14'tedir.
+
+`0140_telegram_buttons`, `telegram_links` (Telegram hesabı kime ait; organizasyon içinde iki yönde de benzersiz), `telegram_link_codes` (kişi başına bir tane, SHA-256 olarak) ve `telegram_bots` (botu hangi süreç okuyor, nereye geldi, okunamıyorsa neden; anahtar
+token'ın özetidir) tablolarını ekler. Bkz. [alerting.md](/tr/contracts/alerting) §5.3.
 
 ## Güvenlik sensörü (`0115_security_sensor`) {#security-sensor-0115-security-sensor}
 

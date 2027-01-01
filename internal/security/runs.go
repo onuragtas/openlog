@@ -124,18 +124,14 @@ func (s *Store) ApplyRun(ctx context.Context, orgID string, r Run) (RunResult, e
 	if err != nil {
 		return res, err
 	}
-	route, err := s.loadRouting(ctx, orgID)
-	if err != nil {
-		return res, err
-	}
 	err = s.inTx(ctx, func(tx pgx.Tx) error {
-		res, err = s.applyRunTx(ctx, tx, orgID, &r, groups, route)
+		res, err = s.applyRunTx(ctx, tx, orgID, &r, groups)
 		return err
 	})
 	return res, err
 }
 
-func (s *Store) applyRunTx(ctx context.Context, tx pgx.Tx, orgID string, r *Run, groups []*group, route *routing) (RunResult, error) {
+func (s *Store) applyRunTx(ctx context.Context, tx pgx.Tx, orgID string, r *Run, groups []*group) (RunResult, error) {
 	now := s.clock()
 	res := RunResult{Scanner: r.Scanner, Key: r.Key, Scopes: r.Scopes, StartedAt: r.StartedAt}
 	// Runs of one scope go one at a time, in a fixed lock order.
@@ -197,7 +193,7 @@ func (s *Store) applyRunTx(ctx context.Context, tx pgx.Tx, orgID string, r *Run,
 		}
 	}
 
-	seen, err := s.observeTx(ctx, tx, orgID, groups, res.ID, route)
+	seen, err := s.observeTx(ctx, tx, orgID, groups, res.ID)
 	if err != nil {
 		return res, err
 	}
@@ -220,7 +216,7 @@ func (s *Store) applyRunTx(ctx context.Context, tx pgx.Tx, orgID string, r *Run,
 	if r.More {
 		return res, nil
 	}
-	return res, s.finishRun(ctx, tx, orgID, r, res.ID, route, now)
+	return res, s.finishRun(ctx, tx, orgID, r, res.ID, now)
 }
 
 func nullTime(t time.Time) any {
@@ -262,7 +258,7 @@ func resolveFixed(ctx context.Context, tx pgx.Tx, orgID string, ids []string, ru
 
 // finishRun records the outcome per scope and keeps the findings about the scan itself: one that failed or stopped is a finding,
 // because every "no problems" since then is a guess.
-func (s *Store) finishRun(ctx context.Context, tx pgx.Tx, orgID string, r *Run, runID string, route *routing, now time.Time) error {
+func (s *Store) finishRun(ctx context.Context, tx pgx.Tx, orgID string, r *Run, runID string, now time.Time) error {
 	var due any
 	if r.NextWithin > 0 {
 		due = now.Add(r.NextWithin)
@@ -275,7 +271,7 @@ func (s *Store) finishRun(ctx context.Context, tx pgx.Tx, orgID string, r *Run, 
 	solved := []string{RuleScanOverdue}
 	if r.Status == RunComplete {
 		solved = append(solved, RuleScanFailed)
-	} else if err := s.reportScan(ctx, tx, orgID, r.Scanner, r.Scopes, RuleScanFailed, r.Status, r.Error, runID, route, now); err != nil {
+	} else if err := s.reportScan(ctx, tx, orgID, r.Scanner, r.Scopes, RuleScanFailed, r.Status, r.Error, runID, now); err != nil {
 		return err
 	}
 	return resolveScan(ctx, tx, orgID, r.Scanner, r.Scopes, solved, runID, now)
@@ -284,7 +280,7 @@ func (s *Store) finishRun(ctx context.Context, tx pgx.Tx, orgID string, r *Run, 
 func scanScope(scanner, scope string) string { return "scan:" + scanner + "/" + scope }
 
 // reportScan opens the pipeline's own finding about a scanner, one per scope.
-func (s *Store) reportScan(ctx context.Context, tx pgx.Tx, orgID, scanner string, scopes []string, rule, status, detail, runID string, route *routing, now time.Time) error {
+func (s *Store) reportScan(ctx context.Context, tx pgx.Tx, orgID, scanner string, scopes []string, rule, status, detail, runID string, now time.Time) error {
 	obs := make([]Observation, 0, len(scopes))
 	for _, scope := range scopes {
 		o := Observation{Source: SourcePipeline, RuleID: rule, Kind: KindState, Severity: SeverityMedium,
@@ -304,7 +300,7 @@ func (s *Store) reportScan(ctx context.Context, tx pgx.Tx, orgID, scanner string
 	if err != nil {
 		return err
 	}
-	_, err = s.observeTx(ctx, tx, orgID, groups, runID, route)
+	_, err = s.observeTx(ctx, tx, orgID, groups, runID)
 	return err
 }
 
@@ -356,10 +352,6 @@ func (s *Store) SweepScans(ctx context.Context) error {
 		return err
 	}
 	for _, l := range overdue {
-		route, err := s.loadRouting(ctx, l.org)
-		if err != nil {
-			return err
-		}
 		if err := s.inTx(ctx, func(tx pgx.Tx) error {
 			// Cleared here so that it is reported once; the next run sets it again.
 			tag, err := tx.Exec(ctx, `UPDATE security_scan_scopes SET next_due_at = NULL WHERE org_id = $1 AND scanner = $2 AND scope = $3 AND next_due_at < $4`,
@@ -367,7 +359,7 @@ func (s *Store) SweepScans(ctx context.Context) error {
 			if err != nil || tag.RowsAffected() == 0 {
 				return err
 			}
-			return s.reportScan(ctx, tx, l.org, l.scanner, []string{l.scope}, RuleScanOverdue, "", "no run since the expected time", "", route, now)
+			return s.reportScan(ctx, tx, l.org, l.scanner, []string{l.scope}, RuleScanOverdue, "", "no run since the expected time", "", now)
 		}); err != nil {
 			return err
 		}
@@ -390,10 +382,6 @@ func (s *Store) SweepScans(ctx context.Context) error {
 		return err
 	}
 	for _, d := range runs {
-		route, err := s.loadRouting(ctx, d.org)
-		if err != nil {
-			return err
-		}
 		if err := s.inTx(ctx, func(tx pgx.Tx) error {
 			// Scopes before the run, like ApplyRun. A newer complete run makes the abandoned one irrelevant.
 			var newer bool
@@ -409,7 +397,7 @@ func (s *Store) SweepScans(ctx context.Context) error {
 				return err
 			}
 			d.run.Status, d.run.Error = RunFailed, msg
-			return s.finishRun(ctx, tx, d.org, &d.run, d.id, route, now)
+			return s.finishRun(ctx, tx, d.org, &d.run, d.id, now)
 		}); err != nil {
 			return err
 		}

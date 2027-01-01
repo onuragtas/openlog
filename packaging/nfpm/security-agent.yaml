@@ -40,7 +40,7 @@ contents:
   - src: ${STAGE}/README.md
     dst: /opt/openlog/security-agent/README.md
     file_info: {mode: 0644, owner: root, group: root}
-  - src: /opt/openlog/security-agent/openlog-security-agent
+  - src: /opt/openlog/security-agent/current/openlog-security-agent
     dst: /usr/bin/openlog-security-agent
     type: symlink
   - src: ${STAGE}/packaging/systemd/openlog-security-agent.service

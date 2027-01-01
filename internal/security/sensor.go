@@ -317,6 +317,10 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 		conns    []outboundSeen
 		done     []string
 	)
+	listed, err := s.e.store.listedKind(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for i := range rows {
 		r := &rows[i]
 		done = append(done, r.EventID)
@@ -353,6 +357,7 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 				}
 			}
 			e := newEvent(CategoryProcess, r, processFields(&p, known))
+			e.context = processContext(&p)
 			text := orDefault(p.CommandLine, p.Program)
 			if p.Count > 1 {
 				text += fmt.Sprintf(" (%d times)", p.Count)
@@ -374,8 +379,10 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			port := strconv.Itoa(int(c.RemotePort))
 			fields := map[string]string{"Image": c.Program, "User": c.User, "DestinationIp": c.RemoteIP, "DestinationPort": port,
 				"DestinationScope": scope, "Destination": dest, "Tool": tool, "Container": yes(c.Container),
+				"Listed":  listed(c.RemoteIP),
 				"Allowed": s.outbound.allowed(r.HostID, c.Program, scope, c.RemoteIP, int(c.RemotePort), s.now)}
 			e := newEvent(CategoryConnection, r, fields)
+			e.context = connectionContext(&c)
 			obs = append(obs, s.match(&e, fmt.Sprintf("%s connected to %s", c.Program, netJoin(c.RemoteIP, port)))...)
 		}
 	}
@@ -471,6 +478,7 @@ func (s *sensorRun) fileReport(ctx context.Context, r *SensorRow, rep *sensoreve
 	var obs []Observation
 	for _, c := range append(slices.Clone(changes), many...) {
 		e := newEvent(CategoryFile, r, c.fields(rep.Category), c.Path, c.Change, c.Detail)
+		e.context = c.context()
 		obs = append(obs, s.match(&e, c.text())...)
 	}
 	if err := s.observe(ctx, obs); err != nil {

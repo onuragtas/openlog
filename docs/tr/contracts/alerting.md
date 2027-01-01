@@ -476,8 +476,10 @@ unique index `alert_incidents_open_uniq (rule_id, series_key) WHERE state <> 're
 | `resolved` | incident çözülür (herhangi bir sebeple) | `<incident_id>:resolved:<channel_id>` |
 | `renotify` | açık, onaylanmamış incident, son bildirimden `renotify_interval_seconds` sonra | `<incident_id>:renotify:<n>:<channel_id>` |
 | `test` | `POST /alerts/channels/{id}/test` (API tarafından eşzamanlı gönderilir) | `test:<notification_id>` |
-| `finding` | ciddi bir güvenlik olayı açılır ya da yeniden açılır ([security.md](/tr/contracts/security) §6); incident yoktur | `finding:<finding_id>:<yeniden açılma sayısı>:<channel_id>` |
+| `finding` | ciddi bir güvenlik olayı açılır ya da yeniden açılır ([security.md](/tr/contracts/security) §6); incident yoktur | mesajdaki en ciddi bulgunun `finding:<finding_id>:<yeniden açılma sayısı>:<channel_id>` değeri |
+| `finding` | AI incelemesinin kararı, olay `security.review` ([security-review.md](/tr/contracts/security-review) §7); incident yoktur | `finding-review:<review_id>:<channel_id>` |
 | `security_digest` | bulguların günlük özeti; incident yoktur | `security-digest:<org_id>:<unix zamanı>:<channel_id>` |
+| `finding`, olay `security.block` | bir adres güvenlik duvarında engellendi, engeli kaldırıldı ya da güvenlik duvarı güncellenemedi ([blocking.md](/tr/contracts/blocking) §6); incident yoktur, `pagerduty` ve `opsgenie` kanallarına gitmez | `block:<ne>:<id>:<channel_id>` |
 | `system` | openlog'un kendisindeki bir sorun başlar, kötüleşir ya da biter ([server-health.md](/tr/operations/server-health)); aynı `incident.id` ile `system.notice` ve `system.resolved` event'leri; incident yoktur | `system:<episode>:<seviye ya da resolved>:…:<channel_id>` |
 
 Anahtar `UNIQUE`'tir (`INSERT … ON CONFLICT DO NOTHING`) ve alıcılara gönderilir (§5.3). `opened` kanalları = incident'la eşleşen
@@ -640,9 +642,18 @@ Başarı = HTTP 200/202.
  "text": "🔴 [openlog] FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
 ```
 - **Yapılandırma:** `config.telegram.chat_id` (string, zorunlu: sayısal kimlik, gruplarda ve kanallarda negatif, ya da `@channel`) ve
-  `message_thread_id` (isteğe bağlı, grubun bir konusu). Secret `bot_token`'dır.
-- **Yalnız gönderim:** çağrılan tek metot `sendMessage`'dır. `getUpdates` ve webhook hiç kullanılmaz, yani bota yazılan hiçbir şey
+  `message_thread_id` (isteğe bağlı, grubun bir konusu) ve `buttons` (varsayılan kapalı). Secret `bot_token`'dır.
+- **Düğmeler kapalıyken yalnız gönderim:** çağrılan tek metot `sendMessage`'dır. `getUpdates` kullanılmaz, yani bota yazılan hiçbir şey
   openlog'a ulaşmaz. **Test** tek bir mesaj gönderir.
+- **Düğmeler** (`buttons: true`, D-174) güvenlik bulgularının altında durur: *Acknowledge* ve *Open*, saldırıda ya da birden çok bulgulu mesajda *Acknowledge all*. openlog o zaman botu `getUpdates` ile okur (long polling; yalnız mesajlar ve düğme basışları):
+  - **Kim.** Organizasyonun, Telegram hesabını bağlamış bir üyesi: Güvenlik → Ayarlar'dan alınan, 10 dakika geçerli ve tek kullanımlık kod, bota özel sohbette ya da kanalın sohbetinde `/link <kod>` olarak gönderilir. Yalnızca özeti saklanır. Kişi artık bulguları
+    değiştiremiyorsa bağlantı bir işe yaramaz; bu her basışta denetlenir.
+  - **Nerede.** Yalnızca kanalın sohbetinde. Gerisi cevapsız yok sayılır ve sayılır (`GET /security/telegram` içinde `ignored`, `openlog_telegram_updates_total{result}`).
+  - **Ne.** Bulguları üstlenmek, `/status` (öneme göre açık bulgular, sessiz host'lar) ve `/findings` (en ciddi 10 açık bulgu) komutları. Başka bir şey yok, hiçbir host'ta işlem yok. Her değişiklik denetim kaydında openlog kullanıcısı ve "from Telegram" notuyla durur.
+  - **Bot başına tek okuyucu.** Telegram bir botun güncellemelerini tek programa verir. Bütün `openlog-alert` pod'larından biri kirayı tutar (`telegram_bots`, 90 sn). Aynı botu başka bir program okuyorsa ya da botun webhook'u varsa Telegram `409` döner ve Güvenlik → Ayarlar
+    bunu yazar.
+  - **Öncekiler okunmaz.** Botu 10 dakikadır kimse okumadıysa orada bekleyenler okunmadan atılır, 2 dakikadan eski komutlara cevap verilmez. Düğmeler kapatılınca okuma saniyeler içinde durur.
+  - Düğmenin verisi `v1:<işlem>:<id>` biçimindedir. Gizli değildir: önemli olan kimin bastığıdır. Telegram'ın kabul etmediği bir bağlantı (örneğin iç ağdaki bir ad) düğme olmaz, metinde kalır.
 - **Yaşam döngüsü:** her olay yeni bir mesajdır: `FIRING`, `ACKNOWLEDGED`, `STILL FIRING`, `RESOLVED`.
 - **Düz metin:** `parse_mode` yoktur; bir değerin içindeki satır sonları, kontrol karakterleri ve metin yönü değiştiren karakterler boşluğa
   çevrilir. Böylece izlenen host'tan gelen metin ne biçimlendirme olur ne de ayrı bir satır. Bağlantı önizlemesi kapalıdır.

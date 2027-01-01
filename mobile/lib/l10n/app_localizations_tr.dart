@@ -6322,6 +6322,103 @@ class LTr extends L {
   String get securityTabScans => 'Taramalar';
 
   @override
+  String get securityTabBlocks => 'Engelli adresler';
+
+  @override
+  String get securityBlocksHint =>
+      'Güvenlik duvarınızda engellenen adresler. Buradan engeli kaldırabilirsiniz; yeni engel onayı web konsolunu ve parolanızı ister.';
+
+  @override
+  String get securityBlocksActive => 'Geçerli';
+
+  @override
+  String get securityBlocksEnded => 'Geçmiş';
+
+  @override
+  String get securityBlocksEmpty => 'Engelli adres yok.';
+
+  @override
+  String get securityBlocksEmptyEnded => 'Henüz biten engel yok.';
+
+  @override
+  String securityBlockBy(String email) {
+    return 'Engelleyen: $email';
+  }
+
+  @override
+  String securityBlockUntil(String when) {
+    return 'Bitiş: $when';
+  }
+
+  @override
+  String securityBlockEndedOn(String when) {
+    return 'Bitti: $when';
+  }
+
+  @override
+  String get securityUnblock => 'Engeli kaldır';
+
+  @override
+  String securityUnblockTitle(String address) {
+    return '$address engeli kaldırılsın mı?';
+  }
+
+  @override
+  String get securityUnblockBody =>
+      'Güvenlik duvarı bu adresi yeniden geçirir. Tekrar engellemek için web konsolu gerekir.';
+
+  @override
+  String get securityBlockExpired => 'Süresi doldu';
+
+  @override
+  String get securityBlockUnblocked => 'Kaldırıldı';
+
+  @override
+  String get securityBlockRenewed => 'Yenilendi';
+
+  @override
+  String get securityBlockProtected => 'Artık korunuyor';
+
+  @override
+  String get securityBlockPending => 'Engelleniyor';
+
+  @override
+  String get securityBlockApplied => 'Engelli';
+
+  @override
+  String get securityBlockForeign => 'Orada elle engellenmiş';
+
+  @override
+  String get securityBlockGone => 'Güvenlik duvarında silinmiş';
+
+  @override
+  String get securityBlockRemoving => 'Kaldırılıyor';
+
+  @override
+  String get securityBlockRemoved => 'Kaldırıldı';
+
+  @override
+  String get securityBlockAbandoned => 'Orada kaldı';
+
+  @override
+  String get securityBlockFeedPending => 'Sonraki çekişi bekliyor';
+
+  @override
+  String get securityBlockFeedApplied => 'Çekildi';
+
+  @override
+  String get securityBlockFeedRemoving => 'Sonraki çekişe kadar';
+
+  @override
+  String get securityHistoryBlocked => 'Adres engellendi';
+
+  @override
+  String get securityHistoryUnblocked => 'Adresin engeli kaldırıldı';
+
+  @override
+  String get securityHistoryBlockExpired => 'Engelin süresi doldu';
+
+  @override
   String get securityTabCompliance => 'Uyum';
 
   @override
@@ -6731,6 +6828,280 @@ class LTr extends L {
 
   @override
   String get securityHistoryNotified => 'Bildirim gönderildi';
+
+  @override
+  String get reviewTitle => 'AI ile inceleme';
+
+  @override
+  String get reviewHint =>
+      'Claude, openlog\'un bu bulgunun çevresinde bildiklerine bakar ve görüş verir. Yalnızca okur, bulguyu hiçbir zaman değiştirmez.';
+
+  @override
+  String get reviewOff =>
+      'AI ile inceleme kapalı. Bir admin Güvenlik > Ayarlar\'dan açabilir.';
+
+  @override
+  String get reviewAsk => 'AI ile incele';
+
+  @override
+  String get reviewAgain => 'Yeniden incele';
+
+  @override
+  String get reviewQueued => 'Başlamayı bekliyor…';
+
+  @override
+  String get reviewFailed => 'İnceleme başarısız oldu.';
+
+  @override
+  String get reviewReasons => 'Neden';
+
+  @override
+  String get reviewUnsupported => 'dayandığı kontrol yok';
+
+  @override
+  String get reviewTodo => 'Yapılacaklar';
+
+  @override
+  String get reviewSuggested => 'Sonraki incelemeler için önerilen not';
+
+  @override
+  String get reviewAddNote => 'Bu notu ekle';
+
+  @override
+  String get reviewKnown => 'İncelemeye verilen bilinen gerçekler';
+
+  @override
+  String get reviewByItself => 'Kendiliğinden başladı';
+
+  @override
+  String get reviewSomebody => 'bir API anahtarı ya da silinmiş bir hesap';
+
+  @override
+  String get reviewShowSent => 'Gönderilen veriyi göster';
+
+  @override
+  String get reviewSentGone => 'Gönderilen veri 90 gün saklanır.';
+
+  @override
+  String get reviewAutomaticHint =>
+      'Karar, bulgunun gittiği kanallara bulgunun ardından tek mesaj olarak gider. PagerDuty ve Opsgenie\'ye gitmez.';
+
+  @override
+  String get reviewVerdictAttack => 'Saldırı';
+
+  @override
+  String get reviewVerdictSuspicious => 'Şüpheli';
+
+  @override
+  String get reviewVerdictLikelyAuthorized => 'Muhtemelen yetkili işlem';
+
+  @override
+  String get reviewVerdictFalsePositive => 'Yanlış alarm';
+
+  @override
+  String get reviewVerdictUnclear => 'Belirsiz';
+
+  @override
+  String get reviewWarningUnsupportedReasons =>
+      'Bazı gerekçeler yapılmış bir kontrole dayanmıyor. Güven bu yüzden düşürüldü.';
+
+  @override
+  String get reviewWarningHarmlessUnsupported =>
+      'Claude buna bakmadan zararsız dedi, bu yüzden karar belirsiz.';
+
+  @override
+  String get reviewWarningInstructionsInData =>
+      'Veride, inceleyene talimat vermeye çalışan bir metin var. Bu saldırının parçası olabilir.';
+
+  @override
+  String get reviewWarningMissingData =>
+      'Bazı veriler okunamadı, tablo eksik olabilir.';
+
+  @override
+  String get reviewWarningLimitReached =>
+      'Claude, bir incelemenin izin verdiğinden fazlasına bakmak istedi.';
+
+  @override
+  String get reviewErrorSwitchedOff => 'İncelemeler kapatıldı.';
+
+  @override
+  String get reviewErrorKeyUnreadable =>
+      'Kayıtlı API anahtarı okunamıyor. Güvenlik > Ayarlar\'dan yeniden gir.';
+
+  @override
+  String get reviewErrorInterrupted =>
+      'İnceleme sürerken openlog yeniden başladı. Yeniden iste.';
+
+  @override
+  String get reviewErrorAuth =>
+      'Anthropic API anahtarını kabul etmiyor. Güvenlik > Ayarlar\'dan geçerli bir anahtar gir.';
+
+  @override
+  String get reviewErrorPermission => 'API anahtarının buna yetkisi yok.';
+
+  @override
+  String get reviewErrorBilling => 'Anthropic hesabında kredi yok.';
+
+  @override
+  String get reviewErrorModel =>
+      'Anthropic hesabı bu modeli kullanamıyor. Güvenlik > Ayarlar\'dan başka bir model seç.';
+
+  @override
+  String get reviewErrorRejected =>
+      'Anthropic isteği reddetti. Veri saklamayan bir hesap her modeli kullanamaz.';
+
+  @override
+  String get reviewErrorRateLimited =>
+      'Anthropic\'in hız sınırına ulaşıldı. Daha sonra yeniden dene.';
+
+  @override
+  String get reviewErrorOverloaded =>
+      'Anthropic\'te şu anda sorun var. Daha sonra yeniden dene.';
+
+  @override
+  String get reviewErrorNetwork => 'openlog sunucusu Anthropic\'e ulaşamadı.';
+
+  @override
+  String get reviewErrorTimeout => 'Zamanında cevap gelmedi.';
+
+  @override
+  String get reviewErrorRefused =>
+      'Anthropic\'in güvenlik filtresi cevabı durdurdu. Saldırılarla ilgili metinlerde bu olabiliyor.';
+
+  @override
+  String get reviewErrorInvalidAnswer => 'Cevap okunamadı.';
+
+  @override
+  String get reviewErrorLimit =>
+      'Bir incelemenin sınırları içinde karar çıkmadı.';
+
+  @override
+  String get reviewErrorInternal =>
+      'openlog incelemeyi hazırlayamadı. Nedeni kendi logunda yazıyor.';
+
+  @override
+  String get reviewToolFinding => 'Bulgu';
+
+  @override
+  String get reviewToolTimeline => 'Zaman çizelgesi';
+
+  @override
+  String get reviewToolSearchLogs => 'Loglar';
+
+  @override
+  String get reviewToolSensorEvents => 'Programlar ve bağlantılar';
+
+  @override
+  String get reviewToolHostChanges => 'Host\'taki değişiklikler';
+
+  @override
+  String get reviewToolSeenElsewhere => 'Diğer host\'larda görülmesi';
+
+  @override
+  String get reviewToolEarlierDecisions => 'Önceki kararlar';
+
+  @override
+  String get reviewToolOpenlogActivity => 'openlog\'un kendi yaptıkları';
+
+  @override
+  String reviewUsed(int used, int limit) {
+    return 'Son 24 saatte $limit incelemeden $used tanesi kullanıldı';
+  }
+
+  @override
+  String reviewLimited(int limit) {
+    return '24 saatlik $limit inceleme sınırına ulaşıldı.';
+  }
+
+  @override
+  String reviewRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Verilere bakıyor… $count kontrol yapıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewConfidence(int percent) {
+    return 'Güven %$percent';
+  }
+
+  @override
+  String reviewChecks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kontrol yapıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewFromChecks(String list) {
+    return '(kontrol $list)';
+  }
+
+  @override
+  String reviewStated(String verdict, int percent) {
+    return 'Claude\'un söylediği: $verdict, %$percent.';
+  }
+
+  @override
+  String reviewOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Önceki $count inceleme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewAskedBy(String who) {
+    return 'İsteyen: $who';
+  }
+
+  @override
+  String reviewTokens(String input, String cached, String output) {
+    return '$input token okundu ($cached tanesi önbellekten), $output token yazıldı';
+  }
+
+  @override
+  String get reviewNoteAdded => 'Not eklendi.';
+
+  @override
+  String get reviewNoteTitle => 'Bu not eklensin mi?';
+
+  @override
+  String reviewStateOn(String model) {
+    return 'Açık. Model: $model';
+  }
+
+  @override
+  String get reviewStateAutomatic =>
+      'Kritik ve yüksek olaylar kendiliğinden incelenir.';
+
+  @override
+  String get reviewStateManual => 'İnceleme yalnızca biri istediğinde başlar.';
+
+  @override
+  String reviewStateConsent(String email) {
+    return 'Onaylayan: $email';
+  }
+
+  @override
+  String get reviewStateWeb => 'İncelemeler ve notları web\'de ayarlanır.';
+
+  @override
+  String get reviewHistoryAsked => 'AI ile inceleme istendi';
+
+  @override
+  String get reviewHistoryDone => 'AI ile incelendi';
+
+  @override
+  String get reviewHistoryFailed => 'AI ile inceleme başarısız oldu';
 
   @override
   String get securityRulesHint => 'Kurallar web\'de yazılır, açılıp kapatılır.';
@@ -8017,6 +8388,177 @@ class LTr extends L {
   @override
   String get securityDeploymentHint =>
       'Bu bulgunun bildirdiği her değişiklik bir deploy\'un yakınında oldu. Aynı önemdeki diğer bulgulardan sonra sıralanır; önemi, düzeltme hedefi ve bildirimleri aynıdır. Deployment, trace\'lerin söylediğidir, kanıt değildir.';
+
+  @override
+  String get attacksTitle => 'Saldırılar';
+
+  @override
+  String get attackOne => 'Saldırı';
+
+  @override
+  String get attacksIntro =>
+      'Birbirine ait bulgular: aynı genel adresi ya da dosyayı, tek host üzerinde aynı kullanıcıyı ya da programı paylaşırlar ve aralarında en çok iki saat vardır.';
+
+  @override
+  String get attacksEmpty =>
+      'Saldırı yok. Tek başına bir bulgu saldırı sayılmaz.';
+
+  @override
+  String get attacksNotLoaded => 'Saldırılar yüklenemedi.';
+
+  @override
+  String get attacksAll => 'Çözülenleri de göster';
+
+  @override
+  String get attackPartOf => 'Bu bulgu bir saldırının parçası.';
+
+  @override
+  String get attackOpen => 'Saldırıyı aç';
+
+  @override
+  String attackOpenOf(int open, int total) {
+    return '$total bulgunun $open tanesi açık';
+  }
+
+  @override
+  String attackRaised(String reasons) {
+    return 'En ciddi bulgusundan bir seviye yüksek: $reasons.';
+  }
+
+  @override
+  String get attackRaisedHosts => 'birden çok host\'ta';
+
+  @override
+  String get attackRaisedPhases =>
+      'erişim, çalıştırma ve ağ adımlarından birkaçını birleştiriyor';
+
+  @override
+  String get attackAcknowledge => 'Tümünü üstlen';
+
+  @override
+  String get attackResolve => 'Tümünü çöz';
+
+  @override
+  String get attackResolveTitle => 'Bu saldırının bütün bulguları çözülsün mü?';
+
+  @override
+  String get attackReopen => 'Tümünü yeniden aç';
+
+  @override
+  String get attackTimeline => 'Zaman çizelgesi';
+
+  @override
+  String get attackTimelineHint =>
+      'Bulguların sakladığı örnekler, eskiden yeniye. Bir bulgu en çok 10 örnek saklar; olan her şey burada değildir.';
+
+  @override
+  String get attackPhaseAccess => 'Erişim';
+
+  @override
+  String get attackPhaseExecution => 'Çalıştırma';
+
+  @override
+  String get attackPhaseNetwork => 'Ağ';
+
+  @override
+  String get contextTitle => 'Açıldığı andaki bilgiler';
+
+  @override
+  String get contextSomeContainer => 'Evet, hangisi olduğu bilinmiyor';
+
+  @override
+  String get contextProcess => 'Program';
+
+  @override
+  String get contextCommand => 'Komut';
+
+  @override
+  String get contextParent => 'Başlatan';
+
+  @override
+  String get contextChain => 'Program ve üst süreçleri';
+
+  @override
+  String get contextPid => 'Süreç ID';
+
+  @override
+  String get contextParentPid => 'Üst süreç ID';
+
+  @override
+  String get contextDirectory => 'Dizin';
+
+  @override
+  String get contextUser => 'Kullanıcı';
+
+  @override
+  String get contextTargetUser => 'Yetkisiyle çalıştığı kullanıcı';
+
+  @override
+  String get contextLoginUser => 'Giriş yapan kullanıcı';
+
+  @override
+  String get contextLoginMethod => 'Giriş yöntemi';
+
+  @override
+  String get contextLoginAddress => 'Son SSH girişinin adresi';
+
+  @override
+  String get contextLoginAt => 'Son SSH girişi';
+
+  @override
+  String get contextLoginOthers => 'Aynı kullanıcının diğer adresleri';
+
+  @override
+  String get contextContainer => 'Container';
+
+  @override
+  String get contextImage => 'Image';
+
+  @override
+  String get contextUnit => 'systemd birimi';
+
+  @override
+  String get contextRemoteAddress => 'Uzak adres';
+
+  @override
+  String get contextRemotePort => 'Uzak port';
+
+  @override
+  String get contextFile => 'Dosya';
+
+  @override
+  String get contextFileOwner => 'Dosyanın sahibi';
+
+  @override
+  String get contextPackage => 'Paket';
+
+  @override
+  String get addressTitle => 'Adresler';
+
+  @override
+  String get addressKindC2 => 'Zararlı yazılım yönetiyor';
+
+  @override
+  String get addressKindHijacked => 'Suç ağı';
+
+  @override
+  String get addressKindTor => 'Tor çıkışı';
+
+  @override
+  String get addressNotPublic => 'Genel adres değil';
+
+  @override
+  String addressOwnHost(String name) {
+    return 'Kendi host\'unuz: $name';
+  }
+
+  @override
+  String addressReport(int score, int reports) {
+    return 'AbuseIPDB puanı 100 üzerinden $score, 90 günde $reports bildirim';
+  }
+
+  @override
+  String get addressNothing => 'Hakkında bir şey bilinmiyor ya da sorulmadı.';
 
   @override
   String get timelineTitle => 'Bu bulgunun çevresi';

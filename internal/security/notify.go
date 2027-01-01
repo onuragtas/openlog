@@ -32,12 +32,16 @@ type notifiable struct {
 	seenAt      time.Time
 	reopened    bool
 	urgent      bool
+	links       []string
+	// raisedAttack: the attack it joined is severe because of it (attacks.go).
+	raisedAttack bool
 }
 
 // immediate reports what is worth interrupting somebody for: something happened, and it is severe. A state, however severe, was
-// already so before the scan found it and can wait for the digest; one that has just begun says so (Observation.Urgent).
+// already so before the scan found it and can wait for the digest; one that has just begun says so (Observation.Urgent). A milder event
+// counts when it made an attack severe.
 func (n *notifiable) immediate() bool {
-	return (n.kind == KindEvent || n.urgent) && severityRank(n.severity) <= severityRank(SeverityHigh)
+	return n.raisedAttack || (n.kind == KindEvent || n.urgent) && severityRank(n.severity) <= severityRank(SeverityHigh)
 }
 
 // alertSeverity maps to the three severities of alerting, which routing rules and on-call providers know. The exact one is in the
@@ -101,80 +105,50 @@ func (r *routing) channels(ruleType, severity string, labels map[string]string, 
 	return alert.RouteChannels(r.rules, rule, labels, at, r.fallback)
 }
 
-func (n *notifiable) labels() map[string]string {
-	l := map[string]string{"security.severity": n.severity, "security.kind": n.kind, "security.source": n.source, "security.rule": n.ruleID,
-		"alert.severity": alertSeverity(n.severity), "alert.rule_name": n.title}
-	if n.subject.Type == SubjectHost {
-		l["host.id"] = n.subject.ID
-		if n.subject.Name != "" {
-			l["host.name"] = n.subject.Name
+func (f *Finding) labels() map[string]string {
+	l := map[string]string{"security.severity": f.Severity, "security.kind": f.Kind, "security.source": f.Source, "security.rule": f.RuleID,
+		"alert.severity": alertSeverity(f.Severity), "alert.rule_name": f.Title}
+	if f.Subject.Type == SubjectHost {
+		l["host.id"] = f.Subject.ID
+		if f.Subject.Name != "" {
+			l["host.name"] = f.Subject.Name
 		}
 	} else {
-		l["security.subject"] = n.subject.Type + ":" + n.subject.ID
+		l["security.subject"] = f.Subject.Type + ":" + f.Subject.ID
 	}
 	return l
 }
 
-// announce sends the severe events now and leaves the rest for the daily digest.
-func (s *Store) announce(ctx context.Context, tx pgx.Tx, orgID string, opened []notifiable, route *routing, now time.Time) error {
+// noticeHold is how long a severe finding waits for others of the same host, so that they come as one message. A critical one does not
+// wait, and takes along what does.
+const noticeHold = time.Minute
+
+// announce queues the severe events for the notifier (notices.go) and leaves the rest for the daily digest.
+func (s *Store) announce(ctx context.Context, tx pgx.Tx, orgID string, opened []notifiable, now time.Time) error {
 	if len(opened) == 0 {
 		return nil
 	}
-	sent := 0
-	for i := range opened {
-		if opened[i].immediate() {
-			if err := tx.QueryRow(ctx, `SELECT count(*) FROM security_finding_history WHERE org_id = $1 AND kind = 'notified' AND at > $2`,
-				orgID, now.Add(-time.Hour)).Scan(&sent); err != nil {
-				return err
-			}
-			break
-		}
-	}
 	var (
-		out     []alert.Notification
 		b       = &pgx.Batch{}
 		waiting []string
 	)
 	for i := range opened {
 		n := &opened[i]
-		if !n.immediate() || sent >= maxImmediatePerHour {
+		if !n.immediate() {
 			waiting = append(waiting, n.id)
 			continue
 		}
-		labels := n.labels()
-		channels := route.channels(alert.TypeSecurityFinding, alertSeverity(n.severity), labels, now)
-		if len(channels) == 0 {
-			waiting = append(waiting, n.id) // nobody to tell yet; the digest will if a channel is chosen by then
-			continue
+		at := now.Add(noticeHold)
+		if n.severity == SeverityCritical {
+			at = now
 		}
-		sent++
-		summary := n.title
-		if n.item != "" && !strings.Contains(n.title, n.item) {
-			summary += " (" + n.item + ")"
-		}
-		if n.reopened {
-			summary += "\nThis finding was closed or accepted before and is open again."
-		}
-		if sent == maxImmediatePerHour {
-			summary += fmt.Sprintf("\nMore than %d findings were sent in an hour. Further ones wait for the daily digest; see the findings page.", maxImmediatePerHour)
-		}
-		ev := notify.Event{Version: "1", Event: notify.EventFinding, Organization: notify.Org{ID: orgID, Name: route.orgName},
-			Rule: notify.RuleInfo{ID: n.ruleID, Name: n.title, Type: alert.TypeSecurityFinding, Severity: alertSeverity(n.severity)},
-			Incident: notify.IncidentInfo{ID: n.id, State: StatusOpen, URL: s.link("/security/findings/" + n.id), Summary: summary, Labels: labels,
-				OpenedAt: n.seenAt.UTC().Format(time.RFC3339)}}
-		for _, c := range channels {
-			key := fmt.Sprintf("finding:%s:%d:%s", n.id, n.reopenCount, c.ID)
-			out = append(out, newNotification(orgID, c, alert.KindFinding, key, ev))
-		}
-		history(b, orgID, n.id, historyNotified, Actor{}, "", map[string]any{"channels": len(channels)}, now)
+		b.Queue(`INSERT INTO security_notices (finding_id, reopen_count, org_id, bundle, reopened, queued_at, send_at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING`,
+			n.id, n.reopenCount, orgID, n.subject.Type+":"+n.subject.ID, n.reopened, now, at)
 	}
 	if len(waiting) > 0 {
 		b.Queue(`UPDATE security_findings SET digest_pending_since = $2 WHERE id = ANY($1::uuid[])`, waiting, now)
 	}
-	if err := tx.SendBatch(ctx, b).Close(); err != nil {
-		return err
-	}
-	return alert.Enqueue(ctx, tx, out)
+	return tx.SendBatch(ctx, b).Close()
 }
 
 func newNotification(orgID string, c alert.ChannelRef, kind, key string, ev notify.Event) alert.Notification {
@@ -182,6 +156,13 @@ func newNotification(orgID string, c alert.ChannelRef, kind, key string, ev noti
 	payload, _ := json.Marshal(ev)
 	return alert.Notification{ID: uuid.NewString(), OrgID: orgID, ChannelID: c.ID, ChannelType: c.Type, Kind: kind, IdempotencyKey: key,
 		Payload: payload, Status: alert.StatusPending}
+}
+
+// rebuild puts a changed event into a notification.
+func rebuild(n alert.Notification, ev notify.Event) alert.Notification {
+	ev.IdempotencyKey = n.IdempotencyKey
+	n.Payload, _ = json.Marshal(ev)
+	return n
 }
 
 func (s *Store) link(path string) string {

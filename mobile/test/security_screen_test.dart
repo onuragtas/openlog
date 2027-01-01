@@ -467,11 +467,13 @@ void main() {
     expect(opened, [Uri.parse(good)]);
 
     // Each read is an audit event, so time passing must not make one.
+    Iterable<http.Request> reads() =>
+        requests.where((r) => r.url.path.endsWith('/findings/a'));
     await tester.pump(const Duration(minutes: 10));
-    expect(requests, hasLength(1));
+    expect(reads(), hasLength(1));
     await tester.tap(find.byKey(const Key('finding-refresh')));
     await tester.pumpAndSettle();
-    expect(requests, hasLength(2));
+    expect(reads(), hasLength(2));
   });
 
   testWidgets('accepting a risk needs a reason, an owner and an end', (
@@ -674,5 +676,100 @@ void main() {
       describeMatch(l, match),
       contains('Güvenlik bulgusu, Güvenlik özeti, Metrik eşiği'),
     );
+  });
+
+  Map<String, Object?> block(
+    String id, {
+    String? endedAt,
+    String kind = 'pfsense',
+    String state = 'applied',
+    String error = '',
+  }) => {
+    'id': id,
+    'address': '203.0.113.77',
+    'reason': 'Tries passwords',
+    'finding_id': '',
+    'finding_title': '',
+    'created_by_email': 'ada@example.com',
+    'created_at': '2027-01-01T10:00:00Z',
+    'expires_at': '2027-01-02T10:00:00Z',
+    'ended_at': endedAt,
+    'end_reason': endedAt == null ? '' : 'expired',
+    'ended_by_email': '',
+    'firewalls': [
+      {
+        'firewall_id': 'f1',
+        'name': 'Edge',
+        'kind': kind,
+        'state': state,
+        'changed_at': '2027-01-01T10:00:00Z',
+        'error': error,
+      },
+    ],
+  };
+
+  testWidgets('a block is shown with its state and ended from the phone', (
+    tester,
+  ) async {
+    var blocks = [
+      block('b1'),
+      block(
+        'b2',
+        endedAt: '2027-01-01T11:00:00Z',
+        kind: 'feed',
+        state: 'removing',
+        error: 'not fetched',
+      ),
+    ];
+    final (sections, requests) = sectionsAnswering((r) {
+      if (r.method == 'POST') {
+        blocks = [];
+        return (200, block('b1', endedAt: '2027-01-01T12:00:00Z'));
+      }
+      if (r.url.path.endsWith('/blocks')) {
+        return (
+          200,
+          {'blocks': blocks, 'total': blocks.length, 'has_more': false},
+        );
+      }
+      return (
+        404,
+        {
+          'error': {'code': 'not_found', 'message': ''},
+        },
+      );
+    });
+    await show(tester, section(sections));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('security-tab-blocks')));
+    await tester.tap(find.byKey(const Key('security-tab-blocks')));
+    await tester.pumpAndSettle();
+    expect(find.text('Blocked'), findsOneWidget);
+    expect(find.textContaining('Blocked by ada@example.com'), findsNWidgets(2));
+    await tester.scrollUntilVisible(
+      find.text('not fetched'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Until the next fetch'), findsOneWidget);
+    expect(find.byKey(const Key('block-end-b2')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('block-end-b1')));
+    await tester.tap(find.byKey(const Key('block-end-b1')));
+    await tester.pumpAndSettle();
+    expect([
+      for (final r in requests)
+        if (r.method == 'POST') r.url.path,
+    ], isEmpty);
+    await tester.tap(find.text('Unblock').last);
+    await tester.pumpAndSettle();
+    expect(
+      [
+        for (final r in requests)
+          if (r.method == 'POST') r.url.path,
+      ],
+      ['/api/v1/security/blocks/b1/unblock'],
+    );
+    expect(find.text('No address is blocked.'), findsOneWidget);
   });
 }

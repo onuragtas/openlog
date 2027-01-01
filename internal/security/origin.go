@@ -227,7 +227,7 @@ func (s *sensorRun) judge(ctx context.Context, set *OriginSettings) error {
 				obs = append(obs, o)
 			}
 		}
-		res, err := st.syncStatesKeeping(ctx, org, "program-origin:"+kind, obs, func(host string) bool { return silent || !fresh[kind+"\x00"+host] })
+		res, err := st.syncStatesKeeping(ctx, org, SourceRules, "program-origin:"+kind, obs, func(host string) bool { return silent || !fresh[kind+"\x00"+host] })
 		if err != nil {
 			return err
 		}

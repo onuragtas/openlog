@@ -6329,6 +6329,103 @@ class LEn extends L {
   String get securityTabScans => 'Scans';
 
   @override
+  String get securityTabBlocks => 'Blocked addresses';
+
+  @override
+  String get securityBlocksHint =>
+      'Addresses blocked at your firewall. Here you can end a block; approving one needs the web console and your password.';
+
+  @override
+  String get securityBlocksActive => 'Active';
+
+  @override
+  String get securityBlocksEnded => 'Past';
+
+  @override
+  String get securityBlocksEmpty => 'No address is blocked.';
+
+  @override
+  String get securityBlocksEmptyEnded => 'No block has ended yet.';
+
+  @override
+  String securityBlockBy(String email) {
+    return 'Blocked by $email';
+  }
+
+  @override
+  String securityBlockUntil(String when) {
+    return 'Until $when';
+  }
+
+  @override
+  String securityBlockEndedOn(String when) {
+    return 'Ended $when';
+  }
+
+  @override
+  String get securityUnblock => 'Unblock';
+
+  @override
+  String securityUnblockTitle(String address) {
+    return 'Unblock $address?';
+  }
+
+  @override
+  String get securityUnblockBody =>
+      'The firewall lets the address through again. Blocking it again needs the web console.';
+
+  @override
+  String get securityBlockExpired => 'Time was over';
+
+  @override
+  String get securityBlockUnblocked => 'Unblocked';
+
+  @override
+  String get securityBlockRenewed => 'Renewed';
+
+  @override
+  String get securityBlockProtected => 'Now protected';
+
+  @override
+  String get securityBlockPending => 'Being blocked';
+
+  @override
+  String get securityBlockApplied => 'Blocked';
+
+  @override
+  String get securityBlockForeign => 'Blocked by hand there';
+
+  @override
+  String get securityBlockGone => 'Removed at the firewall';
+
+  @override
+  String get securityBlockRemoving => 'Being unblocked';
+
+  @override
+  String get securityBlockRemoved => 'Unblocked';
+
+  @override
+  String get securityBlockAbandoned => 'Left behind';
+
+  @override
+  String get securityBlockFeedPending => 'Waits for the next fetch';
+
+  @override
+  String get securityBlockFeedApplied => 'Fetched';
+
+  @override
+  String get securityBlockFeedRemoving => 'Until the next fetch';
+
+  @override
+  String get securityHistoryBlocked => 'Address blocked';
+
+  @override
+  String get securityHistoryUnblocked => 'Address unblocked';
+
+  @override
+  String get securityHistoryBlockExpired => 'Block expired';
+
+  @override
   String get securityTabCompliance => 'Compliance';
 
   @override
@@ -6741,6 +6838,285 @@ class LEn extends L {
 
   @override
   String get securityHistoryNotified => 'Notification sent';
+
+  @override
+  String get reviewTitle => 'Review with AI';
+
+  @override
+  String get reviewHint =>
+      'Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.';
+
+  @override
+  String get reviewOff =>
+      'Reviews with AI are switched off. An admin can switch them on in Security > Settings.';
+
+  @override
+  String get reviewAsk => 'Review with AI';
+
+  @override
+  String get reviewAgain => 'Review again';
+
+  @override
+  String get reviewQueued => 'Waiting to start…';
+
+  @override
+  String get reviewFailed => 'The review failed.';
+
+  @override
+  String get reviewReasons => 'Why';
+
+  @override
+  String get reviewUnsupported => 'no check behind this';
+
+  @override
+  String get reviewTodo => 'To do';
+
+  @override
+  String get reviewSuggested => 'Suggested note for later reviews';
+
+  @override
+  String get reviewAddNote => 'Add this note';
+
+  @override
+  String get reviewKnown => 'Known facts that a review is given';
+
+  @override
+  String get reviewByItself => 'Started by itself';
+
+  @override
+  String get reviewSomebody => 'an API key or a deleted account';
+
+  @override
+  String get reviewShowSent => 'Show what was sent';
+
+  @override
+  String get reviewSentGone => 'What was sent is kept for 90 days.';
+
+  @override
+  String get reviewAutomaticHint =>
+      'The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.';
+
+  @override
+  String get reviewVerdictAttack => 'Attack';
+
+  @override
+  String get reviewVerdictSuspicious => 'Suspicious';
+
+  @override
+  String get reviewVerdictLikelyAuthorized => 'Likely authorized';
+
+  @override
+  String get reviewVerdictFalsePositive => 'False positive';
+
+  @override
+  String get reviewVerdictUnclear => 'Unclear';
+
+  @override
+  String get reviewWarningUnsupportedReasons =>
+      'Some reasons name no check that was made. The confidence is lower for it.';
+
+  @override
+  String get reviewWarningHarmlessUnsupported =>
+      'Claude called this harmless without looking it up, so the verdict is unclear.';
+
+  @override
+  String get reviewWarningInstructionsInData =>
+      'The data holds text that tries to instruct a reviewer. That can be part of an attack.';
+
+  @override
+  String get reviewWarningMissingData =>
+      'Some data could not be read, so the picture may be incomplete.';
+
+  @override
+  String get reviewWarningLimitReached =>
+      'Claude wanted to check more than one review may.';
+
+  @override
+  String get reviewErrorSwitchedOff => 'Reviews were switched off.';
+
+  @override
+  String get reviewErrorKeyUnreadable =>
+      'The stored API key cannot be read. Enter it again in Security > Settings.';
+
+  @override
+  String get reviewErrorInterrupted =>
+      'openlog was restarted while it ran. Ask again.';
+
+  @override
+  String get reviewErrorAuth =>
+      'Anthropic does not accept the API key. Enter a valid one in Security > Settings.';
+
+  @override
+  String get reviewErrorPermission => 'The API key may not do this.';
+
+  @override
+  String get reviewErrorBilling => 'The Anthropic account has no credit.';
+
+  @override
+  String get reviewErrorModel =>
+      'The Anthropic account cannot use this model. Choose another one in Security > Settings.';
+
+  @override
+  String get reviewErrorRejected =>
+      'Anthropic refused the request. An account without data retention cannot use every model.';
+
+  @override
+  String get reviewErrorRateLimited =>
+      'Anthropic\'s rate limit was reached. Try again later.';
+
+  @override
+  String get reviewErrorOverloaded =>
+      'Anthropic has a problem at the moment. Try again later.';
+
+  @override
+  String get reviewErrorNetwork =>
+      'Anthropic could not be reached from the openlog server.';
+
+  @override
+  String get reviewErrorTimeout => 'There was no answer in time.';
+
+  @override
+  String get reviewErrorRefused =>
+      'A safety filter of Anthropic stopped the answer. That happens with text about attacks.';
+
+  @override
+  String get reviewErrorInvalidAnswer => 'The answer could not be read.';
+
+  @override
+  String get reviewErrorLimit =>
+      'There was no verdict within the limits of one review.';
+
+  @override
+  String get reviewErrorInternal =>
+      'openlog could not prepare the review. Its log says why.';
+
+  @override
+  String get reviewToolFinding => 'The finding';
+
+  @override
+  String get reviewToolTimeline => 'Timeline';
+
+  @override
+  String get reviewToolSearchLogs => 'Logs';
+
+  @override
+  String get reviewToolSensorEvents => 'Programs and connections';
+
+  @override
+  String get reviewToolHostChanges => 'Changes on the host';
+
+  @override
+  String get reviewToolSeenElsewhere => 'Seen on other hosts';
+
+  @override
+  String get reviewToolEarlierDecisions => 'Earlier decisions';
+
+  @override
+  String get reviewToolOpenlogActivity => 'What openlog itself did';
+
+  @override
+  String reviewUsed(int used, int limit) {
+    return '$used of $limit reviews used in the last 24 hours';
+  }
+
+  @override
+  String reviewLimited(int limit) {
+    return 'The limit of $limit reviews in 24 hours is reached.';
+  }
+
+  @override
+  String reviewRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Looking at the data… $count checks made',
+      one: 'Looking at the data… $count check made',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewConfidence(int percent) {
+    return 'Confidence $percent%';
+  }
+
+  @override
+  String reviewChecks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count checks made',
+      one: '$count check made',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewFromChecks(String list) {
+    return '(check $list)';
+  }
+
+  @override
+  String reviewStated(String verdict, int percent) {
+    return 'Claude had said: $verdict, $percent%.';
+  }
+
+  @override
+  String reviewOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count earlier reviews',
+      one: '$count earlier review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewAskedBy(String who) {
+    return 'Asked for by $who';
+  }
+
+  @override
+  String reviewTokens(String input, String cached, String output) {
+    return '$input tokens read ($cached from the cache), $output written';
+  }
+
+  @override
+  String get reviewNoteAdded => 'The note was added.';
+
+  @override
+  String get reviewNoteTitle => 'Add this note?';
+
+  @override
+  String reviewStateOn(String model) {
+    return 'On. Model: $model';
+  }
+
+  @override
+  String get reviewStateAutomatic =>
+      'Critical and high events are reviewed by themselves.';
+
+  @override
+  String get reviewStateManual =>
+      'A review starts only when somebody asks for it.';
+
+  @override
+  String reviewStateConsent(String email) {
+    return 'Agreed by $email';
+  }
+
+  @override
+  String get reviewStateWeb => 'Reviews and their notes are set up on the web.';
+
+  @override
+  String get reviewHistoryAsked => 'Review with AI requested';
+
+  @override
+  String get reviewHistoryDone => 'Reviewed with AI';
+
+  @override
+  String get reviewHistoryFailed => 'Review with AI failed';
 
   @override
   String get securityRulesHint =>
@@ -8035,6 +8411,176 @@ class LEn extends L {
   @override
   String get securityDeploymentHint =>
       'Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.';
+
+  @override
+  String get attacksTitle => 'Attacks';
+
+  @override
+  String get attackOne => 'Attack';
+
+  @override
+  String get attacksIntro =>
+      'Findings that belong together: they share a public address or a file, or a user or program on one host, each within two hours of the next.';
+
+  @override
+  String get attacksEmpty => 'No attack. A finding on its own is not one.';
+
+  @override
+  String get attacksNotLoaded => 'The attacks could not be loaded.';
+
+  @override
+  String get attacksAll => 'Show resolved ones too';
+
+  @override
+  String get attackPartOf => 'This finding is part of an attack.';
+
+  @override
+  String get attackOpen => 'Open the attack';
+
+  @override
+  String attackOpenOf(int open, int total) {
+    return '$open of $total open';
+  }
+
+  @override
+  String attackRaised(String reasons) {
+    return 'One step more severe than its worst finding: $reasons.';
+  }
+
+  @override
+  String get attackRaisedHosts => 'it is on several hosts';
+
+  @override
+  String get attackRaisedPhases => 'it combines access, execution or network';
+
+  @override
+  String get attackAcknowledge => 'Acknowledge all';
+
+  @override
+  String get attackResolve => 'Resolve all';
+
+  @override
+  String get attackResolveTitle => 'Resolve every finding of this attack?';
+
+  @override
+  String get attackReopen => 'Reopen all';
+
+  @override
+  String get attackTimeline => 'Timeline';
+
+  @override
+  String get attackTimelineHint =>
+      'The samples its findings kept, oldest first. A finding keeps at most 10, so this is not everything that happened.';
+
+  @override
+  String get attackPhaseAccess => 'Access';
+
+  @override
+  String get attackPhaseExecution => 'Execution';
+
+  @override
+  String get attackPhaseNetwork => 'Network';
+
+  @override
+  String get contextTitle => 'When it opened';
+
+  @override
+  String get contextSomeContainer => 'Yes, which one is not known';
+
+  @override
+  String get contextProcess => 'Program';
+
+  @override
+  String get contextCommand => 'Command';
+
+  @override
+  String get contextParent => 'Started by';
+
+  @override
+  String get contextChain => 'Program and its parents';
+
+  @override
+  String get contextPid => 'Process ID';
+
+  @override
+  String get contextParentPid => 'Parent process ID';
+
+  @override
+  String get contextDirectory => 'Directory';
+
+  @override
+  String get contextUser => 'User';
+
+  @override
+  String get contextTargetUser => 'Ran as';
+
+  @override
+  String get contextLoginUser => 'Logged in as';
+
+  @override
+  String get contextLoginMethod => 'Login method';
+
+  @override
+  String get contextLoginAddress => 'Last SSH login from';
+
+  @override
+  String get contextLoginAt => 'Last SSH login at';
+
+  @override
+  String get contextLoginOthers => 'Same user also from';
+
+  @override
+  String get contextContainer => 'Container';
+
+  @override
+  String get contextImage => 'Image';
+
+  @override
+  String get contextUnit => 'systemd unit';
+
+  @override
+  String get contextRemoteAddress => 'Remote address';
+
+  @override
+  String get contextRemotePort => 'Remote port';
+
+  @override
+  String get contextFile => 'File';
+
+  @override
+  String get contextFileOwner => 'File owner';
+
+  @override
+  String get contextPackage => 'Package';
+
+  @override
+  String get addressTitle => 'Addresses';
+
+  @override
+  String get addressKindC2 => 'Controls malware';
+
+  @override
+  String get addressKindHijacked => 'Criminal network';
+
+  @override
+  String get addressKindTor => 'Tor exit';
+
+  @override
+  String get addressNotPublic => 'Not a public address';
+
+  @override
+  String addressOwnHost(String name) {
+    return 'One of your hosts: $name';
+  }
+
+  @override
+  String addressReport(int score, int reports) {
+    return 'AbuseIPDB score $score of 100, $reports reports in 90 days';
+  }
+
+  @override
+  String get addressNothing =>
+      'Nothing is known about it, or it was not looked up.';
 
   @override
   String get timelineTitle => 'Around this finding';

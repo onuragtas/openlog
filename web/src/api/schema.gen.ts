@@ -1632,6 +1632,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/review-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404. */
+        get: operations["getSecurityReviewSettings"];
+        /** @description Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
+        put: operations["updateSecurityReviewSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/review-settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
+        post: operations["testSecurityReviewSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The newest 20 reviews of a finding and the notes that are about it. An older server answers 404. */
+        get: operations["listSecurityReviews"];
+        put?: never;
+        /** @description Asks for a review of the finding (security.write). It returns at once; the list shows when it is done. Audit event security.review.request. */
+        post: operations["requestSecurityReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One review with what was sent for it (steps, kept for 90 days). Needs the permission to read logs as well. Audit event security.review.view. */
+        get: operations["getSecurityReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/review-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Facts that people wrote down for reviews, newest first. An older server answers 404. */
+        get: operations["listSecurityReviewNotes"];
+        put?: never;
+        /** @description Signed-in admins only. Audit event security.review.note.create. */
+        post: operations["createSecurityReviewNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/review-notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Signed-in admins only. Audit event security.review.note.update. */
+        put: operations["updateSecurityReviewNote"];
+        post?: never;
+        /** @description Signed-in admins only. Audit event security.review.note.delete. */
+        delete: operations["deleteSecurityReviewNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scans": {
         parameters: {
             query?: never;
@@ -2003,6 +2109,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Addresses blocked at the organization's firewalls (blocking.md). A block that has ended and is still at a firewall is among the active ones. Admin or higher. */
+        get: operations["listSecurityBlocks"];
+        put?: never;
+        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create. */
+        post: operations["createSecurityBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/blocks/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only. */
+        post: operations["checkSecurityBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/blocks/{id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ends a block now. Doing it again changes nothing. Admin or higher, from a phone too. Audit event security.block.end. */
+        post: operations["endSecurityBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where addresses can be blocked, and the addresses that never are. Admin or higher. */
+        get: operations["listSecurityFirewalls"];
+        put?: never;
+        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create. */
+        post: operations["createSecurityFirewall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/protected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update. */
+        put: operations["setSecurityProtectedAddresses"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update. */
+        put: operations["updateSecurityFirewall"];
+        post?: never;
+        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete. */
+        delete: operations["deleteSecurityFirewall"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only. */
+        post: operations["checkSecurityFirewall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/{id}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create. */
+        post: operations["createSecurityFirewallToken"];
+        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke. */
+        delete: operations["revokeSecurityFirewallToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/blocklists/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** The blocked addresses for a firewall that fetches them (no authentication besides the token) */
+        get: operations["getSecurityBlockList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scanner": {
         parameters: {
             query?: never;
@@ -2321,6 +2594,132 @@ export interface paths {
         /** @description Keeps the scan for two more minutes and says whether it has to stop. Only the API key that took it. */
         post: operations["heartbeatSecurityScan"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/attacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Findings that belong to one attack (security.md §14), the newest first. Missing from older servers (404). Admin or higher. */
+        get: operations["listSecurityAttacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/attacks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description An attack with its findings and one timeline. Every call is audited (security.attack.view). Admin or higher. */
+        get: operations["getSecurityAttack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/attacks/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Acknowledges, reopens or resolves every finding of the attack that the change applies to, each with its own history and audit event. The status of an attack follows from its findings. Admin or higher. */
+        post: operations["setSecurityAttackStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What openlog looks up about public addresses in findings (security.md §13). Missing from older servers (404). Admin or higher. */
+        get: operations["getSecurityAddressSettings"];
+        /** @description Audit event security.addresses.update. 409 when a key cannot be stored because OPENLOG_SECRETS_KEY is not set. */
+        put: operations["updateSecurityAddressSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Telegram channels with buttons, whether openlog reads their bots, and who linked their account (alerting.md §5.3). Missing from older servers (404). Admin or higher. */
+        get: operations["getSecurityTelegram"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/telegram/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only. Admin or higher. */
+        post: operations["createSecurityTelegramCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/telegram/links/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Unlinks a person's Telegram account. Admin or higher. */
+        delete: operations["deleteSecurityTelegramLink"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6782,6 +7181,8 @@ export interface components {
             notice?: string;
             /** @description Deployments in whose window every change this finding reports happened, at most 3. The finding is sorted after others of the same severity; its severity, fix target and notifications stay as they are (security.md §9). */
             deployments?: components["schemas"]["SecurityDeployment"][];
+            /** @description The attack it belongs to (security.md §14), empty for none. Missing from older servers */
+            attack_id?: string;
         };
         SecurityDeployment: {
             service: string;
@@ -6893,11 +7294,19 @@ export interface components {
             }[];
             /** @description Newest first, at most 200 */
             history: components["schemas"]["SecurityHistoryEntry"][];
+            /** @description Addresses on the internet that the finding names, which a person can block. Missing from older servers */
+            blockable_addresses?: string[];
+            /** @description What was known when it opened (security.md §12): process, command_line, parent, process_chain, pid, parent_pid, directory, user, target_user, login_user, login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256. Others may be added. Missing from older servers */
+            context?: {
+                [key: string]: string;
+            };
+            /** @description What is known about the addresses in the finding now (security.md §13). Missing from older servers */
+            addresses?: components["schemas"]["SecurityAddress"][];
         };
         SecurityHistoryEntry: {
             /** Format: date-time */
             at: string;
-            /** @description opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note or notified */
+            /** @description opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed, review_failed, address_blocked, address_unblocked or address_block_expired; more may follow */
             kind: string;
             /** @description Empty when openlog or an API key did it */
             actor_email: string;
@@ -6906,6 +7315,145 @@ export interface components {
             details: {
                 [key: string]: unknown;
             };
+        };
+        SecurityBlockTarget: {
+            firewall_id: string;
+            name: string;
+            kind: components["schemas"]["SecurityFirewallKind"];
+            /**
+             * @description pending: not there yet. applied: there. foreign: somebody else had put it there, and it stays after the block. gone: somebody took it out at the firewall. removing: has to go. removed: gone. abandoned: the firewall was deleted in openlog first.
+             * @enum {string}
+             */
+            state: "pending" | "applied" | "foreign" | "gone" | "removing" | "removed" | "abandoned";
+            /** Format: date-time */
+            changed_at: string;
+            /** @description Why the firewall cannot be changed at the moment */
+            error: string;
+        };
+        SecurityBlock: {
+            id: string;
+            address: string;
+            reason: string;
+            /** @description Empty when it was entered by hand or the finding is gone */
+            finding_id: string;
+            finding_title: string;
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** @enum {string} */
+            end_reason: "" | "expired" | "unblocked" | "renewed" | "protected";
+            /** @description Empty when its time was over */
+            ended_by_email: string;
+            firewalls: components["schemas"]["SecurityBlockTarget"][];
+        };
+        SecurityBlockList: {
+            blocks: components["schemas"]["SecurityBlock"][];
+            total: number;
+            has_more: boolean;
+        };
+        SecurityBlockInput: {
+            /** @description One IPv4 or IPv6 address */
+            address: string;
+            reason: string;
+            /** @default 24 */
+            duration_hours: number;
+            firewall_ids: string[];
+            finding_id?: string;
+            /** @description Replaces the active block of this address */
+            renew?: boolean;
+            password?: string;
+            /** @description Of two-factor sign-in */
+            code?: string;
+        };
+        SecurityBlockCheck: {
+            address: string;
+            allowed: boolean;
+            /** @description invalid, range, private, reserved, proxy, dns, own_host, own_domain, openlog, scanner, firewall, yourself or protected; empty when allowed */
+            code: string;
+            /** @description What it belongs to: a host, a domain, a provider or a range */
+            detail: string;
+            message: string;
+        };
+        /**
+         * @description feed: a list the firewall fetches. pfsense: an alias, through its REST API package. cloudflare: an IP list of an account
+         * @enum {string}
+         */
+        SecurityFirewallKind: "feed" | "pfsense" | "cloudflare";
+        SecurityFirewall: {
+            id: string;
+            kind: components["schemas"]["SecurityFirewallKind"];
+            name: string;
+            enabled: boolean;
+            url: string;
+            alias: string;
+            ca_certificate: string;
+            account_id: string;
+            list: string;
+            /** @description How often the firewall is expected to fetch a feed */
+            fetch_minutes: number;
+            key_set: boolean;
+            /** Format: date-time */
+            key_set_at: string | null;
+            key_set_by_email: string;
+            /** @description The key was encrypted with a key that openlog no longer has */
+            key_unreadable: boolean;
+            token_set: boolean;
+            /** Format: date-time */
+            token_set_at: string | null;
+            /** Format: date-time */
+            last_fetch_at: string | null;
+            last_fetch_address: string;
+            /** Format: date-time */
+            last_ok_at: string | null;
+            last_error: string;
+            /** Format: date-time */
+            failing_since: string | null;
+            /** @description Blocks that are there or on their way */
+            active: number;
+            /** @description Blocks that ended and are still there */
+            removing: number;
+            /** @description Only in the answer that creates it */
+            feed_url?: string;
+        };
+        SecurityFirewallInput: {
+            kind: components["schemas"]["SecurityFirewallKind"];
+            name: string;
+            /** @default true */
+            enabled: boolean;
+            /** @description pfsense: https://host[:port] */
+            url?: string;
+            /** @description pfsense: an alias of the type Host(s) */
+            alias?: string;
+            /** @description pfsense: PEM; empty for a certificate that systems trust already */
+            ca_certificate?: string;
+            /** @description cloudflare */
+            account_id?: string;
+            /** @description cloudflare: the name of an IP list */
+            list?: string;
+            /** @default 60 */
+            fetch_minutes: number;
+            /** @description Never comes out again. Empty keeps the stored one */
+            api_key?: string;
+        };
+        SecurityProtectedAddresses: {
+            /** @description Addresses and ranges */
+            protected: string[];
+        };
+        SecurityFirewallList: {
+            firewalls: components["schemas"]["SecurityFirewall"][];
+            protected: string[];
+            /** @description An API key can be stored */
+            secrets_configured: boolean;
+            max_firewalls: number;
+            max_active_blocks: number;
+            max_duration_hours: number;
+            default_duration_hours: number;
+            /** @description false: the person has to have signed in within the last 10 minutes */
+            has_password: boolean;
         };
         SecurityFindingList: {
             findings: components["schemas"]["SecurityFinding"][];
@@ -7003,6 +7551,168 @@ export interface components {
                 last_error: string;
             }[];
         };
+        SecurityAddress: {
+            address: string;
+            /** @description false: a private, documentation or reserved address, which is never looked up */
+            public: boolean;
+            /** @description Reverse DNS. Whoever has the address can write any name there */
+            hostname: string;
+            /** @description 0 = not known */
+            asn: number;
+            network: string;
+            network_name: string;
+            /** @description Where the network is registered */
+            country: string;
+            lists: {
+                /** @description feodo, spamhaus-drop, spamhaus-drop-v6 or tor-exits */
+                list: string;
+                /** @description c2: controls malware. hijacked: a network criminals run. tor: an exit of the Tor network */
+                kind: string;
+            }[];
+            /** @description The organization's own host that has this address */
+            host: components["schemas"]["SecuritySubject"] | null;
+            /** @description The address of openlog-scanner */
+            scanner: boolean;
+            /** @description What AbuseIPDB says, when the organization has a key for it */
+            report: {
+                score: number;
+                /** @description Within 90 days */
+                reports: number;
+                /** Format: date-time */
+                last_reported_at: string | null;
+                usage_type: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description When hostname and network were looked up; null = not yet
+             */
+            checked_at: string | null;
+        };
+        SecurityAttack: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Follows from its findings
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "resolved";
+            severity: components["schemas"]["SecuritySeverity"];
+            base_severity: components["schemas"]["SecuritySeverity"];
+            /** @description Why severity can be one step above base_severity: hosts (on several hosts), phases (combines access, execution or network) */
+            raised_by: string[];
+            /** @description Of its most severe finding */
+            title: string;
+            host_ids: string[];
+            /** @description Names */
+            hosts: string[];
+            /** @description access, execution, network */
+            phases: string[];
+            finding_count: number;
+            /** @description Open and acknowledged */
+            open_finding_count: number;
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        SecurityAttackDetail: components["schemas"]["SecurityAttack"] & {
+            /** @description Oldest first, at most 200 */
+            findings: components["schemas"]["SecurityFinding"][];
+            /** @description The samples its findings kept, oldest first. Not a full record */
+            timeline: {
+                /** Format: date-time */
+                at: string;
+                /** Format: uuid */
+                finding_id: string;
+                severity: components["schemas"]["SecuritySeverity"];
+                subject: components["schemas"]["SecuritySubject"];
+                title: string;
+                text: string;
+                phase: string;
+            }[];
+        };
+        SecurityAttackList: {
+            attacks: components["schemas"]["SecurityAttack"][];
+            total: number;
+            has_more: boolean;
+        };
+        SecurityAttackStatusInput: {
+            /** @enum {string} */
+            status: "open" | "acknowledged" | "resolved";
+            note?: string;
+        };
+        SecurityAddressSettings: {
+            /** @description Ask the DNS and AbuseIPDB about public addresses in findings of this organization */
+            lookups: boolean;
+            /** @description false: switched off for the whole server (OPENLOG_SECURITY_ADDRESS_LOOKUPS) */
+            lookups_allowed: boolean;
+            /** @description false: no key can be stored (OPENLOG_SECRETS_KEY) */
+            secrets_configured: boolean;
+            abuseipdb: {
+                key_set: boolean;
+                /** Format: date-time */
+                key_set_at: string | null;
+                key_set_by_email: string;
+                key_unreadable: boolean;
+                used_today: number;
+                /** @description Why the last request failed, empty when it did not */
+                error: string;
+            };
+            lists: {
+                list: string;
+                name: string;
+                kind: string;
+                enabled: boolean;
+                home: string;
+                /** @description Has to be shown with the list */
+                licence: string;
+                entries: number;
+                /** Format: date-time */
+                synced_at: string | null;
+                error: string;
+            }[];
+        };
+        SecurityAddressSettingsInput: {
+            lookups: boolean;
+            /** @description Absent: unchanged. Empty: removed */
+            abuseipdb_key?: string;
+        };
+        SecurityTelegram: {
+            channels: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Username, empty before openlog has reached the bot */
+                bot: string;
+                listening: boolean;
+                /** Format: date-time */
+                last_poll_at: string | null;
+                error: string;
+                /** @description Messages and pressed buttons that did nothing: from another chat, or from somebody who is not linked */
+                ignored: number;
+            }[];
+            links: {
+                /** Format: uuid */
+                user_id: string;
+                email: string;
+                telegram_name: string;
+                /** Format: date-time */
+                linked_at: string;
+                /** @description false: this person may not change findings any more, and their link does nothing */
+                allowed: boolean;
+                mine: boolean;
+            }[];
+        };
+        SecurityTelegramCodeInput: {
+            /** Format: uuid */
+            channel_id: string;
+        };
+        SecurityTelegramCode: {
+            /** @description What to send to the bot */
+            command: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         SecuritySettings: {
             fix_days: {
                 /** @default 1 */
@@ -7018,7 +7728,172 @@ export interface components {
             channel_ids: string[];
             digest_enabled: boolean;
             digest_hour: number;
+            /** @description Time zone of the digest and of the times in every security message */
             digest_timezone: string;
+        };
+        /**
+         * @description Empty until the review is done
+         * @enum {string}
+         */
+        SecurityReviewVerdict: "" | "attack" | "suspicious" | "likely_authorized" | "false_positive" | "unclear";
+        /** @enum {string} */
+        SecurityReviewNoteScope: "organization" | "host" | "rule" | "address";
+        SecurityReviewModel: {
+            id: string;
+            name: string;
+        };
+        SecurityReviewSettings: {
+            enabled: boolean;
+            /** @description Switched on, agreed to and with a readable key: a review can be asked for */
+            active: boolean;
+            /** @description Critical and high events are reviewed by themselves */
+            automatic: boolean;
+            model: string;
+            /** @description en or tr */
+            language: string;
+            daily_limit: number;
+            /** @description Reviews of the last 24 hours */
+            used_today: number;
+            api_key_set: boolean;
+            /** Format: date-time */
+            api_key_set_at: string | null;
+            api_key_set_by_email: string;
+            /** @description It was stored with an OPENLOG_SECRETS_KEY that openlog no longer has */
+            api_key_unreadable: boolean;
+            /** @description The version somebody agreed to; 0 = nobody did */
+            consent_version: number;
+            required_consent_version: number;
+            consent_email: string;
+            /** Format: date-time */
+            consent_at: string | null;
+            /** @description The default first */
+            models: components["schemas"]["SecurityReviewModel"][];
+            /** @description OPENLOG_SECRETS_KEY is set */
+            secrets_configured: boolean;
+            /** @description The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) */
+            gateway: boolean;
+        };
+        SecurityReviewSettingsInput: {
+            enabled: boolean;
+            automatic: boolean;
+            model: string;
+            /** @description en or tr */
+            language: string;
+            daily_limit: number;
+            /** @description Write-only. Missing = unchanged */
+            api_key?: string;
+            /** @description The version of the text that the person agrees to with this request */
+            consent_version?: number;
+        };
+        SecurityReviewTest: {
+            ok: boolean;
+            model: string;
+            milliseconds: number;
+            /** @description See SecurityReview.error_code */
+            error_code: string;
+            /** @description Anthropic's own words, if it said any */
+            error: string;
+        };
+        SecurityReviewReason: {
+            text: string;
+            /** @description Steps of the review it rests on; 0 is the finding itself */
+            checks: number[];
+            /** @description At least one of them was made and had an answer */
+            supported: boolean;
+        };
+        SecurityReviewNoteDraft: {
+            scope: components["schemas"]["SecurityReviewNoteScope"];
+            scope_value: string;
+            text: string;
+        };
+        SecurityReviewStep: {
+            n: number;
+            /** @description What was asked; empty for step 0, the finding */
+            tool: string;
+            input: {
+                [key: string]: unknown;
+            };
+            /** @description The text as it was sent. It comes from monitored hosts; show it as plain text */
+            output: string;
+            failed: boolean;
+            /** Format: date-time */
+            at: string;
+        };
+        SecurityReview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            finding_id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed";
+            automatic: boolean;
+            /** @description Empty for an automatic one and when an API key asked */
+            requested_by_email: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            model: string;
+            language: string;
+            verdict: components["schemas"]["SecurityReviewVerdict"];
+            confidence: number;
+            /** @description Written by a model; show it as plain text */
+            summary: string;
+            reasons: components["schemas"]["SecurityReviewReason"][];
+            todo: string[];
+            /** @description unsupported_reasons, harmless_unsupported, instructions_in_data, missing_data, limit_reached; more may follow */
+            warnings: string[];
+            /** @description What the model said before its answer was checked */
+            stated_verdict: string;
+            stated_confidence: number;
+            suggested_note: components["schemas"]["SecurityReviewNoteDraft"] | null;
+            /** @description switched_off, key_unreadable, interrupted, auth, permission, billing, model, rejected, rate_limited, overloaded, network, timeout, refused, invalid_answer, limit, internal; more may follow */
+            error_code: string;
+            error: string;
+            /** @description Questions asked so far */
+            checks: number;
+            requests: number;
+            /** @description Everything that was read, cached or not */
+            input_tokens: number;
+            /** @description The part of input_tokens that came from the cache */
+            cached_tokens: number;
+            output_tokens: number;
+            /** @description Only in the answer about one review */
+            steps?: components["schemas"]["SecurityReviewStep"][];
+        };
+        SecurityReviewNote: {
+            /** Format: uuid */
+            id: string;
+            scope: components["schemas"]["SecurityReviewNoteScope"];
+            /** @description host.id, rule id, or an address or network; empty for the organization */
+            scope_value: string;
+            host_name: string;
+            text: string;
+            /** @description A review proposed it */
+            suggested: boolean;
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SecurityReviewNoteInput: {
+            scope: components["schemas"]["SecurityReviewNoteScope"];
+            scope_value: string;
+            text: string;
+            suggested?: boolean;
+        };
+        SecurityReviewList: {
+            /** @description A review can be asked for */
+            active: boolean;
+            used_today: number;
+            daily_limit: number;
+            /** @description Newest first */
+            reviews: components["schemas"]["SecurityReview"][];
+            /** @description The notes a review of this finding gets */
+            notes: components["schemas"]["SecurityReviewNote"][];
         };
         /** @enum {string} */
         SecurityScanKind: "host" | "domain" | "image" | "github";
@@ -13095,6 +13970,8 @@ export interface components {
                 chat_id: string;
                 /** @description Topic of a forum group; absent or 0 = the chat itself */
                 message_thread_id?: number;
+                /** @description Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Absent = off; missing from older servers */
+                buttons?: boolean;
             };
         };
         /** @description Write-only. slack/teams/webhook: url; webhook: hmac_secret; email: smtp_password; pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key; telegram: bot_token. */
@@ -17634,6 +18511,302 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getSecurityReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityReviewSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description OPENLOG_SECRETS_KEY is not set, so the key cannot be stored */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    testSecurityReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the test found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewTest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description No usable key is stored */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSecurityReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reviews */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestSecurityReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It was asked for */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Reviews are switched off, or this finding is being reviewed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The daily limit is reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getSecurityReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityReviewNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        notes: components["schemas"]["SecurityReviewNote"][];
+                        max_notes: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityReviewNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityReviewNoteInput"];
+            };
+        };
+        responses: {
+            /** @description The note */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewNote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityReviewNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityReviewNoteInput"];
+            };
+        };
+        responses: {
+            /** @description The note */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewNote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteSecurityReviewNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listSecurityScans: {
         parameters: {
             query?: never;
@@ -18305,6 +19478,410 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    listSecurityBlocks: {
+        parameters: {
+            query?: {
+                state?: "active" | "ended";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Blocks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlockList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityBlockInput"];
+            };
+        };
+        responses: {
+            /** @description Blocked as soon as the firewall knows */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlock"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Already blocked, too many blocks, or the firewall is switched off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This address is never blocked; the message says why */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    checkSecurityBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    address: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlockCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    endSecurityBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The block */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlock"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityFirewalls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firewalls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewallList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityFirewall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityFirewallInput"];
+            };
+        };
+        responses: {
+            /** @description Firewall */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Too many firewalls, or no key to encrypt with */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setSecurityProtectedAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityProtectedAddresses"];
+            };
+        };
+        responses: {
+            /** @description As stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityProtectedAddresses"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityFirewall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityFirewallInput"];
+            };
+        };
+        responses: {
+            /** @description Firewall */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Another place was entered while addresses are blocked at this one */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteSecurityFirewall: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        left_behind: string[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Addresses are still blocked there */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checkSecurityFirewall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        error: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSecurityFirewallToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firewall with feed_url */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeSecurityFirewallToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firewall */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecurityBlockList: {
+        parameters: {
+            query?: {
+                /** @description Only IPv4 or only IPv6 addresses */
+                family?: "4" | "6";
+                /** @description placeholder: an empty list holds 192.0.2.1, for firewalls that take an empty file for a failed download */
+                empty?: "placeholder";
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One address per line; nothing when none is blocked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getSecurityScanner: {
         parameters: {
             query?: never;
@@ -18854,6 +20431,212 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityAttacks: {
+        parameters: {
+            query?: {
+                /** @description One or more of open, acknowledged, resolved, comma-separated; absent = all */
+                status?: string;
+                host_id?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attacks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAttackList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityAttack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attack */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAttackDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSecurityAttackStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityAttackStatusInput"];
+            };
+        };
+        responses: {
+            /** @description The attack as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAttackDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecurityAddressSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAddressSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityAddressSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityAddressSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAddressSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSecurityTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Channels and links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityTelegram"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityTelegramCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityTelegramCodeInput"];
+            };
+        };
+        responses: {
+            /** @description Code */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityTelegramCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteSecurityTelegramLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getSecurityCompliance: {

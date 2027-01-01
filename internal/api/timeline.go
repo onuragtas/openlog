@@ -159,8 +159,16 @@ func (s *Server) findingTimeline(w http.ResponseWriter, r *http.Request, sc *que
 	if err := s.security.AuditTimeline(r.Context(), p.OrgID, f, s.securityActor(r, p)); err != nil {
 		return err
 	}
-	ctx := r.Context()
+	out, err := s.readTimeline(r.Context(), sc, p.OrgID, f, at, before, after, want, limit)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
 
+// readTimeline puts the timeline of a finding together; want limits it to some sources, empty = all.
+func (s *Server) readTimeline(ctx context.Context, sc *query.Scope, orgID string, f *security.Finding, at time.Time, before, after time.Duration, want []string, limit int) (map[string]any, error) {
 	x := &timelineScope{sc: sc, addresses: f.Addresses(), from: at.Add(-before), to: at.Add(after)}
 	servicesErr := error(nil)
 	switch f.Subject.Type {
@@ -190,7 +198,7 @@ func (s *Server) findingTimeline(w http.ResponseWriter, r *http.Request, sc *que
 	}
 	readers := []reader{
 		{tlFindings, true, func(ctx context.Context) ([]timelineEventJSON, bool, error) {
-			return s.timelineFindings(ctx, p.OrgID, f, x)
+			return s.timelineFindings(ctx, orgID, f, x)
 		}},
 		{tlRequests, onServices || len(x.addresses) > 0, needsServices(x.requests)},
 		{tlErrors, onServices, needsServices(x.errors)},
@@ -221,13 +229,13 @@ func (s *Server) findingTimeline(w http.ResponseWriter, r *http.Request, sc *que
 			sources[i].Status = "unavailable"
 			continue
 		}
+		st := &sources[i] // here and not in the goroutine: the loop goes on appending, within the capacity
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			events, more, err := rd.read(ctx)
-			st := &sources[i]
 			if err != nil {
 				ae := s.toAPIError(err)
 				s.log.Warn("a source of a finding timeline failed", "source", rd.name, "finding_id", f.ID, "err", err)
@@ -243,7 +251,7 @@ func (s *Server) findingTimeline(w http.ResponseWriter, r *http.Request, sc *que
 	}
 	wg.Wait()
 	if errors.Is(ctx.Err(), context.Canceled) { // when time ran out, what was read by then is still an answer
-		return ctx.Err()
+		return nil, ctx.Err()
 	}
 
 	events := slices.Concat(results...)
@@ -266,12 +274,11 @@ func (s *Server) findingTimeline(w http.ResponseWriter, r *http.Request, sc *que
 	if addresses == nil {
 		addresses = []string{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"finding_id": f.ID, "at": formatTime(at), "from": formatTime(x.from), "to": formatTime(x.to),
+	return map[string]any{"finding_id": f.ID, "at": formatTime(at), "from": formatTime(x.from), "to": formatTime(x.to),
 		// The one thing a reader must not lose, so it is part of the answer and not only of the documentation.
 		"basis":  "correlation",
 		"scope":  map[string]any{"host_id": x.hostID, "services": names, "addresses": addresses},
-		"events": events, "truncated": truncated, "sources": sources})
-	return nil
+		"events": events, "truncated": truncated, "sources": sources}, nil
 }
 
 // nearest keeps the n events closest to at.

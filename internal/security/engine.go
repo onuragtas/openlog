@@ -63,6 +63,10 @@ type EngineOptions struct {
 	Vulns VulnReader
 	// Images reads which container images run; nil = their origin is not checked.
 	Images ImageReader
+	// Context reads what else is known about an event when its finding opens; nil = findings have what the event itself says.
+	Context ContextReader
+	// Addresses looks up public addresses; nil = nothing is looked up or downloaded.
+	Addresses *AddressBook
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
 	Deployments DeploymentFinder
 	Log         *slog.Logger
@@ -84,6 +88,8 @@ type Engine struct {
 	originAt, imagesAt map[string]time.Time
 
 	sensorSeen seenSet
+
+	notifier *notifier
 
 	cRuns       *prometheus.CounterVec
 	cSensorRuns *prometheus.CounterVec
@@ -116,6 +122,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 		hLag: prometheus.NewHistogram(prometheus.HistogramOpts{Name: "openlog_security_rule_lag_seconds",
 			Help: "How far behind now an organization's logs were evaluated.", Buckets: prometheus.ExponentialBuckets(10, 2, 12)}),
 	}
+	e.notifier = &notifier{store: store, reader: o.Context, addresses: o.Addresses, instance: o.Instance, wait: noticeWait, log: o.Log}
 	if o.Registerer != nil {
 		o.Registerer.MustRegister(e.cRuns, e.cSensorRuns, e.cFindings, e.hLag)
 	}
@@ -124,6 +131,15 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 
 // Run works until ctx is done. Any number of engines may run: the database hands each stream to one of them.
 func (e *Engine) Run(ctx context.Context) {
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	wg.Add(1)
+	// On its own: a message must not wait for an organization with many logs.
+	go func() { defer wg.Done(); e.notifier.run(ctx) }()
+	if e.o.Addresses != nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); e.syncLists(ctx) }()
+	}
 	var lastTimed time.Time
 	for ctx.Err() == nil {
 		if now := e.o.Now(); now.Sub(lastTimed) >= time.Minute {
@@ -154,6 +170,19 @@ func (e *Engine) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
+// syncLists keeps the public lists of bad addresses up to date. A download can take a while, which nothing else waits for.
+func (e *Engine) syncLists(ctx context.Context) {
+	for ctx.Err() == nil {
+		if err := e.o.Addresses.SyncLists(ctx); err != nil && ctx.Err() == nil {
+			e.o.Log.Warn("cannot update the lists of bad addresses", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Minute):
 		}
 	}
 }
@@ -441,8 +470,13 @@ type hit struct {
 // apply evaluates one page and stores what it found.
 func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 	var hits []hit
+	listed, err := ev.e.store.listedKind(ctx)
+	if err != nil {
+		return err
+	}
 	for i := range recs {
 		e := ParseEvent(recs[i])
+		e.listed = listed
 		for _, r := range ev.rules {
 			if fields, ok := r.Match(&e); ok {
 				hits = append(hits, hit{r, &e, fields})
@@ -498,14 +532,15 @@ func (h *hit) observation() Observation {
 		}
 	}
 	for k, v := range h.fields {
-		if _, std := e.Fields[k]; !std {
+		if _, std := e.Fields[k]; !std && v != "" {
 			attrs[k] = v
 		}
 	}
+	about := logContext(e, h.fields)
 	return Observation{Source: SourceRules, RuleID: r.ID, Kind: KindEvent, Severity: r.Severity, Title: fill(r.FindingTitle, h.fields),
 		Description: r.Description, Remediation: r.Remediation, References: r.References,
 		Subject: Subject{Type: SubjectHost, ID: e.HostID, Name: e.HostName}, Item: Clean(fill(r.Item, h.fields), 1000), ObservedAt: e.At, EventKey: e.key,
-		Evidence: []Evidence{{At: e.At, Text: e.Raw, Attributes: attrs}}}
+		Evidence: []Evidence{{At: e.At, Text: e.Raw, Attributes: attrs}}, Context: about, Links: eventLinks("", e.HostID, about), Phase: r.phase(h.fields)}
 }
 
 // scanGuard knows when the hosts of hits were being scanned, as far back as a correlation looks.
@@ -953,6 +988,7 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_scan_buckets WHERE bucket < $1`, fullHorizon + 24*time.Hour},
 		{`DELETE FROM security_runs WHERE created_at < $1 AND status <> 'receiving'`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_scan_jobs WHERE started_at < $1 AND status <> 'running'`, 90 * 24 * time.Hour},
+		{`DELETE FROM security_review_steps WHERE at < $1`, reviewStepsKept},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_dmarc_reports WHERE end_at < $1`, dmarcKeep},
@@ -961,6 +997,12 @@ func (s *Store) Prune(ctx context.Context) error {
 		// A build stays as long as something it produced runs, however old it is.
 		{`DELETE FROM security_builds b WHERE received_at < $1 AND NOT EXISTS (SELECT 1 FROM security_origin_items i WHERE b.id IN (i.build_id, i.before_build))`, buildKeep},
 		{`DELETE FROM ingest_liveness WHERE last_at < $1`, 24 * time.Hour},
+		{`DELETE FROM security_blocks b WHERE b.ended_at < $1 AND NOT EXISTS (SELECT 1 FROM security_block_targets t WHERE t.block_id = b.id AND t.state = 'removing')`, 400 * 24 * time.Hour},
+		{`DELETE FROM security_address_info WHERE looked_up_at < $1`, 30 * 24 * time.Hour},
+		{`DELETE FROM security_address_reports WHERE looked_up_at < $1`, 30 * 24 * time.Hour},
+		{`DELETE FROM security_notices WHERE queued_at < $1`, 24 * time.Hour}, // an engine that could not send it for a day
+		{`DELETE FROM telegram_link_codes WHERE expires_at < $1`, 0},
+		{`DELETE FROM security_attacks a WHERE updated_at < $1 AND NOT EXISTS (SELECT 1 FROM security_attack_findings m WHERE m.attack_id = a.id)`, 24 * time.Hour},
 		{`DELETE FROM security_findings WHERE status = 'resolved' AND resolved_at < $1`, 400 * 24 * time.Hour}, // like alert incidents
 	} {
 		if _, err := s.pool.Exec(ctx, p.sql, now.Add(-p.age)); err != nil {

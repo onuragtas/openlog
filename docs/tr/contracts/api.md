@@ -85,6 +85,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | DMARC raporu gönderme (`POST /security/dmarc/reports`) | | | ✓ | ✓ | ✓ (`findings_writer` da) |
 | CI'ın ne ürettiğini bildirme (`POST /security/builds`) | | | ✓ | ✓ | ✓ (`build_writer` da) |
 | Neyin taranacağını seçme (`/security/scanner/settings`, `/options`, `/targets`), tarayıcı kurma ve kaldırma (`/codes`, `/scanners`) | | | ✓ | ✓ | |
+| Adresi güvenlik duvarında engelleme, güvenlik duvarı tanımlama, korunan adresler (`POST /security/blocks`, `/security/firewalls`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), dashboard okuma (özel olanlar: yalnızca oluşturan), dışa aktarma | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Dashboard oluşturma, içe aktarma ve çoğaltma; **kendi** dashboard'larını değiştirme/silme | | ✓ | ✓ | ✓ | ✓ |
@@ -2125,7 +2126,13 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
+| `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
+| `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | bulgunun incelemeleri; inceleme iste (`202`); gönderilen veriyle birlikte bir inceleme |
+| `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | incelemelere verilen gerçekler |
 | `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
+| `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | tek saldırıya ait bulgular: `status`, `host_id`; bulguları ve zaman çizelgesiyle tek saldırı; hepsini üstlenme, yeniden açma ya da çözme; [security.md](/tr/contracts/security) §14 |
+| `GET /security/addresses` · `PUT` | genel adreslerle ilgili neyin sorulduğu, AbuseIPDB anahtarı (girer, bir daha çıkmaz) ve herkese açık listeler; [security.md](/tr/contracts/security) §13 |
+| `GET /security/telegram` · `POST …/code` · `DELETE …/links/{user_id}` | düğmeli kanallar ve bağlı hesaplar; çağıranın kendi hesabını bağlayacağı kod (yalnızca oturum açmış kişiler); bağlantıyı kaldırma; [alerting.md](/tr/contracts/alerting) §5.3 |
 | `GET /security/scanner` · `PUT …/settings` | tarayıcının durumu; ayarlar ve onay |
 | `PUT /security/scanner/options` | tarayıcıların konsoldan aldıkları; GitHub token'ı girer, bir daha çıkmaz |
 | `POST /security/scanner/codes` · `DELETE …/{id}` · `DELETE /security/scanner/scanners/{id}` | yeni tarayıcı için tek kullanımlık kod; tarayıcıyı kaldırma ve anahtarını iptal etme |
@@ -2135,6 +2142,9 @@ biçimleri `openapi.yaml` içindedir.
 | `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | yalnızca `openlog-scanner`: iş alma, haber verme |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | yalnızca `openlog-scanner`: kodu anahtarla değiştirme (oturumsuz, adres başına sınırlı); ayarları |
 | `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
+| `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | engelli adresler (`state=active\|ended`, `limit`, `offset`); engelleme (parola ister); engellenebilir mi; engeli bitirme; [blocking.md](/tr/contracts/blocking) |
+| `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | adreslerin engellendiği yerler; bağlantı denemesi; çekilen listenin adresi; hiç engellenmeyen adresler |
+| `GET /public/blocklists/{token}` | güvenlik duvarı için metin olarak engelli adresler; giriş istemez |
 | `POST /security/results` · `POST /security/results/sarif` | tarayıcı sonuçları |
 
 ## Güvenlik açıkları {#vulnerabilities}
@@ -2584,7 +2594,7 @@ her şeyi değiştirir ve kanalları yönetir. `OPENLOG_AUTH_MODE=static` ile ku
 | `GET /api/v1/alerts/incidents?state=open,acknowledged&rule_id=&severity=&limit=&cursor=` | en yenisi başta (varsayılan 50, en fazla 500), `next_cursor` (son sayfada `null`; sonraki için `cursor` olarak ver), `counts {open, acknowledged, resolved (7 d)}` |
 | `GET /api/v1/alerts/incidents/{id}` | Incident + `events` (zaman çizelgesi) + `deliveries` |
 | `POST /api/v1/alerts/incidents/{id}/acknowledge` · `…/resolve` `{"note"?}` · `…/notes` `{"text"}` | ack idempotent'tir (çözülmüşse `409`; yeniden bildirimleri durdurur) ve incident'ın PagerDuty/Opsgenie/Telegram kanalları için `acknowledged` bildirimini kuyruğa alır (alerting.md §5.1); resolve çözüm bildirimlerini kuyruğa alır; note → `201` olay |
-| `GET /api/v1/alerts/channels` · `POST` · `GET/PUT/DELETE /api/v1/alerts/channels/{id}` | türler `slack`·`email`·`webhook`·`teams`·`pagerduty`·`opsgenie`·`telegram` (`config.telegram`: `chat_id`, isteğe bağlı `message_thread_id`); sırlar yalnızca yazılabilir (`url`, `hmac_secret`, `smtp_password`, `routing_key`, `api_key`, `bot_token`; `secret_hints` maskeli; gönderilmeyen sır alanları saklanan değerleri korur; `generated_secrets` oluştururken bir kez); liste `secrets_configured` taşır. `OPENLOG_SECRETS_KEY` yoksa `409` |
+| `GET /api/v1/alerts/channels` · `POST` · `GET/PUT/DELETE /api/v1/alerts/channels/{id}` | türler `slack`·`email`·`webhook`·`teams`·`pagerduty`·`opsgenie`·`telegram` (`config.telegram`: `chat_id`, isteğe bağlı `message_thread_id` ve `buttons`); sırlar yalnızca yazılabilir (`url`, `hmac_secret`, `smtp_password`, `routing_key`, `api_key`, `bot_token`; `secret_hints` maskeli; gönderilmeyen sır alanları saklanan değerleri korur; `generated_secrets` oluştururken bir kez); liste `secrets_configured` taşır. `OPENLOG_SECRETS_KEY` yoksa `409` |
 | `POST /api/v1/alerts/channels/{id}/test` | eşzamanlı test gönderimi: `{"success", "status_code", "error", "duration_ms", "notification_id"}` (kanal varsa her zaman `200`). PagerDuty ve Opsgenie testleri alert'i açıp hemen kapatır |
 | `GET /api/v1/alerts/routing-rules` · `POST` · `GET/PUT/DELETE /api/v1/alerts/routing-rules/{id}` | sıralı yönlendirme kuralları (alerting.md §5.6): `{name, position, enabled, is_default, channel_ids, match {severities, services, rule_types, labels, time_window}}`; okumalar her rol, yazmalar admin/owner. İkinci varsayılan rota için veya 100 kuralda `409` |
 | `POST /api/v1/alerts/routing-rules/reorder` `{"ids": [...]}` | admin/owner: değerlendirme sırasını ayarlar; `ids` organizasyonun her yönlendirme kuralını tam bir kez listelemelidir (aksi halde `400`) → yeniden sıralanmış liste |

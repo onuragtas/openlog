@@ -100,7 +100,7 @@ Kurallar `logsource.category` taşıyan [Sigma kurallarıdır](security.md#_4-ru
 | Kategori | Alanlar |
 |---|---|
 | `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
-| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed` |
+| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (herkese açık bir listedeki adres için `c2`, `hijacked`, `tor`; [security.md](/tr/contracts/security) §13) |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `many`), `Detail`, `Package`, `Owner`, `Mode`, `User` |
 | `host_state` | `State`, `Reason`, `Detail`; yalnız yerleşik kurallar |
 
@@ -121,6 +121,7 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-temp-program` `/tmp`, `/dev/shm` içinden program | T1059, T1036.005 | orta |
 | `openlog.sensor-shell-connection` shell'in kendisi internete bağlanıyor | T1059.004, T1095 | kritik |
 | `openlog.sensor-outbound` izin listesinde yok | T1071, T1041 | yüksek |
+| `openlog.sensor-listed-connection` zararlı yazılım yöneten bir sunucuya ya da suç ağına bağlantı | T1071 | kritik |
 | `openlog.sensor-silent` | T1562.001 | yüksek, hemen gönderilir |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | orta |
 | `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta, orta, yüksek (hemen gönderilir) |
@@ -151,7 +152,9 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 `.deb`, `.rpm` ve tarball üretilir, imzalı release manifest'inde (`security-agent` bileşeni) listelenir ve eBPF profilleyicininkiler gibi doğrulanır ([ebpf-profiler.md](ebpf-profiler.md)):
 
 - `install.sh --with-security-agent` paketi kurar. Bu bayrak olmadan asla kurulmaz.
-- Infra agent yapılandırmasında `security_agent.mode: auto`, tarball'ı kurar ve D-149'daki doğrulama, sağlık kontrolü ve rollback ile infra agent'ın sürümünde tutar. Varsayılan `manual` bir şey yapmaz; `off` kurduğunu kaldırır. Paketle yapılmış kuruluma dokunulmaz. Fleet sayfası bunu henüz yönetmez.
+- **Kendini günceller.** Sensör nasıl kurulmuş olursa olsun, infra agent onu kendi sürümünde tutar: imzalı sürümü indirir; bir sonraki açılışının yetkili adımı onu yeniden doğrular, ona geçer ve sensörü yeniden başlatır. Yeni sürümün kuralları ve kontrolleri hemen etkindir.
+  Paketin dosyalarına dokunulmaz; yeni sürümler yanlarına (`versions/<v>`), en yenisinin systemd birimi `/etc/systemd/system`'a konur. Açılmayan ya da `health_check_after` (2 dakika) boyunca ayakta kalmayan sürümün yerine öncekine, o yoksa paketteki sürüme dönülür ve o sürüm bir daha denenmez.
+- Infra agent yapılandırmasında `security_agent.mode`: `update` (varsayılan) bunu yapar ve sensörü asla kendiliğinden kurmaz; `auto` olmayan yere de kurar; `manual` dokunmaz; `off` paketteki sürüme döner ya da agent'ın kurduğunu kaldırır. Bunu henüz filo sayfası yönetmez.
 
 | Değişken (`/etc/openlog-security-agent/openlog-security-agent.env`) | Varsayılan |
 |---|---|
@@ -182,4 +185,4 @@ Bu çalıştırmaların birinde sensör bütçesini bir dakika aştı (bir CPU'n
 bulgularına bakar.
 
 **Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
-dosyalı büyük bir sunucu; `security_agent.mode: auto` ile gerçek makinede kurulum (kodu birim testleriyle kapsanır). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.
+dosyalı büyük bir sunucu; `security_agent.mode: auto` ile ilk kurulum (güncelleme, systemd altında `agents/infra/test/update/component.sh` ile denenir). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.

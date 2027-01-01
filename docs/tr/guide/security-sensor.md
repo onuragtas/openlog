@@ -28,6 +28,8 @@ sudo openlog-security-agent -self-test
 
 Host bir dakika içinde openlog'da **Güvenlik → Sensörler** altında görünür. Bulguları admin ve owner görür.
 
+Bir kez kurarsınız. Bundan sonra infra agent onu kendisiyle birlikte günceller ve yeni sürümün getirdiği özellikler başka bir adım istemeden çalışır. `config.yaml` içinde `security_agent.mode: manual` bunu kapatır.
+
 **Güvendiğiniz bir sunucuya kurun.** O anda sunucuda ne varsa normal durum sayılır ve raporlanmaz.
 
 ## Sunucuda ne yapar {#what-it-does-on-the-host}

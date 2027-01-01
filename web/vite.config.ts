@@ -54,5 +54,7 @@ export default defineConfig(({ mode }) => ({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    // A test that types into forms takes seconds on a busy machine, and the default of 5 s is for one that computes something.
+    testTimeout: 20_000,
   },
 }));

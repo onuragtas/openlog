@@ -459,7 +459,7 @@ variables (integration setting passwords in agent sync).
 | Variable | Default | Description |
 |---|---|---|
 | `OPENLOG_ALERT_ENABLED` | `true` | `openlog-allinone` only: run the evaluator and dispatcher in the process |
-| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets, integration setting passwords, secret header values of synthetic checks, the secrets of two-factor sign-in and the passwords of DMARC mailboxes (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, integration settings cannot store passwords, two-factor sign-in cannot be set up, and header values of synthetic checks are stored without encryption. Keep it with your backups. Same value on every api, alert and ingest pod |
+| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets, integration setting passwords, secret header values of synthetic checks, the API keys of reviews with AI, of firewalls and of AbuseIPDB, the secrets of two-factor sign-in and the passwords of DMARC mailboxes (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, integration settings cannot store passwords, two-factor sign-in cannot be set up, and header values of synthetic checks are stored without encryption. Keep it with your backups. Same value on every api, alert and ingest pod |
 | `OPENLOG_SECRETS_KEY_PREVIOUS` | `` | Comma-separated old keys still accepted for decryption during a rotation (then run `openlog-alert rotate-secrets`) |
 | `OPENLOG_PUBLIC_URL` | `` | Web UI base URL for links in notifications (`https://openlog.example.com`); empty = no links |
 | `OPENLOG_ALERT_LEASE_TTL` | `30s` | Rule lease lifetime (≥ 5s): a dead pod's rules move after this long |
@@ -473,6 +473,12 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_ALERT_MAX_RULES_PER_ORG` | `1000` | api: rules per organization |
 | `OPENLOG_ALERT_EVALUATION_HISTORY` | `true` | Write evaluation summaries to ClickHouse `alert_evaluations` (direct shard inserts, batched every 5 s; [alerting.md](alerting.md) §3.6). The replica `host_name:port` of `system.clusters` must be reachable, as for direct processor inserts |
 | `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Evaluate the security log rules of every organization in the alert evaluator, one ClickHouse query per organization and minute ([security.md](security.md) §5). `false` stops the rules only: results of scanners, exceptions and the daily digest keep working |
+| `OPENLOG_ANTHROPIC_BASE_URL` | `` | api: the operator's own gateway to the Anthropic API for [reviews of findings with AI](security-review.md). Empty = `https://api.anthropic.com`. The keys and the data of every organization that uses reviews go through it, and the settings page says that it is set |
+| `OPENLOG_SECURITY_ADDRESS_LOOKUPS` | `true` | Ask the DNS, and AbuseIPDB for organizations with a key, about public addresses in security findings ([security.md](security.md) §13). `false` asks nobody, whatever an organization chose. Read by the api too, as are the lists below |
+| `OPENLOG_SECURITY_LIST_FEODO_URL` | `https://feodotracker.abuse.ch/downloads/ipblocklist.txt` | List of malware control servers (abuse.ch Feodo Tracker, CC0), downloaded every 6 hours. A mirror, or `off`. Nothing is sent: the lists are compared on the server |
+| `OPENLOG_SECURITY_LIST_DROP_URL` | `https://www.spamhaus.org/drop/drop_v4.json` | Spamhaus DROP, networks that criminals run, downloaded once a day. A mirror, or `off` |
+| `OPENLOG_SECURITY_LIST_DROP_V6_URL` | `https://www.spamhaus.org/drop/drop_v6.json` | The same for IPv6. A mirror, or `off` |
+| `OPENLOG_SECURITY_LIST_TOR_URL` | `https://check.torproject.org/torbulkexitlist` | Exits of the Tor network, downloaded every 6 hours. A mirror, or `off` |
 | `OPENLOG_ALERT_DISPATCH_WORKERS` | `4` | Concurrent deliveries per pod |
 | `OPENLOG_ALERT_DELIVERY_TIMEOUT` | `10s` | Per HTTP/SMTP delivery attempt |
 | `OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS` | `10` | Then the notification is `failed` (also after 24 h) |
@@ -636,7 +642,7 @@ openlog runs in a container: bind those to `127.0.0.1`. Every other internal ser
 | Variable | Default | Services | Description |
 |---|---|---|---|
 | `OPENLOG_SYNTHETICS_ENABLED` | `true` | api | Offer `/api/v1/synthetics/*` and run the scheduler on the leader |
-| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api, alert | Let checks reach private, loopback and CGNAT addresses, except openlog's own databases and internal ports. `openlog-alert` lets a mailbox with [DMARC reports](dmarc.md) have a private address then, never a loopback one. It needs the same value, and the same `OPENLOG_SIGNUP_ENABLED`, as the api; the compose file and the Helm chart see to that |
+| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api, alert | Let checks reach private, loopback and CGNAT addresses, except openlog's own databases and internal ports. Also decides whether openlog may connect to a firewall in a private network ([blocking.md](blocking.md) §2). `openlog-alert` lets a mailbox with [DMARC reports](dmarc.md) have a private address then, never a loopback one. It needs the same value, and the same `OPENLOG_SIGNUP_ENABLED`, as the api; the compose file and the Helm chart see to that |
 | `OPENLOG_SYNTHETICS_MAX_CONCURRENT` | `20` | api | Concurrent runs of all organizations together on the leader (1–1000) |
 | `OPENLOG_SYNTHETICS_TENANT_MAX_CONCURRENT` | `5` | api | Concurrent runs of one organization (1–`OPENLOG_SYNTHETICS_MAX_CONCURRENT`), so one tenant cannot use the whole pool |
 | `OPENLOG_SYNTHETICS_MAX_RESPONSE_BYTES` | `1048576` | api | Response body one run reads (1024–67108864); a larger response fails the run instead of being truncated |

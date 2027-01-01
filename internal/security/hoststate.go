@@ -113,11 +113,16 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 
 // syncStates opens the states that hold and are not open yet, and resolves the open ones of the scope that no longer hold.
 func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Observation) (ObserveResult, error) {
-	return s.syncStatesKeeping(ctx, orgID, scope, obs, nil)
+	return s.syncStatesKeeping(ctx, orgID, SourceRules, scope, obs, nil)
 }
 
-// syncStatesKeeping is syncStates for a list that does not cover everything: what is open about a subject that keep names stays open.
-func (s *Store) syncStatesKeeping(ctx context.Context, orgID, scope string, obs []Observation, keep func(subject string) bool) (ObserveResult, error) {
+// syncStatesOf is syncStates for the findings of one source.
+func (s *Store) syncStatesOf(ctx context.Context, orgID, source, scope string, obs []Observation) (ObserveResult, error) {
+	return s.syncStatesKeeping(ctx, orgID, source, scope, obs, nil)
+}
+
+// syncStatesKeeping is syncStatesOf for a list that does not cover everything: what is open about a subject that keep names stays open.
+func (s *Store) syncStatesKeeping(ctx context.Context, orgID, source, scope string, obs []Observation, keep func(subject string) bool) (ObserveResult, error) {
 	var res ObserveResult
 	groups, err := groupObservations(obs, s.clock())
 	if err != nil {
@@ -129,7 +134,7 @@ func (s *Store) syncStatesKeeping(ctx context.Context, orgID, scope string, obs 
 	}
 	open := map[[32]byte]string{}
 	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text, subject_id FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
-		AND scope = $3 AND status <> 'resolved'`, orgID, SourceRules, scope)
+		AND scope = $3 AND status <> 'resolved'`, orgID, source, scope)
 	if err != nil {
 		return res, err
 	}
@@ -161,13 +166,9 @@ func (s *Store) syncStatesKeeping(ctx context.Context, orgID, scope string, obs 
 	if len(groups) == 0 && len(gone) == 0 {
 		return res, nil
 	}
-	route, err := s.loadRouting(ctx, orgID)
-	if err != nil {
-		return res, err
-	}
 	now := s.clock()
 	err = s.inTx(ctx, func(tx pgx.Tx) error {
-		if res, err = s.observeTx(ctx, tx, orgID, groups, "", route); err != nil || len(gone) == 0 {
+		if res, err = s.observeTx(ctx, tx, orgID, groups, ""); err != nil || len(gone) == 0 {
 			return err
 		}
 		rows, err := tx.Query(ctx, `SELECT id::text FROM security_findings WHERE id = ANY($1::uuid[]) AND status <> 'resolved' ORDER BY fingerprint FOR UPDATE`, gone)

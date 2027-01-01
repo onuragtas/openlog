@@ -32,6 +32,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/onuragtas/openlog/agents/infra/internal/ebpfprofiler"
 	"github.com/onuragtas/openlog/agents/infra/internal/phpagent"
 	"github.com/onuragtas/openlog/agents/infra/internal/update"
 	lib "github.com/onuragtas/openlog/libs/release"
@@ -89,6 +90,8 @@ func release(args []string) error {
 	corrupt := fs.Bool("corrupt", false, "flip a byte of the archive after signing (sha256 mismatch, same size)")
 	goos := fs.String("os", "linux", "target OS: linux, darwin (tar.gz) or windows (zip)")
 	layout := fs.String("layout", "flat", "flat or v (see the package comment)")
+	sensor := fs.String("sensor", "", "security sensor binary to release with the agent (component.sh)")
+	sensorUnit := fs.String("sensor-unit", "", "its systemd unit")
 	fs.Parse(args)
 
 	seed, err := os.ReadFile(*seedFile)
@@ -140,6 +143,33 @@ func release(args []string) error {
 			Name: name, URL: strings.TrimRight(*baseURL, "/") + "/" + releasePath(*layout, *version, name),
 			SHA256: hex.EncodeToString(sum[:]), Size: int64(len(archive)),
 		}},
+	}
+	if *sensor != "" {
+		prog, err := os.ReadFile(*sensor)
+		if err != nil {
+			return err
+		}
+		unit, err := os.ReadFile(*sensorUnit)
+		if err != nil {
+			return err
+		}
+		c := ebpfprofiler.SecurityAgent
+		top := c.TopDir(*version, *goos, *arch)
+		tgz, err := tarball(top, []string{c.Binary, c.UnitFile}, map[string]fileEntry{c.Binary: {prog, 0o755}, c.UnitFile: {unit, 0o644}})
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(tgz)
+		name := top + "." + lib.FormatTarGz
+		m.Artifacts = append(m.Artifacts, lib.Artifact{Component: c.Name, OS: *goos, Arch: *arch, Format: lib.FormatTarGz, Name: name,
+			URL: strings.TrimRight(*baseURL, "/") + "/" + releasePath(*layout, *version, name), SHA256: hex.EncodeToString(sum[:]), Size: int64(len(tgz))})
+		p := filepath.Join(*out, filepath.FromSlash(releasePath(*layout, *version, name)))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(p, tgz, 0o644); err != nil {
+			return err
+		}
 	}
 	data, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {

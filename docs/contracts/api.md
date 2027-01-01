@@ -88,6 +88,7 @@ means the operation needs a signed-in user whatever the key's role.
 | Send DMARC reports (`POST /security/dmarc/reports`) | | | ✓ | ✓ | ✓ (also `findings_writer`) |
 | Say what a CI built (`POST /security/builds`) | | | ✓ | ✓ | ✓ (also `build_writer`) |
 | Choose what is scanned (`/security/scanner/settings`, `/options`, `/targets`), set up and remove a scanner (`/codes`, `/scanners`) | | | ✓ | ✓ | |
+| Block an address at the firewall, set up firewalls, protected addresses (`POST /security/blocks`, `/security/firewalls`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), read dashboards (private ones: creator only), export | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create, import and duplicate dashboards; change/delete **own** dashboards | | ✓ | ✓ | ✓ | ✓ |
@@ -2167,7 +2168,13 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest |
+| `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
+| `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | reviews of a finding; ask for one (`202`); one with what was sent |
+| `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | facts that reviews are given |
 | `GET /security/scans` | latest run per scanner and scope |
+| `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | findings that belong to one attack: `status`, `host_id`; one of them with its findings and timeline; acknowledge, reopen or resolve all of them; [security.md](security.md) §14 |
+| `GET /security/addresses` · `PUT` | what is looked up about public addresses, the AbuseIPDB key (goes in and never comes out) and the public lists; [security.md](security.md) §13 |
+| `GET /security/telegram` · `POST …/code` · `DELETE …/links/{user_id}` | channels with buttons and linked accounts; a code to link the caller's own (signed-in people only); unlink; [alerting.md](alerting.md) §5.3 |
 | `GET /security/scanner` · `PUT …/settings` | state of the scanner; settings and consent |
 | `PUT /security/scanner/options` | what scanners take from the console; the GitHub token goes in and never comes out |
 | `POST /security/scanner/codes` · `DELETE …/{id}` · `DELETE /security/scanner/scanners/{id}` | one-time code for a new scanner; remove a scanner and revoke its key |
@@ -2177,6 +2184,9 @@ request and response shapes in `openapi.yaml`.
 | `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | `openlog-scanner` only: take work, report |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | `openlog-scanner` only: exchange a code for its key (no login, limited per address); its settings |
 | `GET /security/compliance` | controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A with what watches them and what is open; [security.md](security.md) §11 |
+| `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | blocked addresses (`state=active\|ended`, `limit`, `offset`); block one (password needed); may it be blocked; end a block; [blocking.md](blocking.md) |
+| `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | where addresses are blocked; test the connection; the address of a fetched list; addresses that are never blocked |
+| `GET /public/blocklists/{token}` | the blocked addresses as text, for a firewall; no login |
 | `GET /security/sensors` · `GET`, `DELETE /security/sensors/{host_id}` · `POST …/baseline` | hosts with the security sensor; one of them with its files; remove; take the next report as the new state ([security-sensor.md](security-sensor.md)) |
 | `GET /security/events?host_id=` | programs and connections of a host: `kind`, `q`, `from`, `to`, `limit` (50, max 200) |
 | `GET /security/outbound` · `POST /security/outbound/rules` · `DELETE …/rules/{id}` · `PUT /security/outbound/alerts` | outbound allowlist, its proposals, and whether a connection outside it is a finding |
@@ -2636,7 +2646,7 @@ everything and manage channels. Not available with `OPENLOG_AUTH_MODE=static` (`
 | `GET /api/v1/alerts/incidents?state=open,acknowledged&rule_id=&severity=&limit=&cursor=` | newest first (default 50, max 500), `next_cursor` (`null` on the last page; pass it as `cursor` for the next one), `counts {open, acknowledged, resolved (7 d)}` |
 | `GET /api/v1/alerts/incidents/{id}` | Incident + `events` (timeline) + `deliveries` |
 | `POST /api/v1/alerts/incidents/{id}/acknowledge` · `…/resolve` `{"note"?}` · `…/notes` `{"text"}` | ack is idempotent (`409` when resolved; stops re-notifications) and enqueues an `acknowledged` notification for the incident's PagerDuty/Opsgenie/Telegram channels (alerting.md §5.1); resolve enqueues resolve notifications; note → `201` event |
-| `GET /api/v1/alerts/channels` · `POST` · `GET/PUT/DELETE /api/v1/alerts/channels/{id}` | types `slack`·`email`·`webhook`·`teams`·`pagerduty`·`opsgenie`·`telegram` (`config.telegram`: `chat_id`, optional `message_thread_id`); secrets are write-only (`url`, `hmac_secret`, `smtp_password`, `routing_key`, `api_key`, `bot_token`; `secret_hints` masked; omitted secret fields keep stored values; `generated_secrets` once on create); list carries `secrets_configured`. `409` without `OPENLOG_SECRETS_KEY` |
+| `GET /api/v1/alerts/channels` · `POST` · `GET/PUT/DELETE /api/v1/alerts/channels/{id}` | types `slack`·`email`·`webhook`·`teams`·`pagerduty`·`opsgenie`·`telegram` (`config.telegram`: `chat_id`, optional `message_thread_id` and `buttons`); secrets are write-only (`url`, `hmac_secret`, `smtp_password`, `routing_key`, `api_key`, `bot_token`; `secret_hints` masked; omitted secret fields keep stored values; `generated_secrets` once on create); list carries `secrets_configured`. `409` without `OPENLOG_SECRETS_KEY` |
 | `POST /api/v1/alerts/channels/{id}/test` | synchronous test send: `{"success", "status_code", "error", "duration_ms", "notification_id"}` (always `200` when the channel exists). PagerDuty and Opsgenie tests open and close the alert at once |
 | `GET /api/v1/alerts/routing-rules` · `POST` · `GET/PUT/DELETE /api/v1/alerts/routing-rules/{id}` | ordered routing rules (alerting.md §5.6): `{name, position, enabled, is_default, channel_ids, match {severities, services, rule_types, labels, time_window}}`; reads any role, writes admin/owner. `409` for a second default route or at 100 rules |
 | `POST /api/v1/alerts/routing-rules/reorder` `{"ids": [...]}` | admin/owner: sets the evaluation order; `ids` must list every routing rule of the organization exactly once (`400` otherwise) → the reordered list |

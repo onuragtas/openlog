@@ -2781,6 +2781,180 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/review-settings:
+    get:
+      tags: [security]
+      operationId: getSecurityReviewSettings
+      description: Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404.
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [security]
+      operationId: updateSecurityReviewSettings
+      description: "Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityReviewSettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "OPENLOG_SECRETS_KEY is not set, so the key cannot be stored", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /api/v1/security/review-settings/test:
+    post:
+      tags: [security]
+      operationId: testSecurityReviewSettings
+      description: "Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one."
+      responses:
+        "200":
+          description: What the test found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewTest" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: No usable key is stored, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/findings/{id}/reviews:
+    get:
+      tags: [security]
+      operationId: listSecurityReviews
+      description: The newest 20 reviews of a finding and the notes that are about it. An older server answers 404.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [security]
+      operationId: requestSecurityReview
+      description: "Asks for a review of the finding (security.write). It returns at once; the list shows when it is done. Audit event security.review.request."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "202":
+          description: It was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Reviews are switched off, or this finding is being reviewed", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: The daily limit is reached, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /api/v1/security/findings/{id}/reviews/{review_id}:
+    get:
+      tags: [security]
+      operationId: getSecurityReview
+      description: "One review with what was sent for it (steps, kept for 90 days). Needs the permission to read logs as well. Audit event security.review.view."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: review_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/review-notes:
+    get:
+      tags: [security]
+      operationId: listSecurityReviewNotes
+      description: Facts that people wrote down for reviews, newest first. An older server answers 404.
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema: { type: object, required: [notes, max_notes], properties: { notes: { type: array, items: { $ref: "#/components/schemas/SecurityReviewNote" } }, max_notes: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: createSecurityReviewNote
+      description: Signed-in admins only. Audit event security.review.note.create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityReviewNoteInput" }
+      responses:
+        "201":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewNote" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/review-notes/{id}:
+    put:
+      tags: [security]
+      operationId: updateSecurityReviewNote
+      description: Signed-in admins only. Audit event security.review.note.update.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityReviewNoteInput" }
+      responses:
+        "200":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewNote" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityReviewNote
+      description: Signed-in admins only. Audit event security.review.note.delete.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/scans:
     get:
       tags: [security]
@@ -3269,6 +3443,231 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/blocks:
+    get:
+      tags: [security]
+      operationId: listSecurityBlocks
+      description: Addresses blocked at the organization's firewalls (blocking.md). A block that has ended and is still at a firewall is among the active ones. Admin or higher.
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [active, ended], default: active } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: Blocks
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockList" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+    post:
+      tags: [security]
+      operationId: createSecurityBlock
+      description: >-
+        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the
+        code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockInput" } } }
+      responses:
+        "201":
+          description: Blocked as soon as the firewall knows
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlock" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already blocked, too many blocks, or the firewall is switched off
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: This address is never blocked; the message says why
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/blocks/check:
+    post:
+      tags: [security]
+      operationId: checkSecurityBlock
+      description: Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [address], properties: { address: { type: string } } } } }
+      responses:
+        "200":
+          description: Answer
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockCheck" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/blocks/{id}/unblock:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: endSecurityBlock
+      description: Ends a block now. Doing it again changes nothing. Admin or higher, from a phone too. Audit event security.block.end.
+      responses:
+        "200":
+          description: The block
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlock" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/firewalls:
+    get:
+      tags: [security]
+      operationId: listSecurityFirewalls
+      description: Where addresses can be blocked, and the addresses that never are. Admin or higher.
+      responses:
+        "200":
+          description: Firewalls
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallList" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+    post:
+      tags: [security]
+      operationId: createSecurityFirewall
+      description: Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
+      responses:
+        "201":
+          description: Firewall
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Too many firewalls, or no key to encrypt with
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/v1/security/firewalls/protected:
+    put:
+      tags: [security]
+      operationId: setSecurityProtectedAddresses
+      description: Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityProtectedAddresses" } } }
+      responses:
+        "200":
+          description: As stored
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityProtectedAddresses" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/firewalls/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: updateSecurityFirewall
+      description: Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
+      responses:
+        "200":
+          description: Firewall
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another place was entered while addresses are blocked at this one
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+    delete:
+      tags: [security]
+      operationId: deleteSecurityFirewall
+      description: Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete.
+      parameters:
+        - { name: force, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Deleted
+          content: { application/json: { schema: { type: object, required: [left_behind], properties: { left_behind: { type: array, items: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Addresses are still blocked there
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/v1/security/firewalls/{id}/check:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: checkSecurityFirewall
+      description: Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only.
+      responses:
+        "200":
+          description: Result
+          content: { application/json: { schema: { type: object, required: [ok, error], properties: { ok: { type: boolean }, error: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/firewalls/{id}/token:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: createSecurityFirewallToken
+      description: Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create.
+      responses:
+        "201":
+          description: Firewall with feed_url
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+    delete:
+      tags: [security]
+      operationId: revokeSecurityFirewallToken
+      description: Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke.
+      responses:
+        "200":
+          description: Firewall
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/public/blocklists/{token}:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityBlockList
+      summary: The blocked addresses for a firewall that fetches them (no authentication besides the token)
+      security: []
+      parameters:
+        - { name: family, in: query, schema: { type: string, enum: ["4", "6"] }, description: Only IPv4 or only IPv6 addresses }
+        - { name: empty, in: query, schema: { type: string, enum: [placeholder] }, description: "placeholder: an empty list holds 192.0.2.1, for firewalls that take an empty file for a failed download" }
+      responses:
+        "200":
+          description: One address per line; nothing when none is blocked
+          content: { text/plain: { schema: { type: string } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /api/v1/security/scanner:
     get:
       tags: [security]
@@ -3660,6 +4059,151 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/attacks:
+    get:
+      tags: [security]
+      operationId: listSecurityAttacks
+      description: >-
+        Findings that belong to one attack (security.md §14), the newest first. Missing from older servers (404). Admin or higher.
+      parameters:
+        - { name: status, in: query, schema: { type: string }, description: "One or more of open, acknowledged, resolved, comma-separated; absent = all" }
+        - { name: host_id, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Attacks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAttackList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/attacks/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityAttack
+      description: An attack with its findings and one timeline. Every call is audited (security.attack.view). Admin or higher.
+      responses:
+        "200":
+          description: Attack
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAttackDetail" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/attacks/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: setSecurityAttackStatus
+      description: >-
+        Acknowledges, reopens or resolves every finding of the attack that the change applies to, each with its own history and audit event. The
+        status of an attack follows from its findings. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityAttackStatusInput" }
+      responses:
+        "200":
+          description: The attack as it is now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAttackDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/addresses:
+    get:
+      tags: [security]
+      operationId: getSecurityAddressSettings
+      description: What openlog looks up about public addresses in findings (security.md §13). Missing from older servers (404). Admin or higher.
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAddressSettings" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [security]
+      operationId: updateSecurityAddressSettings
+      description: Audit event security.addresses.update. 409 when a key cannot be stored because OPENLOG_SECRETS_KEY is not set.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityAddressSettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAddressSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/telegram:
+    get:
+      tags: [security]
+      operationId: getSecurityTelegram
+      description: Telegram channels with buttons, whether openlog reads their bots, and who linked their account (alerting.md §5.3). Missing from older servers (404). Admin or higher.
+      responses:
+        "200":
+          description: Channels and links
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityTelegram" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/telegram/code:
+    post:
+      tags: [security]
+      operationId: createSecurityTelegramCode
+      description: >-
+        A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and
+        replaces an earlier one. Signed-in people only. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityTelegramCodeInput" }
+      responses:
+        "201":
+          description: Code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityTelegramCode" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/telegram/links/{user_id}:
+    parameters:
+      - { name: user_id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityTelegramLink
+      description: Unlinks a person's Telegram account. Admin or higher.
+      responses:
+        "204": { description: Unlinked }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/security/compliance:
     get:
@@ -10740,6 +11284,7 @@ components:
             Deployments in whose window every change this finding reports happened, at most 3. The finding is sorted after others of the same
             severity; its severity, fix target and notifications stay as they are (security.md §9).
           items: { $ref: "#/components/schemas/SecurityDeployment" }
+        attack_id: { type: string, description: "The attack it belongs to (security.md §14), empty for none. Missing from older servers" }
     SecurityDeployment:
       type: object
       required: [service, namespace, environment, version, previous_version, at]
@@ -10833,16 +11378,154 @@ components:
               type: array
               description: Newest first, at most 200
               items: { $ref: "#/components/schemas/SecurityHistoryEntry" }
+            blockable_addresses:
+              type: array
+              items: { type: string }
+              description: Addresses on the internet that the finding names, which a person can block. Missing from older servers
+            context:
+              type: object
+              description: >-
+                What was known when it opened (security.md §12): process, command_line, parent, process_chain, pid, parent_pid, directory, user, target_user, login_user,
+                login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256.
+                Others may be added. Missing from older servers
+              additionalProperties: { type: string }
+            addresses:
+              type: array
+              description: What is known about the addresses in the finding now (security.md §13). Missing from older servers
+              items: { $ref: "#/components/schemas/SecurityAddress" }
     SecurityHistoryEntry:
       type: object
       required: [at, kind, actor_email, actor_api_key_name, note, details]
       properties:
         at: { type: string, format: date-time }
-        kind: { type: string, description: "opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note or notified" }
+        kind: { type: string, description: "opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed, review_failed, address_blocked, address_unblocked or address_block_expired; more may follow" }
         actor_email: { type: string, description: "Empty when openlog or an API key did it" }
         actor_api_key_name: { type: string }
         note: { type: string }
         details: { type: object, additionalProperties: true }
+    SecurityBlockTarget:
+      type: object
+      required: [firewall_id, name, kind, state, changed_at, error]
+      properties:
+        firewall_id: { type: string }
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/SecurityFirewallKind" }
+        state:
+          type: string
+          enum: [pending, applied, foreign, gone, removing, removed, abandoned]
+          description: >-
+            pending: not there yet. applied: there. foreign: somebody else had put it there, and it stays after the block. gone: somebody took it out at the firewall.
+            removing: has to go. removed: gone. abandoned: the firewall was deleted in openlog first.
+        changed_at: { type: string, format: date-time }
+        error: { type: string, description: Why the firewall cannot be changed at the moment }
+    SecurityBlock:
+      type: object
+      required: [id, address, reason, finding_id, finding_title, created_by_email, created_at, expires_at, ended_at, end_reason, ended_by_email, firewalls]
+      properties:
+        id: { type: string }
+        address: { type: string }
+        reason: { type: string }
+        finding_id: { type: string, description: Empty when it was entered by hand or the finding is gone }
+        finding_title: { type: string }
+        created_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        end_reason: { type: string, enum: ["", expired, unblocked, renewed, protected] }
+        ended_by_email: { type: string, description: Empty when its time was over }
+        firewalls: { type: array, items: { $ref: "#/components/schemas/SecurityBlockTarget" } }
+    SecurityBlockList:
+      type: object
+      required: [blocks, total, has_more]
+      properties:
+        blocks: { type: array, items: { $ref: "#/components/schemas/SecurityBlock" } }
+        total: { type: integer }
+        has_more: { type: boolean }
+    SecurityBlockInput:
+      type: object
+      required: [address, reason, firewall_ids]
+      properties:
+        address: { type: string, description: One IPv4 or IPv6 address }
+        reason: { type: string, maxLength: 500 }
+        duration_hours: { type: integer, minimum: 1, maximum: 168, default: 24 }
+        firewall_ids: { type: array, items: { type: string }, minItems: 1 }
+        finding_id: { type: string }
+        renew: { type: boolean, description: Replaces the active block of this address }
+        password: { type: string }
+        code: { type: string, description: Of two-factor sign-in }
+    SecurityBlockCheck:
+      type: object
+      required: [address, allowed, code, detail, message]
+      properties:
+        address: { type: string }
+        allowed: { type: boolean }
+        code: { type: string, description: "invalid, range, private, reserved, proxy, dns, own_host, own_domain, openlog, scanner, firewall, yourself or protected; empty when allowed" }
+        detail: { type: string, description: "What it belongs to: a host, a domain, a provider or a range" }
+        message: { type: string }
+    SecurityFirewallKind:
+      type: string
+      enum: [feed, pfsense, cloudflare]
+      description: "feed: a list the firewall fetches. pfsense: an alias, through its REST API package. cloudflare: an IP list of an account"
+    SecurityFirewall:
+      type: object
+      required: [id, kind, name, enabled, url, alias, ca_certificate, account_id, list, fetch_minutes, key_set, key_set_at, key_set_by_email, key_unreadable, token_set, token_set_at,
+        last_fetch_at, last_fetch_address, last_ok_at, last_error, failing_since, active, removing]
+      properties:
+        id: { type: string }
+        kind: { $ref: "#/components/schemas/SecurityFirewallKind" }
+        name: { type: string }
+        enabled: { type: boolean }
+        url: { type: string }
+        alias: { type: string }
+        ca_certificate: { type: string }
+        account_id: { type: string }
+        list: { type: string }
+        fetch_minutes: { type: integer, description: How often the firewall is expected to fetch a feed }
+        key_set: { type: boolean }
+        key_set_at: { type: [string, "null"], format: date-time }
+        key_set_by_email: { type: string }
+        key_unreadable: { type: boolean, description: The key was encrypted with a key that openlog no longer has }
+        token_set: { type: boolean }
+        token_set_at: { type: [string, "null"], format: date-time }
+        last_fetch_at: { type: [string, "null"], format: date-time }
+        last_fetch_address: { type: string }
+        last_ok_at: { type: [string, "null"], format: date-time }
+        last_error: { type: string }
+        failing_since: { type: [string, "null"], format: date-time }
+        active: { type: integer, description: Blocks that are there or on their way }
+        removing: { type: integer, description: Blocks that ended and are still there }
+        feed_url: { type: string, description: Only in the answer that creates it }
+    SecurityFirewallInput:
+      type: object
+      required: [kind, name]
+      properties:
+        kind: { $ref: "#/components/schemas/SecurityFirewallKind" }
+        name: { type: string, maxLength: 100 }
+        enabled: { type: boolean, default: true }
+        url: { type: string, description: "pfsense: https://host[:port]" }
+        alias: { type: string, description: "pfsense: an alias of the type Host(s)" }
+        ca_certificate: { type: string, description: "pfsense: PEM; empty for a certificate that systems trust already" }
+        account_id: { type: string, description: cloudflare }
+        list: { type: string, description: "cloudflare: the name of an IP list" }
+        fetch_minutes: { type: integer, minimum: 1, maximum: 1440, default: 60 }
+        api_key: { type: string, description: Never comes out again. Empty keeps the stored one }
+    SecurityProtectedAddresses:
+      type: object
+      required: [protected]
+      properties:
+        protected: { type: array, maxItems: 200, items: { type: string }, description: Addresses and ranges }
+    SecurityFirewallList:
+      type: object
+      required: [firewalls, protected, secrets_configured, max_firewalls, max_active_blocks, max_duration_hours, default_duration_hours, has_password]
+      properties:
+        firewalls: { type: array, items: { $ref: "#/components/schemas/SecurityFirewall" } }
+        protected: { type: array, items: { type: string } }
+        secrets_configured: { type: boolean, description: An API key can be stored }
+        max_firewalls: { type: integer }
+        max_active_blocks: { type: integer }
+        max_duration_hours: { type: integer }
+        default_duration_hours: { type: integer }
+        has_password: { type: boolean, description: "false: the person has to have signed in within the last 10 minutes" }
     SecurityFindingList:
       type: object
       required: [findings, total, has_more, summary]
@@ -10932,6 +11615,170 @@ components:
               evaluated_to: { type: [string, "null"], format: date-time }
               last_run_at: { type: [string, "null"], format: date-time }
               last_error: { type: string }
+    SecurityAddress:
+      type: object
+      required: [address, public, hostname, asn, network, network_name, country, lists, host, scanner, report, checked_at]
+      properties:
+        address: { type: string }
+        public: { type: boolean, description: "false: a private, documentation or reserved address, which is never looked up" }
+        hostname: { type: string, description: Reverse DNS. Whoever has the address can write any name there }
+        asn: { type: integer, description: 0 = not known }
+        network: { type: string }
+        network_name: { type: string }
+        country: { type: string, description: Where the network is registered, ISO 3166-1 alpha-2 }
+        lists:
+          type: array
+          items:
+            type: object
+            required: [list, kind]
+            properties:
+              list: { type: string, description: "feodo, spamhaus-drop, spamhaus-drop-v6 or tor-exits" }
+              kind: { type: string, description: "c2: controls malware. hijacked: a network criminals run. tor: an exit of the Tor network" }
+        host:
+          description: The organization's own host that has this address
+          oneOf: [{ $ref: "#/components/schemas/SecuritySubject" }, { type: "null" }]
+        scanner: { type: boolean, description: The address of openlog-scanner }
+        report:
+          description: What AbuseIPDB says, when the organization has a key for it
+          oneOf:
+            - type: object
+              required: [score, reports, last_reported_at, usage_type]
+              properties:
+                score: { type: integer, minimum: 0, maximum: 100 }
+                reports: { type: integer, description: Within 90 days }
+                last_reported_at: { type: [string, "null"], format: date-time }
+                usage_type: { type: string }
+            - { type: "null" }
+        checked_at: { type: [string, "null"], format: date-time, description: When hostname and network were looked up; null = not yet }
+    SecurityAttack:
+      type: object
+      required: [id, status, severity, base_severity, raised_by, title, host_ids, hosts, phases, finding_count, open_finding_count, first_seen_at, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, acknowledged, resolved], description: Follows from its findings }
+        severity: { $ref: "#/components/schemas/SecuritySeverity" }
+        base_severity: { $ref: "#/components/schemas/SecuritySeverity" }
+        raised_by: { type: array, items: { type: string }, description: "Why severity can be one step above base_severity: hosts (on several hosts), phases (combines access, execution or network)" }
+        title: { type: string, description: Of its most severe finding }
+        host_ids: { type: array, items: { type: string } }
+        hosts: { type: array, items: { type: string }, description: Names }
+        phases: { type: array, items: { type: string }, description: "access, execution, network" }
+        finding_count: { type: integer }
+        open_finding_count: { type: integer, description: Open and acknowledged }
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+    SecurityAttackDetail:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityAttack" }
+        - type: object
+          required: [findings, timeline]
+          properties:
+            findings: { type: array, items: { $ref: "#/components/schemas/SecurityFinding" }, description: "Oldest first, at most 200" }
+            timeline:
+              type: array
+              description: The samples its findings kept, oldest first. Not a full record
+              items:
+                type: object
+                required: [at, finding_id, severity, subject, title, text, phase]
+                properties:
+                  at: { type: string, format: date-time }
+                  finding_id: { type: string, format: uuid }
+                  severity: { $ref: "#/components/schemas/SecuritySeverity" }
+                  subject: { $ref: "#/components/schemas/SecuritySubject" }
+                  title: { type: string }
+                  text: { type: string }
+                  phase: { type: string }
+    SecurityAttackList:
+      type: object
+      required: [attacks, total, has_more]
+      properties:
+        attacks: { type: array, items: { $ref: "#/components/schemas/SecurityAttack" } }
+        total: { type: integer }
+        has_more: { type: boolean }
+    SecurityAttackStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [open, acknowledged, resolved] }
+        note: { type: string, maxLength: 4000 }
+    SecurityAddressSettings:
+      type: object
+      required: [lookups, lookups_allowed, secrets_configured, abuseipdb, lists]
+      properties:
+        lookups: { type: boolean, description: Ask the DNS and AbuseIPDB about public addresses in findings of this organization }
+        lookups_allowed: { type: boolean, description: "false: switched off for the whole server (OPENLOG_SECURITY_ADDRESS_LOOKUPS)" }
+        secrets_configured: { type: boolean, description: "false: no key can be stored (OPENLOG_SECRETS_KEY)" }
+        abuseipdb:
+          type: object
+          required: [key_set, key_set_at, key_set_by_email, key_unreadable, used_today, error]
+          properties:
+            key_set: { type: boolean }
+            key_set_at: { type: [string, "null"], format: date-time }
+            key_set_by_email: { type: string }
+            key_unreadable: { type: boolean }
+            used_today: { type: integer }
+            error: { type: string, description: "Why the last request failed, empty when it did not" }
+        lists:
+          type: array
+          items:
+            type: object
+            required: [list, name, kind, enabled, home, licence, entries, synced_at, error]
+            properties:
+              list: { type: string }
+              name: { type: string }
+              kind: { type: string }
+              enabled: { type: boolean }
+              home: { type: string }
+              licence: { type: string, description: Has to be shown with the list }
+              entries: { type: integer }
+              synced_at: { type: [string, "null"], format: date-time }
+              error: { type: string }
+    SecurityAddressSettingsInput:
+      type: object
+      required: [lookups]
+      properties:
+        lookups: { type: boolean }
+        abuseipdb_key: { type: string, description: "Absent: unchanged. Empty: removed" }
+    SecurityTelegram:
+      type: object
+      required: [channels, links]
+      properties:
+        channels:
+          type: array
+          items:
+            type: object
+            required: [id, name, bot, listening, last_poll_at, error, ignored]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              bot: { type: string, description: "Username, empty before openlog has reached the bot" }
+              listening: { type: boolean }
+              last_poll_at: { type: [string, "null"], format: date-time }
+              error: { type: string }
+              ignored: { type: integer, description: "Messages and pressed buttons that did nothing: from another chat, or from somebody who is not linked" }
+        links:
+          type: array
+          items:
+            type: object
+            required: [user_id, email, telegram_name, linked_at, allowed, mine]
+            properties:
+              user_id: { type: string, format: uuid }
+              email: { type: string }
+              telegram_name: { type: string }
+              linked_at: { type: string, format: date-time }
+              allowed: { type: boolean, description: "false: this person may not change findings any more, and their link does nothing" }
+              mine: { type: boolean }
+    SecurityTelegramCodeInput:
+      type: object
+      required: [channel_id]
+      properties:
+        channel_id: { type: string, format: uuid }
+    SecurityTelegramCode:
+      type: object
+      required: [command, expires_at]
+      properties:
+        command: { type: string, description: What to send to the bot }
+        expires_at: { type: string, format: date-time }
     SecuritySettings:
       type: object
       required: [fix_days, channel_ids, digest_enabled, digest_hour, digest_timezone]
@@ -10947,7 +11794,143 @@ components:
         channel_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: Alert channels used when no routing rule matches }
         digest_enabled: { type: boolean }
         digest_hour: { type: integer, minimum: 0, maximum: 23 }
-        digest_timezone: { type: string }
+        digest_timezone: { type: string, description: Time zone of the digest and of the times in every security message }
+    SecurityReviewVerdict: { type: string, enum: ["", attack, suspicious, likely_authorized, false_positive, unclear], description: Empty until the review is done }
+    SecurityReviewNoteScope: { type: string, enum: [organization, host, rule, address] }
+    SecurityReviewModel:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    SecurityReviewSettings:
+      type: object
+      required: [enabled, active, automatic, model, language, daily_limit, used_today, api_key_set, api_key_set_at, api_key_set_by_email, api_key_unreadable, consent_version, required_consent_version, consent_email, consent_at, models, secrets_configured, gateway]
+      properties:
+        enabled: { type: boolean }
+        active: { type: boolean, description: "Switched on, agreed to and with a readable key: a review can be asked for" }
+        automatic: { type: boolean, description: Critical and high events are reviewed by themselves }
+        model: { type: string }
+        language: { type: string, description: en or tr }
+        daily_limit: { type: integer }
+        used_today: { type: integer, description: Reviews of the last 24 hours }
+        api_key_set: { type: boolean }
+        api_key_set_at: { type: [string, "null"], format: date-time }
+        api_key_set_by_email: { type: string }
+        api_key_unreadable: { type: boolean, description: It was stored with an OPENLOG_SECRETS_KEY that openlog no longer has }
+        consent_version: { type: integer, description: The version somebody agreed to; 0 = nobody did }
+        required_consent_version: { type: integer }
+        consent_email: { type: string }
+        consent_at: { type: [string, "null"], format: date-time }
+        models: { type: array, items: { $ref: "#/components/schemas/SecurityReviewModel" }, description: The default first }
+        secrets_configured: { type: boolean, description: OPENLOG_SECRETS_KEY is set }
+        gateway: { type: boolean, description: The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) }
+    SecurityReviewSettingsInput:
+      type: object
+      required: [enabled, automatic, model, language, daily_limit]
+      properties:
+        enabled: { type: boolean }
+        automatic: { type: boolean }
+        model: { type: string }
+        language: { type: string, description: en or tr }
+        daily_limit: { type: integer, minimum: 1, maximum: 500 }
+        api_key: { type: string, description: Write-only. Missing = unchanged, empty = removed }
+        consent_version: { type: integer, description: The version of the text that the person agrees to with this request }
+    SecurityReviewTest:
+      type: object
+      required: [ok, model, milliseconds, error_code, error]
+      properties:
+        ok: { type: boolean }
+        model: { type: string }
+        milliseconds: { type: integer }
+        error_code: { type: string, description: See SecurityReview.error_code }
+        error: { type: string, description: "Anthropic's own words, if it said any" }
+    SecurityReviewReason:
+      type: object
+      required: [text, checks, supported]
+      properties:
+        text: { type: string }
+        checks: { type: array, items: { type: integer }, description: Steps of the review it rests on; 0 is the finding itself }
+        supported: { type: boolean, description: At least one of them was made and had an answer }
+    SecurityReviewNoteDraft:
+      type: object
+      required: [scope, scope_value, text]
+      properties:
+        scope: { $ref: "#/components/schemas/SecurityReviewNoteScope" }
+        scope_value: { type: string }
+        text: { type: string }
+    SecurityReviewStep:
+      type: object
+      required: [n, tool, input, output, failed, at]
+      properties:
+        n: { type: integer }
+        tool: { type: string, description: "What was asked; empty for step 0, the finding" }
+        input: { type: object, additionalProperties: true }
+        output: { type: string, description: The text as it was sent. It comes from monitored hosts; show it as plain text }
+        failed: { type: boolean }
+        at: { type: string, format: date-time }
+    SecurityReview:
+      type: object
+      required: [id, finding_id, status, automatic, requested_by_email, requested_at, started_at, finished_at, model, language, verdict, confidence, summary, reasons, todo, warnings, stated_verdict, stated_confidence, suggested_note, error_code, error, checks, requests, input_tokens, cached_tokens, output_tokens]
+      properties:
+        id: { type: string, format: uuid }
+        finding_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, done, failed] }
+        automatic: { type: boolean }
+        requested_by_email: { type: string, description: Empty for an automatic one and when an API key asked }
+        requested_at: { type: string, format: date-time }
+        started_at: { type: [string, "null"], format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        model: { type: string }
+        language: { type: string }
+        verdict: { $ref: "#/components/schemas/SecurityReviewVerdict" }
+        confidence: { type: integer, minimum: 0, maximum: 100 }
+        summary: { type: string, description: Written by a model; show it as plain text }
+        reasons: { type: array, items: { $ref: "#/components/schemas/SecurityReviewReason" } }
+        todo: { type: array, items: { type: string } }
+        warnings: { type: array, items: { type: string }, description: "unsupported_reasons, harmless_unsupported, instructions_in_data, missing_data, limit_reached; more may follow" }
+        stated_verdict: { type: string, description: What the model said before its answer was checked }
+        stated_confidence: { type: integer }
+        suggested_note:
+          oneOf: [{ $ref: "#/components/schemas/SecurityReviewNoteDraft" }, { type: "null" }]
+        error_code: { type: string, description: "switched_off, key_unreadable, interrupted, auth, permission, billing, model, rejected, rate_limited, overloaded, network, timeout, refused, invalid_answer, limit, internal; more may follow" }
+        error: { type: string }
+        checks: { type: integer, description: Questions asked so far }
+        requests: { type: integer }
+        input_tokens: { type: integer, description: "Everything that was read, cached or not" }
+        cached_tokens: { type: integer, description: The part of input_tokens that came from the cache }
+        output_tokens: { type: integer }
+        steps: { type: array, items: { $ref: "#/components/schemas/SecurityReviewStep" }, description: Only in the answer about one review }
+    SecurityReviewNote:
+      type: object
+      required: [id, scope, scope_value, host_name, text, suggested, created_by_email, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        scope: { $ref: "#/components/schemas/SecurityReviewNoteScope" }
+        scope_value: { type: string, description: "host.id, rule id, or an address or network; empty for the organization" }
+        host_name: { type: string }
+        text: { type: string }
+        suggested: { type: boolean, description: A review proposed it }
+        created_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SecurityReviewNoteInput:
+      type: object
+      required: [scope, scope_value, text]
+      properties:
+        scope: { $ref: "#/components/schemas/SecurityReviewNoteScope" }
+        scope_value: { type: string, maxLength: 512 }
+        text: { type: string, minLength: 1, maxLength: 1000 }
+        suggested: { type: boolean }
+    SecurityReviewList:
+      type: object
+      required: [active, used_today, daily_limit, reviews, notes]
+      properties:
+        active: { type: boolean, description: A review can be asked for }
+        used_today: { type: integer }
+        daily_limit: { type: integer }
+        reviews: { type: array, items: { $ref: "#/components/schemas/SecurityReview" }, description: Newest first }
+        notes: { type: array, items: { $ref: "#/components/schemas/SecurityReviewNote" }, description: The notes a review of this finding gets }
     SecurityScanKind: { type: string, enum: [host, domain, image, github] }
     SecurityScanName: { type: string, enum: [openvas, nuclei, domain, trivy, github] }
     SecurityScanWindow:
@@ -17759,6 +18742,10 @@ components:
               minimum: 0
               maximum: 2147483647
               description: Topic of a forum group; absent or 0 = the chat itself
+            buttons:
+              type: boolean
+              description: >-
+                Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Absent = off; missing from older servers
 
     AlertChannelSecrets:
       type: object

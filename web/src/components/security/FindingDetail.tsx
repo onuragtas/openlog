@@ -28,10 +28,14 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { translateOptional } from "@/i18n/dynamic";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { openInApp } from "@/lib/links";
 import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
+import { BlockForm } from "./BlockForm";
+import { FindingAddresses, FindingContext } from "./FindingContext";
 import { FindingTimeline } from "./FindingTimeline";
+import { ReviewSection } from "./ReviewSection";
 import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
 
 export interface FindingDetailProps {
@@ -39,6 +43,9 @@ export interface FindingDetailProps {
   onOpenHost: (hostId: string) => void;
   onOpenTrace: (traceId: string) => void;
   onOpenFinding: (id: string) => void;
+  /** Opens the form for blocking this address of the finding: a button in a message leads here (security.Store.BlockLink). */
+  block?: string;
+  onOpenAttack: (id: string) => void;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -56,6 +63,8 @@ const MAX_EVENT_OCCURRENCES = 1000;
 /** A value of a history entry in words where openlog wrote it, and as it is otherwise. */
 function detailText(key: string, v: unknown, locale: string): string {
   if (typeof v !== "string") return JSON.stringify(v);
+  if (key === "verdict") return translateOptional(`security.review.verdicts.${v}`, v);
+  if (key === "error") return translateOptional(`security.review.errors.${v}`, v);
   if (key === "severity") return translateOptional(`security.severity.${v}`, v);
   if (key === "reason") return translateOptional(`security.history.reasons.${v}`, v);
   if (key === "expires_at" && !Number.isNaN(parseApiTime(v))) return formatDateTime(parseApiTime(v), locale);
@@ -95,7 +104,7 @@ export function FindingDetail({ id, ...open }: FindingDetailProps) {
   return <FindingView finding={q.data} {...open} />;
 }
 
-function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
+function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpenAttack, block }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const uid = useId();
@@ -103,6 +112,8 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
   const members = useQuery({ ...membersQuery(), retry: false });
   const [accepting, setAccepting] = useState(false);
   const [note, setNote] = useState("");
+  const addresses = f.blockable_addresses ?? []; // missing from older servers
+  const [blocking, setBlocking] = useState(block !== undefined && addresses.length > 0);
 
   const refreshLists = () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
   /** The answer of the change is the finding as it is now, so it is not read (and audited) again. */
@@ -152,6 +163,14 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
           </span>
           <DeploymentLabel deployments={f.deployments} />
         </div>
+        {f.attack_id && (
+          <p className="text-sm" data-testid="finding-attack">
+            {t("security.attacks.partOf")}{" "}
+            <a href={`/security/attacks/${encodeURIComponent(f.attack_id)}`} className="text-primary underline underline-offset-2" onClick={(e) => openInApp(e, () => onOpenAttack(f.attack_id!))}>
+              {t("security.attacks.openAttack")}
+            </a>
+          </p>
+        )}
         {(f.deployments ?? []).length > 0 && (
           <p className="text-sm text-muted-foreground" data-testid="finding-deployments">
             {(f.deployments ?? []).map(deploymentText).join(", ")} · {t("security.deployment.hint")}
@@ -181,6 +200,11 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
               {f.exception ? t("security.actions.changeException") : t("security.actions.accept")}
             </Button>
           )}
+          {addresses.length > 0 && (
+            <Button type="button" size="sm" variant={blocking ? "secondary" : "outline"} aria-expanded={blocking} onClick={() => setBlocking((v) => !v)}>
+              {t("security.blocking.blockAddress")}
+            </Button>
+          )}
           <div className="flex min-w-0 items-center gap-2">
             <Label htmlFor={`${uid}-assignee`} className="text-xs text-muted-foreground">
               {t("security.columns.assignee")}
@@ -202,6 +226,11 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
         <p role="status" className="text-sm">
           {t("security.detail.notChanged")}
         </p>
+      )}
+      {blocking && (
+        <WriteGuard block>
+          <BlockForm addresses={addresses} address={block} findingId={f.id} reason={findingTitle(f, locale).slice(0, 500)} onDone={() => setBlocking(false)} onCancel={() => setBlocking(false)} />
+        </WriteGuard>
       )}
       {accepting && can.accept && (
         <AcceptRiskForm
@@ -234,6 +263,11 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
           </div>
         </Section>
       )}
+
+      <ReviewSection finding={f} />
+
+      <FindingContext context={f.context} />
+      <FindingAddresses addresses={f.addresses} onOpenHost={onOpenHost} />
 
       <Section title={t("security.detail.about")}>
         {f.description && <OutsideText>{text?.description ?? f.description}</OutsideText>}

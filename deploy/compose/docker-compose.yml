@@ -8,7 +8,7 @@ name: openlog
 
 # Release these files belong to (`make release-prepare` stamps it). openlog-updater compares it with the running
 # version and reports older compose files (settings and volumes added later do not reach the containers).
-x-openlog-compose-version: "0.1.163"
+x-openlog-compose-version: "0.1.164"
 
 # Every other setting of docs/contracts/config.md, passed through from .env (empty = the documented default), merged
 # into `openlog` and `openlog-alert`. internal/config/envcoverage_test.go fails when a variable read by the backend is
@@ -98,6 +98,12 @@ x-openlog-settings: &openlog-settings
   OPENLOG_ALERT_MAX_RULES_PER_ORG: ${OPENLOG_ALERT_MAX_RULES_PER_ORG:-}
   OPENLOG_ALERT_EVALUATION_HISTORY: ${OPENLOG_ALERT_EVALUATION_HISTORY:-}
   OPENLOG_SECURITY_RULES_ENABLED: ${OPENLOG_SECURITY_RULES_ENABLED:-}
+  OPENLOG_ANTHROPIC_BASE_URL: ${OPENLOG_ANTHROPIC_BASE_URL:-}
+  OPENLOG_SECURITY_ADDRESS_LOOKUPS: ${OPENLOG_SECURITY_ADDRESS_LOOKUPS:-}
+  OPENLOG_SECURITY_LIST_FEODO_URL: ${OPENLOG_SECURITY_LIST_FEODO_URL:-}
+  OPENLOG_SECURITY_LIST_DROP_URL: ${OPENLOG_SECURITY_LIST_DROP_URL:-}
+  OPENLOG_SECURITY_LIST_DROP_V6_URL: ${OPENLOG_SECURITY_LIST_DROP_V6_URL:-}
+  OPENLOG_SECURITY_LIST_TOR_URL: ${OPENLOG_SECURITY_LIST_TOR_URL:-}
   OPENLOG_ALERT_DISPATCH_WORKERS: ${OPENLOG_ALERT_DISPATCH_WORKERS:-}
   OPENLOG_ALERT_DELIVERY_TIMEOUT: ${OPENLOG_ALERT_DELIVERY_TIMEOUT:-}
   OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS: ${OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS:-}

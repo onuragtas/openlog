@@ -479,8 +479,10 @@ Rows in `alert_notifications` are inserted in the evaluation (or API) transactio
 | `resolved` | incident resolved (any reason) | `<incident_id>:resolved:<channel_id>` |
 | `renotify` | open, unacknowledged incident after `renotify_interval_seconds` since the last notification | `<incident_id>:renotify:<n>:<channel_id>` |
 | `test` | `POST /alerts/channels/{id}/test` (sent synchronously by the API) | `test:<notification_id>` |
-| `finding` | a severe security event opens or reopens ([security.md](security.md) §6); no incident | `finding:<finding_id>:<reopen count>:<channel_id>` |
+| `finding` | a severe security event opens or reopens ([security.md](security.md) §6); no incident | `finding:<finding_id>:<reopen count>:<channel_id>`, of the worst one in the message |
+| `finding` | the verdict of a review with AI, event `security.review` ([security-review.md](security-review.md) §7); no incident | `finding-review:<review_id>:<channel_id>` |
 | `security_digest` | the daily digest of findings; no incident | `security-digest:<org_id>:<unix time>:<channel_id>` |
+| `finding`, event `security.block` | an address was blocked or unblocked at the firewall, or a firewall could not be updated ([blocking.md](blocking.md) §6); no incident, not to `pagerduty` and `opsgenie` | `block:<what>:<id>:<channel_id>` |
 | `system` | a problem of openlog itself begins, gets worse or is over ([server-health.md](../operations/server-health.md)); events `system.notice` and `system.resolved` with the same `incident.id`; no incident | `system:<episode>:<level or resolved>:…:<channel_id>` |
 
 The key is `UNIQUE` (`INSERT … ON CONFLICT DO NOTHING`) and sent to receivers (§5.3). Channels of `opened` = the
@@ -643,9 +645,18 @@ Success = HTTP 200/202.
  "text": "🔴 [openlog] FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
 ```
 - **Config:** `config.telegram.chat_id` (string, required: a numeric id, negative for groups and channels, or `@channel`) and
-  `message_thread_id` (optional topic of a group). The secret is `bot_token`.
-- **Send-only:** `sendMessage` is the only method called. `getUpdates` and webhooks are never used, so nothing written to
+  `message_thread_id` (optional topic of a group) and `buttons` (off by default). The secret is `bot_token`.
+- **Send-only without buttons:** `sendMessage` is the only method called. `getUpdates` is not used, so nothing written to
   the bot reaches openlog. A **test** sends one message.
+- **Buttons** (`buttons: true`, D-174) stand under security findings: *Acknowledge* and *Open*, and *Acknowledge all* for an attack or a message of several. openlog then reads the bot with `getUpdates` (long polling, messages and pressed buttons only):
+  - **Who.** A person of the organization who linked their Telegram account: a code from Security → Settings, good for 10 minutes and one use, sent to the bot as `/link <code>`, in private or in the channel's chat. Only its hash is stored. The link does
+    nothing once the person may not change findings any more; that is checked at every press.
+  - **Where.** Only in the chat of the channel. Everything else is ignored without an answer and counted (`ignored` of `GET /security/telegram`, `openlog_telegram_updates_total{result}`).
+  - **What.** Acknowledging findings, the commands `/status` (open findings by severity, silent hosts) and `/findings` (the 10 worst open ones). Nothing else, and nothing on any host. Every change is in the audit log with the openlog user and the note "from Telegram".
+  - **One reader per bot.** Telegram gives the updates of a bot to one program. Of all `openlog-alert` pods one holds the lease (`telegram_bots`, 90 s). When another program reads the same bot, or it has a webhook, Telegram answers `409`, and Security → Settings
+    says so.
+  - **Nothing from before.** When nobody has read the bot for 10 minutes, what waits there is thrown away unread, and commands older than 2 minutes are not answered. Switching buttons off ends the reading within seconds.
+  - The data behind a button is `v1:<action>:<id>`. It is no secret: what counts is who presses. A link Telegram refuses, such as one to an internal name, is left out of the buttons and stays in the text.
 - **Lifecycle:** every event is a new message: `FIRING`, `ACKNOWLEDGED`, `STILL FIRING`, `RESOLVED`.
 - **Plain text:** there is no `parse_mode`, and line breaks, control characters and text-direction overrides inside a value become
   spaces, so text from a monitored host is neither formatting nor a line of its own. Link previews are off.

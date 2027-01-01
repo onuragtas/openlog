@@ -73,6 +73,19 @@ var OrgDocuments = []document{
 	// Column by column, so that a secret that is added later stays out like the token that is there now.
 	{"security_scan_options.json", false, `SELECT jsonb_build_object('nuclei_rate', x.nuclei_rate, 'disabled_scans', x.disabled_scans, 'ct_url', x.ct_url,
 		'github_api_url', x.github_api_url, 'github_token_set', x.github_token <> '', 'updated_at', x.updated_at) FROM security_scan_options x WHERE x.org_id::text = $1`},
+	// Column by column: keys and the hash of a list's token stay out.
+	{"security_firewalls.json", false, `SELECT jsonb_build_object('id', f.id, 'kind', f.kind, 'name', f.name, 'enabled', f.enabled, 'config', f.config, 'key_set', f.secret <> '',
+		'token_set', f.token_hash IS NOT NULL, 'created_at', f.created_at, 'updated_at', f.updated_at) FROM security_firewalls f WHERE f.org_id::text = $1 ORDER BY f.created_at, f.id`},
+	{"security_block_settings.json", false, `SELECT jsonb_build_object('protected', x.protected, 'updated_at', x.updated_at) FROM security_block_settings x WHERE x.org_id::text = $1`},
+	{"security_blocks.json", false, `SELECT to_jsonb(b) - 'org_id' - 'created_by' || jsonb_build_object('firewalls', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', t.name,
+		'kind', t.kind, 'state', t.state, 'changed_at', t.changed_at) ORDER BY t.name), '[]'::jsonb) FROM security_block_targets t WHERE t.block_id = b.id))
+		FROM security_blocks b WHERE b.org_id::text = $1 ORDER BY b.created_at, b.id LIMIT 100000`},
+	{"security_attacks.json", false, `SELECT to_jsonb(a) - 'org_id' || jsonb_build_object('finding_ids', (SELECT coalesce(jsonb_agg(m.finding_id ORDER BY m.joined_at, m.finding_id), '[]')
+		FROM security_attack_findings m WHERE m.attack_id = a.id)) FROM security_attacks a WHERE a.org_id::text = $1 ORDER BY a.created_at, a.id LIMIT 100000`},
+	{"security_address_settings.json", false, `SELECT jsonb_build_object('lookups', x.lookups, 'abuseipdb_key_set', x.abuseipdb_key <> '', 'updated_at', x.updated_at)
+		FROM security_address_settings x WHERE x.org_id::text = $1`},
+	{"telegram_links.json", false, `SELECT jsonb_build_object('email', u.email, 'telegram_user_id', l.telegram_user_id, 'telegram_name', l.telegram_name, 'linked_at', l.linked_at)
+		FROM telegram_links l JOIN users u ON u.id = l.user_id WHERE l.org_id::text = $1 ORDER BY u.email`},
 	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
@@ -87,6 +100,14 @@ var OrgDocuments = []document{
 	{"security_builds.json", false, `SELECT to_jsonb(b) - 'org_id' - 'api_key_id' || jsonb_build_object('artifacts', (SELECT coalesce(jsonb_agg(to_jsonb(a) - 'org_id' - 'build_id'
 		ORDER BY a.sha256), '[]'::jsonb) FROM security_build_artifacts a WHERE a.build_id = b.id)) FROM security_builds b WHERE b.org_id::text = $1 ORDER BY b.received_at, b.id`},
 	{"security_origin_items.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_origin_items x WHERE x.org_id::text = $1 ORDER BY x.host_id, x.kind, x.name, x.hash`},
+	// Without the key of the Anthropic account.
+	{"security_review_settings.json", false, `SELECT jsonb_build_object('enabled', x.enabled, 'automatic', x.automatic, 'model', x.model, 'language', x.language,
+		'daily_limit', x.daily_limit, 'api_key_set', x.api_key <> '', 'consent_version', x.consent_version, 'consent_at', x.consent_at, 'updated_at', x.updated_at)
+		FROM security_review_settings x WHERE x.org_id::text = $1`},
+	{"security_reviews.json", false, `SELECT to_jsonb(r) - 'org_id' - 'requested_by' - 'owner' - 'lease_until' FROM security_reviews r
+		WHERE r.org_id::text = $1 ORDER BY r.requested_at, r.id LIMIT 100000`},
+	{"security_review_notes.json", false, `SELECT to_jsonb(n) - 'org_id' - 'created_by' - 'updated_by' FROM security_review_notes n
+		WHERE n.org_id::text = $1 ORDER BY n.created_at, n.id`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.
 	{"sso.json", true, `SELECT jsonb_build_object(
 		'connections', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'protocol', c.protocol, 'name', c.name, 'enabled', c.enabled,
@@ -134,6 +155,8 @@ var UserDocuments = []document{
 			'created_at', s.created_at, 'updated_at', s.updated_at)), '[]'::jsonb) FROM scim_users s WHERE s.user_id::text = $1),
 		'sso_sessions', (SELECT coalesce(jsonb_agg(jsonb_build_object('connection_id', x.connection_id, 'organization_id', x.org_id, 'subject', x.subject,
 			'created_at', x.created_at)), '[]'::jsonb) FROM sso_sessions x WHERE x.user_id::text = $1))`},
+	{"telegram_links.json", false, `SELECT jsonb_build_object('organization_id', l.org_id, 'telegram_user_id', l.telegram_user_id, 'telegram_name', l.telegram_name,
+		'linked_at', l.linked_at) FROM telegram_links l WHERE l.user_id::text = $1 ORDER BY l.linked_at`},
 	{"comments.json", false, `SELECT jsonb_build_object('organization_id', c.org_id, 'body', c.body, 'created_at', c.created_at)
 		FROM apm_error_group_comments c WHERE c.author_user_id::text = $1 ORDER BY c.created_at`},
 	{"audit_log.json", false, `SELECT jsonb_build_object('organization_id', a.org_id, 'actor_email', a.actor_email, 'action', a.action,

@@ -19,7 +19,7 @@ import (
 	"github.com/onuragtas/openlog/internal/dmarc/dmarctest"
 )
 
-func keyring(t *testing.T, fill byte, previous ...byte) *secrets.Keyring {
+func dmarcKeys(t *testing.T, fill byte, previous ...byte) *secrets.Keyring {
 	t.Helper()
 	key := func(b byte) string { return base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{b}, 32)) }
 	var old []string
@@ -41,7 +41,7 @@ type dmarcEnv struct {
 
 func newDMARCEnv(t *testing.T) *dmarcEnv {
 	e := &dmarcEnv{env: newEnv(t), srv: dmarctest.New(t)}
-	e.s.SetKeys(keyring(t, 1))
+	e.s.SetKeys(dmarcKeys(t, 1))
 	e.prove("example.com", true)
 	return e
 }
@@ -218,13 +218,13 @@ func TestDMARCMailboxThatCannotBeRead(t *testing.T) {
 	if strings.Contains(before, right) {
 		t.Fatal("stored in the clear")
 	}
-	e.s.SetKeys(keyring(t, 2, 1))
+	e.s.SetKeys(dmarcKeys(t, 2, 1))
 	e.advance(dmarcInterval)
 	e.run()
 	if sealed() == before {
 		t.Fatal("still sealed with the old key")
 	}
-	e.s.SetKeys(keyring(t, 3))
+	e.s.SetKeys(dmarcKeys(t, 3))
 	e.advance(dmarcInterval)
 	e.run()
 	if set, err = e.s.DMARCSettings(e.ctx, e.org); err != nil || !set.PasswordUnreadable || !strings.Contains(set.LastError, "OPENLOG_SECRETS_KEY") {
@@ -338,5 +338,34 @@ func TestDMARCForgedByThousands(t *testing.T) {
 	e.run()
 	if got := e.open(); !slices.Equal(got, first) {
 		t.Fatalf("the findings changed with the order: %q", got)
+	}
+}
+
+// Names of senders are looked up a few at a time, and never of addresses that are not public or for an organization that does not want it.
+func TestDMARCNamesOfSenders(t *testing.T) {
+	e := newDMARCEnv(t)
+	dns := &fakeDNS{}
+	book := NewAddressBook(e.s, AddressBookOptions{Lookups: true, Resolver: dns, Log: quiet()})
+	e.exec(`DELETE FROM security_address_info`)
+	list := []string{"10.0.0.1", "192.0.2.1"}
+	for i := range MaxTimelineAddresses + 2 {
+		list = append(list, fmt.Sprintf("9.9.9.%d", i+1))
+	}
+	stored := func() int { return e.count(`SELECT count(*) FROM security_address_info`) }
+	if got := book.Describe(e.ctx, e.org, list); len(got) != MaxTimelineAddresses || stored() != MaxTimelineAddresses {
+		t.Fatalf("%d of %d, %d stored", len(got), len(list), stored())
+	}
+	if got := book.Describe(e.ctx, e.org, list); len(got) != MaxTimelineAddresses+2 {
+		t.Fatalf("%d the second time", len(got))
+	}
+	e.exec(`UPDATE security_address_info SET hostname = 'mail.example.net', network_name = 'Example Net' WHERE address = '9.9.9.1'`)
+	if got := book.Describe(e.ctx, e.org, list)["9.9.9.1"]; got.Name != "mail.example.net" || got.Owner != "Example Net" {
+		t.Fatalf("%+v", got)
+	}
+	if _, err := e.s.UpdateAddressSettings(e.ctx, e.org, false, nil, e.actor); err != nil {
+		t.Fatal(err)
+	}
+	if book.Describe(e.ctx, e.org, []string{"9.9.8.8"}); stored() != MaxTimelineAddresses+2 {
+		t.Fatal("asked although it is switched off")
 	}
 }

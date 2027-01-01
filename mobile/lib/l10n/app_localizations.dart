@@ -11287,6 +11287,180 @@ abstract class L {
   /// **'Scans'**
   String get securityTabScans;
 
+  /// No description provided for @securityTabBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked addresses'**
+  String get securityTabBlocks;
+
+  /// No description provided for @securityBlocksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses blocked at your firewall. Here you can end a block; approving one needs the web console and your password.'**
+  String get securityBlocksHint;
+
+  /// No description provided for @securityBlocksActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get securityBlocksActive;
+
+  /// No description provided for @securityBlocksEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get securityBlocksEnded;
+
+  /// No description provided for @securityBlocksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No address is blocked.'**
+  String get securityBlocksEmpty;
+
+  /// No description provided for @securityBlocksEmptyEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'No block has ended yet.'**
+  String get securityBlocksEmptyEnded;
+
+  /// No description provided for @securityBlockBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by {email}'**
+  String securityBlockBy(String email);
+
+  /// No description provided for @securityBlockUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {when}'**
+  String securityBlockUntil(String when);
+
+  /// No description provided for @securityBlockEndedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended {when}'**
+  String securityBlockEndedOn(String when);
+
+  /// No description provided for @securityUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get securityUnblock;
+
+  /// No description provided for @securityUnblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {address}?'**
+  String securityUnblockTitle(String address);
+
+  /// No description provided for @securityUnblockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The firewall lets the address through again. Blocking it again needs the web console.'**
+  String get securityUnblockBody;
+
+  /// No description provided for @securityBlockExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Time was over'**
+  String get securityBlockExpired;
+
+  /// No description provided for @securityBlockUnblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked'**
+  String get securityBlockUnblocked;
+
+  /// No description provided for @securityBlockRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewed'**
+  String get securityBlockRenewed;
+
+  /// No description provided for @securityBlockProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Now protected'**
+  String get securityBlockProtected;
+
+  /// No description provided for @securityBlockPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Being blocked'**
+  String get securityBlockPending;
+
+  /// No description provided for @securityBlockApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get securityBlockApplied;
+
+  /// No description provided for @securityBlockForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by hand there'**
+  String get securityBlockForeign;
+
+  /// No description provided for @securityBlockGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed at the firewall'**
+  String get securityBlockGone;
+
+  /// No description provided for @securityBlockRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Being unblocked'**
+  String get securityBlockRemoving;
+
+  /// No description provided for @securityBlockRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked'**
+  String get securityBlockRemoved;
+
+  /// No description provided for @securityBlockAbandoned.
+  ///
+  /// In en, this message translates to:
+  /// **'Left behind'**
+  String get securityBlockAbandoned;
+
+  /// No description provided for @securityBlockFeedPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits for the next fetch'**
+  String get securityBlockFeedPending;
+
+  /// No description provided for @securityBlockFeedApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched'**
+  String get securityBlockFeedApplied;
+
+  /// No description provided for @securityBlockFeedRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the next fetch'**
+  String get securityBlockFeedRemoving;
+
+  /// No description provided for @securityHistoryBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Address blocked'**
+  String get securityHistoryBlocked;
+
+  /// No description provided for @securityHistoryUnblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Address unblocked'**
+  String get securityHistoryUnblocked;
+
+  /// No description provided for @securityHistoryBlockExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Block expired'**
+  String get securityHistoryBlockExpired;
+
   /// No description provided for @securityTabCompliance.
   ///
   /// In en, this message translates to:
@@ -11988,6 +12162,438 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Notification sent'**
   String get securityHistoryNotified;
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.'**
+  String get reviewHint;
+
+  /// No description provided for @reviewOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews with AI are switched off. An admin can switch them on in Security > Settings.'**
+  String get reviewOff;
+
+  /// No description provided for @reviewAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI'**
+  String get reviewAsk;
+
+  /// No description provided for @reviewAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Review again'**
+  String get reviewAgain;
+
+  /// No description provided for @reviewQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to start…'**
+  String get reviewQueued;
+
+  /// No description provided for @reviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The review failed.'**
+  String get reviewFailed;
+
+  /// No description provided for @reviewReasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Why'**
+  String get reviewReasons;
+
+  /// No description provided for @reviewUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'no check behind this'**
+  String get reviewUnsupported;
+
+  /// No description provided for @reviewTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get reviewTodo;
+
+  /// No description provided for @reviewSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested note for later reviews'**
+  String get reviewSuggested;
+
+  /// No description provided for @reviewAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this note'**
+  String get reviewAddNote;
+
+  /// No description provided for @reviewKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Known facts that a review is given'**
+  String get reviewKnown;
+
+  /// No description provided for @reviewByItself.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by itself'**
+  String get reviewByItself;
+
+  /// No description provided for @reviewSomebody.
+  ///
+  /// In en, this message translates to:
+  /// **'an API key or a deleted account'**
+  String get reviewSomebody;
+
+  /// No description provided for @reviewShowSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what was sent'**
+  String get reviewShowSent;
+
+  /// No description provided for @reviewSentGone.
+  ///
+  /// In en, this message translates to:
+  /// **'What was sent is kept for 90 days.'**
+  String get reviewSentGone;
+
+  /// No description provided for @reviewAutomaticHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.'**
+  String get reviewAutomaticHint;
+
+  /// No description provided for @reviewVerdictAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get reviewVerdictAttack;
+
+  /// No description provided for @reviewVerdictSuspicious.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious'**
+  String get reviewVerdictSuspicious;
+
+  /// No description provided for @reviewVerdictLikelyAuthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely authorized'**
+  String get reviewVerdictLikelyAuthorized;
+
+  /// No description provided for @reviewVerdictFalsePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'False positive'**
+  String get reviewVerdictFalsePositive;
+
+  /// No description provided for @reviewVerdictUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclear'**
+  String get reviewVerdictUnclear;
+
+  /// No description provided for @reviewWarningUnsupportedReasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Some reasons name no check that was made. The confidence is lower for it.'**
+  String get reviewWarningUnsupportedReasons;
+
+  /// No description provided for @reviewWarningHarmlessUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude called this harmless without looking it up, so the verdict is unclear.'**
+  String get reviewWarningHarmlessUnsupported;
+
+  /// No description provided for @reviewWarningInstructionsInData.
+  ///
+  /// In en, this message translates to:
+  /// **'The data holds text that tries to instruct a reviewer. That can be part of an attack.'**
+  String get reviewWarningInstructionsInData;
+
+  /// No description provided for @reviewWarningMissingData.
+  ///
+  /// In en, this message translates to:
+  /// **'Some data could not be read, so the picture may be incomplete.'**
+  String get reviewWarningMissingData;
+
+  /// No description provided for @reviewWarningLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude wanted to check more than one review may.'**
+  String get reviewWarningLimitReached;
+
+  /// No description provided for @reviewErrorSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews were switched off.'**
+  String get reviewErrorSwitchedOff;
+
+  /// No description provided for @reviewErrorKeyUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored API key cannot be read. Enter it again in Security > Settings.'**
+  String get reviewErrorKeyUnreadable;
+
+  /// No description provided for @reviewErrorInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog was restarted while it ran. Ask again.'**
+  String get reviewErrorInterrupted;
+
+  /// No description provided for @reviewErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic does not accept the API key. Enter a valid one in Security > Settings.'**
+  String get reviewErrorAuth;
+
+  /// No description provided for @reviewErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'The API key may not do this.'**
+  String get reviewErrorPermission;
+
+  /// No description provided for @reviewErrorBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'The Anthropic account has no credit.'**
+  String get reviewErrorBilling;
+
+  /// No description provided for @reviewErrorModel.
+  ///
+  /// In en, this message translates to:
+  /// **'The Anthropic account cannot use this model. Choose another one in Security > Settings.'**
+  String get reviewErrorModel;
+
+  /// No description provided for @reviewErrorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic refused the request. An account without data retention cannot use every model.'**
+  String get reviewErrorRejected;
+
+  /// No description provided for @reviewErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic\'s rate limit was reached. Try again later.'**
+  String get reviewErrorRateLimited;
+
+  /// No description provided for @reviewErrorOverloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic has a problem at the moment. Try again later.'**
+  String get reviewErrorOverloaded;
+
+  /// No description provided for @reviewErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic could not be reached from the openlog server.'**
+  String get reviewErrorNetwork;
+
+  /// No description provided for @reviewErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no answer in time.'**
+  String get reviewErrorTimeout;
+
+  /// No description provided for @reviewErrorRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'A safety filter of Anthropic stopped the answer. That happens with text about attacks.'**
+  String get reviewErrorRefused;
+
+  /// No description provided for @reviewErrorInvalidAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer could not be read.'**
+  String get reviewErrorInvalidAnswer;
+
+  /// No description provided for @reviewErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no verdict within the limits of one review.'**
+  String get reviewErrorLimit;
+
+  /// No description provided for @reviewErrorInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog could not prepare the review. Its log says why.'**
+  String get reviewErrorInternal;
+
+  /// No description provided for @reviewToolFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'The finding'**
+  String get reviewToolFinding;
+
+  /// No description provided for @reviewToolTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get reviewToolTimeline;
+
+  /// No description provided for @reviewToolSearchLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get reviewToolSearchLogs;
+
+  /// No description provided for @reviewToolSensorEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs and connections'**
+  String get reviewToolSensorEvents;
+
+  /// No description provided for @reviewToolHostChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes on the host'**
+  String get reviewToolHostChanges;
+
+  /// No description provided for @reviewToolSeenElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen on other hosts'**
+  String get reviewToolSeenElsewhere;
+
+  /// No description provided for @reviewToolEarlierDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier decisions'**
+  String get reviewToolEarlierDecisions;
+
+  /// No description provided for @reviewToolOpenlogActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'What openlog itself did'**
+  String get reviewToolOpenlogActivity;
+
+  /// No description provided for @reviewUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit} reviews used in the last 24 hours'**
+  String reviewUsed(int used, int limit);
+
+  /// No description provided for @reviewLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The limit of {limit} reviews in 24 hours is reached.'**
+  String reviewLimited(int limit);
+
+  /// No description provided for @reviewRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Looking at the data… {count} check made} other{Looking at the data… {count} checks made}}'**
+  String reviewRunning(int count);
+
+  /// No description provided for @reviewConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence {percent}%'**
+  String reviewConfidence(int percent);
+
+  /// No description provided for @reviewChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} check made} other{{count} checks made}}'**
+  String reviewChecks(int count);
+
+  /// No description provided for @reviewFromChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'(check {list})'**
+  String reviewFromChecks(String list);
+
+  /// No description provided for @reviewStated.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude had said: {verdict}, {percent}%.'**
+  String reviewStated(String verdict, int percent);
+
+  /// No description provided for @reviewOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} earlier review} other{{count} earlier reviews}}'**
+  String reviewOlder(int count);
+
+  /// No description provided for @reviewAskedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked for by {who}'**
+  String reviewAskedBy(String who);
+
+  /// No description provided for @reviewTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{input} tokens read ({cached} from the cache), {output} written'**
+  String reviewTokens(String input, String cached, String output);
+
+  /// No description provided for @reviewNoteAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The note was added.'**
+  String get reviewNoteAdded;
+
+  /// No description provided for @reviewNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this note?'**
+  String get reviewNoteTitle;
+
+  /// No description provided for @reviewStateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Model: {model}'**
+  String reviewStateOn(String model);
+
+  /// No description provided for @reviewStateAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical and high events are reviewed by themselves.'**
+  String get reviewStateAutomatic;
+
+  /// No description provided for @reviewStateManual.
+  ///
+  /// In en, this message translates to:
+  /// **'A review starts only when somebody asks for it.'**
+  String get reviewStateManual;
+
+  /// No description provided for @reviewStateConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed by {email}'**
+  String reviewStateConsent(String email);
+
+  /// No description provided for @reviewStateWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews and their notes are set up on the web.'**
+  String get reviewStateWeb;
+
+  /// No description provided for @reviewHistoryAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI requested'**
+  String get reviewHistoryAsked;
+
+  /// No description provided for @reviewHistoryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed with AI'**
+  String get reviewHistoryDone;
+
+  /// No description provided for @reviewHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI failed'**
+  String get reviewHistoryFailed;
 
   /// No description provided for @securityRulesHint.
   ///
@@ -14016,6 +14622,324 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.'**
   String get securityDeploymentHint;
+
+  /// No description provided for @attacksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks'**
+  String get attacksTitle;
+
+  /// No description provided for @attackOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get attackOne;
+
+  /// No description provided for @attacksIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings that belong together: they share a public address or a file, or a user or program on one host, each within two hours of the next.'**
+  String get attacksIntro;
+
+  /// No description provided for @attacksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No attack. A finding on its own is not one.'**
+  String get attacksEmpty;
+
+  /// No description provided for @attacksNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The attacks could not be loaded.'**
+  String get attacksNotLoaded;
+
+  /// No description provided for @attacksAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show resolved ones too'**
+  String get attacksAll;
+
+  /// No description provided for @attackPartOf.
+  ///
+  /// In en, this message translates to:
+  /// **'This finding is part of an attack.'**
+  String get attackPartOf;
+
+  /// No description provided for @attackOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the attack'**
+  String get attackOpen;
+
+  /// No description provided for @attackOpenOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} of {total} open'**
+  String attackOpenOf(int open, int total);
+
+  /// No description provided for @attackRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'One step more severe than its worst finding: {reasons}.'**
+  String attackRaised(String reasons);
+
+  /// No description provided for @attackRaisedHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'it is on several hosts'**
+  String get attackRaisedHosts;
+
+  /// No description provided for @attackRaisedPhases.
+  ///
+  /// In en, this message translates to:
+  /// **'it combines access, execution or network'**
+  String get attackRaisedPhases;
+
+  /// No description provided for @attackAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge all'**
+  String get attackAcknowledge;
+
+  /// No description provided for @attackResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve all'**
+  String get attackResolve;
+
+  /// No description provided for @attackResolveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve every finding of this attack?'**
+  String get attackResolveTitle;
+
+  /// No description provided for @attackReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen all'**
+  String get attackReopen;
+
+  /// No description provided for @attackTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get attackTimeline;
+
+  /// No description provided for @attackTimelineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The samples its findings kept, oldest first. A finding keeps at most 10, so this is not everything that happened.'**
+  String get attackTimelineHint;
+
+  /// No description provided for @attackPhaseAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Access'**
+  String get attackPhaseAccess;
+
+  /// No description provided for @attackPhaseExecution.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution'**
+  String get attackPhaseExecution;
+
+  /// No description provided for @attackPhaseNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get attackPhaseNetwork;
+
+  /// No description provided for @contextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When it opened'**
+  String get contextTitle;
+
+  /// No description provided for @contextSomeContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, which one is not known'**
+  String get contextSomeContainer;
+
+  /// No description provided for @contextProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get contextProcess;
+
+  /// No description provided for @contextCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get contextCommand;
+
+  /// No description provided for @contextParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by'**
+  String get contextParent;
+
+  /// No description provided for @contextChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Program and its parents'**
+  String get contextChain;
+
+  /// No description provided for @contextPid.
+  ///
+  /// In en, this message translates to:
+  /// **'Process ID'**
+  String get contextPid;
+
+  /// No description provided for @contextParentPid.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent process ID'**
+  String get contextParentPid;
+
+  /// No description provided for @contextDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Directory'**
+  String get contextDirectory;
+
+  /// No description provided for @contextUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get contextUser;
+
+  /// No description provided for @contextTargetUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Ran as'**
+  String get contextTargetUser;
+
+  /// No description provided for @contextLoginUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in as'**
+  String get contextLoginUser;
+
+  /// No description provided for @contextLoginMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Login method'**
+  String get contextLoginMethod;
+
+  /// No description provided for @contextLoginAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Last SSH login from'**
+  String get contextLoginAddress;
+
+  /// No description provided for @contextLoginAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last SSH login at'**
+  String get contextLoginAt;
+
+  /// No description provided for @contextLoginOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Same user also from'**
+  String get contextLoginOthers;
+
+  /// No description provided for @contextContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Container'**
+  String get contextContainer;
+
+  /// No description provided for @contextImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get contextImage;
+
+  /// No description provided for @contextUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'systemd unit'**
+  String get contextUnit;
+
+  /// No description provided for @contextRemoteAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote address'**
+  String get contextRemoteAddress;
+
+  /// No description provided for @contextRemotePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote port'**
+  String get contextRemotePort;
+
+  /// No description provided for @contextFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get contextFile;
+
+  /// No description provided for @contextFileOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'File owner'**
+  String get contextFileOwner;
+
+  /// No description provided for @contextPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get contextPackage;
+
+  /// No description provided for @addressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get addressTitle;
+
+  /// No description provided for @addressKindC2.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls malware'**
+  String get addressKindC2;
+
+  /// No description provided for @addressKindHijacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Criminal network'**
+  String get addressKindHijacked;
+
+  /// No description provided for @addressKindTor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tor exit'**
+  String get addressKindTor;
+
+  /// No description provided for @addressNotPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a public address'**
+  String get addressNotPublic;
+
+  /// No description provided for @addressOwnHost.
+  ///
+  /// In en, this message translates to:
+  /// **'One of your hosts: {name}'**
+  String addressOwnHost(String name);
+
+  /// No description provided for @addressReport.
+  ///
+  /// In en, this message translates to:
+  /// **'AbuseIPDB score {score} of 100, {reports} reports in 90 days'**
+  String addressReport(int score, int reports);
+
+  /// No description provided for @addressNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is known about it, or it was not looked up.'**
+  String get addressNothing;
 
   /// No description provided for @timelineTitle.
   ///

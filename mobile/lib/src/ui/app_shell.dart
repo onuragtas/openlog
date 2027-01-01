@@ -164,6 +164,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         6 => s.securityRules.refresh,
         7 => s.refreshSecurityScans,
         8 => s.securityCompliance.refresh,
+        9 => s.securityBlocks.refresh,
         _ => s.securityFindings.refresh,
       };
 

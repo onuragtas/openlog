@@ -1,0 +1,153 @@
+// Reviews of findings with AI: asked for here, done on the server
+// (docs/contracts/security-review.md, D-173). What a model wrote may repeat an
+// attacker's words, so the screens draw all of it as plain text.
+import 'dart:async';
+
+import 'api/client.dart';
+import 'api/schema.g.dart';
+import 'detail.dart';
+import 'security.dart';
+import 'session.dart';
+
+/// Every verdict the server knows, the worst first.
+const reviewVerdicts = <String>[
+  'attack',
+  'suspicious',
+  'likely_authorized',
+  'false_positive',
+  'unclear',
+];
+
+bool reviewIsRunning(SecurityReview? r) =>
+    r?.status == SecurityReviewStatus.queued ||
+    r?.status == SecurityReviewStatus.running;
+
+/// The reviews of one finding. Polls while one is running and only then.
+class SecurityReviewsController extends DetailController<SecurityReviewList> {
+  SecurityReviewsController(
+    this._client,
+    this.findingId, {
+    this.poll = const Duration(seconds: 3),
+  });
+
+  final OpenlogClient _client;
+  final String findingId;
+  final Duration poll;
+
+  Timer? _timer;
+  bool _disposed = false;
+  bool busy = false;
+
+  /// Reviews whose suggested note was added here.
+  final added = <String>{};
+
+  /// What was sent, by review, once somebody opened it.
+  final sent = <String, List<SecurityReviewStep>>{};
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  SecurityReview? get newest {
+    final all = value?.reviews ?? const <SecurityReview>[];
+    return all.isEmpty ? null : all.first;
+  }
+
+  bool get limited => value != null && value!.usedToday >= value!.dailyLimit;
+
+  bool get canAsk =>
+      (value?.active ?? false) && !busy && !limited && !reviewIsRunning(newest);
+
+  @override
+  Future<SecurityReviewList> fetch() => _client.securityReviews(findingId);
+
+  @override
+  Future<void> refresh() async {
+    _timer?.cancel();
+    await super.refresh();
+    _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (!_disposed && reviewIsRunning(newest)) _timer = Timer(poll, refresh);
+  }
+
+  Future<void> ask() => _act(() async {
+    value = await _client.requestSecurityReview(findingId);
+    _schedule();
+  });
+
+  /// Reads what was sent; every read is an audit event, so it is kept.
+  Future<void> showSent(String id) => _act(() async {
+    sent[id] ??= (await _client.securityReview(findingId, id)).steps ?? [];
+  });
+
+  Future<bool> addNote(SecurityReview r) async {
+    final n = r.suggestedNote;
+    if (n == null) return false;
+    await _act(() async {
+      await _client.addSecurityReviewNote(
+        scope: n.scope.wire,
+        scopeValue: n.scopeValue,
+        text: n.text,
+        suggested: true,
+      );
+      added.add(r.id);
+    });
+    return added.contains(r.id);
+  }
+
+  Future<void> _act(Future<void> Function() call) async {
+    if (busy) return;
+    busy = true;
+    failure = null;
+    notifyListeners();
+    try {
+      await call();
+    } on ApiUnreachable {
+      failure = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      // Off, running already or at the limit: the server says which.
+      failure = e.status == 409 || e.status == 429
+          ? SessionFailure('unexpected', e.message)
+          : securityFailureOf(e);
+    } on ApiShapeError catch (e) {
+      failure = SessionFailure('unexpected', e.toString());
+    } finally {
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    super.dispose();
+  }
+}
+
+/// Whether reviews run, for the page that says what watches the hosts.
+class SecurityReviewSettingsController
+    extends DetailController<SecurityReviewSettings> {
+  SecurityReviewSettingsController(this._client);
+
+  final OpenlogClient _client;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityReviewSettings> fetch() => _client.securityReviewSettings();
+}

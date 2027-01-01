@@ -3209,6 +3209,48 @@ class OpenlogClient {
     ),
   );
 
+  /// Findings that belong to one attack, the newest first. Older servers
+  /// answer 404.
+  Future<SecurityAttackList> securityAttacks({
+    List<String> statuses = const [],
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (statuses.isNotEmpty) 'status': statuses.join(','),
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return SecurityAttackList.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/attacks?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// One attack. Audited like a finding, so never for a timer.
+  Future<SecurityAttackDetail> securityAttack(String id) async =>
+      SecurityAttackDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/attacks/${Uri.encodeComponent(id)}',
+        ),
+      );
+
+  /// Acknowledges, reopens or resolves every finding of an attack, and
+  /// answers with the attack as it is then.
+  Future<SecurityAttackDetail> setSecurityAttackStatus(
+    String id,
+    String status,
+  ) async => SecurityAttackDetail.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/attacks/${Uri.encodeComponent(id)}/status',
+      body: {'status': status},
+    ),
+  );
+
   /// Makes a member responsible; an empty [userId] makes nobody.
   Future<SecurityFindingDetail> assignSecurityFinding(
     String id,
@@ -3265,6 +3307,79 @@ class OpenlogClient {
   /// Ends a running exception; its finding is open again.
   Future<void> revokeSecurityException(String id) =>
       _send('DELETE', '/api/v1/security/exceptions/${Uri.encodeComponent(id)}');
+
+  /// The reviews of a finding with AI, newest first. Unlike the finding this
+  /// may be polled: it is not an audit event.
+  Future<SecurityReviewList> securityReviews(String id) async =>
+      SecurityReviewList.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/findings/${Uri.encodeComponent(id)}/reviews',
+        ),
+      );
+
+  /// Asks for a review. The organization pays for it.
+  Future<SecurityReviewList> requestSecurityReview(String id) async =>
+      SecurityReviewList.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/security/findings/${Uri.encodeComponent(id)}/reviews',
+        ),
+      );
+
+  /// One review with what was sent for it. Every read is an audit event.
+  Future<SecurityReview> securityReview(String findingId, String id) async =>
+      SecurityReview.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/findings/${Uri.encodeComponent(findingId)}'
+              '/reviews/${Uri.encodeComponent(id)}',
+        ),
+      );
+
+  /// Whether reviews with AI run, and how. They are set up on the web.
+  Future<SecurityReviewSettings> securityReviewSettings() async =>
+      SecurityReviewSettings.fromJson(
+        await _send('GET', '/api/v1/security/review-settings'),
+      );
+
+  /// Adds a fact that later reviews are given.
+  Future<SecurityReviewNote> addSecurityReviewNote({
+    required String scope,
+    required String scopeValue,
+    required String text,
+    bool suggested = false,
+  }) async => SecurityReviewNote.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/review-notes',
+      body: {
+        'scope': scope,
+        'scope_value': scopeValue,
+        'text': text,
+        'suggested': suggested,
+      },
+    ),
+  );
+
+  /// Addresses blocked at the firewalls: the ones there now, or past ones.
+  Future<SecurityBlockList> securityBlocks({
+    String state = 'active',
+    int limit = 50,
+    int offset = 0,
+  }) async => SecurityBlockList.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/blocks?state=$state&limit=$limit&offset=$offset',
+    ),
+  );
+
+  /// Ends a block now. Blocking needs a browser: the server refuses it to a
+  /// device session.
+  Future<void> endSecurityBlock(String id) => _send(
+    'POST',
+    '/api/v1/security/blocks/${Uri.encodeComponent(id)}/unblock',
+  );
 
   /// The log rules, and how far the logs have been evaluated.
   Future<SecurityRuleList> securityRules() async =>

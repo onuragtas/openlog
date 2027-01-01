@@ -14,6 +14,11 @@ const (
 	// without being one: incident.id is the finding's id and incident.url its page.
 	EventFinding        = "security.finding"
 	EventSecurityDigest = "security.digest"
+	// EventReview is the verdict of a review with AI, after the finding it is about (docs/contracts/security-review.md §7).
+	EventReview = "security.review"
+	// EventBlock is about an address at the firewall (docs/contracts/blocking.md §6): blocked, unblocked, or a firewall that could not be
+	// updated. incident.id is the block, or the firewall.
+	EventBlock = "security.block"
 	// EventSystem and EventSystemResolved are about openlog itself: a filling disk, writes that fail, an old backup (D-168). incident.id
 	// is the same in both, so PagerDuty and Opsgenie close what the first one opened.
 	EventSystem         = "system.notice"
@@ -24,7 +29,7 @@ const (
 // without any markup, and it has no value or threshold.
 func (ev Event) plain() bool {
 	switch ev.Event {
-	case EventFinding, EventSecurityDigest, EventSystem, EventSystemResolved:
+	case EventFinding, EventSecurityDigest, EventReview, EventBlock, EventSystem, EventSystemResolved:
 		return true
 	}
 	return false
@@ -33,10 +38,15 @@ func (ev Event) plain() bool {
 // openLabel is the text of the link to what the event is about.
 func (ev Event) openLabel() string {
 	switch ev.Event {
-	case EventFinding:
+	case EventFinding, EventReview:
+		if len(ev.Findings) > 1 {
+			return "Open the first one"
+		}
 		return "Open finding"
 	case EventSecurityDigest:
 		return "Open findings"
+	case EventBlock:
+		return "Open openlog"
 	case EventSystem, EventSystemResolved:
 		return "Open openlog"
 	}
@@ -54,6 +64,13 @@ type Event struct {
 	Organization   Org          `json:"organization"`
 	Rule           RuleInfo     `json:"rule"`
 	Incident       IncidentInfo `json:"incident"`
+	// Findings, Attack and Note are set for EventFinding (finding.go). A message of several findings has the most severe one in Incident too;
+	// webhooks and on-call providers get one message per finding.
+	Findings []Finding `json:"findings,omitempty"`
+	Attack   *Attack   `json:"attack,omitempty"`
+	Note     string    `json:"note,omitempty"`
+	// Buttons are for Telegram channels that have them switched on.
+	Buttons []Button `json:"buttons,omitempty"`
 }
 
 // Org identifies the organization.

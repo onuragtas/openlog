@@ -123,6 +123,8 @@ type ruleTest struct {
 	Known  []string `yaml:"known"`
 	// Event are the fields of a sensor event, for a rule with a category.
 	Event map[string]string `yaml:"event"`
+	// Listed is the kind of public list src_ip is on.
+	Listed string `yaml:"listed"`
 }
 
 // sample is either a line of a syslog file or a journald record.
@@ -302,7 +304,7 @@ func (r *Rule) checkTemplate(name, tpl string) error {
 			continue
 		case "pid", "message":
 			return invalid(name, "{%s} differs from one event to the next; every event would be a new finding", f)
-		case "src_net":
+		case "src_net", "src_listed":
 			f = "src_ip"
 		}
 		if !captures(r.extract, f) {
@@ -360,6 +362,9 @@ func matchWith(m matcher, extract []*regexp.Regexp, e *Event) (map[string]string
 	}
 	if ip := fields["src_ip"]; ip != "" {
 		fields["src_net"] = sourceNetwork(ip)
+		if e.listed != nil {
+			fields["src_listed"] = e.listed(ip)
+		}
 	}
 	return fields, m.match(fields)
 }
@@ -795,6 +800,7 @@ func (r *Rule) runTests() error {
 func (r *Rule) testSample(t ruleTest) bool {
 	now := time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)
 	e := t.event(now)
+	e.listed = func(string) string { return t.Listed }
 	if r.Category != "" {
 		e = sensorSample(r.Category, t.Event, now)
 	}

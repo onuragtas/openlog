@@ -10,7 +10,7 @@ import { AppShell } from "@/components/AppShell";
 import { LoadingState } from "@/components/StateViews";
 import { NotFoundPage } from "@/routes/not-found";
 import { LoginPage } from "@/routes/login";
-import { parseFindingsSearch, type FindingsSearch } from "@/lib/security";
+import { parseAttackStatus, parseFindingsSearch, type AttackStatusFilter, type FindingsSearch } from "@/lib/security";
 import { validateRangeSearch, type RangeSpec } from "@/lib/time";
 import { parseRefreshInterval, type RefreshInterval } from "@/lib/auto-refresh";
 import { sanitizeFiltersSearch, type DashboardFilter } from "@/lib/dashboard-filters";
@@ -62,7 +62,10 @@ const VulnerabilityDetailPage = lazyRouteComponent(() => import("@/routes/vulner
 const SecurityLayout = lazyRouteComponent(() => import("@/routes/security"), "SecurityLayout");
 const SecurityFindingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingsPage");
 const SecurityFindingPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingPage");
+const SecurityAttacksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityAttacksPage");
+const SecurityAttackPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityAttackPage");
 const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
+const SecurityBlocksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityBlocksPage");
 const SecuritySensorsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySensorsPage");
 const SecurityOriginPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityOriginPage");
 const SecurityDmarcPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityDmarcPage");
@@ -811,8 +814,27 @@ const securityFindingsRoute = createRoute({
   validateSearch: (s: Record<string, unknown>): FindingsSearch => parseFindingsSearch(s),
   component: SecurityFindingsPage,
 });
+export interface SecurityFindingSearch {
+  /** open the form for blocking this address (internal/security/blocks.go BlockLink) */
+  block?: string;
+}
+
 // Notifications link here (internal/security/notify.go). No loader: reading a finding is audited, and a loader would run on hover.
-const securityFindingRoute = createRoute({ getParentRoute: () => securityRoute, path: "/findings/$id", component: SecurityFindingPage });
+const securityFindingRoute = createRoute({ getParentRoute: () => securityRoute, path: "/findings/$id", validateSearch: (s: Record<string, unknown>): SecurityFindingSearch => ({ block: str(s.block)?.slice(0, 45) }), component: SecurityFindingPage });
+
+export interface SecurityAttacksSearch {
+  status?: Exclude<AttackStatusFilter, "active">;
+}
+const securityAttacksRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/attacks",
+  validateSearch: (s: Record<string, unknown>): SecurityAttacksSearch => {
+    const status = parseAttackStatus(s.status);
+    return { status: status === "active" ? undefined : status };
+  },
+  component: SecurityAttacksPage,
+});
+const securityAttackRoute = createRoute({ getParentRoute: () => securityRoute, path: "/attacks/$id", component: SecurityAttackPage });
 
 export interface SecurityExceptionsSearch {
   /** the ended exceptions instead of the running ones */
@@ -824,6 +846,13 @@ const securityExceptionsRoute = createRoute({
   path: "/exceptions",
   validateSearch: (s: Record<string, unknown>): SecurityExceptionsSearch => ({ state: s.state === "ended" ? "ended" : undefined }),
   component: SecurityExceptionsPage,
+});
+
+const securityBlocksRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/blocks",
+  validateSearch: (s: Record<string, unknown>): SecurityExceptionsSearch => ({ state: s.state === "ended" ? "ended" : undefined }),
+  component: SecurityBlocksPage,
 });
 
 export interface SecuritySensorsSearch {
@@ -1282,7 +1311,10 @@ export const routeTree = rootRoute.addChildren([
       securityIndexRoute,
       securityFindingsRoute,
       securityFindingRoute,
+      securityAttacksRoute,
+      securityAttackRoute,
       securityExceptionsRoute,
+      securityBlocksRoute,
       securitySensorsRoute,
       securityOutboundRoute,
       securityOriginRoute,

@@ -35,6 +35,7 @@ import (
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
 	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/internal/tailsampling"
+	"github.com/onuragtas/openlog/internal/telegrambot"
 	"github.com/onuragtas/openlog/internal/tenant"
 	"github.com/onuragtas/openlog/web"
 )
@@ -314,6 +315,7 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		srv.SetCostPrices(prices)
 	}
 	var sourceMapService *sourcemaps.Service
+	var blockerTasks []leaderTask
 	if pgPool != nil {
 		srv.SetAPMErrorStates(apm.PGErrorStates{Pool: pgPool}) // error inbox workflow (apm.md §3.4)
 		srv.SetSLOs(slo.NewPGStore(pgPool))                    // service level objectives (slo.md)
@@ -324,8 +326,12 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		}
 		findings.SetKeys(kr)
 		srv.SetSecurity(findings)
+		srv.SetSecurityAddresses(securityAddresses(cfg, findings, db, log))
+		srv.SetTelegram(telegrambot.NewStore(pgPool, kr))
 		// Where anybody can create an organization, its admins are not the people whose network the scanner stands in (D-162).
 		srv.SetScanner(!cfg.Usage.SaaSMode && !cfg.API.Auth.SignupEnabled, scantarget.NewProver(nil))
+		defer startSecurityReviews(ctx, cfg, findings, srv, adm.Registry(), log)()    // reviews of findings with AI (D-173)
+		blockerTasks = startBlocking(cfg, pgPool, findings, srv, adm.Registry(), log) // blocking.go (D-178)
 		sourceMapService = newSourceMaps(cfg, pgPool, log)
 		srv.SetSourceMaps(sourceMapService)     // browser stack symbolication (rum.md §8)
 		srv.SetSymbols(newSymbols(cfg, pgPool)) // mobile crash symbolication (mobile-crash.md §3)
@@ -381,6 +387,7 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		return err
 	}
 	usageTasks = append(usageTasks, serverTasks...)
+	usageTasks = append(usageTasks, blockerTasks...)
 	// sourcemaps.go: delete the maps of builds nobody deploys any more (OPENLOG_SOURCE_MAPS_RETENTION_DAYS).
 	usageTasks = append(usageTasks, startSourceMapPrune(cfg, sourceMapService, log)...)
 	// The API reads ClickHouse as a read-only user, so deleting a person's analytics data happens here (analytics.md §7).

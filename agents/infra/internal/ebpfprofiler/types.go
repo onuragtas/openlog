@@ -177,11 +177,13 @@ type Status struct {
 
 // State is what the agent reports about itself.
 type State struct {
-	RequestID string    `json:"request_id,omitempty"`
-	Phase     string    `json:"phase"`
-	Action    string    `json:"action,omitempty"`
-	Operation string    `json:"operation,omitempty"`
-	Version   string    `json:"version,omitempty"`
+	RequestID string `json:"request_id,omitempty"`
+	Phase     string `json:"phase"`
+	Action    string `json:"action,omitempty"`
+	Operation string `json:"operation,omitempty"`
+	Version   string `json:"version,omitempty"`
+	// Failed is the version a rollback goes back from: it is not installed again by itself.
+	Failed    string    `json:"failed,omitempty"`
 	Error     string    `json:"error,omitempty"`
 	ChangedAt time.Time `json:"changed_at"`
 	HealthAt  time.Time `json:"health_at,omitempty"`

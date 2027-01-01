@@ -43,7 +43,8 @@ func (s *sensorRun) signIns(ctx context.Context) error {
 	var obs []Observation
 	for _, f := range found {
 		e := Event{At: f.at, Category: CategorySignIn, Fields: map[string]string{"State": f.state, "Source": f.source},
-			key: hashKey(f.state, f.subject.ID, f.source, f.key)}
+			context: map[string]string{CtxRemoteAddress: f.source},
+			key:     hashKey(f.state, f.subject.ID, f.source, f.key)}
 		for _, o := range s.match(&e, f.text) {
 			o.Subject = f.subject
 			obs = append(obs, o)

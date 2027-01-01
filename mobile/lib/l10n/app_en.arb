@@ -3713,6 +3713,39 @@
   "securityTabExceptions": "Exceptions",
   "securityTabRules": "Rules",
   "securityTabScans": "Scans",
+  "securityTabBlocks": "Blocked addresses",
+  "securityBlocksHint": "Addresses blocked at your firewall. Here you can end a block; approving one needs the web console and your password.",
+  "securityBlocksActive": "Active",
+  "securityBlocksEnded": "Past",
+  "securityBlocksEmpty": "No address is blocked.",
+  "securityBlocksEmptyEnded": "No block has ended yet.",
+  "securityBlockBy": "Blocked by {email}",
+  "@securityBlockBy": { "placeholders": { "email": { "type": "String" } } },
+  "securityBlockUntil": "Until {when}",
+  "@securityBlockUntil": { "placeholders": { "when": { "type": "String" } } },
+  "securityBlockEndedOn": "Ended {when}",
+  "@securityBlockEndedOn": { "placeholders": { "when": { "type": "String" } } },
+  "securityUnblock": "Unblock",
+  "securityUnblockTitle": "Unblock {address}?",
+  "@securityUnblockTitle": { "placeholders": { "address": { "type": "String" } } },
+  "securityUnblockBody": "The firewall lets the address through again. Blocking it again needs the web console.",
+  "securityBlockExpired": "Time was over",
+  "securityBlockUnblocked": "Unblocked",
+  "securityBlockRenewed": "Renewed",
+  "securityBlockProtected": "Now protected",
+  "securityBlockPending": "Being blocked",
+  "securityBlockApplied": "Blocked",
+  "securityBlockForeign": "Blocked by hand there",
+  "securityBlockGone": "Removed at the firewall",
+  "securityBlockRemoving": "Being unblocked",
+  "securityBlockRemoved": "Unblocked",
+  "securityBlockAbandoned": "Left behind",
+  "securityBlockFeedPending": "Waits for the next fetch",
+  "securityBlockFeedApplied": "Fetched",
+  "securityBlockFeedRemoving": "Until the next fetch",
+  "securityHistoryBlocked": "Address blocked",
+  "securityHistoryUnblocked": "Address unblocked",
+  "securityHistoryBlockExpired": "Block expired",
   "securityTabCompliance": "Compliance",
   "securityComplianceHint": "What openlog watches of each control, and what it found. This is no assessment and no certification: a control also asks for processes and evidence that openlog cannot see.",
   "securityComplianceListed": "{listed} of {total} controls have a check in openlog. All others are not monitored.",
@@ -3921,6 +3954,174 @@
   "securityHistoryRevoked": "Exception revoked",
   "securityHistoryAssigned": "Assignment changed",
   "securityHistoryNotified": "Notification sent",
+  "reviewTitle": "Review with AI",
+  "reviewHint": "Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.",
+  "reviewOff": "Reviews with AI are switched off. An admin can switch them on in Security > Settings.",
+  "reviewAsk": "Review with AI",
+  "reviewAgain": "Review again",
+  "reviewQueued": "Waiting to start…",
+  "reviewFailed": "The review failed.",
+  "reviewReasons": "Why",
+  "reviewUnsupported": "no check behind this",
+  "reviewTodo": "To do",
+  "reviewSuggested": "Suggested note for later reviews",
+  "reviewAddNote": "Add this note",
+  "reviewKnown": "Known facts that a review is given",
+  "reviewByItself": "Started by itself",
+  "reviewSomebody": "an API key or a deleted account",
+  "reviewShowSent": "Show what was sent",
+  "reviewSentGone": "What was sent is kept for 90 days.",
+  "reviewAutomaticHint": "The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.",
+  "reviewVerdictAttack": "Attack",
+  "reviewVerdictSuspicious": "Suspicious",
+  "reviewVerdictLikelyAuthorized": "Likely authorized",
+  "reviewVerdictFalsePositive": "False positive",
+  "reviewVerdictUnclear": "Unclear",
+  "reviewWarningUnsupportedReasons": "Some reasons name no check that was made. The confidence is lower for it.",
+  "reviewWarningHarmlessUnsupported": "Claude called this harmless without looking it up, so the verdict is unclear.",
+  "reviewWarningInstructionsInData": "The data holds text that tries to instruct a reviewer. That can be part of an attack.",
+  "reviewWarningMissingData": "Some data could not be read, so the picture may be incomplete.",
+  "reviewWarningLimitReached": "Claude wanted to check more than one review may.",
+  "reviewErrorSwitchedOff": "Reviews were switched off.",
+  "reviewErrorKeyUnreadable": "The stored API key cannot be read. Enter it again in Security > Settings.",
+  "reviewErrorInterrupted": "openlog was restarted while it ran. Ask again.",
+  "reviewErrorAuth": "Anthropic does not accept the API key. Enter a valid one in Security > Settings.",
+  "reviewErrorPermission": "The API key may not do this.",
+  "reviewErrorBilling": "The Anthropic account has no credit.",
+  "reviewErrorModel": "The Anthropic account cannot use this model. Choose another one in Security > Settings.",
+  "reviewErrorRejected": "Anthropic refused the request. An account without data retention cannot use every model.",
+  "reviewErrorRateLimited": "Anthropic's rate limit was reached. Try again later.",
+  "reviewErrorOverloaded": "Anthropic has a problem at the moment. Try again later.",
+  "reviewErrorNetwork": "Anthropic could not be reached from the openlog server.",
+  "reviewErrorTimeout": "There was no answer in time.",
+  "reviewErrorRefused": "A safety filter of Anthropic stopped the answer. That happens with text about attacks.",
+  "reviewErrorInvalidAnswer": "The answer could not be read.",
+  "reviewErrorLimit": "There was no verdict within the limits of one review.",
+  "reviewErrorInternal": "openlog could not prepare the review. Its log says why.",
+  "reviewToolFinding": "The finding",
+  "reviewToolTimeline": "Timeline",
+  "reviewToolSearchLogs": "Logs",
+  "reviewToolSensorEvents": "Programs and connections",
+  "reviewToolHostChanges": "Changes on the host",
+  "reviewToolSeenElsewhere": "Seen on other hosts",
+  "reviewToolEarlierDecisions": "Earlier decisions",
+  "reviewToolOpenlogActivity": "What openlog itself did",
+  "reviewUsed": "{used} of {limit} reviews used in the last 24 hours",
+  "@reviewUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewLimited": "The limit of {limit} reviews in 24 hours is reached.",
+  "@reviewLimited": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewRunning": "{count, plural, one{Looking at the data… {count} check made} other{Looking at the data… {count} checks made}}",
+  "@reviewRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewConfidence": "Confidence {percent}%",
+  "@reviewConfidence": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewChecks": "{count, plural, one{{count} check made} other{{count} checks made}}",
+  "@reviewChecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewFromChecks": "(check {list})",
+  "@reviewFromChecks": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewStated": "Claude had said: {verdict}, {percent}%.",
+  "@reviewStated": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewOlder": "{count, plural, one{{count} earlier review} other{{count} earlier reviews}}",
+  "@reviewOlder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewAskedBy": "Asked for by {who}",
+  "@reviewAskedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTokens": "{input} tokens read ({cached} from the cache), {output} written",
+  "@reviewTokens": {
+    "placeholders": {
+      "input": {
+        "type": "String"
+      },
+      "cached": {
+        "type": "String"
+      },
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewNoteAdded": "The note was added.",
+  "reviewNoteTitle": "Add this note?",
+  "reviewStateOn": "On. Model: {model}",
+  "@reviewStateOn": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewStateAutomatic": "Critical and high events are reviewed by themselves.",
+  "reviewStateManual": "A review starts only when somebody asks for it.",
+  "reviewStateConsent": "Agreed by {email}",
+  "@reviewStateConsent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewStateWeb": "Reviews and their notes are set up on the web.",
+  "reviewHistoryAsked": "Review with AI requested",
+  "reviewHistoryDone": "Reviewed with AI",
+  "reviewHistoryFailed": "Review with AI failed",
   "securityRulesHint": "Rules are written and switched on or off on the web.",
   "securityRulesEmpty": "There are no rules.",
   "securityRuleOn": "On",
@@ -4570,6 +4771,81 @@
   "changeDuringDeployment": "During a deployment",
   "changeDuringDeploymentHint": "A release usually changes this and there was one near it, so it is sorted after the others. That is not proof: whoever can send traces can make a deployment appear.",
   "securityDeploymentHint": "Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.",
+  "attacksTitle": "Attacks",
+  "attackOne": "Attack",
+  "attacksIntro": "Findings that belong together: they share a public address or a file, or a user or program on one host, each within two hours of the next.",
+  "attacksEmpty": "No attack. A finding on its own is not one.",
+  "attacksNotLoaded": "The attacks could not be loaded.",
+  "attacksAll": "Show resolved ones too",
+  "attackPartOf": "This finding is part of an attack.",
+  "attackOpen": "Open the attack",
+  "attackOpenOf": "{open} of {total} open",
+  "@attackOpenOf": {
+    "placeholders": {
+      "open": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "attackRaised": "One step more severe than its worst finding: {reasons}.",
+  "@attackRaised": {
+    "placeholders": {
+      "reasons": { "type": "String" }
+    }
+  },
+  "attackRaisedHosts": "it is on several hosts",
+  "attackRaisedPhases": "it combines access, execution or network",
+  "attackAcknowledge": "Acknowledge all",
+  "attackResolve": "Resolve all",
+  "attackResolveTitle": "Resolve every finding of this attack?",
+  "attackReopen": "Reopen all",
+  "attackTimeline": "Timeline",
+  "attackTimelineHint": "The samples its findings kept, oldest first. A finding keeps at most 10, so this is not everything that happened.",
+  "attackPhaseAccess": "Access",
+  "attackPhaseExecution": "Execution",
+  "attackPhaseNetwork": "Network",
+  "contextTitle": "When it opened",
+  "contextSomeContainer": "Yes, which one is not known",
+  "contextProcess": "Program",
+  "contextCommand": "Command",
+  "contextParent": "Started by",
+  "contextChain": "Program and its parents",
+  "contextPid": "Process ID",
+  "contextParentPid": "Parent process ID",
+  "contextDirectory": "Directory",
+  "contextUser": "User",
+  "contextTargetUser": "Ran as",
+  "contextLoginUser": "Logged in as",
+  "contextLoginMethod": "Login method",
+  "contextLoginAddress": "Last SSH login from",
+  "contextLoginAt": "Last SSH login at",
+  "contextLoginOthers": "Same user also from",
+  "contextContainer": "Container",
+  "contextImage": "Image",
+  "contextUnit": "systemd unit",
+  "contextRemoteAddress": "Remote address",
+  "contextRemotePort": "Remote port",
+  "contextFile": "File",
+  "contextFileOwner": "File owner",
+  "contextPackage": "Package",
+  "addressTitle": "Addresses",
+  "addressKindC2": "Controls malware",
+  "addressKindHijacked": "Criminal network",
+  "addressKindTor": "Tor exit",
+  "addressNotPublic": "Not a public address",
+  "addressOwnHost": "One of your hosts: {name}",
+  "@addressOwnHost": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "addressReport": "AbuseIPDB score {score} of 100, {reports} reports in 90 days",
+  "@addressReport": {
+    "placeholders": {
+      "score": { "type": "int" },
+      "reports": { "type": "int" }
+    }
+  },
+  "addressNothing": "Nothing is known about it, or it was not looked up.",
   "timelineTitle": "Around this finding",
   "timelineHint": "What openlog knows about the same host, service or address in the time around it. Opening it is written to the audit log.",
   "timelineShow": "Show the timeline",

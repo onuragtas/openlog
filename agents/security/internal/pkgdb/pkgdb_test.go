@@ -120,3 +120,36 @@ func TestBusy(t *testing.T) {
 		t.Error("only a package manager of root counts")
 	}
 }
+
+// What openlog's own update installs is no change; the same path with anything else in it is.
+func TestOpenlogUnits(t *testing.T) {
+	root := t.TempDir()
+	put(t, root, "/var/lib/dpkg/status", "")
+	const unit = "/etc/systemd/system/openlog-security-agent.service"
+	put(t, root, "/opt/openlog/security-agent/versions/1.2.3/packaging/systemd/openlog-security-agent.service", "shipped")
+	d := &DB{Root: root, anyOwner: true}
+	for name, c := range map[string]struct {
+		f    sensorevent.File
+		want bool
+	}{
+		"as shipped":             {sensorevent.File{Path: unit, Type: "file", Mode: "644", SHA256: s2("shipped")}, true},
+		"other content":          {sensorevent.File{Path: unit, Type: "file", Mode: "644", SHA256: s2("ExecStart=/tmp/x")}, false},
+		"writable by others":     {sensorevent.File{Path: unit, Type: "file", Mode: "666", SHA256: s2("shipped")}, false},
+		"owned by somebody else": {sensorevent.File{Path: unit, Type: "file", Mode: "644", UID: 1000, SHA256: s2("shipped")}, false},
+		"another unit":           {sensorevent.File{Path: "/etc/systemd/system/x.service", Type: "file", Mode: "644", SHA256: s2("shipped")}, false},
+	} {
+		l := []sensorevent.File{c.f}
+		d.Annotate(context.Background(), sensorevent.CategorySystemd, l)
+		if l[0].Pristine != c.want {
+			t.Errorf("%s: pristine %t", name, l[0].Pristine)
+		}
+	}
+	// A copy that anybody can write proves nothing.
+	if err := os.Chmod(filepath.Join(root, "/opt/openlog/security-agent/versions"), 0o777); err != nil {
+		t.Fatal(err)
+	}
+	l := []sensorevent.File{{Path: unit, Type: "file", Mode: "644", SHA256: s2("shipped")}}
+	if d.Annotate(context.Background(), sensorevent.CategorySystemd, l); l[0].Pristine {
+		t.Error("a copy in a directory that others can write was believed")
+	}
+}

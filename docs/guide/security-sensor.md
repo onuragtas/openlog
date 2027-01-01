@@ -28,6 +28,8 @@ sudo openlog-security-agent -self-test
 
 In openlog, the host appears under **Security → Sensors** within a minute. Findings are for admins and owners.
 
+You install it once. From then on the infra agent updates it together with itself, and what a new version adds works without a further step. `security_agent.mode: manual` in `config.yaml` switches that off.
+
 **Install it on a host you trust.** What is on the host at that moment is taken as the normal state and not reported.
 
 ## What it does on the host

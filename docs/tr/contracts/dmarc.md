@@ -49,7 +49,7 @@ Sahte gönderim dalgalarında olduğu gibi bir alan adının 20'den fazla adresi
 
 **İzin verilen göndericiler**, alan adı başına adres ya da ağlardır (en geniş /16, IPv6 için /32): SPF'yi ve çoğu zaman DKIM'i bozan yönlendiriciler ve e-posta listeleri. Hiç bildirilmezler; geçemedikleri sürece de daha sıkı politika önerilmez, çünkü o politika onların e-postalarını durdururdu.
 
-Adreslerin adı ve sahibi openlog biliyorsa gösterilir; burada bunun için kimseye sormaz.
+Adreslerin adı ve sahibi [openlog'un adresler hakkında öğrendiklerinden](/tr/contracts/security#_13-addresses) gelir; sayfa her açıldığında birkaç yenisine bakılır.
 
 ## 4. API {#_4-api}
 

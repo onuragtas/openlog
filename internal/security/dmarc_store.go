@@ -22,20 +22,11 @@ const (
 	maxNamedDomains = 10
 )
 
-// AddressInfo says whose an address is. It is optional: without it the consoles show the address alone.
-type AddressInfo interface {
-	// Describe returns what is known without asking anybody else; an address that is not in the answer is not known.
-	Describe(ctx context.Context, orgID string, addresses []string) (map[string]AddressDetails, error)
-}
-
-// AddressDetails describe an address.
+// AddressDetails describe an address (AddressBook.Describe).
 type AddressDetails struct {
 	Name  string // from reverse DNS
 	Owner string // the network's owner
 }
-
-// SetAddressInfo sets where the consoles' names of addresses come from.
-func (s *Store) SetAddressInfo(a AddressInfo) { s.addresses = a }
 
 // DMARCResult counts what reading a mailbox or a file found.
 type DMARCResult struct {
@@ -495,7 +486,6 @@ func (s *Store) DeleteDMARCSource(ctx context.Context, orgID, id string, a Actor
 // DMARCSource is a sending address of a domain over the last 30 days.
 type DMARCSource struct {
 	Address                     string
-	Details                     AddressDetails
 	Messages, SPF, DKIM, Passed int64
 	LastSeen                    time.Time
 	Allowed, Unauthorized       bool
@@ -587,17 +577,6 @@ func (s *Store) DMARCDomain(ctx context.Context, orgID, domain string) (*DMARCDo
 		return 1
 	})
 	v.Sources = v.Sources[:min(len(v.Sources), maxShownSources)]
-	if s.addresses != nil && len(v.Sources) > 0 {
-		list := make([]string, len(v.Sources))
-		for i := range v.Sources {
-			list[i] = v.Sources[i].Address
-		}
-		if info, err := s.addresses.Describe(ctx, orgID, list); err == nil { // a name is not worth an error
-			for i := range v.Sources {
-				v.Sources[i].Details = info[v.Sources[i].Address]
-			}
-		}
-	}
 	rows, err := s.pool.Query(ctx, `SELECT a.id::text, a.domain, a.network::text, a.note, coalesce(u.email, ''), a.created_at FROM security_dmarc_allowed a
 		LEFT JOIN users u ON u.id = a.created_by WHERE a.org_id = $1 AND a.domain = $2 ORDER BY a.network`, orgID, domain)
 	if err != nil {

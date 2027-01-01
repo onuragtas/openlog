@@ -11,12 +11,15 @@ import '../api/schema.g.dart';
 import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
+import '../security_review.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
 import 'host_screen.dart';
 import 'list_scaffold.dart';
 import 'pick_sheet.dart';
+import 'security_attacks_screen.dart';
 import 'security_labels.dart';
+import 'security_review_section.dart';
 import 'security_timeline_screen.dart';
 import 'severity.dart';
 import 'theme.dart';
@@ -50,11 +53,17 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
     widget.id,
   );
 
+  late final SecurityReviewsController _reviews = widget.sections
+      .securityReviews(widget.id);
+
   @override
   void initState() {
     super.initState();
     _c.addListener(_report);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _c.refresh();
+      _reviews.refresh();
+    });
   }
 
   void _report() {
@@ -64,6 +73,7 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
   @override
   void dispose() {
     _c.dispose();
+    _reviews.dispose();
     super.dispose();
   }
 
@@ -209,6 +219,7 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
           ),
         ),
       const SizedBox(height: 16),
+      ReviewSection(controller: _reviews),
       KeyValue(name: l.securitySubject, value: subjectName(f.subject)),
       if (isHost)
         Align(
@@ -318,6 +329,28 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
             ),
           ],
         ),
+      if ((f.attackId ?? '').isNotEmpty)
+        Padding(
+          key: const Key('finding-attack'),
+          padding: const EdgeInsets.only(top: 12),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l.attackPartOf),
+              TextButton(
+                onPressed: () => openSecurityAttack(
+                  context,
+                  widget.session,
+                  widget.sections,
+                  f.attackId!,
+                ),
+                child: Text(l.attackOpen),
+              ),
+            ],
+          ),
+        ),
+      ..._context(l, theme, muted, f.context ?? const {}),
+      ..._addresses(l, theme, muted, f.addresses ?? const []),
       if (f.description.isNotEmpty)
         DetailSection(
           title: l.securityDescription,
@@ -390,6 +423,113 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
           for (final h in f.history) _history(l, theme, muted, h),
           Text(l.securityAuditNote, style: muted),
         ],
+      ),
+    ];
+  }
+
+  /// What was known when it opened. Chosen by whoever ran the command, so it
+  /// is text like everything else here.
+  List<Widget> _context(
+    L l,
+    ThemeData theme,
+    TextStyle? muted,
+    Map<String, String> known,
+  ) {
+    final keys = contextKeysOf(known);
+    if (keys.isEmpty) return const [];
+    String text(String key) {
+      final v = known[key]!;
+      if (key == 'container' && v == 'yes') return l.contextSomeContainer;
+      final at = key == 'login_at' ? DateTime.tryParse(v) : null;
+      return at == null ? v : securityMoment(at);
+    }
+
+    return [
+      DetailSection(
+        key: const Key('finding-context'),
+        title: l.contextTitle,
+        children: [
+          for (final k in keys)
+            k == 'command_line'
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(contextKeyLabel(l, k), style: muted),
+                        SelectableText(
+                          text(k),
+                          style: mono(theme.textTheme.bodySmall),
+                        ),
+                      ],
+                    ),
+                  )
+                : KeyValue(name: contextKeyLabel(l, k), value: text(k)),
+        ],
+      ),
+    ];
+  }
+
+  /// Whose the addresses are. A name is what the owner of the address wrote.
+  List<Widget> _addresses(
+    L l,
+    ThemeData theme,
+    TextStyle? muted,
+    List<SecurityAddress> addresses,
+  ) {
+    if (addresses.isEmpty) return const [];
+    Widget one(SecurityAddress a) {
+      final owner = addressOwner(a);
+      final report = a.report;
+      final host = a.host;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(a.address, style: mono(theme.textTheme.bodyMedium)),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final x in a.lists)
+                  Tag(
+                    label:
+                        '${addressKindLabel(l, x.kind)}: '
+                        '${addressListName(x.list)}',
+                    level: x.kind == 'tor'
+                        ? SeverityLevel.warning
+                        : SeverityLevel.critical,
+                  ),
+                if (a.scanner) const Tag(label: 'openlog-scanner'),
+                if (!a.public) Tag(label: l.addressNotPublic),
+              ],
+            ),
+            if (host != null)
+              Text(
+                l.addressOwnHost(
+                  (host.name ?? '').isEmpty ? host.id : host.name!,
+                ),
+              ),
+            if (owner.isNotEmpty) SelectableText(owner),
+            if (report != null)
+              Text(l.addressReport(report.score, report.reports)),
+            if (a.public &&
+                owner.isEmpty &&
+                report == null &&
+                a.lists.isEmpty &&
+                host == null)
+              Text(l.addressNothing, style: muted),
+          ],
+        ),
+      );
+    }
+
+    return [
+      DetailSection(
+        key: const Key('finding-addresses'),
+        title: l.addressTitle,
+        children: [for (final a in addresses) one(a)],
       ),
     ];
   }
@@ -475,6 +615,12 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       'assigned' => l.securityHistoryAssigned,
       'note' => l.securityNote,
       'notified' => l.securityHistoryNotified,
+      'review_requested' => l.reviewHistoryAsked,
+      'reviewed' => l.reviewHistoryDone,
+      'review_failed' => l.reviewHistoryFailed,
+      'address_blocked' => l.securityHistoryBlocked,
+      'address_unblocked' => l.securityHistoryUnblocked,
+      'address_block_expired' => l.securityHistoryBlockExpired,
       _ => h.kind,
     };
     final by = h.actorEmail.isNotEmpty
@@ -489,6 +635,11 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       if (h.kind == 'assigned') assignee.isEmpty ? l.securityNobody : assignee,
       if (h.kind == 'resolved' && d['reason'] == 'fixed')
         l.securityResolvedFixed,
+      if (h.kind == 'reviewed') ...[
+        reviewVerdict(l, '${d['verdict'] ?? ''}').$1,
+        l.reviewConfidence(int.tryParse('${d['confidence']}') ?? 0),
+      ],
+      if (h.kind == 'review_failed') reviewError(l, '${d['error'] ?? ''}'),
       if (h.kind == 'accepted') ...[
         if (d['owner'] != null) l.securityOwnerIs('${d['owner']}'),
         if (expires != null) l.securityExpiresOn(securityMoment(expires)),

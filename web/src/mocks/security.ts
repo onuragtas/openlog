@@ -39,6 +39,7 @@ export const fail = (code: keyof typeof STATUS, message: string) => HttpResponse
 
 const fid = (n: number) => `5ec00000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export const MOCK_FINDING_IDS = { login: fid(1), hostile: fid(2), image: fid(3), sudo: fid(4), accepted: fid(5), resolved: fid(6), stale: fid(7) };
+export const MOCK_ATTACK_ID = "a77ac000-0000-4000-8000-000000000001";
 export const MOCK_EXCEPTION_ID = "5ece0000-0000-4000-8000-000000000001";
 
 const BUILTIN_RULE = `title: SSH password login after repeated failures
@@ -105,13 +106,22 @@ function seed(): MockSecurity {
     findings: [
       finding({
         id: MOCK_FINDING_IDS.login, title: "SSH password login after repeated failures: root from 203.0.113.7", severity: "critical", subject: web, item: "root from 203.0.113.0/24",
-        host_verified: true, occurrences: 3, assignee_user_id: GRACE_ID, assignee_email: "grace@example.com",
+        blockable_addresses: ["203.0.113.7", "203.0.113.5"], host_verified: true, occurrences: 3, assignee_user_id: GRACE_ID, assignee_email: "grace@example.com",
         description: "An address failed to log in at least 5 times within 30 minutes and then succeeded with a password: a guessed or leaked password looks like this.",
         remediation: "Treat the account as taken over until its owner confirms the login: lock it, close its sessions, change the password and look at what was done.",
         references: ["https://attack.mitre.org/techniques/T1110/"],
         evidence: [
           { at: ago(2 * HOUR), text: "Failed password for root from 203.0.113.7 port 50112 ssh2", attributes: { user: "root", src_ip: "203.0.113.7" } },
           { at: ago(HOUR), text: "Accepted password for root from 203.0.113.7 port 50130 ssh2", attributes: { user: "root", src_ip: "203.0.113.7" } },
+        ],
+        attack_id: MOCK_ATTACK_ID,
+        context: { user: "root", login_method: "password", remote_address: "203.0.113.7", remote_port: "50130", from_a_newer_server: "<u>new</u>" },
+        addresses: [
+          {
+            address: "203.0.113.7", public: true, hostname: "<i>host</i>.example.net", asn: 64500, network: "203.0.113.0/24", network_name: "EXAMPLE-NET", country: "NL",
+            lists: [{ list: "spamhaus-drop", kind: "hijacked" }], host: null, scanner: false, report: { score: 87, reports: 1200, last_reported_at: ago(HOUR), usage_type: "Data Center" }, checked_at: ago(HOUR),
+          },
+          { address: "10.0.0.7", public: false, hostname: "", asn: 0, network: "", network_name: "", country: "", lists: [], host: { type: "host", id: HOST_IDS.db, name: "db-1.shop.internal" }, scanner: true, report: null, checked_at: null },
         ],
       }),
       finding({
@@ -130,6 +140,7 @@ function seed(): MockSecurity {
       finding({
         id: MOCK_FINDING_IDS.sudo, title: "Unexpected use of sudo: alice as postgres", severity: "medium", status: "acknowledged", rule_id: "openlog.sudo-new-user", item: "alice as postgres",
         subject: { type: "host", id: HOST_IDS.db, name: "db-1.shop.internal" }, host_verified: false, due_at: formatTs(now + 20 * DAY), acknowledged_at: ago(HOUR), acknowledged_by_email: "grace@example.com",
+        attack_id: MOCK_ATTACK_ID,
         deployments: [{ service: "checkout", namespace: "shop", environment: "production", version: "1.5.0", previous_version: "1.4.0", at: ago(2 * HOUR) }],
       }),
       finding({
@@ -288,6 +299,9 @@ export function resetMockSecurity(): void {
   db = seed();
 }
 
+/** The findings as they are now, for the attack made of them (mocks/security-attacks.ts). */
+export const mockFindings = (): SecurityFindingDetail[] => db.findings;
+
 /** Ids of the findings that were opened, one entry per read, as the audit log would have them. */
 export function mockFindingViews(): readonly string[] {
   return db.views;
@@ -325,7 +339,7 @@ const HISTORY_KIND: Record<string, string> = { acknowledged: "acknowledged", ope
 
 const LIST_KEYS = [
   "id", "source", "rule_id", "kind", "severity", "title", "subject", "item", "status", "assignee_user_id", "assignee_email", "first_seen_at", "last_seen_at", "occurrences", "opened_at", "due_at",
-  "overdue", "exception",
+  "overdue", "exception", "attack_id",
 ] as const satisfies readonly (keyof SecurityFinding)[];
 const row = (f: SecurityFindingDetail) => Object.fromEntries(LIST_KEYS.map((k) => [k, f[k]]));
 
@@ -337,6 +351,28 @@ function endException(f: SecurityFindingDetail, reason: "revoked" | "replaced") 
   const e = db.exceptions.find((x) => x.finding_id === f.id && !x.ended_at);
   if (e) Object.assign(e, { ended_at: formatTs(Date.now()), end_reason: reason });
   f.exception = null;
+}
+
+/** Changes what the status allows to change, as the server does. */
+export function changeMockFindings(ids: readonly string[], status: string, note = ""): string[] {
+  const from = FROM[status] ?? [];
+  const now = formatTs(Date.now());
+  const changed = db.findings.filter((f) => ids.includes(f.id) && from.includes(f.status));
+  for (const f of changed) {
+    if (f.status === "accepted") endException(f, "revoked");
+    if (status === "open" && f.status === "resolved") f.reopen_count += 1;
+    Object.assign(f, {
+      status: status,
+      acknowledged_at: status === "acknowledged" ? now : status === "open" ? null : f.acknowledged_at,
+      acknowledged_by_email: status === "acknowledged" ? mockUser().email : status === "open" ? "" : f.acknowledged_by_email,
+      resolved_at: status === "resolved" ? now : null,
+      resolved_by_email: status === "resolved" ? mockUser().email : "",
+      resolve_reason: status === "resolved" ? "manual" : "",
+      overdue: status === "resolved" ? false : !!f.due_at && Date.parse(f.due_at) < Date.now(),
+    });
+    record(f, HISTORY_KIND[status]!, note, status === "resolved" ? { reason: "manual" } : {});
+  }
+return changed.map((f) => f.id);
 }
 
 /** A stand-in for the rule compiler: enough of its checks, in its words, for the editor to show a refusal. */
@@ -476,23 +512,7 @@ export const securityHandlers = [
     const from = FROM[b.status ?? ""];
     if (!from) return fail("invalid_argument", "status: must be open, acknowledged or resolved");
     if (!b.ids?.length || b.ids.length > 200) return fail("invalid_argument", "ids: between 1 and 200 findings");
-    const now = formatTs(Date.now());
-    const changed = db.findings.filter((f) => b.ids!.includes(f.id) && from.includes(f.status));
-    for (const f of changed) {
-      if (f.status === "accepted") endException(f, "revoked");
-      if (b.status === "open" && f.status === "resolved") f.reopen_count += 1;
-      Object.assign(f, {
-        status: b.status,
-        acknowledged_at: b.status === "acknowledged" ? now : b.status === "open" ? null : f.acknowledged_at,
-        acknowledged_by_email: b.status === "acknowledged" ? mockUser().email : b.status === "open" ? "" : f.acknowledged_by_email,
-        resolved_at: b.status === "resolved" ? now : null,
-        resolved_by_email: b.status === "resolved" ? mockUser().email : "",
-        resolve_reason: b.status === "resolved" ? "manual" : "",
-        overdue: b.status === "resolved" ? false : !!f.due_at && Date.parse(f.due_at) < Date.now(),
-      });
-      record(f, HISTORY_KIND[b.status!]!, b.note, b.status === "resolved" ? { reason: "manual" } : {});
-    }
-    return HttpResponse.json({ changed: changed.map((f) => f.id) });
+    return HttpResponse.json({ changed: changeMockFindings(b.ids, b.status!, b.note) });
   })),
   http.get(`${API}/findings/:id`, admin((info) => {
     const f = db.findings.find((x) => x.id === idOf(info));

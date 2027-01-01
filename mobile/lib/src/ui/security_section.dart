@@ -1,7 +1,7 @@
-// Security, as one section with nine tabs: the findings, the risks somebody
+// Security, as one section with ten tabs: the findings, the risks somebody
 // accepted, the security sensors, the outbound allowlist, where programs come
-// from, who sends e-mail, the rules, the scans and the controls of CIS and
-// ISO 27001.
+// from, who sends e-mail, the rules, the scans, the controls of CIS and
+// ISO 27001 and the addresses blocked at the firewall.
 //
 // Writing rules and settings stays on the web. What is here is the daily part:
 // seeing what was found, taking it, closing it.
@@ -21,10 +21,13 @@ import 'list_paging.dart';
 import 'list_scaffold.dart';
 import 'scanner_status.dart';
 import 'security_dmarc_body.dart';
+import 'security_blocks_body.dart';
+import 'security_attacks_screen.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
 import 'security_origin_body.dart';
 import 'security_outbound_body.dart';
+import 'security_review_section.dart';
 import 'security_sensors_body.dart';
 import 'severity.dart';
 import 'vuln_work.dart';
@@ -56,7 +59,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 9, vsync: this)
+    _tabs = TabController(length: 10, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -112,6 +115,10 @@ class _SecuritySectionState extends State<SecuritySection>
               key: const Key('security-tab-compliance'),
               text: l.securityTabCompliance,
             ),
+            Tab(
+              key: const Key('security-tab-blocks'),
+              text: l.securityTabBlocks,
+            ),
           ],
         ),
         Expanded(
@@ -154,6 +161,11 @@ class _SecuritySectionState extends State<SecuritySection>
                 session: session,
                 sections: sections,
                 active: on(8),
+              ),
+              SecurityBlocksBody(
+                session: session,
+                sections: sections,
+                active: on(9),
               ),
             ],
           ),
@@ -386,6 +398,20 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
     await c.refresh();
   }
 
+  Future<void> _attacks() async {
+    var changed = false;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SecurityAttacksScreen(
+          session: widget.session,
+          sections: widget.sections,
+          onChanged: () => changed = true,
+        ),
+      ),
+    );
+    if (changed) await _c.refresh();
+  }
+
   void _toggle(String id) {
     if (_c.toggle(id)) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -511,6 +537,14 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
           ),
         ],
       ),
+      // The list of a host or a rule is a part; attacks are about all.
+      if (widget.controller == null)
+        TextButton.icon(
+          key: const Key('security-attacks'),
+          onPressed: _attacks,
+          icon: const Icon(Icons.hub_outlined, size: 18),
+          label: Text(l.attacksTitle),
+        ),
       Text(
         _inForce(l, c),
         key: const Key('security-filters-in-force'),
@@ -709,6 +743,8 @@ class _FindingCard extends StatelessWidget {
                           ),
                         if ((f.deployments ?? const []).isNotEmpty)
                           Tag(label: l.changeDuringDeployment),
+                        if ((f.attackId ?? '').isNotEmpty)
+                          Tag(label: l.attackOne),
                         if (f.assigneeEmail.isNotEmpty)
                           Tag(
                             label: f.assigneeEmail,
@@ -1232,6 +1268,7 @@ class _ScansBodyState extends SecurityTabState<_ScansBody> {
     for (final c in <DetailController<Object?>>[
       widget.sections.securityScans,
       widget.sections.securityScanner,
+      widget.sections.securityReviewSettings,
     ]) {
       if (!c.loaded && !c.loadingFirst) c.refresh();
     }
@@ -1248,6 +1285,7 @@ class _ScansBodyState extends SecurityTabState<_ScansBody> {
         baseUrl: widget.session.baseUrl ?? '',
         onRefresh: widget.sections.refreshSecurityScans,
         builder: (context, rows) => [
+          ReviewStatus(controller: widget.sections.securityReviewSettings),
           ScannerStatus(
             controller: widget.sections.securityScanner,
             baseUrl: widget.session.baseUrl ?? '',
