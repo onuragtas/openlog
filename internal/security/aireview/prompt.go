@@ -61,18 +61,25 @@ func (c *Case) firstMessage(env envelope, finding string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Data stands between <%s> and </%s>.\nIt is now %s. The finding is about %s.\nWrite the answer in %s.\n", env.marker, env.marker,
 		c.Now.UTC().Format(time.RFC3339), c.At.UTC().Format(time.RFC3339), languageNames[c.Language])
+	c.writeNotes(&b)
+	b.WriteString("\nCheck 0, the finding:\n" + env.wrap(finding))
+	return b.String()
+}
+
+func (c *Case) writeNotes(b *strings.Builder) {
 	if len(c.Notes) > 0 {
 		b.WriteString("\nFacts from the administrators:\n")
 		for _, n := range c.Notes {
 			about := map[string]string{security.NoteHost: "this host", security.NoteRule: "this rule", security.NoteAddress: "address " + n.ScopeValue}[n.Scope]
+			if c.Question != nil && n.ScopeValue != "" {
+				about = n.Scope + " " + n.ScopeValue // not the host's name, which the host chooses
+			}
 			if about == "" {
 				about = "everything"
 			}
 			b.WriteString("- (about " + about + ") " + strings.Join(strings.Fields(security.MaskOutgoing(n.Text)), " ") + "\n")
 		}
 	}
-	b.WriteString("\nCheck 0, the finding:\n" + env.wrap(finding))
-	return b.String()
 }
 
 // FindingView is the finding as Claude sees it. Members of the organization are not named: who decided is not evidence.

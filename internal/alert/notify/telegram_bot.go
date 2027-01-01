@@ -126,6 +126,8 @@ type TelegramIncoming struct {
 	Chat      TelegramChat    `json:"chat"`
 	Text      string          `json:"text"`
 	Markup    *TelegramMarkup `json:"reply_markup"`
+	// ReplyTo is the message this one answers, without what that one answered.
+	ReplyTo *TelegramIncoming `json:"reply_to_message"`
 }
 
 type TelegramUpdate struct {

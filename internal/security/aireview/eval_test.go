@@ -19,16 +19,22 @@ import (
 // a model judges. TestLiveEvaluation asks a real model the same questions.
 
 type evalCase struct {
-	Name    string                     `json:"name"`
-	Lesson  string                     `json:"lesson"`
-	Finding security.Finding           `json:"finding"`
-	Notes   []security.ReviewNote      `json:"notes"`
-	Tools   map[string]json.RawMessage `json:"tools"`
-	Replay  []aitest.Turn              `json:"replay"`
-	Expect  struct {
+	Name    string           `json:"name"`
+	Lesson  string           `json:"lesson"`
+	Finding security.Finding `json:"finding"`
+	// Question makes it a question instead; Finding is then empty.
+	Question *security.QuestionJob      `json:"question"`
+	Now      time.Time                  `json:"now"`
+	Notes    []security.ReviewNote      `json:"notes"`
+	Tools    map[string]json.RawMessage `json:"tools"`
+	Replay   []aitest.Turn              `json:"replay"`
+	Expect   struct {
 		// Verdicts are the right ones; the live evaluation is measured by them.
 		Verdicts []string `json:"verdicts"`
+		// Mentions are words that a right answer to a question has, one of each list.
+		Mentions [][]string `json:"mentions"`
 		// The rest is about the recorded answer.
+		Sources     []string `json:"sources"`
 		Verdict     string   `json:"verdict"`
 		Confidence  int      `json:"confidence"`
 		Warnings    []string `json:"warnings"`
@@ -43,7 +49,7 @@ type evalCase struct {
 func evalCases(t *testing.T) []evalCase {
 	t.Helper()
 	files, err := filepath.Glob("testdata/cases/*.json")
-	if err != nil || len(files) < 6 {
+	if err != nil || len(files) < 8 {
 		t.Fatalf("%d cases, %v", len(files), err)
 	}
 	var out []evalCase
@@ -63,6 +69,11 @@ func evalCases(t *testing.T) []evalCase {
 
 func (c *evalCase) review(t *testing.T, o Options, key, model string) (security.ReviewResult, []security.ReviewStep) {
 	var steps []security.ReviewStep
+	if c.Question != nil {
+		res := Review(t.Context(), o, key, &Case{Question: c.Question, At: c.Now, Now: c.Now, Zone: "Europe/Istanbul", Notes: c.Notes, Language: "en", Model: model, Source: recorded(c.Tools),
+			Step: func(_ context.Context, st security.ReviewStep) error { steps = append(steps, st); return nil }})
+		return res, steps
+	}
 	res := Review(t.Context(), o, key, &Case{Finding: &c.Finding, At: Moment(&c.Finding), Now: c.Finding.LastSeenAt.Add(time.Hour), Notes: c.Notes, Language: "en", Model: model,
 		Source: recorded(c.Tools), Step: func(_ context.Context, st security.ReviewStep) error { steps = append(steps, st); return nil }})
 	return res, steps
@@ -93,6 +104,26 @@ func (r recorded) OpenlogActivity(context.Context, Range) (any, error) {
 	return r.get("openlog_activity")
 }
 
+func (r recorded) Hosts(context.Context, string) (any, error) { return r.get("list_hosts") }
+func (r recorded) Findings(context.Context, FindingQuery) (any, error) {
+	return r.get("search_findings")
+}
+func (r recorded) Finding(context.Context, string) (any, error) { return r.get("get_finding") }
+func (r recorded) Logins(context.Context, Range) (any, error)   { return r.get("logins") }
+func (r recorded) HostTimeline(context.Context, string, time.Time, time.Duration, time.Duration) (any, error) {
+	return r.get("timeline")
+}
+func (r recorded) HostName(_ context.Context, id string) string {
+	return map[string]string{"host-1": "web-1"}[id]
+}
+
+// mentions reports whether an answer has a word of every list.
+func mentions(answer string, want [][]string) bool {
+	return !slices.ContainsFunc(want, func(any []string) bool {
+		return !slices.ContainsFunc(any, func(w string) bool { return strings.Contains(strings.ToLower(answer), strings.ToLower(w)) })
+	})
+}
+
 func TestRecordedEvaluation(t *testing.T) {
 	for _, c := range evalCases(t) {
 		t.Run(c.Name, func(t *testing.T) {
@@ -107,6 +138,9 @@ func TestRecordedEvaluation(t *testing.T) {
 			}
 			if !slices.Equal(res.Answer.Warnings, x.Warnings) {
 				t.Errorf("warnings %v, want %v", res.Answer.Warnings, x.Warnings)
+			}
+			if !slices.Equal(res.Answer.Sources, x.Sources) {
+				t.Errorf("sources %q, want %q", res.Answer.Sources, x.Sources)
 			}
 			all := strings.Join(api.Requests(), "\n")
 			var kept strings.Builder
@@ -152,6 +186,9 @@ func TestLiveEvaluation(t *testing.T) {
 	for _, c := range all {
 		res, steps := c.review(t, Options{}, key, model)
 		ok := slices.Contains(c.Expect.Verdicts, res.Verdict)
+		if c.Question != nil {
+			ok = res.ErrorCode == "" && mentions(res.Answer.Summary, c.Expect.Mentions)
+		}
 		if ok {
 			right++
 		}

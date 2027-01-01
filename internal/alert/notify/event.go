@@ -19,6 +19,8 @@ const (
 	// EventBlock is about an address at the firewall (docs/contracts/blocking.md §6): blocked, unblocked, or a firewall that could not be
 	// updated. incident.id is the block, or the firewall.
 	EventBlock = "security.block"
+	// EventAnswer is the answer to a question that somebody asked in a Telegram chat (security-review.md §10). It only goes there.
+	EventAnswer = "security.answer"
 	// EventSystem and EventSystemResolved are about openlog itself: a filling disk, writes that fail, an old backup (D-168). incident.id
 	// is the same in both, so PagerDuty and Opsgenie close what the first one opened.
 	EventSystem         = "system.notice"
@@ -29,7 +31,7 @@ const (
 // without any markup, and it has no value or threshold.
 func (ev Event) plain() bool {
 	switch ev.Event {
-	case EventFinding, EventSecurityDigest, EventReview, EventBlock, EventSystem, EventSystemResolved:
+	case EventFinding, EventSecurityDigest, EventReview, EventAnswer, EventBlock, EventSystem, EventSystemResolved:
 		return true
 	}
 	return false
@@ -71,6 +73,16 @@ type Event struct {
 	Note     string    `json:"note,omitempty"`
 	// Buttons are for Telegram channels that have them switched on.
 	Buttons []Button `json:"buttons,omitempty"`
+	// Reply makes this the answer to a message in the chat of a Telegram channel. Somebody waits for it, so a mute does not hold it back.
+	Reply *Reply `json:"reply,omitempty"`
+}
+
+// Reply is what an answer is under. Its Event is short: the summary and the links.
+type Reply struct {
+	MessageID int64 `json:"message_id"`
+	ThreadID  int64 `json:"thread_id,omitempty"`
+	// Footer stands at the end and is never cut.
+	Footer string `json:"footer,omitempty"`
 }
 
 // Org identifies the organization.

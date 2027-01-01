@@ -94,6 +94,9 @@ func TelegramText(ev Event) string {
 		}
 		return boundTelegram(body, findingLinks(ev))
 	}
+	if ev.Reply != nil {
+		return replyText(ev)
+	}
 	prefix, emoji := title(ev)
 	// A chat can receive the messages of several systems through one bot, so each says who wrote it, as an e-mail's subject does.
 	if ev.Event != EventSystem && ev.Event != EventSystemResolved { // those name openlog already
@@ -145,6 +148,24 @@ func TelegramText(ev Event) string {
 	return boundTelegram(body, tail)
 }
 
+// replyText is an answer in the chat: who says it, and what. The lines are openlog's own; what stands in them was reduced to one line each
+// when the answer was checked.
+func replyText(ev Event) string {
+	_, emoji := title(ev)
+	lines := strings.Split(ev.Incident.Summary, "\n")
+	for i, l := range lines {
+		lines[i] = oneLine(l)
+	}
+	tail := ""
+	if u := oneLine(ev.Incident.URL); u != "" {
+		tail = "\n" + ev.openLabel() + ": " + u
+	}
+	if f := oneLine(ev.Reply.Footer); f != "" {
+		tail += "\n\n" + f
+	}
+	return boundTelegram(emoji+" [openlog] "+strings.Join(lines, "\n"), tail)
+}
+
 // boundTelegram cuts a text that is too long before its links, and says so.
 func boundTelegram(body, tail string) string {
 	if utf16Len(body)+utf16Len(tail) <= telegramMaxText {
@@ -172,6 +193,12 @@ func TelegramMessage(ev Event, cfg *TelegramConfig) map[string]any {
 	}
 	if cfg.MessageThreadID != 0 {
 		m["message_thread_id"] = cfg.MessageThreadID
+	}
+	if r := ev.Reply; r != nil {
+		m["reply_parameters"] = map[string]any{"message_id": r.MessageID, "allow_sending_without_reply": true}
+		if delete(m, "message_thread_id"); r.ThreadID != 0 { // the topic it was asked in
+			m["message_thread_id"] = r.ThreadID
+		}
 	}
 	if kb := TelegramKeyboard(ev.Buttons); cfg.Buttons && kb != nil {
 		m["reply_markup"] = kb

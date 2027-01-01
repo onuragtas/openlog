@@ -19,7 +19,9 @@ import (
 
 // ReviewConsentVersion is the text an administrator agrees to before anything is sent to Anthropic (security-review.md §2). Raise it when
 // more is sent than the text says: reviews then stop until somebody agrees again.
-const ReviewConsentVersion = 1
+//
+// Version 2 added questions from Telegram: what people ask and what is answered (§10).
+const ReviewConsentVersion = 2
 
 // ReviewModel is a model that an organization can choose.
 type ReviewModel struct {
@@ -91,6 +93,7 @@ var (
 type ReviewSettings struct {
 	Enabled    bool
 	Automatic  bool // review critical and high events by themselves
+	Questions  bool // answer questions from Telegram (review_questions.go)
 	Model      string
 	Language   string
 	DailyLimit int
@@ -103,7 +106,7 @@ type ReviewSettings struct {
 	ConsentVersion int // 0 = nobody agreed
 	ConsentAt      *time.Time
 	ConsentEmail   string
-	// Used is how many reviews the last 24 hours had.
+	// Used is how many reviews and questions the last 24 hours had.
 	Used int
 
 	sealed string
@@ -118,12 +121,12 @@ func (x *ReviewSettings) Active() bool {
 func reviewKeyAAD(orgID string) string { return orgID + "/security_review_settings.api_key" }
 
 const reviewSettingsSelect = `SELECT x.enabled, x.automatic, x.model, x.language, x.daily_limit, x.api_key, x.api_key_set_at, coalesce(uk.email, ''), x.consent_version,
-	x.consent_at, coalesce(uc.email, '') FROM security_review_settings x LEFT JOIN users uk ON uk.id = x.api_key_set_by LEFT JOIN users uc ON uc.id = x.consent_by
+	x.consent_at, coalesce(uc.email, ''), x.questions FROM security_review_settings x LEFT JOIN users uk ON uk.id = x.api_key_set_by LEFT JOIN users uc ON uc.id = x.consent_by
 	WHERE x.org_id = $1`
 
 func (s *Store) readReviewSettings(orgID string, row pgx.Row) (*ReviewSettings, error) {
 	x := &ReviewSettings{Language: "en", DailyLimit: 20}
-	err := row.Scan(&x.Enabled, &x.Automatic, &x.Model, &x.Language, &x.DailyLimit, &x.sealed, &x.KeySetAt, &x.KeyEmail, &x.ConsentVersion, &x.ConsentAt, &x.ConsentEmail)
+	err := row.Scan(&x.Enabled, &x.Automatic, &x.Model, &x.Language, &x.DailyLimit, &x.sealed, &x.KeySetAt, &x.KeyEmail, &x.ConsentVersion, &x.ConsentAt, &x.ConsentEmail, &x.Questions)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
@@ -146,9 +149,10 @@ type queryRower interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// reviewsUsed counts the reviews of the last 24 hours. One that failed before anything was sent cost nothing.
+// reviewsUsed counts the reviews and questions of the last 24 hours. One that failed before anything was sent cost nothing.
 func reviewsUsed(ctx context.Context, q queryRower, orgID string, now time.Time) (n int, err error) {
-	err = q.QueryRow(ctx, `SELECT count(*) FROM security_reviews WHERE org_id = $1 AND requested_at > $2 AND NOT (status = 'failed' AND requests = 0)`,
+	err = q.QueryRow(ctx, `SELECT (SELECT count(*) FROM security_reviews WHERE org_id = $1 AND requested_at > $2 AND NOT (status = 'failed' AND requests = 0))
+		+ (SELECT count(*) FROM security_questions WHERE org_id = $1 AND asked_at > $2 AND NOT (status = 'failed' AND requests = 0))`,
 		orgID, now.Add(-reviewWindow)).Scan(&n)
 	return n, err
 }
@@ -231,12 +235,15 @@ func (s *Store) UpdateReviewSettings(ctx context.Context, orgID string, in Revie
 			b.Queue(`UPDATE security_review_settings SET consent_version = $2, consent_at = $3, consent_by = $4 WHERE org_id = $1`, orgID, consent, now, nullID(a.UserID))
 			audit(b, orgID, a, "security.review.consent", "security_review", "", map[string]any{"version": consent})
 		}
-		b.Queue(`UPDATE security_review_settings SET enabled = $2, automatic = $3, model = $4, language = $5, daily_limit = $6, updated_by = $7, updated_at = $8 WHERE org_id = $1`,
-			orgID, in.Enabled, in.Automatic, in.Model, in.Language, in.DailyLimit, nullID(a.UserID), now)
+		b.Queue(`UPDATE security_review_settings SET enabled = $2, automatic = $3, model = $4, language = $5, daily_limit = $6, updated_by = $7, updated_at = $8,
+			questions = $9 WHERE org_id = $1`, orgID, in.Enabled, in.Automatic, in.Model, in.Language, in.DailyLimit, nullID(a.UserID), now, in.Questions)
 		if !in.Enabled { // one that runs stops at its next heartbeat
 			b.Queue(`UPDATE security_reviews SET status = 'failed', finished_at = $2, error_code = '`+ReviewErrSwitchedOff+`' WHERE org_id = $1 AND status = 'queued'`, orgID, now)
 		}
-		audit(b, orgID, a, "security.review.settings.update", "security_review", "", map[string]any{"enabled": in.Enabled, "automatic": in.Automatic, "model": in.Model,
+		if !in.Enabled || !in.Questions {
+			b.Queue(`UPDATE security_questions SET status = 'failed', finished_at = $2, error_code = '`+ReviewErrSwitchedOff+`' WHERE org_id = $1 AND status = 'queued'`, orgID, now)
+		}
+		audit(b, orgID, a, "security.review.settings.update", "security_review", "", map[string]any{"enabled": in.Enabled, "automatic": in.Automatic, "questions": in.Questions, "model": in.Model,
 			"language": in.Language, "daily_limit": in.DailyLimit, "api_key": change})
 		return tx.SendBatch(ctx, b).Close()
 	})
@@ -335,6 +342,8 @@ type ReviewAnswer struct {
 	StatedVerdict    string           `json:"stated_verdict"`
 	StatedConfidence int              `json:"stated_confidence"`
 	SuggestedNote    *ReviewNoteDraft `json:"suggested_note,omitempty"`
+	// Sources are what the answer to a question rests on, in words: "logins on web-1".
+	Sources []string `json:"sources,omitempty"`
 }
 
 // ReviewNoteDraft is a note that Claude proposes. A person adds it, or not.
@@ -424,10 +433,7 @@ func (s *Store) ViewReview(ctx context.Context, orgID, findingID, id string, a A
 	if rows, err = s.pool.Query(ctx, `SELECT n, tool, input, output, failed, at FROM security_review_steps WHERE org_id = $1 AND review_id = $2 ORDER BY n`, orgID, x.ID); err != nil {
 		return nil, err
 	}
-	if x.Steps, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReviewStep, error) {
-		var st ReviewStep
-		return st, row.Scan(&st.N, &st.Tool, &st.Input, &st.Output, &st.Failed, &st.At)
-	}); err != nil {
+	if x.Steps, err = pgx.CollectRows(rows, scanStep); err != nil {
 		return nil, err
 	}
 	b := &pgx.Batch{}
@@ -438,6 +444,12 @@ func (s *Store) ViewReview(ctx context.Context, orgID, findingID, id string, a A
 // RequestReview asks for a review of a finding. It returns at once; the answer is added to the finding when it is there. The caller has
 // made sure that the actor may change findings of this organization.
 func (s *Store) RequestReview(ctx context.Context, orgID, findingID string, a Actor) error {
+	return s.RequestReviewFrom(ctx, orgID, findingID, a, nil)
+}
+
+// RequestReviewFrom is RequestReview for somebody who waits under a Telegram message: the verdict, or why there is none, is sent there as an
+// answer, whichever process finishes the review.
+func (s *Store) RequestReviewFrom(ctx context.Context, orgID, findingID string, a Actor, to *ReplyTo) error {
 	now := s.clock()
 	return s.inTx(ctx, func(tx pgx.Tx) error {
 		// The finding before the settings, in the order of the engine that queues automatic reviews.
@@ -469,8 +481,12 @@ func (s *Store) RequestReview(ctx context.Context, orgID, findingID string, a Ac
 			return ErrReviewLimit
 		}
 		var id string
-		err = tx.QueryRow(ctx, `INSERT INTO security_reviews (org_id, finding_id, requested_by, requested_at, not_before, model, language)
-			VALUES ($1, $2, $3, $4, $4, $5, $6) RETURNING id::text`, orgID, findingID, nullID(a.UserID), now, set.Model, set.Language).Scan(&id)
+		var channel, message, thread any
+		if to != nil {
+			channel, message, thread = nullID(to.ChannelID), to.MessageID, to.ThreadID
+		}
+		err = tx.QueryRow(ctx, `INSERT INTO security_reviews (org_id, finding_id, requested_by, requested_at, not_before, model, language, reply_channel_id, reply_message_id, reply_thread_id)
+			VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9) RETURNING id::text`, orgID, findingID, nullID(a.UserID), now, set.Model, set.Language, channel, message, thread).Scan(&id)
 		if err != nil {
 			return err
 		}
@@ -518,12 +534,36 @@ type ReviewJob struct {
 	Language  string
 	Owner     string
 	APIKey    string
+	// Question is set when this is a question and not a review of a finding; FindingID is then empty.
+	Question *QuestionJob
+}
+
+// table, and the table of the steps with its column for the id.
+func (j *ReviewJob) tables() (table, steps, id string) {
+	if j.Question != nil {
+		return "security_questions", "security_question_steps", "question_id"
+	}
+	return "security_reviews", "security_review_steps", "review_id"
 }
 
 // ClaimReview takes the next review that is due; nil = none. One that cannot start is finished as failed, and the next is tried.
+//
+// Questions come first: somebody waits for the answer in a chat.
 func (s *Store) ClaimReview(ctx context.Context, owner string) (*ReviewJob, error) {
 	for {
 		now := s.clock()
+		if j, err := s.claimQuestion(ctx, owner, now); err != nil {
+			return nil, err
+		} else if j != nil {
+			ok, err := s.startReview(ctx, j)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				return j, nil
+			}
+			continue
+		}
 		j := &ReviewJob{Owner: owner}
 		err := s.pool.QueryRow(ctx, `UPDATE security_reviews r SET status = 'running', owner = $1, started_at = $2, lease_until = $3 FROM organizations o
 			WHERE o.id = r.org_id AND r.id = (SELECT q.id FROM security_reviews q JOIN organizations oq ON oq.id = q.org_id AND oq.deleted_at IS NULL
@@ -537,29 +577,38 @@ func (s *Store) ClaimReview(ctx context.Context, owner string) (*ReviewJob, erro
 		if err != nil {
 			return nil, err
 		}
-		set, err := s.ReviewSettings(ctx, j.OrgID)
-		if err != nil {
-			return nil, err
-		}
-		code := ""
-		if !set.Active() {
-			code = ReviewErrSwitchedOff
-		} else if j.APIKey, err = s.openReviewKey(j.OrgID, set); err != nil {
-			code = ReviewErrKey
-		}
-		if code == "" {
+		if ok, err := s.startReview(ctx, j); err != nil || ok {
+			if err != nil {
+				return nil, err
+			}
 			return j, nil
-		}
-		if err := s.FinishReview(ctx, j, ReviewResult{ErrorCode: code}); err != nil {
-			return nil, err
 		}
 	}
 }
 
+// startReview gives a claimed job its key, or finishes it when it may not run (any more).
+func (s *Store) startReview(ctx context.Context, j *ReviewJob) (bool, error) {
+	set, err := s.ReviewSettings(ctx, j.OrgID)
+	if err != nil {
+		return false, err
+	}
+	code := ""
+	if !set.Active() || (j.Question != nil && !set.Questions) {
+		code = ReviewErrSwitchedOff
+	} else if j.APIKey, err = s.openReviewKey(j.OrgID, set); err != nil {
+		code = ReviewErrKey
+	}
+	if code == "" {
+		return true, nil
+	}
+	return false, s.FinishReview(ctx, j, ReviewResult{ErrorCode: code})
+}
+
 // RenewReview keeps a running review. false: it must stop, because reviews were switched off or somebody else gave it up.
 func (s *Store) RenewReview(ctx context.Context, j *ReviewJob) (bool, error) {
-	tag, err := s.pool.Exec(ctx, `UPDATE security_reviews r SET lease_until = $3 WHERE r.id = $1 AND r.owner = $2 AND r.status = 'running'
-		AND EXISTS (SELECT 1 FROM security_review_settings x WHERE x.org_id = r.org_id AND x.enabled)`, j.ID, j.Owner, s.clock().Add(reviewLease))
+	table, _, _ := j.tables()
+	tag, err := s.pool.Exec(ctx, `UPDATE `+table+` r SET lease_until = $3 WHERE r.id = $1 AND r.owner = $2 AND r.status = 'running'
+		AND EXISTS (SELECT 1 FROM security_review_settings x WHERE x.org_id = r.org_id AND x.enabled AND (x.questions OR NOT $4))`, j.ID, j.Owner, s.clock().Add(reviewLease), j.Question != nil)
 	return tag.RowsAffected() == 1, err
 }
 
@@ -568,10 +617,11 @@ func (s *Store) SaveReviewStep(ctx context.Context, j *ReviewJob, st ReviewStep)
 	if st.Input == nil {
 		st.Input = map[string]any{}
 	}
+	table, steps, id := j.tables()
 	b := &pgx.Batch{}
-	b.Queue(`INSERT INTO security_review_steps (review_id, org_id, n, tool, input, output, failed, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+	b.Queue(`INSERT INTO `+steps+` (`+id+`, org_id, n, tool, input, output, failed, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		j.ID, j.OrgID, st.N, st.Tool, st.Input, st.Output, st.Failed, s.clock())
-	b.Queue(`UPDATE security_reviews SET checks = $2 WHERE id = $1`, j.ID, st.N)
+	b.Queue(`UPDATE `+table+` SET checks = $2 WHERE id = $1`, j.ID, st.N)
 	return s.pool.SendBatch(ctx, b).Close()
 }
 
@@ -589,6 +639,10 @@ type ReviewResult struct {
 // FinishReview stores the result, adds it to the history of the finding and, after an automatic review, tells the channels that got the
 // finding. The finding itself stays as it is, whatever the verdict.
 func (s *Store) FinishReview(ctx context.Context, j *ReviewJob, r ReviewResult) error {
+	r.complete()
+	if j.Question != nil {
+		return s.finishQuestion(ctx, j, &r)
+	}
 	now := s.clock()
 	route, err := s.loadRouting(ctx, j.OrgID)
 	if err != nil {
@@ -601,22 +655,17 @@ func (s *Store) FinishReview(ctx context.Context, j *ReviewJob, r ReviewResult) 
 		}
 		status := ReviewDone
 		if r.ErrorCode != "" {
-			status, r.Verdict, r.Confidence, r.Answer = ReviewFailed, "", 0, ReviewAnswer{}
+			status = ReviewFailed
 		}
-		if r.Answer.Reasons == nil {
-			r.Answer.Reasons = []ReviewReason{}
-		}
-		if r.Answer.Todo == nil {
-			r.Answer.Todo = []string{}
-		}
-		if r.Answer.Warnings == nil {
-			r.Answer.Warnings = []string{}
-		}
-		var checks int
+		var (
+			checks          int
+			channel         *string
+			message, thread *int64
+		)
 		err = tx.QueryRow(ctx, `UPDATE security_reviews SET status = $3, finished_at = $4, lease_until = NULL, model = CASE WHEN $5 <> '' THEN $5 ELSE model END, verdict = $6,
 			confidence = $7, answer = $8, error_code = $9, error = $10, requests = $11, input_tokens = $12, cached_tokens = $13, output_tokens = $14
-			WHERE id = $1 AND owner = $2 AND status = 'running' RETURNING checks`, j.ID, j.Owner, status, now, r.Model, r.Verdict, r.Confidence, r.Answer, r.ErrorCode,
-			Clean(Mask(r.Error), 1000), r.Usage.Requests, r.Usage.InputTokens, r.Usage.CachedTokens, r.Usage.OutputTokens).Scan(&checks)
+			WHERE id = $1 AND owner = $2 AND status = 'running' RETURNING checks, reply_channel_id::text, reply_message_id, reply_thread_id`, j.ID, j.Owner, status, now, r.Model, r.Verdict, r.Confidence, r.Answer, r.ErrorCode,
+			Clean(Mask(r.Error), 1000), r.Usage.Requests, r.Usage.InputTokens, r.Usage.CachedTokens, r.Usage.OutputTokens).Scan(&checks, &channel, &message, &thread)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrLeaseLost
 		}
@@ -632,6 +681,13 @@ func (s *Store) FinishReview(ctx context.Context, j *ReviewJob, r ReviewResult) 
 		if err := tx.SendBatch(ctx, b).Close(); err != nil {
 			return err
 		}
+		if channel != nil && message != nil {
+			to := ReplyTo{ChannelID: *channel, MessageID: *message}
+			if thread != nil {
+				to.ThreadID = *thread
+			}
+			return s.replyReview(ctx, tx, j, f, &r, checks, to, route.orgName)
+		}
 		if status != ReviewDone || !j.Automatic {
 			return nil
 		}
@@ -639,16 +695,40 @@ func (s *Store) FinishReview(ctx context.Context, j *ReviewJob, r ReviewResult) 
 	})
 }
 
+// complete makes the result one that can be stored: a failure has no verdict, and lists are never null.
+func (r *ReviewResult) complete() {
+	if r.ErrorCode != "" {
+		r.Verdict, r.Confidence, r.Answer = "", 0, ReviewAnswer{}
+	}
+	if r.Answer.Reasons == nil {
+		r.Answer.Reasons = []ReviewReason{}
+	}
+	if r.Answer.Todo == nil {
+		r.Answer.Todo = []string{}
+	}
+	if r.Answer.Warnings == nil {
+		r.Answer.Warnings = []string{}
+	}
+}
+
 // SweepReviews ends the reviews whose process is gone as failed: what it had learned is lost, and starting over would spend the
 // organization's tokens twice without anybody asking.
 func (s *Store) SweepReviews(ctx context.Context) error {
-	rows, err := s.pool.Query(ctx, `SELECT id::text, org_id::text, finding_id::text, owner, automatic FROM security_reviews WHERE status = 'running' AND lease_until < $1 LIMIT 100`, s.clock())
+	rows, err := s.pool.Query(ctx, `SELECT id::text, org_id::text, finding_id::text, owner, automatic, language, false FROM security_reviews WHERE status = 'running' AND lease_until < $1
+		UNION ALL SELECT id::text, org_id::text, '', owner, false, language, true FROM security_questions WHERE status = 'running' AND lease_until < $1 LIMIT 100`, s.clock())
 	if err != nil {
 		return err
 	}
 	lost, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReviewJob, error) {
-		var j ReviewJob
-		return j, row.Scan(&j.ID, &j.OrgID, &j.FindingID, &j.Owner, &j.Automatic)
+		var (
+			j        ReviewJob
+			question bool
+		)
+		err := row.Scan(&j.ID, &j.OrgID, &j.FindingID, &j.Owner, &j.Automatic, &j.Language, &question)
+		if question {
+			j.Question = &QuestionJob{}
+		}
+		return j, err
 	})
 	if err != nil {
 		return err

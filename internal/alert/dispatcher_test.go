@@ -433,3 +433,20 @@ func TestDispatcherDeliversFindingsWithoutAnIncident(t *testing.T) {
 		t.Fatalf("after the mute: %s", s.status("f-1"))
 	}
 }
+
+// Somebody asked in the chat and waits: a mute for the whole organization does not hold the answer back.
+func TestAnAnswerIsNotMuted(t *testing.T) {
+	s := newMemOutbox()
+	s.addMute(Mute{ID: "m1", OrgID: "org-1", Name: "all", StartsAt: t0.Add(-time.Minute), EndsAt: t0.Add(time.Hour)})
+	d := NewDispatcher(s, nil, nil, DispatcherOptions{Now: s.clock})
+	for _, x := range []struct {
+		ev    notify.Event
+		muted bool
+	}{{notify.Event{Event: notify.EventReview}, true}, {notify.Event{Event: notify.EventAnswer, Reply: &notify.Reply{MessageID: 1}}, false}} {
+		payload, _ := json.Marshal(x.ev)
+		out := d.muteWithoutIncident(t.Context(), &Delivery{Notification: Notification{OrgID: "org-1", Kind: KindFinding, Payload: payload}}, t0)
+		if (out != nil) != x.muted {
+			t.Errorf("%s: %+v", x.ev.Event, out)
+		}
+	}
+}

@@ -1,9 +1,11 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/onuragtas/openlog/internal/api/query"
@@ -18,10 +20,11 @@ type reviewSource struct {
 	s     *Server
 	sc    *query.Scope
 	orgID string
-	f     *security.Finding
+	f     *security.Finding // nil for a question that somebody asked (§10)
+	names map[string]string // of hosts, once they were read
 }
 
-// ReviewSource makes the source of a review.
+// ReviewSource makes the source of a review, or with f = nil of an answer to a question.
 func (s *Server) ReviewSource(orgID, tenantID string, f *security.Finding) (aireview.Source, error) {
 	sc, err := s.db.Scope(tenantID)
 	if err != nil {
@@ -33,7 +36,11 @@ func (s *Server) ReviewSource(orgID, tenantID string, f *security.Finding) (aire
 // lost keeps the error for the operator and tells Claude only that the data is missing.
 func (x *reviewSource) lost(what string, err error) error {
 	if !errors.Is(err, context.Canceled) {
-		x.s.log.Warn("a question of a security review failed", "what", what, "finding_id", x.f.ID, "err", err)
+		id := ""
+		if x.f != nil {
+			id = x.f.ID
+		}
+		x.s.log.Warn("a question of a security review failed", "what", what, "org_id", x.orgID, "finding_id", id, "err", err)
 	}
 	return &aireview.Unavailable{What: what}
 }
@@ -42,7 +49,16 @@ func (x *reviewSource) lost(what string, err error) error {
 const reviewTimelineEvents = 60
 
 func (x *reviewSource) Timeline(ctx context.Context, at time.Time, before, after time.Duration) (any, error) {
-	out, err := x.s.readTimeline(ctx, x.sc, x.orgID, x.f, at, before, after, nil, reviewTimelineEvents)
+	return x.timeline(ctx, x.f, at, before, after)
+}
+
+// HostTimeline is the timeline of a host without a finding in its middle.
+func (x *reviewSource) HostTimeline(ctx context.Context, hostID string, at time.Time, before, after time.Duration) (any, error) {
+	return x.timeline(ctx, &security.Finding{Kind: security.KindEvent, Subject: security.Subject{Type: security.SubjectHost, ID: hostID}}, at, before, after)
+}
+
+func (x *reviewSource) timeline(ctx context.Context, f *security.Finding, at time.Time, before, after time.Duration) (any, error) {
+	out, err := x.s.readTimeline(ctx, x.sc, x.orgID, f, at, before, after, nil, reviewTimelineEvents)
 	if err != nil {
 		return nil, x.lost("the timeline", err)
 	}
@@ -142,7 +158,7 @@ func (x *reviewSource) Elsewhere(ctx context.Context, q aireview.ElsewhereQuery)
 	}
 	findings := []map[string]any{}
 	for _, f := range found {
-		if f.ID != x.f.ID {
+		if x.f == nil || f.ID != x.f.ID {
 			findings = append(findings, map[string]any{"title": f.Title, "item": f.Item, "subject": f.Subject, "severity": f.Severity, "status": f.Status, "last_seen": f.LastSeenAt})
 		}
 	}
@@ -150,6 +166,9 @@ func (x *reviewSource) Elsewhere(ctx context.Context, q aireview.ElsewhereQuery)
 }
 
 func (x *reviewSource) Decisions(ctx context.Context) (any, error) {
+	if x.f == nil {
+		return nil, errNoFinding
+	}
 	list, err := x.s.security.EarlierDecisions(ctx, x.orgID, x.f)
 	if err != nil {
 		return nil, x.lost("the earlier decisions", err)
@@ -179,6 +198,9 @@ func (x *reviewSource) OpenlogActivity(ctx context.Context, r aireview.Range) (a
 	if sensor, _, _, err := x.s.security.Sensor(ctx, x.orgID, r.HostID); err == nil {
 		out["security_sensor"] = map[string]any{"state": sensor.State, "first_contact": sensor.FirstContactAt}
 	}
+	if x.f == nil {
+		return out, nil
+	}
 	if addresses := x.f.Addresses(); len(addresses) > 0 {
 		own := map[string]any{}
 		if hosts, err := x.s.hostAddresses(ctx, x.sc); err != nil {
@@ -196,4 +218,128 @@ func (x *reviewSource) OpenlogActivity(ctx context.Context, r aireview.Range) (a
 		}
 	}
 	return out, nil
+}
+
+// ---- for questions ----
+
+var errNoFinding = errors.New("there is no finding to start from")
+
+const reviewHosts = 100
+
+func (x *reviewSource) hostNames(ctx context.Context) (map[string]string, error) {
+	if x.names == nil {
+		names, err := x.s.hostNames(ctx, x.sc)
+		if err != nil {
+			return nil, err
+		}
+		x.names = names
+	}
+	return x.names, nil
+}
+
+func (x *reviewSource) HostName(ctx context.Context, id string) string {
+	names, err := x.hostNames(ctx)
+	if err != nil {
+		return ""
+	}
+	return names[id]
+}
+
+func (x *reviewSource) Hosts(ctx context.Context, contains string) (any, error) {
+	rows, err := x.sc.Query(ctx, x.sc.From(query.Hosts).Columns("host_id", "argMax(host_name, last_seen)", "max(last_seen) AS seen").GroupBy("host_id").OrderBy("host_id").Limit(x.s.cfg.MaxRows))
+	if err != nil {
+		return nil, x.lost("the hosts", err)
+	}
+	defer rows.Close()
+	type host struct {
+		ID       string    `json:"host_id"`
+		Name     string    `json:"name"`
+		LastSeen time.Time `json:"last_seen"`
+		Sensor   string    `json:"security_sensor"`
+	}
+	list := []host{}
+	for rows.Next() {
+		h := host{Sensor: "none"}
+		if err := rows.Scan(&h.ID, &h.Name, &h.LastSeen); err != nil {
+			return nil, x.lost("the hosts", err)
+		}
+		if contains == "" || strings.Contains(strings.ToLower(h.Name+" "+h.ID), strings.ToLower(contains)) {
+			list = append(list, h)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, x.lost("the hosts", err)
+	}
+	slices.SortStableFunc(list, func(a, b host) int { return cmp.Compare(a.Name, b.Name) })
+	total := len(list)
+	list = list[:min(total, reviewHosts)]
+	sensors, _, err := x.s.security.Sensors(ctx, x.orgID, "", 1000, 0)
+	if err != nil {
+		return nil, x.lost("the sensors", err)
+	}
+	state := map[string]string{}
+	for _, v := range sensors {
+		state[v.HostID] = v.State
+	}
+	for i := range list {
+		if v := state[list[i].ID]; v != "" {
+			list[i].Sensor = v
+		}
+	}
+	return map[string]any{"hosts": list, "total": total}, nil
+}
+
+func (x *reviewSource) Findings(ctx context.Context, q aireview.FindingQuery) (any, error) {
+	f := security.Filter{Statuses: q.Statuses, Severities: q.Severities, Query: q.Contains, Sort: "severity", Limit: q.Limit}
+	if q.HostID != "" {
+		f.SubjectType, f.SubjectID = security.SubjectHost, q.HostID
+	}
+	list, total, err := x.s.security.List(ctx, x.orgID, f)
+	if err != nil {
+		return nil, x.lost("the findings", err)
+	}
+	out := []map[string]any{}
+	for _, v := range list {
+		m := map[string]any{"id": v.ID, "title": v.Title, "severity": v.Severity, "status": v.Status, "kind": v.Kind, "subject": v.Subject, "first_seen": v.FirstSeenAt,
+			"last_seen": v.LastSeenAt, "occurrences": v.Occurrences}
+		if v.Item != "" {
+			m["item"] = v.Item
+		}
+		if v.DueAt != nil {
+			m["fix_by"], m["overdue"] = *v.DueAt, v.Overdue
+		}
+		out = append(out, m)
+	}
+	return map[string]any{"findings": out, "total": total}, nil
+}
+
+func (x *reviewSource) Finding(ctx context.Context, id string) (any, error) {
+	f, err := x.s.security.Get(ctx, x.orgID, id)
+	if errors.Is(err, security.ErrNotFound) {
+		return nil, errors.New("there is no finding with this id")
+	}
+	if err != nil {
+		return nil, x.lost("the finding", err)
+	}
+	return aireview.FindingView(f), nil
+}
+
+func (x *reviewSource) Logins(ctx context.Context, r aireview.Range) (any, error) {
+	logins, more, err := security.Logins(ctx, x.sc, r.HostID, r.From, r.To, timelineLogLines)
+	if err != nil {
+		return nil, x.lost("the logins", err)
+	}
+	out := []map[string]any{}
+	events := loginEvents(logins, nil)
+	for _, e := range events[max(0, len(events)-reviewTimelineEvents):] {
+		m := map[string]any{"time": formatTime(e.at), "type": e.Type, "user": e.Details["user"], "text": e.Title}
+		if e.Address != "" {
+			m["address"] = e.Address
+		}
+		if e.Count > 1 {
+			m["count"], m["until"] = e.Count, e.Until
+		}
+		out = append(out, m)
+	}
+	return map[string]any{"host_id": r.HostID, "from": r.From, "to": r.To, "logins": out, "more": more || len(events) > len(out)}, nil
 }

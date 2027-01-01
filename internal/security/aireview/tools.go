@@ -54,6 +54,25 @@ type Source interface {
 	Decisions(ctx context.Context) (any, error)
 	// OpenlogActivity is what openlog itself did on the host: scans, its agents, deployments it knows of.
 	OpenlogActivity(ctx context.Context, r Range) (any, error)
+
+	// The rest is for questions, which do not start from a finding.
+
+	// Hosts are the hosts whose name or id contains the text, "" = all.
+	Hosts(ctx context.Context, contains string) (any, error)
+	Findings(ctx context.Context, q FindingQuery) (any, error)
+	Finding(ctx context.Context, id string) (any, error)
+	Logins(ctx context.Context, r Range) (any, error)
+	HostTimeline(ctx context.Context, hostID string, at time.Time, before, after time.Duration) (any, error)
+	// HostName is what people call a host; "" = not known.
+	HostName(ctx context.Context, id string) string
+}
+
+// FindingQuery selects findings.
+type FindingQuery struct {
+	Statuses, Severities []string
+	HostID               string
+	Contains             string
+	Limit                int
 }
 
 // Limits of the questions.
@@ -88,6 +107,10 @@ type toolInput struct {
 	Kind          string `json:"kind"`
 	Value         string `json:"value"`
 	Limit         int    `json:"limit"`
+
+	Status   []string `json:"status"`
+	Severity []string `json:"severity"`
+	ID       string   `json:"id"`
 }
 
 func str(description string) map[string]any {
@@ -123,12 +146,6 @@ var tools = []tool{
 			at, err := parseAt("at", in.At, c.At)
 			if err != nil {
 				return nil, err
-			}
-			minutes := func(n int) time.Duration {
-				if n <= 0 {
-					return defaultAround
-				}
-				return min(time.Duration(n)*time.Minute, maxRange)
 			}
 			return c.Source.Timeline(ctx, at, minutes(in.MinutesBefore), minutes(in.MinutesAfter))
 		}},
@@ -194,7 +211,7 @@ var tools = []tool{
 		}},
 }
 
-func toolParams() []anthropic.BetaToolUnionParam {
+func toolParams(tools []tool) []anthropic.BetaToolUnionParam {
 	out := make([]anthropic.BetaToolUnionParam, 0, len(tools))
 	for _, t := range tools {
 		out = append(out, anthropic.BetaToolUnionParam{OfTool: &anthropic.BetaToolParam{Name: t.name, Description: anthropic.String(t.description),
@@ -249,19 +266,24 @@ func timeRange(from, to string, defFrom, defTo time.Time, longest time.Duration)
 
 func (in *toolInput) hostRange(c *Case) (Range, error) {
 	r := Range{HostID: in.HostID}
-	if r.HostID == "" && c.Finding.Subject.Type == security.SubjectHost {
+	if r.HostID == "" && c.Finding != nil && c.Finding.Subject.Type == security.SubjectHost {
 		r.HostID = c.Finding.Subject.ID
 	}
 	if r.HostID == "" {
-		return r, fmt.Errorf("the finding is not about a host: name one in host_id")
+		return r, fmt.Errorf("name a host in host_id")
+	}
+	from, to := c.At.Add(-defaultAround), c.At.Add(defaultAround)
+	if c.Finding == nil {
+		from, to = c.At.Add(-maxRange), c.At
 	}
 	var err error
-	r.From, r.To, err = timeRange(in.From, in.To, c.At.Add(-defaultAround), c.At.Add(defaultAround), maxRange)
+	r.From, r.To, err = timeRange(in.From, in.To, from, to, maxRange)
 	return r, err
 }
 
 // call runs one tool. An error is for Claude to read, so it is either its own mistake or says no more than that the data is not there.
 func (c *Case) call(ctx context.Context, name string, raw json.RawMessage) (any, error) {
+	tools := c.tools()
 	i := slices.IndexFunc(tools, func(t tool) bool { return t.name == name })
 	if i < 0 {
 		return nil, fmt.Errorf("there is no tool %q", security.Clean(name, 50))
