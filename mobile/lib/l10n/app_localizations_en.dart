@@ -7645,6 +7645,171 @@ class LEn extends L {
   String get sensorCheckDecoysName => 'Decoy files';
 
   @override
+  String get hardeningTitle => 'Hardening';
+
+  @override
+  String get hardeningHint =>
+      'Settings that make the host harder to break, after the CIS benchmarks. Most are advice. Only those that every distribution comes with are a finding when somebody switched them off.';
+
+  @override
+  String hardeningScore(int right, int total) {
+    return '$right of $total settings are right';
+  }
+
+  @override
+  String hardeningMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings to look at',
+      one: '$count setting to look at',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hardeningRight(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings are right',
+      one: '$count setting is right',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorCheckOpenServicesName => 'Services without a password';
+
+  @override
+  String get sensorCheckContainersName => 'Containers with rights on the host';
+
+  @override
+  String get sensorCheckAccountsName => 'Root accounts and missing passwords';
+
+  @override
+  String get sensorCheckPreloadName =>
+      'Libraries and programs loaded into others';
+
+  @override
+  String get sensorCheckGuardedName => 'Guarded files';
+
+  @override
+  String get sensorCategoryAccounts => 'Accounts and groups';
+
+  @override
+  String get sensorCategoryProfile => 'Login and boot scripts';
+
+  @override
+  String get sensorCategoryWatched => 'Files you named';
+
+  @override
+  String get sensorCategoryPrograms => 'Programs without a package';
+
+  @override
+  String get securityRuleInbound => 'sensor, connections from the internet';
+
+  @override
+  String get evidenceTitle => 'The host at that moment';
+
+  @override
+  String get evidenceHint =>
+      'Written down by the sensor when it saw something critical, before anybody could tidy up. Kept for 30 days. Secrets are masked; contents of files are not in it.';
+
+  @override
+  String get evidenceTruncated => 'Something was left out to keep it small.';
+
+  @override
+  String get evidenceTriggerSocket => 'A shell on a network connection';
+
+  @override
+  String get evidenceTriggerDeleted => 'A program without a file';
+
+  @override
+  String get evidenceTriggerGained => 'A process became root';
+
+  @override
+  String get evidenceTriggerShell => 'A shell connected to the internet';
+
+  @override
+  String get evidenceTriggerCommand => 'A suspicious command';
+
+  @override
+  String get evidenceTriggerDecoy => 'A decoy file was opened';
+
+  @override
+  String get evidenceTriggerGuarded => 'A guarded file was opened';
+
+  @override
+  String get evidenceTriggerPreload => 'Library preloading changed';
+
+  @override
+  String get evidenceTriggerPam => 'PAM changed';
+
+  @override
+  String get evidenceProcess => 'The process';
+
+  @override
+  String get evidenceTree => 'All processes';
+
+  @override
+  String get evidenceConnections => 'Network connections';
+
+  @override
+  String get evidenceLogins => 'Last logins';
+
+  @override
+  String get evidenceFiles => 'Files changed in the last hour';
+
+  @override
+  String get evidenceContainers => 'Containers';
+
+  @override
+  String get inboundTitle => 'Connections from the internet';
+
+  @override
+  String get inboundHint =>
+      'For hosts that are meant to be reached through a proxy or CDN only. Say which addresses are expected, and openlog reports every other public address that connects to a host directly. Needs the security sensor.';
+
+  @override
+  String get inboundAlerts =>
+      'Report connections from addresses that are not expected';
+
+  @override
+  String get inboundExpected => 'Expected addresses';
+
+  @override
+  String get inboundExpectedHint =>
+      'One on each line: an address, a network or any, then a port and a host if it is only for them. Examples: the networks of your CDN; any 25; any 443 mail-1.';
+
+  @override
+  String get inboundSave => 'Save';
+
+  @override
+  String get inboundSaved => 'Saved.';
+
+  @override
+  String get inboundSeen => 'What connected in the last 24 hours';
+
+  @override
+  String get inboundNone =>
+      'No sensor has reported a connection from the internet.';
+
+  @override
+  String get inboundAllExpected => 'all expected';
+
+  @override
+  String inboundAddresses(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count not expected, among them $list',
+      one: '$count not expected: $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sensorCheckFindings(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

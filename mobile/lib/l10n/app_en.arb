@@ -4383,6 +4383,84 @@
   "sensorCheckServicesName": "Services that keep restarting",
   "sensorCheckRebootName": "Updates waiting for a restart",
   "sensorCheckDecoysName": "Decoy files",
+  "hardeningTitle": "Hardening",
+  "hardeningHint": "Settings that make the host harder to break, after the CIS benchmarks. Most are advice. Only those that every distribution comes with are a finding when somebody switched them off.",
+  "hardeningScore": "{right} of {total} settings are right",
+  "@hardeningScore": {
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hardeningMissing": "{count, plural, one{{count} setting to look at} other{{count} settings to look at}}",
+  "@hardeningMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hardeningRight": "{count, plural, one{{count} setting is right} other{{count} settings are right}}",
+  "@hardeningRight": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorCheckOpenServicesName": "Services without a password",
+  "sensorCheckContainersName": "Containers with rights on the host",
+  "sensorCheckAccountsName": "Root accounts and missing passwords",
+  "sensorCheckPreloadName": "Libraries and programs loaded into others",
+  "sensorCheckGuardedName": "Guarded files",
+  "sensorCategoryAccounts": "Accounts and groups",
+  "sensorCategoryProfile": "Login and boot scripts",
+  "sensorCategoryWatched": "Files you named",
+  "sensorCategoryPrograms": "Programs without a package",
+  "securityRuleInbound": "sensor, connections from the internet",
+  "evidenceTitle": "The host at that moment",
+  "evidenceHint": "Written down by the sensor when it saw something critical, before anybody could tidy up. Kept for 30 days. Secrets are masked; contents of files are not in it.",
+  "evidenceTruncated": "Something was left out to keep it small.",
+  "evidenceTriggerSocket": "A shell on a network connection",
+  "evidenceTriggerDeleted": "A program without a file",
+  "evidenceTriggerGained": "A process became root",
+  "evidenceTriggerShell": "A shell connected to the internet",
+  "evidenceTriggerCommand": "A suspicious command",
+  "evidenceTriggerDecoy": "A decoy file was opened",
+  "evidenceTriggerGuarded": "A guarded file was opened",
+  "evidenceTriggerPreload": "Library preloading changed",
+  "evidenceTriggerPam": "PAM changed",
+  "evidenceProcess": "The process",
+  "evidenceTree": "All processes",
+  "evidenceConnections": "Network connections",
+  "evidenceLogins": "Last logins",
+  "evidenceFiles": "Files changed in the last hour",
+  "evidenceContainers": "Containers",
+  "inboundTitle": "Connections from the internet",
+  "inboundHint": "For hosts that are meant to be reached through a proxy or CDN only. Say which addresses are expected, and openlog reports every other public address that connects to a host directly. Needs the security sensor.",
+  "inboundAlerts": "Report connections from addresses that are not expected",
+  "inboundExpected": "Expected addresses",
+  "inboundExpectedHint": "One on each line: an address, a network or any, then a port and a host if it is only for them. Examples: the networks of your CDN; any 25; any 443 mail-1.",
+  "inboundSave": "Save",
+  "inboundSaved": "Saved.",
+  "inboundSeen": "What connected in the last 24 hours",
+  "inboundNone": "No sensor has reported a connection from the internet.",
+  "inboundAllExpected": "all expected",
+  "inboundAddresses": "{count, plural, one{{count} not expected: {list}} other{{count} not expected, among them {list}}}",
+  "@inboundAddresses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
   "sensorCheckFindings": "{count, plural, one{{count} open finding} other{{count} open findings}}",
   "@sensorCheckFindings": {
     "placeholders": {

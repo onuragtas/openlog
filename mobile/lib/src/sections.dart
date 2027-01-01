@@ -440,6 +440,8 @@ class Sections {
       SecuritySensorsController(client);
   late final SecurityOutboundController securityOutbound =
       SecurityOutboundController(client);
+  late final SecurityInboundController securityInbound =
+      SecurityInboundController(client);
   late final SecurityDmarcController securityDmarc = SecurityDmarcController(
     client,
   );
@@ -733,6 +735,7 @@ class Sections {
     securitySensors,
     machines,
     securityOutbound,
+    securityInbound,
     securityChecks,
     securityDmarc,
     securityOrigin,

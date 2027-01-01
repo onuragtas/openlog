@@ -3196,6 +3196,19 @@ class OpenlogClient {
     ),
   );
 
+  /// What the sensor of the host wrote down around the times of a finding.
+  /// Empty for most. Audited like the finding itself.
+  Future<List<SecurityHostEvidence>> securityFindingEvidence(String id) async {
+    final answer = await _send(
+      'GET',
+      '/api/v1/security/findings/${Uri.encodeComponent(id)}/evidence',
+    );
+    return [
+      if (answer case {'packages': final List<Object?> packages})
+        for (final p in packages) SecurityHostEvidence.fromJson(p),
+    ];
+  }
+
   /// Acknowledges, reopens or resolves findings. The answer names only the
   /// ones that changed.
   Future<SecurityStatusChange> setSecurityFindingStatus(
@@ -3514,6 +3527,22 @@ class OpenlogClient {
       ),
     );
   }
+
+  /// Who is expected to connect to hosts from the internet, and what
+  /// connected in the last day.
+  Future<SecurityInbound> securityInbound() async =>
+      SecurityInbound.fromJson(await _send('GET', '/api/v1/security/inbound'));
+
+  Future<SecurityInboundSettings> setSecurityInbound({
+    required bool alerts,
+    required List<String> expected,
+  }) async => SecurityInboundSettings.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/security/inbound',
+      body: {'alerts_enabled': alerts, 'expected': expected},
+    ),
+  );
 
   /// The outbound allowlist and what is proposed for it.
   Future<SecurityOutbound> securityOutbound() async =>

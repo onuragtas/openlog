@@ -7625,6 +7625,169 @@ class LTr extends L {
   String get sensorCheckDecoysName => 'Yem dosyalar';
 
   @override
+  String get hardeningTitle => 'Sertleştirme';
+
+  @override
+  String get hardeningHint =>
+      'Sunucuyu kırmayı zorlaştıran ayarlar; CIS ölçütlerinden. Çoğu öneridir. Yalnız her dağıtımla açık gelenler, birisi kapattığında bulgu olur.';
+
+  @override
+  String hardeningScore(int right, int total) {
+    return '$total ayardan $right tanesi doğru';
+  }
+
+  @override
+  String hardeningMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bakılacak $count ayar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hardeningRight(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Doğru $count ayar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorCheckOpenServicesName => 'Parolasız servisler';
+
+  @override
+  String get sensorCheckContainersName =>
+      'Sunucuda yetkisi olan container\'lar';
+
+  @override
+  String get sensorCheckAccountsName => 'Root hesapları ve eksik parolalar';
+
+  @override
+  String get sensorCheckPreloadName =>
+      'Başka programlara yüklenen kütüphane ve programlar';
+
+  @override
+  String get sensorCheckGuardedName => 'Korunan dosyalar';
+
+  @override
+  String get sensorCategoryAccounts => 'Hesaplar ve gruplar';
+
+  @override
+  String get sensorCategoryProfile => 'Giriş ve açılış betikleri';
+
+  @override
+  String get sensorCategoryWatched => 'Sizin yazdığınız dosyalar';
+
+  @override
+  String get sensorCategoryPrograms => 'Paketsiz programlar';
+
+  @override
+  String get securityRuleInbound => 'sensör, internetten bağlantılar';
+
+  @override
+  String get evidenceTitle => 'O anda sunucu';
+
+  @override
+  String get evidenceHint =>
+      'Sensör kritik bir şey gördüğünde, kimse ortalığı toplayamadan yazdı. 30 gün saklanır. Sırlar gizlenmiştir; dosyaların içeriği yoktur.';
+
+  @override
+  String get evidenceTruncated =>
+      'Küçük kalması için bir kısmı dışarıda bırakıldı.';
+
+  @override
+  String get evidenceTriggerSocket => 'Ağ bağlantısına bağlı kabuk';
+
+  @override
+  String get evidenceTriggerDeleted => 'Diskte dosyası olmayan program';
+
+  @override
+  String get evidenceTriggerGained => 'Süreç root oldu';
+
+  @override
+  String get evidenceTriggerShell => 'Kabuk internete bağlandı';
+
+  @override
+  String get evidenceTriggerCommand => 'Şüpheli komut';
+
+  @override
+  String get evidenceTriggerDecoy => 'Yem dosya açıldı';
+
+  @override
+  String get evidenceTriggerGuarded => 'Korunan dosya açıldı';
+
+  @override
+  String get evidenceTriggerPreload => 'Kütüphane ön yüklemesi değişti';
+
+  @override
+  String get evidenceTriggerPam => 'PAM değişti';
+
+  @override
+  String get evidenceProcess => 'Süreç';
+
+  @override
+  String get evidenceTree => 'Bütün süreçler';
+
+  @override
+  String get evidenceConnections => 'Ağ bağlantıları';
+
+  @override
+  String get evidenceLogins => 'Son girişler';
+
+  @override
+  String get evidenceFiles => 'Son bir saatte değişen dosyalar';
+
+  @override
+  String get evidenceContainers => 'Container\'lar';
+
+  @override
+  String get inboundTitle => 'İnternetten gelen bağlantılar';
+
+  @override
+  String get inboundHint =>
+      'Yalnız bir proxy ya da CDN üzerinden ulaşılması gereken sunucular için. Hangi adreslerin beklendiğini yazın; openlog, bir sunucuya doğrudan bağlanan diğer bütün genel adresleri bildirir. Güvenlik sensörü gerekir.';
+
+  @override
+  String get inboundAlerts =>
+      'Beklenmeyen adreslerden gelen bağlantıları bildir';
+
+  @override
+  String get inboundExpected => 'Beklenen adresler';
+
+  @override
+  String get inboundExpectedHint =>
+      'Her satıra bir tane: bir adres, bir ağ ya da any; yalnız bir port ve sunucu içinse ardından onlar. Örnekler: CDN\'inizin ağları; any 25; any 443 mail-1.';
+
+  @override
+  String get inboundSave => 'Kaydet';
+
+  @override
+  String get inboundSaved => 'Kaydedildi.';
+
+  @override
+  String get inboundSeen => 'Son 24 saatte bağlananlar';
+
+  @override
+  String get inboundNone => 'Hiçbir sensör internetten bağlantı bildirmedi.';
+
+  @override
+  String get inboundAllExpected => 'hepsi beklenen';
+
+  @override
+  String inboundAddresses(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count beklenmeyen; aralarında $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sensorCheckFindings(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

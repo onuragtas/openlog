@@ -21,6 +21,7 @@ import 'security_origin_body.dart';
 import 'security_section.dart';
 import 'security_sensors_body.dart';
 import 'severity.dart';
+import 'theme.dart';
 
 class HostSecurityScreen extends StatefulWidget {
   const HostSecurityScreen({
@@ -131,6 +132,7 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
                 if (widget.sensor.value case final s?) ...[
                   ..._sensor(context, l, s),
                   if (s.checks case final checks?) _checks(context, l, checks),
+                  ..._hardening(context, l, s.checks ?? const []),
                   _changed(context, l, s),
                   _eventList(context, l),
                 ],
@@ -352,6 +354,78 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
           ),
       ],
     );
+  }
+
+  /// How hard the host is to break: one number, and what is missing. The words
+  /// come from the server, so that a new setting needs no new app.
+  List<Widget> _hardening(
+    BuildContext context,
+    L l,
+    List<SecuritySensorDetailChecksItem> checks,
+  ) {
+    final controls = [
+      for (final c in checks)
+        if (c.check == 'hardening') ...?c.controls,
+    ];
+    if (controls.isEmpty) return const [];
+    final missing = [
+      for (final c in controls)
+        if (!c.ok) c,
+    ];
+    final right = [
+      for (final c in controls)
+        if (c.ok) c,
+    ];
+    final muted = _muted(context);
+    final turkish = l.localeName.startsWith('tr');
+    Widget group(String key, String title, List<SecurityHardeningControl> of) =>
+        ExpansionTile(
+          key: Key(key),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(title),
+          children: [
+            for (final c in of)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(turkish ? c.title.tr : c.title.en),
+                    if (c.value.isNotEmpty) Text(c.value, style: muted),
+                    if (!c.ok && c.fix.isNotEmpty)
+                      SelectableText(
+                        c.fix,
+                        style: mono(Theme.of(context).textTheme.bodySmall),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+    return [
+      DetailSection(
+        key: const Key('host-hardening'),
+        title: l.hardeningTitle,
+        children: [
+          Text(l.hardeningHint, style: muted),
+          const SizedBox(height: 6),
+          Text(
+            '${(100 * right.length / controls.length).round()}% · '
+            '${l.hardeningScore(right.length, controls.length)}',
+          ),
+          if (missing.isNotEmpty)
+            group(
+              'hardening-missing',
+              l.hardeningMissing(missing.length),
+              missing,
+            ),
+          if (right.isNotEmpty)
+            group('hardening-right', l.hardeningRight(right.length), right),
+        ],
+      ),
+    ];
   }
 
   Widget _changed(BuildContext context, L l, SecuritySensorDetail s) {

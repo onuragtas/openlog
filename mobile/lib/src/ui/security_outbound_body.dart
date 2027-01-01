@@ -11,6 +11,7 @@ import '../session.dart';
 import 'detail_scaffold.dart';
 import 'failure_text.dart';
 import 'list_scaffold.dart';
+import 'security_inbound_section.dart';
 import 'security_labels.dart';
 import 'security_section.dart';
 import 'severity.dart';
@@ -215,6 +216,12 @@ class _SecurityOutboundBodyState
             () => _rules += _page,
           ),
         ],
+      ),
+
+      SecurityInboundSection(
+        controller: widget.sections.securityInbound,
+        baseUrl: widget.session.baseUrl ?? '',
+        mayWrite: _mayWrite,
       ),
     ];
   }

@@ -402,3 +402,66 @@ class SecurityOutboundController extends DetailController<SecurityOutbound> {
     return refused == null;
   }
 }
+
+// ---- Connections from the internet ----
+
+/// The lines of the expected addresses; empty ones say nothing.
+List<String> expectedLines(String text) => [
+  for (final line in text.split('\n'))
+    if (line.trim().isNotEmpty) line.trim(),
+];
+
+/// Who may reach hosts from the internet. Older servers answer 404, and then
+/// there is nothing to show.
+class SecurityInboundController extends DetailController<SecurityInbound> {
+  SecurityInboundController(this._client);
+
+  final OpenlogClient _client;
+  bool busy = false;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityInbound> fetch() => _client.securityInbound();
+
+  Future<bool> save({required bool alerts, required String expected}) async {
+    if (busy) return false;
+    busy = true;
+    failure = null;
+    notifyListeners();
+    failure = await _attempt(() async {
+      await _client.setSecurityInbound(
+        alerts: alerts,
+        expected: expectedLines(expected),
+      );
+      // Which of the addresses are expected now, only the server says.
+      value = await _client.securityInbound();
+    });
+    busy = false;
+    notifyListeners();
+    return failure == null;
+  }
+}
+
+/// What the host looked like around the times of a finding.
+class HostEvidenceController
+    extends DetailController<List<SecurityHostEvidence>> {
+  HostEvidenceController(this._client, this.id);
+
+  final OpenlogClient _client;
+  final String id;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<List<SecurityHostEvidence>> fetch() =>
+      _client.securityFindingEvidence(id);
+}

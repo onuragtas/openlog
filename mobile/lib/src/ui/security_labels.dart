@@ -63,6 +63,7 @@ String securityRuleCategoryLabel(L l, String category) => switch (category) {
   'network_connection' => l.securityRuleConnections,
   'file_event' => l.securityRuleFiles,
   'posture' => l.securityRulePosture,
+  'inbound_connection' => l.securityRuleInbound,
   'host_state' => l.securityRuleHost,
   'sign_in' => l.securityRuleSignIn,
   'database_activity' => l.securityRuleDatabase,
@@ -86,6 +87,10 @@ String sensorCategoryLabel(L l, String category) => switch (category) {
   'preload' => l.sensorCategoryPreload,
   'authorized_keys' => l.sensorCategoryKeys,
   'suid' => l.sensorCategorySuid,
+  'accounts' => l.sensorCategoryAccounts,
+  'profile' => l.sensorCategoryProfile,
+  'watched' => l.sensorCategoryWatched,
+  'programs' => l.sensorCategoryPrograms,
   _ => category,
 };
 
@@ -102,7 +107,36 @@ String sensorCheckLabel(L l, String check) => switch (check) {
   'services' => l.sensorCheckServicesName,
   'reboot' => l.sensorCheckRebootName,
   'decoys' => l.sensorCheckDecoysName,
+  'open_services' => l.sensorCheckOpenServicesName,
+  'containers' => l.sensorCheckContainersName,
+  'accounts' => l.sensorCheckAccountsName,
+  'preload' => l.sensorCheckPreloadName,
+  'hardening' => l.hardeningTitle,
+  'guarded' => l.sensorCheckGuardedName,
   _ => check,
+};
+
+String evidenceTriggerLabel(L l, String trigger) => switch (trigger) {
+  'socket' => l.evidenceTriggerSocket,
+  'deleted' => l.evidenceTriggerDeleted,
+  'gained' => l.evidenceTriggerGained,
+  'shell_connection' => l.evidenceTriggerShell,
+  'command' => l.evidenceTriggerCommand,
+  'decoy_read' => l.evidenceTriggerDecoy,
+  'guarded_read' => l.evidenceTriggerGuarded,
+  'preload' => l.evidenceTriggerPreload,
+  'pam' => l.evidenceTriggerPam,
+  _ => trigger,
+};
+
+String evidenceSectionLabel(L l, String name) => switch (name) {
+  'process' => l.evidenceProcess,
+  'tree' => l.evidenceTree,
+  'connections' => l.evidenceConnections,
+  'logins' => l.evidenceLogins,
+  'files' => l.evidenceFiles,
+  'containers' => l.evidenceContainers,
+  _ => name,
 };
 
 String sensorEventKindLabel(L l, String kind) => switch (kind) {

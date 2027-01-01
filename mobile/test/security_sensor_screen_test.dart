@@ -11,9 +11,12 @@ import 'package:openlog_mobile/l10n/app_localizations.dart';
 import 'package:openlog_mobile/src/api/client.dart';
 import 'package:openlog_mobile/src/api/schema.g.dart';
 import 'package:openlog_mobile/src/sections.dart';
+import 'package:openlog_mobile/src/security_sensor.dart';
 import 'package:openlog_mobile/src/session.dart';
 import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/host_screen.dart';
+import 'package:openlog_mobile/src/ui/security_evidence_section.dart';
+import 'package:openlog_mobile/src/ui/security_inbound_section.dart';
 import 'package:openlog_mobile/src/ui/security_section.dart';
 import 'package:openlog_mobile/src/ui/security_sensors_body.dart';
 
@@ -492,11 +495,53 @@ void main() {
       expect(inCheck('packages', 'Nothing found'), findsNothing);
     });
 
+    testWidgets('sums up the hardening, with what is missing', (tester) async {
+      Map<String, Object?> control(String id, bool ok, String title) => {
+        'id': id,
+        'ok': ok,
+        'value': 'found <b>$id</b>',
+        'title': {'en': title, 'tr': '$title (tr)'},
+        'fix': 'fix $id',
+      };
+      final (sections, _) = sectionsAnswering(
+        answering(
+          checks: [
+            {
+              'check': 'hardening',
+              'reported_at': '2027-01-01T10:00:00Z',
+              'completed_at': '2027-01-01T10:00:00Z',
+              'error': '',
+              'notes': <String>[],
+              'open_findings': 0,
+              'controls': [
+                control('firewall', false, 'A firewall'),
+                control('aslr', true, 'Random addresses'),
+                control('time', true, 'The clock'),
+                control('bpf', true, 'eBPF'),
+              ],
+            },
+          ],
+        ),
+      );
+      await openHost(tester, sections, Role.admin);
+      await tap(tester, 'host-open-security');
+      expect(find.text('75% · 3 of 4 settings are right'), findsOneWidget);
+      expect(find.text('A firewall'), findsNothing);
+      await tap(tester, 'hardening-missing');
+      expect(find.text('A firewall'), findsOneWidget);
+      expect(find.text('found <b>firewall</b>'), findsOneWidget);
+      expect(find.text('fix firewall'), findsOneWidget);
+      await tap(tester, 'hardening-right');
+      expect(find.text('The clock'), findsOneWidget);
+      expect(find.text('fix time'), findsNothing);
+    });
+
     testWidgets('leaves the checks out on an older server', (tester) async {
       final (sections, _) = sectionsAnswering(answering());
       await openHost(tester, sections, Role.admin);
       await tap(tester, 'host-open-security');
       expect(find.byKey(const Key('host-checks')), findsNothing);
+      expect(find.byKey(const Key('host-hardening')), findsNothing);
     });
 
     testWidgets('shows the findings of a host without a sensor', (
@@ -566,5 +611,154 @@ void main() {
     await openTab(tester, sections, 'rules');
     expect(find.text('Reads: sensor, files'), findsOneWidget);
     expect(find.text('T1098.004'), findsOneWidget);
+  });
+
+  testWidgets('who may connect from the internet', (tester) async {
+    var refuse = true;
+    var alerts = false;
+    var expected = <Object?>['198.51.100.0/24'];
+    final (sections, requests) = sectionsAnswering((r) {
+      if (!r.url.path.endsWith('/inbound')) return _missing;
+      if (r.method == 'PUT') {
+        if (refuse) {
+          refuse = false;
+          return (
+            400,
+            {
+              'error': {'code': 'invalid_argument', 'message': 'not a network'},
+            },
+          );
+        }
+        final body = jsonDecode(r.body) as Map<String, Object?>;
+        alerts = body['alerts_enabled']! as bool;
+        expected = body['expected']! as List<Object?>;
+        return (200, body);
+      }
+      return (
+        200,
+        {
+          'alerts_enabled': alerts,
+          'expected': expected,
+          'seen': [
+            {
+              'host_id': 'h1',
+              'host_name': 'web-1',
+              'program': '/usr/sbin/nginx',
+              'port': 443,
+              'connections': 9,
+              'unexpected': ['203.0.113.9', '203.0.113.10'],
+              'unexpected_count': 12,
+              'last_at': '2027-01-01T10:00:00Z',
+            },
+          ],
+        },
+      );
+    });
+    await show(
+      tester,
+      Scaffold(
+        body: ListView(
+          children: [
+            SecurityInboundSection(
+              controller: sections.securityInbound,
+              baseUrl: '',
+              mayWrite: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.textContaining('web-1 · /usr/sbin/nginx:443'), findsOneWidget);
+    expect(
+      find.textContaining(
+        '12 not expected, among them 203.0.113.9, 203.0.113.10',
+      ),
+      findsOneWidget,
+    );
+    await tap(tester, 'inbound-alerts');
+    await tester.enterText(
+      find.byKey(const Key('inbound-expected')),
+      ' 203.0.113.0/24 443 \n\nany 25',
+    );
+    await tap(tester, 'inbound-save');
+    expect(find.textContaining('not a network'), findsOneWidget);
+    await tap(tester, 'inbound-save');
+    final sent = requests.lastWhere((r) => r.method == 'PUT');
+    expect(jsonDecode(sent.body), {
+      'alerts_enabled': true,
+      'expected': ['203.0.113.0/24 443', 'any 25'],
+    });
+    expect(find.textContaining('not a network'), findsNothing);
+  });
+
+  testWidgets('no connections from the internet on an older server', (
+    tester,
+  ) async {
+    final (sections, _) = sectionsAnswering((r) => _missing);
+    await show(
+      tester,
+      Scaffold(
+        body: SecurityInboundSection(
+          controller: sections.securityInbound,
+          baseUrl: '',
+          mayWrite: true,
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('inbound')), findsNothing);
+  });
+
+  testWidgets('the evidence of a host is shown as text', (tester) async {
+    Answer evidence(List<Object?> packages) =>
+        (r) => r.url.path == '/api/v1/security/findings/f1/evidence'
+        ? (200, {'packages': packages})
+        : _missing;
+    Future<void> open(Answer answer) async {
+      final (sections, _) = sectionsAnswering(answer);
+      await show(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: HostEvidenceSection(
+              key: UniqueKey(),
+              controller: HostEvidenceController(sections.client, 'f1'),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await open(
+      evidence([
+        {
+          'at': '2027-01-01T10:00:00Z',
+          'trigger': 'socket',
+          'program': '/usr/bin/bash',
+          'pid': 51,
+          'truncated': true,
+          'sections': [
+            {
+              'name': 'connections',
+              'lines': ['tcp connected <b>bash</b>'],
+            },
+          ],
+        },
+      ]),
+    );
+    expect(
+      find.textContaining('A shell on a network connection · /usr/bin/bash'),
+      findsOneWidget,
+    );
+    await tap(tester, 'evidence-connections');
+    expect(find.text('tcp connected <b>bash</b>'), findsOneWidget);
+    expect(
+      find.text('Something was left out to keep it small.'),
+      findsOneWidget,
+    );
+
+    for (final nothing in [evidence(const []), (r) => _missing]) {
+      await open(nothing);
+      expect(find.byKey(const Key('finding-host-evidence')), findsNothing);
+    }
   });
 }
