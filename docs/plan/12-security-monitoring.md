@@ -9,7 +9,8 @@ openlog bir makinede ne çalıştığını ve hangi paketin açık olduğunu zat
 
 ## İlkeler
 
-1. **Agent yalnız okur.** Sunucudan komut almaz. Engelleme, süreç öldürme ve ağdan ayırma kapsam dışıdır.
+1. **Agent yalnız okur.** Sunucudan komut almaz. Süreç öldürme ve ağdan ayırma kapsam dışıdır. Adres engelleme yalnız güvenlik duvarındaki bir
+   listeyle, bir kişinin onayıyla ve süreli olur (D-178).
 2. **Ek yetki ayrı bileşende durur.** Infra agent'ın sandbox'ı gevşetilmez (D-148 ile aynı gerekçe).
 3. **Susan sensör bulgudur.** Veri gelmeyen host'un açık bulguları "düzeldi" sayılmaz.
 4. **Bulgu kimliği değişen sayıya bağlı değildir.** "26 saat önce" ile "27 saat önce" aynı bulgudur.
@@ -147,7 +148,7 @@ Yeni, isteğe bağlı bileşen: `openlog-security-agent` (`agents/security`). Ay
 
 ### Faz 8 — Sunucunun sağlamlığı, inceleme ve özel kontroller
 
-Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-177.
+Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-178.
 
 - **Sağlamlık (D-172):** sensör yalnız değişikliği değil, güvensiz durumu da bildirir: parolasız veritabanı, zayıf SSH ve sudo ayarı, değişmiş
   sistem dosyası, webshell, çalışmayan yedek, desteği bitmiş işletim sistemi, okunmaması gereken yem dosya. Düzelince kendi kapanır.
@@ -157,6 +158,8 @@ Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-177.
   uygulama dışından yazma, yem hesap ve tablo. Kod değişmez, tanım organizasyonun verisidir. Host sahibi kendi yapılandırmasında izin vermeden
   konsoldan gelen SQL çalışmaz.
 - **DMARC ve program kökeni (D-176):** alan adı adına kimin e-posta gönderdiği; production'da çalışan programın CI'dan çıkıp çıkmadığı.
+- **Adres engelleme (D-178):** bir kişi onaylayınca adres, güvenlik duvarındaki tek bir listeye süreli eklenir. openlog sunucuda işlem yapmaz, duvarın
+  kurallarına dokunmaz; onaysız engel yoktur.
 - **Telegram'dan soru (D-177):** hesabını bağlamış kullanıcı AI incelemesine serbest soru sorar; aynı salt okunur araçlar ve günlük sınır.
 
 **Kabul:** temiz bir Ubuntu/Debian kurulumu sağlamlık bulgusu açmaz; özel kontrol sorgusu veritabanına yazamaz; log'a gizlenmiş bir talimat AI
@@ -175,7 +178,7 @@ kararını değiştirmez.
 
 ## Kapsam dışı
 
-- Otomatik engelleme, süreç öldürme, host'u ağdan ayırma.
+- Onaysız (otomatik) engelleme, süreç öldürme, host'u ağdan ayırma.
 - Kendi zafiyet tarayıcımızı yazmak; hazır tarayıcıların sonucu içeri alınır.
 - Windows ve macOS sensörü (faz 6 yalnız Linux).
 
