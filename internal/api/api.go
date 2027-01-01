@@ -104,6 +104,7 @@ type Server struct {
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
 	scanner  *scannerState // scanner.go; nil: no scanner endpoints
+	blocking *BlockingDeps // blocks.go; nil: no blocking endpoints
 	// what a sensor recorded on the hosts, for the timeline of a finding (timeline.go, D-164); nil: no sensor
 	hostEvents security.HostEventSource
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)

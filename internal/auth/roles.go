@@ -164,6 +164,9 @@ const (
 	// ActManageScanner is choosing what openlog-scanner looks at, when, and agreeing to it (scanner.md §2). Signed-in people only: a
 	// target is a machine that programs will be run against.
 	ActManageScanner Action = "security.scanner.manage"
+	// ActBlockAddress is approving a block at the firewall and setting up firewalls (docs/contracts/blocking.md §3, D-178). Somebody at a
+	// browser only: whoever holds a key or a phone could otherwise shut people out. Ending a block is ActWriteSecurity.
+	ActBlockAddress Action = "security.block"
 	// ActRunScans is what openlog-scanner itself does. No person and no other key can, not even an admin's: taking a scan opens the time in
 	// which its connections are not reported.
 	ActRunScans Action = "security.scanner.run"
@@ -232,6 +235,7 @@ var matrix = map[Action]Permission{
 	// The caller is a scanner or a build machine, usually with a key that can do nothing else.
 	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true, Scanner: true},
 	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
+	ActBlockAddress:   {Min: RoleAdmin, UserOnly: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.

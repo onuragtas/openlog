@@ -14,6 +14,9 @@ const (
 	// without being one: incident.id is the finding's id and incident.url its page.
 	EventFinding        = "security.finding"
 	EventSecurityDigest = "security.digest"
+	// EventBlock is about an address at the firewall (docs/contracts/blocking.md §6): blocked, unblocked, or a firewall that could not be
+	// updated. incident.id is the block, or the firewall.
+	EventBlock = "security.block"
 	// EventSystem and EventSystemResolved are about openlog itself: a filling disk, writes that fail, an old backup (D-168). incident.id
 	// is the same in both, so PagerDuty and Opsgenie close what the first one opened.
 	EventSystem         = "system.notice"
@@ -24,7 +27,7 @@ const (
 // without any markup, and it has no value or threshold.
 func (ev Event) plain() bool {
 	switch ev.Event {
-	case EventFinding, EventSecurityDigest, EventSystem, EventSystemResolved:
+	case EventFinding, EventSecurityDigest, EventBlock, EventSystem, EventSystemResolved:
 		return true
 	}
 	return false
@@ -37,6 +40,8 @@ func (ev Event) openLabel() string {
 		return "Open finding"
 	case EventSecurityDigest:
 		return "Open findings"
+	case EventBlock:
+		return "Open openlog"
 	case EventSystem, EventSystemResolved:
 		return "Open openlog"
 	}

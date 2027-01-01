@@ -951,6 +951,7 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
 		{`DELETE FROM ingest_liveness WHERE last_at < $1`, 24 * time.Hour},
+		{`DELETE FROM security_blocks b WHERE b.ended_at < $1 AND NOT EXISTS (SELECT 1 FROM security_block_targets t WHERE t.block_id = b.id AND t.state = 'removing')`, 400 * 24 * time.Hour},
 		{`DELETE FROM security_findings WHERE status = 'resolved' AND resolved_at < $1`, 400 * 24 * time.Hour}, // like alert incidents
 	} {
 		if _, err := s.pool.Exec(ctx, p.sql, now.Add(-p.age)); err != nil {
