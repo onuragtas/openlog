@@ -313,6 +313,12 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
           title: l.securityRemediation,
           children: [SelectableText(f.remediation)],
         ),
+      if (f.notice != null && f.notice!.isNotEmpty)
+        Padding(
+          key: const Key('finding-notice'),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: SelectableText(f.notice!, style: muted),
+        ),
       if (f.references.isNotEmpty)
         DetailSection(
           title: l.securityReferences,

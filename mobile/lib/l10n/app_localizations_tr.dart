@@ -6650,4 +6650,127 @@ class LTr extends L {
 
   @override
   String get deliveryKindDigest => 'güvenlik özeti';
+
+  @override
+  String get securityScannerTitle => 'openlog-scanner';
+
+  @override
+  String get securityScannerOff =>
+      'Tarama kapalı. Neyin ne zaman taranacağı web konsolundan seçilir.';
+
+  @override
+  String get securityScannerNone => 'Henüz hiçbir tarayıcı iş istemedi.';
+
+  @override
+  String securityScannerWindow(String end, String start, String zone) {
+    return 'Taramalar $start ile $end arasında ($zone)';
+  }
+
+  @override
+  String get securityScannerReady => 'Hazır';
+
+  @override
+  String get securityScannerPaused => 'Bekliyor';
+
+  @override
+  String get securityScannerAway => 'Ses yok';
+
+  @override
+  String securityScannerNotReady(String names) {
+    return 'Hazır değil: $names';
+  }
+
+  @override
+  String get securityScannerTargets => 'Hedefler';
+
+  @override
+  String get securityScannerNoTargets =>
+      'Henüz hedef yok. Web konsolundan ekleyin.';
+
+  @override
+  String get securityScannerUnproven => 'Alan adı kanıtlanmadı';
+
+  @override
+  String get securityScannerTargetOff => 'Kapalı';
+
+  @override
+  String get securityScannerNeverRan => 'Henüz taranmadı';
+
+  @override
+  String get securityScannerJobs => 'Son çalışmalar';
+
+  @override
+  String get securityScannerNoJobs => 'Henüz hiçbir şey taranmadı.';
+
+  @override
+  String get securityScannerMore => 'Daha fazla göster';
+
+  @override
+  String securityScannerRunning(int percent) {
+    return 'Çalışıyor, %$percent';
+  }
+
+  @override
+  String securityScannerFindings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulgu',
+      one: '$count bulgu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityScannerStop => 'Durdur';
+
+  @override
+  String get securityScannerStopTitle => 'Bu tarama durdurulsun mu?';
+
+  @override
+  String get securityScannerStopBody =>
+      'Şimdiye kadar bulunanlar saklanır. Durdurulan tarama yarım sayılır ve hiçbir bulguyu kapatmaz.';
+
+  @override
+  String get securityScannerStopping => 'Durduruluyor';
+
+  @override
+  String securityScannerSuppressed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kendi yol açtığı $count log satırı',
+      one: 'Kendi yol açtığı $count log satırı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityScannerSuppressedHint =>
+      'Host\'un logunda bu taramanın yol açtığı, bu yüzden bulgu olarak bildirilmeyen satırlar. Başarılı bir giriş her zaman bildirilir.';
+
+  @override
+  String get securityScanOpenvas => 'Ağ servisleri (OpenVAS)';
+
+  @override
+  String get securityScanNuclei => 'Web yüzeyi (Nuclei)';
+
+  @override
+  String get securityScanDomain => 'E-posta ve sertifika kayıtları';
+
+  @override
+  String get securityScanTrivy => 'Image paketleri (Trivy)';
+
+  @override
+  String get securityScanGithub => 'GitHub denetimi';
+
+  @override
+  String get securityScannerOthers => 'Tarayıcı ve kapsam başına son çalışma';
+
+  @override
+  String get roleScanner => 'Tarayıcı';
+
+  @override
+  String get roleScannerHint =>
+      'Yalnızca openlog-scanner için: sırası gelen taramayı alır ve sonucunu gönderir.';
 }

@@ -7,12 +7,14 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../detail.dart';
 import '../sections.dart';
 import '../security.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
+import 'scanner_status.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
 import 'severity.dart';
@@ -1029,8 +1031,12 @@ class _ScansBody extends _TabBody {
 class _ScansBodyState extends _TabState<_ScansBody> {
   @override
   void loadIfNeeded() {
-    final c = widget.sections.securityScans;
-    if (!c.loaded && !c.loadingFirst) c.refresh();
+    for (final c in <DetailController<Object?>>[
+      widget.sections.securityScans,
+      widget.sections.securityScanner,
+    ]) {
+      if (!c.loaded && !c.loadingFirst) c.refresh();
+    }
   }
 
   @override
@@ -1042,7 +1048,16 @@ class _ScansBodyState extends _TabState<_ScansBody> {
       builder: (context, _) => DetailBody<List<SecurityScan>>(
         controller: c,
         baseUrl: widget.session.baseUrl ?? '',
+        onRefresh: widget.sections.refreshSecurityScans,
         builder: (context, rows) => [
+          ScannerStatus(
+            controller: widget.sections.securityScanner,
+            baseUrl: widget.session.baseUrl ?? '',
+          ),
+          Text(
+            l.securityScannerOthers,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           Text(
             rows.isEmpty ? l.securityScansEmpty : l.securityScansHint,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(

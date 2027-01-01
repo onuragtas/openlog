@@ -6666,4 +6666,127 @@ class LEn extends L {
 
   @override
   String get deliveryKindDigest => 'security digest';
+
+  @override
+  String get securityScannerTitle => 'openlog-scanner';
+
+  @override
+  String get securityScannerOff =>
+      'Scanning is switched off. What is scanned and when is chosen in the web console.';
+
+  @override
+  String get securityScannerNone => 'No scanner has asked for work yet.';
+
+  @override
+  String securityScannerWindow(String end, String start, String zone) {
+    return 'Scans between $start and $end ($zone)';
+  }
+
+  @override
+  String get securityScannerReady => 'Ready';
+
+  @override
+  String get securityScannerPaused => 'Paused';
+
+  @override
+  String get securityScannerAway => 'Silent';
+
+  @override
+  String securityScannerNotReady(String names) {
+    return 'Not ready: $names';
+  }
+
+  @override
+  String get securityScannerTargets => 'Targets';
+
+  @override
+  String get securityScannerNoTargets =>
+      'No targets yet. Add them in the web console.';
+
+  @override
+  String get securityScannerUnproven => 'Domain not proven';
+
+  @override
+  String get securityScannerTargetOff => 'Off';
+
+  @override
+  String get securityScannerNeverRan => 'Not scanned yet';
+
+  @override
+  String get securityScannerJobs => 'Last runs';
+
+  @override
+  String get securityScannerNoJobs => 'Nothing was scanned yet.';
+
+  @override
+  String get securityScannerMore => 'Show more runs';
+
+  @override
+  String securityScannerRunning(int percent) {
+    return 'Running, $percent%';
+  }
+
+  @override
+  String securityScannerFindings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count findings',
+      one: '$count finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityScannerStop => 'Stop';
+
+  @override
+  String get securityScannerStopTitle => 'Stop this scan?';
+
+  @override
+  String get securityScannerStopBody =>
+      'What was found until now is kept. A stopped scan is partial and closes no finding.';
+
+  @override
+  String get securityScannerStopping => 'Stopping';
+
+  @override
+  String securityScannerSuppressed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count log lines of its own',
+      one: '$count log line of its own',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityScannerSuppressedHint =>
+      'Lines in the host\'s log that this scan caused and that are therefore not reported as findings. A login that succeeded is always reported.';
+
+  @override
+  String get securityScanOpenvas => 'Network services (OpenVAS)';
+
+  @override
+  String get securityScanNuclei => 'Web exposure (Nuclei)';
+
+  @override
+  String get securityScanDomain => 'Mail and certificate records';
+
+  @override
+  String get securityScanTrivy => 'Image packages (Trivy)';
+
+  @override
+  String get securityScanGithub => 'GitHub audit';
+
+  @override
+  String get securityScannerOthers => 'Latest run per scanner and scope';
+
+  @override
+  String get roleScanner => 'Scanner';
+
+  @override
+  String get roleScannerHint =>
+      'Only for openlog-scanner: takes the scan that is due and sends its results.';
 }

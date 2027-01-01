@@ -139,3 +139,10 @@ PUT /api/v1/security/rules/{}  # Writing a security log rule; the phone shows th
 PUT /api/v1/security/rules/{}/enabled  # Changing which security log rules run is configuration; the phone shows their state.
 PUT /api/v1/security/settings  # Security settings are set once, on the web.
 params GET /api/v1/security/exceptions  # Both page by limit and offset; the web passes them as one object, which the script does not see.
+DELETE /api/v1/security/scanner/targets/{}  # Choosing what is scanned needs a browser session: the server refuses it to a device (auth.ActManageScanner is UserOnly).
+GET /api/v1/security/scanner/candidates  # Only needed to add a target, which needs a browser session.
+POST /api/v1/security/scanner/targets  # Choosing what is scanned needs a browser session.
+POST /api/v1/security/scanner/targets/{}/run  # Starting a scan needs a browser session; stopping one is on both.
+POST /api/v1/security/scanner/targets/{}/verify  # Choosing what is scanned needs a browser session.
+PUT /api/v1/security/scanner/settings  # Agreeing to scans and their time window needs a browser session.
+PUT /api/v1/security/scanner/targets/{}  # Choosing what is scanned needs a browser session.

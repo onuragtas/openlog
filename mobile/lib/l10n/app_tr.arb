@@ -3769,5 +3769,78 @@
   "deliveryKindRenotify": "yeniden bildirim",
   "deliveryKindTest": "test",
   "deliveryKindFinding": "güvenlik bulgusu",
-  "deliveryKindDigest": "güvenlik özeti"
+  "deliveryKindDigest": "güvenlik özeti",
+  "securityScannerTitle": "openlog-scanner",
+  "securityScannerOff": "Tarama kapalı. Neyin ne zaman taranacağı web konsolundan seçilir.",
+  "securityScannerNone": "Henüz hiçbir tarayıcı iş istemedi.",
+  "securityScannerWindow": "Taramalar {start} ile {end} arasında ({zone})",
+  "@securityScannerWindow": {
+    "placeholders": {
+      "end": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "securityScannerReady": "Hazır",
+  "securityScannerPaused": "Bekliyor",
+  "securityScannerAway": "Ses yok",
+  "securityScannerNotReady": "Hazır değil: {names}",
+  "@securityScannerNotReady": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "securityScannerTargets": "Hedefler",
+  "securityScannerNoTargets": "Henüz hedef yok. Web konsolundan ekleyin.",
+  "securityScannerUnproven": "Alan adı kanıtlanmadı",
+  "securityScannerTargetOff": "Kapalı",
+  "securityScannerNeverRan": "Henüz taranmadı",
+  "securityScannerJobs": "Son çalışmalar",
+  "securityScannerNoJobs": "Henüz hiçbir şey taranmadı.",
+  "securityScannerMore": "Daha fazla göster",
+  "securityScannerRunning": "Çalışıyor, %{percent}",
+  "@securityScannerRunning": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "securityScannerFindings": "{count, plural, one{{count} bulgu} other{{count} bulgu}}",
+  "@securityScannerFindings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityScannerStop": "Durdur",
+  "securityScannerStopTitle": "Bu tarama durdurulsun mu?",
+  "securityScannerStopBody": "Şimdiye kadar bulunanlar saklanır. Durdurulan tarama yarım sayılır ve hiçbir bulguyu kapatmaz.",
+  "securityScannerStopping": "Durduruluyor",
+  "securityScannerSuppressed": "{count, plural, one{Kendi yol açtığı {count} log satırı} other{Kendi yol açtığı {count} log satırı}}",
+  "@securityScannerSuppressed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityScannerSuppressedHint": "Host'un logunda bu taramanın yol açtığı, bu yüzden bulgu olarak bildirilmeyen satırlar. Başarılı bir giriş her zaman bildirilir.",
+  "securityScanOpenvas": "Ağ servisleri (OpenVAS)",
+  "securityScanNuclei": "Web yüzeyi (Nuclei)",
+  "securityScanDomain": "E-posta ve sertifika kayıtları",
+  "securityScanTrivy": "Image paketleri (Trivy)",
+  "securityScanGithub": "GitHub denetimi",
+  "securityScannerOthers": "Tarayıcı ve kapsam başına son çalışma",
+  "roleScanner": "Tarayıcı",
+  "roleScannerHint": "Yalnızca openlog-scanner için: sırası gelen taramayı alır ve sonucunu gönderir."
 }

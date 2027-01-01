@@ -120,3 +120,102 @@ Map<String, Object?> scan(
   'next_due_at': due,
   'overdue': overdue,
 };
+
+Map<String, Object?> scannerStatus({
+  bool available = true,
+  bool enabled = true,
+  String state = '',
+  String seen = _t,
+}) => {
+  'available': available,
+  'consent_version': 1,
+  'max_targets': 100,
+  if (available) ...{
+    'settings': {
+      'enabled': enabled,
+      'window': {
+        'start': '01:00',
+        'end': '06:00',
+        'days': [0, 1],
+        'timezone': 'UTC',
+      },
+      'max_minutes': 120,
+      'min_qod': 70,
+      'source_addresses': <String>[],
+      'consent_version': 1,
+      'consent_email': 'owner@example.com',
+      'consent_at': _t,
+    },
+    'scanners': [
+      {
+        'instance': 'compose',
+        'version': '1',
+        'state': state,
+        'last_seen_at': seen,
+        'engines': [
+          {
+            'scan': 'openvas',
+            'name': 'OpenVAS',
+            'version': '1',
+            'feed': '1',
+            'ready': false,
+            'error': 'loading',
+          },
+        ],
+      },
+    ],
+  },
+};
+
+Map<String, Object?> scanTarget(String id, {String kind = 'domain'}) => {
+  'id': id,
+  'kind': kind,
+  'ref': 'shop.example.com',
+  'name': 'shop.example.com',
+  'address': '',
+  'options': <String, Object?>{},
+  'enabled': true,
+  'interval_days': 7,
+  'verified_at': null,
+  'verify_method': '',
+  'verify_error': '',
+  'proof': null,
+  'created_by_email': 'owner@example.com',
+  'created_at': _t,
+  'scans': [
+    {
+      'scan': 'nuclei',
+      'next_run_at': _t,
+      'requested': false,
+      'last_status': 'partial',
+      'last_finished_at': _t,
+      'last_complete_at': null,
+    },
+  ],
+};
+
+Map<String, Object?> scanJob(
+  String id, {
+  String status = 'running',
+  String error = '',
+  int suppressed = 0,
+}) => {
+  'id': id,
+  'target_id': 't1',
+  'kind': 'host',
+  'ref': 'h1',
+  'name': 'web-1',
+  'scan': 'openvas',
+  'status': status,
+  'addresses': ['10.0.0.1'],
+  'instance': 'compose',
+  'started_at': _t,
+  'deadline_at': _t,
+  'finished_at': null,
+  'phase': '',
+  'progress': 40,
+  'cancel_reason': '',
+  'error': error,
+  'findings': 2,
+  'suppressed': suppressed,
+};
