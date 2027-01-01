@@ -72,7 +72,7 @@ test("settings: keys are shown once, members, sessions, organization switch", as
   await page.getByLabel("Organization", { exact: true }).selectOption({ label: "Staging" });
   await expect(page).toHaveURL(/\/hosts/);
   await page.getByRole("button", { name: "Administration" }).click();
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByText("Staging · your role: Viewer")).toBeVisible();
   await expect(page.getByRole("link", { name: "License keys" })).toHaveCount(0);
 });

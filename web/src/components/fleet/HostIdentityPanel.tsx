@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { hostIdentityHostQuery } from "@/api/host-identity";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { hostIdentityVerdict, type HostIdentityVerdict } from "@/lib/host-identity";
 import { useNow } from "@/lib/hooks";
@@ -21,8 +22,10 @@ export function HostIdentityMark({ hostId }: { hostId: string }) {
   // Where nothing is checked there is nothing to say.
   if (verdict === "off" || NEEDS_ATTENTION.includes(verdict)) return null;
   return (
-    <Link to="/fleet" title={t(`fleet.identity.explain.${verdict}`)} aria-label={`${t("fleet.identity.title")}: ${t(`fleet.identity.verdict.${verdict}`)}`} data-testid="host-identity-mark">
-      <HostIdentityBadge verdict={verdict} />
+    <Link to="/fleet" title={t(`fleet.identity.explain.${verdict}`)} data-testid="host-identity-mark">
+      <Badge variant={verdict === "verified" ? "success" : "outline"}>
+        {t("fleet.identity.title")}: {t(`fleet.identity.verdict.${verdict}`)}
+      </Badge>
     </Link>
   );
 }

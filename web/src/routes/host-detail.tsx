@@ -112,7 +112,9 @@ export function HostDetailPage() {
         </TabsList>
         <TabsContent value="overview">
           {/* What it costs is of the chosen time range, like the charts below it. */}
-          <HostCostCard hostId={hostId} range={{ range: search.range, from: search.from, to: search.to }} />
+          <div className="mb-4 empty:mb-0">
+            <HostCostCard hostId={hostId} range={{ range: search.range, from: search.from, to: search.to }} />
+          </div>
           <HostOverviewTab hostId={hostId} />
         </TabsContent>
         <TabsContent value="services">

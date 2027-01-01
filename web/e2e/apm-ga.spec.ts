@@ -51,6 +51,6 @@ test("APM GA: log → trace → logs of the trace, and span links", async ({ pag
   await expect(page).toHaveURL(/\/logs\?.*trace=[0-9a-f]{32}/);
 
   await page.goto("/logs?q=checkout%20flow");
-  await page.getByRole("link", { name: /^View span [0-9a-f]{16} in its trace/ }).first().click();
+  await page.getByRole("link", { name: /View span [0-9a-f]{16} in its trace/ }).first().click();
   await expect(page).toHaveURL(/\/traces\/[0-9a-f]{32}\?span=[0-9a-f]{16}/);
 });

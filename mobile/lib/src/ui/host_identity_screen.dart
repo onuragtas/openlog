@@ -89,13 +89,10 @@ class HostIdentityMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final verdict = hostIdentityVerdict(mode, host, DateTime.now());
-    return Semantics(
-      label: l.identityTitle,
-      child: Tag(
-        key: const Key('host-identity-mark'),
-        label: hostIdentityLabel(l, verdict),
-        level: _level(verdict),
-      ),
+    return Tag(
+      key: const Key('host-identity-mark'),
+      label: '${l.identityTitle}: ${hostIdentityLabel(l, verdict)}',
+      level: _level(verdict),
     );
   }
 }
