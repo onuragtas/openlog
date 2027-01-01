@@ -64,6 +64,12 @@ export function packagesText(packages: readonly string[], max = 3): string {
   return `${packages.slice(0, max).join(", ")} +${packages.length - max}`;
 }
 
+/** Why an update leaves a host as it is, for the label of a finding or a host; undefined when nothing is known to be in the way. */
+export function blockedOf(x: Pick<VulnFinding, "blocked">): "held" | "not_offered" | "others_fixed" | "dropped" | undefined {
+  const b = x.blocked;
+  return b === "held" || b === "not_offered" || b === "others_fixed" || b === "dropped" ? b : undefined;
+}
+
 /** Whether a finding still has no fixed version, which is the one a person cannot act on by upgrading. */
 export function withoutFix(findings: readonly VulnFinding[]): VulnFinding[] {
   return findings.filter((f) => !f.fixed_in);

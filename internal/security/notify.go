@@ -33,15 +33,16 @@ type notifiable struct {
 	reopened    bool
 	urgent      bool
 	links       []string
-	// raisedAttack: the attack it joined is severe because of it (attacks.go).
-	raisedAttack bool
+	// raisedAttack is the severity of the attack it joined, when that is severe because of it (attacks.go).
+	raisedAttack string
 }
 
 // immediate reports what is worth interrupting somebody for: something happened, and it is severe. A state, however severe, was
 // already so before the scan found it and can wait for the digest; one that has just begun says so (Observation.Urgent). A milder event
-// counts when it made an attack severe.
-func (n *notifiable) immediate() bool {
-	return n.raisedAttack || (n.kind == KindEvent || n.urgent) && severityRank(n.severity) <= severityRank(SeverityHigh)
+// counts when it made an attack severe. from is the mildest severity that is severe enough (Settings.NotifySeverity).
+func (n *notifiable) immediate(from string) bool {
+	least := severityRank(from)
+	return n.raisedAttack != "" && severityRank(n.raisedAttack) <= least || (n.kind == KindEvent || n.urgent) && severityRank(n.severity) <= least
 }
 
 // alertSeverity maps to the three severities of alerting, which routing rules and on-call providers know. The exact one is in the
@@ -152,10 +153,14 @@ func (s *Store) announce(ctx context.Context, tx pgx.Tx, orgID string, opened []
 	var (
 		b       = &pgx.Batch{}
 		waiting []string
+		from    string
 	)
+	if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT notify_severity FROM security_settings WHERE org_id = $1), 'high')`, orgID).Scan(&from); err != nil {
+		return err
+	}
 	for i := range opened {
 		n := &opened[i]
-		if !n.immediate() {
+		if !n.immediate(from) {
 			waiting = append(waiting, n.id)
 			continue
 		}

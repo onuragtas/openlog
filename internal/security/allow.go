@@ -11,10 +11,8 @@ import (
 // "This is expected" for a new port or a new connection (docs/contracts/security-operations.md §7 and §8, D-185): the entry goes where the evaluation looks, and the findings it
 // covers are closed.
 
-const (
-	ruleNewPort  = builtinPrefix + "host-new-port"
-	ruleOutbound = builtinPrefix + "sensor-outbound"
-)
+// RuleNewPort learns from the inventory (ports.go).
+const RuleNewPort = builtinPrefix + "host-new-port"
 
 // Kinds of what AllowFinding can allow.
 const (
@@ -28,11 +26,11 @@ func (f *Finding) AllowKind() string {
 		return ""
 	}
 	switch f.RuleID {
-	case ruleNewPort:
+	case RuleNewPort:
 		if _, ok := portOfLabel(f.Item); ok {
 			return AllowPort
 		}
-	case ruleOutbound:
+	case RuleOutbound:
 		if _, ok := outboundOfItem(f.Item); ok {
 			return AllowOutbound
 		}

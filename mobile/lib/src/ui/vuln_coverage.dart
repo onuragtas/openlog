@@ -111,6 +111,19 @@ class CoverageSummaryNote extends StatelessWidget {
   }
 }
 
+/// What keeps an update from changing anything, null when nothing is known to.
+String? blockedNote(L l, VulnBlocked? blocked, String? offered) =>
+    switch (blocked) {
+      VulnBlocked.held => l.vulnBlockedHeld,
+      VulnBlocked.notOffered =>
+        (offered ?? '').isEmpty
+            ? l.vulnBlockedNotOffered
+            : l.vulnBlockedNotOfferedVersion(offered!),
+      VulnBlocked.othersFixed => l.vulnBlockedOthersFixed,
+      VulnBlocked.dropped => l.vulnBlockedDropped,
+      _ => null,
+    };
+
 /// Why a finding has no version to upgrade to, or null when it has one.
 String? fixNote(L l, VulnFinding f) => switch (f.fixState) {
   VulnFindingFixState.subscription => l.vulnFixSubscription(

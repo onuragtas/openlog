@@ -14593,6 +14593,384 @@ abstract class L {
   /// **'Add rule'**
   String get outboundAdd;
 
+  /// No description provided for @securityTabLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get securityTabLearning;
+
+  /// No description provided for @learningIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Some rules report what is new. They first learn what is normal on a host and stay silent about it meanwhile.'**
+  String get learningIntro;
+
+  /// No description provided for @learningNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule is still learning what is normal and reports nothing new yet, until {until}: {rules}.} other{{count} rules are still learning what is normal and report nothing new yet, until {until}: {rules}.}}'**
+  String learningNotice(int count, String until, String rules);
+
+  /// No description provided for @learningImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule reports from the start} other{{count} rules report from the start}}'**
+  String learningImmediate(int count);
+
+  /// No description provided for @learningWithoutLog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host with an agent sends no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in its agent.} other{{count} hosts with an agent send no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in their agents.}}'**
+  String learningWithoutLog(int count);
+
+  /// No description provided for @learningOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See what is learned'**
+  String get learningOpen;
+
+  /// No description provided for @learningHostWithoutLog.
+  ///
+  /// In en, this message translates to:
+  /// **'This host sends no system log, so logins and sudo are neither learned nor reported. Switch on logs.journald or logs.files in its agent.'**
+  String get learningHostWithoutLog;
+
+  /// No description provided for @learningUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {time}'**
+  String learningUntil(String time);
+
+  /// No description provided for @learningSince.
+  ///
+  /// In en, this message translates to:
+  /// **'done since {time}'**
+  String learningSince(String time);
+
+  /// No description provided for @learningEndedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'ended by a person on {time}'**
+  String learningEndedAt(String time);
+
+  /// No description provided for @learningOnHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{on 1 host} other{on {count} hosts}}'**
+  String learningOnHosts(int count);
+
+  /// No description provided for @learningStateStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict'**
+  String get learningStateStrict;
+
+  /// No description provided for @learningStateSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports nothing'**
+  String get learningStateSilent;
+
+  /// No description provided for @learningStateLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get learningStateLearning;
+
+  /// No description provided for @learningStateLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get learningStateLearned;
+
+  /// No description provided for @learningStateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get learningStateWaiting;
+
+  /// No description provided for @learningStrictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports everything that is not expected.'**
+  String get learningStrictHint;
+
+  /// No description provided for @learningSilentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts for the allowlist are off.'**
+  String get learningSilentHint;
+
+  /// No description provided for @learningLearnedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports what is new on every host.'**
+  String get learningLearnedHint;
+
+  /// No description provided for @learningWaitingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No host has sent what this rule reads yet.'**
+  String get learningWaitingHint;
+
+  /// No description provided for @learningEndRule.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning now'**
+  String get learningEndRule;
+
+  /// No description provided for @learningEndAll.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning for all rules'**
+  String get learningEndAll;
+
+  /// No description provided for @learningEndHost.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning here'**
+  String get learningEndHost;
+
+  /// No description provided for @learningEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning?'**
+  String get learningEndTitle;
+
+  /// No description provided for @learningEndBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What was seen until now counts as normal, also what somebody did who was already inside. Everything new is reported from now on. Look at what was learned first.'**
+  String get learningEndBody;
+
+  /// No description provided for @learningEndConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Report everything new'**
+  String get learningEndConfirm;
+
+  /// No description provided for @learningStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode'**
+  String get learningStrict;
+
+  /// No description provided for @learningHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host is learning} other{{count} hosts are learning}}'**
+  String learningHosts(int count);
+
+  /// No description provided for @learningLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'What was learned'**
+  String get learningLearned;
+
+  /// No description provided for @learningLearnedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What the rule knows and does not report. Remove what does not belong here: it is reported the next time it is seen.'**
+  String get learningLearnedIntro;
+
+  /// No description provided for @learningNoLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been learned here yet.'**
+  String get learningNoLearned;
+
+  /// No description provided for @learningSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'User, address, program or host'**
+  String get learningSearch;
+
+  /// No description provided for @learningUnknownUser.
+  ///
+  /// In en, this message translates to:
+  /// **'user not recorded'**
+  String get learningUnknownUser;
+
+  /// No description provided for @learningWasReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported when it was new'**
+  String get learningWasReported;
+
+  /// No description provided for @learningIsExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get learningIsExpected;
+
+  /// No description provided for @learningSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} to {last}'**
+  String learningSeen(String first, String last);
+
+  /// No description provided for @learningTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String learningTimes(int count);
+
+  /// No description provided for @learningRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get learningRemove;
+
+  /// No description provided for @learningRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report it again?'**
+  String get learningRemoveTitle;
+
+  /// No description provided for @learningRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The next time it is seen, it is reported.'**
+  String get learningRemoveBody;
+
+  /// No description provided for @expectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you expect'**
+  String get expectedTitle;
+
+  /// No description provided for @expectedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These are never reported as new or unexpected. Every other rule still looks at them. Lists of logins are imported on the web.'**
+  String get expectedIntro;
+
+  /// No description provided for @expectedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries.'**
+  String get expectedEmpty;
+
+  /// No description provided for @expectedActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In force'**
+  String get expectedActive;
+
+  /// No description provided for @expectedEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get expectedEnded;
+
+  /// No description provided for @expectedNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No end'**
+  String get expectedNoEnd;
+
+  /// No description provided for @expectedAddLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a login'**
+  String get expectedAddLogin;
+
+  /// No description provided for @expectedAddSudo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a use of sudo'**
+  String get expectedAddSudo;
+
+  /// No description provided for @expectedThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This is expected'**
+  String get expectedThis;
+
+  /// No description provided for @expectedMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as expected'**
+  String get expectedMark;
+
+  /// No description provided for @expectedFormIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how far this goes. What you enter is no longer reported, and open findings it covers are closed.'**
+  String get expectedFormIntro;
+
+  /// No description provided for @expectedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get expectedUser;
+
+  /// No description provided for @expectedNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Address or network'**
+  String get expectedNetwork;
+
+  /// No description provided for @expectedNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as 192.0.2.7 or 192.0.2.0/24. Empty means any.'**
+  String get expectedNetworkHint;
+
+  /// No description provided for @expectedAnyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means any.'**
+  String get expectedAnyHint;
+
+  /// No description provided for @expectedTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs as'**
+  String get expectedTarget;
+
+  /// No description provided for @expectedCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get expectedCommand;
+
+  /// No description provided for @expectedCommandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole command with its path, such as /usr/bin/apt-get *. * is any text. Empty means every command.'**
+  String get expectedCommandHint;
+
+  /// No description provided for @expectedWider.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {network}'**
+  String expectedWider(String network);
+
+  /// No description provided for @expectedEveryCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Every command'**
+  String get expectedEveryCommand;
+
+  /// No description provided for @expectedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get expectedHost;
+
+  /// No description provided for @expectedAllHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'All hosts'**
+  String get expectedAllHosts;
+
+  /// No description provided for @expectedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get expectedUntil;
+
   /// No description provided for @vulnCovered.
   ///
   /// In en, this message translates to:
@@ -15952,6 +16330,113 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The distribution has no fix for {package}. Limit who can reach it, turn it off where nobody needs it, or accept the risk.'**
   String vulnExplainNoFix(String package);
+
+  /// No description provided for @vulnActionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {packages}'**
+  String vulnActionRemove(String packages);
+
+  /// No description provided for @vulnExplainRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'The distribution builds {package} {to} without {packages}, so the installed {from} never gets an update. The first command only shows what would go. Stop when something you need is in its list, otherwise run the second.'**
+  String vulnExplainRemove(
+    String package,
+    String to,
+    String packages,
+    String from,
+  );
+
+  /// No description provided for @vulnNoteHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: on hold. apt asks before it changes a held package, and an ordinary upgrade skips it. Find out why somebody put it on hold before you say yes.'**
+  String vulnNoteHeld(String packages);
+
+  /// No description provided for @vulnNoteNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: the repositories did not have the fix when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.'**
+  String vulnNoteNotOffered(String packages);
+
+  /// No description provided for @vulnNoteNotOfferedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: the repositories had only {version} when the host last read them. If the command finds nothing newer, the security repository is missing there or its mirror is behind.'**
+  String vulnNoteNotOfferedVersion(String packages, String version);
+
+  /// No description provided for @vulnNoteOthersFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: other packages of {package} already have the fix. Either the last update left this one out, and the command above brings it, or the distribution no longer builds it. Run the first command below: when it shows no newer version, remove the package. The second only shows what would go. Stop when something you need is in its list.'**
+  String vulnNoteOthersFixed(String packages, String package);
+
+  /// No description provided for @vulnNoteDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: the distribution no longer builds it, so the command above leaves it out. The first command below only shows what would go. Stop when something you need is in its list, otherwise run the second.'**
+  String vulnNoteDropped(String packages);
+
+  /// No description provided for @vulnNoteCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'If nothing is upgraded, this shows what the host\'s repositories have. No newer version: the fix has not reached them, or the distribution no longer builds the package. A newer one: the package is on hold or pinned.'**
+  String get vulnNoteCheck;
+
+  /// No description provided for @vulnNoteKeptBack.
+  ///
+  /// In en, this message translates to:
+  /// **'If apt leaves the kernel out: “kept back” mostly means a package on hold, and this lists those. “Deferred due to phasing” means that Ubuntu hands the update out step by step, and it comes by itself within days.'**
+  String get vulnNoteKeptBack;
+
+  /// No description provided for @vulnBlockedHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get vulnBlockedHeld;
+
+  /// No description provided for @vulnBlockedNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the host\'s repositories'**
+  String get vulnBlockedNotOffered;
+
+  /// No description provided for @vulnBlockedNotOfferedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The host\'s repositories only have {version}'**
+  String vulnBlockedNotOfferedVersion(String version);
+
+  /// No description provided for @vulnBlockedOthersFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Other packages of it have the fix'**
+  String get vulnBlockedOthersFixed;
+
+  /// No description provided for @vulnBlockedDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer built by the distribution: remove it'**
+  String get vulnBlockedDropped;
+
+  /// No description provided for @vulnActionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'{package}: see the commands'**
+  String vulnActionOther(String package);
+
+  /// No description provided for @vulnExplainOther.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app does not know this kind of work yet. The commands come from the server; read what they do before you run them.'**
+  String get vulnExplainOther;
+
+  /// No description provided for @vulnNoteHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{On {count} host} other{On {count} hosts}}'**
+  String vulnNoteHosts(int count);
 
   /// No description provided for @vulnWorkNeverRuns.
   ///

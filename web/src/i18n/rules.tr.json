@@ -504,7 +504,9 @@
     "title": "Yeni bir kaynaktan SSH girişi",
     "finding_en": "SSH login from a new source: {user} from {src_ip}",
     "finding": "Yeni bir kaynaktan SSH girişi: {user}, kaynak {src_ip}",
-    "description": "Biri, bu sunucunun daha önce görmediği bir adresten SSH ile giriş yaptı. İlk 7 günün adresleri öğrenilir ve bildirilmez. IPv6 kaynağı /64 ağıyla karşılaştırılır.",
+    "strict_en": "SSH login that is not expected: {user} from {src_ip}",
+    "strict": "Beklenmeyen SSH girişi: {user}, kaynak {src_ip}",
+    "description": "Biri, bu sunucunun daha önce görmediği bir adresten SSH ile giriş yaptı. İlk 7 günün adresleri öğrenilir ve bildirilmez. IPv6 kaynağı /64 ağıyla karşılaştırılır. Katı kipte, beklenen olarak işaretlenmemiş her giriş bildirilir; aynı kullanıcı ve kaynak için günde bir kez.",
     "remediation": "Hesabın sahibine girişin kendisine ait olup olmadığını sorun. Değilse hesabı kilitleyin, anahtarlarını authorized_keys'ten kaldırın, oturumlarını kapatın ve ne yaptığına bakın. SSH'ı bilinen ağlarla sınırlayın.",
     "false_positives": [
       "Yeni bir ağdaki çalışma arkadaşı ya da yeni bir derleme makinesi."
@@ -534,7 +536,7 @@
     "title": "Beklenmeyen sudo kullanımı",
     "finding_en": "Unexpected use of sudo: {user} as {target}",
     "finding": "Beklenmeyen sudo kullanımı: {user}, hedef {target}",
-    "description": "Bu sunucuda daha önce sudo kullanmamış bir kullanıcı sudo ile komut çalıştırdı. İlk 7 günün kullanıcıları öğrenilir.",
+    "description": "Bu sunucuda daha önce sudo kullanmamış bir kullanıcı sudo ile komut çalıştırdı. İlk 7 günün kullanıcıları öğrenilir. Katı kipte, beklenen olarak işaretlenmemiş her kullanım bildirilir; her kullanıcı için günde bir kez.",
     "remediation": "Kullanıcının bu yetkilere sahip olması gerektiğini doğrulayın. Gerekmiyorsa onu sudo ya da wheel grubundan ve /etc/sudoers.d dizininden çıkarın.",
     "false_positives": [
       "Yeni bir yönetici ya da hesabı değişen bir deploy aracı."

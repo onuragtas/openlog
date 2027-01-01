@@ -80,11 +80,11 @@ CREATE TABLE IF NOT EXISTS security_ports (
     PRIMARY KEY (org_id, host_id, protocol, port, program)
 );
 CREATE INDEX IF NOT EXISTS security_ports_prune_idx ON security_ports (last_seen);
--- Until when a host's ports are learned, and the snapshot that was looked at last.
+-- Since when a host's ports are learned, and the snapshot that was looked at last.
 CREATE TABLE IF NOT EXISTS security_port_hosts (
     org_id         uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
     host_id        text NOT NULL,
-    learning_until timestamptz NOT NULL,
+    learning_since timestamptz NOT NULL,
     snapshot_at    timestamptz NOT NULL,
     PRIMARY KEY (org_id, host_id)
 );

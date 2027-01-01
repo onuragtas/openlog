@@ -69,7 +69,7 @@ sudo systemctl restart openlog-security-agent
 
 Birisi dosyayı açtığında bir dakika kadar içinde kritik bulgu alırsınız. Dosyayı yedeklerin ve virüs tarayıcılarının dışında bırakın, çünkü onlar da açar. Liste konsolda değil sunucudadır: sensör openlog'dan talimat almaz.
 
-Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([nasıl](../contracts/security.md)).
+Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([nasıl](../contracts/security.md)). Öğrenilenlere **Güvenlik → Öğrenme** altında bakabilir ve öğrenmeyi daha erken bitirebilirsiniz ([nasıl](expected-logins.md)).
 
 ## Bilerek bir şey değiştirdiğinizde {#when-something-changes-on-purpose}
 

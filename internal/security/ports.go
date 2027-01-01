@@ -296,7 +296,11 @@ func (s *sensorRun) newPorts(ctx context.Context) error {
 		return nil
 	}
 	org := s.st.OrgID
-	after, learning, err := e.store.portHosts(ctx, org)
+	after, since, err := e.store.portHosts(ctx, org)
+	if err != nil {
+		return err
+	}
+	ends, err := e.store.learningEnds(ctx, org)
 	if err != nil {
 		return err
 	}
@@ -309,7 +313,7 @@ func (s *sensorRun) newPorts(ctx context.Context) error {
 		return err
 	}
 	for _, h := range list {
-		if err := s.hostPorts(ctx, h, names[h.HostID], learning); err != nil {
+		if err := s.hostPorts(ctx, h, names[h.HostID], since, ends); err != nil {
 			return fmt.Errorf("ports of %s: %w", h.HostID, err)
 		}
 	}
@@ -319,31 +323,31 @@ func (s *sensorRun) newPorts(ctx context.Context) error {
 	return nil
 }
 
-func (s *sensorRun) hostPorts(ctx context.Context, h HostPorts, name string, learning map[string]time.Time) error {
+func (s *sensorRun) hostPorts(ctx context.Context, h HostPorts, name string, known map[string]time.Time, ends learningEnds) error {
 	store, org := s.e.store, s.st.OrgID
-	until, ok := learning[h.HostID]
+	since, ok := known[h.HostID]
 	if !ok {
-		since, err := store.hostKnownSince(ctx, org, h.HostID)
-		if err != nil {
+		var err error
+		if since, err = store.hostKnownSince(ctx, org, h.HostID); err != nil {
 			return err
 		}
 		if since.IsZero() {
 			since = s.now
 		}
-		if until = since.Add(portLearning); until.Before(s.now) {
-			until = h.At // known for long: what it has now is normal, what comes later is not
-		}
 	}
-	known, err := store.knownPorts(ctx, org, h.HostID)
+	// What a host has when it is looked at for the first time is normal, however long openlog has known it.
+	until, _ := ends.until(RuleNewPort, h.HostID, since, portLearning)
+	learns := !ok || !h.At.After(until)
+	ports, err := store.knownPorts(ctx, org, h.HostID)
 	if err != nil {
 		return err
 	}
 	// A program whose owner could not be read this time, or the time before, is the one that was there.
 	state := func(k knownPort) string {
-		if st, ok := known[k]; ok {
+		if st, ok := ports[k]; ok {
 			return st
 		}
-		for x, st := range known {
+		for x, st := range ports {
 			if x.protocol == k.protocol && x.port == k.port && k.port != 0 && (x.program == "" || k.program == "") {
 				return st
 			}
@@ -359,7 +363,7 @@ func (s *sensorRun) hostPorts(ctx context.Context, h HostPorts, name string, lea
 		first := st == ""
 		if first {
 			st = PortReported
-			if !h.At.After(until) {
+			if learns {
 				st = PortLearned
 			}
 		}
@@ -388,27 +392,27 @@ func (s *sensorRun) hostPorts(ctx context.Context, h HostPorts, name string, lea
 	s.e.cFindings.WithLabelValues("opened").Add(float64(res.Opened))
 	s.e.cFindings.WithLabelValues("reopened").Add(float64(res.Reopened))
 	// After the findings: a crash in between tells people twice, which is better than not at all.
-	return store.savePorts(ctx, org, h, until, save, s.now)
+	return store.savePorts(ctx, org, h, since, save, s.now)
 }
 
-func (s *Store) portHosts(ctx context.Context, orgID string) (after, learning map[string]time.Time, err error) {
-	rows, err := s.pool.Query(ctx, `SELECT host_id, snapshot_at, learning_until FROM security_port_hosts WHERE org_id = $1`, orgID)
+func (s *Store) portHosts(ctx context.Context, orgID string) (after, since map[string]time.Time, err error) {
+	rows, err := s.pool.Query(ctx, `SELECT host_id, snapshot_at, learning_since FROM security_port_hosts WHERE org_id = $1`, orgID)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer rows.Close()
-	after, learning = map[string]time.Time{}, map[string]time.Time{}
+	after, since = map[string]time.Time{}, map[string]time.Time{}
 	for rows.Next() {
 		var (
-			id        string
-			at, until time.Time
+			id       string
+			at, from time.Time
 		)
-		if err := rows.Scan(&id, &at, &until); err != nil {
+		if err := rows.Scan(&id, &at, &from); err != nil {
 			return nil, nil, err
 		}
-		after[id], learning[id] = at.UTC(), until.UTC()
+		after[id], since[id] = at.UTC(), from.UTC()
 	}
-	return after, learning, rows.Err()
+	return after, since, rows.Err()
 }
 
 // hostKnownSince is when the agent of a host was first heard of; zero = not known.
@@ -442,10 +446,10 @@ func (s *Store) knownPorts(ctx context.Context, orgID, host string) (map[knownPo
 	return out, rows.Err()
 }
 
-func (s *Store) savePorts(ctx context.Context, orgID string, h HostPorts, until time.Time, save map[knownPort]string, now time.Time) error {
+func (s *Store) savePorts(ctx context.Context, orgID string, h HostPorts, since time.Time, save map[knownPort]string, now time.Time) error {
 	b := &pgx.Batch{}
-	b.Queue(`INSERT INTO security_port_hosts (org_id, host_id, learning_until, snapshot_at) VALUES ($1, $2, $3, $4) ON CONFLICT (org_id, host_id) DO UPDATE SET snapshot_at = EXCLUDED.snapshot_at`,
-		orgID, h.HostID, until, h.At)
+	b.Queue(`INSERT INTO security_port_hosts (org_id, host_id, learning_since, snapshot_at) VALUES ($1, $2, $3, $4) ON CONFLICT (org_id, host_id) DO UPDATE SET snapshot_at = EXCLUDED.snapshot_at`,
+		orgID, h.HostID, since, h.At)
 	for k, st := range save {
 		if st == PortExpected { // written by a person, for this host or for all
 			b.Queue(`UPDATE security_ports SET last_seen = $6 WHERE org_id = $1 AND host_id IN ($2, '') AND protocol = $3 AND port = $4 AND program = $5`, orgID, h.HostID, k.protocol, k.port, k.program, now)

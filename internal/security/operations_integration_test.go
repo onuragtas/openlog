@@ -203,6 +203,18 @@ func TestANewListeningPort(t *testing.T) {
 	e.inventory("h2", ssh, back)
 	e.sensorTick(time.Minute)
 	e.want(rule, "h1 tcp 8080 by /usr/bin/python3.12 x1")
+	learning, err := e.s.Learning(e.ctx, e.org, "")
+	e.must(err)
+	for _, r := range learning.Rules {
+		if r.RuleID == rule && (r.Learning != 1 || r.Learned != 1) {
+			t.Fatalf("%+v", r)
+		}
+	}
+	known2, _, err := e.s.Learned(e.ctx, e.org, LearnedFilter{RuleID: rule, HostID: "h2"})
+	e.must(err)
+	if len(known2) != 2 || known2[0].Value[:4] != "tcp " {
+		t.Fatalf("%+v", known2)
+	}
 	e.advance(2 * time.Minute)
 	e.tell()
 	if n := e.sent(alert.KindFinding); n != 1 {

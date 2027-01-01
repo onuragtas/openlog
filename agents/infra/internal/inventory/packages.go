@@ -24,6 +24,13 @@ type Package struct {
 	SourceVersion string `json:"source_version,omitempty"`
 	// Module is the "name:stream" of a modular rpm.
 	Module string `json:"module,omitempty"`
+	// Hold: somebody told dpkg to keep this version (apt-mark hold).
+	Hold bool `json:"hold,omitempty"`
+	// Candidate is a newer version that the host's repositories offer, and DroppedIn the newer version of the source that the
+	// distribution builds without this package (aptlists.go). Both are versions of the source, as SourceVersion is, and both are
+	// only known where OSInfo.PackageLists says so.
+	Candidate string `json:"candidate,omitempty"`
+	DroppedIn string `json:"dropped_in,omitempty"`
 }
 
 // Key returns <manager>:<name>.
@@ -64,7 +71,7 @@ func ParseDpkgStatus(data []byte) []Package {
 		if fields["Package"] == "" || len(st) < 3 || st[2] != "installed" {
 			continue
 		}
-		p := Package{Manager: "dpkg", Name: fields["Package"], Version: fields["Version"], Arch: fields["Architecture"]}
+		p := Package{Manager: "dpkg", Name: fields["Package"], Version: fields["Version"], Arch: fields["Architecture"], Hold: st[0] == "hold"}
 		p.setSource(parseDpkgSource(fields["Source"]))
 		out = append(out, p)
 	}

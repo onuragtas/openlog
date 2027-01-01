@@ -46,7 +46,7 @@ gider (paket veritabanı mtime'ı, systemd unit dizinleri, dinlenen port kümesi
 | `os` | `/etc/os-release`, `/proc/sys/kernel/*`, `/proc/stat` |
 | `hardware` (`cpu`, `memory`, `dmi`) | `/proc/cpuinfo`, `/proc/meminfo`, `/sys/class/dmi/id` (seri numaraları yok) |
 | `kernel_module` | `/proc/modules` |
-| `package` | dpkg `/var/lib/dpkg/status`, apk `/lib/apk/db/installed`, rpm `rpmdb.sqlite` (doğrudan okunur, aşağıya bak) |
+| `package` | dpkg `/var/lib/dpkg/status`, apk `/lib/apk/db/installed`, rpm `rpmdb.sqlite` (doğrudan okunur, aşağıya bak). Debian ve Ubuntu'da ayrıca paketin hold'da olup olmadığı ve apt'nin paket listelerinde (`/var/lib/apt/lists`) daha yeni ne olduğu: arka planda, listeler değiştiğinde ve en çok saatte bir okunur; apt çalıştırılmaz, hiçbir depoya sorulmaz |
 | `systemd_unit` | `/etc`, `/run`, `/usr/local/lib`, `/usr/lib`, `/lib` içindeki unit dosyaları; `*.wants` linklerinden enabled durumu; mask'ler. D-Bus sistem veriyoluna (makine kökü altında `/run/dbus/system_bus_socket`) erişilebiliyorsa: active/sub durumu, active since, yeniden başlatmalar, bellek/CPU (accounting ile), yüklü template instance'ları ve transient servisler; aksi halde yalnızca dosya verisi. Ayrıcalık veya unit değişikliği gerekmez (systemd bu okumalara her kullanıcı için izin verir; sıkılaştırılmış unit `AF_UNIX`'e izin verir) |
 | `listening_port` | `/proc/net/{tcp,tcp6,udp,udp6}` + `/proc/<pid>/fd` üzerinden soket inode → PID; anahtar `tcp:0.0.0.0:22`, IPv6 köşeli parantezli `tcp:[::]:22` |
 | `process` | `/proc/<pid>/{stat,exe,cmdline,status,cgroup}`, executable'a göre gruplanır; `command` = argv0 basename (örn. `/usr/bin/redis-check-rdb` için `redis-server`) |

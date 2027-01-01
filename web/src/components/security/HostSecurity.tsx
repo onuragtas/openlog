@@ -23,6 +23,7 @@ import type { RangeSpec } from "@/lib/time";
 import { HostChecks } from "./HostChecks";
 import { HostFindings } from "./HostFindings";
 import { HostPrograms } from "./HostPrograms";
+import { HostLearning } from "./LearningStatus";
 import { SecurityLoadError } from "./parts";
 import { SensorActions, SensorDocsLink, SensorNotes, SensorState } from "./SensorParts";
 
@@ -261,6 +262,7 @@ export function HostSecurity({ hostId, hostName, linux = true, range }: { hostId
   return (
     <div className="flex flex-col gap-4" data-testid="host-security">
       <HostFindings hostId={hostId} />
+      <HostLearning hostId={hostId} />
       {q.isPending ? (
         <LoadingState />
       ) : missing ? (

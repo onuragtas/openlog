@@ -138,7 +138,7 @@ func TestMatcherPriority(t *testing.T) {
 	items := [][2]string{
 		{"os", `{"id":"debian","version_id":"12","kernel_release":"6.1.0-18-amd64"}`},
 		{"package", `{"manager":"dpkg","name":"nginx","version":"1","source":"nginx"}`},
-		{"package", `{"manager":"dpkg","name":"openssl","version":"1"}`},
+		{"package", `{"manager":"dpkg","name":"openssl","version":"1","hold":true,"candidate":"2"}`},
 		{"process", `{"exe":"/usr/sbin/nginx","pids":[1]}`},
 		{"listening_port", `{"protocol":"tcp","address":"0.0.0.0","port":443,"process_exe":"/usr/sbin/nginx"}`},
 	}
@@ -200,6 +200,14 @@ func TestMatcherPriority(t *testing.T) {
 	m.Once(ctx)
 	check("DSA-N", Yes, Yes, Yes)
 	check("DSA-O", No, Unknown, Unknown)
+	var blocked map[string]string
+	var offered string
+	if err := conn.QueryRow(ctx, `SELECT fix_blocked, offered FROM openlog.host_vulnerabilities FINAL WHERE tenant_id = $1 AND vuln_id = 'DSA-O'`, tenant).Scan(&blocked, &offered); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(blocked, map[string]string{"openssl": BlockedHeld}) || offered != "2" {
+		t.Errorf("blocked %v, offered %q", blocked, offered)
+	}
 	coverage := map[string]string{}
 	crows, err := conn.Query(ctx, `SELECT host_id, status, reason FROM openlog.host_vulnerability_coverage FINAL WHERE tenant_id = $1`, tenant)
 	if err != nil {

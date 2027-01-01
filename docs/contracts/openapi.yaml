@@ -2749,6 +2749,232 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/security/rules/{id}/mode:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: setSecurityRuleMode
+      description: >-
+        Switches the strict mode of a rule with an expected_kind (security.md §4.1). In strict mode everything that is not expected is reported, one finding a day for the
+        same thing. Admin or higher; audit event security.rule.strict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [strict]
+              properties:
+                strict: { type: boolean }
+                severity: { type: string, enum: ["", critical, high, medium, low, info], description: Severity in strict mode; empty = the rule's own }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/learning:
+    get:
+      tags: [security]
+      operationId: getSecurityLearning
+      description: Which rules learn, on which hosts and until when, and which report from the start (security.md §4.1). Admin or higher.
+      parameters:
+        - { name: host_id, in: query, schema: { type: string }, description: Only this host }
+      responses:
+        "200":
+          description: State of the learning
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityLearning" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/learning/end:
+    post:
+      tags: [security]
+      operationId: endSecurityLearning
+      description: >-
+        Ends the learning now. What was seen until now is known, everything else is new. It counts for hosts that have begun to learn; one that appears later still learns.
+        Admin or higher; audit event security.learning.end.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rule_id: { type: string, description: Empty = every rule }
+                host_id: { type: string, description: Empty = every host }
+      responses:
+        "204": { description: Ended }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/learned:
+    get:
+      tags: [security]
+      operationId: listSecurityLearned
+      description: What a rule has learned or reported once, last seen first. Admin or higher.
+      parameters:
+        - { name: rule_id, in: query, required: true, schema: { type: string } }
+        - { name: host_id, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Substring of user, address, program or host, ignoring case" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Learned entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, total, has_more]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityLearnedEntry" } }
+                  total: { type: integer }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/learned/remove:
+    post:
+      tags: [security]
+      operationId: removeSecurityLearned
+      description: >-
+        Removes learned entries. The next time one is seen it is reported, also while its host still learns; a connection is reported when alerts for the outbound allowlist
+        are on, its host has learned and no rule allows it. Admin or higher; audit event security.learned.remove.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ids], properties: { ids: { type: array, minItems: 1, maxItems: 200, items: { type: string } } } }
+      responses:
+        "200":
+          description: How many there were
+          content:
+            application/json:
+              schema: { type: object, required: [removed], properties: { removed: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/expected:
+    get:
+      tags: [security]
+      operationId: listSecurityExpected
+      description: Logins and uses of sudo that an administrator expects, newest first. Admin or higher.
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [ssh_login, sudo] } }
+        - { name: state, in: query, schema: { type: string, enum: [active, ended], default: active } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Expected entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, total, has_more]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityExpectedEntry" } }
+                  total: { type: integer }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: addSecurityExpected
+      description: >-
+        Adds an expected login or use of sudo. What it covers is not reported and teaches nothing. An entry about the same replaces reason and end of the one before. Open
+        findings it covers are closed, and so is finding_id. Admin or higher; audit event security.expected.add.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/SecurityExpectable" }
+                - type: object
+                  required: [reason]
+                  properties:
+                    reason: { type: string, maxLength: 1000 }
+                    expires_at: { type: string, description: RFC 3339; empty = no end }
+                    finding_id: { type: string, description: The finding a person marked as expected }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, closed_findings]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityExpectedEntry" } }
+                  closed_findings: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/expected/import:
+    post:
+      tags: [security]
+      operationId: importSecurityExpected
+      description: >-
+        Adds expected logins from lines of user, network and host, separated by commas, semicolons, tabs or spaces. * or nothing = any, # begins a comment, a host is named
+        by its id or name. With an error in any line nothing is stored. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 262144 }
+                reason: { type: string, maxLength: 1000, description: Required to store }
+                expires_at: { type: string, description: RFC 3339; empty = no end }
+                dry_run: { type: boolean, default: false, description: Only says what the lines mean }
+      responses:
+        "200":
+          description: What was understood, and whether it was stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, errors, saved, closed_findings]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityExpectable" } }
+                  errors:
+                    type: array
+                    items: { type: object, required: [line, message], properties: { line: { type: integer }, message: { type: string } } }
+                  saved: { type: boolean }
+                  closed_findings: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/expected/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: endSecurityExpected
+      description: Ends an expected entry; what it covered is reported the next time. Admin or higher; audit event security.expected.remove.
+      responses:
+        "204": { description: Ended }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/settings:
     get:
       tags: [security]
@@ -11762,6 +11988,11 @@ components:
               type: array
               description: What is known about the addresses in the finding now (security.md §13). Missing from older servers
               items: { $ref: "#/components/schemas/SecurityAddress" }
+            expectable:
+              description: The entry "this is expected" would add, from the newest sample; null = not something that can be expected. Missing from older servers
+              oneOf:
+                - { $ref: "#/components/schemas/SecurityExpectable" }
+                - { type: "null" }
     SecurityHistoryEntry:
       type: object
       required: [at, kind, actor_email, actor_api_key_name, note, details]
@@ -11959,6 +12190,9 @@ components:
         builtin: { type: boolean }
         enabled: { type: boolean }
         learn_days: { type: integer, description: "0 = the rule does not learn" }
+        expected_kind: { type: string, description: "ssh_login or sudo: expected entries of this kind apply to the rule, and it has a strict mode; empty = neither. Missing from older servers" }
+        strict: { type: boolean, description: "Everything that is not expected is reported, without learning. Missing from older servers" }
+        strict_severity: { type: string, description: "Severity in strict mode; empty = the rule's own. Missing from older servers" }
         references: { type: array, items: { type: string } }
         false_positives: { type: array, items: { type: string } }
         source: { type: string }
@@ -12167,6 +12401,10 @@ components:
         digest_daily: { type: boolean, description: Send the digest also when nothing is new. Left out of a request it stays as it is; missing from older servers }
         decoy_users: { type: array, maxItems: 20, items: { type: string, maxLength: 64 }, description: SSH accounts that exist nowhere; an attempt to log in with one is a critical finding. Left out of a request they stay as they are; missing from older servers }
         language: { type: string, enum: ["", en, tr], description: Language of messages where the channel has none of its own; empty is the language of the organization. Left out of a request it stays as it is; missing from older servers }
+        notify_severity:
+          type: string
+          enum: [critical, high, medium, low]
+          description: The mildest severity of an event that is sent at once, high until it is changed; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
     SecurityReviewVerdict: { type: string, enum: ["", attack, suspicious, likely_authorized, false_positive, unclear], description: Empty until the review is done }
     SecurityReviewNoteScope: { type: string, enum: [organization, host, rule, address] }
     SecurityReviewModel:
@@ -13172,6 +13410,114 @@ components:
         note: { type: string }
         sent_by: { type: string }
         artifacts: { type: integer, description: "Only in the list of builds" }
+    SecurityExpectable:
+      type: object
+      required: [kind]
+      description: What an expected entry compares. Empty = any
+      properties:
+        kind: { type: string, enum: [ssh_login, sudo] }
+        host_id: { type: string, maxLength: 256 }
+        host_name: { type: string, readOnly: true }
+        user: { type: string, maxLength: 256, description: "Required for sudo; an SSH login needs a user or a network" }
+        network: { type: string, description: "ssh_login: an address or a network such as 192.0.2.0/24" }
+        target_user: { type: string, maxLength: 256, description: "sudo: who the command runs as" }
+        command: { type: string, maxLength: 1024, description: "sudo: the whole command line with the full path; * is any text, as in /usr/bin/apt-get *" }
+    SecurityExpectedEntry:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityExpectable" }
+        - type: object
+          required: [id, host_id, host_name, user, network, target_user, command, reason, origin, created_by_email, created_at, expires_at, ended_at, last_used_at]
+          properties:
+            id: { type: string }
+            host_id: { type: string }
+            host_name: { type: string }
+            user: { type: string }
+            network: { type: string }
+            target_user: { type: string }
+            command: { type: string }
+            reason: { type: string }
+            origin: { type: string, enum: [manual, finding, import] }
+            created_by_email: { type: string }
+            created_at: { type: string, format: date-time }
+            expires_at: { type: [string, "null"], format: date-time }
+            ended_at: { type: [string, "null"], format: date-time, description: When a person ended it }
+            last_used_at: { type: [string, "null"], format: date-time, description: When it last covered something }
+    SecurityLearnedEntry:
+      type: object
+      required: [id, rule_id, host_id, host_name, value, user, source, target_user, program, destination, port, tool, first_seen_at, last_seen_at, occurrences, reported, expected]
+      properties:
+        id: { type: string, description: Names the entry for /security/learned/remove }
+        rule_id: { type: string }
+        host_id: { type: string }
+        host_name: { type: string }
+        value: { type: string, description: What the rule compares }
+        user: { type: string, description: "SSH logins and sudo; empty = an older version learned it without the user" }
+        source: { type: string, description: "SSH logins: the address, or the /64 of an IPv6 one" }
+        target_user: { type: string, description: "sudo: who the command ran as" }
+        program: { type: string, description: Connections }
+        destination: { type: string }
+        port: { type: integer }
+        tool: { type: string }
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        occurrences: { type: integer, format: int64, description: "How often at least; 0 = not counted, because an older version saw it" }
+        reported: { type: boolean, description: It raised a finding when it was new and is known since }
+        expected: { type: boolean, description: "An expected entry, or for a connection the allowlist, covers it" }
+    SecurityLearningHost:
+      type: object
+      required: [host_id, host_name, rules]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        rules:
+          type: array
+          items:
+            type: object
+            required: [rule_id, since, until, learning, ended_early]
+            properties:
+              rule_id: { type: string }
+              since: { type: string, format: date-time }
+              until: { type: string, format: date-time }
+              learning: { type: boolean }
+              ended_early: { type: boolean, description: A person ended it before its time }
+    SecurityLearning:
+      type: object
+      required: [rules, hosts, immediate, hosts_without_log]
+      properties:
+        rules:
+          type: array
+          description: The switched-on rules that learn
+          items:
+            type: object
+            required: [rule_id, title, severity, days, expected_kind, strict, reports, hosts_learning, hosts_learned, next_until, last_until]
+            properties:
+              rule_id: { type: string }
+              title: { type: string }
+              severity: { type: string, description: In strict mode the one chosen for it }
+              days: { type: integer }
+              expected_kind: { type: string }
+              strict: { type: boolean, description: "It reports everything that is not expected, learning or not" }
+              reports: { type: boolean, description: "false = it reports nothing whatever it sees: alerts for the outbound allowlist are off" }
+              hosts_learning: { type: integer }
+              hosts_learned: { type: integer }
+              next_until: { type: [string, "null"], format: date-time, description: When the first host that learns is done }
+              last_until: { type: [string, "null"], format: date-time, description: When the last one is }
+        hosts: { type: array, maxItems: 2000, items: { $ref: "#/components/schemas/SecurityLearningHost" } }
+        immediate:
+          type: array
+          description: The switched-on rules that report from the start, most severe first
+          items:
+            type: object
+            required: [rule_id, title, severity, category]
+            properties:
+              rule_id: { type: string }
+              title: { type: string }
+              severity: { type: string }
+              category: { type: string }
+        hosts_without_log:
+          type: array
+          description: Hosts whose agent reported within a day and that send no system log. No rule over the log sees anything there
+          items: { $ref: "#/components/schemas/SecurityLearningHost" }
     SecurityOutboundRuleInput:
       type: object
       required: [program, destination, port, decision]
@@ -16083,10 +16429,11 @@ components:
         id: { type: string }
         action:
           type: string
-          enum: [update, reboot, update_reboot, remove_kernel, subscription, no_fix]
+          enum: [update, remove, reboot, update_reboot, remove_kernel, subscription, no_fix]
           description: >-
             reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that
-            do not run have the flaws. subscription and no_fix are listed as work only when the flaw is exploited.
+            do not run have the flaws. remove: the distribution builds the newer version of the source without these packages, so no update
+            will come. A value a client does not know is to be shown by its package and commands. subscription and no_fix are listed as work only when the flaw is exploited.
         reason:
           type: string
           enum: [exploited, exposed, critical, high, medium, low, none]
@@ -16107,6 +16454,29 @@ components:
         exposed: { $ref: "#/components/schemas/VulnAnswer" }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         commands: { type: array, items: { type: string }, description: Shell commands to copy. openlog never runs them. }
+        packages: { type: array, items: { type: string }, description: "The installed packages the commands are about, at most 40. Missing from older servers." }
+        dropped_in: { type: string, description: "Of remove: the version of the source that is built without them, '' otherwise. Missing from older servers." }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/VulnWorkNote" }
+          description: Why the commands may change nothing, and what to do then. Missing from older servers.
+    VulnBlocked:
+      type: string
+      enum: [held, not_offered, others_fixed, dropped, check, kept_back, ""]
+      description: >-
+        Why an update changes nothing. held: the package is on hold. not_offered: the host's repositories did not have the fix when it last
+        read their lists. others_fixed: another package of the source has the fix on the host, so this one is either no longer built or was
+        left out. dropped: the distribution no longer builds it. check and kept_back are only in notes, and general advice. '' when nothing
+        is known to be in the way.
+    VulnWorkNote:
+      type: object
+      required: [reason, packages, hosts, version, commands]
+      properties:
+        reason: { $ref: "#/components/schemas/VulnBlocked" }
+        packages: { type: array, items: { type: string } }
+        hosts: { type: integer, format: int64, description: "Hosts it was seen on, 0 for general advice" }
+        version: { type: string, description: "Of not_offered: the newest version the repositories have, '' when it is the installed one or differs between hosts" }
+        commands: { type: array, items: { type: string }, description: Shell commands to copy }
     VulnWorkHost:
       type: object
       required: [host_id, host_name, version, fixed_in, vulnerabilities, running, exposed, evidence]
@@ -16119,6 +16489,7 @@ components:
         running: { $ref: "#/components/schemas/VulnAnswer" }
         exposed: { $ref: "#/components/schemas/VulnAnswer" }
         evidence: { type: string }
+        blocked: { $ref: "#/components/schemas/VulnBlocked", description: Missing from older servers }
     VulnWorkVulnerability:
       type: object
       required: [vuln_id, cve, severity, score, summary, hosts]
@@ -16176,7 +16547,7 @@ components:
         package: { type: string, description: "The source package, which is what the advisory names and one upgrade replaces" }
         packages: { type: array, items: { type: string }, description: The installed packages built from it that are affected. Older servers do not send it. }
         version: { type: string, description: The version the host has installed }
-        fixed_in: { type: string, description: "The version that resolves it and that this host can install, '' without one" }
+        fixed_in: { type: string, description: "The version that resolves it, as published for this host's release, '' without one. blocked says when the host cannot just install it" }
         fix_state:
           type: string
           enum: ["available", "subscription", "wont_fix", "none", ""]
@@ -16185,6 +16556,8 @@ components:
             the distribution says it will not fix it. none: none is published, and whether one will come is not known.
         subscription: { type: string, description: "What the fix needs (Ubuntu Pro, SUSE LTSS), '' otherwise" }
         subscription_fix: { type: string, description: "The version subscribers get, '' otherwise" }
+        blocked: { $ref: "#/components/schemas/VulnBlocked", description: Missing from older servers }
+        offered: { type: string, description: "With blocked: the newest version the host's repositories have, '' when that is not newer than the installed one. Missing from older servers." }
         summary: { type: string }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         last_seen: { $ref: "#/components/schemas/Timestamp" }

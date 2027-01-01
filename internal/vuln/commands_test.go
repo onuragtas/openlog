@@ -23,6 +23,9 @@ func TestCommands(t *testing.T) {
 		{ActionUpdateReboot, "Ubuntu:22.04", nil, []string{"sudo apt-get update && sudo apt-get upgrade --with-new-pkgs", "sudo reboot"}},
 		{ActionUpdateReboot, "Rocky Linux:9", nil, []string{"sudo dnf upgrade 'kernel*'", "sudo reboot"}},
 		{ActionRemoveKernel, "Debian:12", nil, []string{"sudo apt-get autoremove --purge"}},
+		{ActionRemove, "Ubuntu:24.04", []string{"libglapi-mesa", "; reboot"}, []string{"apt-get -s remove libglapi-mesa", "sudo apt-get remove libglapi-mesa"}},
+		{ActionRemove, "Red Hat:7", []string{"x"}, []string{"sudo yum remove --assumeno x", "sudo yum remove x"}},
+		{ActionRemove, "Debian:12", []string{"; reboot"}, []string{}},
 		{ActionNoFix, "Debian:12", []string{"curl"}, []string{}},
 		{ActionUpdate, "Windows", []string{"curl"}, []string{}},
 	} {

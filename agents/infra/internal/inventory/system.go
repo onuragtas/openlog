@@ -23,6 +23,9 @@ type OSInfo struct {
 	Arch          string `json:"arch"`
 	Hostname      string `json:"hostname"`
 	BootTime      string `json:"boot_time,omitempty"`
+	// PackageLists: the installed packages were compared with what the host's repositories offer, so that a package without a
+	// candidate has none.
+	PackageLists bool `json:"package_lists,omitempty"`
 }
 
 func collectOS(fs *hostfs.FS) *OSInfo {

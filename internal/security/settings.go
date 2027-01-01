@@ -14,7 +14,9 @@ type Settings struct {
 	// FixDays is how many days a finding of each severity may stay open. info has no target.
 	FixDays map[string]int
 	// ChannelIDs receive findings when no alert routing rule matches.
-	ChannelIDs     []string
+	ChannelIDs []string
+	// NotifySeverity is the mildest severity that is sent at once; what is milder waits for the digest.
+	NotifySeverity string
 	DigestEnabled  bool
 	DigestHour     int
 	DigestTimezone string
@@ -28,7 +30,7 @@ type Settings struct {
 // DefaultSettings are used until an organization changes them.
 func DefaultSettings() *Settings {
 	return &Settings{FixDays: map[string]int{SeverityCritical: 1, SeverityHigh: 7, SeverityMedium: 30, SeverityLow: 90}, ChannelIDs: []string{},
-		DigestEnabled: true, DigestHour: 8, DigestTimezone: "UTC", DecoyUsers: []string{}}
+		NotifySeverity: SeverityHigh, DigestEnabled: true, DigestHour: 8, DigestTimezone: "UTC", DecoyUsers: []string{}}
 }
 
 // Settings returns the organization's settings.
@@ -36,7 +38,7 @@ func (s *Store) Settings(ctx context.Context, orgID string) (*Settings, error) {
 	out := DefaultSettings()
 	var c, h, m, l int
 	err := s.pool.QueryRow(ctx, `SELECT fix_days_critical, fix_days_high, fix_days_medium, fix_days_low, channel_ids::text[], digest_enabled, digest_hour,
-		digest_timezone FROM security_settings WHERE org_id = $1`, orgID).Scan(&c, &h, &m, &l, &out.ChannelIDs, &out.DigestEnabled, &out.DigestHour, &out.DigestTimezone)
+		digest_timezone, notify_severity FROM security_settings WHERE org_id = $1`, orgID).Scan(&c, &h, &m, &l, &out.ChannelIDs, &out.DigestEnabled, &out.DigestHour, &out.DigestTimezone, &out.NotifySeverity)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, nil
 	}
@@ -47,12 +49,15 @@ func (s *Store) Settings(ctx context.Context, orgID string) (*Settings, error) {
 	return out, s.loadOptions(ctx, orgID, out)
 }
 
-// UpdateSettings replaces the organization's settings.
+// UpdateSettings replaces the organization's settings. An empty NotifySeverity keeps the stored one: an older console does not know it.
 func (s *Store) UpdateSettings(ctx context.Context, orgID string, in Settings, a Actor) (*Settings, error) {
 	for _, sev := range Severities[:4] {
 		if d := in.FixDays[sev]; d < 1 || d > 365 {
 			return nil, invalid("fix_days."+sev, "must be between 1 and 365")
 		}
+	}
+	if in.NotifySeverity != "" && !slices.Contains(Severities[:4], in.NotifySeverity) {
+		return nil, invalid("notify_severity", "must be one of critical, high, medium, low")
 	}
 	if in.DigestHour < 0 || in.DigestHour > 23 {
 		return nil, invalid("digest_hour", "must be between 0 and 23")
@@ -90,15 +95,15 @@ func (s *Store) UpdateSettings(ctx context.Context, orgID string, in Settings, a
 		}
 		b := &pgx.Batch{}
 		b.Queue(`INSERT INTO security_settings (org_id, fix_days_critical, fix_days_high, fix_days_medium, fix_days_low, channel_ids, digest_enabled,
-			digest_hour, digest_timezone, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6::uuid[], $7, $8, $9, $10, $11)
+			digest_hour, digest_timezone, updated_by, updated_at, notify_severity) VALUES ($1, $2, $3, $4, $5, $6::uuid[], $7, $8, $9, $10, $11, coalesce(nullif($12, ''), 'high'))
 			ON CONFLICT (org_id) DO UPDATE SET fix_days_critical = EXCLUDED.fix_days_critical, fix_days_high = EXCLUDED.fix_days_high,
 			fix_days_medium = EXCLUDED.fix_days_medium, fix_days_low = EXCLUDED.fix_days_low, channel_ids = EXCLUDED.channel_ids,
 			digest_enabled = EXCLUDED.digest_enabled, digest_hour = EXCLUDED.digest_hour, digest_timezone = EXCLUDED.digest_timezone,
-			updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
+			updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at, notify_severity = coalesce(nullif($12, ''), security_settings.notify_severity)`,
 			orgID, in.FixDays[SeverityCritical], in.FixDays[SeverityHigh], in.FixDays[SeverityMedium], in.FixDays[SeverityLow], ids, in.DigestEnabled,
-			in.DigestHour, in.DigestTimezone, nullID(a.UserID), s.clock())
+			in.DigestHour, in.DigestTimezone, nullID(a.UserID), s.clock(), in.NotifySeverity)
 		in.queueOptions(b, orgID)
-		audit(b, orgID, a, "security.settings.update", "organization", orgID, map[string]any{"fix_days": in.FixDays, "channel_ids": ids,
+		audit(b, orgID, a, "security.settings.update", "organization", orgID, map[string]any{"notify_severity": in.NotifySeverity, "fix_days": in.FixDays, "channel_ids": ids,
 			"digest_enabled": in.DigestEnabled, "digest_hour": in.DigestHour, "digest_timezone": in.DigestTimezone, "digest_daily": in.DigestDaily,
 			"decoy_users": in.DecoyUsers, "language": in.Language})
 		return tx.SendBatch(ctx, b).Close()

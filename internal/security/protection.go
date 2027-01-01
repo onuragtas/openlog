@@ -150,7 +150,7 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 				old = severityOr(before.text("notify_severity"), SeverityHigh)
 			}
 			if now := severityOr(e.text("notify_severity"), SeverityHigh); severityRank(now) < severityRank(old) {
-				out = append(out, weakened{ProtectionThreshold, "", now, nil})
+				out = append(out, weakened{ProtectionThreshold, "", now, map[string]any{"severity": old}})
 			}
 		}
 		if before != nil {
@@ -172,7 +172,7 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 		return one(ProtectionLearning, orDefault(e.text("rule_id"), "*"), nil)
 	case "security.rule.strict":
 		if e.is("strict", false) {
-			return one(ProtectionStrictOff, e.target, nil)
+			return one(ProtectionStrictOff, e.target, map[string]any{})
 		}
 	case "security.exception.pattern.create":
 		if e.is("wide", true) {
@@ -700,6 +700,10 @@ func (s *Store) undo(ctx context.Context, orgID, kind, target string, undo map[s
 		return err
 	case ProtectionDigestOff:
 		return settings(func(x *Settings) { x.DigestEnabled = true })
+	case ProtectionThreshold:
+		return settings(func(x *Settings) { x.NotifySeverity, _ = undo["severity"].(string) })
+	case ProtectionStrictOff:
+		return s.SetRuleStrict(ctx, orgID, target, true, "", a)
 	case ProtectionDecoys:
 		return settings(func(x *Settings) {
 			users, _ := undo["users"].([]any)

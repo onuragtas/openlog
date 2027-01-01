@@ -502,6 +502,9 @@ kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `
 
 `0120_security_reader_role`, `security_reader` API anahtarı rolünü ekler ([security.md](/tr/contracts/security) §3). Eski bir api pod'u böyle bir anahtarı viewer sayar.
 
+`0154_security_learning` (D-183) şunları ekler: `security_learned_items` (öğrenilen bir değerin arkasında kim var), `security_learning_ends` (bir kişi öğrenmeyi nerede bitirdi), `security_expected` (beklenen girişler ve sudo kullanımları; aynı şey için
+geçerli tek kayıt olmasını kısmi bir benzersiz indeks sağlar), `security_rules.strict_since` ve `strict_severity`, `security_settings.notify_severity`, `security_baselines.forgotten_at` ve `security_outbound_seen.occurrences`. Açıklaması [security.md](/tr/contracts/security) §4.1'dedir.
+
 ## Güvenlik tarayıcısı (`0114_security_scanner`) {#security-scanner-0114-security-scanner}
 
 `openlog-scanner`'ın neye bakabileceği, takvimi, taramaları ve bunların yol açtığı log satırları; [scanner.md](/tr/contracts/scanner) §8'de listelenir. İki kural

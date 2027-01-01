@@ -15,7 +15,7 @@ import 'list_scaffold.dart';
 import 'severity.dart';
 import 'sparkline.dart';
 import 'theme.dart';
-import 'vuln_coverage.dart' show fixNote;
+import 'vuln_coverage.dart' show blockedNote, fixNote;
 import 'vuln_priority.dart';
 
 /// The web's traffic light for a budget.
@@ -643,7 +643,15 @@ class FindingCard extends StatelessWidget {
                   Text(f.package, style: theme.textTheme.bodySmall),
                   if (builtPackages(f).isNotEmpty)
                     Text(builtPackages(f), style: muted),
-                  Text(upgradeText(f), style: muted),
+                  Text(
+                    // No version will come for what is no longer built.
+                    f.blocked == VulnBlocked.dropped
+                        ? f.version
+                        : upgradeText(f),
+                    style: muted,
+                  ),
+                  if (blockedNote(l, f.blocked, f.offered) case final note?)
+                    Text(note, style: muted),
                   if (fixNote(l, f) != null) Text(fixNote(l, f)!, style: muted),
                   if (showHost && f.ecosystem.isNotEmpty)
                     Text(f.ecosystem, style: muted),

@@ -81,7 +81,7 @@ tek bir üyeye ayrıca verilemez.
 araçlarda ([`openlog-mcp`](/tr/operations/mcp) gibi) bunu kullan: bulgu metninin bir kısmını saldırgan seçer ve onu okuyan aracın anahtarı bulgu kapatamamalıdır. Oluşturmak admin veya owner ister.
 
 Audit log: `security.finding.view` (ayrıntının her okunuşu), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
-`security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
+`security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.strict`, `.delete`, `security.learning.end`, `security.learned.remove`, `security.expected.add`, `.remove` (§4.1), `security.settings.update`,
 `security.results.ingest`. Özel kontrollerinkiler [custom-checks.md](custom-checks.md) §7'dedir.
 
 ## 4. Kurallar {#_4-rules}
@@ -130,24 +130,25 @@ okumak zorunda kalırdı.
 | `extract` | mesaj üzerinde adlandırılmış gruplu RE2 kalıpları. Verildiyse biri eşleşmek zorundadır. `src_ip` ayrıca `src_net` (adresin kendisi ya da IPv6 adresinin /64'ü) ve `src_listed` üretir: adres herkese açık bir listedeyse (§13) `c2`, `hijacked` ya da `tor`, değilse boş. Örnekte `listed` ile yazılır |
 | `finding`, `item` | `{alan}` ile başlık ve item. `{pid}` ve `{message}` reddedilir: her olay yeni bulgu olurdu |
 | `learn` | `{value, days}`: yalnızca o host'ta daha önce görülmemiş değerleri bildirir. Öğrenme `days` gün sürer (varsayılan 7) ve şunların geç olanından başlar: host'un sistem logu ilk göründü, kural açıldı |
+| `expected` | `{kind, finding}`, yalnızca yerleşik kurallarda: bu türdeki beklenen kayıtlar kurala uygulanır ve kuralın kendi başlığı olan bir katı kipi vardır (§4.1) |
 | `correlate` | `{selection, extract, same, count, within}`: yalnızca aynı host'ta, `same` alanları eşit en az `count` adet `selection` olayı en çok 1 sa önce geldiyse bildirir |
 | `tests` | `match` olması ya da `clean` kalması gereken örnekler. Örnekleri farklı sonuçlanan kural kaydedilemez |
 
 Bir organizasyonun 100 kendi kuralı olabilir. Öğrenilen ya da bir kez bildirilen değer bilinir kalır: oradan sonraki girişler açık bulguyu günceller, kapalı olanı
-yeniden açmaz. Kuralı açmak öğrenmeyi yeniden başlatır.
+yeniden açmaz. Kuralı açmak öğrenmeyi yeniden başlatır. Bunun görülebilen ve değiştirilebilen kısmı §4.1'dedir.
 
 **Yerleşik kurallar** (`internal/security/rules`); her birinin Debian, Ubuntu ve RHEL örnekleri vardır. Kurallar, bulgular ve bildirimler İngilizcedir; konsollar
 openlog'un kendi yazdığı metinleri kural id'siyle Türkçe de gösterir (`web/src/i18n/rules.tr.json`):
 
 | Kural | Önem |
 |---|---|
-| `openlog.ssh-login-new-source` host için yeni bir adresten SSH girişi | high |
+| `openlog.ssh-login-new-source` host için yeni bir adresten SSH girişi; katı kipte beklenmeyen her giriş | high |
 | `openlog.ssh-success-after-failures` 30 dk içinde aynı adresten 5 başarısız denemeden sonra parolayla giriş | critical |
 | `openlog.ssh-password-login` parolayla SSH girişi | medium |
 | `openlog.ssh-login-listed` zararlı yazılım yöneten sunucular ya da suç ağları listesindeki (§13) bir adresten SSH girişi | critical |
 | `openlog.ssh-login-tor` Tor üzerinden SSH girişi; hesap başına tek bulgu | high |
 | `openlog.ssh-decoy-account` yem SSH hesabı denendi ([security-operations.md](security-operations.md) §1); ad yazılana kadar kapalı | critical |
-| `openlog.sudo-new-user` bir kullanıcının ilk sudo kullanımı | medium |
+| `openlog.sudo-new-user` bir kullanıcının ilk sudo kullanımı; katı kipte beklenmeyen her kullanım | medium |
 | `openlog.sudo-refused` sudo reddedildi ya da 3 yanlış parola | high |
 | `openlog.account-created` login shell'i olan hesap oluşturuldu | high |
 | `openlog.account-root-id` kullanıcı id'si 0 olan ikinci hesap | critical |
@@ -173,6 +174,38 @@ log ya da host istemez ve dakikada bir değerlendirilirler. Konu hesaptır (`acc
 Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) ve sunucunun ayarları hakkındakiler (`openlog.posture-*`) [security-sensor.md](security-sensor.md) §6 ve §10'dadır; veritabanları ve özel kontroller hakkındakiler (`openlog.database-*`, `openlog.check-*`) [custom-checks.md](custom-checks.md) §5 ve §6'dadır. DMARC raporlarıyla ilgili olanlar
 (`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) [dmarc.md](/tr/contracts/dmarc) §3'te, programların kaynağıyla ilgili olanlar (`openlog.program-*`, `openlog.image-unknown-origin`, kategori `program_origin`)
 [program-origin.md](/tr/contracts/program-origin) §5'tedir. Bu kategoriler yalnızca yerleşik kurallar içindir.
+
+### 4.1 Öğrenme, beklenen kayıtlar ve katı kip {#_4-1-learning-expected-entries-and-strict-mode}
+
+Öğrenen bir kural, işi bitene kadar yeni olan hakkında bir şey söylemez ve o sırada zaten içeride olan biri normal sayılır. Bu yüzden iki konsol da hangi kuralların öğrendiğini, bunun host başına ne zamana kadar sürdüğünü,
+hangi kuralların baştan beri bildirdiğini ve agent'ı olduğu halde hangi host'ların hiç sistem logu göndermediğini söyler; log göndermeyen host'ta log kuralları hiçbir şey göremez (`GET /security/learning`). Günlük özet ve bulguların
+gittiği bir kanalın deneme mesajı da bunu söyler.
+
+**Öğrenilenler** (`GET /security/learned`): SSH girişlerinde kullanıcı ve kaynak, sudo'da kullanıcı ve hedef kullanıcı, giden bağlantılarda [security-sensor.md](/tr/contracts/security-sensor) §6'daki bağlantılar; her biri host başına, ilk ve son
+zamanı ve sayısıyla. SSH hâlâ kaynağa göre karşılaştırılır: bilinen bir adresten gelen ikinci kullanıcı yeni sayılmaz, ama listelenir. Sayı bir alt sınırdır: aynı kaydın daha yeni bir satırından sonra gelen eski satır sayılmaz.
+Bu sürümden önce öğrenilenlerin kullanıcısı ve sayısı yoktur.
+
+- Bir kaydı **kaldırmak**, bir sonraki görülmeyi yeni yapar; host hâlâ öğreniyorken de. Arkasında başka bir kullanıcı durdukça kaynak bilinir kalır. Kaldırılan bir bağlantı yalnızca alarmlar açıksa, host öğrenmesini bitirdiyse ve hiçbir kural izin vermiyorsa bildirilir.
+- **Öğrenmeyi bitirmek** (`POST /security/learning/end`), her şey, bir kural, bir host ya da ikisi birden için yapılabilir ve o andan önce öğrenmeye başlamış olanlar için geçerlidir. Sonradan gelen bir host kendi 7 gününü yine öğrenerek geçirir. Her
+  bitiş saklanır ve olay, gerçekleştiği zamana göre değerlendirilir: bitişten önceye ait olup sonra gelen bir log öğrenilir, bildirilmez.
+
+**Beklenen kayıtlar** (`security_expected`), neyin normal olduğunu öğrenmeye gerek kalmadan söyler:
+
+| `kind` | Neyi karşılaştırır | Ne gerekir |
+|---|---|---|
+| `ssh_login` | kullanıcı, adres ya da ağ, host | kullanıcı ya da ağ |
+| `sudo` | kullanıcı, hedef kullanıcı, komut, host | kullanıcı |
+
+Boş alan hepsi demektir. `command`, tam yoluyla birlikte komut satırının tamamıdır ve içindeki `*` herhangi bir metindir; düzenli ifade değildir. Yalnızca ad yazılırsa reddedilir, çünkü herkesin yazabildiği bir dizindeki aynı adlı programı da
+kapsardı. İçinde iki kez `USER=` ya da `COMMAND=` geçen bir sudo satırını yalnızca hedef kullanıcısı ve komutu olmayan bir kayıt kapsar: dizini ve argümanları kullanıcı seçer.
+
+Bir kaydın kapsadığı şeyi kural bildirmez ve ondan bir şey öğrenmez. Diğer kurallar onu yine görür: parolayla, listedeki bir adresten ya da başarısız denemelerden sonra yapılan giriş eskisi gibi bildirilir. Kaydın bir gerekçesi vardır ve bitişi olabilir;
+istisnadan farklı olarak bitiş zorunlu değildir. Bitişten ya da bir kişi kaydı kaldırdıktan sonra, daha önce ne öğrenilmiş olursa olsun bir sonraki görülme yenidir. Kayıt eklemek, tamamen kapsadığı açık bulguları ve eklendiği bulguyu ("Bu bekleniyor") kapatır.
+`POST /security/expected/import` kullanıcı, ağ ve host satırlarını okur; tek bir satırda hata varsa hiçbir şey saklanmaz. Bir organizasyonun 2000 kaydı olabilir.
+
+**Katı kip** (`PUT /security/rules/{id}/mode`) varsayılan olarak kapalıdır; `openlog.ssh-login-new-source` ve `openlog.sudo-new-user` için vardır. Açıldığı andan itibaren, öğrenilmiş olsun olmasın, beklenmeyen her şey bildirilir; seçilirse kendi önem
+derecesiyle. Kullanıcı, kaynak ya da hedef kullanıcı, host ve gün (UTC) başına tek bulgu olur; günün sonraki olayları ona eklenir ve biri kapattıysa onu yeniden açmaz. Gün, `item`'ın parçasıdır; bu, §1'in tek istisnasıdır: yarınki giriş aynı
+sorun değil, başka bir olaydır. Öğrenme arka planda sürer, böylece katı kipi kapatmak sıfırdan başlatmaz.
 
 ## 5. Değerlendirme {#_5-evaluation}
 
@@ -200,12 +233,12 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Ciddi olanlar:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, `openlog.program-changed`, özel kontrol ve veritabanı denetimi durumları ile sunucu ayarlarının kritik bulguları (`openlog.posture-*`), açıldıklarında ya da yeniden açıldıklarında; ayrıca bir saldırıyı (§14) high ya da
+- **Ciddi olanlar:** critical ve high `event` bulguları (ayarlardaki `notify_severity`: yalnızca critical, ya da high, medium veya low ve üstü) ile `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, `openlog.program-changed`, özel kontrol ve veritabanı denetimi durumları ile sunucu ayarlarının kritik bulguları (`openlog.posture-*`), açıldıklarında ya da yeniden açıldıklarında; ayrıca bir saldırıyı (§14) high ya da
   critical yapan daha hafif bir olay. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son mesaj bunu söyler.
 - **Host ve dakika başına tek mesaj.** Critical bulgu hemen gider. High bulgu, aynı host'un diğer bulgularını en çok bir dakika bekler ve hepsi tek mesajda gelir; critical bulgu bekleyenleri de yanına alır. Telegram, Slack, Teams ve e-posta
   bulguları birlikte alır. Webhook, PagerDuty ve Opsgenie bulgu başına bir mesaj alır, çünkü alıcıları bulgu bazında sayar. O dakika içinde üstlenilen ya da kapatılan bulgu gönderilmez.
 - **Günlük özet:** açılan diğer her şey, `digest_timezone` diliminde `digest_hour` saatinde (varsayılan 08:00 UTC). Yalnızca yeni bir şey varsa gönderilir;
-  PagerDuty ve Opsgenie'ye gitmez.
+  PagerDuty ve Opsgenie'ye gitmez. Kurallar öğrenirken hangilerinin ne zamana kadar öğrendiğini de söyler (§4.1).
 - Açık bir bulgu hiçbir zaman tekrar hatırlatılmaz.
 
 Routing kuralları `security_finding` ve `security_digest` kural türlerini, önemi (`critical` → `critical`, `high` → `warning`, diğerleri → `info`) ve
@@ -290,13 +323,15 @@ deployment'lar aranır (§10). Süreç, bağlantı ya da dosya değişikliği ka
 | `security_settings`, `security_rules` | ayarlar; organizasyonun kuralları ve kapatılan yerleşik kurallar |
 | `security_runs`, `security_scan_scopes` | çalışmalar (90 gün) ve tarayıcı ile kapsam başına sonuncusu |
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | değerlendirmenin durumu (§5); öğrenilen değer 180 gün kullanılmazsa unutulur |
+| `security_learned_items`, `security_learning_ends` | öğrenilen bir değerin arkasında kimin olduğu (180 gün kullanılmazsa silinir) ve bir kişinin öğrenmeyi nerede bitirdiği (60 gün) (§4.1) |
+| `security_expected` | beklenen kayıtlar; biten kayıt 190 gün saklanır, çünkü kapsadığı şey ondan sonra yenidir (§4.1) |
 | `security_notices` | gönderilmeyi bekleyen ciddi bulgular (§6) |
 | `security_address_lists`, `security_address_list_entries` | herkese açık kötü adres listeleri, bütün kurulum için (§13) |
 | `security_address_info` | genel adreslerin ters DNS kaydı ve ağı, bütün kurulum için (7 gün sonra yeniden sorulur, 30 gün sonra silinir) |
 | `security_address_settings`, `security_address_reports` | organizasyonun seçimi ve şifreli AbuseIPDB anahtarı ile aldığı cevaplar (30 gün) |
 | `security_attacks`, `security_attack_findings` | saldırılar ve bulguları (§14) |
 
-Bulgular, saldırılar, istisnalar, kurallar ve bağlı Telegram hesapları organizasyonun veri dışa aktarımına dahildir. ClickHouse'a bir şey yazılmaz.
+Bulgular, saldırılar, istisnalar, kurallar, öğrenilen ve beklenen kayıtlar ve bağlı Telegram hesapları organizasyonun veri dışa aktarımına dahildir. ClickHouse'a bir şey yazılmaz.
 
 ## 9. Bulgunun zaman çizelgesi {#_9-timeline-of-a-finding}
 

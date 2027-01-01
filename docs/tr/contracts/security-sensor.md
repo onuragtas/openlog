@@ -146,7 +146,7 @@ Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bu
 
 **Dış bağlantı izin listesi.** Sensör bağlantıları ilk bildirdikten sonra 7 gün boyunca host'un hedefleri yalnız toplanır. Sonra izinli sayılır ve gözden geçirilmek üzere gösterilir ([security-operations.md](security-operations.md) §8); `learned_counts: false` ile yalnız önerilir ve yönetici söylemeden hiçbirine izin verilmez. Shell'ler, yorumlayıcılar (Python, PHP, Node.js, Java…) ve indirme araçları (curl, wget, nc,
 ssh…) kendilerine ne söylenirse oraya bağlanır: tek tek karar için listelenir, hiçbir zaman önerilmez. İç adresler (RFC 1918, 100.64.0.0/10, link-local, ULA) tek hedeftir, `internal`, ve bu kuralın bulgusu olmaz. Bir portta 5'ten fazla adrese giden program
-o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `openlog.sensor-outbound` yalnız öğrenmesi biten host'larda ateşlenir.
+o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `openlog.sensor-outbound` yalnız öğrenmesi biten host'larda ateşlenir. Bir kişi öğrenmeyi daha erken bitirebilir ([security.md](/tr/contracts/security) §4.1); bağlantı, açıldığı zamana göre değerlendirilir, yani bitişten öncekiler sonra gelse de bildirilmez.
 
 ## 7. API {#_7-api}
 

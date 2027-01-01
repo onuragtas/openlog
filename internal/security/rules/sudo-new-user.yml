@@ -1,7 +1,9 @@
 title: Unexpected use of sudo
 id: openlog.sudo-new-user
 status: stable
-description: A user ran a command with sudo who has not done so on this host before. The users of the first 7 days are learned.
+description: >-
+  A user ran a command with sudo who has not done so on this host before. The users of the first 7 days are learned. In strict mode every use
+  that is not marked as expected is reported, once a day for each user.
 level: medium
 logsource:
   product: linux
@@ -23,6 +25,9 @@ openlog:
   learn:
     value: '{user} as {target}'
     days: 7
+  expected:
+    kind: sudo
+    finding: 'Unexpected use of sudo: {user} as {target}'
   tests:
     - {os: debian, expect: match, program: sudo, message: '    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/apt update', known: [deploy as root]}
     - {os: ubuntu, expect: match, line: '2027-01-05T10:11:12.123456+00:00 web-1 sudo:   ubuntu : PWD=/srv ; USER=postgres ; COMMAND=/usr/bin/psql', known: [ubuntu as root]}

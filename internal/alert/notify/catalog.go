@@ -2,6 +2,7 @@ package notify
 
 // turkish are the texts of messages by their English ones. TestCatalog fails on one that is missing, and on one that nobody says any more.
 var turkish = map[string]string{
+	"Still learning until %s (%s), on up to %d hosts: %s. These rules report nothing new before that; all others report at once.": "%s (%s) zamanına kadar öğreniyor, en çok %d sunucuda: %s. Bu kurallar o zamana kadar yeni bir şey bildirmez; diğerleri hemen bildirir.",
 	"%d accepted or expected":                        "%d kabul ya da beklenen",
 	"%d acknowledged":                                "%d üstlenildi",
 	"%d addresses blocked":                           "%d adres engellendi",

@@ -58,7 +58,13 @@ func (s *Store) SendDigests(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if err := s.inTx(ctx, func(tx pgx.Tx) error { return s.digestTx(ctx, tx, d.org, set, route, cutoff, now) }); err != nil {
+		note := map[notify.Lang]string{}
+		for _, l := range []notify.Lang{notify.LangEN, notify.LangTR} {
+			if note[l], err = s.LearningNote(ctx, d.org, set.DigestTimezone, l); err != nil {
+				return err
+			}
+		}
+		if err := s.inTx(ctx, func(tx pgx.Tx) error { return s.digestTx(ctx, tx, d.org, set, route, note, cutoff, now) }); err != nil {
 			return err
 		}
 	}
@@ -107,7 +113,7 @@ func deedText(l notify.Lang, kind string, n int) string {
 	return l.F("%d changes of rules and settings", n)
 }
 
-func (s *Store) digestTx(ctx context.Context, tx pgx.Tx, orgID string, set *Settings, route *routing, cutoff, now time.Time) error {
+func (s *Store) digestTx(ctx context.Context, tx pgx.Tx, orgID string, set *Settings, route *routing, note map[notify.Lang]string, cutoff, now time.Time) error {
 	labels := map[string]string{"alert.severity": alert.SeverityInfo, "alert.rule_name": "Security digest"}
 	var channels []alert.ChannelRef
 	for _, c := range route.channels(alert.TypeSecurityDigest, alert.SeverityInfo, labels, now) {
@@ -168,9 +174,13 @@ func (s *Store) digestTx(ctx context.Context, tx pgx.Tx, orgID string, set *Sett
 	var out []alert.Notification
 	for _, c := range channels {
 		l := route.lang(c.ID)
+		summary := d.text(l)
+		if n := note[l]; n != "" {
+			summary += "\n" + n
+		}
 		ev := notify.Event{Version: "1", Event: notify.EventSecurityDigest, Language: string(l), Organization: notify.Org{ID: orgID, Name: route.orgName},
 			Rule:     notify.RuleInfo{Name: l.T("Security digest"), Type: alert.TypeSecurityDigest, Severity: alert.SeverityInfo},
-			Incident: notify.IncidentInfo{State: StatusOpen, URL: s.link("/security/findings"), Summary: d.text(l), Labels: labels, OpenedAt: now.Format(time.RFC3339)}}
+			Incident: notify.IncidentInfo{State: StatusOpen, URL: s.link("/security/findings"), Summary: summary, Labels: labels, OpenedAt: now.Format(time.RFC3339)}}
 		out = append(out, newNotification(orgID, c, alert.KindSecurityDigest, fmt.Sprintf("security-digest:%s:%d:%s", orgID, cutoff.Unix(), c.ID), ev))
 	}
 	return alert.Enqueue(ctx, tx, out)

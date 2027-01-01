@@ -147,7 +147,7 @@ More than 50 unexplained changes of one category in one report are 50 findings a
 
 **Outbound allowlist.** For 7 days after the sensor first reported connections, a host's destinations are only collected. Then they count as allowed and are shown for review ([security-operations.md](security-operations.md) §8); with `learned_counts: false` they are only proposed, and nothing is allowed until an administrator says so. Shells, interpreters (Python, PHP, Node.js, Java…) and download tools (curl, wget, nc,
 ssh…) connect to whatever they are told to: they are listed for a decision one by one and never proposed. Internal addresses (RFC 1918, 100.64.0.0/10, link-local, ULA) are one destination, `internal`, and never a finding of this rule. A program with more than 5 addresses on one port is
-proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only for hosts that have learned.
+proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only for hosts that have learned. A person can end the learning earlier ([security.md](security.md) §4.1); a connection is judged by the time it was opened, so one from before the end that arrives later is not reported.
 
 ## 7. API
 

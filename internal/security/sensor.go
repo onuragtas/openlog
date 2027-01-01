@@ -402,7 +402,7 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			}
 			tool := sensorevent.Tool(c.Program)
 			if scope != ScopeLoopback && c.Program != "" && len(c.Program) <= 512 {
-				conns = append(conns, outboundSeen{HostID: r.HostID, Program: c.Program, Destination: dest, Port: int(c.RemotePort), Tool: tool, At: r.At})
+				conns = append(conns, outboundSeen{HostID: r.HostID, Program: c.Program, Destination: dest, Port: int(c.RemotePort), Tool: tool, Count: int64(c.Count), At: r.At})
 			}
 			port := strconv.Itoa(int(c.RemotePort))
 			fields := map[string]string{"Image": c.Program, "User": c.User, "DestinationIp": c.RemoteIP, "DestinationPort": port,

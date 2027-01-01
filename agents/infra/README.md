@@ -47,7 +47,7 @@ fingerprint changes (package database mtime, systemd unit directories, listening
 | `os` | `/etc/os-release`, `/proc/sys/kernel/*`, `/proc/stat` |
 | `hardware` (`cpu`, `memory`, `dmi`) | `/proc/cpuinfo`, `/proc/meminfo`, `/sys/class/dmi/id` (no serials) |
 | `kernel_module` | `/proc/modules` |
-| `package` | dpkg `/var/lib/dpkg/status`, apk `/lib/apk/db/installed`, rpm `rpmdb.sqlite` (read directly, see below) |
+| `package` | dpkg `/var/lib/dpkg/status`, apk `/lib/apk/db/installed`, rpm `rpmdb.sqlite` (read directly, see below). On Debian and Ubuntu also whether a package is on hold, and what apt's package lists (`/var/lib/apt/lists`) have that is newer: read in the background, when they changed and at most once an hour; apt is not run and no repository is asked |
 | `systemd_unit` | unit files in `/etc`, `/run`, `/usr/local/lib`, `/usr/lib`, `/lib`; enabled state from `*.wants` links; masks. When the D-Bus system bus (`/run/dbus/system_bus_socket` under the host root) is reachable: active/sub state, active since, restarts, memory/CPU (with accounting), loaded template instances and transient services; otherwise file data only. No privileges or unit changes needed (systemd allows these reads for any user; `AF_UNIX` is allowed by the hardened unit) |
 | `listening_port` | `/proc/net/{tcp,tcp6,udp,udp6}` + socket inode → PID via `/proc/<pid>/fd`; key `tcp:0.0.0.0:22`, IPv6 bracketed `tcp:[::]:22` |
 | `process` | `/proc/<pid>/{stat,exe,cmdline,status,cgroup}`, grouped by executable; `command` = argv0 basename (e.g. `redis-server` for `/usr/bin/redis-check-rdb`) |

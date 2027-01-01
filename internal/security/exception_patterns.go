@@ -32,34 +32,13 @@ type ExceptionPattern struct {
 	Findings int
 }
 
-// matchPattern compares the whole of s, where "*" in the pattern is any text.
-func matchPattern(pattern, s string) bool {
-	parts := strings.Split(pattern, "*")
-	if len(parts) == 1 {
-		return pattern == s
-	}
-	first, last := parts[0], parts[len(parts)-1]
-	if len(s) < len(first)+len(last) || !strings.HasPrefix(s, first) || !strings.HasSuffix(s, last) {
-		return false
-	}
-	s = s[len(first) : len(s)-len(last)]
-	for _, p := range parts[1 : len(parts)-1] {
-		i := strings.Index(s, p)
-		if i < 0 {
-			return false
-		}
-		s = s[i+len(p):]
-	}
-	return true
-}
-
-// likePattern is matchPattern for PostgreSQL.
+// likePattern is wildcard (expected.go) for PostgreSQL.
 func likePattern(pattern string) string {
 	return strings.ReplaceAll(strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(pattern), "*", "%")
 }
 
 func (p *ExceptionPattern) covers(o *Observation) bool {
-	return (p.HostID == "" || o.Subject.Type == SubjectHost && o.Subject.ID == p.HostID) && matchPattern(p.RuleID, o.RuleID) && matchPattern(p.Item, o.Item)
+	return (p.HostID == "" || o.Subject.Type == SubjectHost && o.Subject.ID == p.HostID) && wildcard(p.RuleID, o.RuleID) && wildcard(p.Item, o.Item)
 }
 
 // wide reports a pattern that comes close to switching a rule off: everything a rule finds on every host, or several rules at once.
