@@ -538,7 +538,7 @@ func (s *Store) NotifiedFindings(ctx context.Context, orgID, notificationID stri
 	return ids, mapErr(err)
 }
 
-var raisedTexts = map[string]string{RaisedByHosts: "it is on several hosts", RaisedByPhases: "it combines access, execution or network"}
+var raisedTexts = map[string]string{RaisedByHosts: "it is on several hosts", RaisedByPhases: "it combines access, execution or network", RaisedByChain: "it goes from a change at GitHub to the database"}
 
 func raisedText(reasons []string) string {
 	out := make([]string, 0, len(reasons))

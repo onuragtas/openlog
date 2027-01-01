@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -446,5 +447,54 @@ func TestAddressLists(t *testing.T) {
 	e.must(NewAddressBook(e.s, AddressBookOptions{Log: quiet()}).SyncLists(e.ctx))
 	if n := e.count(`SELECT count(*) FROM security_address_list_entries`); n != 0 {
 		t.Errorf("%d entries are left", n)
+	}
+}
+
+func TestAChangeAtGitHubAndOneInTheDatabaseAreOneAttack(t *testing.T) {
+	e := newEnv(t)
+	channel := e.channel("telegram")
+	e.useChannels(channel)
+	github := func(rule, item, severity string) Observation {
+		o := e.event(item, rule+item, severity)
+		o.Source, o.RuleID, o.Subject = "openlog-github", rule, Subject{Type: "repository", ID: "acme/shop", Name: "acme/shop"}
+		return o
+	}
+	database := func(key string) Observation {
+		o := e.event("payout by alice", key, SeverityMedium)
+		o.RuleID = builtinPrefix + "database-write"
+		return o
+	}
+	// How a repository is set up is no step of an attack.
+	setup := github("github.branch-unprotected", "main", SeverityHigh)
+	setup.Kind, setup.Scope = KindState, "x"
+	_, err := e.s.syncStatesOf(e.ctx, e.org, "openlog-github", "x", []Observation{setup})
+	e.must(err)
+	e.observe(database("a"))
+	if l := e.attacks(); len(l) != 0 {
+		t.Fatalf("%+v", l)
+	}
+	// A new key, 20 hours later.
+	e.advance(20 * time.Hour)
+	e.observe(github("github.new-user-key", "SHA256:x", SeverityHigh))
+	l := e.attacks()
+	if len(l) != 1 || l[0].Severity != SeverityCritical || l[0].Findings != 2 || !slices.Contains(l[0].RaisedBy, RaisedByChain) {
+		t.Fatalf("%+v", l)
+	}
+	e.advance(noticeHold)
+	e.tell()
+	if m := e.messages(channel); len(m) != 1 || m[0].Attack == nil || !strings.Contains(m[0].Attack.Reason, "from a change at GitHub to the database") {
+		t.Fatalf("%+v", m)
+	}
+
+	// The other way round, and too far apart.
+	o := newEnv(t)
+	o.observe(Observation{Source: "openlog-github", RuleID: "github.new-user-key", Kind: KindEvent, Severity: SeverityHigh, Title: "x", Subject: Subject{Type: "repository", ID: "r"}, Item: "k",
+		ObservedAt: o.clock(), EventKey: [16]byte{1}})
+	o.advance(25 * time.Hour)
+	w := o.event("payout by alice", "b", SeverityMedium)
+	w.RuleID = builtinPrefix + "database-write"
+	o.observe(w)
+	if l := o.attacks(); len(l) != 0 {
+		t.Fatalf("25 hours apart: %+v", l)
 	}
 }

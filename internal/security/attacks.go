@@ -32,6 +32,7 @@ const (
 const (
 	RaisedByHosts  = "hosts"  // it is on several hosts
 	RaisedByPhases = "phases" // it combines access, execution or network
+	// RaisedByChain is in attack_chain.go; such an attack is critical.
 )
 
 // Attack is a group of findings.
@@ -61,7 +62,7 @@ func lockAttacks(ctx context.Context, tx pgx.Tx, orgID string) error {
 }
 
 func linked(groups []*group) bool {
-	return slices.ContainsFunc(groups, func(g *group) bool { return len(g.obs[0].Links) > 0 })
+	return chained(groups) || slices.ContainsFunc(groups, func(g *group) bool { return len(g.obs[0].Links) > 0 })
 }
 
 // correlate puts the findings that just opened into their attacks. It marks those that made an attack severe which was not, because they
@@ -103,6 +104,22 @@ func (s *Store) correlate(ctx context.Context, tx pgx.Tx, orgID string, opened [
 			UPDATE security_attacks SET links = (SELECT array_agg(DISTINCT l) FROM unnest(links || $4::text[]) l), last_seen_at = greatest(last_seen_at, $5), updated_at = $3
 			WHERE id = $1`, id, n.id, now, n.links, n.seenAt); err != nil {
 			return err
+		}
+	}
+	for i := range opened { // attack_chain.go
+		n := &opened[i]
+		id, severity, err := s.joinChain(ctx, tx, orgID, n, now)
+		if err != nil {
+			return err
+		}
+		if id == "" {
+			continue
+		}
+		if _, ok := before[id]; !ok {
+			before[id] = severity
+		}
+		if !slices.Contains(joined[id], n) {
+			joined[id] = append(joined[id], n)
 		}
 	}
 	for id, members := range joined {
@@ -163,7 +180,7 @@ func (s *Store) startAttack(ctx context.Context, tx pgx.Tx, orgID string, n *not
 // updateAttack makes an attack agree with its findings and returns its severity.
 func updateAttack(ctx context.Context, tx pgx.Tx, id string, now time.Time) (string, error) {
 	rows, err := tx.Query(ctx, `SELECT f.severity, f.status, f.subject_type, f.subject_id, f.phase, f.links, CASE WHEN f.reopen_count > 0 THEN least(f.opened_at, f.last_seen_at) ELSE f.first_seen_at END,
-		f.last_seen_at, EXISTS (SELECT 1 FROM security_attack_findings l WHERE l.finding_id = m.finding_id AND l.joined_at > m.joined_at)
+		f.last_seen_at, f.source, f.rule_id, f.kind, EXISTS (SELECT 1 FROM security_attack_findings l WHERE l.finding_id = m.finding_id AND l.joined_at > m.joined_at)
 		FROM security_attack_findings m JOIN security_findings f ON f.id = m.finding_id WHERE m.attack_id = $1`, id)
 	if err != nil {
 		return "", err
@@ -172,6 +189,7 @@ func updateAttack(ctx context.Context, tx pgx.Tx, id string, now time.Time) (str
 		base                 = SeverityInfo
 		status               = StatusResolved
 		hosts, phases, links []string
+		ends                 []string
 		first, last          time.Time
 		n                    int
 	)
@@ -180,9 +198,10 @@ func updateAttack(ctx context.Context, tx pgx.Tx, id string, now time.Time) (str
 			sev, st, subjectType, subject, phase string
 			l                                    []string
 			from, to                             time.Time
+			source, rule, kind                   string
 			moved                                bool
 		)
-		if err := rows.Scan(&sev, &st, &subjectType, &subject, &phase, &l, &from, &to, &moved); err != nil {
+		if err := rows.Scan(&sev, &st, &subjectType, &subject, &phase, &l, &from, &to, &source, &rule, &kind, &moved); err != nil {
 			rows.Close()
 			return "", err
 		}
@@ -197,6 +216,7 @@ func updateAttack(ctx context.Context, tx pgx.Tx, id string, now time.Time) (str
 		case st == StatusAcknowledged && status != StatusOpen:
 			status = StatusAcknowledged
 		}
+		ends = append(ends, chainEnd(source, rule, kind, sev))
 		if subjectType == SubjectHost {
 			hosts = append(hosts, subject)
 		}
@@ -222,6 +242,9 @@ func updateAttack(ctx context.Context, tx pgx.Tx, id string, now time.Time) (str
 	}
 	hosts, phases, links = set(hosts), set(phases), set(links)
 	severity, raised := raiseSeverity(base, len(hosts), len(phases))
+	if isChain(ends) {
+		severity, raised = SeverityCritical, append(raised, RaisedByChain)
+	}
 	_, err = tx.Exec(ctx, `UPDATE security_attacks SET status = $2, severity = $3, base_severity = $4, raised_by = $5, hosts = $6, phases = $7, links = $8, findings = $9,
 		first_seen_at = $10, last_seen_at = $11, updated_at = $12 WHERE id = $1`, id, status, severity, base, raised, hosts, phases, links[:min(len(links), maxAttackLinks)], n, first, last, now)
 	return severity, err

@@ -45,7 +45,7 @@ Bütçesi bir CPU'nun %2'si ve 100 MB'tır; aşarsa bunu bildirir. Testlerimizde
 ## İlk hafta {#the-first-week}
 
 - **Hemen:** SSH anahtarı, sudo, PAM, cron, servis ve setuid program değişiklikleri, şüpheli komutlar ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
-- **7 gün sonra:** yeni bir yere bağlantı ve yeni dinleyen port kendiliğinden bulgu olur. Sunucunun ilk haftasında yaptıkları normal sayılır. Bulgudaki **Bu bekleniyor**, buna bu sunucu ya da hepsi için izin verir. **Güvenlik → Giden bağlantılar** altında öğrenilenleri gözden geçirip doğru olmayanı reddedebilirsiniz.
+- **7 gün sonra:** yeni bir yere bağlantı ve yeni dinleyen port kendiliğinden bulgu olur. Sunucunun ilk haftasında yaptıkları normal sayılır. Bulgudaki **Bu bekleniyor**, buna bu sunucu ya da hepsi için izin verir. **Güvenlik → Dış bağlantılar** altında öğrenilenleri gözden geçirip doğru olmayanı reddedebilirsiniz.
 
 ## Sunucunun ayarları {#how-the-host-is-set-up}
 
