@@ -447,6 +447,19 @@ check_openvas_memory() {
 	warn "$mem_mb MB of memory; with OpenVAS plan at least $2"
 }
 
+# pull_feed SERVICE VARIABLE IMAGE gets a part of the OpenVAS feed. Greenbone builds these images every day and does not keep the old ones,
+# so the version this release was tested with can be gone; then the newest one is used and written to .env.
+pull_feed() {
+	dc --profile openvas pull --quiet "$1" </dev/null 2>"$tmpdir/pull.log" && return 0
+	newest=registry.community.greenbone.net/community/$3:latest
+	if [ -n "$(env_get "$2")" ] || ! docker pull --quiet "$newest" >/dev/null 2>>"$tmpdir/pull.log" </dev/null; then
+		cat "$tmpdir/pull.log" >&2
+		die "cannot get the image of $1"
+	fi
+	env_set "$2" "$newest"
+	log "Greenbone no longer offers the version of $3 that openlog was tested with; using the newest ($2 in $env_file)"
+}
+
 # start_scanner sets up and starts the scanner in $dir. Compose commands read nothing from standard input, which may be this script.
 start_scanner() {
 	image=$(env_get OPENLOG_SCANNER_IMAGE)
@@ -479,7 +492,9 @@ start_scanner() {
 			[ -n "$(env_get $k)" ] || env_set $k "$(rand_hex 32)"
 		done
 		log "getting OpenVAS (about 5 GB the first time)"
-		dc --profile openvas pull --quiet openvas-feed openvas-notus openvas-gpg openvas-config openvas-redis openvasd </dev/null || die "cannot get the images of OpenVAS"
+		pull_feed openvas-feed OPENLOG_OPENVAS_FEED_IMAGE vulnerability-tests
+		pull_feed openvas-notus OPENLOG_OPENVAS_NOTUS_IMAGE notus-data
+		dc --profile openvas pull --quiet openvas-gpg openvas-config openvas-redis openvasd </dev/null || die "cannot get the images of OpenVAS"
 		set -- openlog-scanner openvasd
 	fi
 	dc --profile scanner --profile openvas up -d --no-build "$@" </dev/null || die "the scanner did not start"

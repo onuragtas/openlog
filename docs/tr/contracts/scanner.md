@@ -1,9 +1,9 @@
-# Sözleşme: Güvenlik tarayıcısı (D-162) {#contract-security-scanner-d-162}
+# Sözleşme: Güvenlik tarayıcısı (D-162, D-170) {#contract-security-scanner-d-162-d-170}
 
 `openlog-scanner`; host'lara, alan adlarına, container image'larına ve GitHub hesaplarına bakan, bulduğunu openlog'a
 [güvenlik bulgusu](/tr/contracts/security) olarak gönderen isteğe bağlı bir container'dır. Neyin, ne zaman ve ne kadar süreyle taranacağına openlog karar verir; tarayıcı sırası gelen taramayı ister.
 
-Bu dosya; `security_scan_*` ve `security_scanners` tabloları (`migrations/postgres/0114_security_scanner.sql`), `internal/scanner` ve `internal/scantarget` paketleri,
+Bu dosya; `security_scan_*` ve `security_scanners` tabloları (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`), `internal/scanner` ve `internal/scantarget` paketleri,
 `cmd/openlog-scanner` komutu ve `/api/v1/security/scanner/*` API'si için bağlayıcıdır. Nasıl kurulacağı
 [operations/scanner.md](/tr/operations/scanner) sayfasındadır.
 
@@ -12,7 +12,7 @@ Bu dosya; `security_scan_*` ve `security_scanners` tabloları (`migrations/postg
 | Parça | Sahip olduğu | Sahip olmadığı |
 |---|---|---|
 | openlog (api, alert) | hedefler, zamanlama, onay, işler, bulgular | |
-| `openlog-scanner` | `scanner` rolünde API anahtarı, isteğe bağlı salt okunur GitHub token'ı | port, veritabanı, Kafka, Docker soketi, host'lara giriş |
+| `openlog-scanner` | `scanner` rolünde API anahtarı (§9), isteğe bağlı salt okunur GitHub token'ı | port, veritabanı, Kafka, Docker soketi, host'lara giriş |
 | `openvasd` (isteğe bağlı, Greenbone'un image'ı) | yalnızca tarayıcının ulaştığı bir API | openlog'un anahtarları |
 
 **`scanner` rolü** yalnızca API anahtarları içindir. Sırası gelen taramayı alabilir, elinde tutabilir ve tam olarak o taramanın sonucunu gönderebilir. Yetkisi artırılmış bir `findings_writer` değildir; iki nedeni var:
@@ -22,7 +22,8 @@ Başka hiç kimse tarama alamaz; admin rolündeki anahtar da.
 Tarayıcı, düşman olabilecek makinelerin cevaplarını okur; bu yüzden openlog ona gereğinden fazla inanmaz. Tarayıcı adı, kapsam, başlangıç zamanı ve her bulgunun konusu istekten değil işten gelir.
 `openlog-` ile başlayan adlar yalnızca openlog'un verdiği bir tarama için kullanılabilir. Ele geçirilmiş bir tarayıcı, elindeki tek hedef hakkında yalan söyleyebilir; başka hiçbir şey hakkında söyleyemez.
 
-Başlattığı programlar (Trivy, Nuclei) onun ortam değişkenleri olmadan çalışır ve bunları `/proc` üzerinden okuyamaz.
+Başlattığı programlar (Trivy, Nuclei) onun ortam değişkenleri olmadan çalışır ve bunları `/proc` üzerinden okuyamaz. Anahtarının durduğu dizini de açamazlar: tarayıcı, programa dönüşmeden önce o dizinden Landlock ile
+vazgeçer. Bunun için Linux 5.19 ve üstü gerekir; daha eski çekirdekte tarayıcı loga uyarı yazar ve geriye yalnızca dosyanın izinleri kalır, bunlar da aynı kullanıcının programlarını birbirinden ayırmaz.
 
 ## 2. Onay ve ayarlar {#_2-consent-and-settings}
 
@@ -41,6 +42,21 @@ ve biri yeniden onaylayana kadar tarama durur.
 | `max_minutes` | 120 | bir taramanın sürebileceği en uzun süre |
 | `min_qod` | 70 | tespit kalitesi bunun altındaki OpenVAS sonuçları atılır (§4.3) |
 | `source_addresses` | yok | host'ların tarayıcıyı gördüğü adresler (§6), en çok 4 tekil adres |
+
+**Tarayıcının konsoldan aldıkları** (`PUT …/options`, organizasyonun bütün tarayıcıları için):
+
+| Ayar | Varsayılan | Anlamı |
+|---|---|---|
+| `disabled_scans` | yok | verilmeyen taramalar. Motoru çalışırken OpenVAS da böyle kapatılır |
+| `nuclei_rate` | 30 | Nuclei'nin saniyedeki isteği |
+| `ct_url` | `https://crt.sh` | sertifika logu araması, yalnızca `https`; `off` = yok |
+| `github_api_url` | `https://api.github.com` | yalnızca `https` |
+| `github_token` | yok | yalnızca yazılır |
+
+- **Tarayıcının ortam değişkenleri önce gelir.** Tarayıcı bunlardan hangilerini oradan aldığını değeriyle bildirir; sırların değerini bildirmez. Konsol bunu gösterir.
+- **Token**, `OPENLOG_SECRETS_KEY` ile şifrelenip organizasyona ve `github_api_url`'e bağlı olarak saklanır. Kimse geri okuyamaz; cevaplar bir token olduğunu, kimin ne zaman kaydettiğini söyler. Token'ı yeniden göndermeden adresi değiştirmek
+  reddedilir. Yalnızca `GET …/config` döndürür, o da yalnızca bu organizasyonun kodla kurulmuş (§9) bir tarayıcısına: bir insanın oluşturduğu anahtar her yerde olabilir. Tarayıcı onu bellekte tutar ve kendi ortamında başka bir GitHub adresi yazıyorsa kullanmaz.
+- Tarayıcı, iş isteğinin cevabındaki `config_revision` değiştiğinde ayarları ister.
 
 SaaS modunda (`OPENLOG_SAAS_MODE=true`) ve herkese açık kayıtta (`OPENLOG_SIGNUP_ENABLED=true`) **kullanılamaz**: orada bir organizasyonun admin'i, tarayıcının bulunduğu ağın işletmecisi
 değildir. `GET /security/scanner` o zaman `available: false`, diğer her şey `409` döner.
@@ -156,11 +172,11 @@ Dışarıda bırakılan satırlar taramayla birlikte saklanır (`security_scan_s
 |---|---|---|
 | `security.read` | durum, hedefler, çalışmalar, dışarıda bırakılan satırlar | admin, owner |
 | `security.write` | taramayı durdurma | admin, owner |
-| `security.scanner.manage` | onay, ayarlar, hedefler, kanıt, şimdi tara | tarayıcı (browser) oturumundaki admin ve owner; API anahtarı ve telefon değil |
-| `security.scanner.run` | tarama alma, haber verme | `scanner` rolündeki API anahtarları |
+| `security.scanner.manage` | onay, ayarlar, hedefler, kanıt, şimdi tara, kodlar, tarayıcı kaldırma | tarayıcı (browser) oturumundaki admin ve owner; API anahtarı ve telefon değil |
+| `security.scanner.run` | tarama alma, haber verme, ayarlarını okuma | `scanner` rolündeki API anahtarları |
 
 Endpoint'ler [api.md](/tr/contracts/api) "Güvenlik bulguları" bölümünde ve `openapi.yaml`'dadır. Audit log: `security.scanner.consent`, `.settings.update`, `.target.create`, `.update`, `.verify`, `.run`, `.delete`,
-`security.scanner.job.start`, `.cancel`.
+`security.scanner.job.start`, `.cancel`, `security.scanner.code.create`, `.code.delete`, `security.scanner.enroll`, `.remove`, `.options.update`. Kodlar, anahtarlar ve token'lar bunlarda yer almaz.
 
 ## 8. Saklama {#_8-storage}
 
@@ -170,6 +186,40 @@ Endpoint'ler [api.md](/tr/contracts/api) "Güvenlik bulguları" bölümünde ve 
 | `security_scan_targets`, `security_scan_checks` | hedefler ve her taramalarının ne zaman sırada olduğu |
 | `security_scan_jobs` | taramalar (90 gün); benzersiz bir index aynı anda tek çalışmaya izin verir |
 | `security_scan_suppressed` | dışarıda bırakılan satırlar (§6), taramalarıyla |
-| `security_scanners` | son bir haftada iş isteyen tarayıcılar |
+| `security_scan_options` | tarayıcıların konsoldan aldıkları, şifreli token ile |
+| `security_scanners` | kodla kurulmuş tarayıcılar ve son bir haftada iş isteyen diğerleri |
+| `security_scanner_enrollments` | SHA-256 olarak kodlar ve her birinin karşılığında verilen anahtar |
 
-Ayarlar ve hedefler organizasyonun veri dışa aktarımındadır; alan adını kanıtlayan token'lar değildir.
+Ayarlar ve hedefler organizasyonun veri dışa aktarımındadır; alan adını kanıtlayan token'lar ve GitHub token'ı değildir.
+
+## 9. Tarayıcı anahtarını nasıl alır {#_9-how-a-scanner-gets-its-key}
+
+Bir insanın oluşturup kopyaladığı anahtar shell geçmişinde, bir sohbette ve bir dosyada kalır. Bu yüzden insan bir kod alır; anahtar yalnızca openlog'dan tarayıcıya gider. openlog bunun için hiç container başlatmaz ve Docker'a erişmez: komutu
+biri çalıştırır.
+
+1. Bir admin web tarayıcısı oturumunda **kod** oluşturur (`POST …/codes`): `ole_` ve 192 rastgele bit. Bir kez gösterilir, hash'i saklanır, 30 dakika ve tek kullanım için geçerlidir. Yeni kod, kullanılmamış olanı siler.
+2. `openlog-scanner -enroll` kodu standart girdiden okur ve `POST …/enroll`'a gönderir; burada oturum istemeyen tek endpoint budur. openlog tek bir transaction'da kodu harcar, `scanner` rolünde API anahtarı oluşturur ve tarayıcıyı listeye ekler.
+   Aynı kodla gelen isteklerden biri başarılı olur.
+3. Tarayıcı anahtarı, ait olduğu adresle birlikte durum dizinindeki (`OPENLOG_SCANNER_STATE_DIR`, bir volume) `credentials.json` dosyasına 0600 izniyle yazar. Başka bir adres yapılandırılmışsa anahtar gönderilmez.
+
+`409` kodu reddeder ve ne yapılacağını söyler:
+
+| Kod | Neden |
+|---|---|
+| bilinmiyor | eksik kopyalanmış, silinmiş ya da yerine yenisi oluşturulmuş |
+| çok eski | 30 dakika dolmuş |
+| kullanılmış | cevap tarayıcının adını ve zamanı söyler. Başkasının kullandığı kod burada ortaya çıkar |
+| artık admin olmayan birinin | ayrılan biri, sakladığı kodla tarayıcı ekleyemez |
+
+Bir adres, bir dakikada 10 reddedilen koddan ya da 30 istekten sonra `429` alır.
+
+| Ne olursa | Sonra |
+|---|---|
+| container yeniden oluşturulur | anahtar volume'dadır |
+| komut yeniden çalıştırılır | tarayıcının anahtarı hâlâ çalışır; hiçbir şey değişmez ve kod kullanılmaz |
+| volume kaybolur | eski kod harcanmıştır; tarayıcı anahtarı olmadığını loga yazar ve yeni kodu bekler. Eski kayıt, anahtarı hâlâ çalıştığı için biri kaldırana kadar kalır |
+| anahtarı taşıyan cevap kaybolur | kod harcanmıştır ve tarayıcı hiç iş istemeden listede görünür. Onu kaldır ve yeni kod kullan |
+| tarayıcı kaldırılır (`DELETE …/scanners/{id}`) ya da anahtarı iptal edilir | taraması biter. Tarayıcı nedenini loga yazar ve volume'da yeni bir anahtar bulana kadar sormayı bırakır. Yeniden başlatılınca bir kez sorar |
+| iki tarayıcı aynı adı ister | ikincisi numara alır: `web-2`. Kodla kurulmuş tarayıcı, sonra ne söylerse söylesin adını korur |
+
+`OPENLOG_SCANNER_API_KEY` bunların hepsinden önce gelir. `OPENLOG_SCANNER_ENROLL_CODE` kodu Kubernetes için ortam değişkeninden alır; volume'daki anahtar ondan önce gelir.

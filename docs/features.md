@@ -493,7 +493,7 @@ accepting a risk always has an end date. Severe events reach your alert channels
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
 
 `openlog-scanner`, an optional container, scans your hosts (OpenVAS), domains (Nuclei, SPF, DKIM, DMARC, certificate logs), container images (Trivy) and GitHub accounts on a
-schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. See
+schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. It is set up with one command from the console and gets its own API key that nobody sees. See
 [Security scanner](operations/scanner.md).
 
 **Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that

@@ -1999,7 +1999,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §8). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only. Audit event security.scanner.code.create. */
+        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only. Audit event security.scanner.code.create. */
         post: operations["createSecurityScannerCode"];
         delete?: never;
         options?: never;

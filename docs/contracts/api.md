@@ -74,7 +74,7 @@ means the operation needs a signed-in user whatever the key's role.
 | Create, change and delete service level objectives (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
 | Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ |
 | Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`; `scanner` for the scan it holds) |
-| Choose what is scanned (`/security/scanner/settings`, `/targets`) | | | ✓ | ✓ | |
+| Choose what is scanned (`/security/scanner/settings`, `/options`, `/targets`), set up and remove a scanner (`/codes`, `/scanners`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), read dashboards (private ones: creator only), export | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create, import and duplicate dashboards; change/delete **own** dashboards | | ✓ | ✓ | ✓ | ✓ |
@@ -2097,10 +2097,13 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/settings` · `PUT` | fix targets, channels, digest |
 | `GET /security/scans` | latest run per scanner and scope |
 | `GET /security/scanner` · `PUT …/settings` | state of the scanner; settings and consent |
+| `PUT /security/scanner/options` | what scanners take from the console; the GitHub token goes in and never comes out |
+| `POST /security/scanner/codes` · `DELETE …/{id}` · `DELETE /security/scanner/scanners/{id}` | one-time code for a new scanner; remove a scanner and revoke its key |
 | `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | targets, proof of a domain, scan now |
 | `GET /security/scanner/candidates` | hosts with their addresses, and images that containers run |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | scans; stop one; log lines it caused that were not reported |
 | `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | `openlog-scanner` only: take work, report |
+| `POST /security/scanner/enroll` · `GET /security/scanner/config` | `openlog-scanner` only: exchange a code for its key (no login, limited per address); its settings |
 | `GET /security/compliance` | controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A with what watches them and what is open; [security.md](security.md) §11 |
 | `GET /security/sensors` · `GET`, `DELETE /security/sensors/{host_id}` · `POST …/baseline` | hosts with the security sensor; one of them with its files; remove; take the next report as the new state ([security-sensor.md](security-sensor.md)) |
 | `GET /security/events?host_id=` | programs and connections of a host: `kind`, `q`, `from`, `to`, `limit` (50, max 200) |

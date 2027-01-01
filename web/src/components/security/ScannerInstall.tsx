@@ -1,4 +1,4 @@
-// Setting up a scanner (docs/contracts/scanner.md §8, D-170): a one-time code and the command that uses it. The code is in the page only while
+// Setting up a scanner (docs/contracts/scanner.md §9, D-170): a one-time code and the command that uses it. The code is in the page only while
 // it is open; the key the scanner gets for it is never here.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";

@@ -5,34 +5,81 @@
 
 Read this first: **checks can run commands on the machines they scan.** To prove a hole, a check uses it. Scan only what you are allowed to, and not for the first time on a busy day.
 
-## 1. Install (Docker Compose)
+## 1. Install
 
-1. In the console, open **Settings → API keys** and create a key with the role **Scanner**.
-2. Put it into `.env` and start the container:
+1. In the console, open **Security → Scanner** and press **Set up a scanner**. Admins and owners can, in a browser.
+2. Choose where it runs and copy the command. It looks like this:
 
    ```sh
-   echo "OPENLOG_SCANNER_API_KEY=ola_..." >> .env
-   docker compose --profile scanner up -d --build openlog-scanner
+   curl -fsSL https://github.com/onuragtas/openlog/releases/latest/download/install-server.sh | sudo sh -s -- --scanner-code ole_...
    ```
 
-3. Open **Security → Scanner**. The scanner is listed within a minute. Read the text, agree, choose the time window and save.
-4. Add targets there. A domain shows the record to publish as proof.
+3. Run it on that machine, as root. The page shows the scanner as soon as it is connected.
+4. On the same page read what a scan does, agree, choose the time window and save. Then add targets. A domain shows the record to publish as proof.
 
 **Scan now** does not wait for the time window.
 
-The scanner can run on another machine, and should when the hosts are not reachable from openlog's. Set `OPENLOG_SCANNER_API_URL=https://apm.resoft.org` there; it needs no other connection to openlog.
+The code works once and for 30 minutes. The scanner exchanges it for an API key of its own, which it keeps in its Docker volume `scanner-state`; nobody sees the key, and it is in no file of the installation.
+Creating another code makes an unused one worthless.
+
+**On the machine that runs openlog** the command uses the installation in `/opt/openlog-server`; add `--dir` when it is elsewhere. It changes the scanner's settings in `.env` and the scanner's container, and nothing else.
+
+**On another machine** choose that in the console, and the command gets `--api-url https://apm.resoft.org`. It needs Docker there and writes to `/opt/openlog-scanner`. Use this when your hosts are not reachable from openlog's machine. The
+scanner needs no other connection to openlog. Give it an `https://` address: its key and the GitHub token cross the network.
+
+**Run it again** whenever you like: a scanner that is set up stays as it is, and the code is not used. To bring the scanner to the version of openlog after an update, run it with `--scanner` instead of a code;
+openlog's own updates do not include it. On another machine add `--api-url` again.
+
+### Settings
+
+**What the scanner does** on the same page sets which scans run, how fast Nuclei is, where certificates are looked up, and the GitHub token (§5). Scanners take a change over within a minute, or after the scan they are in.
+A variable in the scanner's environment wins over the page, and the page says so.
+
+### Remove
+
+**Remove** next to a scanner revokes its key. It stops at once, says so in its log and does not ask again. Then delete the container:
+
+```sh
+cd /opt/openlog-server
+docker compose -p openlog --profile scanner rm -sf openlog-scanner
+```
+
+On another machine: `cd /opt/openlog-scanner && docker compose down -v`.
 
 ### Kubernetes
 
 ```sh
-helm upgrade openlog deploy/helm/openlog --reuse-values --set scanner.enabled=true --set scanner.apiKey=ola_...
+helm upgrade openlog deploy/helm/openlog --reuse-values --set scanner.enabled=true --set scanner.enrollCode=ole_...
 ```
 
-Nothing can connect to the pod (NetworkPolicy). Choose a node that reaches your hosts with `scanner.nodeSelector`.
+Take the code out of the command the console shows. The key is kept on a PersistentVolume of 10 MiB, so that a new pod still has it. Nothing can connect to the pod (NetworkPolicy). Choose a node that reaches your hosts with `scanner.nodeSelector`.
+This was checked by rendering the chart, not on a cluster.
+
+### With an API key of your own
+
+Instead of a code you can create a key with the role **Scanner** under **Settings → API keys** and give it to the scanner yourself, for example when its configuration comes from a secret store. Such a key wins over a code.
+It gets everything from the console but the GitHub token, because openlog cannot know who else has the key.
+
+```sh
+echo "OPENLOG_SCANNER_API_KEY=ola_..." >> .env
+docker compose --profile scanner up -d --build openlog-scanner
+```
+
+On another machine also set `OPENLOG_SCANNER_API_URL=https://apm.resoft.org`. On Kubernetes: `--set scanner.apiKey=ola_...`, or `scanner.existingSecret.name`.
 
 ## 2. OpenVAS
 
 Network services of hosts are scanned with OpenVAS, which runs as Greenbone's own containers next to the scanner: the scan engine, its feed and a Redis. Greenbone's management layer (gvmd, its PostgreSQL, its web interface) is not needed.
+
+Tick **Also scan network services with OpenVAS** before you copy the command, or add it later to the scanner that is there:
+
+```sh
+curl -fsSL https://github.com/onuragtas/openlog/releases/latest/download/install-server.sh | sudo sh -s -- --openvas
+```
+
+It makes the two keys the engine needs and downloads about 5 GB. First it looks at the machine's memory: with less than 16 GB beside openlog, or 8 GB on another machine, it changes nothing and says so. `--ignore-memory` starts it anyway.
+
+By hand:
 
 ```sh
 echo "OPENLOG_SCANNER_OPENVAS_URL=http://openvasd:3000" >> .env
@@ -43,11 +90,12 @@ docker compose --profile scanner --profile openvas up -d
 
 On Kubernetes: `--set scanner.openvas.enabled=true`. The engine needs the capabilities `NET_RAW` and `NET_ADMIN`, which a namespace with the `restricted` policy refuses.
 
-The first start loads the feed for about a minute; until then the scanner page says that OpenVAS is not ready.
+The first start loads the feed for about a minute; until then the scanner page says that OpenVAS is not ready. Once it is there, **What the scanner does** switches its scans off and on without touching the containers.
 
 **Keep it away from everybody else.** Whoever reaches the engine's API can scan whatever it reaches. Compose gives it a network that only `openlog-scanner` shares, and Helm puts it on the pod's loopback interface. Do not publish port 3000.
 
-**A newer feed.** The images are pinned by digest, and the checks are as old as they are. To use the newest feed, set the tags in `.env` and load them into the volumes again:
+**A newer feed.** The images are pinned by digest, and the checks are as old as they are. Greenbone builds the feed every day and does not keep every old image, so the pinned one can be gone. The installer then takes the newest and writes it to `.env`.
+By hand, and on Kubernetes (`scanner.openvas.images.feed` and `.notus`), set it yourself. To use the newest feed, set the tags in `.env` and load them into the volumes again:
 
 ```sh
 echo "OPENLOG_OPENVAS_FEED_IMAGE=registry.community.greenbone.net/community/vulnerability-tests:latest" >> .env
@@ -96,23 +144,29 @@ It sees the machine it runs on. When openlog runs elsewhere, openlog's load does
 ## 5. GitHub
 
 Create a [fine-grained token](https://github.com/settings/personal-access-tokens) for the account, with **read-only** repository permissions *Administration*, *Actions*, *Attestations*, *Contents*, *Metadata*, *Pull requests* and *Webhooks*, and for an organization the read-only organization permissions
-*Administration*, *Members* and *Webhooks*. Give it to the scanner as `OPENLOG_SCANNER_GITHUB_TOKEN`; openlog never sees it. A permission that is missing makes the scan partial and is named there. Classic tokens that can write are refused.
+*Administration*, *Members* and *Webhooks*. Enter it under **Security → Scanner**. openlog stores it encrypted with `OPENLOG_SECRETS_KEY`, gives it only to scanners of your organization that were set up with a code, and shows it to nobody again.
+It is for one address: whoever changes the address of the GitHub API has to enter the token again. To keep it out of openlog, give it to the scanner as `OPENLOG_SCANNER_GITHUB_TOKEN` instead. A permission that is missing makes the scan partial and is named there. Classic tokens that can write are refused.
 
 The checks were tested against a simulated API, not against a real account. Look at the first results with that in mind.
 
 ## 6. Domains
 
-SPF, DMARC and DKIM are read through the system's DNS. Certificates come from [crt.sh](https://crt.sh), which learns the names of your domains that way; `OPENLOG_SCANNER_CT_URL=off` leaves them out. crt.sh is often busy, and the scan is then partial.
+SPF, DMARC and DKIM are read through the system's DNS. Certificates come from [crt.sh](https://crt.sh), which learns the names of your domains that way; switch **Look for certificates of the domains** off to leave them out. crt.sh is often busy, and the scan is then partial.
 
 ## 7. When something is wrong
 
 | You see | Reason |
 |---|---|
-| No scanner has asked for work | the container does not run, its key is wrong or was revoked: `docker compose logs openlog-scanner` |
-| Paused | the machine is under pressure, or its pressure is not known (§3) |
+| The command says that the code was already used, is too old or not known | create a new one in the console. If you did not use it yourself, remove the scanner that did |
+| The command cannot reach openlog | the address after `--api-url` has to be reachable from that machine and from its containers |
+| The scanner's log says that it has no key, or that its key is no longer accepted | its volume is gone, or it was removed: create a new code and run the command. Remove the old entry in the console |
+| Silent | the container does not run: `docker compose -p openlog --profile scanner logs openlog-scanner` |
+| Key revoked | its key was revoked under Settings → API keys. Remove it, and set it up again |
+| A setting on the page does nothing | the scanner has it from its environment; the page says which |
+| Paused | the machine is under pressure, or its pressure is not known (§3). On a machine with install-server.sh, put a changed limit into `.env` and run the command with `--scanner` |
 | A target is never scanned | the window is too short for all targets, its domain is not proven, or no scanner has that engine ready |
 | "the host does not have this address" | the host has not sent an inventory for a day, or its address moved. Add it again with the new one |
 | "another host reports the same one" | two hosts report one address, for example a virtual one that moves between them |
 | Partial, again and again | the reason is next to the run; findings of that target are not closed until a run is complete |
 
-To stop everything, switch scanning off in the console, or stop the container: a running scan then reports what it has and is partial. Before you go back to a version without the scanner, revoke its key.
+To stop everything, switch scanning off in the console, or stop the container: a running scan then reports what it has and is partial. Before you go back to a version without the scanner, remove it in the console.

@@ -16,7 +16,7 @@ import (
 	"github.com/onuragtas/openlog/internal/version"
 )
 
-// Who the scanner is to openlog (docs/contracts/scanner.md §8, D-170). Its API key comes from the environment, or it exchanged a one-time
+// Who the scanner is to openlog (docs/contracts/scanner.md §9, D-170). Its API key comes from the environment, or it exchanged a one-time
 // code for one and keeps it in its state directory. Nothing of this is ever logged or printed but the scanner's name.
 
 // credentials is the file in the state directory.

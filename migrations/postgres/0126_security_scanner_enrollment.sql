@@ -1,5 +1,5 @@
 -- openlog:phase expand
--- 0126_security_scanner_enrollment: one-time codes that a scanner exchanges for its own API key (docs/contracts/scanner.md §8, D-170).
+-- 0126_security_scanner_enrollment: one-time codes that a scanner exchanges for its own API key (docs/contracts/scanner.md §9, D-170).
 --
 -- Mixed versions (releases-updates.md §6): a new table and columns with defaults. An older api pod records a scanner without its key; the
 -- next request to a new pod adds it. It does not know the exchange either and answers 404, after which the scanner tries again.

@@ -10,7 +10,7 @@ import (
 	"github.com/onuragtas/openlog/internal/security"
 )
 
-// Setting up openlog-scanner from the console (docs/contracts/scanner.md §2 and §8, D-170): a one-time code that the scanner exchanges for
+// Setting up openlog-scanner from the console (docs/contracts/scanner.md §2 and §9, D-170): a one-time code that the scanner exchanges for
 // its own key, removing a scanner, and the settings it takes from here. openlog never starts a container; the code is given to the machine
 // by the person who creates it.
 

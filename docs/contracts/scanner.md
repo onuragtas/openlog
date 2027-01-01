@@ -1,9 +1,9 @@
-# Contract: Security scanner (D-162)
+# Contract: Security scanner (D-162, D-170)
 
 `openlog-scanner` is an optional container that looks at hosts, domains, container images and GitHub accounts and sends what it finds to
 openlog as [security findings](security.md). openlog decides what is scanned, when and for how long; the scanner asks for the scan that is due.
 
-This file is binding for the tables `security_scan_*` and `security_scanners` (`migrations/postgres/0114_security_scanner.sql`), the packages
+This file is binding for the tables `security_scan_*` and `security_scanners` (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`), the packages
 `internal/scanner` and `internal/scantarget`, the command `cmd/openlog-scanner` and the API `/api/v1/security/scanner/*`. How to install it is in
 [operations/scanner.md](../operations/scanner.md).
 
@@ -12,7 +12,7 @@ This file is binding for the tables `security_scan_*` and `security_scanners` (`
 | Part | Has | Does not have |
 |---|---|---|
 | openlog (api, alert) | targets, schedule, consent, jobs, findings | |
-| `openlog-scanner` | an API key with the role `scanner`, optionally a read-only GitHub token | a port, a database, Kafka, the Docker socket, a login to any host |
+| `openlog-scanner` | an API key with the role `scanner` (§9), optionally a read-only GitHub token | a port, a database, Kafka, the Docker socket, a login to any host |
 | `openvasd` (optional, Greenbone's image) | an API that only the scanner reaches | openlog's keys |
 
 **The role `scanner`** is for API keys only. It can take the scan that is due, keep it, and send the results of exactly that scan. It is not
@@ -23,7 +23,8 @@ The scanner reads answers of machines that may be hostile, so openlog does not b
 the subject of every finding come from the job, not from the request. Names that begin with `openlog-` can only be used for a scan openlog handed
 out. A scanner that was taken over can lie about the one target it holds, and about nothing else.
 
-The programs it starts (Trivy, Nuclei) run without its environment, and cannot read it from `/proc`.
+The programs it starts (Trivy, Nuclei) run without its environment, and cannot read it from `/proc`. They cannot open the directory with its key either: the scanner gives up that directory with Landlock before it becomes the
+program. That needs Linux 5.19 or newer; on an older kernel the scanner logs a warning, and only the mode of the file is left, which does not separate programs of the same user.
 
 ## 2. Consent and settings
 
@@ -42,6 +43,21 @@ and scanning stops until somebody agrees again.
 | `max_minutes` | 120 | the longest one scan may take |
 | `min_qod` | 70 | OpenVAS results below this quality of detection are left out (§4.3) |
 | `source_addresses` | none | what hosts see the scanner come from (§6), at most 4 single addresses |
+
+**What a scanner takes from the console** (`PUT …/options`, for all scanners of the organization):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `disabled_scans` | none | scans that are not handed out. This is also how OpenVAS is switched off while its engine runs |
+| `nuclei_rate` | 30 | requests per second of Nuclei |
+| `ct_url` | `https://crt.sh` | certificate log search, `https` only; `off` = none |
+| `github_api_url` | `https://api.github.com` | `https` only |
+| `github_token` | none | write-only |
+
+- **The scanner's environment wins.** It reports which of these it has from there, with the value, and for secrets without it. The console shows that.
+- **The token** is stored encrypted with `OPENLOG_SECRETS_KEY`, bound to the organization and to `github_api_url`. Nobody can read it back; answers say that there is one, who stored it and when. Changing the address without sending the token
+  again is refused. Only `GET …/config` returns it, and only to a scanner of this organization that was enrolled (§9): a key that a person created may be anywhere. The scanner keeps it in memory, and does not use it when its own environment names another GitHub address.
+- A scanner asks for the settings when the `config_revision` in the answer to its claim has changed.
 
 **Not available** in SaaS mode (`OPENLOG_SAAS_MODE=true`) and with open sign-up (`OPENLOG_SIGNUP_ENABLED=true`): there the admin of an organization is not
 the operator of the network the scanner stands in. `GET /security/scanner` then answers `available: false`, everything else `409`.
@@ -157,11 +173,11 @@ Without `source_addresses` nothing is left out.
 |---|---|---|
 | `security.read` | status, targets, runs, lines left out | admin, owner |
 | `security.write` | stop a scan | admin, owner |
-| `security.scanner.manage` | consent, settings, targets, proof, scan now | admins and owners in a browser session; no API key and no phone |
-| `security.scanner.run` | take a scan, report | API keys with the role `scanner` |
+| `security.scanner.manage` | consent, settings, targets, proof, scan now, codes, removing a scanner | admins and owners in a browser session; no API key and no phone |
+| `security.scanner.run` | take a scan, report, read its settings | API keys with the role `scanner` |
 
 The endpoints are in [api.md](api.md) "Security findings" and `openapi.yaml`. Audit log: `security.scanner.consent`, `.settings.update`, `.target.create`, `.update`, `.verify`, `.run`, `.delete`,
-`security.scanner.job.start`, `.cancel`.
+`security.scanner.job.start`, `.cancel`, `security.scanner.code.create`, `.code.delete`, `security.scanner.enroll`, `.remove`, `.options.update`. Neither codes, keys nor tokens are in them.
 
 ## 8. Storage
 
@@ -171,6 +187,40 @@ The endpoints are in [api.md](api.md) "Security findings" and `openapi.yaml`. Au
 | `security_scan_targets`, `security_scan_checks` | targets, and when each scan of them is due |
 | `security_scan_jobs` | scans (90 days); a unique index lets one run at a time |
 | `security_scan_suppressed` | lines left out (§6), with their scan |
-| `security_scanners` | scanners that asked in the last week |
+| `security_scan_options` | what scanners take from the console, with the encrypted token |
+| `security_scanners` | enrolled scanners, and others that asked in the last week |
+| `security_scanner_enrollments` | codes as SHA-256, with the key each was exchanged for |
 
-Settings and targets are part of the organization's data export, without the tokens that prove a domain.
+Settings and targets are part of the organization's data export, without the tokens that prove a domain and without the GitHub token.
+
+## 9. How a scanner gets its key
+
+A key that a person creates and copies ends up in a shell history, a chat and a file. So the person gets a code instead, and the key goes from openlog to the scanner only. openlog never starts a container and has no access to Docker for this: somebody
+runs the command.
+
+1. An admin creates a **code** in a browser session (`POST …/codes`): `ole_` and 192 random bits. It is shown once, stored as a hash, valid for 30 minutes and for one use. A new code deletes an unused one.
+2. `openlog-scanner -enroll` reads the code from standard input and sends it to `POST …/enroll`, the only endpoint here without a login. In one transaction openlog uses up the code, creates an API key with the role `scanner` and lists the scanner.
+   Of several requests with one code one succeeds.
+3. The scanner writes the key to `credentials.json` in its state directory (`OPENLOG_SCANNER_STATE_DIR`, a volume), mode 0600, together with the address it belongs to. With another address configured the key is not sent.
+
+`409` refuses a code and says what to do:
+
+| The code | Why |
+|---|---|
+| is not known | copied incompletely, deleted, or replaced by a newer one |
+| is too old | 30 minutes are over |
+| was already used | the answer names the scanner and the time. A code that somebody else used shows up here |
+| belongs to somebody who is no longer an admin | whoever left cannot add a scanner with a code they kept |
+
+An address gets `429` after 10 refused codes or 30 requests in a minute.
+
+| What happens | Then |
+|---|---|
+| the container is created again | the key is in the volume |
+| the command is run again | the scanner's key still works, so nothing changes and the code stays unused |
+| the volume is lost | the old code is used up; the scanner logs that it has no key and waits for a new code. The old entry stays until somebody removes it, because its key still works |
+| the answer with the key is lost | the code is used up, and the scanner is listed without ever asking for work. Remove it and use a new code |
+| the scanner is removed (`DELETE …/scanners/{id}`), or its key is revoked | its scan ends. The scanner logs the reason and stops asking, until it finds a new key in the volume. After a restart it asks once |
+| two scanners want one name | the second gets a number: `web-2`. An enrolled scanner keeps its name whatever it says later |
+
+`OPENLOG_SCANNER_API_KEY` wins over all of this. `OPENLOG_SCANNER_ENROLL_CODE` takes the code from the environment, for Kubernetes; a key in the volume wins over it.

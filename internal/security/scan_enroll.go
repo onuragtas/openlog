@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// How a scanner gets its key (docs/contracts/scanner.md §8, D-170). An administrator creates a code in the console and gives it to the
+// How a scanner gets its key (docs/contracts/scanner.md §9, D-170). An administrator creates a code in the console and gives it to the
 // scanner's machine, and the scanner exchanges it for an API key of its own. The key goes from openlog to the scanner and nowhere else:
 // no person sees it, and it stands in no command line, file of the installation or log.
 

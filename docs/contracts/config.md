@@ -667,21 +667,24 @@ much the leader does at once.
 | `OPENLOG_CLOUD_CONNECTION_MAX_CONCURRENT` | `2` | api | Concurrent polls of one connection (1–`OPENLOG_CLOUD_TENANT_MAX_CONCURRENT`), so a connection covering many regions does not burst requests at one cloud account and trip its rate limits |
 | `OPENLOG_CLOUD_REQUEST_TIMEOUT` | `30s` | api | Bound for one provider HTTP request (1s–5m) |
 
-## openlog-scanner (D-162)
+## openlog-scanner (D-162, D-170)
 
 Read by the optional scanner only ([operations/scanner.md](../operations/scanner.md)); openlog itself has no setting for it. It needs no Kafka, ClickHouse or PostgreSQL.
+Variables marked "console" can be set under **Security → Scanner** instead; a variable that is set here wins ([scanner.md](scanner.md) §2).
 
 | Variable | Default | Description |
 |---|---|---|
 | `OPENLOG_SCANNER_API_URL` | `` | Required. Address of the openlog API without `/api/v1`, e.g. `http://openlog:8080` |
-| `OPENLOG_SCANNER_API_KEY` / `OPENLOG_SCANNER_API_KEY_FILE` | `` | Required. API key with the role `scanner`, or a file that holds it |
+| `OPENLOG_SCANNER_API_KEY` / `OPENLOG_SCANNER_API_KEY_FILE` | `` | API key with the role `scanner`, or a file that holds it. Empty = it uses the key it got for a one-time code, which is the usual way ([scanner.md](scanner.md) §9) |
+| `OPENLOG_SCANNER_ENROLL_CODE` / `OPENLOG_SCANNER_ENROLL_CODE_FILE` | `` | One-time code from the console, used when there is no key yet. `openlog-scanner -enroll` reads it from standard input |
+| `OPENLOG_SCANNER_STATE_DIR` | `/var/lib/openlog-scanner` | Where it keeps that key; has to be a volume |
 | `OPENLOG_SCANNER_INSTANCE` | host name | Name of this scanner in the console |
-| `OPENLOG_SCANNER_SCANS` | `` | Comma-separated subset of `trivy`, `nuclei`, `openvas`, `github`, `domain`; empty = everything that is set up |
+| `OPENLOG_SCANNER_SCANS` | `` | Comma-separated subset of `trivy`, `nuclei`, `openvas`, `github`, `domain`; empty = everything that is set up. Console |
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | How often it asks for work (5–3600) |
-| `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Requests per second of Nuclei (1–500) |
-| `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Certificate log search; `off` = certificates are not looked at |
-| `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | Read-only token for GitHub audits; empty = none |
-| `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | API of GitHub, or of a GitHub Enterprise Server (`https://<host>/api/v3`) |
+| `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Requests per second of Nuclei (1–500). Console |
+| `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Certificate log search; `off` = certificates are not looked at. Console |
+| `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | Read-only token for GitHub audits. Console, which gives it to enrolled scanners only |
+| `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | API of GitHub, or of a GitHub Enterprise Server (`https://<host>/api/v3`). Console. The token from the console is only used with the address it was entered for |
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | Address of `openvasd`, e.g. `http://openvasd:3000`; empty = no network scans |
 | `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | The engine's `API_KEY` |
 | `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Directory with the feed's `vt-metadata.json`, read-only |
