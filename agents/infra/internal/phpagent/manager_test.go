@@ -401,7 +401,7 @@ func TestManagerRemoteConfigDisabled(t *testing.T) {
 func TestManagerStartupAfterAKilledDownload(t *testing.T) {
 	e := newMgrEnv(t)
 	writeJSON(t, filepath.Join(e.stateDir, StateSubdir, StateFile), State{RequestID: "abcdefabcdefabcdef", Action: ActionInstall, Operation: OpInstall, Version: "0.9.1", Phase: StateDownloading})
-	m := e.manager(nil)
+	m := e.manager()
 	m.Startup()
 	e.setRemote(m, e.release("0.9.1", goodSO))
 	m.Evaluate(context.Background())
