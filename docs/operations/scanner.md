@@ -44,7 +44,7 @@ cd /opt/openlog-server
 docker compose -p openlog --profile scanner rm -sf openlog-scanner
 ```
 
-On another machine: `cd /opt/openlog-scanner && docker compose down -v`.
+With OpenVAS, add `--profile openvas` and the services `openvasd openvas-redis`. On another machine: `cd /opt/openlog-scanner && docker compose down -v`.
 
 ### Kubernetes
 
