@@ -33,6 +33,7 @@ import (
 	"github.com/onuragtas/openlog/agents/infra/internal/promscrape"
 	"github.com/onuragtas/openlog/agents/infra/internal/resource"
 	"github.com/onuragtas/openlog/agents/infra/internal/selfmon"
+	"github.com/onuragtas/openlog/agents/infra/internal/sqlcheck"
 	"github.com/onuragtas/openlog/agents/infra/rules"
 	"github.com/onuragtas/openlog/libs/release/hostidentity"
 
@@ -91,6 +92,7 @@ type Agent struct {
 	logs    *logs.Manager
 	integ   *integrations.Manager
 	prom    *promscrape.Manager // nil when prometheus.enabled is false (prometheus.go)
+	checks  *sqlcheck.Manager   // nil without sql_checks
 	php     *phpModule          // nil unless exporting
 	k8s     *k8sNode            // nil outside Kubernetes node mode (kubernetes.go)
 
@@ -203,6 +205,9 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 		})
 	}
 	a.prom = a.setupPrometheus()
+	if len(cfg.SQLChecks) > 0 {
+		a.checks = sqlcheck.NewManager(cfg.SQLChecks, log.With("component", "sql_checks"))
+	}
 	for _, w := range cfg.Warnings() {
 		log.Warn("configuration warning", "warning", w)
 	}
@@ -221,7 +226,8 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 			Socket: pc.Socket, SocketGroup: pc.SocketGroup, SocketMode: pc.Mode(), UDPListen: pc.UDPListen,
 			MaxPendingTraces: pc.MaxPendingTraces, ReassemblyTimeout: pc.ReassemblyTimeout.D(),
 			MaxBatchBytes: cfg.Export.MaxRequestBytes / 2, HostResource: a.res, Stats: a.stats, Log: phpLog,
-			Emit: func(td *tracepb.TracesData, spans int) { a.enqueue(exporter.SignalTraces, spans, td) },
+			Emit:     func(td *tracepb.TracesData, spans int) { a.enqueue(exporter.SignalTraces, spans, td) },
+			EmitLogs: func(ld *logspb.LogsData) { a.enqueue(exporter.SignalLogs, 1, ld) },
 		})}
 		lc := cfg.Logs
 		// Container logs need container support (containers.enabled).
@@ -332,6 +338,12 @@ func (a *Agent) CollectMetrics(now time.Time) *metricspb.MetricsData {
 		// Scrapes since the previous round (one resource per scrape and target).
 		md.ResourceMetrics = append(md.ResourceMetrics, a.prom.Drain()...)
 	}
+	if a.checks != nil {
+		if ms := a.checks.Drain(); len(ms) > 0 {
+			sm := md.ResourceMetrics[0].ScopeMetrics[0]
+			sm.Metrics = append(sm.Metrics, ms...)
+		}
+	}
 	return md
 }
 
@@ -407,6 +419,9 @@ func (a *Agent) Once(ctx context.Context, w io.Writer) error {
 		a.prom.Refresh(ctx)
 		a.prom.CollectOnce(ctx)
 	}
+	if a.checks != nil {
+		a.checks.CollectOnce(ctx)
+	}
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -470,6 +485,9 @@ func (a *Agent) Run(ctx context.Context) error {
 	if a.prom != nil {
 		a.prom.Start(ctx)
 	}
+	if a.checks != nil {
+		a.checks.Start(ctx)
+	}
 	// Kubernetes pod watch (node mode); stops with the log collection.
 	a.k8s.start(logsCtx)
 	a.php.arm() // explicit php_forwarder.enabled: true starts now; auto waits for the first discovery
@@ -479,6 +497,9 @@ func (a *Agent) Run(ctx context.Context) error {
 	}
 	if a.prom != nil {
 		a.prom.Stop()
+	}
+	if a.checks != nil {
+		a.checks.Stop()
 	}
 	a.php.shutdown() // pending PHP spans go into the export queue before it is drained
 	cancelLogs()
@@ -679,6 +700,9 @@ func (a *Agent) checkBudget(now time.Time) {
 		}
 		if a.prom != nil {
 			a.prom.SetSlowdown(float64(a.interval) / float64(a.cfg.Interval.D()))
+		}
+		if a.checks != nil {
+			a.checks.SetSlowdown(float64(a.interval) / float64(a.cfg.Interval.D()))
 		}
 		a.log.Warn("resource budget exceeded; increasing collection interval",
 			"collect_fraction", frac, "budget", cpuBudget, "old_interval", old, "new_interval", a.interval)

@@ -13,6 +13,7 @@ import { ApiError } from "@/api/client";
 import { ApdexSettings } from "@/components/apm/ApdexSettings";
 import { ApdexBadge, Sparkline } from "@/components/apm/Charts";
 import { DatabasesTab } from "@/components/apm/DatabasesTab";
+import { LibrariesTab } from "@/components/apm/LibrariesTab";
 import { ErrorsTab } from "@/components/apm/ErrorsTab";
 import { MapPathControl } from "@/components/apm/MapPathControl";
 import { layoutStorageKey } from "@/lib/apm-map";
@@ -369,6 +370,7 @@ export function ApmServicePage() {
           )}
         </TabsContent>
         <TabsContent value="databases">{tab === "databases" && <DatabasesTab scope={scope} range={range} sort={search.dsort ?? "time"} onSort={(dsort) => setSearch({ dsort }, true)} />}</TabsContent>
+        <TabsContent value="libraries">{tab === "libraries" && <LibrariesTab scope={scope} />}</TabsContent>
         <TabsContent value="map">{tab === "map" && <ServiceMapTab scope={scope} range={range} />}</TabsContent>
         <TabsContent value="traces">
           {tab === "traces" && (

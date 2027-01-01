@@ -19,7 +19,7 @@ import (
 
 func baseOpts(endpoint string) []Option {
 	return []Option{
-		WithEndpoint(endpoint), WithLicenseKey("test-license"), WithServiceName("svc"), WithHostID("host-1"),
+		WithEndpoint(endpoint), WithLicenseKey("test-license"), WithServiceName("svc"), WithHostID("host-1"), WithReportPackages(false),
 		WithMetricInterval(time.Hour), withRetry(10*time.Millisecond, 50*time.Millisecond, 5*time.Second),
 	}
 }

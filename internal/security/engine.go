@@ -57,10 +57,12 @@ type EngineOptions struct {
 	// Delay keeps the live scan behind now, so that most records have arrived.
 	Delay time.Duration
 	// Verifier is the IDENTITY HOOK, see HostVerifier; nil = hosts are not verified.
-	Verifier   HostVerifier
-	Log        *slog.Logger
-	Registerer prometheus.Registerer
-	Now        func() time.Time
+	Verifier HostVerifier
+	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
+	Deployments DeploymentFinder
+	Log         *slog.Logger
+	Registerer  prometheus.Registerer
+	Now         func() time.Time
 }
 
 // Engine evaluates detection rules over the logs and does the store's timed work.
@@ -145,7 +147,8 @@ func (e *Engine) timedWork(ctx context.Context) {
 		e.o.Log.Info("security exceptions expired; their findings are open again", "findings", n)
 	}
 	for name, fn := range map[string]func(context.Context) error{"overdue scans": e.store.SweepScans,
-		"stopped scanners": func(ctx context.Context) error { return e.store.SweepScanJobs(ctx, "") }, "digests": e.store.SendDigests, "pruning": e.store.Prune} {
+		"stopped scanners": func(ctx context.Context) error { return e.store.SweepScanJobs(ctx, "") }, "digests": e.store.SendDigests, "pruning": e.store.Prune,
+		"deployments": e.labelDeployments} {
 		if err := fn(ctx); err != nil && ctx.Err() == nil {
 			e.o.Log.Warn("security maintenance failed", "task", name, "err", err)
 		}

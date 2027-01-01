@@ -471,6 +471,9 @@ checksum'ını, `vulnerability_sync.scope` ise ondan hangi sürümlerin ve kerne
 başınadır. `vulnerability_affected`'a `subscription`, `urgency` ve `module` eklendi; `ecosystem`'i openlog'un sürüme verdiği addır (`Ubuntu:22.04:LTS` değil
 `Ubuntu:22.04`). ClickHouse `host_vulnerability_coverage`, host başına bir satır tutar ve onu gören son eşleştirmeden 7 gün sonra siler.
 
+`0117_vuln_app_packages`, `vulnerability_app_packages` tablosunu ekler: son tam eşitlemenin ekosistem başına aradığı uygulama kütüphaneleri ([apm.md](/tr/contracts/apm) §14). Yalnızca
+adlar vardır ve yine `org_id` yoktur. Duyurular `vulnerabilities` içinde `osv-apps` kaynağıyla durur; kimsenin kullanmadığı kütüphaneninki saklanmaz.
+
 `0110_alert_inventory_change`, `alert_rules_type_check`'i `inventory_change` ile genişletir (alerting.md §2.13).
 
 ## Güvenlik bulguları (`0112_security_findings`, `0113_security_notifications`) {#security-findings-0112-security-findings-0113-security-notifications}
@@ -484,6 +487,9 @@ kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `
 
 `openlog-scanner`'ın neye bakabileceği, takvimi, taramaları ve bunların yol açtığı log satırları; [scanner.md](/tr/contracts/scanner) §8'de listelenir. İki kural
 tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizasyonun aynı anda en çok bir süren taraması olur (kısmi unique index). `scanner` API anahtarı rolünü ekler.
+
+`0116_security_finding_deployments`, `security_findings` tablosuna `is_change`, `deployments` ve `deployments_checked_at` ekler: bir değişikliğin yakınındaki
+deployment'lar ([security.md](/tr/contracts/security) §10). Yalnızca etiketler ve sıralarlar; hiçbir sorgu onlara göre filtrelemez.
 
 ## Job izleme (`0096_job_monitors`) {#job-monitoring-0096-job-monitors}
 

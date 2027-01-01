@@ -6197,6 +6197,60 @@ class LEn extends L {
   String get securityTabScans => 'Scans';
 
   @override
+  String get securityTabCompliance => 'Compliance';
+
+  @override
+  String get securityComplianceHint =>
+      'What openlog watches of each control, and what it found. This is no assessment and no certification: a control also asks for processes and evidence that openlog cannot see.';
+
+  @override
+  String securityComplianceListed(int listed, int total) {
+    return '$listed of $total controls have a check in openlog. All others are not monitored.';
+  }
+
+  @override
+  String securityComplianceUnmapped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings belong to none of these controls.',
+      one: '1 open finding belongs to none of these controls.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityComplianceCovered => 'Watched, nothing open';
+
+  @override
+  String securityComplianceOpen(int count) {
+    return '$count open';
+  }
+
+  @override
+  String securityComplianceAccepted(int count) {
+    return '$count accepted';
+  }
+
+  @override
+  String get securityComplianceNotMonitored => 'Not monitored';
+
+  @override
+  String get securityComplianceWatching => 'Watching';
+
+  @override
+  String get securityComplianceDisabled => 'Switched off';
+
+  @override
+  String get securityComplianceNoData => 'No data arrives';
+
+  @override
+  String get securityComplianceFailing => 'Does not run';
+
+  @override
+  String get securityComplianceOutdated => 'Last result is too old';
+
+  @override
   String get securitySearch => 'Title, item, rule or subject';
 
   @override
@@ -6875,4 +6929,306 @@ class LEn extends L {
   @override
   String get roleScannerHint =>
       'Only for openlog-scanner: takes the scan that is due and sends its results.';
+
+  @override
+  String get changesUnusualFirst => 'Unusual first';
+
+  @override
+  String get changeDuringDeployment => 'During a deployment';
+
+  @override
+  String get changeDuringDeploymentHint =>
+      'A release usually changes this and there was one near it, so it is sorted after the others. That is not proof: whoever can send traces can make a deployment appear.';
+
+  @override
+  String get securityDeploymentHint =>
+      'Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.';
+
+  @override
+  String get timelineTitle => 'Around this finding';
+
+  @override
+  String get timelineHint =>
+      'What openlog knows about the same host, service or address in the time around it. Opening it is written to the audit log.';
+
+  @override
+  String get timelineShow => 'Show the timeline';
+
+  @override
+  String get timelineWindow => 'Before and after';
+
+  @override
+  String get timelineWindow15m => '15 minutes';
+
+  @override
+  String get timelineWindow1h => '1 hour';
+
+  @override
+  String get timelineWindow6h => '6 hours';
+
+  @override
+  String get timelineWindow24h => '24 hours';
+
+  @override
+  String get timelineCorrelation =>
+      'These events are close in time. That is correlation: nothing here says that one caused another.';
+
+  @override
+  String timelineAddresses(String addresses) {
+    return 'Also looked for: $addresses';
+  }
+
+  @override
+  String timelineFailed(String source, String message) {
+    return '$source could not be read, so events may be missing: $message';
+  }
+
+  @override
+  String timelineCut(String sources) {
+    return 'Only part is shown, because there was too much: $sources';
+  }
+
+  @override
+  String timelineMissing(String sources) {
+    return 'Not recorded here: $sources';
+  }
+
+  @override
+  String get timelineTruncated =>
+      'Only the events closest to the finding are shown.';
+
+  @override
+  String get timelineEmpty =>
+      'Nothing was recorded in this time. Traces, logs and changes are only kept for a while.';
+
+  @override
+  String timelineBetween(String from, String to) {
+    return 'Between $from and $to';
+  }
+
+  @override
+  String timelineTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '$count time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineService(String name) {
+    return 'Service $name';
+  }
+
+  @override
+  String timelineAddress(String address) {
+    return 'from $address';
+  }
+
+  @override
+  String get timelineNewError => 'New';
+
+  @override
+  String get timelineOpenTrace => 'Open the trace';
+
+  @override
+  String get timelineOpenFinding => 'Open the finding';
+
+  @override
+  String get timelineSourceFindings => 'Findings';
+
+  @override
+  String get timelineSourceRequests => 'Requests';
+
+  @override
+  String get timelineSourceErrors => 'Errors';
+
+  @override
+  String get timelineSourceLogins => 'Logins';
+
+  @override
+  String get timelineSourceChanges => 'Changes';
+
+  @override
+  String get timelineSourceDeployments => 'Deployments';
+
+  @override
+  String get timelineSourceHostEvents => 'Processes and connections';
+
+  @override
+  String get timelineRelationThis => 'This finding';
+
+  @override
+  String get timelineRelationSubject => 'Same subject';
+
+  @override
+  String get timelineRelationHost => 'Same host';
+
+  @override
+  String get timelineRelationService => 'Same service';
+
+  @override
+  String get timelineRelationAddress => 'Same address';
+
+  @override
+  String get timelineTypeFinding => 'Finding';
+
+  @override
+  String get timelineTypeFindingOpened => 'Finding opened';
+
+  @override
+  String get timelineTypeFindingResolved => 'Finding resolved';
+
+  @override
+  String get timelineTypeProbe => 'Probing requests';
+
+  @override
+  String get timelineTypeStatusBurst => 'Many refused or failed requests';
+
+  @override
+  String get timelineTypeNewRoute => 'Route not used in the week before';
+
+  @override
+  String get timelineTypeAddressRequests => 'Requests from the address';
+
+  @override
+  String get timelineTypeError => 'Error';
+
+  @override
+  String get timelineTypeLoginOk => 'SSH login';
+
+  @override
+  String get timelineTypeLoginFailed => 'Failed SSH logins';
+
+  @override
+  String get timelineTypeInventoryChange => 'Inventory change';
+
+  @override
+  String get timelineTypeDeployment => 'Deployment';
+
+  @override
+  String get timelineTypeProcess => 'Process started';
+
+  @override
+  String get timelineTypeConnection => 'Connection opened';
+
+  @override
+  String get timelineTypeFile => 'File changed';
+
+  @override
+  String get timelineDetailRule => 'Rule';
+
+  @override
+  String get timelineDetailSource => 'Source';
+
+  @override
+  String get timelineDetailStatus => 'Status';
+
+  @override
+  String get timelineDetailAnswered => 'Answered with success';
+
+  @override
+  String get timelineDetailTool => 'Tool';
+
+  @override
+  String get timelineDetailRefused => 'Refused or failed';
+
+  @override
+  String get timelineDetailErrorType => 'Error type';
+
+  @override
+  String get timelineDetailUser => 'User';
+
+  @override
+  String get timelineDetailCategory => 'Category';
+
+  @override
+  String get timelineDetailKind => 'Change';
+
+  @override
+  String get timelineDetailPackage => 'Package';
+
+  @override
+  String get timelineDetailPrevious => 'Before';
+
+  @override
+  String get timelineDetailEnvironment => 'Environment';
+
+  @override
+  String get serviceTabLibraries => 'Libraries';
+
+  @override
+  String get appVulnsTitle => 'Libraries of applications';
+
+  @override
+  String get appVulnsHint =>
+      'What to fix first is on top: exploited in the wild, then in use, then severity. “Installed” means that no agent saw it in use, not that it is unused.';
+
+  @override
+  String get appVulnsLoaded => 'In use';
+
+  @override
+  String get appVulnsInstalled => 'Installed';
+
+  @override
+  String get appVulnsNoFix => 'No fixed version is known.';
+
+  @override
+  String get appVulnsEmpty => 'No vulnerable library found.';
+
+  @override
+  String get appVulnsEmptyHint =>
+      'That says something only for applications whose openlog agent reports its libraries: Node.js, Go, PHP (Composer) and Python.';
+
+  @override
+  String get librariesVulnerable => 'Vulnerable';
+
+  @override
+  String get librariesAll => 'All libraries';
+
+  @override
+  String librariesReported(int count, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'From $count reports, the newest $when',
+      one: 'From $count report, the newest $when',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get librariesTruncated =>
+      'A list was longer than is taken, so some libraries are missing here and were not checked.';
+
+  @override
+  String librariesUnmatched(String ecosystems) {
+    return 'openlog has no advisories for $ecosystems, so these libraries were not checked.';
+  }
+
+  @override
+  String get librariesNone => 'This service has not reported its libraries.';
+
+  @override
+  String get librariesNoneHint =>
+      'The openlog agents for Node.js, Go, PHP (Composer) and Python send them once per start; update the agent and restart the application.';
+
+  @override
+  String get librariesSearch => 'Library contains';
+
+  @override
+  String get librariesNoMatch => 'No library matches.';
+
+  @override
+  String librariesHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
 }

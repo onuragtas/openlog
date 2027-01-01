@@ -45,13 +45,24 @@ func TestToolsAreTenantScoped(t *testing.T) {
 		{"search_logs", func() error { _, err := s.searchLogs(ctx, callerCreds, searchLogsArgs{Query: "error"}); return err }},
 		{"list_slos", func() error { _, err := s.listSLOs(ctx, callerCreds, listSLOsArgs{}); return err }},
 		{"slo_status", func() error { _, err := s.sloStatus(ctx, callerCreds, sloStatusArgs{ID: "slo-1"}); return err }},
+		{"list_findings", func() error { _, err := s.listFindings(ctx, callerCreds, listFindingsArgs{}); return err }},
+		{"get_finding", func() error { _, err := s.getFinding(ctx, callerCreds, getFindingArgs{ID: "f1"}); return err }},
+		{"finding_timeline", func() error {
+			_, err := s.findingTimeline(ctx, callerCreds, findingTimelineArgs{ID: "f1"})
+			return err
+		}},
+		{"host_changes", func() error { _, err := s.hostChanges(ctx, callerCreds, hostChangesArgs{HostID: "h1"}); return err }},
+		{"list_vulnerabilities", func() error {
+			_, err := s.listVulnerabilities(ctx, callerCreds, listVulnerabilitiesArgs{})
+			return err
+		}},
 	}
 	for _, c := range calls {
 		if err := c.call(); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
 	}
-	if len(api.requests) != len(calls)+1 { // service_summary reads overview and transactions
+	if len(api.requests) != len(calls)+3 { // service_summary reads two things, and two security tools ask for the permission first
 		t.Fatalf("%d requests for %d tools", len(api.requests), len(calls))
 	}
 	for i, r := range api.requests {

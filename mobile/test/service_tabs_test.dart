@@ -1,4 +1,4 @@
-// The service screen's tabs: the web's six, in the web's order, and each
+// The service screen's tabs: the web's seven, in the web's order, and each
 // one asked for only when somebody looks at it.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,6 +108,7 @@ void main() {
       'Transactions',
       'Errors',
       'Databases',
+      'Libraries',
       'Map',
       'Traces',
     ]);
@@ -143,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Every tab is built at once by TabBarView, so building cannot be the
-    // signal: opening a service would ask the server six questions. The
+    // signal: opening a service would ask the server seven questions. The
     // transactions are the exception -- the overview shows the top of them,
     // as the web's does, so they come with it.
     expect(overview.calls, ['overview']);

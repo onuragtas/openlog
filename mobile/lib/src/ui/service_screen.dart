@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/client.dart';
 import '../api/schema.g.dart';
+import '../app_libraries.dart';
 import '../detail.dart';
 import '../errors.dart';
 import '../sections.dart';
 import '../services.dart';
 import '../session.dart';
+import 'app_libraries_screen.dart';
 import 'deployments_card.dart';
 import 'detail_scaffold.dart';
 import 'error_group_screen.dart';
@@ -50,6 +52,8 @@ class _ServiceScreenState extends State<ServiceScreen>
   late final ServiceMapController _map;
   late final ServiceDeploymentsController _deployments;
   late final ServiceAboutController _about;
+  late final ServicePackagesController _packages;
+  late final AppVulnerabilitiesController _libraryVulns;
   late final TabController _tabs;
 
   @override
@@ -63,7 +67,11 @@ class _ServiceScreenState extends State<ServiceScreen>
     _map = widget.sections.serviceMap(widget.serviceName);
     _deployments = widget.sections.serviceDeployments(widget.serviceName);
     _about = widget.sections.serviceAbout(widget.serviceName);
-    _tabs = TabController(length: 6, vsync: this)..addListener(_loadTab);
+    _packages = widget.sections.servicePackages(widget.serviceName);
+    _libraryVulns = widget.sections.appVulnerabilities(
+      service: widget.serviceName,
+    );
+    _tabs = TabController(length: 7, vsync: this)..addListener(_loadTab);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _c.refresh();
       // The deployments are part of the overview, as on the web: a version
@@ -87,7 +95,7 @@ class _ServiceScreenState extends State<ServiceScreen>
         // Back to this screen, on the traces tab, narrowed to it.
         onShowTraces: () {
           _traces.showTransaction(name);
-          _tabs.animateTo(5);
+          _tabs.animateTo(6);
         },
       ),
     ),
@@ -130,8 +138,8 @@ class _ServiceScreenState extends State<ServiceScreen>
   /// once by TabBarView, so building is not the signal -- the web does not
   /// fetch the error inbox of a service nobody opened the tab of either.
   void _loadTab() {
-    // The web's order: overview, transactions, errors, databases, map,
-    // traces. Each one is asked for the first time somebody looks at it.
+    // The web's order: overview, transactions, errors, databases,
+    // libraries, map, traces. Each one is asked for the first time somebody looks at it.
     // Written out rather than switched over a common type, because these
     // controllers have no supertype that carries `refresh` with it.
     switch (_tabs.index) {
@@ -145,8 +153,13 @@ class _ServiceScreenState extends State<ServiceScreen>
           _databases.refresh();
         }
       case 4:
-        if (!_map.loaded && !_map.loadingFirst) _map.refresh();
+        if (!_packages.loaded && !_packages.loadingFirst) {
+          _packages.refresh();
+          _libraryVulns.refresh();
+        }
       case 5:
+        if (!_map.loaded && !_map.loadingFirst) _map.refresh();
+      case 6:
         if (!_traces.loaded && !_traces.loadingFirst) _traces.refresh();
     }
   }
@@ -156,6 +169,8 @@ class _ServiceScreenState extends State<ServiceScreen>
     _tabs.removeListener(_loadTab);
     _tabs.dispose();
     _about.dispose();
+    _packages.dispose();
+    _libraryVulns.dispose();
     _deployments.dispose();
     _map.dispose();
     _traces.dispose();
@@ -186,6 +201,7 @@ class _ServiceScreenState extends State<ServiceScreen>
             ),
             Tab(key: const Key('tab-errors'), text: l.serviceTabErrors),
             Tab(key: const Key('tab-databases'), text: l.serviceTabDatabases),
+            Tab(key: const Key('tab-libraries'), text: l.serviceTabLibraries),
             Tab(key: const Key('tab-map'), text: l.serviceTabMap),
             Tab(key: const Key('tab-traces'), text: l.serviceTabTraces),
           ],
@@ -219,6 +235,11 @@ class _ServiceScreenState extends State<ServiceScreen>
             session: widget.session,
             sections: widget.sections,
             controller: _databases,
+          ),
+          ServiceLibrariesTab(
+            session: widget.session,
+            packages: _packages,
+            vulnerabilities: _libraryVulns,
           ),
           ServiceMapTab(
             session: widget.session,
@@ -371,12 +392,9 @@ class _ServiceScreenState extends State<ServiceScreen>
           _chart(context, l.serviceLatencyChart, [
             for (final p in o.series) p.p95Ms ?? 0,
           ], colors.primary),
-        _chart(
-          context,
-          l.serviceErrorRateChart,
-          [for (final p in o.series) p.errorRate * 100],
-          severityTextColor(context, SeverityLevel.critical),
-        ),
+        _chart(context, l.serviceErrorRateChart, [
+          for (final p in o.series) p.errorRate * 100,
+        ], severityTextColor(context, SeverityLevel.critical)),
         if (o.series.any((p) => p.apdex != null))
           _chart(context, l.serviceApdexChart, [
             for (final p in o.series) p.apdex ?? 0,

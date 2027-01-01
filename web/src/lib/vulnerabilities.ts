@@ -41,6 +41,11 @@ export function advisoryLabel(v: Pick<VulnGroup, "vuln_id" | "cve">): string {
   return !v.cve || v.cve === v.vuln_id ? v.vuln_id : `${v.vuln_id} · ${v.cve}`;
 }
 
+/** The page of an advisory at osv.dev, where the catalog comes from. */
+export function osvLink(id: string): string {
+  return `https://osv.dev/vulnerability/${encodeURIComponent(id)}`;
+}
+
 /** "1.2.3-4 → 1.2.3-5", or the installed version alone when there is nothing this host could install. */
 export function upgradeText(f: Pick<VulnFinding, "version" | "fixed_in">): string {
   return f.fixed_in ? `${f.version} → ${f.fixed_in}` : f.version;

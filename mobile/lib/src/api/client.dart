@@ -2286,6 +2286,57 @@ class OpenlogClient {
     ),
   );
 
+  /// Known vulnerabilities in the libraries of applications, of one [service] or
+  /// of all.
+  Future<ServiceVulnList> serviceVulnerabilities({
+    String service = '',
+    String severity = '',
+    String sort = 'priority',
+    String dir = 'asc',
+    int limit = 50,
+    int offset = 0,
+  }) async => ServiceVulnList.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/service-vulnerabilities',
+        '',
+        extra: {
+          if (service.isNotEmpty) 'service': service,
+          if (severity.isNotEmpty) 'severity': severity,
+          'sort': sort,
+          'dir': dir,
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
+  /// The libraries a service runs with, and the reports they come from.
+  Future<ServicePackageList> servicePackages(
+    String service, {
+    String q = '',
+    String sort = 'name',
+    String dir = 'asc',
+    int limit = 50,
+    int offset = 0,
+  }) async => ServicePackageList.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/apm/services/${Uri.encodeComponent(service)}/packages',
+        q,
+        extra: {
+          'sort': sort,
+          'dir': dir,
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
   Future<DbInstancePage> dbInstances({
     String sort = 'time',
     String dir = 'desc',
@@ -3054,6 +3105,20 @@ class OpenlogClient {
         ),
       );
 
+  /// What openlog knows about the same host, service or address around a
+  /// finding, [window] to either side (`15m`, `1h`...). Audited like the
+  /// finding itself.
+  Future<SecurityTimeline> securityFindingTimeline(
+    String id, {
+    String window = '1h',
+  }) async => SecurityTimeline.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/findings/${Uri.encodeComponent(id)}/timeline'
+          '?before=$window&after=$window',
+    ),
+  );
+
   /// Acknowledges, reopens or resolves findings. The answer names only the
   /// ones that changed.
   Future<SecurityStatusChange> setSecurityFindingStatus(
@@ -3166,6 +3231,12 @@ class OpenlogClient {
     'POST',
     '/api/v1/security/scanner/jobs/${Uri.encodeComponent(id)}/cancel',
   );
+
+  /// Which controls of CIS and ISO 27001 something watches.
+  Future<SecurityCompliance> securityCompliance() async =>
+      SecurityCompliance.fromJson(
+        await _send('GET', '/api/v1/security/compliance'),
+      );
 
   /// Who is in the organization.
   Future<MemberPage> members() async =>

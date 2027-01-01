@@ -64,6 +64,9 @@ type wireMessage struct {
 	FunctionTrace bool           `json:"function_trace"`
 	DroppedSpans  int64          `json:"dropped_spans"`
 	Spans         []wireSpan     `json:"spans"`
+	// Packages makes the message a package list (packages.go) instead of a part of a trace.
+	Packages          [][]string `json:"packages"`
+	PackagesTruncated bool       `json:"packages_truncated"`
 }
 
 // message is one validated datagram, already converted to OTLP spans.
@@ -78,6 +81,7 @@ type message struct {
 	droppedSpans  int64
 	spans         []*tracepb.Span
 	size          int // datagram bytes
+	packages      *packageList
 }
 
 // resourceKeys are the resource attributes the extension may set (php-agent.md §2.1), besides k8s.*.
@@ -124,6 +128,13 @@ func decode(b []byte) (*message, error) {
 	if w.PID <= 0 {
 		return nil, errors.New("pid must be positive")
 	}
+	if w.Packages != nil {
+		var err error
+		if m.resource, err = convertResource(w.Resource); err == nil {
+			m.packages, err = decodePackages(&w, m.resource)
+		}
+		return m, err
+	}
 	if err := parseHex(w.TraceID, m.traceID[:]); err != nil {
 		return nil, fmt.Errorf("trace_id: %w", err)
 	}
@@ -141,22 +152,10 @@ func decode(b []byte) (*message, error) {
 		}
 		m.samplingRatio = r
 	}
-	if len(w.Resource) > MaxAttributes {
-		return nil, fmt.Errorf("resource has more than %d keys", MaxAttributes)
+	var err error
+	if m.resource, err = convertResource(w.Resource); err != nil {
+		return nil, err
 	}
-	for k, v := range w.Resource {
-		s, ok := v.(string)
-		if !ok {
-			return nil, fmt.Errorf("resource %q: value must be a string", k)
-		}
-		if len(k) > MaxKeyBytes || len(s) > MaxStringBytes {
-			return nil, fmt.Errorf("resource %q: key or value too long", k)
-		}
-		if allowedResourceKey(k) { // host.*, os.*, openlog.* and unknown keys are never trusted
-			m.resource = append(m.resource, strKV(k, s))
-		}
-	}
-	sort.Slice(m.resource, func(i, j int) bool { return m.resource[i].Key < m.resource[j].Key })
 
 	ids := make(map[[8]byte]bool, len(w.Spans))
 	m.spans = make([]*tracepb.Span, 0, len(w.Spans))
@@ -173,6 +172,28 @@ func decode(b []byte) (*message, error) {
 		m.spans = append(m.spans, sp)
 	}
 	return m, nil
+}
+
+// convertResource keeps the resource attributes the extension may set, sorted by key.
+func convertResource(in map[string]any) ([]*commonpb.KeyValue, error) {
+	if len(in) > MaxAttributes {
+		return nil, fmt.Errorf("resource has more than %d keys", MaxAttributes)
+	}
+	var out []*commonpb.KeyValue
+	for k, v := range in {
+		s, ok := v.(string)
+		if !ok {
+			return nil, fmt.Errorf("resource %q: value must be a string", k)
+		}
+		if len(k) > MaxKeyBytes || len(s) > MaxStringBytes {
+			return nil, fmt.Errorf("resource %q: key or value too long", k)
+		}
+		if allowedResourceKey(k) { // host.*, os.*, openlog.* and unknown keys are never trusted
+			out = append(out, strKV(k, s))
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out, nil
 }
 
 func convertSpan(traceID []byte, w *wireSpan) (*tracepb.Span, error) {

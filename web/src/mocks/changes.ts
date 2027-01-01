@@ -20,7 +20,7 @@ const CHANGES: InventoryChange[] = [
   row(2 * HOUR, { category: "listening_port", key: "tcp:0.0.0.0:4444", kind: "added", old: null, new: { protocol: "tcp", address: "0.0.0.0", port: 4444, process_exe: "/tmp/x" }, explained_by: "" }),
   row(2 * HOUR, {
     category: "container", key: "shop/web", kind: "changed", old: { image: "shop:1.4.0" }, new: { image: "shop:1.5.0" }, explained_by: "",
-    deployments: [{ service: "checkout", timestamp: formatTs(now - 2.5 * HOUR), t: now - 2.5 * HOUR, service_namespace: "shop", environment: "production", version: "1.5.0", previous_version: "1.4.0", initial: false, rollback: false }],
+    deployments: [{ service: "checkout", timestamp: formatTs(now - 2.5 * HOUR), t: now - 2.5 * HOUR, service_namespace: "shop", environment: "production", version: "1.5.0", previous_version: "1.4.0", initial: false, rollback: false }], during_deployment: true,
   }),
   row(26 * HOUR, {
     category: "package", key: "dpkg:nginx", kind: "changed", old: { name: "nginx", version: "1.22.1-9" }, new: { name: "nginx", version: "1.22.1-9+deb12u1" }, explained_by: "dpkg:nginx",
@@ -45,7 +45,7 @@ export const changeHandlers = [
         (!p.has("explained") || (c.explained_by !== "") === (p.get("explained") === "true")) &&
         (!text || c.key.toLowerCase().includes(text) || c.related.some((r) => r.key.toLowerCase().includes(text))),
     );
-    const list = pageOf(url, rows, { time: (c) => Date.parse(c.time), category: (c) => c.category, key: (c) => c.key, kind: (c) => c.kind }, { sort: "time", asc: ["category", "key", "kind"], limit: 100 });
+    const list = pageOf(url, rows, { time: (c) => Date.parse(c.time), category: (c) => c.category, key: (c) => c.key, kind: (c) => c.kind, relevance: (c) => Number(c.explained_by !== "") + Number(c.during_deployment ?? false) }, { sort: "time", asc: ["category", "key", "kind", "relevance"], limit: 100 });
     return HttpResponse.json({ host_id: params.hostId, changes: list.rows, has_more: list.has_more });
   }),
 ];

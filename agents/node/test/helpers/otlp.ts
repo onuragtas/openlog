@@ -322,6 +322,7 @@ export function decodeMetrics(buf: Buffer): CapturedMetric[] {
 // ---------------------------------------------------------------- logs
 
 export interface CapturedLog {
+  eventName: string;
   severityNumber: number;
   severityText: string;
   body: AnyValue;
@@ -333,7 +334,7 @@ export interface CapturedLog {
 }
 
 function logRecord(buf: Buffer, resource: Attrs, sc: Scope): CapturedLog {
-  const l: CapturedLog = { severityNumber: 0, severityText: '', body: null, attributes: {}, traceId: '', spanId: '', resource, scope: sc };
+  const l: CapturedLog = { eventName: '', severityNumber: 0, severityText: '', body: null, attributes: {}, traceId: '', spanId: '', resource, scope: sc };
   decode(buf, {
     2: (r) => (l.severityNumber = Number(r.varint())),
     3: (r) => (l.severityText = r.bytes().toString('utf8')),
@@ -344,6 +345,7 @@ function logRecord(buf: Buffer, resource: Attrs, sc: Scope): CapturedLog {
     },
     9: (r) => (l.traceId = r.bytes().toString('hex')),
     10: (r) => (l.spanId = r.bytes().toString('hex')),
+    12: (r) => (l.eventName = r.bytes().toString('utf8')),
   });
   return l;
 }

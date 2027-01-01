@@ -1446,6 +1446,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/findings/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description What openlog knows about the same host, service or address around a finding: suspicious requests, errors, logins, inventory changes, deployments, other findings and, with a sensor, processes and connections (security.md §9). Every call is audited (security.finding.timeline). Admin or higher. */
+        get: operations["getSecurityFindingTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/findings/{id}/assignee": {
         parameters: {
             query?: never;
@@ -1847,6 +1866,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/compliance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A something in openlog watches, and whether it has an open finding (security.md §11). Not an assessment and no certification. Admin or higher. */
+        get: operations["getSecurityCompliance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/results": {
         parameters: {
             query?: never;
@@ -1875,6 +1911,40 @@ export interface paths {
         put?: never;
         /** @description A SARIF 2.1.0 file as a tool wrote it (security.md §7). What SARIF does not say is in the query. A file that says that its tool failed, or that has no results array, is recorded as partial whatever `status` says. */
         post: operations["ingestSecuritySarif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-vulnerabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Known vulnerabilities in the libraries that applications run with (apm.md §14), one entry per service, library and advisory, what to fix first on top: exploited, then in use, then severity. The libraries are what the language agents report. */
+        get: operations["listServiceVulnerabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apm/services/{service}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The libraries a service runs with now, over its hosts, as its agents reported them when the processes started (apm.md §14). A host that stopped sending spans 24 hours before the service's newest one no longer counts. */
+        get: operations["getServicePackages"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6002,6 +6072,87 @@ export interface components {
             exception: components["schemas"]["SecurityException"] | null;
             /** @description Has to be shown with the finding: the licence of the data it was made from asks for it (scanner.md §5). Absent for most */
             notice?: string;
+            /** @description Deployments in whose window every change this finding reports happened, at most 3. The finding is sorted after others of the same severity; its severity, fix target and notifications stay as they are (security.md §9). */
+            deployments?: components["schemas"]["SecurityDeployment"][];
+        };
+        SecurityDeployment: {
+            service: string;
+            namespace: string;
+            environment: string;
+            version: string;
+            previous_version: string;
+            /**
+             * Format: date-time
+             * @description The first request of the new version
+             */
+            at: string;
+        };
+        /** @description What openlog knows around a finding, ordered by time. Every text comes from monitored systems; show it as plain text. */
+        SecurityTimeline: {
+            /** Format: uuid */
+            finding_id: string;
+            /**
+             * Format: date-time
+             * @description The moment the timeline is around
+             */
+            at: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @description Always correlation: the events are close in time on the same host, service or address, and nothing says that one caused another */
+            basis: string;
+            scope: {
+                host_id: string;
+                services: string[];
+                /** @description Addresses the finding names */
+                addresses: string[];
+            };
+            events: components["schemas"]["SecurityTimelineEvent"][];
+            /** @description Events further from the moment were left out */
+            truncated: boolean;
+            sources: components["schemas"]["SecurityTimelineSource"][];
+        };
+        SecurityTimelineEvent: {
+            /** Format: date-time */
+            time: string;
+            /**
+             * Format: date-time
+             * @description The last of something that repeated
+             */
+            until: string | null;
+            /**
+             * Format: date-time
+             * @description Only an interval is known: it happened between not_before and time
+             */
+            not_before: string | null;
+            /** @description findings, requests, errors, logins, changes, deployments or host_events */
+            source: string;
+            /** @description finding_event, finding_opened, finding_resolved, request_probe, status_burst, new_route, address_requests, error_group, login_ok, login_failed, sudo, su, inventory_change, deployment, host_process, host_connection or host_file; others may be added */
+            type: string;
+            /** @description What connects it to the finding: this, subject, host, service or address */
+            relation: string;
+            title: string;
+            /** @description Of a finding; else empty */
+            severity: string;
+            /** @description How often; for requests and errors of stored traces, which can be a sample */
+            count: number;
+            service: string;
+            address: string;
+            trace_id: string;
+            finding_id: string;
+            details: {
+                [key: string]: string;
+            };
+        };
+        SecurityTimelineSource: {
+            source: string;
+            /** @description ok; none: does not apply to this finding; unavailable: openlog has no such data; failed: see message */
+            status: string;
+            count: number;
+            /** @description There was more than is shown */
+            truncated: boolean;
+            message: string;
         };
         SecurityFindingDetail: components["schemas"]["SecurityFinding"] & {
             description: string;
@@ -6365,6 +6516,48 @@ export interface components {
                 /** Format: date-time */
                 deadline_at: string;
             } | null;
+        };
+        SecurityCompliance: {
+            frameworks: components["schemas"]["ComplianceFramework"][];
+            /** @description Open findings that belong to none of the controls */
+            unmapped_open: number;
+            /** Format: date-time */
+            evaluated_at: string;
+        };
+        ComplianceFramework: {
+            /** @description cis-v8 or iso-27001-2022 */
+            id: string;
+            name: string;
+            /** @description How many controls the document has. openlog watches nothing of those that are not listed */
+            total: number;
+            controls: components["schemas"]["ComplianceControl"][];
+        };
+        ComplianceControl: {
+            /** @description The control's number, e.g. 7.5 or A.8.8 */
+            id: string;
+            title: components["schemas"]["LocalizedText"];
+            /** @description no_open_findings (something watches and has nothing open), open_findings or not_monitored */
+            status: string;
+            /** @description Open and acknowledged findings */
+            open: number;
+            /** @description Findings whose risk was accepted */
+            accepted: number;
+            checks: components["schemas"]["ComplianceCheck"][];
+        };
+        ComplianceCheck: {
+            id: string;
+            title: components["schemas"]["LocalizedText"];
+            /** @description It watches now */
+            active: boolean;
+            /** @description Why it does not: disabled, no_data, failing or outdated; empty when active */
+            reason: string;
+            open: number;
+            accepted: number;
+        };
+        /** @description openlog's own wording in the languages of the consoles */
+        LocalizedText: {
+            en: string;
+            tr: string;
         };
         SecurityScan: {
             scanner: string;
@@ -8640,6 +8833,74 @@ export interface components {
          * @enum {string}
          */
         VulnAnswer: "yes" | "no" | "unknown";
+        ServiceVuln: {
+            service: string;
+            namespace: string;
+            environment: string;
+            ecosystem: string;
+            package: string;
+            /** @description The vulnerable versions in use */
+            versions: string[];
+            /** @description The version that fixes all of them; '' when none is known */
+            fixed_in: string;
+            hosts: number;
+            /** @description yes: an agent saw the library in use. unknown: it is only known to be installed */
+            loaded: string;
+            vuln_id: string;
+            cve: string;
+            severity: components["schemas"]["VulnSeverity"];
+            score: number;
+            summary: string;
+            first_seen: string;
+            last_seen: string;
+            exploited: components["schemas"]["VulnAnswer"];
+            /** @description The day CISA listed it */
+            exploited_since: string | null;
+            ransomware: boolean;
+            epss: number | null;
+            epss_percentile: number | null;
+        };
+        ServiceVulnList: {
+            findings: components["schemas"]["ServiceVuln"][];
+            /** @description Of the whole list whatever its severity filter, not of the page */
+            severity_counts: {
+                [key: string]: number;
+            };
+            has_more: boolean;
+        };
+        ServicePackageList: {
+            service_name: string;
+            packages: components["schemas"]["ServicePackage"][];
+            has_more: boolean;
+            reports: components["schemas"]["ServicePackageReport"][];
+        };
+        ServicePackage: {
+            ecosystem: string;
+            name: string;
+            /** @description At most 10 */
+            versions: string[];
+            /** @description yes or unknown */
+            loaded: string;
+            hosts: number;
+            /** @description Open findings */
+            vulnerabilities: number;
+            /** @description Of the worst finding; '' without one */
+            severity: string;
+        };
+        ServicePackageReport: {
+            host_id: string;
+            environment: string;
+            ecosystem: string;
+            service_version: string;
+            runtime: string;
+            /** Format: date-time */
+            reported_at: string;
+            packages: number;
+            /** @description The list was longer than is taken */
+            truncated: boolean;
+            /** @description openlog compares this ecosystem with advisories */
+            matched: boolean;
+        };
         VulnGroup: {
             /** @description The advisory id as the feed publishes it (CVE-…, DSA-…, GHSA-…) */
             vuln_id: string;
@@ -8861,6 +9122,8 @@ export interface components {
             related: components["schemas"]["InventoryChangePart"][];
             /** @description Deployments of the host's services near the change, at most 3 */
             deployments: components["schemas"]["InventoryChangeDeployment"][];
+            /** @description A release usually changes this category and one of the deployments was near, so the change is sorted after the others of its snapshot. It says nothing about the cause: whoever can send spans can make a deployment appear. */
+            during_deployment?: boolean;
         };
         /**
          * @description cron: the crontab expression that starts the job. interval: the job reports at least this often, which is what a daemon's heartbeat is.
@@ -13548,7 +13811,8 @@ export interface operations {
                 explained?: boolean;
                 /** @description Text in the key or in the parts of an upgrade */
                 q?: string;
-                sort?: "time" | "category" | "key" | "kind";
+                /** @description relevance: first what neither the package manager nor a deployment is a usual reason for */
+                sort?: "time" | "category" | "key" | "kind" | "relevance";
                 limit?: number;
                 /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
                 dir?: components["parameters"]["ListDir"];
@@ -15602,6 +15866,43 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getSecurityFindingTimeline: {
+        parameters: {
+            query?: {
+                /** @description RFC3339 or unix milliseconds; default the newest event of the finding, or when it opened */
+                at?: string;
+                /** @description Go duration of 1m to 24h */
+                before?: string;
+                /** @description Go duration of 1m to 24h */
+                after?: string;
+                /** @description One or more of findings, requests, errors, logins, changes, deployments, host_events, comma-separated; absent = all */
+                source?: string;
+                /** @description The events closest to the moment are kept */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Timeline */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityTimeline"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     assignSecurityFinding: {
         parameters: {
             query?: never;
@@ -16346,6 +16647,28 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getSecurityCompliance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Controls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCompliance"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     ingestSecurityResults: {
         parameters: {
             query?: never;
@@ -16412,6 +16735,81 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listServiceVulnerabilities: {
+        parameters: {
+            query?: {
+                /** @description Exact service.name */
+                service?: string;
+                namespace?: string;
+                environment?: string;
+                /** @description npm, Go, PyPI or Packagist */
+                ecosystem?: string;
+                severity?: components["schemas"]["VulnSeverity"];
+                /** @description Text in the library or the advisory */
+                q?: string;
+                sort?: "priority" | "severity" | "score" | "epss" | "package" | "service" | "first_seen";
+                limit?: number;
+                /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
+                dir?: components["parameters"]["ListDir"];
+                /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
+                offset?: components["parameters"]["ListOffset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Findings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceVulnList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    getServicePackages: {
+        parameters: {
+            query?: {
+                namespace?: string;
+                environment?: string;
+                /** @description Text in the name */
+                q?: string;
+                sort?: "name" | "ecosystem" | "hosts";
+                limit?: number;
+                /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
+                dir?: components["parameters"]["ListDir"];
+                /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
+                offset?: components["parameters"]["ListOffset"];
+            };
+            header?: never;
+            path: {
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Libraries, and the reports they come from */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePackageList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            504: components["responses"]["Timeout"];
         };
     };
     listVulnerabilities: {

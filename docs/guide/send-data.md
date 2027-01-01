@@ -39,6 +39,12 @@ export OTEL_EXPORTER_OTLP_HEADERS=openlog-license-key=<your olk_ key>
 The openlog agents add automatic framework instrumentation and host linking on top of this.
 [Semantic conventions](/contracts/semantic-conventions) lists the attributes openlog understands.
 
+### Vulnerable libraries
+
+The Node.js, Go, PHP and Python agents report the libraries of the application when it starts, and openlog lists those with known vulnerabilities under
+**Vulnerabilities**, **Libraries of applications**, and on the **Libraries** tab of the service. There is nothing to set up. Java, .NET and the other agents do not report libraries yet.
+[What is sent, and how to turn it off](/contracts/apm#_14-application-libraries).
+
 ## Connect the pieces
 
 The integrations work together, and these are the links worth setting up:

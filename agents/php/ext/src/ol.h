@@ -266,6 +266,7 @@ ZEND_BEGIN_MODULE_GLOBALS(openlog)
 	zend_long tt_max_memory_kb;
 	char *log_level;
 	ol_bool userland_hooks;
+	ol_bool report_packages;
 
 	/* request state */
 	uint32_t qgen;
@@ -366,6 +367,7 @@ ZEND_BEGIN_MODULE_GLOBALS(openlog)
 	int retry_budget;
 	char container_id[65];
 	ol_bool proc_info_done;
+	uint64_t pkg_next;      /* when to look for the Composer packages again (ol_packages.c) */
 	char out[OL_DGRAM_MAX + 1];
 	long log_window;
 	int log_count;
@@ -389,6 +391,11 @@ ZEND_EXTERN_MODULE_GLOBALS(openlog)
 #if defined(ZTS) && defined(COMPILE_DL_OPENLOG)
 ZEND_TSRMLS_CACHE_EXTERN()
 #endif
+
+/* ---- ol_packages.c ---- */
+void ol_packages_minit(void);
+void ol_packages_mshutdown(void);
+void ol_packages_report(void);
 
 /* ---- ol_core.c ---- */
 uint64_t ol_mono_ns(void);
@@ -459,6 +466,7 @@ char *ol_server_var(const char *name, size_t len); /* emalloc'ed or NULL */
 
 /* ---- ol_json.c ---- */
 void ol_emit(void);
+void ol_emit_packages(const char *installed_json, size_t n);
 void ol_emit_light(const ol_wtx *t);
 bool ol_transport_parse(const char *spec);
 

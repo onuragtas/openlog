@@ -11,6 +11,9 @@ export type VulnGroup = S["VulnGroup"];
 export type VulnFinding = S["VulnFinding"];
 export type VulnSeverity = S["VulnSeverity"];
 export type VulnCatalogStatus = S["VulnCatalogStatus"];
+export type ServiceVuln = S["ServiceVuln"];
+export type ServicePackage = S["ServicePackage"];
+export type ServicePackageReport = S["ServicePackageReport"];
 
 /** The matcher runs hourly, so the screens refresh slowly. */
 export const VULN_REFRESH_MS = 5 * 60_000;
@@ -55,4 +58,39 @@ export const vulnerabilityCatalogQuery = () =>
     queryKey: ["vulnerabilities", "catalog"],
     queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/vulnerabilities/catalog/status", { signal })),
     retry: false,
+  });
+
+// ---- Libraries of applications (docs/contracts/apm.md §14, D-164) ----
+
+export type ServiceVulnSort = "priority" | "severity" | "score" | "epss" | "package" | "service" | "first_seen";
+
+export interface ServiceVulnFilter {
+  service?: string;
+  /** Exact when given: "" is a service without one. */
+  namespace?: string;
+  environment?: string;
+  severity?: VulnSeverity;
+}
+
+export const serviceVulnerabilitiesQuery = (filter: ServiceVulnFilter, list: ListState<ServiceVulnSort>) =>
+  queryOptions({
+    queryKey: ["vulnerabilities", "apps", filter, list],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/service-vulnerabilities", { params: { query: { ...list, ...filter } }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: VULN_REFRESH_MS,
+  });
+
+export type ServicePackageSort = "name" | "ecosystem" | "hosts";
+
+export const servicePackagesQuery = (scope: { service: string; namespace?: string; environment?: string }, q: string, list: ListState<ServicePackageSort>) =>
+  queryOptions({
+    queryKey: ["vulnerabilities", "packages", scope, q, list],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/api/v1/apm/services/{service}/packages", {
+          params: { path: { service: scope.service }, query: { ...list, namespace: scope.namespace, environment: scope.environment, ...(q ? { q } : {}) } },
+          signal,
+        }),
+      ),
+    placeholderData: keepPreviousData,
   });

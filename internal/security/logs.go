@@ -62,6 +62,13 @@ func selectRecords(sc *query.Scope, extra ...string) *query.Select {
 	return q
 }
 
+// SystemLogs answers 1 for a record of the kind the rules read; the caller adds the time and a limit of one, which ends the read at the
+// first that is found.
+func SystemLogs(sc *query.Scope) *query.Select {
+	return sc.From(query.Logs).Columns("toUInt64(1)").Where("host_id != ''").
+		Where("attributes[{attr0:String}] IN {sources:Array(String)}").Param("attr0", attrLogSource).Param("sources", systemLogSources)
+}
+
 func whereKeywords(q *query.Select, keywords []string) {
 	var conds []string
 	for i := 0; i < len(keywords); i += maxNeedles {

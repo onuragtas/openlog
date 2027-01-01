@@ -1,5 +1,5 @@
 // Pure helpers of the Security screens (docs/contracts/security.md, D-161).
-import type { SecurityFinding, SecurityFindingsFilter, SecuritySeverity, SecuritySubject } from "@/api/security";
+import type { SecurityDeployment, SecurityFinding, SecurityFindingsFilter, SecuritySeverity, SecuritySubject, SecurityTimelineEvent } from "@/api/security";
 
 /** Severities in the order the screens show them: most serious first. */
 export const SECURITY_SEVERITIES: readonly SecuritySeverity[] = ["critical", "high", "medium", "low", "info"];
@@ -96,6 +96,26 @@ export function safeReference(ref: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** How far a timeline looks to either side; the server takes 1m to 24h. */
+export const TIMELINE_WINDOWS = ["15m", "1h", "6h", "24h"] as const;
+export type TimelineWindow = (typeof TIMELINE_WINDOWS)[number];
+
+/** Details that are shown as something else (a badge), or that say nothing when they are empty, false or zero. */
+const SHOWN_ELSEWHERE = ["during_deployment", "new", "group_id"];
+
+/** The details of a timeline event that are worth a line, in a fixed order. */
+export function timelineDetails(e: SecurityTimelineEvent): { key: string; value: string }[] {
+  return Object.entries(e.details)
+    .filter(([k, v]) => !SHOWN_ELSEWHERE.includes(k) && v !== "" && v !== "false" && !(v === "0" && (k === "answered" || k === "refused")))
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([key, value]) => ({ key, value }));
+}
+
+/** "shop 1.4.0 → 1.5.0" */
+export function deploymentText(d: Pick<SecurityDeployment, "service" | "version" | "previous_version">): string {
+  return `${d.service} ${d.previous_version ? `${d.previous_version} → ${d.version}` : d.version}`;
 }
 
 // ---- Accepting a risk ----

@@ -24,6 +24,7 @@ from .diag import Diag, Write, install_sdk_log_handler
 from .exporters import OpenlogSpanExporter, create_exporters
 from .instrumentations import apply_environment_defaults, disabled_set, instrumentor_kwargs
 from .logs import install_record_factory
+from .packages import PackageReporter
 from .resource import build_resource, update_process_pid
 from .runtime_metrics import RuntimeMetrics, start_runtime_metrics
 from .sampler import OpenlogTracerProvider, create_sampler
@@ -262,6 +263,9 @@ def _create_agent(cfg: Config, diag: Diag, automatic: bool, env: Optional[Mappin
     if cfg.runtime_metrics:
         runtime: RuntimeMetrics = start_runtime_metrics(meter_provider)
         agent._cleanups.append(runtime.stop)  # pylint: disable=protected-access
+    if cfg.report_packages:
+        reporter = PackageReporter(logger_provider, lambda exc: diag.debug("package list not sent", error=exc))
+        agent._cleanups.append(reporter.stop)  # pylint: disable=protected-access
     if cfg.logs_correlation:
         agent._cleanups.append(install_record_factory())  # pylint: disable=protected-access
 

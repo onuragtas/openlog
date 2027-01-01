@@ -97,6 +97,7 @@ onunla kapışmak yerine tek bir uyarı yazar ve bir sonraki aralıkta yeniden d
 | `OPENLOG_INFRA_STATE_DIR` | — | `/var/lib/openlog-infra-agent` | Altyapı ajanının ürettiği host id'yi sakladığı yer |
 | `OPENLOG_STATE_DIR` | — | kullanıcı önbellek dizini `/openlog` | Bu ajanın ürettiği host id'yi sakladığı yer (son çare) |
 | `OPENLOG_RUNTIME_METRICS` | `WithRuntimeMetrics` | `true` | Go runtime metrikleri |
+| `OPENLOG_REPORT_PACKAGES` | `WithReportPackages` | `true` | Binary'deki modüllerin adlarını ve sürümlerini başlangıçta bir kez gönder; bilinen açıklar bununla bulunur ([ne gönderilir](/tr/contracts/apm#_14-application-libraries)) |
 | `OPENLOG_METRIC_EXPORT_INTERVAL` (`OTEL_METRIC_EXPORT_INTERVAL`, ms) | `WithMetricInterval` | `60s` | Metrik gönderim aralığı |
 | `OPENLOG_PROFILING` | `WithProfiling` | `true` | Sürekli CPU profili (yalnızca HTTP protokolü). Süreç `net/http/pprof`'a ihtiyaç duyuyorsa `false` yap |
 | `OPENLOG_PROFILE_INTERVAL` | `WithProfileInterval` | `60s` | Her CPU profilinin ne kadar süreyi kapsadığı ve ne sıklıkla gönderildiği (en az 10s) |

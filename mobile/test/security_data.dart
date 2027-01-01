@@ -219,3 +219,62 @@ Map<String, Object?> scanJob(
   'findings': 2,
   'suppressed': suppressed,
 };
+
+Map<String, Object?> timelineEvent(
+  String type,
+  String source, {
+  String title = '',
+  String relation = 'host',
+  int count = 1,
+  String traceId = '',
+  String? notBefore,
+  Map<String, String> details = const {},
+}) => {
+  'time': _t,
+  'until': null,
+  'not_before': notBefore,
+  'source': source,
+  'type': type,
+  'relation': relation,
+  'title': title,
+  'severity': '',
+  'count': count,
+  'service': 'shop',
+  'address': '',
+  'trace_id': traceId,
+  'finding_id': '',
+  'details': details,
+};
+
+Map<String, Object?> timeline(
+  List<Map<String, Object?>> events, {
+  List<Map<String, Object?>> sources = const [],
+}) => {
+  'finding_id': 'a',
+  'at': _t,
+  'from': _t,
+  'to': _t,
+  'basis': 'correlation',
+  'scope': {
+    'host_id': 'h1',
+    'services': ['shop'],
+    'addresses': ['192.0.2.7'],
+  },
+  'events': events,
+  'truncated': false,
+  'sources': sources,
+};
+
+Map<String, Object?> timelineSource(
+  String source,
+  String status, {
+  int count = 0,
+  bool truncated = false,
+  String message = '',
+}) => {
+  'source': source,
+  'status': status,
+  'count': count,
+  'truncated': truncated,
+  'message': message,
+};

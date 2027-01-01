@@ -140,6 +140,9 @@ func testRows(tenant string, n int, now time.Time) map[string][][]any {
 			PlanHash: "h" + strconv.Itoa(i), DBSystem: "postgresql", HostID: host, DBName: "app", QueryText: "SELECT 1",
 			PlanFormat: "json", Plan: "{}", TotalCost: float64(i)}
 		rows[TableDBQueryPlans] = append(rows[TableDBQueryPlans], pl.Values())
+		sp := ServicePackagesRow{TenantID: tenant, ServiceName: svc, Environment: "prod", HostID: host + "-" + strconv.Itoa(i), Ecosystem: "npm",
+			ReportedAt: ts, Names: []string{"a", "b"}, Versions: []string{"1", "2"}, Loaded: []uint8{1, 0}}
+		rows[TableServicePackages] = append(rows[TableServicePackages], sp.Values())
 	}
 	return rows
 }

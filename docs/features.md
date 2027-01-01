@@ -390,6 +390,10 @@ network, then severity, with EPSS deciding between equals. Where openlog cannot 
 
 One advisory: which hosts have it, which package, and the installed version next to the fixed one.
 
+**Libraries of applications** does the same for the libraries inside your services: npm, Go, Composer and PyPI, reported by the Node.js, Go, PHP and Python agents. Libraries the
+agent saw in use come before those that are only installed. Java, .NET and the other agents do not report libraries yet. See
+[Application libraries](contracts/apm.md#_14-application-libraries).
+
 ---
 
 ## Logs
@@ -491,6 +495,9 @@ their journal or `auth.log`/`secure`, which the infra agent does when `logs.jour
 `openlog-scanner`, an optional container, scans your hosts (OpenVAS), domains (Nuclei, SPF, DKIM, DMARC, certificate logs), container images (Trivy) and GitHub accounts on a
 schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. See
 [Security scanner](operations/scanner.md).
+
+**Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
+nothing watches says "Not monitored".
 
 ## Alerts
 

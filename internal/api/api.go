@@ -99,6 +99,8 @@ type Server struct {
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
 	scanner  *scannerState // scanner.go; nil: no scanner endpoints
+	// what a sensor recorded on the hosts, for the timeline of a finding (timeline.go, D-164); nil: no sensor
+	hostEvents security.HostEventSource
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)
 	synthetics synthetics.Store
 	// cron and heartbeat monitors (jobs.go, D-141); nil: none (static auth mode)
@@ -206,6 +208,7 @@ func (s *Server) Handler() http.Handler {
 	s.syntheticsRoutes(mux)     // synthetics.go: scheduled outside-in checks (D-132)
 	s.jobRoutes(mux)            // jobs.go: cron and heartbeat monitoring (D-141)
 	s.vulnRoutes(mux)           // vulnerabilities.go: vulnerable packages per host (D-142)
+	s.appVulnRoutes(mux)        // app_vulnerabilities.go: libraries of applications and what is known to be wrong with them (D-164)
 	s.rumRoutes(mux)            // rum.go: real user monitoring reads (rum.md, D-136)
 	s.analyticsEraseRoutes(mux) // analytics_erase.go: deleting one person's analytics data (analytics.md §7)
 	s.symbolRoutes(mux)         // symbols.go: what undoes the stack of a mobile crash (mobile-crash.md §3)

@@ -213,6 +213,67 @@ class SecurityFindingsController extends PagedListController<SecurityFinding>
 /// followed by a read: assigning and noting answer with the finding, and for
 /// the others what is known to have changed is put into [value] and [stale]
 /// says that the rest is from before.
+/// How far a timeline looks to either side, as on the web.
+const timelineWindows = ['15m', '1h', '6h', '24h'];
+
+/// Shown as something else (a tag), or a number nobody asked for.
+const _timelineShownElsewhere = {'during_deployment', 'new', 'group_id'};
+
+/// The details of a timeline event that are worth a line, in a fixed order:
+/// the web's `timelineDetails`, tested with the same values.
+List<(String, String)> timelineDetails(Map<String, String> details) => [
+  for (final k in details.keys.toList()..sort())
+    if (!_timelineShownElsewhere.contains(k) &&
+        details[k] != '' &&
+        details[k] != 'false' &&
+        !(details[k] == '0' && (k == 'answered' || k == 'refused')))
+      (k, details[k]!),
+];
+
+/// "shop 1.4.0 → 1.5.0"
+String deploymentText(SecurityDeployment d) =>
+    '${d.service} '
+    '${d.previousVersion.isEmpty ? d.version : '${d.previousVersion} → ${d.version}'}';
+
+/// What happened around a finding. Every read is an audit event, so it is read
+/// when a person opens it, picks another window or pulls, and never by a timer.
+class SecurityTimelineController extends DetailController<SecurityTimeline> {
+  SecurityTimelineController(this._client, this.id);
+
+  final OpenlogClient _client;
+  final String id;
+  String window = '1h';
+
+  /// Sources the person switched off; the events stay loaded.
+  final Set<String> hidden = {};
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityTimeline> fetch() =>
+      _client.securityFindingTimeline(id, window: window);
+
+  Future<void> look(String window) {
+    this.window = window;
+    loaded = false;
+    return refresh();
+  }
+
+  void toggle(String source) {
+    if (!hidden.remove(source)) hidden.add(source);
+    notifyListeners();
+  }
+
+  List<SecurityTimelineEvent> get events => [
+    for (final e in value?.events ?? const <SecurityTimelineEvent>[])
+      if (!hidden.contains(e.source)) e,
+  ];
+}
+
 class SecurityFindingController
     extends DetailController<SecurityFindingDetail> {
   SecurityFindingController(this._client, this.id);
@@ -505,4 +566,20 @@ class SecurityScannerController extends DetailController<SecurityScannerView> {
     notifyListeners();
     return reported == null;
   }
+}
+
+class SecurityComplianceController
+    extends DetailController<SecurityCompliance> {
+  SecurityComplianceController(this._client);
+
+  final OpenlogClient _client;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityCompliance> fetch() => _client.securityCompliance();
 }

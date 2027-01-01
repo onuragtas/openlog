@@ -122,9 +122,13 @@ const schemaTargets = <String>[
   'MetricSeriesResponse', // the series of one host metric
   'SecurityFindingList', // what the log rules and the scanners found
   'SecurityFindingDetail', // one finding with its evidence and its history
+  'ServiceVulnList', // what is wrong with the libraries of applications
+  'ServicePackageList', // and what a service runs with
+  'SecurityTimeline', // and what else happened around it
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
   'SecurityScanner', // openlog-scanner: whether it is there and when it may run
   'SecurityScanJobList', // what it did last
+  'SecurityCompliance', // which controls something watches
 ];
 
 /// Schema names that would collide with something Flutter already owns.

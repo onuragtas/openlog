@@ -91,6 +91,7 @@ Precedence: **`start()` options > `OPENLOG_*` > `OTEL_*` > defaults**. The names
 | `OPENLOG_INFRA_STATE_DIR` | `infra_state_dir` | `/var/lib/openlog-infra-agent` | Where the infra agent persists a generated host id |
 | `OPENLOG_STATE_DIR` | `state_dir` | user cache dir `/openlog` | Where this agent persists a generated host id (last resort) |
 | `OPENLOG_RUNTIME_METRICS` | `runtime_metrics` | `true` | Python runtime and process metrics |
+| `OPENLOG_REPORT_PACKAGES` | `report_packages` | `true` | Send the names and versions of the installed distributions once per start, to find known vulnerabilities in them ([what is sent](https://github.com/onuragtas/openlog/blob/master/docs/contracts/apm.md#14-application-libraries)) |
 | `OPENLOG_METRIC_EXPORT_INTERVAL` (Go duration; `OTEL_METRIC_EXPORT_INTERVAL` in ms) | `metric_interval` (seconds) | `60s` | Metric export interval |
 | `OPENLOG_SHUTDOWN_TIMEOUT` (Go duration) | `shutdown_timeout` (seconds) | `5s` | Bound of the final flush |
 | — | `export_timeout` (seconds) | `10` | Timeout of one export request |

@@ -17,6 +17,7 @@ import 'host_screen.dart';
 import 'list_scaffold.dart';
 import 'pick_sheet.dart';
 import 'security_labels.dart';
+import 'security_timeline_screen.dart';
 import 'severity.dart';
 import 'theme.dart';
 
@@ -178,8 +179,20 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
           Tag(label: securityKindLabel(l, f.kind.wire)),
           if (f.overdue)
             Tag(label: l.securityOverdue, level: SeverityLevel.critical),
+          if ((f.deployments ?? const []).isNotEmpty)
+            Tag(label: l.changeDuringDeployment),
         ],
       ),
+      if ((f.deployments ?? const []).isNotEmpty)
+        Padding(
+          key: const Key('finding-deployments'),
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            '${f.deployments!.map(deploymentText).join(', ')} · '
+            '${l.securityDeploymentHint}',
+            style: muted,
+          ),
+        ),
       const SizedBox(height: 12),
       _actions(l, f),
       if (_c.stale)
@@ -346,6 +359,29 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
               ),
           ],
         ),
+      DetailSection(
+        title: l.timelineTitle,
+        children: [
+          Text(l.timelineHint, style: muted),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('finding-timeline'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SecurityTimelineScreen(
+                    session: widget.session,
+                    sections: widget.sections,
+                    id: f.id,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.timeline, size: 16),
+              label: Text(l.timelineShow),
+            ),
+          ),
+        ],
+      ),
       DetailSection(
         title: l.securityHistory,
         children: [

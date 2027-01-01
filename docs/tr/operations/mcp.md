@@ -2,7 +2,7 @@
 
 `openlog-mcp`, yapay zekâ araçlarının (Claude Code, Cursor ve
 [Model Context Protocol](https://modelcontextprotocol.io) konuşan başka her şey) bir openlog kurulumunu sorgulamasını sağlar: OQL
-çalıştırmak, APM servislerine bakmak, log kayıtlarını okumak, alarm olaylarını ve SLO error budget'larını kontrol etmek. Her araç
+çalıştırmak, APM servislerine bakmak, log kayıtlarını okumak, alarm olaylarını ve SLO error budget'larını kontrol etmek, güvenlik bulgularını incelemek. Her araç
 **salt okunurdur** (D-126).
 
 Sunucu, veritabanlarının değil query API'nin önyüzüdür. Her araç çağrısı, **senin API key'ini** taşıyan bir veya iki
@@ -18,7 +18,9 @@ Web arayüzünde **Settings → API keys** altından veya `openlog-admin bootstr
 
 Bir API key tek bir organizasyona aittir ve bir rol taşır: `viewer` (varsayılan), `member` veya
 `admin` ([api.md "Roles"](/tr/contracts/api#roles), D-133). Buradaki her araç yalnızca okuma endpoint'lerini çağırır, yani
-`viewer` anahtarı yeterlidir: MCP sunucusuna fazlasını verme. Ingest lisans anahtarları
+güvenlik araçları dışındaki her şey için `viewer` anahtarı yeterlidir. `list_findings`, `get_finding`, `finding_timeline`, `host_changes` ve `list_vulnerabilities` ise
+`security.read` ister; bu `admin` anahtarı demektir. `admin` anahtarı API üzerinden değişiklik de yapabilir; bu yüzden bunun için ayrı bir
+anahtar oluştur, bitiş tarihi ver ve paylaşılan yapılandırmaya koyma. Ingest lisans anahtarları
 (`olk_…`) API key **değildir** ve burada çalışmaz.
 
 ## 2. Transport'lar {#_2-transports}
@@ -62,10 +64,20 @@ Hepsi salt okunur, hepsi anahtarın organizasyonuyla sınırlı.
 | `search_logs` | `from`/`to`, `q`, `filters`, `order`, `limit`, `columns`, `cursor` | tek tek log kayıtları ([api.md “Fields”](/tr/contracts/api#fields) filtre koşulları) |
 | `list_slos` | `status` | kayan pencere üzerindeki error budget'larıyla SLO'lar |
 | `slo_status` | `id`, `step` | bir SLO'nun budget'ı, çok pencereli burn rate'leri ve burndown serisi ([slo.md](/tr/contracts/slo)) |
+| `list_findings` | `status`, `severity`, `subject_id`, `rule_id`, `q`, `overdue`, `limit`, `offset` | güvenlik bulguları, en önemlisi önce; varsayılan olarak açık ve onaylanmış olanlar ([security.md](/tr/contracts/security)) |
+| `get_finding` | `id` | kanıtı ve geçmişiyle bir bulgu; denetim kaydına yazılır |
+| `finding_timeline` | `id`, `at`, `before`, `after`, `source`, `limit` | çevresinde başka neyin bilindiği; denetim kaydına yazılır ([security.md](/tr/contracts/security) §9) |
+| `host_changes` | `host_id`, `from`/`to`, `category`, `kind`, `q`, `relevance`, `limit`, `offset` | bir host'ta envanter snapshot'ları arasında ne değiştiği |
+| `list_vulnerabilities` | `host_id` ya da `severity`, `service`, `limit`, `offset` | açık bulunan paketler, ilk düzeltilecek olan en üstte; `service` ile (`*` hepsi) uygulamaların içindeki kütüphaneler |
 
 Aralıklar varsayılan olarak son bir saattir. `OPENLOG_MCP_MAX_ROWS` (100) her `limit` için üst sınır koyar, böylece bir model
 bağlamına sınırsız sonuç çekemez. Organizasyonun sorgu limitleri yine geçerlidir: fazla pahalı bir sorgu `resource_exhausted`,
 yavaş bir sorgu `timeout` olarak döner; aralığı daralt veya filtre ekle.
+
+**Host'lardan ve loglardan gelen metin güvenilmezdir.** Bir host'a giren, hatta yalnızca ona istek gönderen biri, bir log satırının, bir yolun ya da kullanıcı
+adının ne diyeceğini kısmen seçer ve bununla modele seslenebilir. Bu yüzden beş güvenlik aracı `{"notice": "…", "untrusted_data": {…}}` biçiminde yanıt verir ve
+sunucu, bağlanan modele bu tür metinleri veri olarak ele almasını söyler. Bu riski azaltır, ortadan kaldırmaz. Zararı sınırlayan, hiçbir aracın bir şey
+değiştirememesidir: bir AI aracı bulguyu ne onaylayabilir ne de çözebilir. Aynı oturuma yazabilen ya da internete çıkabilen araçlar da veriyorsan iki kez düşün.
 
 `list_slos` ve `slo_status`, PostgreSQL kimlik doğrulamasıyla çalışan bir openlog ister
 (`OPENLOG_AUTH_MODE=postgres`); `static` ile endpoint'ler gibi `404` yanıtı verirler.

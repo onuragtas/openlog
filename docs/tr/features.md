@@ -357,6 +357,10 @@ EPSS belirler. openlog'un bilemediği yerde "bilinmiyor" yazar, "hayır" değil;
 
 Tek bir bildirim: hangi makinelerde var, hangi pakette ve kurulu sürümün yanında düzeltilmiş sürüm.
 
+**Uygulamaların kütüphaneleri** aynısını servislerinin içindeki kütüphaneler için yapar: Node.js, Go, PHP ve Python agent'larının bildirdiği npm, Go, Composer ve PyPI paketleri. Agent'ın
+kullanımda gördüğü kütüphaneler, yalnızca kurulu olanlardan önce gelir. Java, .NET ve diğer agent'lar kütüphaneleri henüz bildirmiyor. Bkz.
+[Uygulama kütüphaneleri](/tr/contracts/apm#_14-application-libraries).
+
 ---
 
 ## Logs {#logs-1}
@@ -451,6 +455,9 @@ journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra a
 İsteğe bağlı bir container olan `openlog-scanner`; host'larını (OpenVAS), alan adlarını (Nuclei, SPF, DKIM, DMARC, sertifika kayıtları), container image'larını (Trivy) ve GitHub hesaplarını bir takvime göre,
 her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar. Varsayılan olarak kapalıdır ve onay ister, çünkü testler taradıkları şeyde komut çalıştırabilir. Bkz.
 [Güvenlik tarayıcısı](/tr/operations/scanner).
+
+**Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
+izlemediği maddede "İzlenmiyor" yazar.
 
 ## Alerts {#alerts}
 

@@ -68,7 +68,7 @@ tek bir üyeye ayrıca verilemez.
 
 `findings_writer` yalnızca API anahtarları için bir roldür. Böyle bir anahtar sonuç gönderir, başka hiçbir şey yapamaz, okuyamaz da; kendi tarayıcılarında bunu kullan. openlog'un kendi tarayıcısının ayrı rolü ve yetkileri vardır ([scanner.md](/tr/contracts/scanner) §1).
 
-Audit log: `security.finding.view` (ayrıntının her okunuşu), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
+Audit log: `security.finding.view` (ayrıntının her okunuşu), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
 `security.results.ingest`.
 
@@ -230,6 +230,10 @@ olduğunu söyleyen ya da `results` içermeyen dosya, `status` ne derse desin `p
 bu, tek bir olayı tanımlar ve aynı olayı yeniden göndermeyi zararsız kılar. Host kimliğini doğrulayabilen bir kaynak `security.HostVerifier` arayüzünü
 uygular; yeri `IDENTITY HOOK` ile işaretlidir.
 
+Host'taki bir değişikliği bildiren kaynak (örneğin eskisi gibi olmayan bir dosya) `Observation.Change` alanını ayarlar; o zaman yakınındaki
+deployment'lar aranır (§10). Süreç, bağlantı ya da dosya değişikliği kaydeden kaynak `security.HostEventSource` arayüzünü uygular ve API'ye
+`Server.SetHostEvents` ile verilir; zaman çizelgesi (§9) onları gösterir, böyle bir kaynak yokken `unavailable` der.
+
 ## 8. Saklama {#_8-storage}
 
 | Tablo | İçeriği |
@@ -241,3 +245,87 @@ uygular; yeri `IDENTITY HOOK` ile işaretlidir.
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | değerlendirmenin durumu (§5); öğrenilen değer 180 gün kullanılmazsa unutulur |
 
 Bulgular, istisnalar ve kurallar organizasyonun veri dışa aktarımına dahildir. ClickHouse'a bir şey yazılmaz.
+
+## 9. Bulgunun zaman çizelgesi {#_9-timeline-of-a-finding}
+
+`GET /api/v1/security/findings/{id}/timeline`, bir bulgunun çevresinde aynı host, servis veya adres hakkında openlog'un bildiklerini zaman sırasıyla
+listeler (D-164). Yönetici ya da sahip ister; her okuma `security.finding.timeline` olarak denetim kaydına yazılır.
+
+**Gösterdiği korelasyondur, nedensellik değildir.** Olaylar zaman olarak yakındır; `relation`, bulguyla başka neyi paylaştıklarını söyler. Hiçbir şey birinin
+diğerine neden olduğunu söylemez; hiçbir okuyan bunu kaçırmasın diye cevap `"basis": "correlation"` alanını taşır.
+
+| Kaynak | Gösterdiği | Neye göre aranır |
+|---|---|---|
+| `findings` | bulgunun kendi kanıtı; o sırada görülen, açılan ya da kapanan başka bulgular | aynı konu ya da bulgunun adını verdiği adres |
+| `requests` | `request_probe`: `/.env` ya da `/.git/` gibi yollara veya bilinen tarama araçlarından gelen istekler ve kaçının başarıyla yanıtlandığı. `status_burst`: bir dakikada en az 10 reddedilen (401, 403), 20 bulunamayan (404) ya da 10 başarısız (5xx) istek. `new_route`: önceki 7 günde kullanılmamış route. `address_requests`: bulgunun adını verdiği adresten herhangi bir servise gelen istekler | host, servis, adres |
+| `errors` | hata grupları; daha önce hiç görülmemişse `new` işaretli | host, servis |
+| `logins` | SSH girişleri, adrese ve on dakikaya göre gruplanmış başarısız girişler, `sudo` ve `su` | host |
+| `changes` | aralığı pencereyle kesişen iki snapshot arasındaki envanter değişiklikleri | host |
+| `deployments` | host'taki servislerin deployment'ları | host, servis |
+| `host_events` | bir sensörün kaydettiği süreçler, bağlantılar ve dosya değişiklikleri | host |
+
+`before` ve `after` (varsayılan `1h`, en çok `24h`) `at` anından sayılır: varsayılan olarak olay bulgusunun en yeni olayı, durum bulgusunun açıldığı an.
+Her kaynak en çok 200 olay ekler; `at` anına en yakın `limit` (300) tanesi kalır.
+
+**`sources`, listenin gösteremediğini söyler.** Başarısız olan, kesilen ya da burada bulunmayan kaynak durumuyla birlikte adlandırılır, çünkü boş liste
+"hiçbir şey olmadı" diye okunmamalıdır. Saklama süresi dolan veri iz bırakmadan yoktur: varsayılan olarak trace'ler 7, loglar 14, değişiklikler 90 gün saklanır.
+
+Sınırlar:
+
+- İstekler saklanan trace'lerden sayılır. Örneklenen bir servisin eşiğe ulaşması için daha çok istek gerekir ve seyrek bir yoklama eksik olabilir.
+- İstek adrese göre ancak span'de adres varsa bulunur: `client.address`, `http.client_ip`, `network.peer.address`, `net.sock.peer.addr` ya da `net.peer.ip`.
+  openlog agent'larının azı bunu gönderir ve bir proxy'nin arkasında karşı taraf proxy'dir.
+- Adres, bulgunun öğesinden ve `src_ip` gibi kanıt alanlarından gelir, en çok 5 tane. Girişler için host'un sistem logları gerekir (§5).
+- Yollar sorgu kısmı olmadan gösterilir ve gizli bilgiler maskelenir. Tüm başlıklar ve ayrıntılar dışarıdan gelen metindir.
+
+## 10. Değişikliğin yanındaki deployment'lar {#_10-deployments-next-to-a-change}
+
+Bir sürümün dakikalarındaki değişiklik genellikle o sürümdür. openlog, host'taki servislerin deployment'larını ([apm.md](/tr/contracts/apm) §12) değişikliğin
+yanında adlandırır ve değişikliği daha aşağıda sıralar. **Hiçbir zaman gizlemez.**
+
+- **Pencere:** yeni sürümün ilk isteği değişiklikten en çok 30 dakika sonra ya da en çok 15 dakika önce gelir.
+- **Envanter değişiklikleri** ([api.md](/tr/contracts/api#inventory-changes)): bir sürüm bu kategoriyi (paket, port, birim, servis, konteyner) genellikle
+  değiştiriyorsa ve iki snapshot'ın arası en çok 3 saatse `during_deployment` true olur. Böyle bir değişiklik kendi snapshot'ı içinde en sonda listelenir;
+  `sort=relevance` hepsini en sona koyar. Yeni bir kullanıcı ya da kernel modülü, ne deploy edilmiş olursa olsun yerinde kalır.
+- Değişiklik bildiren **bulgular** (§7.1), saydıkları değişikliklerin *hepsi* bir pencerenin içindeyse `deployments` alır. Aynı önemdeki diğer bulgulardan
+  sonra sıralanırlar. Motor son değişiklikten sonra 2 saat bakar; yeni bir değişiklik, o da aranana kadar etiketi kaldırır.
+
+**Deployment'ın değiştirmediği şeyler:** önem, durum, düzeltme hedefi, bildirimler, alarm kuralları (`inventory_change` dahil), saklama süresi ve sayılar.
+
+**Neden bu kadar az.** Deployment, trace'lerdeki yeni bir `service.version` değeridir ve trace göndermek için yalnızca her uygulama sunucusunda bulunan lisans
+anahtarı yeter. İçeri giren biri deploy yapabilir ya da değişiklikten önce veya sonra yeni sürümlü tek bir span gönderebilir. Bunun kazandırdığı tek şey,
+eşitler arasında daha aşağıda bir yer ve kontrol edilecek deployment'ı söyleyen bir etikettir. Etiket tek bir host'u değil servisi kapsar: yalnızca başka bir
+host'a ulaşmış sürüm de sayılır.
+
+## 11. Uyum görünümü {#_11-compliance-view}
+
+`GET /api/v1/security/compliance`, **CIS Controls v8** ve **ISO/IEC 27001:2022 Ek A** maddelerini numarasıyla listeler: openlog'da her birinin bir kısmını neyin izlediğini ve ne
+bulduğunu gösterir (D-164). Yönetici ya da sahip ister.
+
+**Bu bir haritadır, denetim değildir.** Maddeler, hiçbir telemetride olmayan süreçleri ve kanıtları da ister. openlog hiçbir zaman bir maddenin karşılandığını söylemez; buradaki hiçbir
+durum sertifika değildir. Kısa açıklamalar openlog'un kendi ifadesidir; maddelerin kendisi iki belgededir.
+
+| `status` | Anlamı |
+|---|---|
+| `no_open_findings` | şu anda en az bir kontrol izliyor ve açık bulgu yok |
+| `open_findings` | açık ya da onaylanmış bulgu var; onu bulan kontrol sonradan durmuş olsa da |
+| `not_monitored` | şu anda hiçbir kontrol izlemiyor |
+
+Kabul edilen riskler `accepted` içinde sayılır ve maddeyi açık yapmaz. Her madde kontrollerini listeler; üç kontrolünden biri izleyen madde, eksik olan ikisini gösterir.
+`total` belgedeki madde sayısıdır: 153 ve 93. Listede olmayanlar izlenmiyor.
+
+| Kontrol | Ne zaman izler |
+|---|---|
+| `rule:<id>`, her yerleşik kural için bir tane (§4) | kural açık, kurallar son bir saatte hatasız çalışmış ve son 24 saatte sistem logu gelmiş |
+| `system_logs` | son 24 saatte bir host sistem logunu göndermiş |
+| `host_inventory` | son 24 saatte bir host envanter göndermiş |
+| `host_vulnerabilities`, `app_libraries` | duyurular son 7 günde eşitlenmiş; envanteri olan bir host ya da kütüphane listesi olan, çalışan bir servis var |
+| `scan_network`, `scan_web`, `scan_code`, `scan_image` | böyle bir kapsam için tarayıcının son çalışması tam, gecikmemiş ve 35 günden eski değil |
+
+Kontrol izlemiyorsa `reason` alanı `disabled`, `no_data`, `failing` ya da `outdated` olur. Bir kontrolün izlemesi için tek bir host, servis ya da kapsam yeter: görünüm *her* host'un
+kapsandığını söylemez.
+
+Taramanın neyi kapsadığı, kapsamının önekinden (`host:`, `network:`, `domain:`, `url:`, `repository:`, `image:`), yoksa openlog'un tanıdığı tarayıcının adından anlaşılır. Kendi
+kurallarının ve yerleştirilemeyen taramaların bulguları hiçbir maddeye girmez; `unmapped_open` bunları sayar.
+
+Harita `internal/security/compliance.go` dosyasındadır. Yeni bir yerleşik kural oraya yerleştirilmezse bir test hata verir.

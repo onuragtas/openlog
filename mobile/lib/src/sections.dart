@@ -12,6 +12,7 @@ import 'api/client.dart';
 import 'audit.dart';
 import 'cloud.dart';
 import 'api/schema.g.dart';
+import 'app_libraries.dart';
 import 'dashboards.dart';
 import 'databases.dart';
 import 'detail.dart';
@@ -414,8 +415,16 @@ class Sections {
   Future<void> refreshSecurityScans() =>
       Future.wait([securityScans.refresh(), securityScanner.refresh()]);
 
+  late final SecurityComplianceController securityCompliance =
+      SecurityComplianceController(client);
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
+  AppVulnerabilitiesController appVulnerabilities({String service = ''}) =>
+      AppVulnerabilitiesController(client, service: service);
+  ServicePackagesController servicePackages(String service) =>
+      ServicePackagesController(client, service);
+  SecurityTimelineController securityTimeline(String id) =>
+      SecurityTimelineController(client, id);
 
   /// Made per screen, like the instance's: each is about one statement, one
   /// instance or one transaction the person opened.
@@ -685,6 +694,7 @@ class Sections {
     securityRules,
     securityScans,
     securityScanner,
+    securityCompliance,
     logs,
     logPatterns,
     logVolume,

@@ -65,6 +65,7 @@ const SecurityFindingPage = lazyRouteComponent(() => import("@/routes/security")
 const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
 const SecurityScannerPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityScannerPage");
+const SecurityCompliancePage = lazyRouteComponent(() => import("@/routes/security"), "SecurityCompliancePage");
 const FindingSettingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySettingsPage");
 const RumPage = lazyRouteComponent(() => import("@/routes/rum"), "RumPage");
 const ProfilesPage = lazyRouteComponent(() => import("@/routes/profiles"), "ProfilesPage");
@@ -578,7 +579,7 @@ const apmServicesRoute = createRoute({
   component: ApmServicesPage,
 });
 
-export const APM_TABS = ["overview", "transactions", "errors", "databases", "map", "traces"] as const;
+export const APM_TABS = ["overview", "transactions", "errors", "databases", "libraries", "map", "traces"] as const;
 export type ApmTab = (typeof APM_TABS)[number];
 const TX_SORTS = ["time", "throughput", "avg", "slowest", "errors", "error_rate", "apdex", "name"] as const;
 const DB_SORTS = ["time", "calls", "slowest", "errors", "error_rate", "max", "statement", "database"] as const;
@@ -761,6 +762,8 @@ const VULN_SEVERITIES = ["critical", "high", "medium", "low", "none"] as const;
 export interface VulnerabilitiesSearch {
   /** only the findings of this severity */
   severity?: (typeof VULN_SEVERITIES)[number];
+  /** Libraries of applications instead of the packages of hosts. */
+  of?: "apps";
 }
 
 const vulnerabilitiesRoute = createRoute({
@@ -768,6 +771,7 @@ const vulnerabilitiesRoute = createRoute({
   path: "/vulnerabilities",
   validateSearch: (s: Record<string, unknown>): VulnerabilitiesSearch => ({
     severity: (VULN_SEVERITIES as readonly string[]).includes(String(s.severity)) ? (String(s.severity) as VulnerabilitiesSearch["severity"]) : undefined,
+    of: s.of === "apps" ? "apps" : undefined,
   }),
   component: VulnerabilitiesPage,
 });
@@ -809,6 +813,7 @@ const securityExceptionsRoute = createRoute({
 });
 const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, path: "/rules", component: SecurityRulesPage });
 const securityScannerRoute = createRoute({ getParentRoute: () => securityRoute, path: "/scanner", component: SecurityScannerPage });
+const securityComplianceRoute = createRoute({ getParentRoute: () => securityRoute, path: "/compliance", component: SecurityCompliancePage });
 const securitySettingsRoute = createRoute({ getParentRoute: () => securityRoute, path: "/settings", component: FindingSettingsPage });
 
 // ---- Real user monitoring (routes/rum.tsx, docs/contracts/rum.md §7, D-136) ----
@@ -1249,6 +1254,7 @@ export const routeTree = rootRoute.addChildren([
       securityExceptionsRoute,
       securityRulesRoute,
       securityScannerRoute,
+      securityComplianceRoute,
       securitySettingsRoute,
     ]),
     rumRoute,

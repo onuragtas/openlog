@@ -86,6 +86,7 @@ openlog distro/configurator'ını seçer (`OTEL_PYTHON_DISTRO=openlog`, `OTEL_PY
 | `OPENLOG_INFRA_STATE_DIR` | `infra_state_dir` | `/var/lib/openlog-infra-agent` | Altyapı ajanının ürettiği host id'yi sakladığı yer |
 | `OPENLOG_STATE_DIR` | `state_dir` | kullanıcı önbellek dizini `/openlog` | Bu ajanın ürettiği host id'yi sakladığı yer (son çare) |
 | `OPENLOG_RUNTIME_METRICS` | `runtime_metrics` | `true` | Python runtime ve süreç metrikleri |
+| `OPENLOG_REPORT_PACKAGES` | `report_packages` | `true` | Kurulu paketlerin adlarını ve sürümlerini başlangıçta bir kez gönder; bilinen açıklar bununla bulunur ([ne gönderilir](/tr/contracts/apm#_14-application-libraries)) |
 | `OPENLOG_METRIC_EXPORT_INTERVAL` (Go süresi; `OTEL_METRIC_EXPORT_INTERVAL` ms cinsinden) | `metric_interval` (saniye) | `60s` | Metrik export aralığı |
 | `OPENLOG_SHUTDOWN_TIMEOUT` (Go süresi) | `shutdown_timeout` (saniye) | `5s` | Son flush'ın üst sınırı |
 | — | `export_timeout` (saniye) | `10` | Tek bir export isteğinin zaman aşımı |

@@ -1082,8 +1082,10 @@ değildir: root olan biri istediği adı seçebilir.
 **Bir yükseltme tek satırdır.** Yükseltmenin değiştirdiği birimler, işletim sistemi sürümü ve servis sürümü `related` içindedir ve kendi satırları
 yoktur. İlk kurulum toplanmaz: birimi, kullanıcısı ve portu görünür kalır; nedeni ne olursa olsun yeni bir port ya da kullanıcı da öyle.
 
-**`deployments`**, host'un servislerinin `previous_time` ile `time`'dan 15 dakika sonrası arasındaki deployment'larıdır
-([apm.md](/tr/contracts/apm) §12), en fazla 3 tane. `service.version`'dan tespit edilirler, yani APM'i olmayan bir host'ta yoktur.
+**`deployments`**, host'un servislerinin `previous_time`'dan 15 dakika öncesi ile `time`'dan 30 dakika sonrası arasındaki deployment'larıdır
+([apm.md](/tr/contracts/apm) §12), en fazla 3 tane. `service.version`'dan anlaşılırlar, bu yüzden APM'i olmayan bir host'ta yoktur. `during_deployment`, bir sürümün
+bu kategoriyi genellikle değiştirdiğini söyler: böyle bir değişiklik kendi snapshot'ındaki diğerlerinden sonra, `sort=relevance` ile en sonda listelenir. Hiçbir zaman
+gizlenmez ve yine alarm üretir, çünkü trace gönderebilen herkes bir deployment gösterebilir ([security.md](/tr/contracts/security) §10).
 
 ### `GET /api/v1/inventory/search?category=&q=&limit=` {#get-api-v1-inventory-search-category-q-limit}
 Tüm host'ların son tamamlanmış snapshot'ları üzerinde: `category` (zorunlu) içinde key'i `q` içeren öğeler (büyük/küçük harf duyarsız).
@@ -2040,6 +2042,7 @@ biçimleri `openapi.yaml` içindedir.
 |---|---|
 | `GET /security/findings` | bir sayfa: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (varsayılan `severity`, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, en çok 200), `offset` |
 | `GET /security/findings/{id}` | ayrıntı, kanıt, geçmiş |
+| `GET /security/findings/{id}/timeline` | çevresinde aynı host, servis veya adres hakkında başka neyin bilindiği: `at`, `before`, `after` (`1h`, en çok `24h`), `source`, `limit` (300, en çok 1000); [security.md](/tr/contracts/security) §9 |
 | `POST /security/findings/status` | en çok 200 bulgu için `{"ids", "status": "open\|acknowledged\|resolved", "note"?}`; değişen id'leri döner |
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | atama, not, riski kabul |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
@@ -2051,6 +2054,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/scanner/candidates` | adresleriyle host'lar ve container'ların çalıştırdığı image'lar |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | taramalar; durdurma; taramanın yol açtığı ve bildirilmeyen log satırları |
 | `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | yalnızca `openlog-scanner`: iş alma, haber verme |
+| `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
 | `POST /security/results` · `POST /security/results/sarif` | tarayıcı sonuçları |
 
 ## Güvenlik açıkları {#vulnerabilities}
@@ -2156,6 +2160,16 @@ Tek bir advisory'nin veya tek bir host'un bulguları (host için `coverage` de d
 `fixed_in` (bu host için yoksa `""`; nedenini `fix_state` söyler), yukarıdaki cevaplar ve `evidence`'ları. `sort`: `priority` (varsayılan, sonra pakete göre), `severity`, `score`, `epss`, `advisory`, `package`, `host`, `version` (metin olarak), `ecosystem`. `limit` varsayılan olarak 1000'dir ve orada durur; daha büyüğü reddedilmez, buna kesilir. Yanıt `has_more` taşır (bkz. [Listeler](#lists)).
 
 Advisory ayrıca tüm açık bulguları üzerinden ve sayfadan bağımsız olarak `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix", "needs_subscription"}` ve yukarıdaki cevapları döner: herhangi bir host'taki en ciddi severity ve en yüksek skor. Açık bulgusu olmayan advisory `404`'tür. Sonuncuyu aşan sayfa `findings` olmadan `200`'dür, çünkü advisory hâlâ vardır.
+
+### `GET /api/v1/service-vulnerabilities?service=&namespace=&environment=&ecosystem=&severity=&q=&sort=&dir=&limit=&offset=`
+
+Uygulama kütüphanelerindeki açık bulgular ([apm.md](/tr/contracts/apm) §14), ilk düzeltilecek olan en üstte. Agent kütüphaneyi kullanımda gördüyse `loaded` `yes`, yalnızca kurulu olduğu biliniyorsa
+`unknown` olur. `severity_counts`, diğer filtrelerden kalanların sayısıdır. `limit` 100, en çok 1000.
+
+### `GET /api/v1/apm/services/{service}/packages?namespace=&environment=&q=&sort=&dir=&limit=&offset=`
+
+Servisin şu anda çalıştığı kütüphaneler ve açık bulguları. `reports`, bunun hangi listelerden çıktığını söyler: host, runtime, başlangıç zamanı, listenin kesilip kesilmediği ve `matched`: openlog'da
+o ekosistemin duyuruları olup olmadığı. Rapor olmaması hiçbir şey gönderilmediği anlamına gelir, sorun olmadığı anlamına değil.
 
 ### `GET /api/v1/vulnerabilities/catalog/status` {#get-api-v1-vulnerabilities-catalog-status}
 Kataloğun ne tuttuğu ve her ekosistemin en son ne zaman eşitlendiği. Boş listeyi hiç eşitlenmemiş bir feed'den

@@ -164,6 +164,7 @@ Development helpers (copy the source to a scratch directory, build inside the of
 | `openlog.transaction_tracer.max_memory_kb` | `4096` | all | |
 | `openlog.log_level` | `warning` | all | `off`, `error`, `warning`, `info`, `debug`; PHP error log, at most 10 lines per minute per process |
 | `openlog.userland_hooks` | `1` | system | `0` = lean mode: no fcall observer (PHP 8) / `zend_execute_ex` override (7.x), so the engine's per-call observer cost disappears; only internal functions are instrumented (PDO, mysqli, pgsql, phpredis, curl, streams, sleep). Lost: framework route names, framework-reported exceptions, Predis, long-running worker transactions; uncaught exceptions are recorded from the fatal error. See "Overhead" |
+| `openlog.report_packages` | `1` | system | Send the names and versions of the Composer packages once per start, to find known vulnerabilities in them ([what is sent](https://github.com/onuragtas/openlog/blob/master/docs/contracts/apm.md#14-application-libraries)) |
 
 PHP functions (log correlation, custom naming): `openlog\trace_id(): string`, `openlog\span_id(): string`,
 `openlog\traceparent(): string`, `openlog\set_transaction_name(string $name): bool`, `openlog\is_sampled(): bool`,

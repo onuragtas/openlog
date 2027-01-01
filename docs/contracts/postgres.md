@@ -473,6 +473,9 @@ export, and `vulnerability_sync.scope` which releases and kernels were kept of i
 `vulnerability_affected` got `subscription`, `urgency` and `module`, and its `ecosystem` is openlog's name of the release (`Ubuntu:22.04`, not
 `Ubuntu:22.04:LTS`). ClickHouse `host_vulnerability_coverage` holds one row per host, 7 days after the last run that saw it.
 
+`0117_vuln_app_packages` adds `vulnerability_app_packages`: the application libraries the last complete sync looked for, by ecosystem ([apm.md](apm.md) §14). Names only, again
+without an `org_id`. Advisories about them are in `vulnerabilities` with source `osv-apps`; one about a library nobody uses is not kept.
+
 `0110_alert_inventory_change` extends `alert_rules_type_check` with `inventory_change` (alerting.md §2.13).
 
 ## Security findings (`0112_security_findings`, `0113_security_notifications`)
@@ -486,6 +489,9 @@ CHECK constraints keep an accepted finding from having no end date. `0113` adds 
 
 What `openlog-scanner` may look at, its schedule, its scans and the log lines they caused; listed in [scanner.md](scanner.md) §8. Two rules are in the
 tables: scanning cannot be on without a recorded consent, and an organization has at most one running scan (partial unique index). Adds the API key role `scanner`.
+
+`0116_security_finding_deployments` adds `is_change`, `deployments` and `deployments_checked_at` to `security_findings`: the deployments near a change
+([security.md](security.md) §10). They label and sort, and no query filters by them.
 
 ## Job monitoring (`0096_job_monitors`)
 

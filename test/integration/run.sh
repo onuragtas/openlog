@@ -37,6 +37,7 @@ shared_pkgs=(
 	./internal/hostidentity
 	./internal/inventory
 	./internal/vuln
+	./internal/vuln/apps
 	./internal/security
 )
 # Packages that start their own compose project when OPENLOG_TEST_POSTGRES_DSN is unset.

@@ -1192,6 +1192,19 @@ pool'unkiyle etiketlerdi (nginx ve PostgreSQL sum'ları da taşımaz, §6.1).
 `?full`'un süreç başına detayı toplanmaz: `pm.max_requests` ile yenilenen worker başına bir seri, bilgiden çok
 churn'dür.
 
+### 6.19 SQL kontrolleri (`sql_checks`, D-164) {#_6-19-sql-checks-sql-checks-d-164}
+
+Hiç satır döndürmemesi gereken sorgu biçiminde bir iş kuralı; PostgreSQL, MySQL ve MariaDB'de çalışır ([rehber](/tr/guide/business-rules)). Entegrasyon değildir:
+kontrol keşfedilmiş bir servise bağlanmaz ve yalnızca bu host'un `config.yaml` dosyasında tanımlanır, hiçbir zaman openlog'dan gelmez. Metrikler host kaynağına aittir.
+
+| Metrik | Tür | Birim | Attribute'lar |
+|---|---|---|---|
+| `openlog.check.violations` | Gauge, int | `{row}` | `openlog.check.name`, `db.system.name` (`postgresql`, `mysql`), `db.namespace` |
+| `openlog.check.up` | Gauge, int | `1` | aynıları ve `0` iken `error.type` |
+
+`violations` `max_rows` değerinde durur ve `up` `0` iken gönderilmez. `error.type`; `sqlstate_<kod>`, `mysql_<numara>`, `timeout`, `connection`, `configuration`,
+`tls_ca_file`, `protocol`, `password_unavailable`, `superuser_refused` ya da `privileged_role_refused` olur, hiçbir zaman veritabanı hatasının metni olmaz. Her çalışma tek örnek gönderir.
+
 ## 7. Kubernetes (altyapı ajanı, M4, D-070, D-071) {#_7-kubernetes-infra-agent-m4-d-070-d-071}
 
 Altyapı ajanı Kubernetes'te `deploy/helm/openlog-agent` chart'ından iki modda çalışır ([operations/kubernetes.md](/tr/operations/kubernetes)):

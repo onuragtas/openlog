@@ -80,6 +80,7 @@ Precedence: **options > `OPENLOG_*` > `OTEL_*` > defaults**. The names are the G
 | `OPENLOG_INFRA_STATE_DIR` | `infraStateDir` | `/var/lib/openlog-infra-agent` | Where the infra agent persists a generated host id |
 | `OPENLOG_STATE_DIR` | `stateDir` | user cache dir `/openlog` | Where this agent persists a generated host id (last resort) |
 | `OPENLOG_RUNTIME_METRICS` | `runtimeMetrics` | `true` | Node.js runtime metrics |
+| `OPENLOG_REPORT_PACKAGES` | `reportPackages` | `true` | Send the names and versions of the installed npm packages once per start, to find known vulnerabilities in them ([what is sent](https://github.com/onuragtas/openlog/blob/master/docs/contracts/apm.md#14-application-libraries)) |
 | `OPENLOG_PROFILING` | `profiling` | `false` | Continuous CPU profiling, see [Profiling](#profiling) |
 | `OPENLOG_PROFILE_INTERVAL` (Go duration) | `profileIntervalMs` | `60s` | How long each CPU profile covers |
 | `OPENLOG_METRIC_EXPORT_INTERVAL` (Go duration; `OTEL_METRIC_EXPORT_INTERVAL` in ms) | `metricIntervalMs` | `60s` | Metric export interval |

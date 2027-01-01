@@ -6186,6 +6186,60 @@ class LTr extends L {
   String get securityTabScans => 'Taramalar';
 
   @override
+  String get securityTabCompliance => 'Uyum';
+
+  @override
+  String get securityComplianceHint =>
+      'openlog\'un her maddede neyi izlediği ve ne bulduğu. Bu bir denetim ya da sertifika değildir: maddeler openlog\'un göremediği süreçleri ve kanıtları da ister.';
+
+  @override
+  String securityComplianceListed(int listed, int total) {
+    return '$total maddenin $listed tanesi için openlog\'da kontrol var. Diğerleri izlenmiyor.';
+  }
+
+  @override
+  String securityComplianceUnmapped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count açık bulgu bu maddelerin hiçbirine girmiyor.',
+      one: '1 açık bulgu bu maddelerin hiçbirine girmiyor.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityComplianceCovered => 'İzleniyor, açık bulgu yok';
+
+  @override
+  String securityComplianceOpen(int count) {
+    return '$count açık';
+  }
+
+  @override
+  String securityComplianceAccepted(int count) {
+    return '$count kabul edildi';
+  }
+
+  @override
+  String get securityComplianceNotMonitored => 'İzlenmiyor';
+
+  @override
+  String get securityComplianceWatching => 'İzliyor';
+
+  @override
+  String get securityComplianceDisabled => 'Kapalı';
+
+  @override
+  String get securityComplianceNoData => 'Veri gelmiyor';
+
+  @override
+  String get securityComplianceFailing => 'Çalışmıyor';
+
+  @override
+  String get securityComplianceOutdated => 'Son sonuç çok eski';
+
+  @override
   String get securitySearch => 'Başlık, öğe, kural veya konu';
 
   @override
@@ -6857,4 +6911,307 @@ class LTr extends L {
   @override
   String get roleScannerHint =>
       'Yalnızca openlog-scanner için: sırası gelen taramayı alır ve sonucunu gönderir.';
+
+  @override
+  String get changesUnusualFirst => 'Önce olağan dışı olanlar';
+
+  @override
+  String get changeDuringDeployment => 'Deployment sırasında';
+
+  @override
+  String get changeDuringDeploymentHint =>
+      'Bir sürüm bunu genellikle değiştirir ve yakınında bir deployment vardı; bu yüzden diğerlerinden sonra sıralanır. Bu kanıt değildir: trace gönderebilen herkes bir deployment gösterebilir.';
+
+  @override
+  String get securityDeploymentHint =>
+      'Bu bulgunun bildirdiği her değişiklik bir deployment\'ın yakınında oldu. Aynı önemdeki diğer bulgulardan sonra sıralanır; önemi, düzeltme hedefi ve bildirimleri aynıdır. Deployment, trace\'lerin söylediğidir, kanıt değildir.';
+
+  @override
+  String get timelineTitle => 'Bu bulgunun çevresi';
+
+  @override
+  String get timelineHint =>
+      'Aynı host, servis veya adres hakkında o sırada openlog\'un bildikleri. Açılması denetim kaydına yazılır.';
+
+  @override
+  String get timelineShow => 'Zaman çizelgesini göster';
+
+  @override
+  String get timelineWindow => 'Öncesi ve sonrası';
+
+  @override
+  String get timelineWindow15m => '15 dakika';
+
+  @override
+  String get timelineWindow1h => '1 saat';
+
+  @override
+  String get timelineWindow6h => '6 saat';
+
+  @override
+  String get timelineWindow24h => '24 saat';
+
+  @override
+  String get timelineCorrelation =>
+      'Bu olaylar zaman olarak yakın. Bu bir korelasyondur: buradaki hiçbir şey birinin diğerine neden olduğunu söylemez.';
+
+  @override
+  String timelineAddresses(String addresses) {
+    return 'Ayrıca aranan adresler: $addresses';
+  }
+
+  @override
+  String timelineFailed(String source, String message) {
+    return '$source okunamadı, bazı olaylar eksik olabilir: $message';
+  }
+
+  @override
+  String timelineCut(String sources) {
+    return 'Çok fazla olay olduğu için yalnızca bir kısmı gösteriliyor: $sources';
+  }
+
+  @override
+  String timelineMissing(String sources) {
+    return 'Burada kaydedilmiyor: $sources';
+  }
+
+  @override
+  String get timelineTruncated =>
+      'Yalnızca bulguya en yakın olaylar gösteriliyor.';
+
+  @override
+  String get timelineEmpty =>
+      'Bu sürede hiçbir şey kaydedilmemiş. Trace\'ler, loglar ve değişiklikler yalnızca belirli bir süre saklanır.';
+
+  @override
+  String timelineBetween(String from, String to) {
+    return '$from ile $to arasında';
+  }
+
+  @override
+  String timelineTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kez',
+      one: '$count kez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineService(String name) {
+    return 'Servis: $name';
+  }
+
+  @override
+  String timelineAddress(String address) {
+    return '$address adresinden';
+  }
+
+  @override
+  String get timelineNewError => 'Yeni';
+
+  @override
+  String get timelineOpenTrace => 'Trace\'i aç';
+
+  @override
+  String get timelineOpenFinding => 'Bulguyu aç';
+
+  @override
+  String get timelineSourceFindings => 'Bulgular';
+
+  @override
+  String get timelineSourceRequests => 'İstekler';
+
+  @override
+  String get timelineSourceErrors => 'Hatalar';
+
+  @override
+  String get timelineSourceLogins => 'Girişler';
+
+  @override
+  String get timelineSourceChanges => 'Değişiklikler';
+
+  @override
+  String get timelineSourceDeployments => 'Deployment\'lar';
+
+  @override
+  String get timelineSourceHostEvents => 'Süreçler ve bağlantılar';
+
+  @override
+  String get timelineRelationThis => 'Bu bulgu';
+
+  @override
+  String get timelineRelationSubject => 'Aynı konu';
+
+  @override
+  String get timelineRelationHost => 'Aynı host';
+
+  @override
+  String get timelineRelationService => 'Aynı servis';
+
+  @override
+  String get timelineRelationAddress => 'Aynı adres';
+
+  @override
+  String get timelineTypeFinding => 'Bulgu';
+
+  @override
+  String get timelineTypeFindingOpened => 'Bulgu açıldı';
+
+  @override
+  String get timelineTypeFindingResolved => 'Bulgu çözüldü';
+
+  @override
+  String get timelineTypeProbe => 'Yoklama istekleri';
+
+  @override
+  String get timelineTypeStatusBurst =>
+      'Çok sayıda reddedilen veya başarısız istek';
+
+  @override
+  String get timelineTypeNewRoute => 'Önceki hafta kullanılmayan route';
+
+  @override
+  String get timelineTypeAddressRequests => 'Adresten gelen istekler';
+
+  @override
+  String get timelineTypeError => 'Hata';
+
+  @override
+  String get timelineTypeLoginOk => 'SSH girişi';
+
+  @override
+  String get timelineTypeLoginFailed => 'Başarısız SSH girişleri';
+
+  @override
+  String get timelineTypeInventoryChange => 'Envanter değişikliği';
+
+  @override
+  String get timelineTypeDeployment => 'Deployment';
+
+  @override
+  String get timelineTypeProcess => 'Süreç başladı';
+
+  @override
+  String get timelineTypeConnection => 'Bağlantı açıldı';
+
+  @override
+  String get timelineTypeFile => 'Dosya değişti';
+
+  @override
+  String get timelineDetailRule => 'Kural';
+
+  @override
+  String get timelineDetailSource => 'Kaynak';
+
+  @override
+  String get timelineDetailStatus => 'Durum';
+
+  @override
+  String get timelineDetailAnswered => 'Başarıyla yanıtlanan';
+
+  @override
+  String get timelineDetailTool => 'Araç';
+
+  @override
+  String get timelineDetailRefused => 'Reddedilen veya başarısız';
+
+  @override
+  String get timelineDetailErrorType => 'Hata türü';
+
+  @override
+  String get timelineDetailUser => 'Kullanıcı';
+
+  @override
+  String get timelineDetailCategory => 'Kategori';
+
+  @override
+  String get timelineDetailKind => 'Değişiklik';
+
+  @override
+  String get timelineDetailPackage => 'Paket';
+
+  @override
+  String get timelineDetailPrevious => 'Önceki';
+
+  @override
+  String get timelineDetailEnvironment => 'Ortam';
+
+  @override
+  String get serviceTabLibraries => 'Kütüphaneler';
+
+  @override
+  String get appVulnsTitle => 'Uygulamaların kütüphaneleri';
+
+  @override
+  String get appVulnsHint =>
+      'Önce düzeltilmesi gereken en üsttedir: sahada istismar edilen, sonra kullanımda olan, sonra önem. “Kurulu”, hiçbir agent\'ın onu kullanımda görmediği anlamına gelir, kullanılmadığı anlamına değil.';
+
+  @override
+  String get appVulnsLoaded => 'Kullanımda';
+
+  @override
+  String get appVulnsInstalled => 'Kurulu';
+
+  @override
+  String get appVulnsNoFix => 'Düzeltilmiş bir sürüm bilinmiyor.';
+
+  @override
+  String get appVulnsEmpty => 'Açığı bilinen kütüphane bulunamadı.';
+
+  @override
+  String get appVulnsEmptyHint =>
+      'Bu yalnızca openlog agent\'ı kütüphanelerini bildiren uygulamalar için bir şey söyler: Node.js, Go, PHP (Composer) ve Python.';
+
+  @override
+  String get librariesVulnerable => 'Açığı olanlar';
+
+  @override
+  String get librariesAll => 'Tüm kütüphaneler';
+
+  @override
+  String librariesReported(int count, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bildirimden, en yenisi $when',
+      one: '$count bildirimden, en yenisi $when',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get librariesTruncated =>
+      'Bir liste alınabilecekten uzundu; bazı kütüphaneler burada eksik ve kontrol edilmedi.';
+
+  @override
+  String librariesUnmatched(String ecosystems) {
+    return 'openlog\'da $ecosystems için güvenlik duyurusu yok; bu kütüphaneler kontrol edilmedi.';
+  }
+
+  @override
+  String get librariesNone => 'Bu servis kütüphanelerini bildirmedi.';
+
+  @override
+  String get librariesNoneHint =>
+      'Node.js, Go, PHP (Composer) ve Python için openlog agent\'ları onları her başlangıçta bir kez gönderir; agent\'ı güncelleyip uygulamayı yeniden başlatın.';
+
+  @override
+  String get librariesSearch => 'Kütüphane içerir';
+
+  @override
+  String get librariesNoMatch => 'Eşleşen kütüphane yok.';
+
+  @override
+  String librariesHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
 }

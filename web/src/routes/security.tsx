@@ -7,6 +7,7 @@ import { useMe } from "@/api/account";
 import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
+import { ComplianceView } from "@/components/security/ComplianceView";
 import { ExceptionsList } from "@/components/security/ExceptionsList";
 import { FindingDetail } from "@/components/security/FindingDetail";
 import { FindingSettings } from "@/components/security/FindingSettings";
@@ -26,6 +27,7 @@ const TABS = [
   { to: "/security/exceptions", label: "security.tabs.exceptions" },
   { to: "/security/rules", label: "security.tabs.rules" },
   { to: "/security/scanner", label: "security.tabs.scanner" },
+  { to: "/security/compliance", label: "security.tabs.compliance" },
   { to: "/security/settings", label: "security.tabs.settings" },
 ] as const;
 
@@ -86,7 +88,7 @@ export function SecurityFindingPage() {
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("security.detail.back")}
       </Link>
-      <FindingDetail key={id} id={id} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} />
+      <FindingDetail key={id} id={id} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} onOpenTrace={(traceId) => void navigate({ to: "/traces/$traceId", params: { traceId } })} onOpenFinding={(other) => void navigate({ to: "/security/findings/$id", params: { id: other } })} />
     </div>
   );
 }
@@ -118,4 +120,8 @@ export function SecuritySettingsPage() {
 
 export function SecurityScannerPage() {
   return <ScannerPanel />;
+}
+
+export function SecurityCompliancePage() {
+  return <ComplianceView />;
 }

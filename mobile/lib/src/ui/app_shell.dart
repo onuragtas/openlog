@@ -7,6 +7,7 @@ import '../auto_refresh.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../storage/prefs.dart';
+import 'app_libraries_screen.dart';
 import 'alerts_section.dart';
 import 'dashboards_screen.dart';
 import 'databases_section.dart';
@@ -157,6 +158,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         1 => s.securityExceptions.refresh,
         2 => s.securityRules.refresh,
         3 => s.refreshSecurityScans,
+        4 => s.securityCompliance.refresh,
         _ => s.securityFindings.refresh,
       };
 
@@ -455,6 +457,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         header: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The packages of hosts are this list; the libraries inside
+            // applications are another.
+            Builder(
+              builder: (context) => TextButton.icon(
+                key: const Key('open-app-vulnerabilities'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        AppVulnerabilitiesScreen(session: session, sections: s),
+                  ),
+                ),
+                icon: const Icon(Icons.widgets_outlined, size: 16),
+                label: Text(L.of(context).appVulnsTitle),
+              ),
+            ),
             VulnSeverityFilter(controller: s.vulnerabilities),
             VulnCatalogNote(controller: s.vulnerabilities),
           ],

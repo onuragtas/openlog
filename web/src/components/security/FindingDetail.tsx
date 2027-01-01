@@ -28,13 +28,16 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { translateOptional } from "@/i18n/dynamic";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import { allowedActions, subjectText } from "@/lib/security";
+import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { AcceptRiskForm } from "./AcceptRiskForm";
-import { DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
+import { FindingTimeline } from "./FindingTimeline";
+import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
 
 export interface FindingDetailProps {
   id: string;
   onOpenHost: (hostId: string) => void;
+  onOpenTrace: (traceId: string) => void;
+  onOpenFinding: (id: string) => void;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -84,14 +87,14 @@ function HistoryEntry({ entry }: { entry: SecurityHistoryEntry }) {
   );
 }
 
-export function FindingDetail({ id, onOpenHost }: FindingDetailProps) {
+export function FindingDetail({ id, ...open }: FindingDetailProps) {
   const q = useQuery(securityFindingQuery(id));
   if (q.isPending) return <LoadingState />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
-  return <FindingView finding={q.data} onOpenHost={onOpenHost} />;
+  return <FindingView finding={q.data} {...open} />;
 }
 
-function FindingView({ finding: f, onOpenHost }: { finding: SecurityFindingDetail; onOpenHost: (hostId: string) => void }) {
+function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const uid = useId();
@@ -136,7 +139,13 @@ function FindingView({ finding: f, onOpenHost }: { finding: SecurityFindingDetai
             <span className="text-muted-foreground">{t("security.columns.due")}:</span>
             <DueText dueAt={f.due_at} overdue={f.overdue} />
           </span>
+          <DeploymentLabel deployments={f.deployments} />
         </div>
+        {(f.deployments ?? []).length > 0 && (
+          <p className="text-sm text-muted-foreground" data-testid="finding-deployments">
+            {(f.deployments ?? []).map(deploymentText).join(", ")} · {t("security.deployment.hint")}
+          </p>
+        )}
       </div>
 
       <WriteGuard block>
@@ -295,6 +304,7 @@ function FindingView({ finding: f, onOpenHost }: { finding: SecurityFindingDetai
       </Section>
 
       <SourceNotice notice={f.notice} />
+      <FindingTimeline id={f.id} onOpenTrace={onOpenTrace} onOpenFinding={onOpenFinding} />
 
       {f.references.length > 0 && (
         <Section title={t("security.detail.references")}>

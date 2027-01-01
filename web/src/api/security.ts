@@ -21,6 +21,10 @@ export type SecurityRule = S["SecurityRule"];
 export type SecurityRuleList = S["SecurityRuleList"];
 export type SecuritySettings = S["SecuritySettings"];
 export type SecurityScan = S["SecurityScan"];
+export type SecurityDeployment = S["SecurityDeployment"];
+export type SecurityTimeline = S["SecurityTimeline"];
+export type SecurityTimelineEvent = S["SecurityTimelineEvent"];
+export type SecurityTimelineSource = S["SecurityTimelineSource"];
 
 type FindingsQuery = NonNullable<operations["listSecurityFindings"]["parameters"]["query"]>;
 export type SecurityFindingsFilter = Pick<FindingsQuery, "status" | "severity" | "source" | "kind" | "overdue" | "q">;
@@ -53,6 +57,19 @@ export const securityFindingQuery = (id: string) =>
     // Without the abort signal: a request that was sent is audited whether or not its answer is waited for.
     queryFn: async () => unwrap(await api.GET("/api/v1/security/findings/{id}", { params: { path: { id } } })),
     enabled: id !== "",
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { autoRefresh: false },
+  });
+
+/** What happened around a finding. Audited like the finding itself, so it is read once per visit and window. */
+export const securityTimelineQuery = (id: string, window: string) =>
+  queryOptions({
+    queryKey: ["security-timeline", id, window],
+    queryFn: async () => unwrap(await api.GET("/api/v1/security/findings/{id}/timeline", { params: { path: { id }, query: { before: window, after: window } } })),
     staleTime: Infinity,
     gcTime: 0,
     refetchInterval: false,
@@ -117,6 +134,13 @@ export const securityScansQuery = () =>
   queryOptions({
     queryKey: ["security", "scans"],
     queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/scans", { signal })).scans,
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export const securityComplianceQuery = () =>
+  queryOptions({
+    queryKey: ["security", "compliance"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/compliance", { signal })),
     refetchInterval: SECURITY_REFRESH_MS,
   });
 

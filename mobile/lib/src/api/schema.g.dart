@@ -12598,6 +12598,7 @@ class SecurityFindingDetail {
     required this.overdue,
     this.exception,
     this.notice,
+    this.deployments,
     required this.description,
     required this.remediation,
     required this.references,
@@ -12648,6 +12649,16 @@ class SecurityFindingDetail {
         (v, p) => SecurityException.fromJson(v, p),
       ),
       notice: _opt(m, 'notice', path, _str),
+      deployments: _opt(
+        m,
+        'deployments',
+        path,
+        (v, p) => _list<SecurityDeployment>(
+          v,
+          p,
+          (v, p) => SecurityDeployment.fromJson(v, p),
+        ),
+      ),
       description: _req(m, 'description', path, _str),
       remediation: _req(m, 'remediation', path, _str),
       references: _req(
@@ -12712,6 +12723,8 @@ class SecurityFindingDetail {
     'overdue': overdue,
     if (exception != null) 'exception': exception!.toJson(),
     'notice': ?notice,
+    if (deployments != null)
+      'deployments': [for (final e in deployments!) e.toJson()],
     'description': description,
     'remediation': remediation,
     'references': references,
@@ -12748,6 +12761,7 @@ class SecurityFindingDetail {
   final bool overdue;
   final SecurityException? exception;
   final String? notice;
+  final List<SecurityDeployment>? deployments;
   final String description;
   final String remediation;
   final List<String> references;
@@ -12797,6 +12811,215 @@ class SecurityFindingDetailEvidenceItem {
   final DateTime at;
   final String text;
   final Map<String, String> attributes;
+}
+
+/// `ServiceVulnList` of the openlog API contract.
+class ServiceVulnList {
+  const ServiceVulnList({
+    required this.findings,
+    required this.severityCounts,
+    required this.hasMore,
+  });
+
+  factory ServiceVulnList.fromJson(
+    Object? json, [
+    String path = 'ServiceVulnList',
+  ]) {
+    final m = _obj(json, path);
+    return ServiceVulnList(
+      findings: _req(
+        m,
+        'findings',
+        path,
+        (v, p) =>
+            _list<ServiceVuln>(v, p, (v, p) => ServiceVuln.fromJson(v, p)),
+      ),
+      severityCounts: _req(
+        m,
+        'severity_counts',
+        path,
+        (v, p) => _map<int>(v, p, _int),
+      ),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'findings': [for (final e in findings) e.toJson()],
+    'severity_counts': {for (final e in severityCounts.entries) e.key: e.value},
+    'has_more': hasMore,
+  };
+
+  final List<ServiceVuln> findings;
+  final Map<String, int> severityCounts;
+  final bool hasMore;
+}
+
+/// `ServicePackageList` of the openlog API contract.
+class ServicePackageList {
+  const ServicePackageList({
+    required this.serviceName,
+    required this.packages,
+    required this.hasMore,
+    required this.reports,
+  });
+
+  factory ServicePackageList.fromJson(
+    Object? json, [
+    String path = 'ServicePackageList',
+  ]) {
+    final m = _obj(json, path);
+    return ServicePackageList(
+      serviceName: _req(m, 'service_name', path, _str),
+      packages: _req(
+        m,
+        'packages',
+        path,
+        (v, p) => _list<ServicePackage>(
+          v,
+          p,
+          (v, p) => ServicePackage.fromJson(v, p),
+        ),
+      ),
+      hasMore: _req(m, 'has_more', path, _bool),
+      reports: _req(
+        m,
+        'reports',
+        path,
+        (v, p) => _list<ServicePackageReport>(
+          v,
+          p,
+          (v, p) => ServicePackageReport.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service_name': serviceName,
+    'packages': [for (final e in packages) e.toJson()],
+    'has_more': hasMore,
+    'reports': [for (final e in reports) e.toJson()],
+  };
+
+  final String serviceName;
+  final List<ServicePackage> packages;
+  final bool hasMore;
+  final List<ServicePackageReport> reports;
+}
+
+/// What openlog knows around a finding, ordered by time. Every text comes from monitored systems; show it as plain text.
+class SecurityTimeline {
+  const SecurityTimeline({
+    required this.findingId,
+    required this.at,
+    required this.from,
+    required this.to,
+    required this.basis,
+    required this.scope,
+    required this.events,
+    required this.truncated,
+    required this.sources,
+  });
+
+  factory SecurityTimeline.fromJson(
+    Object? json, [
+    String path = 'SecurityTimeline',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimeline(
+      findingId: _req(m, 'finding_id', path, _str),
+      at: _req(m, 'at', path, _time),
+      from: _req(m, 'from', path, _time),
+      to: _req(m, 'to', path, _time),
+      basis: _req(m, 'basis', path, _str),
+      scope: _req(
+        m,
+        'scope',
+        path,
+        (v, p) => SecurityTimelineScope.fromJson(v, p),
+      ),
+      events: _req(
+        m,
+        'events',
+        path,
+        (v, p) => _list<SecurityTimelineEvent>(
+          v,
+          p,
+          (v, p) => SecurityTimelineEvent.fromJson(v, p),
+        ),
+      ),
+      truncated: _req(m, 'truncated', path, _bool),
+      sources: _req(
+        m,
+        'sources',
+        path,
+        (v, p) => _list<SecurityTimelineSource>(
+          v,
+          p,
+          (v, p) => SecurityTimelineSource.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'finding_id': findingId,
+    'at': at.toUtc().toIso8601String(),
+    'from': from.toUtc().toIso8601String(),
+    'to': to.toUtc().toIso8601String(),
+    'basis': basis,
+    'scope': scope.toJson(),
+    'events': [for (final e in events) e.toJson()],
+    'truncated': truncated,
+    'sources': [for (final e in sources) e.toJson()],
+  };
+
+  final String findingId;
+  final DateTime at;
+  final DateTime from;
+  final DateTime to;
+  final String basis;
+  final SecurityTimelineScope scope;
+  final List<SecurityTimelineEvent> events;
+  final bool truncated;
+  final List<SecurityTimelineSource> sources;
+}
+
+/// `SecurityTimelineScope` of the openlog API contract.
+class SecurityTimelineScope {
+  const SecurityTimelineScope({
+    required this.hostId,
+    required this.services,
+    required this.addresses,
+  });
+
+  factory SecurityTimelineScope.fromJson(
+    Object? json, [
+    String path = 'SecurityTimelineScope',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimelineScope(
+      hostId: _req(m, 'host_id', path, _str),
+      services: _req(m, 'services', path, (v, p) => _list<String>(v, p, _str)),
+      addresses: _req(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'services': services,
+    'addresses': addresses,
+  };
+
+  final String hostId;
+  final List<String> services;
+  final List<String> addresses;
 }
 
 /// `SecurityRuleList` of the openlog API contract.
@@ -13018,6 +13241,46 @@ class SecurityScanJobList {
   final List<SecurityScanJob> jobs;
   final int total;
   final bool hasMore;
+}
+
+/// `SecurityCompliance` of the openlog API contract.
+class SecurityCompliance {
+  const SecurityCompliance({
+    required this.frameworks,
+    required this.unmappedOpen,
+    required this.evaluatedAt,
+  });
+
+  factory SecurityCompliance.fromJson(
+    Object? json, [
+    String path = 'SecurityCompliance',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCompliance(
+      frameworks: _req(
+        m,
+        'frameworks',
+        path,
+        (v, p) => _list<ComplianceFramework>(
+          v,
+          p,
+          (v, p) => ComplianceFramework.fromJson(v, p),
+        ),
+      ),
+      unmappedOpen: _req(m, 'unmapped_open', path, _int),
+      evaluatedAt: _req(m, 'evaluated_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'frameworks': [for (final e in frameworks) e.toJson()],
+    'unmapped_open': unmappedOpen,
+    'evaluated_at': evaluatedAt.toUtc().toIso8601String(),
+  };
+
+  final List<ComplianceFramework> frameworks;
+  final int unmappedOpen;
+  final DateTime evaluatedAt;
 }
 
 /// `User` of the openlog API contract.
@@ -19190,6 +19453,7 @@ class SecurityFinding {
     required this.overdue,
     this.exception,
     this.notice,
+    this.deployments,
   });
 
   factory SecurityFinding.fromJson(
@@ -19227,6 +19491,16 @@ class SecurityFinding {
         (v, p) => SecurityException.fromJson(v, p),
       ),
       notice: _opt(m, 'notice', path, _str),
+      deployments: _opt(
+        m,
+        'deployments',
+        path,
+        (v, p) => _list<SecurityDeployment>(
+          v,
+          p,
+          (v, p) => SecurityDeployment.fromJson(v, p),
+        ),
+      ),
     );
   }
 
@@ -19250,6 +19524,8 @@ class SecurityFinding {
     'overdue': overdue,
     if (exception != null) 'exception': exception!.toJson(),
     'notice': ?notice,
+    if (deployments != null)
+      'deployments': [for (final e in deployments!) e.toJson()],
   };
 
   final String id;
@@ -19271,6 +19547,7 @@ class SecurityFinding {
   final bool overdue;
   final SecurityException? exception;
   final String? notice;
+  final List<SecurityDeployment>? deployments;
 }
 
 /// What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account.
@@ -19377,6 +19654,49 @@ class SecurityException {
   final SecurityExceptionEndReason endReason;
 }
 
+/// `SecurityDeployment` of the openlog API contract.
+class SecurityDeployment {
+  const SecurityDeployment({
+    required this.service,
+    required this.namespace,
+    required this.environment,
+    required this.version,
+    required this.previousVersion,
+    required this.at,
+  });
+
+  factory SecurityDeployment.fromJson(
+    Object? json, [
+    String path = 'SecurityDeployment',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDeployment(
+      service: _req(m, 'service', path, _str),
+      namespace: _req(m, 'namespace', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      version: _req(m, 'version', path, _str),
+      previousVersion: _req(m, 'previous_version', path, _str),
+      at: _req(m, 'at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'namespace': namespace,
+    'environment': environment,
+    'version': version,
+    'previous_version': previousVersion,
+    'at': at.toUtc().toIso8601String(),
+  };
+
+  final String service;
+  final String namespace;
+  final String environment;
+  final String version;
+  final String previousVersion;
+  final DateTime at;
+}
+
 /// `SecurityHistoryEntry` of the openlog API contract.
 class SecurityHistoryEntry {
   const SecurityHistoryEntry({
@@ -19418,6 +19738,322 @@ class SecurityHistoryEntry {
   final String actorApiKeyName;
   final String note;
   final Map<String, Object?> details;
+}
+
+/// `ServiceVuln` of the openlog API contract.
+class ServiceVuln {
+  const ServiceVuln({
+    required this.service,
+    required this.namespace,
+    required this.environment,
+    required this.ecosystem,
+    required this.package,
+    required this.versions,
+    required this.fixedIn,
+    required this.hosts,
+    required this.loaded,
+    required this.vulnId,
+    required this.cve,
+    required this.severity,
+    required this.score,
+    required this.summary,
+    required this.firstSeen,
+    required this.lastSeen,
+    required this.exploited,
+    this.exploitedSince,
+    required this.ransomware,
+    this.epss,
+    this.epssPercentile,
+  });
+
+  factory ServiceVuln.fromJson(Object? json, [String path = 'ServiceVuln']) {
+    final m = _obj(json, path);
+    return ServiceVuln(
+      service: _req(m, 'service', path, _str),
+      namespace: _req(m, 'namespace', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      ecosystem: _req(m, 'ecosystem', path, _str),
+      package: _req(m, 'package', path, _str),
+      versions: _req(m, 'versions', path, (v, p) => _list<String>(v, p, _str)),
+      fixedIn: _req(m, 'fixed_in', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+      loaded: _req(m, 'loaded', path, _str),
+      vulnId: _req(m, 'vuln_id', path, _str),
+      cve: _req(m, 'cve', path, _str),
+      severity: _req(m, 'severity', path, VulnSeverity.fromJson),
+      score: _req(m, 'score', path, _num),
+      summary: _req(m, 'summary', path, _str),
+      firstSeen: _req(m, 'first_seen', path, _str),
+      lastSeen: _req(m, 'last_seen', path, _str),
+      exploited: _req(m, 'exploited', path, VulnAnswer.fromJson),
+      exploitedSince: _opt(m, 'exploited_since', path, _str),
+      ransomware: _req(m, 'ransomware', path, _bool),
+      epss: _opt(m, 'epss', path, _num),
+      epssPercentile: _opt(m, 'epss_percentile', path, _num),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'namespace': namespace,
+    'environment': environment,
+    'ecosystem': ecosystem,
+    'package': package,
+    'versions': versions,
+    'fixed_in': fixedIn,
+    'hosts': hosts,
+    'loaded': loaded,
+    'vuln_id': vulnId,
+    'cve': cve,
+    'severity': severity.wire,
+    'score': score,
+    'summary': summary,
+    'first_seen': firstSeen,
+    'last_seen': lastSeen,
+    'exploited': exploited.wire,
+    'exploited_since': ?exploitedSince,
+    'ransomware': ransomware,
+    'epss': ?epss,
+    'epss_percentile': ?epssPercentile,
+  };
+
+  final String service;
+  final String namespace;
+  final String environment;
+  final String ecosystem;
+  final String package;
+  final List<String> versions;
+  final String fixedIn;
+  final int hosts;
+  final String loaded;
+  final String vulnId;
+  final String cve;
+  final VulnSeverity severity;
+  final double score;
+  final String summary;
+  final String firstSeen;
+  final String lastSeen;
+  final VulnAnswer exploited;
+  final String? exploitedSince;
+  final bool ransomware;
+  final double? epss;
+  final double? epssPercentile;
+}
+
+/// `ServicePackage` of the openlog API contract.
+class ServicePackage {
+  const ServicePackage({
+    required this.ecosystem,
+    required this.name,
+    required this.versions,
+    required this.loaded,
+    required this.hosts,
+    required this.vulnerabilities,
+    required this.severity,
+  });
+
+  factory ServicePackage.fromJson(
+    Object? json, [
+    String path = 'ServicePackage',
+  ]) {
+    final m = _obj(json, path);
+    return ServicePackage(
+      ecosystem: _req(m, 'ecosystem', path, _str),
+      name: _req(m, 'name', path, _str),
+      versions: _req(m, 'versions', path, (v, p) => _list<String>(v, p, _str)),
+      loaded: _req(m, 'loaded', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+      vulnerabilities: _req(m, 'vulnerabilities', path, _int),
+      severity: _req(m, 'severity', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'ecosystem': ecosystem,
+    'name': name,
+    'versions': versions,
+    'loaded': loaded,
+    'hosts': hosts,
+    'vulnerabilities': vulnerabilities,
+    'severity': severity,
+  };
+
+  final String ecosystem;
+  final String name;
+  final List<String> versions;
+  final String loaded;
+  final int hosts;
+  final int vulnerabilities;
+  final String severity;
+}
+
+/// `ServicePackageReport` of the openlog API contract.
+class ServicePackageReport {
+  const ServicePackageReport({
+    required this.hostId,
+    required this.environment,
+    required this.ecosystem,
+    required this.serviceVersion,
+    required this.runtime,
+    required this.reportedAt,
+    required this.packages,
+    required this.truncated,
+    required this.matched,
+  });
+
+  factory ServicePackageReport.fromJson(
+    Object? json, [
+    String path = 'ServicePackageReport',
+  ]) {
+    final m = _obj(json, path);
+    return ServicePackageReport(
+      hostId: _req(m, 'host_id', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      ecosystem: _req(m, 'ecosystem', path, _str),
+      serviceVersion: _req(m, 'service_version', path, _str),
+      runtime: _req(m, 'runtime', path, _str),
+      reportedAt: _req(m, 'reported_at', path, _time),
+      packages: _req(m, 'packages', path, _int),
+      truncated: _req(m, 'truncated', path, _bool),
+      matched: _req(m, 'matched', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'environment': environment,
+    'ecosystem': ecosystem,
+    'service_version': serviceVersion,
+    'runtime': runtime,
+    'reported_at': reportedAt.toUtc().toIso8601String(),
+    'packages': packages,
+    'truncated': truncated,
+    'matched': matched,
+  };
+
+  final String hostId;
+  final String environment;
+  final String ecosystem;
+  final String serviceVersion;
+  final String runtime;
+  final DateTime reportedAt;
+  final int packages;
+  final bool truncated;
+  final bool matched;
+}
+
+/// `SecurityTimelineEvent` of the openlog API contract.
+class SecurityTimelineEvent {
+  const SecurityTimelineEvent({
+    required this.time,
+    this.until,
+    this.notBefore,
+    required this.source,
+    required this.type,
+    required this.relation,
+    required this.title,
+    required this.severity,
+    required this.count,
+    required this.service,
+    required this.address,
+    required this.traceId,
+    required this.findingId,
+    required this.details,
+  });
+
+  factory SecurityTimelineEvent.fromJson(
+    Object? json, [
+    String path = 'SecurityTimelineEvent',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimelineEvent(
+      time: _req(m, 'time', path, _time),
+      until: _opt(m, 'until', path, _time),
+      notBefore: _opt(m, 'not_before', path, _time),
+      source: _req(m, 'source', path, _str),
+      type: _req(m, 'type', path, _str),
+      relation: _req(m, 'relation', path, _str),
+      title: _req(m, 'title', path, _str),
+      severity: _req(m, 'severity', path, _str),
+      count: _req(m, 'count', path, _int),
+      service: _req(m, 'service', path, _str),
+      address: _req(m, 'address', path, _str),
+      traceId: _req(m, 'trace_id', path, _str),
+      findingId: _req(m, 'finding_id', path, _str),
+      details: _req(m, 'details', path, (v, p) => _map<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'time': time.toUtc().toIso8601String(),
+    if (until != null) 'until': until!.toUtc().toIso8601String(),
+    if (notBefore != null) 'not_before': notBefore!.toUtc().toIso8601String(),
+    'source': source,
+    'type': type,
+    'relation': relation,
+    'title': title,
+    'severity': severity,
+    'count': count,
+    'service': service,
+    'address': address,
+    'trace_id': traceId,
+    'finding_id': findingId,
+    'details': details,
+  };
+
+  final DateTime time;
+  final DateTime? until;
+  final DateTime? notBefore;
+  final String source;
+  final String type;
+  final String relation;
+  final String title;
+  final String severity;
+  final int count;
+  final String service;
+  final String address;
+  final String traceId;
+  final String findingId;
+  final Map<String, String> details;
+}
+
+/// `SecurityTimelineSource` of the openlog API contract.
+class SecurityTimelineSource {
+  const SecurityTimelineSource({
+    required this.source,
+    required this.status,
+    required this.count,
+    required this.truncated,
+    required this.message,
+  });
+
+  factory SecurityTimelineSource.fromJson(
+    Object? json, [
+    String path = 'SecurityTimelineSource',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityTimelineSource(
+      source: _req(m, 'source', path, _str),
+      status: _req(m, 'status', path, _str),
+      count: _req(m, 'count', path, _int),
+      truncated: _req(m, 'truncated', path, _bool),
+      message: _req(m, 'message', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'source': source,
+    'status': status,
+    'count': count,
+    'truncated': truncated,
+    'message': message,
+  };
+
+  final String source;
+  final String status;
+  final int count;
+  final bool truncated;
+  final String message;
 }
 
 /// `SecurityRule` of the openlog API contract.
@@ -19701,6 +20337,50 @@ class SecurityScanJob {
   final String error;
   final int findings;
   final int suppressed;
+}
+
+/// `ComplianceFramework` of the openlog API contract.
+class ComplianceFramework {
+  const ComplianceFramework({
+    required this.id,
+    required this.name,
+    required this.total,
+    required this.controls,
+  });
+
+  factory ComplianceFramework.fromJson(
+    Object? json, [
+    String path = 'ComplianceFramework',
+  ]) {
+    final m = _obj(json, path);
+    return ComplianceFramework(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      total: _req(m, 'total', path, _int),
+      controls: _req(
+        m,
+        'controls',
+        path,
+        (v, p) => _list<ComplianceControl>(
+          v,
+          p,
+          (v, p) => ComplianceControl.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'total': total,
+    'controls': [for (final e in controls) e.toJson()],
+  };
+
+  final String id;
+  final String name;
+  final int total;
+  final List<ComplianceControl> controls;
 }
 
 /// 0 or absent = unlimited (retention_days absent = table default)
@@ -20614,6 +21294,58 @@ class SecurityScanWindow {
   final String timezone;
 }
 
+/// `ComplianceControl` of the openlog API contract.
+class ComplianceControl {
+  const ComplianceControl({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.open,
+    required this.accepted,
+    required this.checks,
+  });
+
+  factory ComplianceControl.fromJson(
+    Object? json, [
+    String path = 'ComplianceControl',
+  ]) {
+    final m = _obj(json, path);
+    return ComplianceControl(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, (v, p) => LocalizedText.fromJson(v, p)),
+      status: _req(m, 'status', path, _str),
+      open: _req(m, 'open', path, _int),
+      accepted: _req(m, 'accepted', path, _int),
+      checks: _req(
+        m,
+        'checks',
+        path,
+        (v, p) => _list<ComplianceCheck>(
+          v,
+          p,
+          (v, p) => ComplianceCheck.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title.toJson(),
+    'status': status,
+    'open': open,
+    'accepted': accepted,
+    'checks': [for (final e in checks) e.toJson()],
+  };
+
+  final String id;
+  final LocalizedText title;
+  final String status;
+  final int open;
+  final int accepted;
+  final List<ComplianceCheck> checks;
+}
+
 /// `PlanQueryLimits` of the openlog API contract.
 class PlanQueryLimits {
   const PlanQueryLimits({
@@ -20715,6 +21447,70 @@ class DashboardWidgetOptions {
 
   final bool? stacked;
   final bool? legend;
+}
+
+/// openlog's own wording in the languages of the consoles
+class LocalizedText {
+  const LocalizedText({required this.en, required this.tr});
+
+  factory LocalizedText.fromJson(
+    Object? json, [
+    String path = 'LocalizedText',
+  ]) {
+    final m = _obj(json, path);
+    return LocalizedText(
+      en: _req(m, 'en', path, _str),
+      tr: _req(m, 'tr', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'en': en, 'tr': tr};
+
+  final String en;
+  final String tr;
+}
+
+/// `ComplianceCheck` of the openlog API contract.
+class ComplianceCheck {
+  const ComplianceCheck({
+    required this.id,
+    required this.title,
+    required this.active,
+    required this.reason,
+    required this.open,
+    required this.accepted,
+  });
+
+  factory ComplianceCheck.fromJson(
+    Object? json, [
+    String path = 'ComplianceCheck',
+  ]) {
+    final m = _obj(json, path);
+    return ComplianceCheck(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, (v, p) => LocalizedText.fromJson(v, p)),
+      active: _req(m, 'active', path, _bool),
+      reason: _req(m, 'reason', path, _str),
+      open: _req(m, 'open', path, _int),
+      accepted: _req(m, 'accepted', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title.toJson(),
+    'active': active,
+    'reason': reason,
+    'open': open,
+    'accepted': accepted,
+  };
+
+  final String id;
+  final LocalizedText title;
+  final bool active;
+  final String reason;
+  final int open;
+  final int accepted;
 }
 
 /// `DeviceSession` of the openlog API contract.
@@ -27380,6 +28176,7 @@ class InventoryChange {
     required this.explainedBy,
     required this.related,
     required this.deployments,
+    this.duringDeployment,
   });
 
   factory InventoryChange.fromJson(
@@ -27416,6 +28213,7 @@ class InventoryChange {
           (v, p) => InventoryChangeDeployment.fromJson(v, p),
         ),
       ),
+      duringDeployment: _opt(m, 'during_deployment', path, _bool),
     );
   }
 
@@ -27430,6 +28228,7 @@ class InventoryChange {
     'explained_by': explainedBy,
     'related': [for (final e in related) e.toJson()],
     'deployments': [for (final e in deployments) e.toJson()],
+    'during_deployment': ?duringDeployment,
   };
 
   final DateTime time;
@@ -27442,6 +28241,7 @@ class InventoryChange {
   final String explainedBy;
   final List<InventoryChangePart> related;
   final List<InventoryChangeDeployment> deployments;
+  final bool? duringDeployment;
 }
 
 /// `VulnGroup` of the openlog API contract.

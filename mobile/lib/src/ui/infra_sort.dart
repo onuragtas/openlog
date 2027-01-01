@@ -45,7 +45,7 @@ const vulnerabilitySorts = [
   'epss',
   'hosts',
 ];
-const changeSorts = ['time', 'kind', 'category', 'key'];
+const changeSorts = ['time', 'relevance', 'kind', 'category', 'key'];
 const advisoryFindingSorts = [
   'priority',
   'severity',
@@ -93,6 +93,7 @@ String infraSortLabel(L l, String column) => switch (column) {
   'node' => l.infraSortNode,
   'ip' => l.infraSortIp,
   'age' => l.infraSortAge,
+  'relevance' => l.changesUnusualFirst,
   'cluster' => l.infraSortCluster,
   'kind' => l.infraSortKind,
   'health' => l.infraSortHealth,

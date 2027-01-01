@@ -2,8 +2,8 @@
 
 `openlog-mcp` lets AI tools — Claude Code, Cursor, and anything else that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io) — query an openlog installation: run OQL,
-look at APM services, read log records, check alert incidents and SLO error budgets. Every tool is
-**read-only** (D-126).
+look at APM services, read log records, check alert incidents and SLO error budgets, and review security
+findings. Every tool is **read-only** (D-126).
 
 The server is a front end of the query API, not of the databases. Each tool call is one or two
 requests to `/api/v1` carrying **your API key**, so everything the API enforces applies unchanged:
@@ -19,7 +19,9 @@ Create one in the web UI under **Settings → API keys**, or with `openlog-admin
 
 An API key belongs to one organization and carries a role — `viewer` (the default), `member` or
 `admin` ([api.md "Roles"](../contracts/api.md#roles), D-133). Every tool here only ever calls read
-endpoints, so a `viewer` key is enough: give the MCP server nothing more. Ingest license keys
+endpoints, so a `viewer` key is enough for everything but the security tools: `list_findings`, `get_finding`,
+`finding_timeline`, `host_changes` and `list_vulnerabilities` need `security.read`, which is an `admin` key. An `admin` key can also change things through the
+API, so create a separate one for this, give it an expiry and keep it out of shared configuration. Ingest license keys
 (`olk_…`) are **not** API keys and do not work here.
 
 ## 2. Transports
@@ -64,11 +66,22 @@ All read-only, all scoped to the key's organization.
 | `search_logs` | `from`/`to`, `q`, `filters`, `order`, `limit`, `columns`, `cursor` | individual log records ([api.md “Fields”](../contracts/api.md#fields) filter conditions) |
 | `list_slos` | `status` | SLOs with their error budget over the rolling window |
 | `slo_status` | `id`, `step` | one SLO's budget, multi-window burn rates and burndown series ([slo.md](../contracts/slo.md)) |
+| `list_findings` | `status`, `severity`, `subject_id`, `rule_id`, `q`, `overdue`, `limit`, `offset` | security findings, most severe first; open and acknowledged by default ([security.md](../contracts/security.md)) |
+| `get_finding` | `id` | one finding with evidence and history; written to the audit log |
+| `finding_timeline` | `id`, `at`, `before`, `after`, `source`, `limit` | what else is known around it; written to the audit log ([security.md](../contracts/security.md) §9) |
+| `host_changes` | `host_id`, `from`/`to`, `category`, `kind`, `q`, `relevance`, `limit`, `offset` | what changed on a host between inventory snapshots |
+| `list_vulnerabilities` | `host_id` or `severity`, `service`, `limit`, `offset` | vulnerable packages, what to fix first at the top; with `service` (`*` for all) the libraries inside applications |
 
 Ranges default to the last hour. `OPENLOG_MCP_MAX_ROWS` (100) caps every `limit`, so a model cannot
 pull an unbounded result into its context. The organization's query limits still apply: a query that
 is too expensive comes back as `resource_exhausted`, a slow one as `timeout` — narrow the range or add
 filters.
+
+**Text from hosts and logs is untrusted.** Somebody who breaks into a host, or only sends it a request, chooses part of what a log line, a
+path or a user name says, and can address the model with it. The five security tools therefore answer
+`{"notice": "…", "untrusted_data": {…}}`, and the server tells the model on connect to treat all such text as data. That lowers the risk and does
+not remove it. What limits the damage is that no tool can change anything: an AI tool can neither acknowledge nor resolve a finding. Look twice when you
+also give the same session tools that can write or reach the internet.
 
 `list_slos` and `slo_status` need an openlog running with PostgreSQL authentication
 (`OPENLOG_AUTH_MODE=postgres`); with `static` they answer `404`, as the endpoints do.

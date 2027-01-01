@@ -31,6 +31,7 @@ PHP_INI_BEGIN()
 	STD_PHP_INI_ENTRY("openlog.transaction_tracer.warmup_segment_ms", "10", PHP_INI_ALL, OnUpdateLong, tt_warmup_segment_ms, zend_openlog_globals, openlog_globals)
 	STD_PHP_INI_ENTRY("openlog.transaction_tracer.max_memory_kb", "4096", PHP_INI_ALL, OnUpdateLong, tt_max_memory_kb, zend_openlog_globals, openlog_globals)
 	STD_PHP_INI_ENTRY("openlog.log_level", "warning", PHP_INI_ALL, OnUpdateString, log_level, zend_openlog_globals, openlog_globals)
+	STD_PHP_INI_BOOLEAN("openlog.report_packages", "1", PHP_INI_SYSTEM, OnUpdateBool, report_packages, zend_openlog_globals, openlog_globals)
 	STD_PHP_INI_BOOLEAN("openlog.userland_hooks", "1", PHP_INI_SYSTEM, OnUpdateBool, userland_hooks, zend_openlog_globals, openlog_globals)
 PHP_INI_END()
 
@@ -98,6 +99,7 @@ PHP_MINIT_FUNCTION(openlog)
 	if (OLG(enabled)) {
 		ol_hooks_minit();
 		ol_http_minit();
+		ol_packages_minit();
 	}
 	return SUCCESS;
 }
@@ -105,6 +107,7 @@ PHP_MINIT_FUNCTION(openlog)
 PHP_MSHUTDOWN_FUNCTION(openlog)
 {
 	if (OLG(enabled)) {
+		ol_packages_mshutdown();
 		ol_http_mshutdown();
 		ol_hooks_mshutdown();
 	}
@@ -314,6 +317,9 @@ void ol_txn_finish(bool emit)
 		ol_emit();
 	}
 	ol_txn_cleanup();
+	if (emit) {
+		ol_packages_report();
+	}
 }
 
 static void ol_request_cleanup(void)

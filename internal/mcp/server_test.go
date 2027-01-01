@@ -20,6 +20,7 @@ import (
 var toolNames = []string{
 	"get_incident", "list_incidents", "list_services", "list_slos", "oql_schema",
 	"run_oql", "search_logs", "service_summary", "slo_status",
+	"finding_timeline", "get_finding", "host_changes", "list_findings", "list_vulnerabilities",
 }
 
 // connect runs an MCP session against the service over in-memory transports, so the tools are

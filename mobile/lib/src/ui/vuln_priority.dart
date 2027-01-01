@@ -50,6 +50,16 @@ List<Widget> priorityTags(
   ];
 }
 
+/// Whether the flaw is exploited, alone: a library has no port.
+Tag exploitedTag(L l, VulnAnswer a) => switch (a) {
+  VulnAnswer.yes => Tag(
+    label: l.vulnExploitedYes,
+    level: SeverityLevel.critical,
+  ),
+  VulnAnswer.no => Tag(label: l.vulnExploitedNo),
+  _ => Tag(label: l.vulnExploitedUnknown),
+};
+
 /// Why the list is in this order.
 class PriorityHint extends StatelessWidget {
   const PriorityHint({super.key});

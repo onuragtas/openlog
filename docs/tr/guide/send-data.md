@@ -39,6 +39,12 @@ export OTEL_EXPORTER_OTLP_HEADERS=openlog-license-key=<olk_ anahtarın>
 openlog ajanları buna ek olarak framework'leri otomatik izler ve servisi çalıştığı makineye bağlar.
 [Semantic conventions](/tr/contracts/semantic-conventions) sayfası openlog'un tanıdığı alanları listeler.
 
+### Açıklı kütüphaneler
+
+Node.js, Go, PHP ve Python agent'ları uygulamanın kütüphanelerini başlangıçta bildirir; openlog bilinen açığı olanları **Güvenlik açıkları**, **Uygulamaların kütüphaneleri** altında ve
+servisin **Kütüphaneler** sekmesinde listeler. Kurulacak bir şey yok. Java, .NET ve diğer agent'lar kütüphaneleri henüz bildirmiyor.
+[Ne gönderilir, nasıl kapatılır](/tr/contracts/apm#_14-application-libraries).
+
 ## Parçaları birbirine bağla
 
 Entegrasyonlar birlikte çalışır. Kurmaya değer bağlantılar şunlar:

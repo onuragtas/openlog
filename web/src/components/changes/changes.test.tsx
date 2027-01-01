@@ -53,6 +53,17 @@ describe("the Changes tab", () => {
     expect(last().get("explained")).toBe("false");
   });
 
+  it("puts what a deployment usually explains last, and still shows it", async () => {
+    const user = userEvent.setup();
+    const table = await renderTab();
+    await user.click(screen.getByRole("checkbox", { name: "Unusual first" }));
+    await waitFor(() => expect(within(table).getAllByTestId("change-row")[0]!).toHaveTextContent("tcp:0.0.0.0:4444"));
+    const rows = within(table).getAllByTestId("change-row");
+    expect(rows).toHaveLength(3);
+    expect(within(rows[2]!).queryByText("During a deployment") ?? within(rows[1]!).getByText("During a deployment")).toBeInTheDocument();
+    expect(within(rows[0]!).queryByText("During a deployment")).toBeNull();
+  });
+
   it("renders what a host sent as text", async () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     server.use(
