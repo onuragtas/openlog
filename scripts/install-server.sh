@@ -401,6 +401,41 @@ port_in_use() { # port
 	fi
 }
 
+# memory_settings MB prints the memory settings (KEY=VALUE lines) for a server with that much memory, nothing when it is large
+# enough for the defaults. Below 2.5 GB ClickHouse stops accepting data under load, so a smaller server gets the 8 GB values too
+# (docs/operations/server-sizing.md).
+memory_settings() {
+	if [ "$1" -lt 12000 ]; then
+		cat <<-'EOF'
+			OPENLOG_CLICKHOUSE_MEMORY=3g
+			OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY=2684354560
+			OPENLOG_CLICKHOUSE_MARK_CACHE=268435456
+			OPENLOG_CLICKHOUSE_INDEX_CACHE=134217728
+			OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME=60
+			OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY=60
+			OPENLOG_PROCESSOR_FLUSH_INTERVAL=5s
+			OPENLOG_KAFKA_MEMORY=768m
+			OPENLOG_KAFKA_HEAP_OPTS=-Xmx384m -Xms384m
+			OPENLOG_MEMORY=1200m
+			OPENLOG_GOMEMLIMIT=900MiB
+			OPENLOG_POSTGRES_MEMORY=768m
+			OPENLOG_QUERY_MAX_MEMORY_USAGE=1073741824
+		EOF
+	elif [ "$1" -lt 24000 ]; then
+		cat <<-'EOF'
+			OPENLOG_CLICKHOUSE_MEMORY=8g
+			OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY=7516192768
+			OPENLOG_CLICKHOUSE_MARK_CACHE=1073741824
+			OPENLOG_CLICKHOUSE_INDEX_CACHE=536870912
+			OPENLOG_KAFKA_MEMORY=1536m
+			OPENLOG_KAFKA_HEAP_OPTS=-Xmx1G -Xms1G
+			OPENLOG_MEMORY=2g
+			OPENLOG_GOMEMLIMIT=1600MiB
+			OPENLOG_POSTGRES_MEMORY=1g
+		EOF
+	fi
+}
+
 server_ip() {
 	ip=
 	if have ip; then
@@ -417,7 +452,8 @@ server_ip() {
 # file, a plain `docker compose up` there would start Kafka and the databases.
 scanner_compose() {
 	awk '
-	/^[a-z]/ { section = $1; keep = 0; if (section == "services:" || section == "networks:" || section == "volumes:") print; next }
+	/^[a-z]/ { section = $1; keep = 0; if (section == "services:" || section == "networks:" || section == "volumes:" || section == "x-logging:") print; next }
+	section == "x-logging:" && /^ / { print; next } # every service refers to it
 	/^  [A-Za-z0-9_-]+:/ {
 		name = $1; sub(/:.*/, "", name)
 		keep = (name == "openlog-scanner" || name == "scanner" || name ~ /^scanner-/ || name ~ /^openvas/); build = 0
@@ -538,6 +574,7 @@ v1.* | 1.*) die "Docker Compose $compose_version is too old; openlog needs Compo
 esac
 log "Docker $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo '?'), Compose $compose_version"
 
+mem_mb=0
 if [ "$scanner" = 0 ] && [ -r /proc/meminfo ]; then
 	mem_mb=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
 	[ "${mem_mb:-0}" -ge 7500 ] || warn "${mem_mb} MB RAM; 8 GB is the recommended minimum (ClickHouse and Kafka are memory hungry)"
@@ -586,7 +623,13 @@ dc() { docker compose -p "$project" -f "$dir/docker-compose.yml" --env-file "$en
 
 running=
 [ "$scanner" = 1 ] || running=$(docker ps -q --filter "label=com.docker.compose.project=$project" 2>/dev/null | head -n 1)
-admin=$(env_port OPENLOG_ADMIN_PORT 9464)
+# Admin port: loopback for a new installation. An existing .env without the setting was published on every interface (the former
+# default), and something may be reading the metrics from elsewhere: that is written down and kept.
+if [ "$scanner" = 0 ] && [ "$fresh" = 0 ] && [ -z "$(env_get OPENLOG_ADMIN_PORT)" ]; then
+	env_set OPENLOG_ADMIN_PORT 9464
+	log "set OPENLOG_ADMIN_PORT=9464 in $env_file to keep port 9464 as it was; 127.0.0.1:9464 publishes it on this server only"
+fi
+admin=$(env_port OPENLOG_ADMIN_PORT 127.0.0.1:9464)
 admin_host=${admin% *}
 admin_port=${admin#* }
 running_version=
@@ -742,6 +785,12 @@ if [ "$fresh" = 1 ]; then
 	env_set OPENLOG_UPDATE_CHANNEL "$channel"
 	env_set OPENLOG_UPDATER_MODE "${updater:-auto}"
 	env_set OPENLOG_INGEST_CORS_ALLOWED_ORIGINS "$cors"
+	env_set OPENLOG_ADMIN_PORT 127.0.0.1:9464
+	if [ "${mem_mb:-0}" -gt 0 ]; then
+		memory_settings "$mem_mb" >"$tmpdir/memory"
+		while IFS= read -r l; do env_set "${l%%=*}" "${l#*=}"; done <"$tmpdir/memory"
+		[ ! -s "$tmpdir/memory" ] || log "memory limits for a server with $mem_mb MB written to $env_file (docs/operations/server-sizing.md)"
+	fi
 	log "created $env_file (mode 0600) with generated secrets"
 else
 	chmod 600 "$env_file"
@@ -777,6 +826,15 @@ else
 	[ -z "$updater" ] || env_set OPENLOG_UPDATER_MODE "$updater"
 	[ "$cors_set" = 0 ] || env_set OPENLOG_INGEST_CORS_ALLOWED_ORIGINS "$cors"
 	env_set OPENLOG_UPDATE_CHANNEL "$channel"
+	# Only said, never written: this installation may hold more data than the limits allow for.
+	if [ "${mem_mb:-0}" -gt 0 ] && ! env_has OPENLOG_CLICKHOUSE_MEMORY; then
+		recommended=$(memory_settings "$mem_mb")
+		if [ -n "$recommended" ]; then
+			log "recommendation: this server has $mem_mb MB and no memory limits. ClickHouse may take 90 % of it, and when memory runs"
+			log "  out the kernel picks which process ends. To set limits, add these lines to $env_file and re-run this installer:"
+			printf '%s\n' "$recommended" | sed 's/^/    /' >&2
+		fi
+	fi
 fi
 env_set OPENLOG_IMAGE "$IMAGE_REPO:$version"
 
@@ -785,7 +843,7 @@ ip=$(server_ip)
 api=$(env_port OPENLOG_API_PORT 8080)
 otlp=$(env_port OPENLOG_OTLP_HTTP_PORT 4318)
 grpc=$(env_port OPENLOG_OTLP_GRPC_PORT 4317)
-admin=$(env_port OPENLOG_ADMIN_PORT 9464)
+admin=$(env_port OPENLOG_ADMIN_PORT 127.0.0.1:9464)
 api_host=${api% *} api_port=${api#* }
 otlp_host=${otlp% *} otlp_port=${otlp#* }
 grpc_host=${grpc% *} grpc_port=${grpc#* }
@@ -825,6 +883,7 @@ dc up -d --wait --wait-timeout 600 || {
 }
 if [ "$updater" = off ]; then
 	dc --profile updater rm -sf openlog-updater >/dev/null 2>&1 || true
+	warn "the daily PostgreSQL backup is made by openlog-updater, which does not run with --updater off: make your own (docs/operations/server-health.md)"
 else
 	dc --profile updater up -d --wait --wait-timeout 120 openlog-updater || die "openlog-updater did not start"
 fi
@@ -893,9 +952,9 @@ notify) echo "                New releases are only reported in the UI; re-run t
 esac
 cat <<EOF
                 Re-running the installer upgrades the compose files and keeps $env_file.
- Back up:       cp $env_file <safe place>
+ Back up:       cp $env_file <safe place>   (not in any backup; without it stored passwords cannot be read)
                 $dc_cmd exec -T postgres pg_dump -U openlog -d openlog -Fc > openlog.dump
-                (the updater also keeps dumps in $dir/backups)
+                openlog-updater writes one a day to $dir/backups; a copy outside this server: Settings -> Server
  Manage:        $dc_cmd ps | logs -f openlog | down (keeps data)
 EOF
 api_upstream="$(local_host "$api_host"):$api_port"
@@ -926,4 +985,6 @@ expose_hosts=
 is_loopback "$grpc_host" || expose_hosts=$grpc_port
 is_loopback "$otlp_host" || expose_hosts="$expose_hosts${expose_hosts:+/}$otlp_port"
 [ -n "$expose_hosts" ] || expose_hosts="nothing directly (OTLP ports are bound to the loopback interface: use the reverse proxy)"
-echo " Firewall:      expose $expose_users to users and $expose_hosts to monitored hosts; keep $admin_port internal."
+keep_internal="keep $admin_port internal"
+if is_loopback "$admin_host"; then keep_internal="$admin_port (metrics, health) answers on this server only"; fi
+echo " Firewall:      expose $expose_users to users and $expose_hosts to monitored hosts; $keep_internal."

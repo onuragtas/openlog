@@ -5,7 +5,8 @@
 #   packaging/test/install-server.sh [VERSION]      (default 0.1.6; needs internet access)
 #
 # Checks: fresh install of VERSION (updater notify), all services healthy, owner login, .env mode 0600;
-# idempotent re-run (secrets unchanged); re-run without --version upgrades to the latest stable release
+# memory limits and the admin port on loopback for a new installation; idempotent re-run (secrets unchanged, neither of them
+# forced on an existing one); re-run without --version upgrades to the latest stable release
 # with the updater in auto mode (secrets unchanged, login works); an explicit older --version is refused.
 # The container and its volumes (images, data) are removed afterwards.
 #
@@ -71,12 +72,24 @@ check 'check_healthy; check_login
 grep -q "^OPENLOG_IMAGE=ghcr.io/onuragtas/openlog:$VERSION\$" $D/.env
 grep -q "^OPENLOG_UPDATER_MODE=notify$" $D/.env
 [ "$(dc ps --format "{{.State}}" openlog-updater)" = running ] || { echo "updater not running"; exit 1; }
+grep -q "^OPENLOG_ADMIN_PORT=127.0.0.1:9464\$" $D/.env || { echo "the admin port of a new installation is not on loopback"; exit 1; }
+# Limits on a machine below 24 GB, none above; the heap options have a space in them.
+mb=$(awk "/^MemTotal:/ {print int(\$2 / 1024)}" /proc/meminfo)
+if [ "$mb" -lt 24000 ]; then
+	grep -q "^OPENLOG_CLICKHOUSE_MEMORY=" $D/.env && grep -q "^OPENLOG_KAFKA_HEAP_OPTS=.-Xmx" $D/.env || { echo "no memory settings for $mb MB"; exit 1; }
+else
+	! grep -q "^OPENLOG_CLICKHOUSE_MEMORY=" $D/.env || { echo "memory settings for $mb MB"; exit 1; }
+fi
+# An installation from before: no admin port in .env, and no limits.
+sed -i "/^OPENLOG_ADMIN_PORT=/d; /^OPENLOG_CLICKHOUSE_MEMORY=/d" $D/.env
 secrets > /tmp/secrets.1'
 
 say "re-run is idempotent"
 install --version "$version" --email "$email" --password "$password" --updater notify
 check 'check_healthy; check_login
 secrets > /tmp/secrets.2; cmp /tmp/secrets.1 /tmp/secrets.2 && echo "secrets unchanged"
+grep -q "^OPENLOG_ADMIN_PORT=9464\$" $D/.env || { echo "the admin port of an existing installation changed"; exit 1; }
+! grep -q "^OPENLOG_CLICKHOUSE_MEMORY=" $D/.env || { echo "limits were written to an existing installation"; exit 1; }
 [ "$(running_version)" = "$VERSION" ]'
 
 say "re-run without --version upgrades to the latest stable release (updater auto)"

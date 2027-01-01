@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+  How much memory the ClickHouse server uses, from .env (docs/operations/server-sizing.md). docker-compose.yml passes ClickHouse's own
+  defaults when nothing is set, so this file changes nothing until somebody chooses a size.
+
+    OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY  bytes for the whole server; 0 = 90 % of the memory the container may use
+    OPENLOG_CLICKHOUSE_MARK_CACHE         bytes; part of the above
+    OPENLOG_CLICKHOUSE_INDEX_CACHE        bytes; part of the above
+    OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME seconds a part is kept after a merge replaced it
+    OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY  seconds at most between two rounds that remove them
+
+  Replaced parts stay in memory with the description of all their columns, and ClickHouse does not count that against its limit. Frequent
+  small inserts leave thousands of them in the default 8 minutes: on a small server they fill the limit and every insert is refused.
+
+  The caches have to shrink with the server: with the 5 GB mark cache and a small server, the cache takes what inserts need.
+-->
+<clickhouse>
+    <max_server_memory_usage from_env="OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY"/>
+    <mark_cache_size from_env="OPENLOG_CLICKHOUSE_MARK_CACHE"/>
+    <primary_index_cache_size from_env="OPENLOG_CLICKHOUSE_INDEX_CACHE"/>
+    <merge_tree>
+        <old_parts_lifetime from_env="OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME"/>
+        <max_cleanup_delay_period from_env="OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY"/>
+    </merge_tree>
+</clickhouse>

@@ -191,6 +191,16 @@ x-openlog-settings: &openlog-settings
   # Infrastructure cost estimates (docs/contracts/cost.md, D-134); a static price table, not billing data
   OPENLOG_COST_ENABLED: ${OPENLOG_COST_ENABLED:-}
   OPENLOG_COST_PRICES_FILE: ${OPENLOG_COST_PRICES_FILE:-}
+  # openlog itself (docs/operations/server-health.md, D-168): a value here wins over Settings -> Server in the console
+  OPENLOG_HEARTBEAT_URL: ${OPENLOG_HEARTBEAT_URL:-}
+  OPENLOG_BACKUP_ENABLED: ${OPENLOG_BACKUP_ENABLED:-}
+  OPENLOG_BACKUP_AT: ${OPENLOG_BACKUP_AT:-}
+  OPENLOG_BACKUP_KEEP_DAYS: ${OPENLOG_BACKUP_KEEP_DAYS:-}
+  OPENLOG_BACKUP_S3_URL: ${OPENLOG_BACKUP_S3_URL:-}
+  OPENLOG_BACKUP_S3_REGION: ${OPENLOG_BACKUP_S3_REGION:-}
+  OPENLOG_BACKUP_S3_ACCESS_KEY_ID: ${OPENLOG_BACKUP_S3_ACCESS_KEY_ID:-}
+  OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY: ${OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY:-}
+  OPENLOG_AUDIT_RETENTION_DAYS: ${OPENLOG_AUDIT_RETENTION_DAYS:-}
   # PNG widget images in scheduled report e-mails (docs/operations/reports.md, D-097; profile `renderer` below)
   OPENLOG_RENDERER_URL: ${OPENLOG_RENDERER_URL:-}
   OPENLOG_RENDERER_TOKEN: ${OPENLOG_RENDERER_TOKEN:-}
@@ -199,8 +209,17 @@ x-openlog-settings: &openlog-settings
   OPENLOG_RENDERER_TLS_KEY_FILE: ${OPENLOG_RENDERER_TLS_KEY_FILE:-}
   OPENLOG_RENDERER_TLS_CA_FILE: ${OPENLOG_RENDERER_TLS_CA_FILE:-}
 
+
+# Docker keeps the output of a container forever by default. 50 MB in 3 files per container is days of output.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${OPENLOG_CONTAINER_LOG_MAX_SIZE:-50m}
+    max-file: ${OPENLOG_CONTAINER_LOG_MAX_FILE:-3}
+
 services:
   postgres:
+    logging: *logging
     labels:
       # Group multi-line records into one log (semantic-conventions §4.1). Without this every
       # line of a stack trace becomes its own record. Sample: 2026-09-22 14:24:12.069 UTC [26] LOG: ...
@@ -211,6 +230,9 @@ services:
       POSTGRES_USER: openlog
       POSTGRES_PASSWORD: ${OPENLOG_POSTGRES_PASSWORD:-openlog}
       POSTGRES_DB: openlog
+    # Memory limits of the four main services: 0 = none. install-server.sh picks them for a new installation
+    # (docs/operations/server-sizing.md).
+    mem_limit: ${OPENLOG_POSTGRES_MEMORY:-0}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
@@ -225,6 +247,7 @@ services:
   # Applies the PostgreSQL migrations and idempotently ensures the organization, owner and
   # keys from OPENLOG_BOOTSTRAP_* (development defaults; change them for anything shared).
   bootstrap:
+    logging: *logging
     image: ${OPENLOG_IMAGE:-openlog:dev}
     entrypoint: ["/usr/local/bin/openlog-admin", "bootstrap"]
     environment:
@@ -247,6 +270,7 @@ services:
     restart: "no"
 
   kafka:
+    logging: *logging
     labels:
       # Group multi-line records into one log (semantic-conventions §4.1). Without this every
       # line of a stack trace becomes its own record. Sample: [2026-09-22 14:19:47,964] WARN ...
@@ -275,12 +299,16 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_MESSAGE_MAX_BYTES: 12582912
       KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # The default is Kafka's own.
+      KAFKA_HEAP_OPTS: ${OPENLOG_KAFKA_HEAP_OPTS:--Xmx1G -Xms1G}
+    mem_limit: ${OPENLOG_KAFKA_MEMORY:-0}
     volumes:
       - kafka-data:/var/lib/kafka/data
     ports:
       - "127.0.0.1:${KAFKA_HOST_PORT:-9092}:9092"
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 >/dev/null 2>&1"]
+      # Its own small heap: this is a second JVM in the container, and it would otherwise start with the broker's.
+      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xms16m -Xmx128m' /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 >/dev/null 2>&1"]
       interval: 10s
       timeout: 10s
       retries: 12
@@ -288,6 +316,7 @@ services:
     restart: unless-stopped
 
   clickhouse:
+    logging: *logging
     image: clickhouse/clickhouse-server:25.8
     hostname: clickhouse
     environment:
@@ -307,12 +336,20 @@ services:
       OPENLOG_S3_CACHE_MAX_SIZE: ${OPENLOG_S3_CACHE_MAX_SIZE:-10Gi}
       OPENLOG_S3_CACHE_PATH: /var/lib/clickhouse/openlog_s3_cache/
       OPENLOG_WARM_PATH: /var/lib/clickhouse-warm/
+      # Read by clickhouse/openlog-memory.xml, in bytes. The defaults are ClickHouse's own: 0 = 90 % of the memory it sees.
+      OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY: ${OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY:-0}
+      OPENLOG_CLICKHOUSE_MARK_CACHE: ${OPENLOG_CLICKHOUSE_MARK_CACHE:-5368709120}
+      OPENLOG_CLICKHOUSE_INDEX_CACHE: ${OPENLOG_CLICKHOUSE_INDEX_CACHE:-5368709120}
+      OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME: ${OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME:-480}
+      OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY: ${OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY:-300}
+    mem_limit: ${OPENLOG_CLICKHOUSE_MEMORY:-0}
     volumes:
       - ./clickhouse/openlog-cluster.xml:/etc/clickhouse-server/config.d/openlog-cluster.xml:ro
       # Daily partitions + TTL on ClickHouse's own system log tables, and a bound on the server log files;
       # both are unbounded by default and sit on the data disk. See the file's header for the one-time
       # cleanup of the renamed system.*_log_0 tables on an existing server.
       - ./clickhouse/openlog-system-logs.xml:/etc/clickhouse-server/config.d/openlog-system-logs.xml:ro
+      - ./clickhouse/openlog-memory.xml:/etc/clickhouse-server/config.d/openlog-memory.xml:ro
       - ./clickhouse/openlog-reader.xml:/etc/clickhouse-server/users.d/openlog-reader.xml:ro
       - clickhouse-data:/var/lib/clickhouse
       # Storage policy `openlog_tiered` (./clickhouse/storage-tiered.xml), optional warm volume
@@ -343,6 +380,7 @@ services:
     restart: unless-stopped
 
   openlog:
+    logging: *logging
     build:
       context: ../..
       dockerfile: Dockerfile
@@ -350,8 +388,14 @@ services:
     # `renderer`: internal network shared only with openlog-renderer (profile renderer, D-097).
     # `scanner`: shared only with openlog-scanner (profile scanner, D-162), which must not reach the databases or Kafka.
     networks: [default, renderer, scanner]
+    # It runs as uid 10001 and listens on high ports, so it needs no capability.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${OPENLOG_MEMORY:-0}
     environment:
       <<: *openlog-settings
+      # Go runtime: collect garbage harder near this size instead of growing into the limit, e.g. 900MiB (empty = off).
+      GOMEMLIMIT: ${OPENLOG_GOMEMLIMIT:-}
       OPENLOG_LOG_LEVEL: ${OPENLOG_LOG_LEVEL:-info}
       OPENLOG_KAFKA_BROKERS: kafka:19092
       OPENLOG_CLICKHOUSE_ADDR: clickhouse:9000
@@ -465,7 +509,8 @@ services:
       - "${OPENLOG_OTLP_GRPC_PORT:-4317}:4317"
       - "${OPENLOG_OTLP_HTTP_PORT:-4318}:4318"
       - "${OPENLOG_API_PORT:-8080}:8080"
-      - "${OPENLOG_ADMIN_PORT:-9464}:9464"
+      # Metrics and health without authentication: only this machine. Docker's published ports bypass ufw.
+      - "${OPENLOG_ADMIN_PORT:-127.0.0.1:9464}:9464"
     depends_on:
       kafka:
         condition: service_healthy
@@ -486,6 +531,7 @@ services:
 
   # Optional synthetic load: docker compose --profile loadgen up -d loadgen
   loadgen:
+    logging: *logging
     profiles: ["loadgen"]
     image: ${OPENLOG_IMAGE:-openlog:dev}
     entrypoint: ["/usr/local/bin/openlog-loadgen"]
@@ -497,6 +543,7 @@ services:
   # Optional dedicated alert evaluators (docs/contracts/alerting.md §4: rules are shared through PostgreSQL leases):
   #   OPENLOG_ALERT_ENABLED=false docker compose --profile alert up -d --scale openlog-alert=3
   openlog-alert:
+    logging: *logging
     profiles: ["alert"]
     image: ${OPENLOG_IMAGE:-openlog:dev}
     entrypoint: ["/usr/local/bin/openlog-alert"]
@@ -546,6 +593,7 @@ services:
   #       -> health check -> automatic rollback to the previous container on failure.
   # It controls Docker through the socket (root-equivalent) and runs as root for that reason.
   openlog-updater:
+    logging: *logging
     profiles: ["updater"]
     image: ${OPENLOG_UPDATER_IMAGE:-${OPENLOG_IMAGE:-openlog:dev}}
     entrypoint: ["/usr/local/bin/openlog-updater"]
@@ -572,6 +620,18 @@ services:
       # auto: install-server.sh installations (.bundle-version) only; on: every Compose installation; off: only the
       # notice updater_outdated.
       OPENLOG_UPDATER_SELF_UPDATE: ${OPENLOG_UPDATER_SELF_UPDATE:-auto}
+      # After an update, openlog images older than the previous version are removed.
+      OPENLOG_UPDATER_IMAGE_CLEANUP: ${OPENLOG_UPDATER_IMAGE_CLEANUP:-true}
+      # Scheduled PostgreSQL backups (docs/operations/server-health.md). The key decrypts the S3 secret set in the console.
+      OPENLOG_BACKUP_ENABLED: ${OPENLOG_BACKUP_ENABLED:-}
+      OPENLOG_BACKUP_AT: ${OPENLOG_BACKUP_AT:-}
+      OPENLOG_BACKUP_KEEP_DAYS: ${OPENLOG_BACKUP_KEEP_DAYS:-}
+      OPENLOG_BACKUP_S3_URL: ${OPENLOG_BACKUP_S3_URL:-}
+      OPENLOG_BACKUP_S3_REGION: ${OPENLOG_BACKUP_S3_REGION:-}
+      OPENLOG_BACKUP_S3_ACCESS_KEY_ID: ${OPENLOG_BACKUP_S3_ACCESS_KEY_ID:-}
+      OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY: ${OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY:-}
+      OPENLOG_SECRETS_KEY: ${OPENLOG_SECRETS_KEY:-}
+      OPENLOG_SECRETS_KEY_PREVIOUS: ${OPENLOG_SECRETS_KEY_PREVIOUS:-}
       OPENLOG_POSTGRES_DSN: postgres://openlog@postgres:5432/openlog?sslmode=disable
       OPENLOG_POSTGRES_PASSWORD: ${OPENLOG_POSTGRES_PASSWORD:-openlog}
     volumes:
@@ -596,6 +656,7 @@ services:
   # Upgrading an existing `tiered` stack: the named volume keeps its objects but was written by root, so run
   # `docker run --rm -v openlog_minio-data:/d alpine chown -R 1001:0 /d` once before `up`.
   minio:
+    logging: *logging
     profiles: ["tiered"]
     image: docker.io/bitnamilegacy/minio:2025.7.23-debian-12-r5
     hostname: minio
@@ -620,6 +681,7 @@ services:
   # privileges, memory/pids limits, and only the internal `renderer` network (no route to the internet or other
   # services; it reaches `openlog` only).
   openlog-renderer:
+    logging: *logging
     profiles: ["renderer"]
     build:
       context: ../..
@@ -665,6 +727,7 @@ services:
   # It asks openlog for work and opens no port. It has no route to PostgreSQL, ClickHouse or Kafka, no Docker socket and no host
   # credentials; its way out is the network, because that is what it looks at.
   openlog-scanner:
+    logging: *logging
     profiles: ["scanner", "openvas"]
     build:
       context: ../..
@@ -715,6 +778,7 @@ services:
   # pulled from Greenbone's registry and pinned by digest; openlog neither bundles nor mirrors them. Engine and checks: GPL-2.0, feed
   # database: ODbL 1.0. At least 16 GB of memory and an SSD on a machine that also runs openlog.
   openvas-feed:
+    logging: *logging
     profiles: ["openvas"]
     image: ${OPENLOG_OPENVAS_FEED_IMAGE:-registry.community.greenbone.net/community/vulnerability-tests@sha256:aa50f75db22860233fcd91c586f2ca489de4da90ccb7519d57b542dffc1ed731}
     network_mode: none
@@ -725,6 +789,7 @@ services:
     cpus: 1.0
     restart: "no"
   openvas-notus:
+    logging: *logging
     profiles: ["openvas"]
     image: ${OPENLOG_OPENVAS_NOTUS_IMAGE:-registry.community.greenbone.net/community/notus-data@sha256:bc80002fe791b95fad576a4e22641964c84b1da086c8e44b5b19bc81dd790d83}
     network_mode: none
@@ -733,6 +798,7 @@ services:
     cpus: 1.0
     restart: "no"
   openvas-gpg:
+    logging: *logging
     profiles: ["openvas"]
     image: registry.community.greenbone.net/community/gpg-data@sha256:561b3406214a94526feb8189237e505c45b6606c49828a75cdedc2d99b13867e
     network_mode: none
@@ -741,6 +807,7 @@ services:
     restart: "no"
   # The engine ignores the limits of a scan request (max_hosts, max_checks) and takes them from this file.
   openvas-config:
+    logging: *logging
     profiles: ["openvas"]
     image: &openvas-scanner registry.community.greenbone.net/community/openvas-scanner@sha256:f1fd24242b56d475bb9494bb0182731983a315c3608b5e98b5b3574aeae92d97
     network_mode: none
@@ -759,6 +826,7 @@ services:
     mem_limit: 128m
     restart: "no"
   openvas-redis:
+    logging: *logging
     profiles: ["openvas"]
     image: registry.community.greenbone.net/community/redis-server@sha256:6da6a7c7221aa3ab231961fd6ca001d552b6a2c7727ac6201c6d8a360baa963a
     network_mode: none # a unix socket in a volume
@@ -767,6 +835,7 @@ services:
     cpus: 1.0
     restart: unless-stopped
   openvasd:
+    logging: *logging
     profiles: ["openvas"]
     image: *openvas-scanner
     # Its API can scan whatever this container reaches, so only openlog-scanner shares a network with it. `openvas-out` is its way to the

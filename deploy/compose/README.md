@@ -62,7 +62,7 @@ If Kafka is unavailable, ingest answers `503` with `Retry-After` (OTLP/gRPC: `UN
 | 4317 | OTLP/gRPC |
 | 4318 | OTLP/HTTP |
 | 8080 | Query API (`/api/v1/...`) |
-| 9464 | Admin: `/healthz`, `/readyz`, `/metrics` |
+| 127.0.0.1:9464 | Admin (`OPENLOG_ADMIN_PORT=9464` for every interface): `/healthz`, `/readyz`, `/metrics` |
 | 127.0.0.1:9092 | Kafka (for running services from the host) |
 | 127.0.0.1:8123 / 9000 | ClickHouse HTTP / native |
 | 127.0.0.1:5432 | PostgreSQL (user `openlog`, `POSTGRES_HOST_PORT`) |
