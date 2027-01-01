@@ -78,7 +78,9 @@ type FieldError struct{ Field, Msg string }
 
 func (e *FieldError) Error() string { return e.Field + ": " + e.Msg }
 
-func wrong(field, format string, a ...any) error { return &FieldError{field, fmt.Sprintf(format, a...)} }
+func wrong(field, format string, a ...any) error {
+	return &FieldError{field, fmt.Sprintf(format, a...)}
+}
 
 // Operators of a number check.
 var Operators = []string{">", ">=", "<", "<=", "=", "!="}

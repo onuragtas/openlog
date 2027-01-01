@@ -399,6 +399,9 @@ func TestManagerRemoteConfigDisabled(t *testing.T) {
 
 // An agent that was killed while it downloaded must not leave a state that stands in the way of every later update.
 func TestManagerStartupAfterAKilledDownload(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the PHP agent is installed on Linux only")
+	}
 	e := newMgrEnv(t)
 	writeJSON(t, filepath.Join(e.stateDir, StateSubdir, StateFile), State{RequestID: "abcdefabcdefabcdef", Action: ActionInstall, Operation: OpInstall, Version: "0.9.1", Phase: StateDownloading})
 	m := e.manager()
