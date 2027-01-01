@@ -40,7 +40,7 @@ export type VulnWaiting = S["VulnWaiting"];
 export const vulnerabilityWorkQuery = (waiting: VulnWaiting | undefined, page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: ["vulnerabilities", "work", waiting ?? "", page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/vulnerabilities/work", { params: { query: { ...page, ...(waiting ? { waiting } : {}) } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/vulnerabilities/work", { params: { query: { limit: page.limit, offset: page.offset, ...(waiting ? { waiting } : {}) } }, signal })),
     placeholderData: keepPreviousData,
     refetchInterval: VULN_REFRESH_MS,
   });
@@ -56,7 +56,7 @@ export type VulnFindingSort = "priority" | "severity" | "epss" | "score" | "advi
 export const vulnerabilityQuery = (id: string, list: ListState<VulnFindingSort>) =>
   queryOptions({
     queryKey: ["vulnerabilities", "one", id, list],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/vulnerabilities/{id}", { params: { path: { id }, query: list }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/vulnerabilities/{id}", { params: { path: { id }, query: { ...list } }, signal })),
     placeholderData: keepPreviousData,
     enabled: id !== "",
   });
@@ -65,7 +65,7 @@ export const hostVulnerabilitiesQuery = (hostId: string, list: ListState<VulnFin
   queryOptions({
     queryKey: ["vulnerabilities", "host", hostId, list],
     queryFn: async ({ signal }) =>
-      unwrap(await api.GET("/api/v1/hosts/{host_id}/vulnerabilities", { params: { path: { host_id: hostId }, query: list }, signal })),
+      unwrap(await api.GET("/api/v1/hosts/{host_id}/vulnerabilities", { params: { path: { host_id: hostId }, query: { ...list } }, signal })),
     enabled: hostId !== "",
     placeholderData: keepPreviousData,
   });

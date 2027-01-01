@@ -144,6 +144,17 @@ const schemaTargets = <String>[
   'SecurityBlockList', // addresses blocked at the firewall
   'SecurityOutbound', // where programs may connect to, and what is proposed
   'SecurityCheckDetail', // one custom check with its results and versions
+  'SecurityCheckHost', // what a check can be written for, and from
+  'SecurityCheckTemplate',
+  'SecurityCheckTest',
+  'SecurityFirewallList', // where addresses can be blocked
+  'SecurityBlockCheck',
+  'SecurityReviewTest',
+  'SecurityAddressSettings', // whose the addresses in findings are
+  'SecurityTelegram', // who may press the buttons in Telegram
+  'SecurityTelegramCode',
+  'OperatorMe', // who may let an organization use the scanner
+  'OperatorOrgList',
 ];
 
 /// Schema names that would collide with something Flutter already owns.

@@ -46,6 +46,9 @@ class ApiException implements Exception {
   final String pendingToken;
 
   bool get isUnauthenticated => status == 401;
+
+  /// This device may do it after the person has proved themselves again.
+  bool get needsStepUp => code == 'step_up_required';
   bool get isForbidden => status == 403;
 
   /// The server has no such endpoint, as opposed to no such record. The app
@@ -170,6 +173,16 @@ class OpenlogClient {
   /// The organization to act in, for a person who belongs to several.
   String? orgId;
 
+  /// Asks the person to prove themselves again when the server wants that for
+  /// what was just tried (D-181), and answers whether they did. The request is
+  /// then sent once more. Null while there is no screen to ask on.
+  ///
+  /// Here rather than on every screen: what needs it is the server's to say.
+  Future<bool> Function()? onStepUp;
+
+  /// The question being asked now, which every request in that time waits for.
+  Future<bool>? _steppingUp;
+
   void close() => _http.close();
 
   /// The window every ranged request carries, or null while nothing has
@@ -260,6 +273,19 @@ class OpenlogClient {
       ),
     ),
   );
+
+  /// Proves again who holds this device, so that it may make sensitive changes
+  /// for a few minutes. Answers until when.
+  Future<StepUp> stepUp({required String password, String code = ''}) async =>
+      StepUp.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/auth/device/elevation',
+          body: {'password': password, if (code.isNotEmpty) 'code': code},
+        ),
+      );
+
+  Future<void> endStepUp() => _send('DELETE', '/api/v1/auth/device/elevation');
 
   DeviceSession _keep(DeviceSession session) {
     token = session.token;
@@ -3343,6 +3369,39 @@ class OpenlogClient {
         await _send('GET', '/api/v1/security/review-settings'),
       );
 
+  Future<SecurityReviewSettings> updateSecurityReviewSettings(
+    Map<String, Object?> input,
+  ) async => SecurityReviewSettings.fromJson(
+    await _send('PUT', '/api/v1/security/review-settings', body: input),
+  );
+
+  /// One small request with the stored key. That it failed is in the answer.
+  Future<SecurityReviewTest> testSecurityReviewSettings() async =>
+      SecurityReviewTest.fromJson(
+        await _send('POST', '/api/v1/security/review-settings/test'),
+      );
+
+  /// Facts that people wrote down for reviews.
+  Future<List<SecurityReviewNote>> securityReviewNotes() async => _objects(
+    await _send('GET', '/api/v1/security/review-notes'),
+    'notes',
+    SecurityReviewNote.fromJson,
+  );
+
+  Future<void> updateSecurityReviewNote(
+    String id,
+    Map<String, Object?> input,
+  ) => _send(
+    'PUT',
+    '/api/v1/security/review-notes/${Uri.encodeComponent(id)}',
+    body: input,
+  );
+
+  Future<void> deleteSecurityReviewNote(String id) => _send(
+    'DELETE',
+    '/api/v1/security/review-notes/${Uri.encodeComponent(id)}',
+  );
+
   /// What people asked in Telegram chats, newest first.
   Future<SecurityQuestionList> securityQuestions({
     int limit = 25,
@@ -3401,6 +3460,107 @@ class OpenlogClient {
     '/api/v1/security/blocks/${Uri.encodeComponent(id)}/unblock',
   );
 
+  /// Whether an address may be blocked, and why not. Changes nothing.
+  Future<SecurityBlockCheck> checkSecurityBlock(String address) async =>
+      SecurityBlockCheck.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/security/blocks/check',
+          body: {'address': address},
+        ),
+      );
+
+  /// Approves a block. The step-up stands for the password that a browser
+  /// sends with it.
+  Future<void> createSecurityBlock({
+    required String address,
+    required String reason,
+    required int hours,
+    required List<String> firewallIds,
+    String findingId = '',
+    bool renew = false,
+  }) => _send(
+    'POST',
+    '/api/v1/security/blocks',
+    body: {
+      'address': address,
+      'reason': reason,
+      'duration_hours': hours,
+      'firewall_ids': firewallIds,
+      if (findingId.isNotEmpty) 'finding_id': findingId,
+      if (renew) 'renew': true,
+    },
+  );
+
+  Future<SecurityFirewallList> securityFirewalls() async =>
+      SecurityFirewallList.fromJson(
+        await _send('GET', '/api/v1/security/firewalls'),
+      );
+
+  /// Adds a firewall. The answer for a list holds its address, once.
+  Future<SecurityFirewall> createSecurityFirewall(
+    Map<String, Object?> input,
+  ) async => SecurityFirewall.fromJson(
+    await _send('POST', '/api/v1/security/firewalls', body: input),
+  );
+
+  Future<SecurityFirewall> updateSecurityFirewall(
+    String id,
+    Map<String, Object?> input,
+  ) async => SecurityFirewall.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/security/firewalls/${Uri.encodeComponent(id)}',
+      body: input,
+    ),
+  );
+
+  /// Forgets a firewall. With addresses blocked there it needs [force], and the
+  /// answer lists what a person has to take out.
+  Future<List<String>> deleteSecurityFirewall(
+    String id, {
+    required bool force,
+  }) async {
+    final body = await _send(
+      'DELETE',
+      '/api/v1/security/firewalls/${Uri.encodeComponent(id)}?force=$force',
+    );
+    final left = body is Map ? body['left_behind'] : null;
+    return [if (left is List) ...left.whereType<String>()];
+  }
+
+  /// Connects to a firewall without changing anything. Empty when it works.
+  Future<String> checkSecurityFirewall(String id) async {
+    final body = await _send(
+      'POST',
+      '/api/v1/security/firewalls/${Uri.encodeComponent(id)}/check',
+    );
+    if (body is Map && body['ok'] == true) return '';
+    final error = body is Map ? body['error'] : null;
+    return error is String && error.isNotEmpty ? error : '?';
+  }
+
+  /// A new address for a list; the old one stops working.
+  Future<SecurityFirewall> createSecurityFirewallToken(String id) async =>
+      SecurityFirewall.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/security/firewalls/${Uri.encodeComponent(id)}/token',
+        ),
+      );
+
+  Future<void> revokeSecurityFirewallToken(String id) => _send(
+    'DELETE',
+    '/api/v1/security/firewalls/${Uri.encodeComponent(id)}/token',
+  );
+
+  /// The addresses and ranges that are never blocked.
+  Future<void> setSecurityProtected(List<String> list) => _send(
+    'PUT',
+    '/api/v1/security/firewalls/protected',
+    body: {'protected': list},
+  );
+
   /// The log rules, and how far the logs have been evaluated.
   Future<SecurityRuleList> securityRules() async =>
       SecurityRuleList.fromJson(await _send('GET', '/api/v1/security/rules'));
@@ -3442,6 +3602,107 @@ class OpenlogClient {
   Future<void> cancelSecurityScanJob(String id) => _send(
     'POST',
     '/api/v1/security/scanner/jobs/${Uri.encodeComponent(id)}/cancel',
+  );
+
+  /// A one-time code for a new scanner. It is in this answer and never again.
+  Future<SecurityScannerCode> createSecurityScannerCode() async =>
+      SecurityScannerCode.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/security/scanner/codes',
+          body: const <String, Object?>{},
+        ),
+      );
+
+  Future<void> deleteSecurityScannerCode(String id) => _send(
+    'DELETE',
+    '/api/v1/security/scanner/codes/${Uri.encodeComponent(id)}',
+  );
+
+  /// Removes a scanner and revokes its key.
+  Future<void> removeSecurityScanner(String id) => _send(
+    'DELETE',
+    '/api/v1/security/scanner/scanners/${Uri.encodeComponent(id)}',
+  );
+
+  Future<void> updateSecurityScannerOptions(Map<String, Object?> input) =>
+      _send('PUT', '/api/v1/security/scanner/options', body: input);
+
+  /// Whose the addresses in findings are: what is looked up, and the lists.
+  Future<SecurityAddressSettings> securityAddressSettings() async =>
+      SecurityAddressSettings.fromJson(
+        await _send('GET', '/api/v1/security/addresses'),
+      );
+
+  /// A null [key] leaves the stored one, an empty one removes it.
+  Future<SecurityAddressSettings> updateSecurityAddressSettings({
+    required bool lookups,
+    String? key,
+  }) async => SecurityAddressSettings.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/security/addresses',
+      body: {'lookups': lookups, 'abuseipdb_key': ?key},
+    ),
+  );
+
+  /// Who may press the buttons in Telegram, and whether the bots are read.
+  Future<SecurityTelegram> securityTelegram() async =>
+      SecurityTelegram.fromJson(
+        await _send('GET', '/api/v1/security/telegram'),
+      );
+
+  /// What to send to the bot, which links the account it comes from.
+  Future<SecurityTelegramCode> createSecurityTelegramCode(
+    String channelId,
+  ) async => SecurityTelegramCode.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/telegram/code',
+      body: {'channel_id': channelId},
+    ),
+  );
+
+  Future<void> deleteSecurityTelegramLink(String userId) => _send(
+    'DELETE',
+    '/api/v1/security/telegram/links/${Uri.encodeComponent(userId)}',
+  );
+
+  /// Whether this person may let organizations use the scanner. An older server
+  /// does not say, and then they may not from here.
+  Future<OperatorMe> operatorMe() async =>
+      OperatorMe.fromJson(await _send('GET', '/api/v1/operator/me'));
+
+  Future<OperatorOrgList> operatorOrgs({
+    String q = '',
+    int limit = 50,
+    int offset = 0,
+  }) async => OperatorOrgList.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/operator/orgs',
+        q,
+        extra: {
+          'sort': 'name',
+          'dir': 'asc',
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
+  /// Lets an organization use the scanner, or ends it. [reason] goes into the
+  /// audit log of that organization.
+  Future<void> setOrgScannerAllowed(
+    String orgId, {
+    required bool allowed,
+    required String reason,
+  }) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/${allowed ? 'allow-scanner' : 'deny-scanner'}',
+    body: {'reason': reason},
   );
 
   /// Which controls of CIS and ISO 27001 something watches.
@@ -3567,6 +3828,72 @@ class OpenlogClient {
     body: {'enabled': enabled},
   );
 
+  /// The databases that hosts offer for checks.
+  Future<List<SecurityCheckHost>> securityCheckHosts() async => _objects(
+    await _send('GET', '/api/v1/security/checks/hosts'),
+    'hosts',
+    SecurityCheckHost.fromJson,
+  );
+
+  Future<List<SecurityCheckTemplate>> securityCheckTemplates() async =>
+      _objects(
+        await _send('GET', '/api/v1/security/checks/templates'),
+        'templates',
+        SecurityCheckTemplate.fromJson,
+      );
+
+  Future<void> createSecurityCheck(
+    String id,
+    Map<String, Object?> definition,
+  ) => _send(
+    'POST',
+    '/api/v1/security/checks',
+    body: {'id': id, 'definition': definition},
+  );
+
+  /// [version] is the one that was edited: the server refuses to write over a
+  /// newer one.
+  Future<void> updateSecurityCheck(
+    String id,
+    int version,
+    Map<String, Object?> definition,
+  ) => _send(
+    'PUT',
+    '/api/v1/security/checks/${Uri.encodeComponent(id)}',
+    body: {'version': version, 'definition': definition},
+  );
+
+  Future<void> deleteSecurityCheck(String id) =>
+      _send('DELETE', '/api/v1/security/checks/${Uri.encodeComponent(id)}');
+
+  /// Makes an old version the newest one.
+  Future<void> restoreSecurityCheck(String id, int version) => _send(
+    'POST',
+    '/api/v1/security/checks/${Uri.encodeComponent(id)}/restore',
+    body: {'version': version},
+  );
+
+  /// Asks a host to run a query once. The result is read with
+  /// [securityCheckTest].
+  Future<SecurityCheckTest> startSecurityCheckTest(
+    String hostId,
+    Map<String, Object?> query,
+  ) async => SecurityCheckTest.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/checks/tests',
+      body: {'host_id': hostId, 'query': query},
+    ),
+  );
+
+  Future<SecurityCheckTest> securityCheckTest(String id) async =>
+      SecurityCheckTest.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/checks/tests/${Uri.encodeComponent(id)}',
+        ),
+      );
+
   /// One page of the machines without an agent. An empty [state] is all of
   /// them, `closed` those that got one.
   Future<MachineList> machines({
@@ -3644,6 +3971,13 @@ class OpenlogClient {
     '/api/v1/security/dmarc/read',
     body: {'from_start': fromStart},
   );
+
+  /// Sends a report as it is: the server tells XML, gzip, zip and a saved
+  /// e-mail apart.
+  Future<SecurityDmarcResult> uploadSecurityDmarcReport(List<int> file) async =>
+      SecurityDmarcResult.fromJson(
+        await _send('POST', '/api/v1/security/dmarc/reports', bytes: file),
+      );
 
   Future<SecurityDmarcDomainDetail> securityDmarcDomain(String domain) async =>
       SecurityDmarcDomainDetail.fromJson(
@@ -3828,10 +4162,37 @@ class OpenlogClient {
     String method,
     String path, {
     Map<String, Object?>? body,
+    List<int>? bytes,
+  }) async {
+    try {
+      return await _sendOnce(method, path, body: body, bytes: bytes);
+    } on ApiException catch (e) {
+      final ask = onStepUp;
+      if (!e.needsStepUp || ask == null) rethrow;
+      // Several requests can run into it at once; the person is asked once.
+      final asking = _steppingUp ??= ask().whenComplete(
+        () => _steppingUp = null,
+      );
+      if (!await asking) {
+        throw ApiException(403, code: 'step_up_cancelled', message: e.message);
+      }
+      return _sendOnce(method, path, body: body, bytes: bytes);
+    }
+  }
+
+  Future<Object?> _sendOnce(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+    List<int>? bytes,
   }) async {
     final request = http.Request(method, _uri(path))
       ..headers.addAll(_headers(json: body != null));
     if (body != null) request.body = jsonEncode(body);
+    if (bytes != null) {
+      request.headers['content-type'] = 'application/octet-stream';
+      request.bodyBytes = bytes;
+    }
 
     http.Response response;
     try {
@@ -3887,4 +4248,17 @@ class OpenlogClient {
     }
     return ApiException(response.statusCode);
   }
+}
+
+/// The objects of a list answer.
+List<T> _objects<T>(
+  Object? body,
+  String key,
+  T Function(Object? json) fromJson,
+) {
+  final list = body is Map ? body[key] : null;
+  return [
+    if (list is List)
+      for (final x in list) fromJson(x),
+  ];
 }

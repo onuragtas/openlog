@@ -1,5 +1,5 @@
 // The review of a finding with AI on the phone, and whether reviews run
-// (docs/contracts/security-review.md, D-173). The web sets them up.
+// (docs/contracts/security-review.md, D-173). review_settings_screen.dart sets them up.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';

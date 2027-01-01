@@ -1,6 +1,7 @@
 // The E-mail senders tab: who sends e-mail in the name of the organization's
 // domains, from the DMARC reports of the receivers. Names and addresses come
 // from reports that strangers write, so they are only shown as text.
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -65,7 +66,11 @@ class SecurityDmarcBody extends SecurityTabBody {
     required super.session,
     required super.sections,
     required super.active,
+    this.pickFile = openFile,
   });
+
+  /// The system's own file dialog; a test hands its own file.
+  final Future<XFile?> Function() pickFile;
 
   @override
   State<SecurityDmarcBody> createState() => _SecurityDmarcBodyState();
@@ -83,6 +88,28 @@ class _SecurityDmarcBodyState extends SecurityTabState<SecurityDmarcBody> {
   Future<void> _push(Widget screen) => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  /// The file is read only when the person picked it, and its name tells
+  /// nothing: the server looks at what is in it. Every file can be picked,
+  /// because phones have no type for a saved e-mail.
+  Future<void> _upload() async {
+    final l = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final file = await widget.pickFile();
+    if (file == null) return;
+    if (await file.length() > maxDmarcFile) {
+      messenger.showSnackBar(SnackBar(content: Text(l.dmarcFileTooLarge)));
+      return;
+    }
+    final result = await _c.upload(await file.readAsBytes());
+    if (result == null) return;
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('dmarc-upload-result'),
+        content: Text(dmarcResultText(l, result)),
+      ),
+    );
+  }
 
   Future<void> _readAgain() async {
     final l = L.of(context);
@@ -186,7 +213,19 @@ class _SecurityDmarcBodyState extends SecurityTabState<SecurityDmarcBody> {
                     },
               child: Text(l.dmarcSettings),
             ),
-          Text(l.dmarcUploadHint, style: muted),
+          if (_mayWrite) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const Key('dmarc-upload'),
+                onPressed: _c.busy ? null : _upload,
+                icon: const Icon(Icons.upload_file_outlined, size: 18),
+                label: Text(l.dmarcUpload),
+              ),
+            ),
+            Text(l.dmarcUploadHint, style: muted),
+          ],
         ],
       ),
     ];

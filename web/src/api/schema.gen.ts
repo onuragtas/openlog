@@ -4260,7 +4260,8 @@ export interface paths {
          *     membership role, **except** that every operation marked user-only is refused whatever that role is:
          *     members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
          *     own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-         *     access. It needs no `X-CSRF-Token`.
+         *     access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
+         *     `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
          *
          *     Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
          *     than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -4285,6 +4286,33 @@ export interface paths {
         /** @description Second step of a device sign-in with two-factor sign-in on. Answers like device. Older servers have no such step. */
         post: operations["loginDeviceCode"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/device/elevation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove again who holds this device (step-up, D-181)
+         * @description Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
+         *     `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
+         *     prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
+         *     endpoint and refuse those operations to every device.
+         *
+         *     `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
+         *     without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
+         */
+        post: operations["elevateDevice"];
+        /** @description Ends the elevation of this device session now. Doing it again changes nothing. Audit event device.elevation_end. */
+        delete: operations["endDeviceElevation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9720,8 +9748,11 @@ export interface components {
             note?: string;
         };
         OperatorMe: {
+            /** @description False for a device session */
             operator: boolean;
             saas_mode: boolean;
+            /** @description The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers. */
+            scanner_permission?: boolean;
         };
         OperatorReason: {
             /** @description Written to the organization's audit log */
@@ -9767,6 +9798,8 @@ export interface components {
              */
             last_ingest_at: string | null;
             open_flags: number;
+            /** @description The organization may use openlog-scanner although the installation is open to others. Missing from older servers. */
+            scanner_allowed?: boolean;
         };
         OperatorOrgList: {
             organizations: components["schemas"]["OperatorOrg"][];
@@ -9930,7 +9963,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong";
+                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong" | "step_up_required" | "wrong_password";
                 message: string;
                 /** @description Present (true) on storage_unavailable; the same request is expected to succeed later. */
                 retryable?: boolean;
@@ -13595,6 +13628,12 @@ export interface components {
             /** @description The six digits of the authenticator app or a recovery code */
             code: string;
         };
+        StepUp: {
+            /** @description The account has a password to confirm with. Without one the person uses the web console. */
+            available: boolean;
+            /** @description Until when this device session may do the operations that need a step-up in this organization; null = not now. */
+            elevated_until: components["schemas"]["Timestamp"] | null;
+        };
         Me: {
             /** @enum {string} */
             auth: "session" | "api_key" | "license_key" | "device";
@@ -13617,6 +13656,8 @@ export interface components {
                 available: boolean;
                 recovery_codes_left: number;
             } | null;
+            /** @description Only in the answer to a device session. Missing from older servers, which refuse a device what would need it. */
+            step_up?: components["schemas"]["StepUp"];
             /** @description Send as X-CSRF-Token on mutating cookie-authenticated requests. Null for API keys and for device sessions, which authenticate with a bearer token and need none. */
             csrf_token: string | null;
         };
@@ -24548,6 +24589,61 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["Unavailable"];
+        };
+    };
+    elevateDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    password: string;
+                    /** @description The six digits of the authenticator app or a recovery code. Each works once. */
+                    code?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Elevated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUp"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    endDeviceElevation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     signup: {

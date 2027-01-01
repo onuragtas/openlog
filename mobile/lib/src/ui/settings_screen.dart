@@ -34,6 +34,7 @@ import 'sso_tab.dart';
 import 'storage_tab.dart';
 import 'usage_tab.dart';
 import 'status_tab.dart';
+import 'step_up_sheet.dart';
 import 'version_tab.dart';
 import 'severity.dart';
 import 'theme.dart';
@@ -725,6 +726,7 @@ class _SecurityTabState extends State<SecurityTab> {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          StepUpStatus(session: widget.session),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),

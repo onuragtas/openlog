@@ -1,7 +1,7 @@
 // openlog-scanner on the phone: whether it is there, what it may look at and
-// what it did last (docs/contracts/scanner.md, D-162, D-170). The web sets a
-// scanner up, adds targets and switches scanning on: the server wants a
-// browser session for that. What a scanner or a host wrote is drawn as text.
+// what it did last (docs/contracts/scanner.md, D-162, D-170). Setting one up
+// is in scanner_setup_screen.dart; adding targets and switching scanning on
+// stays on the web, because the server wants a browser session for that. What a scanner or a host wrote is drawn as text.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';

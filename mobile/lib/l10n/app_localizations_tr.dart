@@ -6353,7 +6353,7 @@ class LTr extends L {
 
   @override
   String get securityBlocksHint =>
-      'Güvenlik duvarınızda engellenen adresler. Buradan engeli kaldırabilirsiniz; yeni engel onayı web konsolunu ve parolanızı ister.';
+      'Güvenlik duvarınızda engellenen adresler. Engellemek ve engeli yenilemek parolanızı ister.';
 
   @override
   String get securityBlocksActive => 'Geçerli';
@@ -6392,7 +6392,7 @@ class LTr extends L {
 
   @override
   String get securityUnblockBody =>
-      'Güvenlik duvarı bu adresi yeniden geçirir. Tekrar engellemek için web konsolu gerekir.';
+      'Güvenlik duvarı bu adresi yeniden geçirir.';
 
   @override
   String get securityBlockExpired => 'Süresi doldu';
@@ -7119,7 +7119,8 @@ class LTr extends L {
   }
 
   @override
-  String get reviewStateWeb => 'İncelemeler ve notları web\'de ayarlanır.';
+  String get reviewStateWeb =>
+      'İncelemeler ve notları Ayarlar sekmesinde ayarlanır.';
 
   @override
   String get reviewStateQuestions => 'Telegram\'dan gelen sorular cevaplanır.';
@@ -7321,10 +7322,6 @@ class LTr extends L {
   String get securityRuleChecks => 'özel kontrollerin kendisi';
 
   @override
-  String get securityChecksHint =>
-      'Kendi veriniz hakkında kendi kurallarınız. Web\'de yazılır ve denenir; buradan birini kapatabilirsiniz.';
-
-  @override
   String get securityChecksEmpty => 'Henüz özel kontrol yok.';
 
   @override
@@ -7402,7 +7399,7 @@ class LTr extends L {
 
   @override
   String get securityCheckOffBody =>
-      'Bir şey bulacağı zaman kimseye haber verilmez. Yalnız web\'den yeniden açılabilir.';
+      'Bir şey bulacağı zaman kimseye haber verilmez.';
 
   @override
   String get securityCheckOffConfirm => 'Kapat';
@@ -8185,7 +8182,8 @@ class LTr extends L {
   }
 
   @override
-  String get dmarcUploadHint => 'Rapor dosyaları web\'den yüklenebilir.';
+  String get dmarcUploadHint =>
+      'XML, gzip, zip ya da kaydedilmiş e-posta; en fazla 16 MB.';
 
   @override
   String get originStepHint =>
@@ -8443,7 +8441,7 @@ class LTr extends L {
 
   @override
   String get securityScannerNone =>
-      'Henüz tarayıcı yok. Web konsolundan kurun.';
+      'Henüz tarayıcı yok. Ayarlar sekmesinden kurun.';
 
   @override
   String get securityScannerStarting => 'Başlıyor';
@@ -8453,7 +8451,7 @@ class LTr extends L {
 
   @override
   String get securityScannerRevokedHint =>
-      'Artık iş isteyemez. Web konsolundan kaldırın.';
+      'Artık iş isteyemez. Ayarlar sekmesinden kaldırın.';
 
   @override
   String securityScannerPending(String time) {
@@ -8472,7 +8470,7 @@ class LTr extends L {
 
   @override
   String get securityScannerTokenUnreadable =>
-      'openlog kayıtlı GitHub token\'ını okuyamıyor. Web konsolundan yeniden girin.';
+      'openlog kayıtlı GitHub token\'ını okuyamıyor. Ayarlar sekmesinden yeniden girin.';
 
   @override
   String securityScannerEnvironment(String names) {
@@ -9526,4 +9524,1264 @@ class LTr extends L {
 
   @override
   String get machineOpenHost => 'Sunucuyu aç';
+
+  @override
+  String get blockingTitle => 'Adres engelle';
+
+  @override
+  String get blockingBlockAddress => 'Adresi engelle';
+
+  @override
+  String get blockingBlock => 'Engelle';
+
+  @override
+  String get blockingRenew => 'Yenile';
+
+  @override
+  String get blockingIntro =>
+      'Engel güvenlik duvarında uygulanır, hiçbir sunucuda değil. Süresi dolunca kendiliğinden kalkar.';
+
+  @override
+  String get blockingAddress => 'Adres';
+
+  @override
+  String get blockingDuration => 'Süre';
+
+  @override
+  String get blockingWhere => 'Güvenlik duvarları';
+
+  @override
+  String get blockingKindsFeed => 'Çekilen liste';
+
+  @override
+  String get blockingKindsPfsense => 'pfSense';
+
+  @override
+  String get blockingKindsCloudflare => 'Cloudflare';
+
+  @override
+  String get blockingFeedWaits =>
+      'Çekilen liste: engel, güvenlik duvarı listeyi bir sonraki çekişinde başlar ve yine öyle biter.';
+
+  @override
+  String get blockingCode => 'İki adımlı giriş kodu';
+
+  @override
+  String get blockingNoFirewall =>
+      'Tanımlı güvenlik duvarı yok, bu yüzden adres engellenemez.';
+
+  @override
+  String get blockingSetUp => 'Bir tane tanımlayın';
+
+  @override
+  String get blockingRefusedInvalid => 'Bu bir IP adresi değil.';
+
+  @override
+  String get blockingRefusedRange =>
+      'Yalnız tek bir adres engellenebilir; aralık ya da liste olmaz.';
+
+  @override
+  String get blockingRefusedPrivate =>
+      'Bu özel bir adres. Engel, internetteki adresler içindir.';
+
+  @override
+  String get blockingRefusedReserved => 'Bu adres özel kullanım için ayrılmış.';
+
+  @override
+  String get blockingRefusedProxy =>
+      'Bu adres, birçok ziyaretçinin paylaştığı bir proxy\'ye ait. Engellenirse hepsi dışarıda kalır.';
+
+  @override
+  String get blockingRefusedDns =>
+      'Bu genel bir DNS sunucusu. Engellenirse isim çözümleme bozulur.';
+
+  @override
+  String get blockingRefusedOwnHost => 'Bu adres sunucularınızdan birine ait.';
+
+  @override
+  String get blockingRefusedOwnDomain =>
+      'Alan adlarınızdan biri bu adresi gösteriyor.';
+
+  @override
+  String get blockingRefusedOpenlog => 'Bu, openlog\'un kendi adresi.';
+
+  @override
+  String get blockingRefusedScanner => 'Bu, tarayıcınızın adresi.';
+
+  @override
+  String get blockingRefusedFirewall => 'Bu, güvenlik duvarının kendi adresi.';
+
+  @override
+  String get blockingRefusedYourself =>
+      'Bu adresten bağlısınız; kendinizi dışarıda bırakırsınız.';
+
+  @override
+  String get blockingRefusedProtected =>
+      'Bu adres korunan adresler listenizde.';
+
+  @override
+  String blockingHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String blockingDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get firewallsTitle => 'Güvenlik duvarları';
+
+  @override
+  String get firewallsDescription =>
+      'Bir bulgudaki adresi engelleyebileceğiniz yerler. openlog kendiliğinden hiçbir şey engellemez ve yalnız burada adını verdiğiniz listeyi değiştirir.';
+
+  @override
+  String get firewallsNone => 'Henüz yok. Engelleme kapalı.';
+
+  @override
+  String get firewallsAddKindFeed => 'Çekilen liste ekle';
+
+  @override
+  String get firewallsAddKindPfsense => 'pfSense ekle';
+
+  @override
+  String get firewallsAddKindCloudflare => 'Cloudflare ekle';
+
+  @override
+  String get firewallsAboutFeed =>
+      'openlog engelli adresleri gizli bir adreste, satır satır sunar; güvenlik duvarınız onları çeker. openlog güvenlik duvarına erişmez. pfBlockerNG, OPNsense, nftables script\'leri ve benzerleriyle çalışır.';
+
+  @override
+  String get firewallsAboutPfsense =>
+      'openlog, REST API paketi (sürüm 2) üzerinden tek bir alias\'ın adreslerini değiştirir. Önce pfSense\'te alias\'ı ve onu kullanan engelleme kuralını oluşturun.';
+
+  @override
+  String get firewallsAboutCloudflare =>
+      'Cloudflare arkasındaki siteler için: kendi güvenlik duvarınız orada ziyaretçinin gerçek adresini görmez. openlog hesabınızdaki tek bir IP listesini değiştirir. Önce listeyi ve onu kullanan kuralı oluşturun.';
+
+  @override
+  String get firewallsGuide =>
+      'Kendinizi dışarıda bırakmamak için önce rehberi okuyun.';
+
+  @override
+  String get firewallsName => 'Ad';
+
+  @override
+  String get firewallsUrl => 'pfSense adresi';
+
+  @override
+  String get firewallsAlias => 'Alias';
+
+  @override
+  String get firewallsAliasHint =>
+      'Türü Host(s) olmalı. Elle girilen kayıtlar kalır.';
+
+  @override
+  String get firewallsCa => 'CA sertifikası (isteğe bağlı)';
+
+  @override
+  String get firewallsCaHint =>
+      'PEM. Güvenlik duvarının sertifikası kendi üretimiyse gerekir.';
+
+  @override
+  String get firewallsKey => 'API anahtarı';
+
+  @override
+  String get firewallsToken => 'API token\'ı';
+
+  @override
+  String get firewallsKeyHintPfsense =>
+      'Yalnız alias okuyup değiştirebilen ve uygulayabilen bir kullanıcının anahtarı.';
+
+  @override
+  String get firewallsKeyHintCloudflare =>
+      'Yetki: Account Filter Lists, Edit. Başka bir şey değil.';
+
+  @override
+  String get firewallsKeyStored => 'Kayıtlı. Korumak için boş bırakın.';
+
+  @override
+  String get firewallsKeyUnreadable =>
+      'Kayıtlı anahtar artık okunamıyor (OPENLOG_SECRETS_KEY değişmiş). Yeniden girin.';
+
+  @override
+  String get firewallsAccount => 'Hesap kimliği (Account ID)';
+
+  @override
+  String get firewallsList => 'Liste';
+
+  @override
+  String get firewallsListHint =>
+      'Bir IP listesi. Elle girilen kayıtlar kalır.';
+
+  @override
+  String get firewallsFetchMinutes => 'Çekilme aralığı (dakika)';
+
+  @override
+  String get firewallsFetchMinutesHint =>
+      'Güvenlik duvarında ayarladığınız değer. Daha uzun sürerse openlog uyarır.';
+
+  @override
+  String get firewallsEnabled => 'Açık';
+
+  @override
+  String get firewallsEnabledHint =>
+      'Kapatınca engellediği adresler oradan çıkarılır.';
+
+  @override
+  String get firewallsSave => 'Kaydet';
+
+  @override
+  String get firewallsEdit => 'Düzenle';
+
+  @override
+  String get firewallsOff => 'Kapalı';
+
+  @override
+  String get firewallsFailing => 'Güncellenemiyor';
+
+  @override
+  String firewallsLastFetch(String address) {
+    return 'Son çeken $address:';
+  }
+
+  @override
+  String get firewallsNeverFetched => 'Henüz hiç çekilmedi.';
+
+  @override
+  String get firewallsNextFetch => 'Engel sonraki çekişte başlar ve biter.';
+
+  @override
+  String get firewallsNoAddress =>
+      'Listenin adresi yok, hiçbir güvenlik duvarı onu çekemez.';
+
+  @override
+  String get firewallsLastOk => 'Son güncel olduğu an:';
+
+  @override
+  String firewallsCounts(String active, String removing) {
+    return '$active engelli, $removing kaldırılıyor';
+  }
+
+  @override
+  String get firewallsNewAddress => 'Yeni adres';
+
+  @override
+  String get firewallsConfirmNewAddress => 'Değiştir: eskisi çalışmaz olur';
+
+  @override
+  String get firewallsRevoke => 'Adresi iptal et';
+
+  @override
+  String get firewallsConfirmRevoke =>
+      'İptal et: güvenlik duvarı son listesini tutabilir';
+
+  @override
+  String get firewallsCheck => 'Bağlantıyı dene';
+
+  @override
+  String get firewallsCheckOk =>
+      'Güvenlik duvarı cevap veriyor ve liste yerinde.';
+
+  @override
+  String get firewallsRemove => 'Kaldır';
+
+  @override
+  String get firewallsConfirmRemoveInUse =>
+      'Kaldır ve adresleri orada engelli bırak';
+
+  @override
+  String firewallsLeftBehind(String name) {
+    return '$name kaldırıldı. Şu adresleri güvenlik duvarından kendiniz çıkarın:';
+  }
+
+  @override
+  String get firewallsFeedOnce =>
+      'Bu adresi güvenlik duvarınıza verin. Yalnız şimdi gösterilir ve ona sahip olan listeyi okuyabilir.';
+
+  @override
+  String get firewallsFeedOptions =>
+      'Tek tür adres için ?family=4 ya da ?family=6, güvenlik duvarınız boş dosyayı yok sayıyorsa ?empty=placeholder ekleyin.';
+
+  @override
+  String get firewallsProtected => 'Korunan adresler';
+
+  @override
+  String get firewallsProtectedHint =>
+      'Kim isterse istesin engellenmez: ofisleriniz, VPN\'iniz, izleme sistemleriniz ve iş ortaklarınız. Sunucularınızın, alan adlarınızın, openlog\'un, güvenlik duvarlarının ve büyük proxy\'lerin adresleri zaten korunur.';
+
+  @override
+  String get firewallsProtectedLabel =>
+      'Adresler ve aralıklar, her satıra bir tane';
+
+  @override
+  String get telegramTitle => 'Telegram düğmeleri';
+
+  @override
+  String get telegramHint =>
+      'Telegram hesabını bağlayan kişiler bulguları sohbetten üstlenebilir, /status ve /findings ile sorabilir. openlog oradan hiçbir host\'ta işlem yapmaz.';
+
+  @override
+  String get telegramNoChannels =>
+      'Düğmeleri açık bir Telegram kanalı yok. Önce kanalda açın.';
+
+  @override
+  String get telegramListening => 'Bot okunuyor';
+
+  @override
+  String get telegramNotListening => 'Bot okunmuyor';
+
+  @override
+  String get telegramYou => 'Siz';
+
+  @override
+  String get telegramNotAllowed => 'Bulguları değiştiremez';
+
+  @override
+  String get telegramUnlink => 'Bağlantıyı kaldır';
+
+  @override
+  String get telegramConfirmUnlink => 'Bu hesabın bağlantısını kaldır';
+
+  @override
+  String get telegramChannel => 'Kanal';
+
+  @override
+  String get telegramLink => 'Telegram hesabımı bağla';
+
+  @override
+  String get telegramLinkAgain => 'Başka bir hesabımı bağla';
+
+  @override
+  String telegramSend(String bot) {
+    return 'Bunu $bot adresine özel sohbette ya da kanalın sohbetinde gönderin:';
+  }
+
+  @override
+  String get telegramTheBot => 'bot';
+
+  @override
+  String get telegramUntil => 'Bir kez kullanılır, son geçerlilik:';
+
+  @override
+  String get telegramLinked => 'Telegram hesabınız bağlandı.';
+
+  @override
+  String telegramIgnored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count mesaj ya da düğme basışı yok sayıldı: başka sohbet ya da hesabı bağlı olmayan biri.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addressSettingsSave => 'Kaydet';
+
+  @override
+  String get addressSettingsTitle => 'Bulgulardaki adresler';
+
+  @override
+  String get addressSettingsHint =>
+      'openlog, genel bir adresin kime ait olduğunu söyler. Dışarıya yalnızca adres gider; özel adresler ve host\'larınızla ilgili bilgiler hiç gönderilmez.';
+
+  @override
+  String get addressSettingsLookups =>
+      'Genel adresleri DNS\'e sor: adı, ağı ve ülkesi';
+
+  @override
+  String get addressSettingsNotAllowed =>
+      'Sorgular bu sunucuda kapalı (OPENLOG_SECURITY_ADDRESS_LOOKUPS).';
+
+  @override
+  String get addressSettingsKey => 'AbuseIPDB anahtarı (isteğe bağlı)';
+
+  @override
+  String get addressSettingsKeyHint =>
+      'Anahtar varsa openlog, adresle ilgili bildirimleri AbuseIPDB\'ye de sorar; günde en çok 800 kez.';
+
+  @override
+  String get addressSettingsKeyStored =>
+      'Kayıtlı. Değiştirmek için yenisini girin';
+
+  @override
+  String get addressSettingsKeyRemove => 'Kayıtlı anahtarı sil';
+
+  @override
+  String addressSettingsKeySetBy(String email) {
+    return 'Ekleyen: $email';
+  }
+
+  @override
+  String get addressSettingsKeyUnreadable =>
+      'Kayıtlı anahtar okunamıyor, çünkü OPENLOG_SECRETS_KEY değişmiş. Yeniden girin.';
+
+  @override
+  String get addressSettingsNoSecretsKey =>
+      'Anahtar yalnızca şifreli saklanabilir. Önce sunucuda OPENLOG_SECRETS_KEY tanımlayın.';
+
+  @override
+  String get addressSettingsLists => 'Kötü adres listeleri';
+
+  @override
+  String get addressSettingsListsHint =>
+      'Sunucu bu listeleri indirir ve karşılaştırmayı kendisi yapar. Listedeki bir adresten giriş ya da listedeki bir adrese bağlantı bulgu açar.';
+
+  @override
+  String get addressSettingsListOff => 'Kapalı';
+
+  @override
+  String get addressSettingsNotSynced => 'henüz indirilmedi';
+
+  @override
+  String addressSettingsListError(String error) {
+    return 'Son indirme başarısız, kayıtlı liste kullanılıyor: $error';
+  }
+
+  @override
+  String addressSettingsUsedToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'bugün $count sorgu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String addressSettingsEntries(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n kayıt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewSettingsTitle => 'AI ile inceleme';
+
+  @override
+  String get reviewSettingsDescription =>
+      'Anthropic\'in modeli Claude bir bulguya bakıp saldırı olup olmadığını, nedenini ve ne yapılacağını söyleyebilir. Organizasyonunun API anahtarını kullanır. Kapalıyken hiçbir şey gönderilmez.';
+
+  @override
+  String get reviewSettingsEnabled => 'AI ile incelemeye izin ver';
+
+  @override
+  String get reviewSettingsAutomatic =>
+      'Kritik ve yüksek olayları kendiliğinden incele';
+
+  @override
+  String get reviewSettingsAutomaticHint =>
+      'Karar, bulgunun gittiği kanallara bulgunun ardından tek mesaj olarak gider. PagerDuty ve Opsgenie\'ye gitmez.';
+
+  @override
+  String get reviewSettingsQuestions => 'Telegram\'dan gelen soruları cevapla';
+
+  @override
+  String get reviewSettingsQuestionsHint =>
+      'Telegram hesabını bağlamış kişiler, düğmeleri açık bir kanalın sohbetinde sorabilir: /sor web-1\'e dün gece kim girdi? Aynı anda tek soru. Sorular aşağıdaki sınıra dahildir.';
+
+  @override
+  String get reviewSettingsKey => 'Anthropic API anahtarı';
+
+  @override
+  String get reviewSettingsKeyHint =>
+      'Claude Console\'dan alınan sıradan bir API anahtarı. Şifreli saklanır ve bir daha gösterilmez.';
+
+  @override
+  String get reviewSettingsKeyStored =>
+      'Kayıtlı. Değiştirmek için yenisini gir';
+
+  @override
+  String reviewSettingsKeySetBy(String email) {
+    return 'Giren: $email,';
+  }
+
+  @override
+  String get reviewSettingsKeyRemove => 'Anahtarı sil ve incelemeyi kapat';
+
+  @override
+  String get reviewSettingsKeyUnreadable =>
+      'Kayıtlı anahtar okunamıyor, çünkü OPENLOG_SECRETS_KEY değişmiş. Yeniden gir.';
+
+  @override
+  String get reviewSettingsNoSecretsKey =>
+      'Anahtar yalnızca şifreli saklanabilir. Önce sunucuda OPENLOG_SECRETS_KEY\'i ayarla.';
+
+  @override
+  String get reviewSettingsModel => 'Model';
+
+  @override
+  String get reviewSettingsModelHint =>
+      'Claude Opus 5.6 istekleri Anthropic\'te 30 gün saklar. Veri saklamayan (zero data retention) bir hesap Claude Opus 5.5 kullanır.';
+
+  @override
+  String get reviewSettingsLimit => '24 saatte en çok inceleme ve soru';
+
+  @override
+  String reviewSettingsLimitHint(int count) {
+    return 'Son 24 saatte $count tane kullanıldı. Bir inceleme birkaç yüz bin token okuyabilir.';
+  }
+
+  @override
+  String get reviewSettingsLanguage => 'Cevapların dili';
+
+  @override
+  String get reviewSettingsSave => 'İnceleme ayarlarını kaydet';
+
+  @override
+  String get reviewSettingsSaved => 'Kaydedildi.';
+
+  @override
+  String get reviewSettingsTest => 'Bağlantıyı test et';
+
+  @override
+  String get reviewSettingsTestHint =>
+      'Test, kayıtlı anahtarla kısa bir cümle gönderir. Organizasyonunla ilgili hiçbir şey göndermez.';
+
+  @override
+  String reviewSettingsTestOk(String model, String seconds) {
+    return 'Çalışıyor: $model $seconds saniyede cevap verdi.';
+  }
+
+  @override
+  String get reviewConsentTitle => 'Anthropic\'e ne gönderilir';
+
+  @override
+  String get reviewConsentWhat =>
+      'Her incelemede: bulgu ve kanıtları ile Claude\'un çevresinde sorduğu veriler. Bunlar log satırları, komut satırları, kullanıcı adları, adresler, bağlantılar, host\'taki değişiklikler, bir adresin diğer host\'larda nerede geçtiği, önceki kararlar ve notlarındır.';
+
+  @override
+  String get reviewConsentQuestions =>
+      'Telegram\'dan gelen sorular açıksa: sorulan soru, ondan önceki cevaplar ve organizasyonun herhangi bir host\'u ya da bulgusu hakkında aynı türden veriler. Cevap sohbete yazılır, sohbetteki herkes okuyabilir.';
+
+  @override
+  String get reviewConsentMasking =>
+      'Parolalar, token\'lar, anahtarlar, kart numaraları, banka hesapları ve e-posta adresleri önce maskelenir. Sıradan bir kelimeye benzeyen gizli değer tanınamaz.';
+
+  @override
+  String get reviewConsentWhere =>
+      'Veri api.anthropic.com\'a gider ve ne kadar saklanacağı dahil, Anthropic ile kendi sözleşmene göre işlenir.';
+
+  @override
+  String get reviewConsentCost =>
+      'Ücretini Anthropic hesabın öder. Aşağıdaki sınır inceleme sayısını sınırlar, tutarını değil.';
+
+  @override
+  String get reviewConsentOpinion =>
+      'Karar bir görüştür ve yanlış olabilir. Hiçbir bulguyu kapatmaz, kabul etmez, değiştirmez.';
+
+  @override
+  String get reviewConsentGateway =>
+      'Bu openlog\'un operatörü istekleri kendi belirlediği bir adres üzerinden gönderiyor.';
+
+  @override
+  String get reviewConsentAgree =>
+      'Bunu anladım ve organizasyonum adına bu veriyi Anthropic\'e göndermeye yetkiliyim.';
+
+  @override
+  String reviewConsentGiven(String email) {
+    return 'Onaylayan: $email,';
+  }
+
+  @override
+  String get reviewNotesTitle => 'İnceleme notları';
+
+  @override
+  String get reviewNotesDescription =>
+      'İncelemeye bilinen gerçek olarak verilen bilgiler, örneğin \"03:00\'teki rsync yedek işidir\". Claude not önerebilir ama yalnızca bir insan ekler.';
+
+  @override
+  String get reviewNotesEmpty => 'Henüz not yok.';
+
+  @override
+  String get reviewNotesAdd => 'Not ekle';
+
+  @override
+  String get reviewNotesEdit => 'Düzenle';
+
+  @override
+  String get reviewNotesDelete => 'Sil';
+
+  @override
+  String get reviewNotesConfirmDelete => 'Notu sil';
+
+  @override
+  String get reviewNotesSave => 'Notu kaydet';
+
+  @override
+  String get reviewNotesText => 'Bilgi';
+
+  @override
+  String get reviewNotesTextHint =>
+      'Bir iki cümle. Parola yazma: not Anthropic\'e gönderilir.';
+
+  @override
+  String get reviewNotesScope => 'Ne hakkında';
+
+  @override
+  String get reviewNotesScopesOrganization => 'Her şey';
+
+  @override
+  String get reviewNotesScopesHost => 'Bir host';
+
+  @override
+  String get reviewNotesScopesRule => 'Bir kural';
+
+  @override
+  String get reviewNotesScopesAddress => 'Bir adres';
+
+  @override
+  String get reviewNotesValuesHost => 'Host kimliği';
+
+  @override
+  String get reviewNotesValuesRule => 'Kural kimliği';
+
+  @override
+  String get reviewNotesValuesAddress => 'Adres ya da ağ';
+
+  @override
+  String get reviewNotesSuggested => 'Bir inceleme önerdi';
+
+  @override
+  String get scannerInstallStart => 'Tarayıcı kur';
+
+  @override
+  String get scannerInstallAnother => 'Bir tarayıcı daha kur';
+
+  @override
+  String scannerInstallPending(String email) {
+    return '$email tarafından oluşturulan bir kod tarayıcısını bekliyor. Kod bir kez gösterildi; yenisi onun yerine geçer. Son geçerlilik:';
+  }
+
+  @override
+  String get scannerInstallDrop => 'Kodu iptal et';
+
+  @override
+  String get scannerInstallWhere => 'Nerede çalışsın?';
+
+  @override
+  String get scannerInstallHere => 'openlog\'un çalıştığı makinede.';
+
+  @override
+  String get scannerInstallHereHint =>
+      'install-server.sh ile yapılmış kurulumlar için.';
+
+  @override
+  String get scannerInstallElsewhere => 'Docker olan başka bir makinede.';
+
+  @override
+  String get scannerInstallElsewhereHint =>
+      'openlog\'un makinesi host\'larınıza erişemiyorsa ya da yükü ondan uzak tutmak istiyorsanız bunu seçin.';
+
+  @override
+  String get scannerInstallOpenvas => 'Ağ servislerini de OpenVAS ile tara.';
+
+  @override
+  String get scannerInstallOpenvasHint =>
+      'Greenbone\'un motoru tarayıcının yanında çalışır; yaklaşık 5 GB indirilir.';
+
+  @override
+  String get scannerInstallMemoryHere =>
+      'openlog aynı makinedeyse en az 16 GB bellek ve SSD planlayın. Komut önce belleğe bakar, azsa hiçbir şeyi değiştirmez.';
+
+  @override
+  String get scannerInstallMemoryElsewhere =>
+      'En az 8 GB bellek planlayın. Komut önce buna bakar, azsa hiçbir şeyi değiştirmez.';
+
+  @override
+  String scannerInstallPlainHttp(String url) {
+    return '$url HTTPS değil. Tarayıcının anahtarı ve GitHub token\'ı ağdan şifresiz geçer.';
+  }
+
+  @override
+  String get scannerInstallRun =>
+      'Bunu o makinede root olarak çalıştırın. Tarayıcıdan başka bir şeyi değiştirmez ve yeniden çalıştırılabilir.';
+
+  @override
+  String get scannerInstallOnce => 'Kod bir kez çalışır. Son geçerlilik:';
+
+  @override
+  String get scannerInstallDir =>
+      'openlog /opt/openlog-server dizininde değilse --dir ile dizinini ekleyin.';
+
+  @override
+  String get scannerInstallWaiting => 'Tarayıcı bekleniyor…';
+
+  @override
+  String get scannerInstallGone =>
+      'Bu kod artık kullanılamaz: süresi doldu ya da yerine yenisi oluşturuldu.';
+
+  @override
+  String get scannerInstallAgain => 'Yeni kod oluştur';
+
+  @override
+  String scannerInstallNoCommand(String url) {
+    return '$url adresi için komut üretilemiyor. Adımlar operasyon kılavuzunda.';
+  }
+
+  @override
+  String get scannerInstallMaintain => 'Tarayıcıyı güncelle ya da OpenVAS ekle';
+
+  @override
+  String get scannerInstallUpdate =>
+      'openlog güncellemeleri tarayıcıyı kapsamaz. Bu komut onu aynı makinedeki openlog\'un sürümüne getirir:';
+
+  @override
+  String get scannerInstallAddOpenvas => 'Bu da ona OpenVAS ekler:';
+
+  @override
+  String get scannerOptionsTitle => 'Tarayıcı ne yapsın';
+
+  @override
+  String get scannerOptionsDescription =>
+      'Organizasyonun bütün tarayıcıları için geçerlidir. Bir tarayıcının ortam değişkenleri bu sayfadan önce gelir.';
+
+  @override
+  String get scannerOptionsNoEngine =>
+      'Hiçbir tarayıcıda bu motor yok; yukarıdaki komut ekler.';
+
+  @override
+  String get scannerOptionsRate => 'Saniyedeki istek (Nuclei, ağlar)';
+
+  @override
+  String get scannerOptionsRateHint =>
+      '1 ile 500 arası. Azı sunucularınızı daha az yorar, daha uzun sürer.';
+
+  @override
+  String get scannerOptionsCt => 'Sertifika logu araması';
+
+  @override
+  String get scannerOptionsCtHint => 'Alan adlarınızı öğrenir.';
+
+  @override
+  String get scannerOptionsCertificates => 'Alan adlarının sertifikalarına bak';
+
+  @override
+  String get scannerOptionsToken => 'GitHub token\'ı';
+
+  @override
+  String get scannerOptionsTokenHint =>
+      'Fine-grained ve salt okunur olmalı. Şifreli saklanır, yalnızca buradan kurulan tarayıcılara verilir ve bir daha gösterilmez.';
+
+  @override
+  String get scannerOptionsTokenStored =>
+      'Kayıtlı. Değiştirmek için yenisini girin';
+
+  @override
+  String scannerOptionsTokenSetBy(String email) {
+    return 'Kaydeden: $email,';
+  }
+
+  @override
+  String get scannerOptionsTokenRemove => 'Kayıtlı token\'ı kaldır';
+
+  @override
+  String get scannerOptionsTokenUnreadable =>
+      'OPENLOG_SECRETS_KEY değiştiği için openlog kayıtlı token\'ı okuyamıyor. Yeniden girin.';
+
+  @override
+  String scannerOptionsTokenMoved(String url) {
+    return 'Kayıtlı token yalnızca $url içindir. Yeni adresin token\'ını girin ya da token\'ı kaldırın.';
+  }
+
+  @override
+  String get scannerOptionsNoSecretsKey =>
+      'Token saklamak için OPENLOG_SECRETS_KEY değerini ayarlayın.';
+
+  @override
+  String get scannerOptionsGithubUrl => 'GitHub API';
+
+  @override
+  String get scannerOptionsGithubUrlHint =>
+      'GitHub Enterprise Server için değiştirin: https://<host>/api/v3';
+
+  @override
+  String scannerOptionsEnvironment(String name) {
+    return '$name bunu ortam değişkeninden alıyor.';
+  }
+
+  @override
+  String scannerOptionsEnvironmentValue(String name, String value) {
+    return '$name bunu ortam değişkeninden alıyor: $value';
+  }
+
+  @override
+  String get scannerOptionsSave => 'Kaydet';
+
+  @override
+  String get scannerOptionsSaved =>
+      'Kaydedildi. Tarayıcılar bir dakika içinde uygular.';
+
+  @override
+  String get scannerStatusTitle => 'Zafiyet tarayıcı';
+
+  @override
+  String get scannerStatusDescription =>
+      'openlog-scanner, openlog\'dan iş isteyen ayrı bir container\'dır. Siz kurana kadar kapalıdır; openlog kendisi hiçbir şey başlatmaz.';
+
+  @override
+  String get scannerStatusNone => 'Henüz tarayıcı yok.';
+
+  @override
+  String get scannerStatusRevoked => 'Anahtarı iptal edildi';
+
+  @override
+  String get scannerStatusRevokedHint =>
+      'Artık iş isteyemez. Kaldırın; gerekiyorsa yeni bir kodla yeniden kurun.';
+
+  @override
+  String get scannerStatusOwnKey =>
+      'Birinin oluşturduğu API anahtarını kullanıyor; bu yüzden aşağıdaki GitHub token\'ı ona verilmez.';
+
+  @override
+  String get scannerStatusRemove => 'Kaldır';
+
+  @override
+  String get checksIntro =>
+      'Kendi veriniz hakkında kendi kurallarınız: bir sunucunun kendi veritabanında çalıştırdığı bir sorgu ya da bir veritabanını kimin kullandığının izlenmesi. openlog hiçbir veritabanını değiştirmez. Bir sorgunun neyi okuyabileceğini sunucunun ayarı ve veritabanı hesabının yetkileri belirler.';
+
+  @override
+  String get checksGuide => 'Nasıl kurulur';
+
+  @override
+  String get checksNewQuery => 'Yeni sorgu';
+
+  @override
+  String get checksNewWatch => 'Yeni veritabanı izlemesi';
+
+  @override
+  String get checksEmptyHint =>
+      'Bir şablondan başlayın; örneğin işlemlerinin toplamını tutmayan bakiye. Önce bir sunucu veritabanı sunmalı: infra agent\'ın ayarındaki custom_checks.';
+
+  @override
+  String get checksSqlOnHost =>
+      'Sorgu, sunucudaki bir dosyadadır ve openlog\'a gönderilmez.';
+
+  @override
+  String get checksVersions => 'Sürümler';
+
+  @override
+  String checksVersion(String n) {
+    return 'Sürüm $n';
+  }
+
+  @override
+  String checksRestoredFrom(String n) {
+    return '$n. sürümden geri alındı';
+  }
+
+  @override
+  String get checksRestore => 'Geri al';
+
+  @override
+  String get checksConfirmRestore => 'Bunu en yeni sürüm yap';
+
+  @override
+  String get checksKindsRows => 'Olmaması gereken satırlar';
+
+  @override
+  String get checksKindsNumber => 'Sınırla karşılaştırılan sayı';
+
+  @override
+  String get checksKindsEvents => 'Yeni olaylar';
+
+  @override
+  String get checksKindHintsRows =>
+      'Sorgunun döndürdüğü her satır bir sorundur. Sorgu yeniden boş dönünce bulgu kapanır.';
+
+  @override
+  String get checksKindHintsNumber =>
+      'Sorgu tek satır döner, ilk kolonu sınırla karşılaştırılır. Sayı normale dönünce bulgu kapanır.';
+
+  @override
+  String checksKindHintsEvents(String since) {
+    return 'Her satır olmuş bir şeydir ve bir kez bildirilir. Sorguyu $since ile yeni satırlara daraltın; örneğin created_at > \'$since\' (UTC).';
+  }
+
+  @override
+  String get checksColumnHintsRows =>
+      'Sunucudan yalnız bu kolonlar çıkar, kanıt olarak. Hiç kolon yoksa yalnız satır sayısı çıkar.';
+
+  @override
+  String get checksColumnHintsNumber =>
+      'İlk kolon sayıdır. Sunucudan yalnız bu kolonlar çıkar.';
+
+  @override
+  String get checksColumnHintsEvents =>
+      'İlk kolon satırı tanımlar; örneğin id. Sunucudan yalnız bu kolonlar çıkar.';
+
+  @override
+  String get checksMasksNone => 'Göster';
+
+  @override
+  String get checksMasksPartial => 'Son dört karakter';
+
+  @override
+  String get checksMasksHash => 'Hash';
+
+  @override
+  String get checksTestRun => 'Şimdi dene';
+
+  @override
+  String get checksTestRunning => 'Sunucu çalıştırıyor…';
+
+  @override
+  String get checksTestTitle => 'Denemenin sonucu';
+
+  @override
+  String get checksTestHint =>
+      'Bulgu açılmaz. Kimin hangi sorguyu denediği denetim kaydındadır.';
+
+  @override
+  String get checksTestExpired =>
+      'Sunucu cevap vermedi. Infra agent çalışıyor mu?';
+
+  @override
+  String get checksFormName => 'Ad';
+
+  @override
+  String get checksFormNameHint => 'Bulguların başlığı olur.';
+
+  @override
+  String get checksFormId => 'Kimlik';
+
+  @override
+  String get checksFormIdHint => 'Sonra değiştirilemez.';
+
+  @override
+  String get checksFormTemplate => 'Şablondan başla';
+
+  @override
+  String get checksFormTemplateHint =>
+      'Tablolar uydurma bir mağazanındır. Kendi tablolarınızı yazın.';
+
+  @override
+  String get checksFormNoTemplate => 'Şablon yok';
+
+  @override
+  String get checksFormDatabase => 'Veritabanı';
+
+  @override
+  String get checksFormDatabaseHint =>
+      'Sunucuların kendi ayarlarında sunduğu veritabanları.';
+
+  @override
+  String get checksFormNoHosts =>
+      'Henüz hiçbir sunucu veritabanı sunmuyor. Bir infra agent\'ın ayarına custom_checks ekleyin ve sunucuyu openlog\'da onaylayın.';
+
+  @override
+  String checksFormNotAllowed(String name) {
+    return '$name (sunucu openlog\'dan gelen sorgulara izin vermiyor)';
+  }
+
+  @override
+  String get checksFormKind => 'Tür';
+
+  @override
+  String get checksFormSql => 'Sorgu';
+
+  @override
+  String get checksFormSqlHint =>
+      'Tek bir SELECT. Salt okunur transaction\'da, süre sınırıyla, sunucunun seçtiği hesapla çalışır.';
+
+  @override
+  String get checksFormColumns => 'Kolonlar';
+
+  @override
+  String checksFormColumnName(String n) {
+    return '$n. kolon';
+  }
+
+  @override
+  String checksFormRemoveColumn(String n) {
+    return '$n. kolonu kaldır';
+  }
+
+  @override
+  String get checksFormAddColumn => 'Kolon ekle';
+
+  @override
+  String get checksFormAllowedRows => 'Kabul edilen satır';
+
+  @override
+  String get checksFormAllowedRowsHint => 'Bilinen ve sorun olmayan satırlar.';
+
+  @override
+  String get checksFormOperator => 'Karşılaştırma';
+
+  @override
+  String get checksFormThreshold => 'Sayı şöyleyse bildir';
+
+  @override
+  String get checksFormInterval => 'Kaç dakikada bir';
+
+  @override
+  String get checksFormTimeout => 'Süre sınırı (saniye)';
+
+  @override
+  String get checksFormRemediationHint => 'Bulguyla birlikte gösterilir.';
+
+  @override
+  String get checksFormCreate => 'Oluştur';
+
+  @override
+  String get checksFormSave => 'Kaydet';
+
+  @override
+  String get checksWatchIntro =>
+      'Veritabanının denetim logunu okur; logun openlog\'a ulaşması gerekir. Hassas tablolara başkasının yazması, şema ya da yetki değişikliği, beklenmeyen istemci ve yeme her dokunuş anında bildirilir. Kopyalanacak ayarlar rehberde.';
+
+  @override
+  String get checksWatchHost => 'Sunucu';
+
+  @override
+  String get checksWatchEngine => 'Veritabanı';
+
+  @override
+  String get checksWatchDatabase => 'Veritabanının adı';
+
+  @override
+  String get checksWatchDatabaseHint => 'Logunun yazdığı gibi.';
+
+  @override
+  String get checksWatchContainer => 'Container';
+
+  @override
+  String get checksWatchContainerHint =>
+      'Yalnız veritabanı bir container\'ın çıktısına log yazıyorsa.';
+
+  @override
+  String get checksWatchInspect => 'Denetim ayarlarına bak';
+
+  @override
+  String get checksWatchInspectHint =>
+      'Agent, custom_checks\'in bu kaydıyla beş dakikada bir denetimin hâlâ açık olduğuna bakar.';
+
+  @override
+  String get checksWatchNoInspect => 'Hayır';
+
+  @override
+  String get checksWatchQuiet => 'Sessizliği bildir (dakika)';
+
+  @override
+  String get checksWatchQuietHint => '0 = hiçbir zaman.';
+
+  @override
+  String get checksWatchTables => 'Hassas tablolar';
+
+  @override
+  String get checksWatchTablesHint =>
+      'Her satıra bir tane, şemasıyla ya da şemasız.';
+
+  @override
+  String get checksWatchWriters => 'Kim yazabilir';
+
+  @override
+  String get checksWatchWritersHint =>
+      'rol@istemci, her satıra bir tane. Şemayı da değiştirebilirler. İstemci bir adres, bir ağ, local ya da * olur.';
+
+  @override
+  String get checksWatchClients => 'Kim yalnız bağlanabilir';
+
+  @override
+  String get checksWatchClientsHint =>
+      'rol@istemci; örneğin yedekler ve kontrollerin hesabı.';
+
+  @override
+  String get checksWatchDecoyRoles => 'Yem hesaplar';
+
+  @override
+  String get checksWatchDecoyRolesHint =>
+      'Yalnız yem olarak duran, hiçbir yetkisi olmayan hesaplar.';
+
+  @override
+  String get checksWatchDecoyTables => 'Yem tablolar';
+
+  @override
+  String get checksWatchDecoyTablesHint =>
+      'Her satıra bir tablo, ardından onu okuması beklenenler.';
+
+  @override
+  String get operatorActionsAllowScanner => 'Taramaya izin ver';
+
+  @override
+  String get operatorActionsAllowScannerHint =>
+      'Organizasyonun yöneticileri bir tarayıcı kurup neyi tarayacağını seçebilir. Yalnızca güvendiğiniz organizasyonlara izin verin; kendi ağınızda sadece kendi organizasyonunuz için tarayıcı çalıştırın.';
+
+  @override
+  String get operatorActionsDenyScanner => 'Tarama iznini kaldır';
+
+  @override
+  String get stepUpTitle => 'Siz olduğunuzu doğrulayın';
+
+  @override
+  String get stepUpBody =>
+      'Bu değişiklik parolanızı yeniden ister. Ardından 10 dakika boyunca, yalnızca bu cihazda ve bu organizasyonda çalışır.';
+
+  @override
+  String get stepUpCodeHint =>
+      'Kimlik doğrulama uygulamanızdaki kod ya da bir kurtarma kodu. Bir kod bir kez çalışır.';
+
+  @override
+  String get stepUpConfirm => 'Doğrula';
+
+  @override
+  String get stepUpWrongPassword => 'Parola yanlış.';
+
+  @override
+  String get stepUpNeedsCode =>
+      'Hesabınızda iki adımlı giriş açık. Bir kod da girin.';
+
+  @override
+  String get stepUpTooMany =>
+      'Çok fazla yanlış deneme. Biraz bekleyin ya da web konsolunu kullanın.';
+
+  @override
+  String get stepUpCancelled => 'Doğrulanmadı; hiçbir şey değişmedi.';
+
+  @override
+  String get stepUpOlderServer =>
+      'Bu sunucu bu değişiklikleri uygulamadan henüz kabul etmiyor. openlog\'u güncelleyin ya da web konsolunu kullanın.';
+
+  @override
+  String get stepUpNoPassword =>
+      'Tek oturum açma ile girdiğiniz için hesabınızın parolası yok. Uygulama siz olduğunuzu doğrulayamaz; bu değişiklikleri web konsolunda yapın.';
+
+  @override
+  String stepUpActive(String time) {
+    return 'Hassas değişiklikler bu cihazda $time saatine kadar açık.';
+  }
+
+  @override
+  String get stepUpEnd => 'Şimdi kapat';
+
+  @override
+  String get copy => 'Kopyala';
+
+  @override
+  String get copied => 'Kopyalandı';
+
+  @override
+  String get share => 'Paylaş';
+
+  @override
+  String get close => 'Kapat';
+
+  @override
+  String get setupSaved => 'Kaydedildi.';
+
+  @override
+  String get securityRequired => 'Zorunlu.';
+
+  @override
+  String get securityTabSettings => 'Ayarlar';
+
+  @override
+  String get securitySettingsHint =>
+      'Bir kez kurulan şeyler. Değiştirmek parolanızı ister.';
+
+  @override
+  String firewallsRemoveTitle(String name) {
+    return '$name kaldırılsın mı?';
+  }
+
+  @override
+  String get firewallsRemoveBody => 'openlog artık orada adres engelleyemez.';
+
+  @override
+  String get firewallsUnprotectTitle =>
+      'Bunlar artık engellenebilir. Kaydedilsin mi?';
+
+  @override
+  String get reviewSettingsKeyRemoveBody =>
+      'Artık hiçbir bulgu incelenmez; devam etmek için anahtarı yeniden girmek gerekir.';
+
+  @override
+  String get scannerUnavailable =>
+      'Bu organizasyon için tarama açık değil. Kurulum başkalarına da açık olduğu için izni operatörü organizasyon başına verir: Operatör, organizasyon, Taramaya izin ver.';
+
+  @override
+  String scannerConnected(String name) {
+    return '$name bağlandı. Şimdi web konsolunda taramayı açın ve hedef ekleyin.';
+  }
+
+  @override
+  String scannerLoopback(String url) {
+    return 'Uygulama $url adresini kullanıyor; başka bir makine buna ulaşamaz. Uygulamayı o makinenin ulaşabildiği adrese bağlayıp kodu orada oluşturun.';
+  }
+
+  @override
+  String scannerStatusRemoveTitle(String name) {
+    return '$name kaldırılsın mı?';
+  }
+
+  @override
+  String get scannerStatusRemoveBody =>
+      'Anahtarı iptal edilir ve çalıştırdığı tarama biter. Yeniden kullanmak için yeni bir kodla kurun.';
+
+  @override
+  String get scannerOptionsTokenRemoveBody =>
+      'Yeni bir token girilene kadar GitHub taranmaz.';
+
+  @override
+  String get addressSettingsKeyRemoveBody =>
+      'Yeni bir anahtar girilene kadar AbuseIPDB\'ye sorulmaz.';
+
+  @override
+  String get telegramOpen => 'Sohbeti aç';
+
+  @override
+  String get checksDeleteTitle => 'Bu kontrol silinsin mi?';
+
+  @override
+  String get checksDeleteBody =>
+      'Sürümleri ve sonuçları silinir. Bulguları kalır.';
+
+  @override
+  String get checksSwitchOn => 'Aç';
+
+  @override
+  String get checksColumnLeaves => 'Sunucudan çıkışı';
+
+  @override
+  String get dmarcUpload => 'Rapor dosyası';
+
+  @override
+  String get dmarcFileTooLarge => 'Dosya 16 MB\'den büyük.';
+
+  @override
+  String get scannerPermissionTitle => 'Kimler tarama yapabilir';
+
+  @override
+  String get scannerPermissionHint =>
+      'İşletmeci için: bu kurulumdaki hangi organizasyonlar tarayıcıyı kullanabilir.';
+
+  @override
+  String get scannerPermissionSearch => 'Organizasyon ara';
+
+  @override
+  String get scannerPermissionEmpty => 'Eşleşen organizasyon yok.';
+
+  @override
+  String get scannerPermissionAllowed => 'Tarama izni var';
+
+  @override
+  String get scannerPermissionReasonHint =>
+      'En az 3 karakter. Organizasyon bunu denetim kaydında görür.';
 }
