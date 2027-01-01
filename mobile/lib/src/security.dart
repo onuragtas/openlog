@@ -694,3 +694,119 @@ class SecurityComplianceController
   @override
   Future<SecurityCompliance> fetch() => _client.securityCompliance();
 }
+
+/// What a finding can have in its context, in the order it is shown: the web's
+/// `CONTEXT_KEYS`. One of a newer server follows under its own name.
+const securityContextKeys = <String>[
+  'command_line',
+  'process',
+  'process_chain',
+  'parent',
+  'user',
+  'target_user',
+  'login_user',
+  'login_method',
+  'login_address',
+  'login_at',
+  'login_other_addresses',
+  'remote_address',
+  'remote_port',
+  'container',
+  'image',
+  'systemd_unit',
+  'file',
+  'file_owner',
+  'package',
+  'sha256',
+  'directory',
+  'pid',
+  'parent_pid',
+];
+
+List<String> contextKeysOf(Map<String, String> context) => [
+  for (final k in securityContextKeys)
+    if ((context[k] ?? '').isNotEmpty) k,
+  ...[
+    for (final k in context.keys)
+      if (!securityContextKeys.contains(k)) k,
+  ]..sort(),
+];
+
+/// Who an address belongs to, in one line, as on the web.
+String addressOwner(SecurityAddress a) => [
+  if (a.hostname.isNotEmpty) a.hostname,
+  if (a.asn > 0)
+    a.networkName.isEmpty ? 'AS${a.asn}' : 'AS${a.asn} ${a.networkName}',
+  if (a.country.isNotEmpty) a.country,
+].join(' · ');
+
+/// Findings that belong together: who logged in, what was started and where it
+/// connected to. The list opens on what still needs somebody, as the findings
+/// do.
+class SecurityAttacksController extends PagedListController<SecurityAttack>
+    with OlderServerList<SecurityAttack> {
+  SecurityAttacksController(this._client);
+
+  final OpenlogClient _client;
+
+  /// The closed ones too.
+  bool all = false;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  Future<ListPage<SecurityAttack>> fetchPage(int offset) =>
+      readOrNotOffered(() async {
+        final page = await _client.securityAttacks(
+          statuses: all ? const [] : defaultSecurityStatuses.toList(),
+          limit: limit,
+          offset: offset,
+        );
+        return ListPage(page.attacks, hasMore: page.hasMore);
+      });
+}
+
+/// One attack. The server audits every read, so it is read when the screen
+/// opens and when the person asks; a change answers with it as it is then.
+class SecurityAttackController extends DetailController<SecurityAttackDetail> {
+  SecurityAttackController(this._client, this.id);
+
+  final OpenlogClient _client;
+  final String id;
+  bool busy = false;
+
+  /// True once anything was changed here, so the lists behind are out of date.
+  bool changed = false;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityAttackDetail> fetch() => _client.securityAttack(id);
+
+  Future<bool> setStatus(String status) async {
+    if (busy) return false;
+    busy = true;
+    failure = null;
+    notifyListeners();
+    try {
+      value = await _client.setSecurityAttackStatus(id, status);
+      changed = true;
+      return true;
+    } on ApiUnreachable {
+      failure = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      failure = securityFailureOf(e);
+    } on ApiShapeError catch (e) {
+      failure = SessionFailure('unexpected', e.toString());
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+    return false;
+  }
+}

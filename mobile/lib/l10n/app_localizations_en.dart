@@ -7920,6 +7920,176 @@ class LEn extends L {
       'Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.';
 
   @override
+  String get attacksTitle => 'Attacks';
+
+  @override
+  String get attackOne => 'Attack';
+
+  @override
+  String get attacksIntro =>
+      'Findings that belong together: they share a public address or a file, or a user or program on one host, each within two hours of the next.';
+
+  @override
+  String get attacksEmpty => 'No attack. A finding on its own is not one.';
+
+  @override
+  String get attacksNotLoaded => 'The attacks could not be loaded.';
+
+  @override
+  String get attacksAll => 'Show resolved ones too';
+
+  @override
+  String get attackPartOf => 'This finding is part of an attack.';
+
+  @override
+  String get attackOpen => 'Open the attack';
+
+  @override
+  String attackOpenOf(int open, int total) {
+    return '$open of $total open';
+  }
+
+  @override
+  String attackRaised(String reasons) {
+    return 'One step more severe than its worst finding: $reasons.';
+  }
+
+  @override
+  String get attackRaisedHosts => 'it is on several hosts';
+
+  @override
+  String get attackRaisedPhases => 'it combines access, execution or network';
+
+  @override
+  String get attackAcknowledge => 'Acknowledge all';
+
+  @override
+  String get attackResolve => 'Resolve all';
+
+  @override
+  String get attackResolveTitle => 'Resolve every finding of this attack?';
+
+  @override
+  String get attackReopen => 'Reopen all';
+
+  @override
+  String get attackTimeline => 'Timeline';
+
+  @override
+  String get attackTimelineHint =>
+      'The samples its findings kept, oldest first. A finding keeps at most 10, so this is not everything that happened.';
+
+  @override
+  String get attackPhaseAccess => 'Access';
+
+  @override
+  String get attackPhaseExecution => 'Execution';
+
+  @override
+  String get attackPhaseNetwork => 'Network';
+
+  @override
+  String get contextTitle => 'When it opened';
+
+  @override
+  String get contextSomeContainer => 'Yes, which one is not known';
+
+  @override
+  String get contextProcess => 'Program';
+
+  @override
+  String get contextCommand => 'Command';
+
+  @override
+  String get contextParent => 'Started by';
+
+  @override
+  String get contextChain => 'Program and its parents';
+
+  @override
+  String get contextPid => 'Process ID';
+
+  @override
+  String get contextParentPid => 'Parent process ID';
+
+  @override
+  String get contextDirectory => 'Directory';
+
+  @override
+  String get contextUser => 'User';
+
+  @override
+  String get contextTargetUser => 'Ran as';
+
+  @override
+  String get contextLoginUser => 'Logged in as';
+
+  @override
+  String get contextLoginMethod => 'Login method';
+
+  @override
+  String get contextLoginAddress => 'Last SSH login from';
+
+  @override
+  String get contextLoginAt => 'Last SSH login at';
+
+  @override
+  String get contextLoginOthers => 'Same user also from';
+
+  @override
+  String get contextContainer => 'Container';
+
+  @override
+  String get contextImage => 'Image';
+
+  @override
+  String get contextUnit => 'systemd unit';
+
+  @override
+  String get contextRemoteAddress => 'Remote address';
+
+  @override
+  String get contextRemotePort => 'Remote port';
+
+  @override
+  String get contextFile => 'File';
+
+  @override
+  String get contextFileOwner => 'File owner';
+
+  @override
+  String get contextPackage => 'Package';
+
+  @override
+  String get addressTitle => 'Addresses';
+
+  @override
+  String get addressKindC2 => 'Controls malware';
+
+  @override
+  String get addressKindHijacked => 'Criminal network';
+
+  @override
+  String get addressKindTor => 'Tor exit';
+
+  @override
+  String get addressNotPublic => 'Not a public address';
+
+  @override
+  String addressOwnHost(String name) {
+    return 'One of your hosts: $name';
+  }
+
+  @override
+  String addressReport(int score, int reports) {
+    return 'AbuseIPDB score $score of 100, $reports reports in 90 days';
+  }
+
+  @override
+  String get addressNothing =>
+      'Nothing is known about it, or it was not looked up.';
+
+  @override
   String get timelineTitle => 'Around this finding';
 
   @override

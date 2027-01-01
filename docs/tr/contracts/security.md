@@ -122,7 +122,7 @@ okumak zorunda kalırdı.
 
 | Anahtar | Anlamı |
 |---|---|
-| `extract` | mesaj üzerinde adlandırılmış gruplu RE2 kalıpları. Verildiyse biri eşleşmek zorundadır. `src_ip` ayrıca `src_net` üretir: adresin kendisi ya da IPv6 adresinin /64'ü |
+| `extract` | mesaj üzerinde adlandırılmış gruplu RE2 kalıpları. Verildiyse biri eşleşmek zorundadır. `src_ip` ayrıca `src_net` (adresin kendisi ya da IPv6 adresinin /64'ü) ve `src_listed` üretir: adres herkese açık bir listedeyse (§13) `c2`, `hijacked` ya da `tor`, değilse boş. Örnekte `listed` ile yazılır |
 | `finding`, `item` | `{alan}` ile başlık ve item. `{pid}` ve `{message}` reddedilir: her olay yeni bulgu olurdu |
 | `learn` | `{value, days}`: yalnızca o host'ta daha önce görülmemiş değerleri bildirir. Öğrenme `days` gün sürer (varsayılan 7) ve şunların geç olanından başlar: host'un sistem logu ilk göründü, kural açıldı |
 | `correlate` | `{selection, extract, same, count, within}`: yalnızca aynı host'ta, `same` alanları eşit en az `count` adet `selection` olayı en çok 1 sa önce geldiyse bildirir |
@@ -139,6 +139,8 @@ openlog'un kendi yazdığı metinleri kural id'siyle Türkçe de gösterir (`web
 | `openlog.ssh-login-new-source` host için yeni bir adresten SSH girişi | high |
 | `openlog.ssh-success-after-failures` 30 dk içinde aynı adresten 5 başarısız denemeden sonra parolayla giriş | critical |
 | `openlog.ssh-password-login` parolayla SSH girişi | medium |
+| `openlog.ssh-login-listed` zararlı yazılım yöneten sunucular ya da suç ağları listesindeki (§13) bir adresten SSH girişi | critical |
+| `openlog.ssh-login-tor` Tor üzerinden SSH girişi; hesap başına tek bulgu | high |
 | `openlog.sudo-new-user` bir kullanıcının ilk sudo kullanımı | medium |
 | `openlog.sudo-refused` sudo reddedildi ya da 3 yanlış parola | high |
 | `openlog.account-created` login shell'i olan hesap oluşturuldu | high |
@@ -187,8 +189,10 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending` ve `openlog.host-exploited-package` durumları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
-  mesaj bunu söyler.
+- **Ciddi olanlar:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending` ve `openlog.host-exploited-package` durumları, açıldıklarında ya da yeniden açıldıklarında; ayrıca bir saldırıyı (§14) high ya da
+  critical yapan daha hafif bir olay. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son mesaj bunu söyler.
+- **Host ve dakika başına tek mesaj.** Critical bulgu hemen gider. High bulgu, aynı host'un diğer bulgularını en çok bir dakika bekler ve hepsi tek mesajda gelir; critical bulgu bekleyenleri de yanına alır. Telegram, Slack, Teams ve e-posta
+  bulguları birlikte alır. Webhook, PagerDuty ve Opsgenie bulgu başına bir mesaj alır, çünkü alıcıları bulgu bazında sayar. O dakika içinde üstlenilen ya da kapatılan bulgu gönderilmez.
 - **Günlük özet:** açılan diğer her şey, `digest_timezone` diliminde `digest_hour` saatinde (varsayılan 08:00 UTC). Yalnızca yeni bir şey varsa gönderilir;
   PagerDuty ve Opsgenie'ye gitmez.
 - Açık bir bulgu hiçbir zaman tekrar hatırlatılmaz.
@@ -198,7 +202,12 @@ Routing kuralları `security_finding` ve `security_digest` kural türlerini, ön
 güvenlik ayarlarındaki kanallar kullanılır; kanal seçilmemişse bir şey gönderilmez ve bulgular özeti bekler. `rule_ids` içermeyen ve label'larla
 eşleşen bir mute, mesajı bitişine kadar erteler.
 
-Webhook'lar `security.finding` ve `security.digest` olaylarını bilinen payload ile, bulgu `incident` alanlarında olacak şekilde alır. PagerDuty ya da
+**Mesajda ne yazar.** Nerede, ne kadar ciddi ve ne olduğu; ardından komut ya da log satırı, adres ve hakkında bilinenler (§13), kullanıcı ve nasıl giriş yaptığı, program ve onu neyin başlattığı, container ya da systemd birimi ve
+`digest_timezone` diliminde zaman. Hepsi bağlamdan (§12) gelir, düz metindir ve uzunluğu sınırlıdır. Mesaj bunları öğrenmek için en çok 1,5 saniye bekler; o ana kadar bilinmeyen mesajda yer almaz, sonradan sayfada görünür. Bildirilmiş bir
+saldırının yeni bulgusu "Added to an attack" mesajıyla ve saldırının önemiyle gelir; critical bulgu her zaman tam gönderilir.
+
+Webhook'lar `security.finding` ve `security.digest` olaylarını bilinen payload ile, bulgu `incident` alanlarında olacak şekilde alır. `security.finding` ayrıca `findings` (`id`, `rule_id`, `severity`, `title`, `subject`, `facts`, `context`, ilk ve son
+zaman, `occurrences`) ve saldırı varsa `attack` (`id`, `severity`, `findings`, `hosts`, `reason`) taşır. PagerDuty ya da
 Opsgenie'ye bildirilen bulgu orada elle kapatılır.
 
 Otomatik bir [AI incelemesinin](/tr/contracts/security-review) kararı bulgunun ardından `security.review` olayı olarak gider.
@@ -270,8 +279,13 @@ deployment'lar aranır (§10). Süreç, bağlantı ya da dosya değişikliği ka
 | `security_settings`, `security_rules` | ayarlar; organizasyonun kuralları ve kapatılan yerleşik kurallar |
 | `security_runs`, `security_scan_scopes` | çalışmalar (90 gün) ve tarayıcı ile kapsam başına sonuncusu |
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | değerlendirmenin durumu (§5); öğrenilen değer 180 gün kullanılmazsa unutulur |
+| `security_notices` | gönderilmeyi bekleyen ciddi bulgular (§6) |
+| `security_address_lists`, `security_address_list_entries` | herkese açık kötü adres listeleri, bütün kurulum için (§13) |
+| `security_address_info` | genel adreslerin ters DNS kaydı ve ağı, bütün kurulum için (7 gün sonra yeniden sorulur, 30 gün sonra silinir) |
+| `security_address_settings`, `security_address_reports` | organizasyonun seçimi ve şifreli AbuseIPDB anahtarı ile aldığı cevaplar (30 gün) |
+| `security_attacks`, `security_attack_findings` | saldırılar ve bulguları (§14) |
 
-Bulgular, istisnalar ve kurallar organizasyonun veri dışa aktarımına dahildir. ClickHouse'a bir şey yazılmaz.
+Bulgular, saldırılar, istisnalar, kurallar ve bağlı Telegram hesapları organizasyonun veri dışa aktarımına dahildir. ClickHouse'a bir şey yazılmaz.
 
 ## 9. Bulgunun zaman çizelgesi {#_9-timeline-of-a-finding}
 
@@ -359,3 +373,71 @@ bulgularının `sources` listesini verir; konsollar açık olana bununla, bir ku
 Harita `internal/security/compliance.go` dosyasındadır. Yeni bir yerleşik kural oraya yerleştirilmezse bir test hata verir.
 
 Güvenlik sensörünün tabloları [security-sensor.md](security-sensor.md) içindedir.
+
+## 12. Bağlam {#_12-context}
+
+Log ya da sensör kuralının bulgusu `context` taşır: açıldığı anda openlog'un bildikleri (D-174). Sabit bir sözlüğü olan metin eşlemesidir; iki konsolda kanıtın üstünde gösterilir ve mesajda (§6) kullanılır.
+
+| Anahtarlar | Nereden |
+|---|---|
+| `process`, `command_line`, `parent`, `pid`, `parent_pid`, `user`, `login_user`, `remote_address`, `remote_port`, `file`, `file_owner`, `package`, `sha256` | [güvenlik sensörünün](/tr/contracts/security-sensor) olayı |
+| `user`, `target_user`, `command_line`, `directory`, `login_method`, `remote_address`, `remote_port` | sshd ya da sudo satırı |
+| `process_chain` | her biri bir sonrakinin başlattığı en çok 6 program; sensörün önceki 24 saatteki olaylarından |
+| `systemd_unit`, `container`, `image` | host'un 3 saat içindeki envanteri; yalnızca süreç orada görünüyorsa ya da program tek bir yerde çalışıyorsa |
+| `login_address`, `login_method`, `login_at`, `login_other_addresses` | oturumdaki kullanıcının önceki 12 saat içindeki son SSH girişi. Linux bir oturumun hangi girişe ait olduğunu söylemez, bu yüzden aynı kullanıcının diğer adresleri de yazılır |
+
+- **Bunun için host'tan başka bir şey toplanmaz.** Host'a bir şey sorulmaz.
+- **Kimliğin parçası değildir** (§2): süreç numarası ya da adres değişse de bulgu aynıdır. Bulgu açıldığı andaki hâliyle kalır, yeniden açılınca yenilenir.
+- Değerler kanıt gibi maskelenir, tek satırdır ve en çok 300 bayttır (`command_line` 1024).
+- Tarayıcı bulgularında ve bu özellikten önce açılmış bulgularda yoktur. Tablonun son iki satırına ne zaman bakıldığını `security_findings.context_at` söyler.
+
+## 13. Adresler {#_13-addresses}
+
+Bulgunun andığı en çok 5 adres için sayfası ve mesajı, adresin kime ait olduğunu söyler:
+
+| Bilgi | Nasıl | Kime gider |
+|---|---|---|
+| Organizasyonun kendi host'u | host'ların son 24 saatteki envanteri | kimseye |
+| `openlog-scanner` | tarayıcı için girilen adresler | kimseye |
+| Herkese açık bir listede | aşağıdaki listeler; sunucuya indirilir ve orada karşılaştırılır | kimseye |
+| Adı (ters DNS) | sunucunun DNS çözümleyicisi | DNS |
+| Ağı, sahibi ve kayıtlı olduğu ülke | [Team Cymru'nun IP'den ASN'e eşlemesi](https://www.team-cymru.com/ip-asn-mapping), ücretsiz bir DNS servisi | DNS |
+| Başkalarının bildirimleri | [AbuseIPDB](https://www.abuseipdb.com/), yalnızca organizasyonun anahtarı varsa | AbuseIPDB |
+
+**Yalnızca adres gönderilir;** host adı, kullanıcı ya da metin gönderilmez. Özel, dokümantasyon, paylaşılan ve ayrılmış aralıklar hiç gönderilmez. Cevaplar saklanır: ad ve ağ 7 gün, AbuseIPDB 24 saat, başarısızlık bir saat. Süreç başına dakikada en çok 60 adrese
+bakılır, organizasyon başına AbuseIPDB'ye günde en çok 800 kez sorulur (ücretsiz hesabın sınırı 1000). Adresin adını sahibi seçer, yani ad bir şey kanıtlamaz.
+
+**Kapatmak.** Organizasyon için Güvenlik → Ayarlar → Bulgulardaki adresler. `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false` bütün sunucuda kimseye sormaz. AbuseIPDB anahtarı `OPENLOG_SECRETS_KEY` ile şifreli saklanır ve geri verilmez.
+
+**Listeler.** Her kurulum kendisi indirir; openlog hiçbirini içermez ve dağıtmaz. Her birinin URL'sini, aynasını ya da `off` değerini alan bir ayarı vardır ([config.md](/tr/contracts/config)). Yarım kalan ya da başka bir şey çıkan indirmede kayıtlı liste kullanılmaya devam eder.
+
+| Liste | Türü | Koşullar |
+|---|---|---|
+| [abuse.ch Feodo Tracker](https://feodotracker.abuse.ch/) | `c2`: zararlı yazılım yöneten sunucular. Çoğu zaman birkaç kayıt | [CC0](https://abuse.ch/terms-of-use/) (§3.4) |
+| [Spamhaus DROP ve DROPv6](https://www.spamhaus.org/blocklists/do-not-route-or-peer/) | `hijacked`: suçluların işlettiği ya da ele geçirdiği ağların tamamı | her kullanım için ücretsiz; kaynağın adı yazılır. © The Spamhaus Project. İstedikleri gibi günde bir indirilir |
+| [Tor çıkışları](https://check.torproject.org/torbulkexitlist) | `tor`: trafiğin Tor ağından çıktığı yerler | Tor Project bu amaçla yayınlar; sayfada lisans belirtilmez |
+
+`c2` ya da `hijacked` bir adresten giriş (`openlog.ssh-login-listed`) ve böyle bir adrese bağlantı (`openlog.sensor-listed-connection`), aynı olay için diğer kuralların söylediklerinin yanında kendi başına critical bulgudur. **Tor** yalnızca girişi bulgu yapar
+(`openlog.ssh-login-tor`, high): çıkışları onu kullanan herkes paylaşır ve adresleri başka hizmetler de verir, bu yüzden oraya bir bağlantı az şey söyler. Paylaşılan ve el değiştiren adresleri de içeren daha geniş listeler aynı nedenle alınmadı.
+openlog'un kendi girişi listelerle karşılaştırılmaz.
+
+## 14. Saldırılar {#_14-attacks}
+
+Biri yeni bir adresten giriş yapar, bir program başlatır ve program bir yere bağlanır: tek hikâyenin üç bulgusu. openlog bunları tek bir **saldırı** olarak gösterir (D-174); tek önem derecesi ve tek zaman çizelgesi vardır.
+
+**Kimler katılır.** Log ve sensör olayları üzerindeki kuralların ve giriş kurallarının bulduğu olaylar. Durumlar, zafiyetler ve tarayıcı sonuçları hiç katılmaz: yüz açık zafiyetin ortak yanı host'tur.
+
+**Ne bağlar:** herhangi bir host'ta aynı genel adres (IPv6'da /64'ü) ya da aynı dosya özeti; tek host üzerinde aynı kullanıcı ya da aynı program. Her biri saldırının bir olayına en çok **iki saat** uzak olmalıdır, yani süren bir saldırı tek kalır.
+Biliniyorsa kullanıcı, giriş yapan kişidir; girişi olmayan root ve `sshd`, `sudo`, `systemd` gibi her yerde çalışan programlar bir şey bağlamaz.
+
+- **Tek bulgu saldırı değildir.** Bağlantılı ikinci bulgu onu saldırı yapar.
+- **Önem** en ciddi bulgununkidir; saldırı birden çok host'taysa ya da erişim (giriş, hesap, anahtar), çalıştırma (program, servis) ve ağ (bağlantı) adımlarından en az ikisini birleştiriyorsa bir seviye üstüdür. Nedenini `raised_by` söyler.
+- **Durum** bulgulardan çıkar: biri açıkken açık, kalanlar üstlenilmişse üstlenilmiş, hiçbiri kalmadıysa çözülmüş. Saldırıyı üstlenmek ya da çözmek bunu her bulgusu için yapar; her birinin kendi geçmişi ve denetim kaydı olur.
+- Üstlenilmiş saldırıya yeni bir şey eklenirse yeniden açılır. Çözülmüş saldırıya bir şey eklenmez: sonradan gelen yeni bir saldırı başlatır.
+- Bağ kanıt değildir. Aynı kullanıcıyla çalışan iki yönetici de tek "saldırı" olur.
+
+Zaman çizelgesi bulguların sakladığı örneklerdir (§1), bulgu başına en çok 10; yani olan her şey değildir. Bir bulgunun çevresinde daha fazlasını §9 gösterir.
+
+### 14.1 openlog içindeki kod için {#_14-1-for-code-inside-openlog}
+
+Bir `Observation`, `Links` alanı doluysa katılır; onları bağlamdan `eventLinks` üretir. `security.Store.AddMessageButton` Telegram'da bulguların altına bir düğme daha koyar, basılınca ne olacağını `telegrambot.Bots.Handle` söyler.

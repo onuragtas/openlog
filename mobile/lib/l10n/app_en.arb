@@ -4513,6 +4513,81 @@
   "changeDuringDeployment": "During a deployment",
   "changeDuringDeploymentHint": "A release usually changes this and there was one near it, so it is sorted after the others. That is not proof: whoever can send traces can make a deployment appear.",
   "securityDeploymentHint": "Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.",
+  "attacksTitle": "Attacks",
+  "attackOne": "Attack",
+  "attacksIntro": "Findings that belong together: they share a public address or a file, or a user or program on one host, each within two hours of the next.",
+  "attacksEmpty": "No attack. A finding on its own is not one.",
+  "attacksNotLoaded": "The attacks could not be loaded.",
+  "attacksAll": "Show resolved ones too",
+  "attackPartOf": "This finding is part of an attack.",
+  "attackOpen": "Open the attack",
+  "attackOpenOf": "{open} of {total} open",
+  "@attackOpenOf": {
+    "placeholders": {
+      "open": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "attackRaised": "One step more severe than its worst finding: {reasons}.",
+  "@attackRaised": {
+    "placeholders": {
+      "reasons": { "type": "String" }
+    }
+  },
+  "attackRaisedHosts": "it is on several hosts",
+  "attackRaisedPhases": "it combines access, execution or network",
+  "attackAcknowledge": "Acknowledge all",
+  "attackResolve": "Resolve all",
+  "attackResolveTitle": "Resolve every finding of this attack?",
+  "attackReopen": "Reopen all",
+  "attackTimeline": "Timeline",
+  "attackTimelineHint": "The samples its findings kept, oldest first. A finding keeps at most 10, so this is not everything that happened.",
+  "attackPhaseAccess": "Access",
+  "attackPhaseExecution": "Execution",
+  "attackPhaseNetwork": "Network",
+  "contextTitle": "When it opened",
+  "contextSomeContainer": "Yes, which one is not known",
+  "contextProcess": "Program",
+  "contextCommand": "Command",
+  "contextParent": "Started by",
+  "contextChain": "Program and its parents",
+  "contextPid": "Process ID",
+  "contextParentPid": "Parent process ID",
+  "contextDirectory": "Directory",
+  "contextUser": "User",
+  "contextTargetUser": "Ran as",
+  "contextLoginUser": "Logged in as",
+  "contextLoginMethod": "Login method",
+  "contextLoginAddress": "Last SSH login from",
+  "contextLoginAt": "Last SSH login at",
+  "contextLoginOthers": "Same user also from",
+  "contextContainer": "Container",
+  "contextImage": "Image",
+  "contextUnit": "systemd unit",
+  "contextRemoteAddress": "Remote address",
+  "contextRemotePort": "Remote port",
+  "contextFile": "File",
+  "contextFileOwner": "File owner",
+  "contextPackage": "Package",
+  "addressTitle": "Addresses",
+  "addressKindC2": "Controls malware",
+  "addressKindHijacked": "Criminal network",
+  "addressKindTor": "Tor exit",
+  "addressNotPublic": "Not a public address",
+  "addressOwnHost": "One of your hosts: {name}",
+  "@addressOwnHost": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "addressReport": "AbuseIPDB score {score} of 100, {reports} reports in 90 days",
+  "@addressReport": {
+    "placeholders": {
+      "score": { "type": "int" },
+      "reports": { "type": "int" }
+    }
+  },
+  "addressNothing": "Nothing is known about it, or it was not looked up.",
   "timelineTitle": "Around this finding",
   "timelineHint": "What openlog knows about the same host, service or address in the time around it. Opening it is written to the audit log.",
   "timelineShow": "Show the timeline",

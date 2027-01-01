@@ -459,7 +459,7 @@ variables (integration setting passwords in agent sync).
 | Variable | Default | Description |
 |---|---|---|
 | `OPENLOG_ALERT_ENABLED` | `true` | `openlog-allinone` only: run the evaluator and dispatcher in the process |
-| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets, integration setting passwords, secret header values of synthetic checks, the API keys of reviews with AI and of firewalls, and the secrets of two-factor sign-in (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, integration settings cannot store passwords, two-factor sign-in cannot be set up, and header values of synthetic checks are stored without encryption. Keep it with your backups. Same value on every api, alert and ingest pod |
+| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets, integration setting passwords, secret header values of synthetic checks, the API keys of reviews with AI, of firewalls and of AbuseIPDB, and the secrets of two-factor sign-in (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, integration settings cannot store passwords, two-factor sign-in cannot be set up, and header values of synthetic checks are stored without encryption. Keep it with your backups. Same value on every api, alert and ingest pod |
 | `OPENLOG_SECRETS_KEY_PREVIOUS` | `` | Comma-separated old keys still accepted for decryption during a rotation (then run `openlog-alert rotate-secrets`) |
 | `OPENLOG_PUBLIC_URL` | `` | Web UI base URL for links in notifications (`https://openlog.example.com`); empty = no links |
 | `OPENLOG_ALERT_LEASE_TTL` | `30s` | Rule lease lifetime (≥ 5s): a dead pod's rules move after this long |
@@ -474,6 +474,11 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_ALERT_EVALUATION_HISTORY` | `true` | Write evaluation summaries to ClickHouse `alert_evaluations` (direct shard inserts, batched every 5 s; [alerting.md](alerting.md) §3.6). The replica `host_name:port` of `system.clusters` must be reachable, as for direct processor inserts |
 | `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Evaluate the security log rules of every organization in the alert evaluator, one ClickHouse query per organization and minute ([security.md](security.md) §5). `false` stops the rules only: results of scanners, exceptions and the daily digest keep working |
 | `OPENLOG_ANTHROPIC_BASE_URL` | `` | api: the operator's own gateway to the Anthropic API for [reviews of findings with AI](security-review.md). Empty = `https://api.anthropic.com`. The keys and the data of every organization that uses reviews go through it, and the settings page says that it is set |
+| `OPENLOG_SECURITY_ADDRESS_LOOKUPS` | `true` | Ask the DNS, and AbuseIPDB for organizations with a key, about public addresses in security findings ([security.md](security.md) §13). `false` asks nobody, whatever an organization chose. Read by the api too, as are the lists below |
+| `OPENLOG_SECURITY_LIST_FEODO_URL` | `https://feodotracker.abuse.ch/downloads/ipblocklist.txt` | List of malware control servers (abuse.ch Feodo Tracker, CC0), downloaded every 6 hours. A mirror, or `off`. Nothing is sent: the lists are compared on the server |
+| `OPENLOG_SECURITY_LIST_DROP_URL` | `https://www.spamhaus.org/drop/drop_v4.json` | Spamhaus DROP, networks that criminals run, downloaded once a day. A mirror, or `off` |
+| `OPENLOG_SECURITY_LIST_DROP_V6_URL` | `https://www.spamhaus.org/drop/drop_v6.json` | The same for IPv6. A mirror, or `off` |
+| `OPENLOG_SECURITY_LIST_TOR_URL` | `https://check.torproject.org/torbulkexitlist` | Exits of the Tor network, downloaded every 6 hours. A mirror, or `off` |
 | `OPENLOG_ALERT_DISPATCH_WORKERS` | `4` | Concurrent deliveries per pod |
 | `OPENLOG_ALERT_DELIVERY_TIMEOUT` | `10s` | Per HTTP/SMTP delivery attempt |
 | `OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS` | `10` | Then the notification is `failed` (also after 24 h) |

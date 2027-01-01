@@ -99,7 +99,7 @@ Kurallar `logsource.category` taşıyan [Sigma kurallarıdır](security.md#_4-ru
 | Kategori | Alanlar |
 |---|---|
 | `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
-| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed` |
+| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (herkese açık bir listedeki adres için `c2`, `hijacked`, `tor`; [security.md](/tr/contracts/security) §13) |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `many`), `Detail`, `Package`, `Owner`, `Mode`, `User` |
 | `host_state` | `State`, `Reason`, `Detail`; yalnız yerleşik kurallar |
 
@@ -120,6 +120,7 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-temp-program` `/tmp`, `/dev/shm` içinden program | T1059, T1036.005 | orta |
 | `openlog.sensor-shell-connection` shell'in kendisi internete bağlanıyor | T1059.004, T1095 | kritik |
 | `openlog.sensor-outbound` izin listesinde yok | T1071, T1041 | yüksek |
+| `openlog.sensor-listed-connection` zararlı yazılım yöneten bir sunucuya ya da suç ağına bağlantı | T1071 | kritik |
 | `openlog.sensor-silent` | T1562.001 | yüksek, hemen gönderilir |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | orta |
 | `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta, orta, yüksek (hemen gönderilir) |

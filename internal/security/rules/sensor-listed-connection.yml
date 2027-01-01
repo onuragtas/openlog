@@ -1,0 +1,26 @@
+title: Connection to a known bad address
+id: openlog.sensor-listed-connection
+status: stable
+description: >-
+  A program connected to a server that controls malware (abuse.ch Feodo Tracker) or to a network that criminals run (Spamhaus DROP). Connections to the Tor network
+  are not reported here, because its addresses also serve ordinary things.
+level: critical
+tags: [attack.command_and_control, attack.exfiltration, attack.t1071]
+references: ['https://feodotracker.abuse.ch/', 'https://www.spamhaus.org/blocklists/do-not-route-or-peer/']
+logsource: {product: linux, category: network_connection}
+detection:
+  selection: {Listed: [c2, hijacked]}
+  condition: selection
+falsepositives:
+  - A mail server or a crawler, which connect to whatever address they are given.
+openlog:
+  finding: '{Image} connected to a known bad address: {Destination}'
+  item: '{Image} to {Destination}'
+  remediation: >-
+    Find out what the program is and who started it. If it is not meant to talk to this address, treat the host as infected: keep it for the investigation, cut it off
+    from the network and renew the credentials it had.
+  tests:
+    - {expect: match, event: {Image: /tmp/x, Listed: c2, Destination: 203.0.113.9, DestinationPort: '443'}}
+    - {expect: match, event: {Image: /usr/bin/curl, Listed: hijacked, Destination: 203.0.113.9, DestinationPort: '80'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, Listed: tor, Destination: 203.0.113.9, DestinationPort: '443'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, Listed: '', Destination: 203.0.113.9, DestinationPort: '443'}}

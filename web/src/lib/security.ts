@@ -1,5 +1,5 @@
 // Pure helpers of the Security screens (docs/contracts/security.md, D-161).
-import type { SecurityDeployment, SecurityFinding, SecurityFindingsFilter, SecuritySeverity, SecuritySubject, SecurityTimelineEvent } from "@/api/security";
+import type { SecurityAddress, SecurityDeployment, SecurityFinding, SecurityFindingsFilter, SecuritySeverity, SecuritySubject, SecurityTimelineEvent } from "@/api/security";
 
 /** Severities in the order the screens show them: most serious first. */
 export const SECURITY_SEVERITIES: readonly SecuritySeverity[] = ["critical", "high", "medium", "low", "info"];
@@ -210,4 +210,27 @@ export function splitList(text: string): string[] {
     .split(",")
     .map((x) => x.trim())
     .filter((x) => x !== "");
+}
+
+/** Status filter of the attacks; "active" is the default and stays out of the address. An attack has no accepted risk of its own. */
+export const ATTACK_STATUS_FILTERS = ["active", "open", "acknowledged", "resolved", "all"] as const;
+export type AttackStatusFilter = (typeof ATTACK_STATUS_FILTERS)[number];
+
+/** Normalizes the untrusted address of the attacks list. */
+export const parseAttackStatus = (v: unknown): AttackStatusFilter => oneOf(ATTACK_STATUS_FILTERS, v) ?? "active";
+
+/** The filter as the API takes it. */
+export function attackStatuses(s: AttackStatusFilter): string | undefined {
+  return s === "active" ? "open,acknowledged" : s === "all" ? undefined : s;
+}
+
+/** What a finding can have in its context, in the order it is shown (docs/contracts/security.md §12). The phone shows the same order. */
+export const CONTEXT_KEYS = [
+  "command_line", "process", "process_chain", "parent", "user", "target_user", "login_user", "login_method", "login_address", "login_at", "login_other_addresses",
+  "remote_address", "remote_port", "container", "image", "systemd_unit", "file", "file_owner", "package", "sha256", "directory", "pid", "parent_pid",
+] as const;
+
+/** Who an address belongs to, in one line: its name, its network and where that is registered. */
+export function addressOwner(a: SecurityAddress): string {
+  return [a.hostname, a.asn ? [`AS${a.asn}`, a.network_name].filter(Boolean).join(" ") : "", a.country].filter(Boolean).join(" · ");
 }

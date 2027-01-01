@@ -1751,6 +1751,32 @@ enum SecurityRuleListEvaluationItemStream {
   }
 }
 
+/// SecurityAttackDetailStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityAttackDetailStatus {
+  open('open'),
+  acknowledged('acknowledged'),
+  resolved('resolved'),
+  unknown('');
+
+  const SecurityAttackDetailStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityAttackDetailStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SecurityOutboundRulesItemDecision of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -3632,6 +3658,32 @@ enum SecurityScanJobStatus {
   final String wire;
 
   static SecurityScanJobStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityAttackStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityAttackStatus {
+  open('open'),
+  acknowledged('acknowledged'),
+  resolved('resolved'),
+  unknown('');
+
+  const SecurityAttackStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityAttackStatus fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -13094,6 +13146,7 @@ class SecurityFindingDetail {
     this.exception,
     this.notice,
     this.deployments,
+    this.attackId,
     required this.description,
     required this.remediation,
     required this.references,
@@ -13107,6 +13160,8 @@ class SecurityFindingDetail {
     required this.resolveReason,
     required this.evidence,
     required this.history,
+    this.blockableAddresses,
+    this.context,
     this.addresses,
   });
 
@@ -13155,6 +13210,7 @@ class SecurityFindingDetail {
           (v, p) => SecurityDeployment.fromJson(v, p),
         ),
       ),
+      attackId: _opt(m, 'attack_id', path, _str),
       description: _req(m, 'description', path, _str),
       remediation: _req(m, 'remediation', path, _str),
       references: _req(
@@ -13196,11 +13252,22 @@ class SecurityFindingDetail {
           (v, p) => SecurityHistoryEntry.fromJson(v, p),
         ),
       ),
+      blockableAddresses: _opt(
+        m,
+        'blockable_addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      context: _opt(m, 'context', path, (v, p) => _map<String>(v, p, _str)),
       addresses: _opt(
         m,
         'addresses',
         path,
-        (v, p) => _list<String>(v, p, _str),
+        (v, p) => _list<SecurityAddress>(
+          v,
+          p,
+          (v, p) => SecurityAddress.fromJson(v, p),
+        ),
       ),
     );
   }
@@ -13227,6 +13294,7 @@ class SecurityFindingDetail {
     'notice': ?notice,
     if (deployments != null)
       'deployments': [for (final e in deployments!) e.toJson()],
+    'attack_id': ?attackId,
     'description': description,
     'remediation': remediation,
     'references': references,
@@ -13242,7 +13310,10 @@ class SecurityFindingDetail {
     'resolve_reason': resolveReason.wire,
     'evidence': [for (final e in evidence) e.toJson()],
     'history': [for (final e in history) e.toJson()],
-    'addresses': ?addresses,
+    'blockable_addresses': ?blockableAddresses,
+    'context': ?context,
+    if (addresses != null)
+      'addresses': [for (final e in addresses!) e.toJson()],
   };
 
   final String id;
@@ -13265,6 +13336,7 @@ class SecurityFindingDetail {
   final SecurityException? exception;
   final String? notice;
   final List<SecurityDeployment>? deployments;
+  final String? attackId;
   final String description;
   final String remediation;
   final List<String> references;
@@ -13278,7 +13350,9 @@ class SecurityFindingDetail {
   final SecurityFindingDetailResolveReason resolveReason;
   final List<SecurityFindingDetailEvidenceItem> evidence;
   final List<SecurityHistoryEntry> history;
-  final List<String>? addresses;
+  final List<String>? blockableAddresses;
+  final Map<String, String>? context;
+  final List<SecurityAddress>? addresses;
 }
 
 /// `SecurityFindingDetailEvidenceItem` of the openlog API contract.
@@ -13824,6 +13898,195 @@ class SecurityCompliance {
   final List<ComplianceFramework> frameworks;
   final int unmappedOpen;
   final DateTime evaluatedAt;
+}
+
+/// `SecurityAttackList` of the openlog API contract.
+class SecurityAttackList {
+  const SecurityAttackList({
+    required this.attacks,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityAttackList.fromJson(
+    Object? json, [
+    String path = 'SecurityAttackList',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAttackList(
+      attacks: _req(
+        m,
+        'attacks',
+        path,
+        (v, p) => _list<SecurityAttack>(
+          v,
+          p,
+          (v, p) => SecurityAttack.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'attacks': [for (final e in attacks) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityAttack> attacks;
+  final int total;
+  final bool hasMore;
+}
+
+/// `SecurityAttackDetail` of the openlog API contract.
+class SecurityAttackDetail {
+  const SecurityAttackDetail({
+    required this.id,
+    required this.status,
+    required this.severity,
+    required this.baseSeverity,
+    required this.raisedBy,
+    required this.title,
+    required this.hostIds,
+    required this.hosts,
+    required this.phases,
+    required this.findingCount,
+    required this.openFindingCount,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.findings,
+    required this.timeline,
+  });
+
+  factory SecurityAttackDetail.fromJson(
+    Object? json, [
+    String path = 'SecurityAttackDetail',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAttackDetail(
+      id: _req(m, 'id', path, _str),
+      status: _req(m, 'status', path, SecurityAttackDetailStatus.fromJson),
+      severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
+      baseSeverity: _req(m, 'base_severity', path, SecuritySeverity.fromJson),
+      raisedBy: _req(m, 'raised_by', path, (v, p) => _list<String>(v, p, _str)),
+      title: _req(m, 'title', path, _str),
+      hostIds: _req(m, 'host_ids', path, (v, p) => _list<String>(v, p, _str)),
+      hosts: _req(m, 'hosts', path, (v, p) => _list<String>(v, p, _str)),
+      phases: _req(m, 'phases', path, (v, p) => _list<String>(v, p, _str)),
+      findingCount: _req(m, 'finding_count', path, _int),
+      openFindingCount: _req(m, 'open_finding_count', path, _int),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      findings: _req(
+        m,
+        'findings',
+        path,
+        (v, p) => _list<SecurityFinding>(
+          v,
+          p,
+          (v, p) => SecurityFinding.fromJson(v, p),
+        ),
+      ),
+      timeline: _req(
+        m,
+        'timeline',
+        path,
+        (v, p) => _list<SecurityAttackDetailTimelineItem>(
+          v,
+          p,
+          (v, p) => SecurityAttackDetailTimelineItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'status': status.wire,
+    'severity': severity.wire,
+    'base_severity': baseSeverity.wire,
+    'raised_by': raisedBy,
+    'title': title,
+    'host_ids': hostIds,
+    'hosts': hosts,
+    'phases': phases,
+    'finding_count': findingCount,
+    'open_finding_count': openFindingCount,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'findings': [for (final e in findings) e.toJson()],
+    'timeline': [for (final e in timeline) e.toJson()],
+  };
+
+  final String id;
+  final SecurityAttackDetailStatus status;
+  final SecuritySeverity severity;
+  final SecuritySeverity baseSeverity;
+  final List<String> raisedBy;
+  final String title;
+  final List<String> hostIds;
+  final List<String> hosts;
+  final List<String> phases;
+  final int findingCount;
+  final int openFindingCount;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final List<SecurityFinding> findings;
+  final List<SecurityAttackDetailTimelineItem> timeline;
+}
+
+/// `SecurityAttackDetailTimelineItem` of the openlog API contract.
+class SecurityAttackDetailTimelineItem {
+  const SecurityAttackDetailTimelineItem({
+    required this.at,
+    required this.findingId,
+    required this.severity,
+    required this.subject,
+    required this.title,
+    required this.text,
+    required this.phase,
+  });
+
+  factory SecurityAttackDetailTimelineItem.fromJson(
+    Object? json, [
+    String path = 'SecurityAttackDetailTimelineItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAttackDetailTimelineItem(
+      at: _req(m, 'at', path, _time),
+      findingId: _req(m, 'finding_id', path, _str),
+      severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
+      subject: _req(
+        m,
+        'subject',
+        path,
+        (v, p) => SecuritySubject.fromJson(v, p),
+      ),
+      title: _req(m, 'title', path, _str),
+      text: _req(m, 'text', path, _str),
+      phase: _req(m, 'phase', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'at': at.toUtc().toIso8601String(),
+    'finding_id': findingId,
+    'severity': severity.wire,
+    'subject': subject.toJson(),
+    'title': title,
+    'text': text,
+    'phase': phase,
+  };
+
+  final DateTime at;
+  final String findingId;
+  final SecuritySeverity severity;
+  final SecuritySubject subject;
+  final String title;
+  final String text;
+  final String phase;
 }
 
 /// `SecuritySensorDetail` of the openlog API contract.
@@ -20892,6 +21155,7 @@ class SecurityFinding {
     this.exception,
     this.notice,
     this.deployments,
+    this.attackId,
   });
 
   factory SecurityFinding.fromJson(
@@ -20939,6 +21203,7 @@ class SecurityFinding {
           (v, p) => SecurityDeployment.fromJson(v, p),
         ),
       ),
+      attackId: _opt(m, 'attack_id', path, _str),
     );
   }
 
@@ -20964,6 +21229,7 @@ class SecurityFinding {
     'notice': ?notice,
     if (deployments != null)
       'deployments': [for (final e in deployments!) e.toJson()],
+    'attack_id': ?attackId,
   };
 
   final String id;
@@ -20986,6 +21252,7 @@ class SecurityFinding {
   final SecurityException? exception;
   final String? notice;
   final List<SecurityDeployment>? deployments;
+  final String? attackId;
 }
 
 /// What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account.
@@ -21176,6 +21443,144 @@ class SecurityHistoryEntry {
   final String actorApiKeyName;
   final String note;
   final Map<String, Object?> details;
+}
+
+/// `SecurityAddress` of the openlog API contract.
+class SecurityAddress {
+  const SecurityAddress({
+    required this.address,
+    required this.public,
+    required this.hostname,
+    required this.asn,
+    required this.network,
+    required this.networkName,
+    required this.country,
+    required this.lists,
+    this.host,
+    required this.scanner,
+    this.report,
+    this.checkedAt,
+  });
+
+  factory SecurityAddress.fromJson(
+    Object? json, [
+    String path = 'SecurityAddress',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAddress(
+      address: _req(m, 'address', path, _str),
+      public: _req(m, 'public', path, _bool),
+      hostname: _req(m, 'hostname', path, _str),
+      asn: _req(m, 'asn', path, _int),
+      network: _req(m, 'network', path, _str),
+      networkName: _req(m, 'network_name', path, _str),
+      country: _req(m, 'country', path, _str),
+      lists: _req(
+        m,
+        'lists',
+        path,
+        (v, p) => _list<SecurityAddressListsItem>(
+          v,
+          p,
+          (v, p) => SecurityAddressListsItem.fromJson(v, p),
+        ),
+      ),
+      host: _opt(m, 'host', path, (v, p) => SecuritySubject.fromJson(v, p)),
+      scanner: _req(m, 'scanner', path, _bool),
+      report: _opt(
+        m,
+        'report',
+        path,
+        (v, p) => SecurityAddressReport.fromJson(v, p),
+      ),
+      checkedAt: _opt(m, 'checked_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'address': address,
+    'public': public,
+    'hostname': hostname,
+    'asn': asn,
+    'network': network,
+    'network_name': networkName,
+    'country': country,
+    'lists': [for (final e in lists) e.toJson()],
+    if (host != null) 'host': host!.toJson(),
+    'scanner': scanner,
+    if (report != null) 'report': report!.toJson(),
+    if (checkedAt != null) 'checked_at': checkedAt!.toUtc().toIso8601String(),
+  };
+
+  final String address;
+  final bool public;
+  final String hostname;
+  final int asn;
+  final String network;
+  final String networkName;
+  final String country;
+  final List<SecurityAddressListsItem> lists;
+  final SecuritySubject? host;
+  final bool scanner;
+  final SecurityAddressReport? report;
+  final DateTime? checkedAt;
+}
+
+/// `SecurityAddressListsItem` of the openlog API contract.
+class SecurityAddressListsItem {
+  const SecurityAddressListsItem({required this.list, required this.kind});
+
+  factory SecurityAddressListsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityAddressListsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAddressListsItem(
+      list: _req(m, 'list', path, _str),
+      kind: _req(m, 'kind', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'list': list, 'kind': kind};
+
+  final String list;
+  final String kind;
+}
+
+/// `SecurityAddressReport` of the openlog API contract.
+class SecurityAddressReport {
+  const SecurityAddressReport({
+    required this.score,
+    required this.reports,
+    this.lastReportedAt,
+    required this.usageType,
+  });
+
+  factory SecurityAddressReport.fromJson(
+    Object? json, [
+    String path = 'SecurityAddressReport',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAddressReport(
+      score: _req(m, 'score', path, _int),
+      reports: _req(m, 'reports', path, _int),
+      lastReportedAt: _opt(m, 'last_reported_at', path, _time),
+      usageType: _req(m, 'usage_type', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'score': score,
+    'reports': reports,
+    if (lastReportedAt != null)
+      'last_reported_at': lastReportedAt!.toUtc().toIso8601String(),
+    'usage_type': usageType,
+  };
+
+  final int score;
+  final int reports;
+  final DateTime? lastReportedAt;
+  final String usageType;
 }
 
 /// `ServiceVuln` of the openlog API contract.
@@ -21951,6 +22356,77 @@ class ComplianceFramework {
   final String name;
   final int total;
   final List<ComplianceControl> controls;
+}
+
+/// `SecurityAttack` of the openlog API contract.
+class SecurityAttack {
+  const SecurityAttack({
+    required this.id,
+    required this.status,
+    required this.severity,
+    required this.baseSeverity,
+    required this.raisedBy,
+    required this.title,
+    required this.hostIds,
+    required this.hosts,
+    required this.phases,
+    required this.findingCount,
+    required this.openFindingCount,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+  });
+
+  factory SecurityAttack.fromJson(
+    Object? json, [
+    String path = 'SecurityAttack',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAttack(
+      id: _req(m, 'id', path, _str),
+      status: _req(m, 'status', path, SecurityAttackStatus.fromJson),
+      severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
+      baseSeverity: _req(m, 'base_severity', path, SecuritySeverity.fromJson),
+      raisedBy: _req(m, 'raised_by', path, (v, p) => _list<String>(v, p, _str)),
+      title: _req(m, 'title', path, _str),
+      hostIds: _req(m, 'host_ids', path, (v, p) => _list<String>(v, p, _str)),
+      hosts: _req(m, 'hosts', path, (v, p) => _list<String>(v, p, _str)),
+      phases: _req(m, 'phases', path, (v, p) => _list<String>(v, p, _str)),
+      findingCount: _req(m, 'finding_count', path, _int),
+      openFindingCount: _req(m, 'open_finding_count', path, _int),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'status': status.wire,
+    'severity': severity.wire,
+    'base_severity': baseSeverity.wire,
+    'raised_by': raisedBy,
+    'title': title,
+    'host_ids': hostIds,
+    'hosts': hosts,
+    'phases': phases,
+    'finding_count': findingCount,
+    'open_finding_count': openFindingCount,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final SecurityAttackStatus status;
+  final SecuritySeverity severity;
+  final SecuritySeverity baseSeverity;
+  final List<String> raisedBy;
+  final String title;
+  final List<String> hostIds;
+  final List<String> hosts;
+  final List<String> phases;
+  final int findingCount;
+  final int openFindingCount;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
 }
 
 /// `SecurityReviewModel` of the openlog API contract.
@@ -31879,6 +32355,7 @@ class AlertChannelConfigTelegram {
   const AlertChannelConfigTelegram({
     required this.chatId,
     this.messageThreadId,
+    this.buttons,
   });
 
   factory AlertChannelConfigTelegram.fromJson(
@@ -31889,16 +32366,19 @@ class AlertChannelConfigTelegram {
     return AlertChannelConfigTelegram(
       chatId: _req(m, 'chat_id', path, _str),
       messageThreadId: _opt(m, 'message_thread_id', path, _int),
+      buttons: _opt(m, 'buttons', path, _bool),
     );
   }
 
   Map<String, Object?> toJson() => {
     'chat_id': chatId,
     'message_thread_id': ?messageThreadId,
+    'buttons': ?buttons,
   };
 
   final String chatId;
   final int? messageThreadId;
+  final bool? buttons;
 }
 
 /// `ApmServiceAgent` of the openlog API contract.

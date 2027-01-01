@@ -37,6 +37,9 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	if ev.Event == EventTest {
 		subject = "[openlog] Test notification"
 	}
+	if len(ev.Findings) > 0 {
+		subject = "[openlog] " + truncate(findingSubject(ev), 200)
+	}
 	var b bytes.Buffer
 	h := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
 	h("From", from)
@@ -55,25 +58,37 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	h("Content-Type", `multipart/alternative; boundary="`+boundary+`"`)
 	b.WriteString("\r\n")
 
-	lines := []string{summaryOrTest(ev), ""}
+	summary, heading := summaryOrTest(ev), prefix+": "+ev.Rule.Name
+	if len(ev.Findings) > 0 {
+		summary, heading = findingBody(ev), findingHead(ev)
+	}
+	lines := []string{strings.ReplaceAll(summary, "\n", "\r\n"), ""}
 	add := func(k, v string) {
 		if v != "" {
 			lines = append(lines, k+": "+v)
 		}
 	}
-	add("Rule", ev.Rule.Name)
-	add("Severity", ev.Rule.Severity)
-	add("State", ev.Incident.State)
+	if len(ev.Findings) == 0 {
+		add("Rule", ev.Rule.Name)
+		add("Severity", ev.Rule.Severity)
+		add("State", ev.Incident.State)
+	}
 	if ev.Event != EventTest && !ev.plain() {
 		add("Value", fmtFloat(ev.Incident.Value))
 		add("Threshold", fmtFloat(ev.Incident.Threshold))
 	}
-	add("Labels", sortedLabels(ev.Incident.Labels))
-	add("Opened", ev.Incident.OpenedAt)
+	if len(ev.Findings) == 0 { // a finding's facts say the same in words
+		add("Labels", sortedLabels(ev.Incident.Labels))
+		add("Opened", ev.Incident.OpenedAt)
+	}
 	if ev.Incident.ResolvedAt != nil {
 		add("Resolved", *ev.Incident.ResolvedAt)
 	}
-	if ev.plain() {
+	if len(ev.Findings) > 0 {
+		for _, l := range ev.findingButtons() {
+			add(l.Label, l.URL)
+		}
+	} else if ev.plain() {
 		add("Link", ev.Incident.URL)
 	} else {
 		add("Incident", ev.Incident.URL)
@@ -101,8 +116,8 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 		summaryStyle = ` style="white-space:pre-line"` // the daily digest is a list
 	}
 	htmlBody := `<!doctype html><html><body style="font-family:system-ui,sans-serif;font-size:14px">` +
-		`<h2 style="color:` + color + `;margin:0 0 8px">` + html.EscapeString(prefix+": "+ev.Rule.Name) + `</h2>` +
-		`<p` + summaryStyle + `>` + html.EscapeString(summaryOrTest(ev)) + `</p><table>` + rows.String() + `</table></body></html>`
+		`<h2 style="color:` + color + `;margin:0 0 8px">` + html.EscapeString(heading) + `</h2>` +
+		`<p` + summaryStyle + `>` + html.EscapeString(summary) + `</p><table>` + rows.String() + `</table></body></html>`
 
 	part := func(ctype, body string) {
 		b.WriteString("--" + boundary + "\r\n")

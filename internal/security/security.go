@@ -75,6 +75,12 @@ const (
 	RuleScanOverdue = "openlog.scan-overdue"
 )
 
+// Built-in rules that other parts of openlog ask about.
+const (
+	RuleHostSilent   = builtinPrefix + "host-silent"
+	RuleSensorSilent = builtinPrefix + "sensor-silent"
+)
+
 // SubjectHost is the subject type of a host; Subject.ID is its host.id.
 const SubjectHost = "host"
 
@@ -89,6 +95,8 @@ const (
 	// maxCountedEvents bounds the event keys stored per finding. Past it a finding still moves its last-seen time, but its
 	// count stands still, so that one noisy finding cannot fill the database.
 	maxCountedEvents = 1000
+	// maxLinks bounds what one finding can be joined by.
+	maxLinks = 10
 )
 
 // Errors.
@@ -166,6 +174,12 @@ type Observation struct {
 	// HostVerified reports whether this observation came in a request that proved the host (docs/contracts/host-identity.md §6);
 	// nil = not known.
 	HostVerified *bool
+	// Context is what is known about it (context.go). It is kept as it was when the finding opened.
+	Context map[string]string
+	// Links are what other findings of the same attack have in common with it, and Phase is the part of an attack it is (context.go). A
+	// finding without links never joins one.
+	Links []string
+	Phase string
 }
 
 var (
@@ -283,6 +297,14 @@ func (o *Observation) normalize(now time.Time) error {
 	o.References = refs
 	if o.ObservedAt.IsZero() || o.ObservedAt.After(now) {
 		o.ObservedAt = now
+	}
+	o.Context = cleanContext(o.Context)
+	if o.Links == nil || o.Kind != KindEvent {
+		o.Links = []string{}
+	}
+	o.Links = o.Links[:min(len(o.Links), maxLinks)]
+	for i, l := range o.Links {
+		o.Links[i] = Clean(Mask(oneLine(l, 700)), 700)
 	}
 	o.ObservedAt = o.ObservedAt.UTC().Truncate(time.Microsecond) // what PostgreSQL keeps
 	if len(o.Evidence) > MaxEvidence {

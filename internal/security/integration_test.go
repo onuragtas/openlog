@@ -124,6 +124,19 @@ func (e *env) event(item, key string, severity string) Observation {
 		Evidence: []Evidence{{Text: key}}}
 }
 
+// tell sends what is due at this moment.
+func (e *env) tell() {
+	e.Helper()
+	n := &notifier{store: e.s, instance: uuid.NewString(), wait: noticeWait, log: quiet()}
+	for {
+		sent, err := n.sendDue(e.ctx)
+		e.must(err)
+		if sent == 0 {
+			return
+		}
+	}
+}
+
 func (e *env) observe(obs ...Observation) ObserveResult {
 	e.Helper()
 	res, err := e.s.Observe(e.ctx, e.org, obs)
@@ -387,6 +400,7 @@ func TestExceptions(t *testing.T) {
 	e := newEnv(t)
 	e.useChannels(e.channel("webhook"))
 	e.observe(e.event("x", "a", SeverityCritical))
+	e.tell()
 	id := e.only().ID
 	for name, tc := range map[string]struct {
 		reason, owner string
@@ -411,6 +425,7 @@ func TestExceptions(t *testing.T) {
 		t.Fatalf("%+v", f)
 	}
 	e.observe(e.event("x", "b", SeverityCritical))
+	e.tell()
 	if e.only().Status != StatusAccepted || e.sent("finding") != 1 {
 		t.Fatal("an accepted finding made itself heard")
 	}
@@ -437,6 +452,7 @@ func TestExceptions(t *testing.T) {
 	if n := e.count(`SELECT count(*) FROM security_finding_history WHERE finding_id = $1 AND kind = 'exception_expired'`, id); n != 1 {
 		t.Fatalf("expired %d times", n)
 	}
+	e.tell()
 	if e.sent("finding") != 2 {
 		t.Fatalf("%d notifications, want the first and the reopening", e.sent("finding"))
 	}
@@ -477,6 +493,12 @@ func TestNotifications(t *testing.T) {
 	secret.Evidence[0].Text = "curl -u bob:hunter2 https://x"
 	e.observe(secret, e.event("medium", "b", SeverityMedium))
 	e.run("1", RunComplete, []string{"one"}, finding("CVE-A", "img", "")) // a severe state is not an emergency
+	e.tell()
+	if n := e.sent("finding"); n != 0 {
+		t.Fatalf("%d messages at once: a finding below critical waits a minute for others", n)
+	}
+	e.advance(noticeHold)
+	e.tell()
 	if n := e.sent("finding"); n != 2 {
 		t.Fatalf("%d immediate notifications, want one per channel for the severe event", n)
 	}
@@ -526,6 +548,7 @@ func TestNotifications(t *testing.T) {
 		many = append(many, e.event(fmt.Sprintf("flood %d", i), fmt.Sprintf("f%d", i), SeverityCritical))
 	}
 	e.observe(many...)
+	e.tell()
 	if n := e.sent("finding"); n != 2+2*maxImmediatePerHour {
 		t.Fatalf("%d notifications", n)
 	}
@@ -539,6 +562,7 @@ func TestRoutingRulesDecideWhereFindingsGo(t *testing.T) {
 	e.must(e.s.pool.QueryRow(e.ctx, `INSERT INTO alert_routing_rules (org_id, name, match) VALUES ($1, 'sec', '{"rule_types": ["security_finding"]}') RETURNING id::text`, e.org).Scan(&route))
 	e.exec(`INSERT INTO alert_routing_rule_channels (route_id, channel_id) VALUES ($1, $2)`, route, routed)
 	e.observe(e.event("x", "a", SeverityCritical))
+	e.tell()
 	if n := e.count(`SELECT count(*) FROM alert_notifications WHERE org_id = $1 AND channel_id = $2`, e.org, routed); n != 1 || e.sent("finding") != 1 {
 		t.Fatalf("%d to the routed channel of %d", n, e.sent("finding"))
 	}

@@ -38,6 +38,7 @@ import (
 	"github.com/onuragtas/openlog/internal/sourcemaps"
 	"github.com/onuragtas/openlog/internal/symbols"
 	"github.com/onuragtas/openlog/internal/synthetics"
+	"github.com/onuragtas/openlog/internal/telegrambot"
 	"github.com/onuragtas/openlog/internal/updatereq"
 	"github.com/onuragtas/openlog/internal/version"
 	"github.com/onuragtas/openlog/internal/vuln"
@@ -107,6 +108,9 @@ type Server struct {
 	scanner  *scannerState     // scanner.go; nil: no scanner endpoints
 	reviews  *aireview.Options // security_review.go; nil: no reviews with AI
 	blocking *BlockingDeps     // blocks.go; nil: no blocking endpoints
+	// addresses knows about addresses in findings, telegram about the accounts of people there (security_attacks.go, D-174)
+	addresses *security.AddressBook
+	telegram  *telegrambot.Store
 	// what a sensor recorded on the hosts, for the timeline of a finding (timeline.go, D-164); nil: no sensor
 	hostEvents security.HostEventSource
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)

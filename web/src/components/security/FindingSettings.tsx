@@ -114,8 +114,8 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
               ))}
             </NativeSelect>
           </Field>
-          <Field id={`${id}-tz`} label={t("security.settings.timezone")}>
-            <Input id={`${id}-tz`} disabled={!digest} value={timezone} placeholder="Europe/Istanbul" onChange={(e) => setTimezone(e.target.value)} />
+          <Field id={`${id}-tz`} label={t("security.settings.timezone")} hint={t("security.settings.timezoneHint")}>
+            <Input id={`${id}-tz`} value={timezone} placeholder="Europe/Istanbul" onChange={(e) => setTimezone(e.target.value)} />
           </Field>
         </div>
       </Section>

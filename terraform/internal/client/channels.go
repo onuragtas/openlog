@@ -45,6 +45,7 @@ type OpsgenieConfig struct {
 type TelegramConfig struct {
 	ChatID          string `json:"chat_id"`
 	MessageThreadID int64  `json:"message_thread_id,omitempty"`
+	Buttons         bool   `json:"buttons,omitempty"`
 }
 
 // ChannelConfig holds the non-secret settings of a channel; each section belongs to one channel type.

@@ -86,6 +86,7 @@ type opsgenieConfigModel struct {
 type telegramConfigModel struct {
 	ChatID          types.String `tfsdk:"chat_id"`
 	MessageThreadID types.Int64  `tfsdk:"message_thread_id"`
+	Buttons         types.Bool   `tfsdk:"buttons"`
 }
 
 type opsgenieResponderModel struct {
@@ -240,6 +241,10 @@ func (r *notificationChannelResource) Schema(_ context.Context, _ resource.Schem
 								MarkdownDescription: "Topic of a forum group. Leave it out to write to the chat itself.",
 								Validators:          []validator.Int64{int64validator.Between(1, math.MaxInt32)},
 							},
+							"buttons": schema.BoolAttribute{
+								Optional:            true,
+								MarkdownDescription: "Buttons under security findings. openlog then reads the messages of the bot, which no other program may do at the same time. Off when left out.",
+							},
 						},
 					},
 				},
@@ -315,7 +320,7 @@ func (m *channelModel) apiChannel(ctx context.Context, diags *diagnostics) clien
 		in.Config.Opsgenie = cfg
 	}
 	if tg := c.Telegram; tg != nil {
-		in.Config.Telegram = &client.TelegramConfig{ChatID: tg.ChatID.ValueString(), MessageThreadID: tg.MessageThreadID.ValueInt64()}
+		in.Config.Telegram = &client.TelegramConfig{ChatID: tg.ChatID.ValueString(), MessageThreadID: tg.MessageThreadID.ValueInt64(), Buttons: tg.Buttons.ValueBool()}
 	}
 	return in
 }
@@ -373,9 +378,13 @@ func (m *channelModel) applyChannel(ctx context.Context, x *client.Channel, diag
 		cfg.Opsgenie = og
 	}
 	if tg := x.Config.Telegram; tg != nil {
-		cfg.Telegram = &telegramConfigModel{ChatID: types.StringValue(tg.ChatID), MessageThreadID: types.Int64Null()}
+		cfg.Telegram = &telegramConfigModel{ChatID: types.StringValue(tg.ChatID), MessageThreadID: types.Int64Null(), Buttons: types.BoolNull()}
 		if tg.MessageThreadID != 0 {
 			cfg.Telegram.MessageThreadID = types.Int64Value(tg.MessageThreadID)
+		}
+		// The API leaves false out; a configuration that says it must not read as changed.
+		if prev := m.Config; tg.Buttons || (prev != nil && prev.Telegram != nil && !prev.Telegram.Buttons.IsNull()) {
+			cfg.Telegram.Buttons = types.BoolValue(tg.Buttons)
 		}
 	}
 	m.Config = cfg

@@ -26,6 +26,8 @@ type Store struct {
 	publicURL string
 	now       func() time.Time
 	keys      *secrets.Keyring // scan_config.go; nil = no secret can be stored
+	lists     listCache        // address_lists.go
+	buttons   []MessageButton  // notices.go
 }
 
 // NewStore wraps a pool. publicURL is the console's address for links in notifications ("" = no links).
@@ -96,12 +98,8 @@ func (s *Store) Observe(ctx context.Context, orgID string, obs []Observation) (O
 	if err != nil || len(groups) == 0 {
 		return res, err
 	}
-	route, err := s.loadRouting(ctx, orgID)
-	if err != nil {
-		return res, err
-	}
 	err = s.inTx(ctx, func(tx pgx.Tx) error {
-		res, err = s.observeTx(ctx, tx, orgID, groups, "", route)
+		res, err = s.observeTx(ctx, tx, orgID, groups, "")
 		return err
 	})
 	return res, err
@@ -172,12 +170,17 @@ type lockedFinding struct {
 }
 
 // observeTx applies groups. runID is the run that reported them ("" = events).
-func (s *Store) observeTx(ctx context.Context, tx pgx.Tx, orgID string, groups []*group, runID string, route *routing) (ObserveResult, error) {
+func (s *Store) observeTx(ctx context.Context, tx pgx.Tx, orgID string, groups []*group, runID string) (ObserveResult, error) {
 	var res ObserveResult
 	if len(groups) == 0 {
 		return res, nil
 	}
 	now := s.clock()
+	if linked(groups) {
+		if err := lockAttacks(ctx, tx, orgID); err != nil {
+			return res, err
+		}
+	}
 
 	// 1. Create the missing rows. ON CONFLICT DO NOTHING waits for a concurrent writer of the same finding, so exactly one of the
 	// two creates it and the other finds it in step 2.
@@ -288,10 +291,25 @@ func (s *Store) observeTx(ctx context.Context, tx pgx.Tx, orgID string, groups [
 	if err := tx.SendBatch(ctx, out).Close(); err != nil {
 		return res, err
 	}
+	if err := s.correlate(ctx, tx, orgID, opened, now); err != nil {
+		return res, err
+	}
+	// One that was in an attack already, and was closed, is open in it again.
+	if linked(groups) && res.Reopened > 0 {
+		var back []string
+		for _, c := range res.Changes {
+			if c.Reopened {
+				back = append(back, c.ID)
+			}
+		}
+		if err := syncAttacks(ctx, tx, back, now); err != nil {
+			return res, err
+		}
+	}
 	if err := s.queueReviews(ctx, tx, orgID, opened, now); err != nil { // review.go
 		return res, err
 	}
-	return res, s.announce(ctx, tx, orgID, opened, route, now)
+	return res, s.announce(ctx, tx, orgID, opened, now)
 }
 
 // freshEvents stores the keys of the events of g and keeps those that were not stored before.
@@ -407,11 +425,14 @@ func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, 
 			resolved_at = CASE WHEN $16 = 'resolved' THEN resolved_at END, resolved_by = CASE WHEN $16 = 'resolved' THEN resolved_by END,
 			resolve_reason = CASE WHEN $16 = 'resolved' THEN resolve_reason ELSE '' END,
 			resolved_as_of = CASE WHEN $16 = 'resolved' THEN resolved_as_of END, updated_at = $19, is_change = CASE WHEN $3 THEN $21 ELSE is_change END,
-			deployments = CASE WHEN $22 THEN '[]'::jsonb ELSE deployments END, deployments_checked_at = CASE WHEN $22 THEN NULL ELSE deployments_checked_at END
+			deployments = CASE WHEN $22 THEN '[]'::jsonb ELSE deployments END, deployments_checked_at = CASE WHEN $22 THEN NULL ELSE deployments_checked_at END,
+			context = CASE WHEN $23 THEN $24 ELSE context END, context_at = CASE WHEN $23 THEN NULL ELSE context_at END,
+			links = CASE WHEN $23 THEN $25::text[] ELSE links END, phase = CASE WHEN $23 THEN $26 ELSE phase END
 		WHERE id = $1`,
 		f.id, severity, describe, latest.Title, latest.Description, latest.Remediation, refs, latest.Subject.Name, latest.Scope,
 		latest.HostVerified, evidence, firstSeen, lastSeen, f.occurrences, nullID(runID), status, acceptedUntil, reopened && f.status == StatusResolved, now, reopened,
-		latest.Change, latest.Change && (f.kind == KindEvent || f.isNew || reopened)) // another change needs a deployment of its own
+		latest.Change, latest.Change && (f.kind == KindEvent || f.isNew || reopened), // another change needs a deployment of its own
+		f.isNew || reopened, latest.Context, latest.Links, latest.Phase) // as it was when it opened
 
 	if !f.isNew && !reopened {
 		return nil, nil
@@ -430,7 +451,7 @@ func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, 
 	history(b, orgID, f.id, kind, Actor{}, "", details, now)
 	n := &notifiable{id: f.id, reopenCount: f.reopenCount, kind: f.kind, severity: severity, title: latest.Title,
 		subject: latest.Subject, item: latest.Item, source: latest.Source, ruleID: latest.RuleID, seenAt: latest.ObservedAt, reopened: reopened,
-		urgent: latest.Urgent}
+		urgent: latest.Urgent, links: latest.Links}
 	if reopened {
 		n.reopenCount++
 	}

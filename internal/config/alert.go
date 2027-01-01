@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -32,6 +33,14 @@ type Alert struct {
 
 	// SecurityRules evaluates the security log rules of every organization (OPENLOG_SECURITY_RULES_ENABLED, security.md §5).
 	SecurityRules bool
+	// SecurityLookups lets openlog ask the DNS, and AbuseIPDB where an organization has a key, about public addresses in findings
+	// (OPENLOG_SECURITY_ADDRESS_LOOKUPS, security.md §13). The lists of bad addresses are downloaded from the URLs; "off" (empty here) switches
+	// one off.
+	SecurityLookups    bool
+	SecurityFeodoURL   string // OPENLOG_SECURITY_LIST_FEODO_URL
+	SecurityDropURL    string // OPENLOG_SECURITY_LIST_DROP_URL
+	SecurityDropV6URL  string // OPENLOG_SECURITY_LIST_DROP_V6_URL
+	SecurityTorExitURL string // OPENLOG_SECURITY_LIST_TOR_URL
 
 	// AnthropicBaseURL is the operator's gateway to the Anthropic API for reviews of findings; "" = https://api.anthropic.com
 	// (OPENLOG_ANTHROPIC_BASE_URL, security-review.md §2).
@@ -74,6 +83,11 @@ func loadAlert(p *parser) Alert {
 		EvaluationHistory:          p.bool("OPENLOG_ALERT_EVALUATION_HISTORY", true),
 		SecurityRules:              p.bool("OPENLOG_SECURITY_RULES_ENABLED", true),
 		AnthropicBaseURL:           p.str("OPENLOG_ANTHROPIC_BASE_URL", ""),
+		SecurityLookups:            p.bool("OPENLOG_SECURITY_ADDRESS_LOOKUPS", true),
+		SecurityFeodoURL:           feedURL(p, "OPENLOG_SECURITY_LIST_FEODO_URL", "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"),
+		SecurityDropURL:            feedURL(p, "OPENLOG_SECURITY_LIST_DROP_URL", "https://www.spamhaus.org/drop/drop_v4.json"),
+		SecurityDropV6URL:          feedURL(p, "OPENLOG_SECURITY_LIST_DROP_V6_URL", "https://www.spamhaus.org/drop/drop_v6.json"),
+		SecurityTorExitURL:         feedURL(p, "OPENLOG_SECURITY_LIST_TOR_URL", "https://check.torproject.org/torbulkexitlist"),
 		DispatchWorkers:            int(p.int64("OPENLOG_ALERT_DISPATCH_WORKERS", 4)),
 		DeliveryTimeout:            p.duration("OPENLOG_ALERT_DELIVERY_TIMEOUT", 10*time.Second),
 		DeliveryMaxAttempts:        int(p.int64("OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS", 10)),
@@ -100,6 +114,12 @@ func (a Alert) validate() []error {
 	}
 	if a.EvaluationDelay < 0 || a.EvaluationDelay > 10*time.Minute {
 		errs = append(errs, errors.New("OPENLOG_ALERT_EVALUATION_DELAY must be between 0 and 10m"))
+	}
+	for name, v := range map[string]string{"OPENLOG_SECURITY_LIST_FEODO_URL": a.SecurityFeodoURL, "OPENLOG_SECURITY_LIST_DROP_URL": a.SecurityDropURL,
+		"OPENLOG_SECURITY_LIST_DROP_V6_URL": a.SecurityDropV6URL, "OPENLOG_SECURITY_LIST_TOR_URL": a.SecurityTorExitURL} {
+		if v != "" && !strings.HasPrefix(v, "http://") && !strings.HasPrefix(v, "https://") {
+			errs = append(errs, fmt.Errorf("%s: must be an http(s) URL or off, got %q", name, v))
+		}
 	}
 	for name, v := range map[string]int{
 		"OPENLOG_ALERT_MAX_CONCURRENT_EVALUATIONS": a.MaxConcurrentEvaluations, "OPENLOG_ALERT_TENANT_MAX_CONCURRENT": a.TenantMaxConcurrent,

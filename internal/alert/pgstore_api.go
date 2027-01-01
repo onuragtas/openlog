@@ -723,6 +723,25 @@ func (s *PGStore) GetChannel(ctx context.Context, orgID, id string) (*Channel, e
 	return scanChannelView(s.pool.QueryRow(ctx, `SELECT `+channelColumns+lastDeliveryColumns+channelFrom+lastDeliveryJoin+` WHERE c.org_id = $1 AND c.id = $2`, orgID, id))
 }
 
+// TelegramButtonChannels returns the enabled Telegram channels with buttons, of every organization or of one.
+func (s *PGStore) TelegramButtonChannels(ctx context.Context, orgID string) ([]Channel, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+channelColumns+channelFrom+` JOIN organizations o ON o.id = c.org_id AND o.deleted_at IS NULL
+		WHERE c.type = 'telegram' AND c.enabled AND c.config->'telegram'->>'buttons' = 'true' AND ($1 = '' OR c.org_id::text = $1) ORDER BY c.org_id, c.name, c.id`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Channel{}
+	for rows.Next() {
+		c, err := scanChannel(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *c)
+	}
+	return out, rows.Err()
+}
+
 func (s *PGStore) CreateChannel(ctx context.Context, orgID, id string, p *PreparedChannel, stored, keyID string, actor Actor) (*Channel, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

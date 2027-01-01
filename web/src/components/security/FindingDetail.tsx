@@ -28,10 +28,12 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { translateOptional } from "@/i18n/dynamic";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { openInApp } from "@/lib/links";
 import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
 import { BlockForm } from "./BlockForm";
+import { FindingAddresses, FindingContext } from "./FindingContext";
 import { FindingTimeline } from "./FindingTimeline";
 import { ReviewSection } from "./ReviewSection";
 import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
@@ -43,6 +45,7 @@ export interface FindingDetailProps {
   onOpenFinding: (id: string) => void;
   /** Opens the form for blocking this address of the finding: a button in a message leads here (security.Store.BlockLink). */
   block?: string;
+  onOpenAttack: (id: string) => void;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -101,7 +104,7 @@ export function FindingDetail({ id, ...open }: FindingDetailProps) {
   return <FindingView finding={q.data} {...open} />;
 }
 
-function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, block }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
+function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpenAttack, block }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const uid = useId();
@@ -109,7 +112,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, block
   const members = useQuery({ ...membersQuery(), retry: false });
   const [accepting, setAccepting] = useState(false);
   const [note, setNote] = useState("");
-  const addresses = f.addresses ?? []; // missing from older servers
+  const addresses = f.blockable_addresses ?? []; // missing from older servers
   const [blocking, setBlocking] = useState(block !== undefined && addresses.length > 0);
 
   const refreshLists = () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
@@ -160,6 +163,14 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, block
           </span>
           <DeploymentLabel deployments={f.deployments} />
         </div>
+        {f.attack_id && (
+          <p className="text-sm" data-testid="finding-attack">
+            {t("security.attacks.partOf")}{" "}
+            <a href={`/security/attacks/${encodeURIComponent(f.attack_id)}`} className="text-primary underline underline-offset-2" onClick={(e) => openInApp(e, () => onOpenAttack(f.attack_id!))}>
+              {t("security.attacks.openAttack")}
+            </a>
+          </p>
+        )}
         {(f.deployments ?? []).length > 0 && (
           <p className="text-sm text-muted-foreground" data-testid="finding-deployments">
             {(f.deployments ?? []).map(deploymentText).join(", ")} · {t("security.deployment.hint")}
@@ -254,6 +265,9 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, block
       )}
 
       <ReviewSection finding={f} />
+
+      <FindingContext context={f.context} />
+      <FindingAddresses addresses={f.addresses} onOpenHost={onOpenHost} />
 
       <Section title={t("security.detail.about")}>
         {f.description && <OutsideText>{text?.description ?? f.description}</OutsideText>}

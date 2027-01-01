@@ -17,6 +17,7 @@ import 'detail_scaffold.dart';
 import 'host_screen.dart';
 import 'list_scaffold.dart';
 import 'pick_sheet.dart';
+import 'security_attacks_screen.dart';
 import 'security_labels.dart';
 import 'security_review_section.dart';
 import 'security_timeline_screen.dart';
@@ -328,6 +329,28 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
             ),
           ],
         ),
+      if ((f.attackId ?? '').isNotEmpty)
+        Padding(
+          key: const Key('finding-attack'),
+          padding: const EdgeInsets.only(top: 12),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l.attackPartOf),
+              TextButton(
+                onPressed: () => openSecurityAttack(
+                  context,
+                  widget.session,
+                  widget.sections,
+                  f.attackId!,
+                ),
+                child: Text(l.attackOpen),
+              ),
+            ],
+          ),
+        ),
+      ..._context(l, theme, muted, f.context ?? const {}),
+      ..._addresses(l, theme, muted, f.addresses ?? const []),
       if (f.description.isNotEmpty)
         DetailSection(
           title: l.securityDescription,
@@ -400,6 +423,113 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
           for (final h in f.history) _history(l, theme, muted, h),
           Text(l.securityAuditNote, style: muted),
         ],
+      ),
+    ];
+  }
+
+  /// What was known when it opened. Chosen by whoever ran the command, so it
+  /// is text like everything else here.
+  List<Widget> _context(
+    L l,
+    ThemeData theme,
+    TextStyle? muted,
+    Map<String, String> known,
+  ) {
+    final keys = contextKeysOf(known);
+    if (keys.isEmpty) return const [];
+    String text(String key) {
+      final v = known[key]!;
+      if (key == 'container' && v == 'yes') return l.contextSomeContainer;
+      final at = key == 'login_at' ? DateTime.tryParse(v) : null;
+      return at == null ? v : securityMoment(at);
+    }
+
+    return [
+      DetailSection(
+        key: const Key('finding-context'),
+        title: l.contextTitle,
+        children: [
+          for (final k in keys)
+            k == 'command_line'
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(contextKeyLabel(l, k), style: muted),
+                        SelectableText(
+                          text(k),
+                          style: mono(theme.textTheme.bodySmall),
+                        ),
+                      ],
+                    ),
+                  )
+                : KeyValue(name: contextKeyLabel(l, k), value: text(k)),
+        ],
+      ),
+    ];
+  }
+
+  /// Whose the addresses are. A name is what the owner of the address wrote.
+  List<Widget> _addresses(
+    L l,
+    ThemeData theme,
+    TextStyle? muted,
+    List<SecurityAddress> addresses,
+  ) {
+    if (addresses.isEmpty) return const [];
+    Widget one(SecurityAddress a) {
+      final owner = addressOwner(a);
+      final report = a.report;
+      final host = a.host;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(a.address, style: mono(theme.textTheme.bodyMedium)),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final x in a.lists)
+                  Tag(
+                    label:
+                        '${addressKindLabel(l, x.kind)}: '
+                        '${addressListName(x.list)}',
+                    level: x.kind == 'tor'
+                        ? SeverityLevel.warning
+                        : SeverityLevel.critical,
+                  ),
+                if (a.scanner) const Tag(label: 'openlog-scanner'),
+                if (!a.public) Tag(label: l.addressNotPublic),
+              ],
+            ),
+            if (host != null)
+              Text(
+                l.addressOwnHost(
+                  (host.name ?? '').isEmpty ? host.id : host.name!,
+                ),
+              ),
+            if (owner.isNotEmpty) SelectableText(owner),
+            if (report != null)
+              Text(l.addressReport(report.score, report.reports)),
+            if (a.public &&
+                owner.isEmpty &&
+                report == null &&
+                a.lists.isEmpty &&
+                host == null)
+              Text(l.addressNothing, style: muted),
+          ],
+        ),
+      );
+    }
+
+    return [
+      DetailSection(
+        key: const Key('finding-addresses'),
+        title: l.addressTitle,
+        children: [for (final a in addresses) one(a)],
       ),
     ];
   }

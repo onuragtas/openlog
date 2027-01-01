@@ -3209,6 +3209,48 @@ class OpenlogClient {
     ),
   );
 
+  /// Findings that belong to one attack, the newest first. Older servers
+  /// answer 404.
+  Future<SecurityAttackList> securityAttacks({
+    List<String> statuses = const [],
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (statuses.isNotEmpty) 'status': statuses.join(','),
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return SecurityAttackList.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/attacks?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// One attack. Audited like a finding, so never for a timer.
+  Future<SecurityAttackDetail> securityAttack(String id) async =>
+      SecurityAttackDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/attacks/${Uri.encodeComponent(id)}',
+        ),
+      );
+
+  /// Acknowledges, reopens or resolves every finding of an attack, and
+  /// answers with the attack as it is then.
+  Future<SecurityAttackDetail> setSecurityAttackStatus(
+    String id,
+    String status,
+  ) async => SecurityAttackDetail.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/attacks/${Uri.encodeComponent(id)}/status',
+      body: {'status': status},
+    ),
+  );
+
   /// Makes a member responsible; an empty [userId] makes nobody.
   Future<SecurityFindingDetail> assignSecurityFinding(
     String id,

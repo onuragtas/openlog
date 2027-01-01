@@ -13867,6 +13867,324 @@ abstract class L {
   /// **'Every change this finding reports happened next to a deployment. It is sorted after others of the same severity; its severity, fix target and notifications are the same. A deployment is what the traces say, not proof.'**
   String get securityDeploymentHint;
 
+  /// No description provided for @attacksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks'**
+  String get attacksTitle;
+
+  /// No description provided for @attackOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get attackOne;
+
+  /// No description provided for @attacksIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings that belong together: they share a public address or a file, or a user or program on one host, each within two hours of the next.'**
+  String get attacksIntro;
+
+  /// No description provided for @attacksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No attack. A finding on its own is not one.'**
+  String get attacksEmpty;
+
+  /// No description provided for @attacksNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The attacks could not be loaded.'**
+  String get attacksNotLoaded;
+
+  /// No description provided for @attacksAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show resolved ones too'**
+  String get attacksAll;
+
+  /// No description provided for @attackPartOf.
+  ///
+  /// In en, this message translates to:
+  /// **'This finding is part of an attack.'**
+  String get attackPartOf;
+
+  /// No description provided for @attackOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the attack'**
+  String get attackOpen;
+
+  /// No description provided for @attackOpenOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} of {total} open'**
+  String attackOpenOf(int open, int total);
+
+  /// No description provided for @attackRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'One step more severe than its worst finding: {reasons}.'**
+  String attackRaised(String reasons);
+
+  /// No description provided for @attackRaisedHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'it is on several hosts'**
+  String get attackRaisedHosts;
+
+  /// No description provided for @attackRaisedPhases.
+  ///
+  /// In en, this message translates to:
+  /// **'it combines access, execution or network'**
+  String get attackRaisedPhases;
+
+  /// No description provided for @attackAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge all'**
+  String get attackAcknowledge;
+
+  /// No description provided for @attackResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve all'**
+  String get attackResolve;
+
+  /// No description provided for @attackResolveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve every finding of this attack?'**
+  String get attackResolveTitle;
+
+  /// No description provided for @attackReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen all'**
+  String get attackReopen;
+
+  /// No description provided for @attackTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get attackTimeline;
+
+  /// No description provided for @attackTimelineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The samples its findings kept, oldest first. A finding keeps at most 10, so this is not everything that happened.'**
+  String get attackTimelineHint;
+
+  /// No description provided for @attackPhaseAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Access'**
+  String get attackPhaseAccess;
+
+  /// No description provided for @attackPhaseExecution.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution'**
+  String get attackPhaseExecution;
+
+  /// No description provided for @attackPhaseNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get attackPhaseNetwork;
+
+  /// No description provided for @contextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When it opened'**
+  String get contextTitle;
+
+  /// No description provided for @contextSomeContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, which one is not known'**
+  String get contextSomeContainer;
+
+  /// No description provided for @contextProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get contextProcess;
+
+  /// No description provided for @contextCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get contextCommand;
+
+  /// No description provided for @contextParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by'**
+  String get contextParent;
+
+  /// No description provided for @contextChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Program and its parents'**
+  String get contextChain;
+
+  /// No description provided for @contextPid.
+  ///
+  /// In en, this message translates to:
+  /// **'Process ID'**
+  String get contextPid;
+
+  /// No description provided for @contextParentPid.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent process ID'**
+  String get contextParentPid;
+
+  /// No description provided for @contextDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Directory'**
+  String get contextDirectory;
+
+  /// No description provided for @contextUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get contextUser;
+
+  /// No description provided for @contextTargetUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Ran as'**
+  String get contextTargetUser;
+
+  /// No description provided for @contextLoginUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in as'**
+  String get contextLoginUser;
+
+  /// No description provided for @contextLoginMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Login method'**
+  String get contextLoginMethod;
+
+  /// No description provided for @contextLoginAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Last SSH login from'**
+  String get contextLoginAddress;
+
+  /// No description provided for @contextLoginAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last SSH login at'**
+  String get contextLoginAt;
+
+  /// No description provided for @contextLoginOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Same user also from'**
+  String get contextLoginOthers;
+
+  /// No description provided for @contextContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Container'**
+  String get contextContainer;
+
+  /// No description provided for @contextImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get contextImage;
+
+  /// No description provided for @contextUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'systemd unit'**
+  String get contextUnit;
+
+  /// No description provided for @contextRemoteAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote address'**
+  String get contextRemoteAddress;
+
+  /// No description provided for @contextRemotePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote port'**
+  String get contextRemotePort;
+
+  /// No description provided for @contextFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get contextFile;
+
+  /// No description provided for @contextFileOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'File owner'**
+  String get contextFileOwner;
+
+  /// No description provided for @contextPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get contextPackage;
+
+  /// No description provided for @addressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get addressTitle;
+
+  /// No description provided for @addressKindC2.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls malware'**
+  String get addressKindC2;
+
+  /// No description provided for @addressKindHijacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Criminal network'**
+  String get addressKindHijacked;
+
+  /// No description provided for @addressKindTor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tor exit'**
+  String get addressKindTor;
+
+  /// No description provided for @addressNotPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a public address'**
+  String get addressNotPublic;
+
+  /// No description provided for @addressOwnHost.
+  ///
+  /// In en, this message translates to:
+  /// **'One of your hosts: {name}'**
+  String addressOwnHost(String name);
+
+  /// No description provided for @addressReport.
+  ///
+  /// In en, this message translates to:
+  /// **'AbuseIPDB score {score} of 100, {reports} reports in 90 days'**
+  String addressReport(int score, int reports);
+
+  /// No description provided for @addressNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is known about it, or it was not looked up.'**
+  String get addressNothing;
+
   /// No description provided for @timelineTitle.
   ///
   /// In en, this message translates to:

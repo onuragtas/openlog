@@ -130,6 +130,8 @@ const schemaTargets = <String>[
   'SecurityScanner', // openlog-scanner: whether it is there and when it may run
   'SecurityScanJobList', // what it did last
   'SecurityCompliance', // which controls something watches
+  'SecurityAttackList', // findings that belong to one attack
+  'SecurityAttackDetail', // one of them, on one timeline
   'SecuritySensorDetail', // the security sensor of one host and its files
   'SecurityReviewSettings', // reviews of findings with AI: whether they run
   'SecurityReviewList', // the reviews of a finding, and the notes they get

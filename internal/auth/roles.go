@@ -170,6 +170,8 @@ const (
 	// ActBlockAddress is approving a block at the firewall and setting up firewalls (docs/contracts/blocking.md §3, D-178). Somebody at a
 	// browser only: whoever holds a key or a phone could otherwise shut people out. Ending a block is ActWriteSecurity.
 	ActBlockAddress Action = "security.block"
+	// ActLinkTelegram is linking the caller's own Telegram account, which can then acknowledge findings (alerting.md §5.3). A key has none.
+	ActLinkTelegram Action = "security.telegram.link"
 	// ActRunScans is what openlog-scanner itself does. No person and no other key can, not even an admin's: taking a scan opens the time in
 	// which its connections are not reported.
 	ActRunScans Action = "security.scanner.run"
@@ -240,6 +242,7 @@ var matrix = map[Action]Permission{
 	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
 	ActManageReviews:  {Min: RoleAdmin, UserOnly: true},
 	ActBlockAddress:   {Min: RoleAdmin, UserOnly: true},
+	ActLinkTelegram:   {Min: RoleAdmin, UserOnly: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.

@@ -35,6 +35,7 @@ import (
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
 	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/internal/tailsampling"
+	"github.com/onuragtas/openlog/internal/telegrambot"
 	"github.com/onuragtas/openlog/internal/tenant"
 	"github.com/onuragtas/openlog/web"
 )
@@ -325,9 +326,11 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		}
 		findings.SetKeys(kr)
 		srv.SetSecurity(findings)
+		srv.SetSecurityAddresses(securityAddresses(cfg, findings, db, log))
+		srv.SetTelegram(telegrambot.NewStore(pgPool, kr))
 		// Where anybody can create an organization, its admins are not the people whose network the scanner stands in (D-162).
 		srv.SetScanner(!cfg.Usage.SaaSMode && !cfg.API.Auth.SignupEnabled, scantarget.NewProver(nil))
-		defer startSecurityReviews(ctx, cfg, findings, srv, adm.Registry(), log)() // reviews of findings with AI (D-173)
+		defer startSecurityReviews(ctx, cfg, findings, srv, adm.Registry(), log)()    // reviews of findings with AI (D-173)
 		blockerTasks = startBlocking(cfg, pgPool, findings, srv, adm.Registry(), log) // blocking.go (D-178)
 		sourceMapService = newSourceMaps(cfg, pgPool, log)
 		srv.SetSourceMaps(sourceMapService)     // browser stack symbolication (rum.md §8)

@@ -474,6 +474,11 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_ALERT_EVALUATION_HISTORY` | `true` | Değerlendirme özetlerini ClickHouse `alert_evaluations`'a yazar (doğrudan shard insert'leri, 5 sn'de bir toplu; [alerting.md](/tr/contracts/alerting) §3.6). Doğrudan processor insert'lerinde olduğu gibi `system.clusters`'taki replica `host_name:port` değerine erişilebilmeli |
 | `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Her organizasyonun güvenlik log kurallarını alarm değerlendiricisinde çalıştırır; organizasyon ve dakika başına bir ClickHouse sorgusu ([security.md](/tr/contracts/security) §5). `false` yalnızca kuralları durdurur: tarayıcı sonuçları, istisnalar ve günlük özet çalışmaya devam eder |
 | `OPENLOG_ANTHROPIC_BASE_URL` | `` | api: [bulguların AI ile incelenmesi](/tr/contracts/security-review) için operatörün Anthropic API'ye giden kendi gateway'i. Boş = `https://api.anthropic.com`. İnceleme kullanan her organizasyonun anahtarı ve verisi oradan geçer; ayar sayfası bunun ayarlı olduğunu söyler |
+| `OPENLOG_SECURITY_ADDRESS_LOOKUPS` | `true` | Güvenlik bulgularındaki genel adresler için DNS'e, anahtarı olan organizasyonlarda AbuseIPDB'ye de sorar ([security.md](/tr/contracts/security) §13). `false`, organizasyon ne seçmiş olursa olsun kimseye sormaz. Bunu ve aşağıdaki listeleri api de okur |
+| `OPENLOG_SECURITY_LIST_FEODO_URL` | `https://feodotracker.abuse.ch/downloads/ipblocklist.txt` | Zararlı yazılım yöneten sunucuların listesi (abuse.ch Feodo Tracker, CC0), 6 saatte bir indirilir. Kendi aynanız ya da `off`. Dışarıya bir şey gönderilmez: karşılaştırma sunucuda yapılır |
+| `OPENLOG_SECURITY_LIST_DROP_URL` | `https://www.spamhaus.org/drop/drop_v4.json` | Spamhaus DROP, suçluların işlettiği ağlar, günde bir indirilir. Kendi aynanız ya da `off` |
+| `OPENLOG_SECURITY_LIST_DROP_V6_URL` | `https://www.spamhaus.org/drop/drop_v6.json` | Aynısının IPv6 listesi. Kendi aynanız ya da `off` |
+| `OPENLOG_SECURITY_LIST_TOR_URL` | `https://check.torproject.org/torbulkexitlist` | Tor ağının çıkışları, 6 saatte bir indirilir. Kendi aynanız ya da `off` |
 | `OPENLOG_ALERT_DISPATCH_WORKERS` | `4` | Pod başına eşzamanlı teslim |
 | `OPENLOG_ALERT_DELIVERY_TIMEOUT` | `10s` | HTTP/SMTP teslim denemesi başına |
 | `OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS` | `10` | Sonra bildirim `failed` olur (24 saatten sonra da) |
@@ -484,7 +489,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_SMTP_TLS` | `starttls` | `starttls` (zorunlu), `tls` (implicit, port 465) veya `none` (kimlik bilgisine izin yok) |
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Yalnızca test için** |
 
-Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini, AI incelemelerinin ve güvenlik duvarlarının API anahtarlarını ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
+Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini, AI incelemelerinin, güvenlik duvarlarının ve AbuseIPDB'nin API anahtarlarını ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
 `-check` 3 ile çıkar). Readiness kontrolleri: `postgres`, `clickhouse`. Metrikler: alerting.md §8. SIGTERM'de
 çalışan değerlendirmeler ve teslimler biter, sonra pod lease'lerini bırakır (grace period ≥ sorgu timeout'u + teslim
 timeout'u). `openlog-alert` kendini `component_heartbeats`'e kaydeder.

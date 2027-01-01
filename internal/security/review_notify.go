@@ -50,7 +50,8 @@ func reviewText(language string, r *ReviewResult, checks int) string {
 // finding is not told about its review either.
 func (s *Store) announceReview(ctx context.Context, tx pgx.Tx, j *ReviewJob, f *Finding, r *ReviewResult, checks int, route *routing, now time.Time) error {
 	rows, err := tx.Query(ctx, `SELECT DISTINCT c.id::text, c.type FROM alert_notifications n JOIN alert_channels c ON c.id = n.channel_id AND c.enabled
-		WHERE n.org_id = $1 AND n.created_at >= $3 AND n.kind = 'finding' AND n.payload->>'event' = '`+notify.EventFinding+`' AND n.payload->'incident'->>'id' = $2`,
+		WHERE n.org_id = $1 AND n.created_at >= $3 AND n.kind = 'finding' AND n.payload->>'event' = '`+notify.EventFinding+`' AND (n.payload->'incident'->>'id' = $2
+			OR n.payload->'findings' @> jsonb_build_array(jsonb_build_object('id', $2::text)))`,
 		j.OrgID, f.ID, f.OpenedAt.Add(-time.Minute))
 	if err != nil {
 		return err
@@ -62,8 +63,7 @@ func (s *Store) announceReview(ctx context.Context, tx pgx.Tx, j *ReviewJob, f *
 	if err != nil {
 		return err
 	}
-	n := notifiable{kind: f.Kind, severity: f.Severity, title: f.Title, subject: f.Subject, source: f.Source, ruleID: f.RuleID}
-	labels := n.labels()
+	labels := f.labels()
 	labels["security.verdict"] = r.Verdict
 	ev := notify.Event{Version: "1", Event: notify.EventReview, Organization: notify.Org{ID: j.OrgID, Name: route.orgName},
 		Rule: notify.RuleInfo{ID: f.RuleID, Name: f.Title, Type: alert.TypeSecurityFinding, Severity: alertSeverity(f.Severity)},

@@ -217,6 +217,9 @@ func slackPlainMessage(ev Event) map[string]any {
 	plain := func(s string, n int) map[string]any {
 		return map[string]any{"type": "plain_text", "text": truncate(s, n), "emoji": false}
 	}
+	if len(ev.Findings) > 0 {
+		return slackFindingMessage(ev, plain)
+	}
 	head := emoji + " " + prefix + ": " + ev.Rule.Name
 	fields := []map[string]any{plain("Severity: "+orDash(ev.Rule.Severity), 200)}
 	if l := sortedLabels(ev.Incident.Labels); l != "" {
@@ -235,6 +238,35 @@ func slackPlainMessage(ev Event) map[string]any {
 			"type": "button", "text": map[string]any{"type": "plain_text", "text": ev.openLabel()}, "url": ev.Incident.URL}}})
 	}
 	return map[string]any{"text": slackEscape.Replace(truncate(head+" — "+ev.Incident.Summary, 3000)), "blocks": blocks}
+}
+
+func slackFindingMessage(ev Event, plain func(string, int) map[string]any) map[string]any {
+	head, body := "[openlog] "+findingHead(ev), findingBody(ev)
+	blocks := []map[string]any{{"type": "header", "text": map[string]any{"type": "plain_text", "text": truncate(head, 150), "emoji": true}},
+		{"type": "section", "text": plain(body, 2900)}}
+	if ev.Organization.Name != "" {
+		blocks = append(blocks, map[string]any{"type": "context", "elements": []map[string]any{plain(ev.Organization.Name, 200)}})
+	}
+	var open []map[string]any
+	for _, l := range ev.findingButtons() {
+		open = append(open, map[string]any{"type": "button", "text": map[string]any{"type": "plain_text", "text": l.Label}, "url": l.URL})
+	}
+	if len(open) > 0 {
+		blocks = append(blocks, map[string]any{"type": "actions", "elements": open})
+	}
+	return map[string]any{"text": slackEscape.Replace(truncate(head+"\n"+body, 3000)), "blocks": blocks}
+}
+
+// findingButtons are the pages a message of findings leads to.
+func (ev Event) findingButtons() []Button {
+	var out []Button
+	if a := ev.Attack; a != nil && a.URL != "" {
+		out = append(out, Button{Label: "Open attack", URL: a.URL})
+	}
+	if ev.Incident.URL != "" && (ev.Attack == nil || !ev.Attack.Added) {
+		out = append(out, Button{Label: ev.openLabel(), URL: ev.Incident.URL})
+	}
+	return out
 }
 
 // TeamsMessage renders an Adaptive Card message for Teams Workflows / incoming webhooks.
@@ -290,8 +322,18 @@ func teamsPlainMessage(ev Event) map[string]any {
 	if l := sortedLabels(ev.Incident.Labels); l != "" {
 		body = append(body, block(l, map[string]any{"isSubtle": true}))
 	}
+	if len(ev.Findings) > 0 {
+		body = []map[string]any{block("[openlog] "+findingHead(ev), map[string]any{"size": "Large", "weight": "Bolder"}), block(truncate(findingBody(ev), 6000), nil),
+			block(orDash(ev.Organization.Name), map[string]any{"isSubtle": true})}
+	}
 	card := map[string]any{"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4", "body": body}
-	if ev.Incident.URL != "" {
+	if links := ev.findingButtons(); len(ev.Findings) > 0 && len(links) > 0 {
+		actions := []map[string]any{}
+		for _, l := range links {
+			actions = append(actions, map[string]any{"type": "Action.OpenUrl", "title": l.Label, "url": l.URL})
+		}
+		card["actions"] = actions
+	} else if ev.Incident.URL != "" {
 		card["actions"] = []map[string]any{{"type": "Action.OpenUrl", "title": ev.openLabel(), "url": ev.Incident.URL}}
 	}
 	return map[string]any{"type": "message", "attachments": []map[string]any{{

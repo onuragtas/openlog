@@ -39,6 +39,7 @@ shared_pkgs=(
 	./internal/vuln
 	./internal/vuln/apps
 	./internal/security
+	./internal/telegrambot
 	./internal/sysnotice
 	./internal/app
 )
