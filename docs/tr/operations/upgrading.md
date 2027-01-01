@@ -413,13 +413,15 @@ Telemetri, güncellemelerin asla silmediği ClickHouse ve Kafka volume'larındad
 ```sh
 cd deploy/compose
 docker compose stop openlog openlog-updater
-docker compose exec -T postgres pg_restore --list < backups/openlog-20260913T030000Z-0.9.0.dump > /dev/null && echo "okunuyor"
-docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
+sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore --list > /dev/null && echo "okunuyor" &&
+  docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
   -c 'DROP DATABASE openlog WITH (FORCE)' -c 'CREATE DATABASE openlog OWNER openlog'
-docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error < backups/openlog-20260913T030000Z-0.9.0.dump
-sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<dosya adındaki sürümün image'ı>|' .env
+sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error
+sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<dosya adındaki sürümün image adresi>|' .env
 docker compose up -d openlog
 ```
+
+Dump'lar root'a aittir ve başka kimse okuyamaz; `sudo` bu yüzden. Veritabanı yalnızca dump okunabiliyorsa silinir.
 
 Yukarıdaki gibi boş bir veritabanına geri yükle. Mevcut veritabanının üstüne `pg_restore --clean`, daha yeni bir sürüm eski
 tablolara bağlı bir tablo eklediyse hata verir ve iki durumun karışımını bırakır. `DROP DATABASE` şu anki kullanıcıları,

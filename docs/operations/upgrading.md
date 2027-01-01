@@ -420,13 +420,15 @@ Telemetry lives in ClickHouse and Kafka volumes, which upgrades never delete; ex
 ```sh
 cd deploy/compose
 docker compose stop openlog openlog-updater
-docker compose exec -T postgres pg_restore --list < backups/openlog-20260913T030000Z-0.9.0.dump > /dev/null && echo "readable"
-docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
+sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore --list > /dev/null && echo "readable" &&
+  docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
   -c 'DROP DATABASE openlog WITH (FORCE)' -c 'CREATE DATABASE openlog OWNER openlog'
-docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error < backups/openlog-20260913T030000Z-0.9.0.dump
+sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error
 sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<image of the version in the file name>|' .env
 docker compose up -d openlog
 ```
+
+The dumps belong to root and nobody else can read them, hence `sudo`. The database is dropped only if the dump can be read.
 
 Restore into an empty database, as above. `pg_restore --clean` into the existing one fails as soon as a newer release added a
 table that refers to an older one, and leaves a mix of both states. `DROP DATABASE` deletes the current users, keys, rules and

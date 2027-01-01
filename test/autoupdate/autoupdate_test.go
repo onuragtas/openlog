@@ -32,6 +32,7 @@
 package autoupdate
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -491,14 +492,17 @@ func accountState(ctx context.Context, t *testing.T, c *stack.Compose) string {
 // restore follows docs/operations/upgrading.md §5: check the file, replace the database by an empty one, restore.
 func restore(ctx context.Context, t *testing.T, c *stack.Compose, dump, db string) {
 	t.Helper()
+	// Backups can only be read by root, who wrote them in the updater's container; whoever runs the test may be somebody else.
+	read := exec.CommandContext(ctx, "docker", "run", "--rm", "-v", filepath.Dir(dump)+":/backups:ro", "busybox:1.36", "cat", "/backups/"+filepath.Base(dump))
+	var stderr bytes.Buffer
+	read.Stderr = &stderr
+	data, err := read.Output()
+	if err != nil {
+		t.Fatalf("read %s: %v\n%s", dump, err, stderr.String())
+	}
 	feed := func(args ...string) {
-		f, err := os.Open(dump)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer f.Close()
 		cmd := exec.CommandContext(ctx, "docker", c.Args(append([]string{"exec", "-T", "postgres", "pg_restore"}, args...)...)...)
-		cmd.Dir, cmd.Env, cmd.Stdin = c.Dir, append(os.Environ(), c.Env...), f
+		cmd.Dir, cmd.Env, cmd.Stdin = c.Dir, append(os.Environ(), c.Env...), bytes.NewReader(data)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("pg_restore %v: %v\n%s", args, err, out)
 		}

@@ -69,8 +69,9 @@ if docker info >/dev/null 2>&1; then
 	join_scanner_network
 	join_scanner_network # again: nothing to do
 	expect "same container" "$(docker ps -q --filter "label=com.docker.compose.project=$project")" "$before"
-	if ! docker run --rm --network "${project}_scanner" busybox:1.36 nslookup openlog >/dev/null 2>&1; then
-		echo "FAIL the scanner's network does not know openlog" >&2
+	# ping and not nslookup: busybox's fails when any of its queries does, such as the one with the search domain of the machine.
+	if ! out_ping=$(docker run --rm --network "${project}_scanner" busybox:1.36 ping -c 1 -W 5 openlog 2>&1); then
+		echo "FAIL the scanner's network does not know openlog: $out_ping" >&2
 		fail=1
 	fi
 fi
