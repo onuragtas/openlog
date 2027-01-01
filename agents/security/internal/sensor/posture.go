@@ -47,7 +47,7 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 	defer runtime.UnlockOSThread()
 	share := maxCheckShare
 	h := s.checkedHost()
-	h.SelfRead = readsItself(ctx, s.cfg.Decoys)
+	h.SelfRead = readsItself(ctx, s.cfg.Decoys, s.cfg.Watched)
 	h.Pace = posture.Pacer(ctx, func() float64 {
 		s.stMu.Lock()
 		used := s.cpu
@@ -149,7 +149,7 @@ func (s *Sensor) checkedHost() *posture.Host {
 // Check runs every check once without sending anything, for -checks.
 func Check(ctx context.Context, cfg *config.Config) []sensorevent.Posture {
 	h := configured(cfg)
-	h.SelfRead = readsItself(ctx, cfg.Decoys)
+	h.SelfRead = readsItself(ctx, cfg.Decoys, cfg.Watched)
 	var out []sensorevent.Posture
 	for _, c := range posture.Checks() {
 		p, ok := h.Run(ctx, c)
@@ -200,7 +200,7 @@ func (s *Sensor) decoyLoop(ctx context.Context) {
 	if len(s.cfg.Decoys) == 0 {
 		return
 	}
-	own := readsItself(ctx, s.cfg.Decoys)
+	own := readsItself(ctx, s.cfg.Decoys, s.cfg.Watched)
 	opened := make(chan string, 64)
 	go watchDecoys(ctx, slices.DeleteFunc(slices.Clone(s.cfg.Decoys), func(d string) bool { return slices.Contains(own, d) }), opened, s.log)
 	pending := map[string]uint32{}
@@ -231,12 +231,12 @@ func (s *Sensor) decoyLoop(ctx context.Context) {
 }
 
 // readsItself returns the decoys the sensor itself opens all the time, because of where they are. They would report the sensor.
-func readsItself(ctx context.Context, decoys []string) []string {
+func readsItself(ctx context.Context, decoys, watched []string) []string {
 	if len(decoys) == 0 {
 		return nil
 	}
 	var out []string
-	c := &files.Collector{}
+	c := &files.Collector{Watched: watched}
 	for _, category := range sensorevent.Categories {
 		if category == sensorevent.CategorySUID {
 			continue

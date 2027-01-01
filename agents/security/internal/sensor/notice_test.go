@@ -180,3 +180,21 @@ func TestInbound(t *testing.T) {
 		t.Errorf("%+v", app)
 	}
 }
+
+// A decoy below a directory the sensor watches would be opened by the sensor itself.
+func TestADecoyInAWatchedDirectory(t *testing.T) {
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoy := filepath.Join(dir, "key")
+	if err := os.WriteFile(decoy, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := readsItself(t.Context(), []string{decoy}, []string{dir}); !slices.Equal(got, []string{decoy}) {
+		t.Errorf("%q", got)
+	}
+	if got := readsItself(t.Context(), []string{decoy}, nil); got != nil {
+		t.Errorf("%q", got)
+	}
+}
