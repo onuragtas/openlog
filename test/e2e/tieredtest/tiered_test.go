@@ -291,12 +291,19 @@ func TestTieredStorage(t *testing.T) {
 		for {
 			old := count(t, ctx, conn, "SELECT count() FROM openlog.apm_errors_1m WHERE timestamp < toStartOfDay(now()) - INTERVAL 2 DAY")
 			cold := count(t, ctx, conn, "SELECT count() FROM clusterAllReplicas('openlog', system.parts) WHERE database = 'openlog' "+
-				"AND table = 'apm_errors_1m_local' AND active AND disk_name = 'openlog_s3'")
+				"AND table = 'apm_errors_1m_local' AND active AND rows > 0 AND disk_name = 'openlog_s3'")
+			// Parts without rows do not count: ClickHouse replaces an expired part with an empty one and removes that later.
 			if old == 0 && cold == 0 {
 				break
 			}
 			if time.Now().After(deadline) {
-				t.Fatalf("expired apm rows %d, cold parts %d", old, cold)
+				var parts []string
+				if err := conn.QueryRow(ctx, "SELECT groupArray(concat(hostName(), ' ', name, ' ', disk_name, ' rows=', toString(rows), ' ttl=', "+
+					"toString(delete_ttl_info_max))) FROM clusterAllReplicas('openlog', system.parts) WHERE database = 'openlog' "+
+					"AND table = 'apm_errors_1m_local' AND active").Scan(&parts); err != nil {
+					parts = []string{err.Error()}
+				}
+				t.Fatalf("expired apm rows %d, cold parts %d\n%s", old, cold, strings.Join(parts, "\n"))
 			}
 			time.Sleep(5 * time.Second)
 		}
