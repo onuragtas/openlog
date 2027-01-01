@@ -114,6 +114,7 @@ export function FindingsList({ search, onSearch, onOpen, notice }: FindingsListP
 
   return (
     <div className="flex flex-col gap-3">
+      {q.isSuccess && notice?.(!filtered && q.data.total === 0)}
       {/* The counters double as filters: the number a person looks at is the thing they click. */}
       <div role="group" aria-label={t("security.findings.summary")} className="flex flex-wrap items-center gap-2" data-testid="security-summary">
         <Button type="button" size="sm" variant={search.severity ? "outline" : "default"} aria-pressed={!search.severity} onClick={() => onSearch({ severity: undefined })}>

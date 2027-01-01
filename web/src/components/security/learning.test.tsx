@@ -47,6 +47,16 @@ it("says above the findings which rules are still silent, and about which hosts 
   expect(notice).toHaveTextContent("1 host with an agent sends no system log");
 });
 
+it("does not go on about hosts without a log once nothing learns and there are findings", async () => {
+  const { router, user } = await open("/security/learning");
+  await user.click(await screen.findByRole("button", { name: "End learning for all rules" }, LONG));
+  await user.click(screen.getByRole("button", { name: "Yes, report everything new" }));
+  await waitFor(() => expect(mockLearningEnds()).toEqual(["/"]));
+  await router.navigate({ to: "/security/findings" });
+  await screen.findByTestId("security-findings", {}, LONG);
+  expect(screen.queryByTestId("learning-notice")).toBeNull();
+});
+
 it("says nothing when the server is older than this", async () => {
   server.use(http.get("/api/v1/security/learning", () => HttpResponse.json({ error: { code: "not_found", message: "no such endpoint" } }, { status: 404 })));
   await open("/security/findings");
