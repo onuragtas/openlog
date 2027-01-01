@@ -31,12 +31,13 @@ type notifiable struct {
 	ruleID      string
 	seenAt      time.Time
 	reopened    bool
+	urgent      bool
 }
 
 // immediate reports what is worth interrupting somebody for: something happened, and it is severe. A state, however severe, was
-// already so before the scan found it and can wait for the digest.
+// already so before the scan found it and can wait for the digest; one that has just begun says so (Observation.Urgent).
 func (n *notifiable) immediate() bool {
-	return n.kind == KindEvent && severityRank(n.severity) <= severityRank(SeverityHigh)
+	return (n.kind == KindEvent || n.urgent) && severityRank(n.severity) <= severityRank(SeverityHigh)
 }
 
 // alertSeverity maps to the three severities of alerting, which routing rules and on-call providers know. The exact one is in the

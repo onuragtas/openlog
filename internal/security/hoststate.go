@@ -1,0 +1,269 @@
+package security
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/onuragtas/openlog/internal/hostidentity"
+	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
+	"github.com/onuragtas/openlog/libs/release/sensorevent"
+)
+
+// What is wrong with a host itself: another key claims it, somebody sends in its name, it or its sensor went silent. All of it comes from
+// what ingest wrote down directly, not from telemetry that has to arrive first.
+const (
+	// sensorSilentAfter leaves room for the interval of the contacts (10 s) and of this check (10 s) below five minutes.
+	sensorSilentAfter = 3*time.Minute + 30*time.Second
+	hostSilentAfter   = 15 * time.Minute
+	// mismatchWindow is how far back failed checks are looked at; each is one event per hour and reason.
+	mismatchWindow = 2 * time.Hour
+	maxHostStates  = 1000
+)
+
+type hostState struct {
+	host, name, reason, detail, text string
+	at                               time.Time
+	key                              string
+}
+
+func (s *sensorRun) hostStates(ctx context.Context) error {
+	st, org := s.e.store, s.st.OrgID
+	pending, err := st.pendingKeys(ctx, org)
+	if err != nil {
+		return err
+	}
+	if err := s.syncState(ctx, StateKeyPending, pending); err != nil {
+		return err
+	}
+	mismatches, err := st.identityFailures(ctx, org, s.now.Add(-mismatchWindow))
+	if err != nil {
+		return err
+	}
+	var obs []Observation
+	for _, m := range mismatches {
+		e := m.event(StateIdentityMismatch)
+		e.key = hashKey(StateIdentityMismatch, m.host, m.reason, m.key)
+		obs = append(obs, s.match(&e, m.text)...)
+	}
+	if err := s.observe(ctx, obs); err != nil {
+		return err
+	}
+
+	// Silence is judged only against an ingest that was listening for all of it.
+	if ok, err := st.ingestListening(ctx, s.now, hostSilentAfter); err != nil {
+		return err
+	} else if ok {
+		silent, err := st.silentHosts(ctx, org, s.now.Add(-hostSilentAfter))
+		if err != nil {
+			return err
+		}
+		if err := s.syncState(ctx, StateHostSilent, silent); err != nil {
+			return err
+		}
+	}
+	if !s.st.Sensors {
+		return s.syncState(ctx, StateSensorSilent, nil)
+	}
+	if ok, err := st.ingestListening(ctx, s.now, sensorSilentAfter); err != nil {
+		return err
+	} else if ok {
+		silent, err := st.silentSensors(ctx, org, s.now.Add(-sensorSilentAfter))
+		if err != nil {
+			return err
+		}
+		if err := s.syncState(ctx, StateSensorSilent, silent); err != nil {
+			return err
+		}
+	}
+	degraded, err := st.degradedSensors(ctx, org)
+	if err != nil {
+		return err
+	}
+	return s.syncState(ctx, StateSensorDegraded, degraded)
+}
+
+func (h *hostState) event(state string) Event {
+	return Event{At: h.at, HostID: h.host, HostName: h.name, Category: CategoryHostState,
+		Fields: map[string]string{"State": state, "Reason": h.reason, "Detail": h.detail}}
+}
+
+// syncState makes the open findings of one state equal to the hosts it holds for now. Only the caller knows that the list is complete.
+func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState) error {
+	var obs []Observation
+	for i := range now {
+		e := now[i].event(state)
+		for _, o := range s.match(&e, now[i].text) {
+			o.Kind, o.Scope, o.HostVerified, o.ObservedAt = KindState, "host-state:"+state, nil, s.now
+			o.Urgent = state == StateSensorSilent || state == StateKeyPending
+			obs = append(obs, o)
+		}
+	}
+	res, err := s.e.store.syncStates(ctx, s.st.OrgID, "host-state:"+state, obs)
+	if err == nil {
+		s.e.cFindings.WithLabelValues("opened").Add(float64(res.Opened))
+		s.e.cFindings.WithLabelValues("reopened").Add(float64(res.Reopened))
+	}
+	return err
+}
+
+// syncStates opens the states that hold and are not open yet, and resolves the open ones of the scope that no longer hold.
+func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Observation) (ObserveResult, error) {
+	var res ObserveResult
+	groups, err := groupObservations(obs, s.clock())
+	if err != nil {
+		return res, err
+	}
+	holds := map[[32]byte]bool{}
+	for _, g := range groups {
+		holds[g.fp] = true
+	}
+	open := map[[32]byte]string{}
+	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
+		AND scope = $3 AND status <> 'resolved'`, orgID, SourceRules, scope)
+	if err != nil {
+		return res, err
+	}
+	for rows.Next() {
+		var (
+			fp []byte
+			id string
+		)
+		if err := rows.Scan(&fp, &id); err != nil {
+			rows.Close()
+			return res, err
+		}
+		open[[32]byte(fp)] = id
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return res, err
+	}
+	groups = slices.DeleteFunc(groups, func(g *group) bool { return open[g.fp] != "" })
+	var gone []string
+	for fp, id := range open {
+		if !holds[fp] {
+			gone = append(gone, id)
+		}
+	}
+	if len(groups) == 0 && len(gone) == 0 {
+		return res, nil
+	}
+	route, err := s.loadRouting(ctx, orgID)
+	if err != nil {
+		return res, err
+	}
+	now := s.clock()
+	err = s.inTx(ctx, func(tx pgx.Tx) error {
+		if res, err = s.observeTx(ctx, tx, orgID, groups, "", route); err != nil || len(gone) == 0 {
+			return err
+		}
+		rows, err := tx.Query(ctx, `SELECT id::text FROM security_findings WHERE id = ANY($1::uuid[]) AND status <> 'resolved' ORDER BY fingerprint FOR UPDATE`, gone)
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil || len(ids) == 0 {
+			return err
+		}
+		return resolveFixed(ctx, tx, orgID, ids, "", now, now)
+	})
+	return res, err
+}
+
+// ingestListening reports whether one ingest process has been recording contacts for all of the last d.
+func (s *Store) ingestListening(ctx context.Context, now time.Time, d time.Duration) (bool, error) {
+	var ok bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ingest_liveness WHERE since <= $1 AND last_at > $2)`, now.Add(-d), now.Add(-45*time.Second)).Scan(&ok)
+	return ok, err
+}
+
+const hostNameJoin = ` LEFT JOIN agent_hosts h ON h.org_id = x.org_id AND h.host_id = x.host_id `
+
+func (s *Store) hostStateRows(ctx context.Context, sql string, scan func(row pgx.CollectableRow) (hostState, error), args ...any) ([]hostState, error) {
+	rows, err := s.pool.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scan)
+}
+
+func (s *Store) pendingKeys(ctx context.Context, orgID string) ([]hostState, error) {
+	return s.hostStateRows(ctx, `SELECT x.host_id, coalesce(h.host_name, ''), x.public_key, x.last_seen_at, x.last_addr FROM host_identity_candidates x`+hostNameJoin+`
+		WHERE x.org_id = $1 AND x.status = 'pending' ORDER BY x.host_id, x.public_key LIMIT $2`, func(row pgx.CollectableRow) (hostState, error) {
+		var (
+			h    hostState
+			key  []byte
+			addr string
+		)
+		err := row.Scan(&h.host, &h.name, &key, &h.at, &addr)
+		h.detail = wire.Fingerprint(key)
+		h.text = fmt.Sprintf("another key signs for this host: %s, last from %s", h.detail, orDefault(addr, "unknown"))
+		return h, err
+	}, orgID, maxHostStates)
+}
+
+func (s *Store) identityFailures(ctx context.Context, orgID string, since time.Time) ([]hostState, error) {
+	return s.hostStateRows(ctx, `SELECT x.host_id, coalesce(h.host_name, ''), x.reason, x.last_at, x.requests, x.last_addr FROM host_identity_failures x`+hostNameJoin+`
+		WHERE x.org_id = $1 AND x.last_at >= $2 ORDER BY x.host_id, x.reason LIMIT $3`, func(row pgx.CollectableRow) (hostState, error) {
+		var (
+			h    hostState
+			n    int64
+			addr string
+		)
+		err := row.Scan(&h.host, &h.name, &h.reason, &h.at, &n, &addr)
+		h.key = h.at.UTC().Truncate(time.Hour).Format(time.RFC3339)
+		h.text = fmt.Sprintf("%s (%d requests in total, last from %s)", hostidentity.RefusedMessage(h.reason), n, orDefault(addr, "unknown"))
+		return h, err
+	}, orgID, since, maxHostStates)
+}
+
+func (s *Store) silentHosts(ctx context.Context, orgID string, before time.Time) ([]hostState, error) {
+	return s.hostStateRows(ctx, `SELECT x.host_id, coalesce(h.host_name, ''), x.last_verified_at FROM host_identities x`+hostNameJoin+`
+		WHERE x.org_id = $1 AND x.status = 'active' AND x.last_verified_at < $2 ORDER BY x.last_verified_at DESC LIMIT $3`, func(row pgx.CollectableRow) (hostState, error) {
+		var h hostState
+		err := row.Scan(&h.host, &h.name, &h.at)
+		h.text = "nothing signed by this host has arrived since " + h.at.UTC().Format(time.RFC3339)
+		return h, err
+	}, orgID, before, maxHostStates)
+}
+
+func (s *Store) silentSensors(ctx context.Context, orgID string, before time.Time) ([]hostState, error) {
+	return s.hostStateRows(ctx, `SELECT host_id, host_name, last_contact_at FROM security_sensors WHERE org_id = $1 AND last_contact_at < $2
+		ORDER BY last_contact_at DESC LIMIT $3`, func(row pgx.CollectableRow) (hostState, error) {
+		var h hostState
+		err := row.Scan(&h.host, &h.name, &h.at)
+		h.text = "the last report of the security sensor arrived at " + h.at.UTC().Format(time.RFC3339)
+		return h, err
+	}, orgID, before, maxHostStates)
+}
+
+func (s *Store) degradedSensors(ctx context.Context, orgID string) ([]hostState, error) {
+	all, err := s.hostStateRows(ctx, `SELECT host_id, host_name, status, status_at FROM security_sensors WHERE org_id = $1 AND status_at IS NOT NULL
+		AND ((status->>'shedding')::numeric > 0 OR NOT coalesce((status->>'files')::bool, false)
+			OR NOT coalesce((status->>'processes')::bool, false) OR NOT coalesce((status->>'connections')::bool, false))
+		ORDER BY host_id LIMIT $2`, func(row pgx.CollectableRow) (hostState, error) {
+		var (
+			h   hostState
+			raw []byte
+			st  sensorevent.Status
+		)
+		if err := row.Scan(&h.host, &h.name, &raw, &h.at); err != nil {
+			return h, err
+		}
+		if err := json.Unmarshal(raw, &st); err != nil {
+			return h, err
+		}
+		if st.Shedding > 0 {
+			h.reason, h.text = "budget", "the sensor reports less to stay within its CPU and memory limits: "+st.SheddingReason
+		} else {
+			h.reason, h.text = "capture", "the sensor cannot watch everything: "+orDefault(st.Reason, "no reason given")
+		}
+		return h, nil
+	}, orgID, maxHostStates)
+	return all, err
+}

@@ -16,6 +16,8 @@ const (
 	TableInventorySnapshots = "inventory_snapshots"
 	// TableProfiles holds continuous profiling samples (0095_profiles, OTLP profiles).
 	TableProfiles = "profiles"
+	// TableSecurityEvents holds what openlog-security-agent saw (0107_security_sensor, security.go).
+	TableSecurityEvents = "security_events"
 )
 
 // Tables lists all tables in insert order. Hosts go last so a host only
@@ -23,7 +25,7 @@ const (
 // a queued minute's late spans are stored before the leader can read the row.
 var Tables = []string{TableMetrics, TableMetricExemplars, TableLogs, TableSpans, TableRelinkQueue, TableProfiles,
 	TableInventoryItems, TableInventorySnapshots, TableDBQueryStats, TableDBSessionSamples, TableDBQueryPlans,
-	TableHosts, TableUsageIngest}
+	TableSecurityEvents, TableHosts, TableUsageIngest}
 
 // Columns per table; Values() of each row type follows the same order.
 var Columns = map[string][]string{
@@ -35,6 +37,7 @@ var Columns = map[string][]string{
 		"scope_name", "series_id", "resource_attributes", "attributes", "timestamp", "value", "trace_id", "span_id",
 		"filtered_attributes"}, // 0092_metric_exemplars (D-130)
 	TableLogs: {"tenant_id", "timestamp", "observed_timestamp", "service_name", "host_id", "host_name",
+		"host_verified", // 0107_security_sensor (D-163)
 		"severity_text", "severity_number", "trace_id", "span_id", "trace_flags", "event_name", "body",
 		"pattern_id", "pattern_template", // 0091_log_patterns (D-128)
 		"resource_attributes", "scope_name", "attributes"},
@@ -61,6 +64,9 @@ var Columns = map[string][]string{
 	TableDBSessionSamples: {"tenant_id", "timestamp", "host_id", "host_name", "db_system", "instance", "db_name", "db_user",
 		"session_id", "state", "wait_event_type", "wait_event", "query_id", "query_text", "fingerprint", "duration_ms",
 		"blocking_session_ids", "application", "client_address"},
+	// 0107_security_sensor (security.go, D-163); inserted_at is the default of the table
+	TableSecurityEvents: {"tenant_id", "host_id", "host_name", "timestamp", "event_id", "kind", "program", "command_line",
+		"user_name", "remote_ip", "remote_port", "count", "detail"},
 	TableDBQueryPlans: {"tenant_id", "captured_at", "instance", "fingerprint", "plan_hash", "db_system", "host_id", "db_name",
 		"query_text", "plan_format", "plan", "total_cost"},
 }
@@ -111,13 +117,15 @@ type LogRow struct {
 	ServiceName       string
 	HostID            string
 	HostName          string
-	SeverityText      string
-	SeverityNumber    uint8
-	TraceID           string
-	SpanID            string
-	TraceFlags        uint8
-	EventName         string
-	Body              string
+	// HostVerified: the request that carried the record proved this host (HostProven, HostNotProven).
+	HostVerified   uint8
+	SeverityText   string
+	SeverityNumber uint8
+	TraceID        string
+	SpanID         string
+	TraceFlags     uint8
+	EventName      string
+	Body           string
 	// PatternID and PatternTemplate are the Drain-style pattern of Body (internal/logpattern, D-128):
 	// the hash of the template and the template itself. 0 and "" for records without a body.
 	PatternID          uint64
@@ -129,7 +137,7 @@ type LogRow struct {
 
 // Values implements row.
 func (r *LogRow) Values() []any {
-	return []any{r.TenantID, r.Timestamp, r.ObservedTimestamp, r.ServiceName, r.HostID, r.HostName,
+	return []any{r.TenantID, r.Timestamp, r.ObservedTimestamp, r.ServiceName, r.HostID, r.HostName, r.HostVerified,
 		r.SeverityText, r.SeverityNumber, r.TraceID, r.SpanID, r.TraceFlags, r.EventName, r.Body,
 		r.PatternID, r.PatternTemplate,
 		r.ResourceAttributes, r.ScopeName, r.Attributes}

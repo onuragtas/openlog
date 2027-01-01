@@ -1,0 +1,22 @@
+title: Connection that is not on the allowlist
+id: openlog.sensor-outbound
+status: stable
+description: >-
+  A program connected to an address outside the own network that the outbound allowlist does not cover. Reported only when alerts are switched on for the
+  allowlist, and only for hosts that have been watched for 7 days.
+level: high
+tags: [attack.command_and_control, attack.exfiltration, attack.t1071, attack.t1041]
+logsource: {product: linux, category: network_connection}
+detection:
+  selection: {Allowed: 'false'}
+  condition: selection
+falsepositives:
+  - A new version of a program that uses another service. Add it to the allowlist.
+openlog:
+  finding: '{Image} connected to {Destination}:{DestinationPort}'
+  item: '{Image} to {Destination}:{DestinationPort}'
+  remediation: Find out what the address is and why the program talks to it. Allow it on the outbound page when it is right.
+  tests:
+    - {expect: match, event: {Image: /opt/app/server, Allowed: 'false', Destination: 203.0.113.9, DestinationPort: '4444'}}
+    - {expect: clean, event: {Image: /opt/app/server, Allowed: 'true', Destination: 203.0.113.9, DestinationPort: '443'}}
+    - {expect: clean, event: {Image: /opt/app/server, Allowed: '', Destination: internal, DestinationPort: '5432'}}

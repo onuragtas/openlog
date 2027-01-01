@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -30,6 +31,8 @@ type LogRecord struct {
 	HostName   string
 	Body       string
 	Attributes map[string]string // the attributes above
+	// Verified says whether the request this record came in proved its host; nil = not recorded.
+	Verified *bool
 }
 
 // Event is a log record of the operating system, taken apart.
@@ -40,10 +43,14 @@ type Event struct {
 	// Program wrote the message: sshd, sudo... "" when that is not known.
 	Program string
 	Message string
-	Raw     string
+	// Category is set for an event of the security sensor (sensor_rules.go); "" = a log line.
+	Category string
+	Raw      string
 	// Fields are what a rule can test: program, message, pid, unit, command, source, file.path, host.name, syslog.host.
 	Fields map[string]string
-	key    [16]byte
+	// Verified is LogRecord.Verified: about this very event, not about the host in general.
+	Verified *bool
+	key      [16]byte
 }
 
 var (
@@ -62,7 +69,7 @@ var comms = map[string]string{"sshd": "sshd", "sshd-session": "sshd", "sshd-auth
 // ParseEvent takes a log record apart.
 func ParseEvent(r LogRecord) Event {
 	a := r.Attributes
-	e := Event{At: r.At, HostID: r.HostID, HostName: r.HostName, Raw: r.Body, Message: r.Body}
+	e := Event{At: r.At, HostID: r.HostID, HostName: r.HostName, Raw: r.Body, Message: r.Body, Verified: r.Verified}
 	when := r.At.UTC().Format(time.RFC3339Nano)
 	pid, syslogHost := a[attrPID], ""
 	switch a[attrLogSource] {
@@ -97,7 +104,12 @@ func ParseEvent(r LogRecord) Event {
 	e.Message = strings.TrimSpace(e.Message)
 	e.Fields = map[string]string{"program": e.Program, "message": e.Message, "pid": pid, "unit": a[attrUnit], "command": a[attrCommand],
 		"source": a[attrLogSource], "file.path": a[attrLogPath], "host.name": r.HostName, "syslog.host": syslogHost}
-	h := sha256.Sum256([]byte(strings.Join([]string{r.HostID, a[attrLogSource], when, e.Program, pid, e.Message}, "\x00")))
+	parts := []string{r.HostID, a[attrLogSource], when, e.Program, pid, e.Message}
+	if r.Verified != nil {
+		// A copy of a line that somebody else sent first must not make the host's own line look like a repetition of it.
+		parts = append(parts, strconv.FormatBool(*r.Verified))
+	}
+	h := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	copy(e.key[:], h[:16])
 	return e
 }

@@ -1,0 +1,23 @@
+title: Data in the name of this host failed the identity check
+id: openlog.host-identity-mismatch
+status: stable
+description: >-
+  Requests that name this host were not signed, or not correctly. In the mode observe they were accepted, in the mode enforce refused. Whoever has your license
+  key can send such data.
+level: medium
+tags: [attack.defense_evasion, attack.t1565.002]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: identity_mismatch}
+  waiting: {Reason: key_mismatch}
+  condition: selection and not waiting
+falsepositives:
+  - An agent of an older version on the same host, a wrong clock, a proxy that changes requests.
+openlog:
+  finding: 'Data in the name of this host failed the identity check ({Reason})'
+  item: '{Reason}'
+  remediation: The address in the evidence is where the last such request came from. If it is not the host, replace the license key and switch host identity to enforce.
+  tests:
+    - {expect: match, event: {State: identity_mismatch, Reason: unsigned}}
+    - {expect: match, event: {State: identity_mismatch, Reason: replay}}
+    - {expect: clean, event: {State: identity_mismatch, Reason: key_mismatch}}

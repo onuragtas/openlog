@@ -155,6 +155,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	go func() { defer wg.Done(); ev.Run(ctx) }()
 	// Security rules and the timed work of findings (exceptions, digests); one more ClickHouse reader next to the alert rules.
 	findings := security.NewEngine(security.NewStore(pool, a.PublicURL), security.ClickHouseLogs{DB: db}, security.EngineOptions{
+		Sensor:   security.ClickHouseSensor{DB: db},
 		Instance: instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry()})
 	go func() { defer wg.Done(); findings.Run(ctx) }()
 	go func() { defer wg.Done(); disp.Run(ctx) }()

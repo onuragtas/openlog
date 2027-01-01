@@ -1,0 +1,28 @@
+title: SSH key added to an account
+id: openlog.sensor-ssh-key
+status: stable
+description: >-
+  An authorized_keys file got a new key, or the options of a key changed. Whoever holds that key can log in without a password, and the key
+  keeps working after the password was changed.
+level: high
+tags: [attack.persistence, attack.t1098.004]
+logsource: {product: linux, category: file_event}
+detection:
+  keys:
+    FileCategory: authorized_keys
+    Change: [key_added, key_changed]
+  file:
+    FileCategory: authorized_keys
+    Change: [modified, many]
+  condition: keys or file
+falsepositives:
+  - Keys that configuration management or a colleague adds. The fingerprint is what `ssh-keygen -l` prints.
+openlog:
+  finding: 'SSH key changed for {User}: {TargetFilename}'
+  item: '{TargetFilename} {Detail}'
+  remediation: Compare the fingerprint with the keys you hand out. Remove a key nobody knows, then look at the logins since it was added.
+  tests:
+    - {expect: match, event: {FileCategory: authorized_keys, Change: key_added, TargetFilename: /root/.ssh/authorized_keys, User: root, Detail: 'SHA256:abc'}}
+    - {expect: match, event: {FileCategory: authorized_keys, Change: modified, TargetFilename: /home/a/.ssh/authorized_keys, User: a, Detail: mode}}
+    - {expect: clean, event: {FileCategory: authorized_keys, Change: key_removed, TargetFilename: /root/.ssh/authorized_keys, User: root, Detail: 'SHA256:abc'}}
+    - {expect: clean, event: {FileCategory: cron, Change: added, TargetFilename: /etc/cron.d/x}}

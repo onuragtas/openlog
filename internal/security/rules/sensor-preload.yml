@@ -1,0 +1,24 @@
+title: Library loaded into every program
+id: openlog.sensor-preload
+status: stable
+description: >-
+  /etc/ld.so.preload or the configuration of the dynamic linker changed. A library named there is loaded into every program that starts, which is
+  how rootkits hide files and processes.
+level: critical
+tags: [attack.persistence, attack.defense_evasion, attack.t1574.006]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: preload
+    Change: [added, modified, many]
+  condition: selection
+falsepositives:
+  - A few monitoring and sandboxing products use ld.so.preload on purpose.
+openlog:
+  finding: 'Library loading {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: Treat the host as taken over until you know who changed it. Tools on the host may already lie; look at the disk from outside.
+  tests:
+    - {expect: match, event: {FileCategory: preload, Change: added, TargetFilename: /etc/ld.so.preload}}
+    - {expect: match, event: {FileCategory: preload, Change: modified, TargetFilename: /etc/ld.so.conf.d/x.conf}}
+    - {expect: clean, event: {FileCategory: preload, Change: removed, TargetFilename: /etc/ld.so.preload}}

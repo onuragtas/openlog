@@ -1,0 +1,23 @@
+title: Program started from a temporary directory
+id: openlog.sensor-temp-program
+status: stable
+description: A program was started from a directory everybody can write to. Software is not installed there; what a web application was tricked into saving is.
+level: medium
+tags: [attack.execution, attack.defense_evasion, attack.t1059, attack.t1036.005]
+logsource: {product: linux, category: process_creation}
+detection:
+  selection:
+    Image|startswith: ['/tmp/', '/var/tmp/', '/dev/shm/', '/run/shm/']
+    Container: 'false'
+  condition: selection
+falsepositives:
+  - Installers and build tools that unpack themselves to /tmp.
+openlog:
+  finding: 'Program started from a temporary directory by {User}'
+  item: '{User} from {ParentImage}'
+  remediation: Look at the program and at the process that started it. Mounting /tmp and /dev/shm with noexec stops this.
+  tests:
+    - {expect: match, event: {Image: /tmp/.x/kworker, Container: 'false', User: www-data, ParentImage: /usr/bin/dash}}
+    - {expect: match, event: {Image: /dev/shm/a, Container: 'false', User: root, ParentImage: /usr/bin/bash}}
+    - {expect: clean, event: {Image: /usr/bin/mktemp, Container: 'false', User: root, ParentImage: /usr/bin/bash}}
+    - {expect: clean, event: {Image: /tmp/app, Container: 'true', User: root, ParentImage: /usr/bin/bash}}

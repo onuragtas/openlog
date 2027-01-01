@@ -89,6 +89,9 @@ var (
 	// D-159); a ReplacingMergeTree, so every read is FINAL or re-aggregates.
 	InventoryChanges = Table{"inventory_changes"}
 
+	// SecurityEvents holds what openlog-security-agent saw (schema 0107_security_sensor, D-163).
+	SecurityEvents = Table{"security_events"}
+
 	// Real user monitoring rollups (schema 0094_rum, rum.md §5, D-136); aggregating tables fed by
 	// materialized views on spans_local, so every read must re-aggregate with GROUP BY.
 	RumPageViews1m = Table{"rum_page_views_1m"}

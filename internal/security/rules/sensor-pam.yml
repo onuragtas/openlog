@@ -1,0 +1,22 @@
+title: Login configuration (PAM) changed
+id: openlog.sensor-pam
+status: stable
+description: >-
+  A PAM file changed, and the change does not come from a package. PAM decides whether a password is accepted: one line there lets everybody in
+  or writes every password down.
+level: critical
+tags: [attack.persistence, attack.credential_access, attack.t1556.003]
+logsource: {product: linux, category: file_event}
+detection:
+  selection: {FileCategory: pam}
+  condition: selection
+falsepositives:
+  - pam-auth-update and authselect, when a login method was switched on.
+openlog:
+  finding: 'Login configuration {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: Compare the file with another host of the same release. Look for pam_exec, pam_permit and modules outside the system's directory.
+  tests:
+    - {expect: match, event: {FileCategory: pam, Change: modified, TargetFilename: /etc/pam.d/common-auth, Detail: content}}
+    - {expect: match, event: {FileCategory: pam, Change: added, TargetFilename: /etc/pam.d/x}}
+    - {expect: clean, event: {FileCategory: sudoers, Change: modified, TargetFilename: /etc/sudoers}}

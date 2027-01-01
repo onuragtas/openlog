@@ -421,7 +421,8 @@ func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, 
 	}
 	history(b, orgID, f.id, kind, Actor{}, "", details, now)
 	n := &notifiable{id: f.id, reopenCount: f.reopenCount, kind: f.kind, severity: severity, title: latest.Title,
-		subject: latest.Subject, item: latest.Item, source: latest.Source, ruleID: latest.RuleID, seenAt: latest.ObservedAt, reopened: reopened}
+		subject: latest.Subject, item: latest.Item, source: latest.Source, ruleID: latest.RuleID, seenAt: latest.ObservedAt, reopened: reopened,
+		urgent: latest.Urgent}
 	if reopened {
 		n.reopenCount++
 	}

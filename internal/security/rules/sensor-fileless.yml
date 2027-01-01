@@ -1,0 +1,25 @@
+title: Program without a file
+id: openlog.sensor-fileless
+status: stable
+description: A program was started from memory or from a file that is already deleted, so that nothing is left on the disk to find.
+level: critical
+tags: [attack.defense_evasion, attack.t1620, attack.t1070.004]
+logsource: {product: linux, category: process_creation}
+detection:
+  selection: {Deleted: 'true'}
+  container_runtime:
+    Image|contains: runc
+    Root: 'true'
+    ParentImage|re: '/(runc|crun|containerd-shim[a-z0-9-]*|conmon|dockerd|containerd|buildkitd|podman)$'
+  condition: selection and not container_runtime
+falsepositives:
+  - Container runtimes that copy themselves to memory before they start a container; the common ones are left out.
+openlog:
+  finding: 'Program without a file: {Image} as {User}'
+  item: '{Image} from {ParentImage} as {User}'
+  remediation: The program can be read from /proc/PID/exe while it runs. Save it there first, then look at what started it.
+  tests:
+    - {expect: match, event: {Image: '/memfd:x (deleted)', Deleted: 'true', Root: 'true', User: root, ParentImage: /usr/bin/python3.11}}
+    - {expect: match, event: {Image: '/tmp/x (deleted)', Deleted: 'true', Root: 'false', User: www-data, ParentImage: /usr/bin/dash}}
+    - {expect: clean, event: {Image: '/memfd:runc_cloned:/proc/self/exe (deleted)', Deleted: 'true', Root: 'true', User: root, ParentImage: /usr/bin/runc}}
+    - {expect: clean, event: {Image: /usr/bin/ls, Deleted: 'false', Root: 'false', User: a, ParentImage: /usr/bin/bash}}

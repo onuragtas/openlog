@@ -30,6 +30,7 @@ var ShardingKeys = map[string][]string{
 	TableDBQueryStats:     {"tenant_id", "instance"}, // dbmon.go (D-138)
 	TableDBSessionSamples: {"tenant_id", "instance"},
 	TableDBQueryPlans:     {"tenant_id", "instance"},
+	TableSecurityEvents:   {"tenant_id", "host_id"}, // security.go (D-163)
 }
 
 // ShardingExpressions returns table -> "cityHash64(col, ...)" for VerifyShardingKeys.

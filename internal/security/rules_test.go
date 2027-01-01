@@ -2,6 +2,7 @@ package security
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -28,6 +29,10 @@ func TestBuiltinRules(t *testing.T) {
 			if r.Description == "" || r.Remediation == "" {
 				t.Error("a rule says what it means and what to do")
 			}
+			if r.Category != "" {
+				checkSensorRule(t, r)
+				return
+			}
 			have := map[string]bool{}
 			for _, s := range r.tests {
 				have[s.OS+" "+s.Expect] = true
@@ -49,6 +54,27 @@ func TestBuiltinRules(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A rule over sensor events has no log format to cover; it says which technique it is about instead.
+func checkSensorRule(t *testing.T, r *Rule) {
+	t.Helper()
+	have := map[string]bool{}
+	for _, s := range r.tests {
+		have[s.Expect] = true
+		for f := range s.Event {
+			if _, ok := sensorFields[r.Category][f]; !ok {
+				t.Errorf("a sample has the field %s, which %s does not have", f, r.Category)
+			}
+		}
+	}
+	if !have["match"] || !have["clean"] {
+		t.Error("needs a bad and a clean sample")
+	}
+	technique := regexp.MustCompile(`^attack\.t\d{4}(\.\d{3})?$`)
+	if !slices.ContainsFunc(r.Tags, technique.MatchString) {
+		t.Error("names no ATT&CK technique")
 	}
 }
 
@@ -86,7 +112,7 @@ func TestKeywordsFindEveryBadSample(t *testing.T) {
 	}
 	for _, b := range rules {
 		for i, s := range b.rule.tests {
-			if s.Expect == "match" && !contains(s.Message+s.Line, b.rule.keywords) {
+			if b.rule.Category == "" && s.Expect == "match" && !contains(s.Message+s.Line, b.rule.keywords) {
 				t.Errorf("%s sample %d would not be read: none of %q in it", b.rule.ID, i+1, b.rule.keywords)
 			}
 		}

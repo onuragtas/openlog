@@ -1,0 +1,24 @@
+title: Shell opened a connection to the internet
+id: openlog.sensor-shell-connection
+status: stable
+description: >-
+  A shell itself, not a program it started, connected to an address outside the own network. Shells only do that with /dev/tcp, which hardly any script
+  uses and many attacks do.
+level: critical
+tags: [attack.command_and_control, attack.t1059.004, attack.t1095]
+logsource: {product: linux, category: network_connection}
+detection:
+  selection: {Tool: shell, DestinationScope: external}
+  busybox:
+    Image|endswith: /busybox
+  condition: selection and not busybox
+falsepositives:
+  - Scripts that test a port with /dev/tcp.
+openlog:
+  finding: 'Shell connected to {Destination}:{DestinationPort} as {User}'
+  item: '{Image} to {Destination}:{DestinationPort}'
+  remediation: Find the process and its parent. If nobody runs such a script, treat the host as taken over and block the address.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/bash, Tool: shell, DestinationScope: external, Destination: 203.0.113.9, DestinationPort: '443', User: www-data}}
+    - {expect: clean, event: {Image: /usr/bin/bash, Tool: shell, DestinationScope: internal, Destination: internal, DestinationPort: '5432', User: app}}
+    - {expect: clean, event: {Image: /usr/bin/curl, Tool: download, DestinationScope: external, Destination: 203.0.113.9, DestinationPort: '443', User: root}}

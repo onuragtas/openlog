@@ -1,0 +1,17 @@
+title: Security sensor sees less than it should
+id: openlog.sensor-degraded
+status: stable
+description: The security sensor runs but does not watch everything, because it went over its limits or because the kernel does not let it.
+level: medium
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: sensor_degraded}
+  condition: selection
+openlog:
+  finding: 'Security sensor sees less than it should ({Reason})'
+  item: '{Reason}'
+  remediation: The evidence says why. A kernel older than 5.8 or without BTF cannot report processes and connections; files are watched on every kernel.
+  tests:
+    - {expect: match, event: {State: sensor_degraded, Reason: budget}}
+    - {expect: clean, event: {State: sensor_silent}}

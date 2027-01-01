@@ -1,0 +1,22 @@
+title: Scheduled job changed
+id: openlog.sensor-cron
+status: stable
+description: A cron file was added or changed, and the change does not come from a package.
+level: high
+tags: [attack.persistence, attack.execution, attack.t1053.003]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: cron
+    Change: [added, modified, many]
+  condition: selection
+falsepositives:
+  - Users who edit their own crontab, and configuration management.
+openlog:
+  finding: 'Scheduled job {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: Read the job on the host. Look at what it starts and who wrote it.
+  tests:
+    - {expect: match, event: {FileCategory: cron, Change: added, TargetFilename: /etc/cron.d/x}}
+    - {expect: match, event: {FileCategory: cron, Change: modified, TargetFilename: /var/spool/cron/crontabs/root, Detail: content}}
+    - {expect: clean, event: {FileCategory: cron, Change: removed, TargetFilename: /etc/cron.d/x}}

@@ -18,7 +18,6 @@ import (
 	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/queue"
 	"github.com/onuragtas/openlog/internal/tenant"
-	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
 )
 
 const (
@@ -116,7 +115,7 @@ func (s *Service) httpExport(sig queue.Signal) http.Handler {
 			s.refuseIdentity(w, sig, isJSON, identity.Reason)
 			return
 		case hd.gate.all:
-			s.refuseIdentity(w, sig, isJSON, wire.ReasonUnsigned)
+			s.refuseIdentity(w, sig, isJSON, orUnsigned(hd.reason))
 			return
 		}
 		ctx := r.Context()

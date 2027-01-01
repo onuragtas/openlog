@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -137,6 +138,28 @@ func (s *Store) ListRules(ctx context.Context, orgID string) ([]RuleView, error)
 	return append(out, own...), nil
 }
 
+// logRules leaves out the rules over sensor events, which the sensor stream evaluates (sensor.go).
+func logRules(in []*Rule) []*Rule {
+	return slices.DeleteFunc(in, func(r *Rule) bool { return r.Category != "" })
+}
+
+// sensorRules are the switched-on rules over sensor events, built-in and own.
+func (s *Store) sensorRules(ctx context.Context, orgID string) ([]*Rule, error) {
+	var out []*Rule
+	for _, stream := range []string{StreamBuiltin, StreamCustom} {
+		rules, _, err := s.activeRules(ctx, orgID, stream)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rules {
+			if r.Category != "" {
+				out = append(out, r)
+			}
+		}
+	}
+	return out, nil
+}
+
 // activeRules are the rules one stream evaluates. A stored rule that no longer compiles is left out and named in the error text.
 func (s *Store) activeRules(ctx context.Context, orgID, stream string) ([]*Rule, string, error) {
 	stored, err := s.storedRules(ctx, orgID)
@@ -185,6 +208,9 @@ func (s *Store) SaveRule(ctx context.Context, orgID, id, src string, create bool
 	}
 	if !create && r.ID != id {
 		return nil, invalid("id", "cannot change: findings are kept by rule id")
+	}
+	if r.Category == CategoryHostState {
+		return nil, invalid("logsource.category", "%s is evaluated by the built-in rules only", CategoryHostState)
 	}
 	now := s.clock()
 	err = s.inTx(ctx, func(tx pgx.Tx) error {

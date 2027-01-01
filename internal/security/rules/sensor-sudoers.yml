@@ -1,0 +1,20 @@
+title: Sudo rules changed
+id: openlog.sensor-sudoers
+status: stable
+description: The files that say who may run what as root changed, and the change does not come from a package.
+level: high
+tags: [attack.privilege_escalation, attack.defense_evasion, attack.t1548.003]
+logsource: {product: linux, category: file_event}
+detection:
+  selection: {FileCategory: sudoers}
+  condition: selection
+falsepositives:
+  - Configuration management.
+openlog:
+  finding: 'Sudo rules {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: Read the file on the host and look for NOPASSWD and for users you do not expect. Correct it with visudo.
+  tests:
+    - {expect: match, event: {FileCategory: sudoers, Change: added, TargetFilename: /etc/sudoers.d/90-x}}
+    - {expect: match, event: {FileCategory: sudoers, Change: modified, TargetFilename: /etc/sudoers, Detail: content}}
+    - {expect: clean, event: {FileCategory: systemd, Change: added, TargetFilename: /etc/systemd/system/x.service}}

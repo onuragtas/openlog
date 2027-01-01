@@ -2087,6 +2087,9 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest |
 | `GET /security/scans` | latest run per scanner and scope |
+| `GET /security/sensors` · `GET`, `DELETE /security/sensors/{host_id}` · `POST …/baseline` | hosts with the security sensor; one of them with its files; remove; take the next report as the new state ([security-sensor.md](security-sensor.md)) |
+| `GET /security/events?host_id=` | programs and connections of a host: `kind`, `q`, `from`, `to`, `limit` (50, max 200) |
+| `GET /security/outbound` · `POST /security/outbound/rules` · `DELETE …/rules/{id}` · `PUT /security/outbound/alerts` | outbound allowlist, its proposals, and whether a connection outside it is a finding |
 | `POST /security/results` · `POST /security/results/sarif` | results of a scanner |
 
 ## Vulnerabilities

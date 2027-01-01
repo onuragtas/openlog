@@ -87,6 +87,20 @@ type Observations struct {
 	Verified   map[HostKey]time.Time
 	Candidates map[CandidateKey]Tally
 	Failures   map[FailureKey]Tally
+	// Sensors are the hosts whose security sensor sent something.
+	Sensors map[HostKey]Contact
+}
+
+// Contact is the latest sign of life of a host's security sensor.
+type Contact struct {
+	At       time.Time
+	HostName string
+}
+
+// LivenessStore is an IngestStore that also records that an ingest process is listening (PGStore). Silence of a host counts only
+// against that: nobody can be heard while ingest is down.
+type LivenessStore interface {
+	Alive(ctx context.Context, instance string, at time.Time) error
 }
 
 // IngestStore is the persistence ingest needs (PGStore).
