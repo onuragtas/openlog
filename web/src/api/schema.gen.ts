@@ -8502,6 +8502,11 @@ export interface components {
             }[];
             has_more: boolean;
             keep_days: number;
+            /**
+             * Format: date-time
+             * @description The end of the time that was searched
+             */
+            to: string;
         };
         SecurityPort: {
             /** Format: uuid */
@@ -8546,7 +8551,7 @@ export interface components {
             /** @description SSH logins and uses of sudo */
             expected?: {
                 /** @enum {string} */
-                kind: "ssh" | "sudo";
+                kind: "ssh_login" | "sudo";
                 host?: string;
                 user?: string;
                 network?: string;
@@ -8631,11 +8636,8 @@ export interface components {
              * @enum {string}
              */
             language?: "" | "en" | "tr";
-            /**
-             * @description How long log lines about logins
-             * @default 90
-             */
-            log_keep_days: number;
+            /** @description 90 unless set. How long log lines about logins */
+            log_keep_days?: number;
             /**
              * @description The mildest severity of an event that is sent at once, high until it is changed; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
              * @enum {string}
@@ -23162,6 +23164,8 @@ export interface operations {
                 /** @description Default now */
                 to?: string;
                 limit?: number;
+                /** @description For a further page, together with the `to` of the first answer, so that new lines do not move the pages */
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -23169,7 +23173,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Lines. For the next page ask with `to` = the time of the last one */
+            /** @description Lines */
             200: {
                 headers: {
                     [name: string]: unknown;

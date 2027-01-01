@@ -92,7 +92,7 @@ function seed(): MockSecurity {
     return {
       source: "rules", rule_id: "openlog.ssh-success-after-failures", kind: "event", item: "", status: "open", assignee_user_id: "", assignee_email: "",
       first_seen_at: openedAt, last_seen_at: ago(HOUR), occurrences: 1, opened_at: openedAt, due_at: formatTs(now + DAY), overdue: false, exception: null,
-      description: "", remediation: "", references: [], scope: "", host_verified: null, reopen_count: 0, acknowledged_at: null, acknowledged_by_email: "",
+      description: "", remediation: "", references: [], scope: "", allow_kind: "", host_verified: null, reopen_count: 0, acknowledged_at: null, acknowledged_by_email: "",
       resolved_at: null, resolved_by_email: "", resolve_reason: "", evidence: [], history: [opened(2 * HOUR, f.severity)], ...f,
     };
   };
@@ -234,13 +234,20 @@ function seed(): MockSecurity {
       { scanner: "image-scan", scope: "registry:shop", last_status: "failed", last_started_at: ago(30 * HOUR), last_finished_at: ago(30 * HOUR - 60_000), last_complete_at: ago(54 * HOUR), next_due_at: null, overdue: true },
       { scanner: "config-scan", scope: "hosts", last_status: "complete", last_started_at: ago(3 * HOUR), last_finished_at: ago(3 * HOUR - 60_000), last_complete_at: ago(3 * HOUR), next_due_at: formatTs(now + 23 * HOUR), overdue: false },
     ],
-    settings: { fix_days: { critical: 1, high: 7, medium: 30, low: 90 }, channel_ids: [], digest_enabled: true, digest_hour: 8, digest_timezone: "UTC", notify_severity: "high" },
+    settings: { fix_days: { critical: 1, high: 7, medium: 30, low: 90 }, channel_ids: [], digest_enabled: true, digest_hour: 8, digest_timezone: "UTC", notify_severity: "high", digest_daily: false, decoy_users: [], language: "", log_keep_days: 90 },
     views: [],
     seq: 100,
   };
 }
 
 let db = seed();
+
+/** Turns the finding about sudo into one about a new port. */
+export function mockPortFinding(): string {
+  const f = db.findings.find((x) => x.id === MOCK_FINDING_IDS.sudo)!;
+  Object.assign(f, { rule_id: "openlog.host-new-port", title: "New listening port: tcp 4444 by /tmp/x", item: "tcp 4444 by /tmp/x", allow_kind: "port", expectable: undefined });
+  return f.id;
+}
 
 /** Closes a finding as "this is expected" does. */
 export function mockExpectFinding(id: string, reason: string): boolean {
@@ -646,7 +653,7 @@ export const securityHandlers = [
     } catch {
       return fail("invalid_argument", "digest_timezone: unknown IANA time zone");
     }
-    db.settings = { ...b, notify_severity: b.notify_severity ?? db.settings.notify_severity };
+    db.settings = { ...db.settings, ...b, notify_severity: b.notify_severity ?? db.settings.notify_severity };
     return HttpResponse.json(db.settings);
   })),
 ];

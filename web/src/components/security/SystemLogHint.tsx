@@ -8,7 +8,7 @@ export function SystemLogHint() {
   return (
     <div className="flex min-w-0 flex-col gap-2 text-sm" data-testid="system-log-hint">
       <p>{t("security.systemLog.how")}</p>
-      <CopyCommand code={SYSTEM_LOG_COMMAND} />
+      <CopyCommand label={t("security.systemLog.title")} code={SYSTEM_LOG_COMMAND} />
       <p className="text-muted-foreground">{t("security.systemLog.after")}</p>
     </div>
   );

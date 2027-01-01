@@ -12951,7 +12951,7 @@ components:
         digest_daily: { type: boolean, description: Send the digest also when nothing is new. Left out of a request it stays as it is; missing from older servers }
         decoy_users: { type: array, maxItems: 20, items: { type: string, maxLength: 64 }, description: SSH accounts that exist nowhere; an attempt to log in with one is a critical finding. Left out of a request they stay as they are; missing from older servers }
         language: { type: string, enum: ["", en, tr], description: Language of messages where the channel has none of its own; empty is the language of the organization. Left out of a request it stays as it is; missing from older servers }
-        log_keep_days: { type: integer, minimum: 14, maximum: 365, default: 90, description: How long log lines about logins, sudo and accounts are kept. Left out of a request it stays as it is; missing from older servers }
+        log_keep_days: { type: integer, minimum: 14, maximum: 365, description: 90 unless set. How long log lines about logins, sudo and accounts are kept. Left out of a request it stays as it is; missing from older servers }
         notify_severity:
           type: string
           enum: [critical, high, medium, low]
