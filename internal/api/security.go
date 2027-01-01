@@ -48,6 +48,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("GET /api/v1/security/findings", auth.ActReadSecurity, s.listFindings)
 	route("GET /api/v1/security/findings/{id}", auth.ActReadSecurity, s.getFinding)
 	mux.Handle("GET /api/v1/security/findings/{id}/timeline", s.wrap("GET /api/v1/security/findings/{id}/timeline", s.findingTimeline)) // timeline.go
+	mux.Handle("GET /api/v1/security/compliance", s.wrap("GET /api/v1/security/compliance", s.securityCompliance))                      // compliance.go
 	route("POST /api/v1/security/findings/status", auth.ActWriteSecurity, s.setFindingStatus)
 	route("PUT /api/v1/security/findings/{id}/assignee", auth.ActWriteSecurity, s.assignFinding)
 	route("POST /api/v1/security/findings/{id}/notes", auth.ActWriteSecurity, s.addFindingNote)

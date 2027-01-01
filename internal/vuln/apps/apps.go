@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unique"
 
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
@@ -34,6 +35,9 @@ const (
 	newNamesAfter = 6 * time.Hour
 	maxLists      = 200_000
 	maxFindings   = 2_000_000
+	// maxEntries bounds the libraries of one organization over all its lists, so that nobody who can send telemetry fills the memory of
+	// the api that serves everybody. 2000 processes with 1000 libraries each fit.
+	maxEntries = 2_000_000
 )
 
 // Service identifies an application.
@@ -99,6 +103,8 @@ type Matcher struct {
 	o       Options
 	tried   map[string]time.Time // the last attempt per ecosystem, so that a feed that is down is not asked every round
 
+	maxEntries int // replaceable in tests
+
 	gFindings *prometheus.GaugeVec
 	cRuns     *prometheus.CounterVec
 }
@@ -117,7 +123,7 @@ func NewMatcher(conn clickhouse.Conn, catalog Catalog, ins Inserter, o Options) 
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	m := &Matcher{conn: conn, catalog: catalog, ins: ins, o: o, tried: map[string]time.Time{},
+	m := &Matcher{conn: conn, catalog: catalog, ins: ins, o: o, tried: map[string]time.Time{}, maxEntries: maxEntries,
 		gFindings: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "openlog_app_vulnerability_findings",
 			Help: "Open vulnerability findings in application libraries after the last match run, by severity."}, []string{"severity"}),
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_app_vulnerability_match_runs_total",
@@ -152,7 +158,7 @@ func (m *Matcher) Run(ctx context.Context) {
 
 // Once brings the catalog up to date and matches every application.
 func (m *Matcher) Once(ctx context.Context) error {
-	lists, err := m.lists(ctx)
+	lists, cut, err := m.lists(ctx)
 	if err != nil {
 		return fmt.Errorf("read the libraries: %w", err)
 	}
@@ -192,7 +198,7 @@ func (m *Matcher) Once(ctx context.Context) error {
 	}
 	now := m.o.Now().UTC().Truncate(time.Millisecond)
 	found := match(lists, index, now)
-	rows, err := m.conclude(ctx, found, open, lists, now)
+	rows, err := m.conclude(ctx, found, open, lists, cut, now)
 	if err != nil {
 		return err
 	}
@@ -354,8 +360,8 @@ func b2i(b bool) int {
 }
 
 // conclude compares what was found with what was open. A finding is closed when its service reports its libraries of that ecosystem and the
-// vulnerable version is not among them. A service that went silent closes nothing.
-func (m *Matcher) conclude(ctx context.Context, found map[findingKey]*Finding, open map[findingKey]Finding, lists []List, now time.Time) ([]Finding, error) {
+// vulnerable version is not among them. A service that went silent closes nothing, and neither does an organization whose lists were cut.
+func (m *Matcher) conclude(ctx context.Context, found map[findingKey]*Finding, open map[findingKey]Finding, lists []List, cut map[string]bool, now time.Time) ([]Finding, error) {
 	ids := map[string]bool{}
 	for k := range found {
 		ids[k.vulnID] = true
@@ -391,7 +397,7 @@ func (m *Matcher) conclude(ctx context.Context, found map[findingKey]*Finding, o
 		reporting[scope{l.Service, l.Ecosystem}] = true
 	}
 	for k, f := range open {
-		if found[k] == nil && reporting[scope{k.Service, k.ecosystem}] {
+		if found[k] == nil && !cut[k.Tenant] && reporting[scope{k.Service, k.ecosystem}] {
 			f.LastSeen, f.ResolvedAt = now, now
 			rows = append(rows, f)
 		}
@@ -402,8 +408,9 @@ func (m *Matcher) conclude(ctx context.Context, found map[findingKey]*Finding, o
 	return rows, nil
 }
 
-// lists reads the current libraries of every service: one list per host, without the hosts the service has left.
-func (m *Matcher) lists(ctx context.Context) ([]List, error) {
+// lists reads the current libraries of every service: one list per host, without the hosts the service has left. cut are the
+// organizations of which not everything was read.
+func (m *Matcher) lists(ctx context.Context) (out []List, cut map[string]bool, err error) {
 	rows, err := m.conn.Query(ctx, fmt.Sprintf(`SELECT p.tenant_id, p.service_name, p.service_namespace, p.deployment_environment, p.host_id, p.ecosystem,
 			p.names, p.versions, p.loaded
 		FROM (SELECT * FROM %[1]s.service_packages FINAL) AS p
@@ -419,21 +426,38 @@ func (m *Matcher) lists(ctx context.Context) ([]List, error) {
 		ORDER BY p.tenant_id, p.service_name, p.service_namespace, p.deployment_environment, p.reported_at DESC
 		LIMIT %[3]d`, m.o.Database, currentFor.Milliseconds(), maxLists))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
-	var out []List
+	cut = map[string]bool{}
+	entries := map[string]int{}
+	n := 0
 	for rows.Next() {
 		var l List
 		if err := rows.Scan(&l.Tenant, &l.Name, &l.Namespace, &l.Environment, &l.HostID, &l.Ecosystem, &l.Names, &l.Versions, &l.Loaded); err != nil {
-			return nil, err
+			return nil, nil, err
+		}
+		if n++; n == maxLists {
+			cut[l.Tenant] = true
 		}
 		if len(l.Names) != len(l.Versions) || len(l.Names) != len(l.Loaded) {
 			continue
 		}
+		if entries[l.Tenant]+len(l.Names) > m.maxEntries {
+			if !cut[l.Tenant] {
+				m.o.Log.Warn("an organization reports more application libraries than are matched; some are left out", "tenant_id", l.Tenant, "limit", m.maxEntries)
+			}
+			cut[l.Tenant] = true
+			continue
+		}
+		entries[l.Tenant] += len(l.Names)
+		// The hosts of a service run with the same libraries: one copy of each name does.
+		for i := range l.Names {
+			l.Names[i], l.Versions[i] = unique.Make(l.Names[i]).Value(), unique.Make(l.Versions[i]).Value()
+		}
 		out = append(out, l)
 	}
-	return out, rows.Err()
+	return out, cut, rows.Err()
 }
 
 func (m *Matcher) open(ctx context.Context) (map[findingKey]Finding, error) {

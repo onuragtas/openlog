@@ -219,6 +219,13 @@ func TestMatchRun(t *testing.T) {
 		t.Errorf("half deployed:\n%+v", got)
 	}
 	report(ta, "shop", "h2", "npm", now, "lodash", "4.17.21")
+	// When not every list of an organization was read, what is missing is not fixed.
+	m.maxEntries = 1
+	run()
+	if got := read(); !reflect.DeepEqual(got, []row{left, half, net, std}) {
+		t.Errorf("with lists left out:\n%+v", got)
+	}
+	m.maxEntries = maxEntries
 	run()
 	half.Resolved = true
 	if got := read(); !reflect.DeepEqual(got, []row{left, half, net, std}) {
