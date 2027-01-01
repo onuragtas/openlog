@@ -5754,11 +5754,11 @@ class LEn extends L {
 
   @override
   String get updateFixRestarts =>
-      'Containers whose definition changed are recreated. For about a minute openlog may not answer; agents keep what they collected and send it afterwards.';
+      'Containers whose definition changed are recreated. For a few minutes, longer on a slow disk, openlog may not answer; agents keep what they collected and send it afterwards.';
 
   @override
   String updateFixRestartsSome(String services) {
-    return 'These containers are recreated: $services. For about a minute openlog does not answer; agents keep what they collected and send it afterwards.';
+    return 'These containers are recreated: $services. For a few minutes, longer on a slow disk, openlog does not answer; agents keep what they collected and send it afterwards.';
   }
 
   @override

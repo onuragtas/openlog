@@ -5751,11 +5751,11 @@ class LTr extends L {
 
   @override
   String get updateFixRestarts =>
-      'Tanımı değişen container\'lar yeniden oluşturulur. Yaklaşık bir dakika openlog cevap vermeyebilir; agent\'lar topladıklarını saklar ve sonra gönderir.';
+      'Tanımı değişen container\'lar yeniden oluşturulur. Birkaç dakika (yavaş diskte daha uzun) openlog cevap vermeyebilir; agent\'lar topladıklarını saklar ve sonra gönderir.';
 
   @override
   String updateFixRestartsSome(String services) {
-    return 'Şu container\'lar yeniden oluşturulur: $services. Yaklaşık bir dakika openlog cevap vermez; agent\'lar topladıklarını saklar ve sonra gönderir.';
+    return 'Şu container\'lar yeniden oluşturulur: $services. Birkaç dakika (yavaş diskte daha uzun) openlog cevap vermez; agent\'lar topladıklarını saklar ve sonra gönderir.';
   }
 
   @override

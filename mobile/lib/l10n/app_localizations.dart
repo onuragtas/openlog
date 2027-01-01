@@ -10264,13 +10264,13 @@ abstract class L {
   /// No description provided for @updateFixRestarts.
   ///
   /// In en, this message translates to:
-  /// **'Containers whose definition changed are recreated. For about a minute openlog may not answer; agents keep what they collected and send it afterwards.'**
+  /// **'Containers whose definition changed are recreated. For a few minutes, longer on a slow disk, openlog may not answer; agents keep what they collected and send it afterwards.'**
   String get updateFixRestarts;
 
   /// No description provided for @updateFixRestartsSome.
   ///
   /// In en, this message translates to:
-  /// **'These containers are recreated: {services}. For about a minute openlog does not answer; agents keep what they collected and send it afterwards.'**
+  /// **'These containers are recreated: {services}. For a few minutes, longer on a slow disk, openlog does not answer; agents keep what they collected and send it afterwards.'**
   String updateFixRestartsSome(String services);
 
   /// No description provided for @updateFixOtherDirectory.
