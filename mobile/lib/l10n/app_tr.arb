@@ -4254,5 +4254,7 @@
   "incidentChartNone": "Bu zaman için saklanan değerlendirme yok.",
   "incidentOpenHost": "Sunucuyu aç",
   "incidentLogsThen": "O andaki loglar",
-  "incidentChangesThen": "Öncesindeki değişiklikler"
+  "incidentChangesThen": "Öncesindeki değişiklikler",
+  "securityBulkUndo": "Geri al",
+  "securityBulkUndone": "{count} bulgu eski hâline döndü."
 }

@@ -13840,6 +13840,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Changes before it'**
   String get incidentChangesThen;
+
+  /// No description provided for @securityBulkUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get securityBulkUndo;
+
+  /// No description provided for @securityBulkUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 finding is as it was.} other{{count} findings are as they were.}}'**
+  String securityBulkUndone(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

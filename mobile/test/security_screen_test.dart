@@ -155,6 +155,40 @@ void main() {
     expect(find.byKey(const Key('security-bulk')), findsNothing);
   });
 
+  testWidgets('resolving several can be taken back', (tester) async {
+    final sent = <Object?>[];
+    final (sections, _) = sectionsAnswering((r) {
+      if (r.method != 'POST') {
+        return (
+          200,
+          findingPage([
+            finding('a'),
+            {...finding('b'), 'status': 'acknowledged'},
+          ]),
+        );
+      }
+      final body = jsonDecode(r.body) as Map<String, Object?>;
+      sent.add('${body['status']} ${body['ids']}');
+      return (200, {'changed': body['ids']});
+    });
+    await show(tester, section(sections));
+    await tester.pumpAndSettle();
+    for (final id in ['a', 'b']) {
+      await tester.ensureVisible(find.byKey(Key('finding-select-$id')));
+      await tester.tap(find.byKey(Key('finding-select-$id')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const Key('security-bulk-resolve')));
+    await tester.pumpAndSettle();
+    expect(sent, isEmpty); // it asks first
+    await tester.tap(find.widgetWithText(FilledButton, 'Resolve').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    // The one somebody had acknowledged is theirs again.
+    expect(sent, ['resolved [a, b]', 'open [a, b]', 'acknowledged [b]']);
+  });
+
   testWidgets('the list is read again after a change, and only then', (
     tester,
   ) async {

@@ -101,6 +101,27 @@ describe("findings list", () => {
     await waitFor(() => expect(within(screen.getByTestId("security-findings")).getAllByText("Acknowledged")).toHaveLength(5));
   });
 
+  it("asks before it resolves several, and takes it back", async () => {
+    const { user } = await open("/security/findings");
+    const statuses = async () => within(await screen.findByTestId("security-findings")).getAllByTestId("finding-row").map((r) => within(r).getAllByRole("cell")[3]!.textContent);
+    const before = await statuses();
+    await user.click(screen.getByLabelText("Select every finding on this page"));
+    await user.click(within(screen.getByTestId("bulk-actions")).getByRole("button", { name: "Resolve" }));
+    expect(screen.getByTestId("bulk-confirm")).toHaveTextContent("Resolve 5 findings?");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await statuses()).toEqual(before);
+
+    await user.click(within(screen.getByTestId("bulk-actions")).getByRole("button", { name: "Resolve" }));
+    await user.click(within(screen.getByTestId("bulk-confirm")).getByRole("button", { name: "Resolve" }));
+    expect(await screen.findByTestId("bulk-result")).toHaveTextContent("5 findings resolved.");
+    expect(await screen.findByText("No finding needs work.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByTestId("bulk-undone")).toHaveTextContent("5 findings are as they were.");
+    // The one somebody had acknowledged is acknowledged again, and not merely open.
+    await waitFor(async () => expect(await statuses()).toEqual(before));
+  });
+
   it("shows markup in a title as text", async () => {
     await open("/security/findings");
     const table = await screen.findByTestId("security-findings");

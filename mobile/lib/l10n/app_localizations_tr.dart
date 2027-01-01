@@ -7868,4 +7868,12 @@ class LTr extends L {
 
   @override
   String get incidentChangesThen => 'Öncesindeki değişiklikler';
+
+  @override
+  String get securityBulkUndo => 'Geri al';
+
+  @override
+  String securityBulkUndone(int count) {
+    return '$count bulgu eski hâline döndü.';
+  }
 }

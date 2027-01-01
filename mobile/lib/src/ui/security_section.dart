@@ -348,11 +348,23 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
     messenger.showSnackBar(
       SnackBar(
         key: const Key('security-bulk-result'),
+        duration: const Duration(seconds: 10),
         content: Text(
           r.skipped == 0
               ? l.securityBulkDone(r.changed)
               : l.securityBulkSkipped(r.changed, r.skipped),
         ),
+        action: r.changed == 0
+            ? null
+            : SnackBarAction(
+                label: l.securityBulkUndo,
+                onPressed: () async {
+                  if (!await c.undo(r)) return;
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l.securityBulkUndone(r.changed))),
+                  );
+                },
+              ),
       ),
     );
   }

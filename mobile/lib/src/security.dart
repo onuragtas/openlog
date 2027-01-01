@@ -89,9 +89,17 @@ SessionFailure securityFailureOf(ApiException e) => switch (e.status) {
 
 /// How a change to several findings went.
 class SecurityBulkResult {
-  const SecurityBulkResult({required this.changed, required this.skipped});
+  const SecurityBulkResult({
+    required this.ids,
+    required this.skipped,
+    required this.acknowledged,
+  });
 
-  final int changed;
+  /// What changed, and which of it somebody had acknowledged before.
+  final List<String> ids;
+  final List<String> acknowledged;
+
+  int get changed => ids.length;
   final int skipped;
 }
 
@@ -192,12 +200,19 @@ class SecurityFindingsController extends PagedListController<SecurityFinding>
     notifyListeners();
     try {
       final answer = await _client.setSecurityFindingStatus(ids, status);
-      final changed = answer.changed.toSet().intersection(ids.toSet()).length;
+      final changed = answer.changed.toSet().intersection(ids.toSet());
+      final acknowledged = [
+        for (final f in items)
+          if (changed.contains(f.id) &&
+              f.status == SecurityFindingStatus.acknowledged)
+            f.id,
+      ];
       selected.clear();
       await refresh();
       return SecurityBulkResult(
-        changed: changed,
-        skipped: ids.length - changed,
+        ids: changed.toList(),
+        skipped: ids.length - changed.length,
+        acknowledged: acknowledged,
       );
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');
@@ -210,6 +225,34 @@ class SecurityFindingsController extends PagedListController<SecurityFinding>
       notifyListeners();
     }
     return null;
+  }
+
+  /// Takes a change to several back: open again, and what somebody had
+  /// acknowledged is theirs again. False when it did not go through.
+  Future<bool> undo(SecurityBulkResult r) async {
+    if (busy || r.ids.isEmpty) return false;
+    busy = true;
+    failure = null;
+    notifyListeners();
+    SessionFailure? failed;
+    try {
+      await _client.setSecurityFindingStatus(r.ids, 'open');
+      if (r.acknowledged.isNotEmpty) {
+        await _client.setSecurityFindingStatus(r.acknowledged, 'acknowledged');
+      }
+    } on ApiUnreachable {
+      failed = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      failed = securityFailureOf(e);
+    } on ApiShapeError catch (e) {
+      failed = SessionFailure('unexpected', e.toString());
+    }
+    // Half of it may have gone through, so what is shown is read again.
+    await refresh();
+    failure ??= failed;
+    busy = false;
+    notifyListeners();
+    return failed == null;
   }
 }
 

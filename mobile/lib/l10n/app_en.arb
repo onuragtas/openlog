@@ -4382,5 +4382,8 @@
   "incidentChartNone": "No evaluations are kept for this time.",
   "incidentOpenHost": "Open the host",
   "incidentLogsThen": "Logs at that moment",
-  "incidentChangesThen": "Changes before it"
+  "incidentChangesThen": "Changes before it",
+  "securityBulkUndo": "Undo",
+  "securityBulkUndone": "{count, plural, =1{1 finding is as it was.} other{{count} findings are as they were.}}",
+  "@securityBulkUndone": {"placeholders": {"count": {"type": "int"}}}
 }

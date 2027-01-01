@@ -7908,4 +7908,18 @@ class LEn extends L {
 
   @override
   String get incidentChangesThen => 'Changes before it';
+
+  @override
+  String get securityBulkUndo => 'Undo';
+
+  @override
+  String securityBulkUndone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count findings are as they were.',
+      one: '1 finding is as it was.',
+    );
+    return '$_temp0';
+  }
 }
