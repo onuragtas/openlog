@@ -18,6 +18,7 @@ const WEB = "9f3c2a71d4b84e0f8a6b1c2d3e4f5a6b";
 const DB = "1a2b3c4d5e6f47a8b9c0d1e2f3a4b5c6";
 
 test("integrations: overview, Redis panel with alert preset, needs-configuration help, PostgreSQL panel", async ({ page, context }) => {
+  test.setTimeout(60_000);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await signIn(page, "/integrations");
@@ -86,14 +87,15 @@ test("integrations: overview, Redis panel with alert preset, needs-configuration
   await page.goto(`/hosts/${DB}/integrations/mariadb/${encodeURIComponent("/usr/sbin/mariadbd")}`);
   await expect(page.getByTestId("integration-partial")).toContainText("REPLICA MONITOR");
   await expect(page.getByTestId("integration-chart")).toHaveCount(8);
+});
 
-  // Responsive: phone and tablet layouts.
-  for (const [w, h, name] of [[390, 844, "390"], [768, 1024, "768"]] as const) {
+// Phone and tablet layouts, in tests of their own: together with the walk above they take longer than one test may on a slow machine.
+for (const [w, h, name] of [[390, 844, "390"], [768, 1024, "768"]] as const) {
+  test(`integrations: overview and panels at ${name}px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto("/integrations");
+    await signIn(page, "/integrations");
     // Seven instances in the fixtures; narrow renders them as cards.
-    if (w < 768) await expect(page.getByTestId("integration-card")).toHaveCount(7);
-    else await expect(rows).toHaveCount(7);
+    await expect(page.getByTestId(w < 768 ? "integration-card" : "integration-row")).toHaveCount(7);
     await shot(page, `integ-mock-overview-${name}`);
     await page.goto(`/hosts/${WEB}/integrations/redis/${encodeURIComponent("/usr/bin/redis-check-rdb")}`);
     await expect(page.getByTestId("integration-chart")).toHaveCount(6);
@@ -101,5 +103,5 @@ test("integrations: overview, Redis panel with alert preset, needs-configuration
     await page.goto(`/hosts/${DB}/integrations/redis/${encodeURIComponent("/usr/bin/redis-check-rdb")}`);
     await expect(page.getByTestId("integration-config-help")).toBeVisible();
     await shot(page, `integ-mock-needs-config-${name}`);
-  }
-});
+  });
+}
