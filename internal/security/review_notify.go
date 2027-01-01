@@ -108,8 +108,8 @@ func (s *Store) announceReview(ctx context.Context, tx pgx.Tx, j *ReviewJob, f *
 	}
 	labels := f.labels()
 	labels["security.verdict"] = r.Verdict
-	ev := notify.Event{Version: "1", Event: notify.EventReview, Organization: notify.Org{ID: j.OrgID, Name: route.orgName},
-		Rule: notify.RuleInfo{ID: f.RuleID, Name: f.Title, Type: alert.TypeSecurityFinding, Severity: alertSeverity(f.Severity)},
+	ev := notify.Event{Version: "1", Event: notify.EventReview, Language: j.Language, Organization: notify.Org{ID: j.OrgID, Name: route.orgName},
+		Rule: notify.RuleInfo{ID: f.RuleID, Name: RuleTitle(notify.Lang(j.Language), f), Type: alert.TypeSecurityFinding, Severity: alertSeverity(f.Severity)},
 		Incident: notify.IncidentInfo{ID: f.ID, State: f.Status, URL: s.link("/security/findings/" + f.ID), Summary: reviewText(j.Language, r, checks), Labels: labels,
 			OpenedAt: f.OpenedAt.UTC().Format(time.RFC3339)}}
 	var out []alert.Notification

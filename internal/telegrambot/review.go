@@ -31,36 +31,36 @@ func (b *Bots) review(ctx context.Context, p Press) (Done, error) {
 		return Done{}, err
 	}
 	if err := b.o.Findings.RequestReviewFrom(ctx, p.OrgID, f.ID, p.Actor, &p.Message); err != nil {
-		if text := refusal(err); text != "" {
+		if text := refusal(p.Lang, err); text != "" {
 			return Done{Toast: text}, nil
 		}
 		return Done{}, err
 	}
-	return Done{Toast: "The review was asked for. The verdict comes as a reply", Line: "🔎 " + p.Name + " asked for a review with AI: " + clip(f.Title, 100)}, nil
+	return Done{Toast: p.Lang.T("The review was asked for. The verdict comes as a reply"), Line: "🔎 " + p.Lang.F("%s asked for a review with AI: %s", p.Name, clip(security.RuleTitle(p.Lang, f), 100))}, nil
 }
 
 // refusal explains why nothing was asked; "" = the error is not one of these.
-func refusal(err error) string {
+func refusal(l notify.Lang, err error) string {
 	var invalid *security.ValidationError
 	switch {
 	case errors.Is(err, security.ErrReviewsOff):
-		return "Reviews with AI are switched off (Security > Settings)"
+		return l.T("Reviews with AI are switched off (Security > Settings)")
 	case errors.Is(err, security.ErrQuestionsOff):
-		return "Questions are switched off. An admin can switch them on in Security > Settings"
+		return l.T("Questions are switched off. An admin can switch them on in Security > Settings")
 	case errors.Is(err, security.ErrReviewActive):
-		return "This finding is being reviewed already"
+		return l.T("This finding is being reviewed already")
 	case errors.Is(err, security.ErrQuestionActive):
-		return "Another question is being answered. Ask again when its answer is there"
+		return l.T("Another question is being answered. Ask again when its answer is there")
 	case errors.Is(err, security.ErrReviewLimit):
-		return "The limit of reviews and questions in 24 hours is reached"
+		return l.T("The limit of reviews and questions in 24 hours is reached")
 	case errors.Is(err, security.ErrNoReviewer):
-		return "No reviewer is connected, so nobody could answer. Security > Settings says what to do"
+		return l.T("No reviewer is connected, so nobody could answer. Security > Settings says what to do")
 	case errors.Is(err, security.ErrReviewerNotReady):
-		return "The reviewer cannot work yet. Security > Settings says what is missing"
+		return l.T("The reviewer cannot work yet. Security > Settings says what is missing")
 	case errors.Is(err, security.ErrReviewKeyUnread):
-		return "The Anthropic API key cannot be read. Enter it again in Security > Settings"
+		return l.T("The Anthropic API key cannot be read. Enter it again in Security > Settings")
 	case errors.As(err, &invalid):
-		return "Write the question after the command, in at most 1000 characters. For example: /ask who logged in to web-1 last night?"
+		return l.T("Write the question after the command, in at most 1000 characters. For example: /ask who logged in to web-1 last night?")
 	}
 	return ""
 }
@@ -74,6 +74,10 @@ func (b *Bots) ask(ctx context.Context, here []alert.Channel, m *notify.Telegram
 	}
 	said := ""
 	for _, c := range here {
+		l, err := b.language(ctx, c)
+		if err != nil {
+			return false, err
+		}
 		actor, ok, err := b.o.Store.actor(ctx, c.OrgID, m.From.ID)
 		if err != nil {
 			return false, err
@@ -83,10 +87,10 @@ func (b *Bots) ask(ctx context.Context, here []alert.Channel, m *notify.Telegram
 		}
 		err = b.o.Findings.AskQuestion(ctx, c.OrgID, question, follows, security.ReplyTo{ChannelID: c.ID, MessageID: m.MessageID, ThreadID: m.ThreadID}, actor)
 		if err == nil {
-			answer("[openlog] The question was passed on. The answer comes as a reply.")
+			answer("[openlog] " + l.T("Claude is looking. The answer comes as a reply."))
 			return false, nil
 		}
-		text := refusal(err)
+		text := refusal(l, err)
 		if text == "" {
 			return false, err
 		}
@@ -105,20 +109,22 @@ func (b *Bots) ask(ctx context.Context, here []alert.Channel, m *notify.Telegram
 }
 
 // helpText says what a linked person can do in this chat.
-func (b *Bots) helpText(ctx context.Context, orgID string) (string, error) {
+func (b *Bots) helpText(ctx context.Context, orgID string, l notify.Lang) (string, error) {
 	set, err := b.o.Findings.ReviewSettings(ctx, orgID)
 	if err != nil {
 		return "", err
 	}
-	lines := []string{"[openlog] In this chat you can:", "/status - open findings by severity, and silent hosts", "/findings - the most severe open findings"}
+	lines := []string{"[openlog] " + l.T("In this chat you can:"), l.T("/status - open findings by severity, and silent hosts"), l.T("/findings [host] - the most severe open findings"),
+		l.T("/attacks - open attacks; /attack <id> - what happened in one"), l.T("/timeline <host> [hours] - what was found and what changed on a host"), l.T("/changes <host> - what changed on a host in the last 7 days"),
+		l.T("/backups [host] - whether the backups run")}
 	if set.QuestionsActive() {
-		lines = append(lines, "/ask <question> - ask the AI about your hosts and findings, for example: /ask who logged in to web-1 last night? (/sor does the same)",
-			"To go on, answer the message with the answer and begin with /ask again.")
+		lines = append(lines, l.T("/ask <question> - ask Claude about your hosts and findings, for example: /ask who logged in to web-1 last night? (/sor does the same)"),
+			l.T("To go on, answer the message with the answer and begin with /ask again."))
 	}
-	lines = append(lines, "Under a finding: Acknowledge")
+	under := l.T("Under a finding: Acknowledge")
 	if set.Active() {
-		lines[len(lines)-1] += ", Review with AI"
+		under += ", " + l.T("Review with AI")
 	}
-	lines = append(lines, "Nothing in this chat can change anything on a host.")
+	lines = append(lines, under, l.T("Nothing in this chat can change anything on a host."))
 	return strings.Join(lines, "\n"), nil
 }

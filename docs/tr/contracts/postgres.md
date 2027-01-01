@@ -509,6 +509,10 @@ kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `
 `0154_security_learning` (D-183) şunları ekler: `security_learned_items` (öğrenilen bir değerin arkasında kim var), `security_learning_ends` (bir kişi öğrenmeyi nerede bitirdi), `security_expected` (beklenen girişler ve sudo kullanımları; aynı şey için
 geçerli tek kayıt olmasını kısmi bir benzersiz indeks sağlar), `security_rules.strict_since` ve `strict_severity`, `security_settings.notify_severity`, `security_baselines.forgotten_at` ve `security_outbound_seen.occurrences`. Açıklaması [security.md](/tr/contracts/security) §4.1'dedir.
 
+`0156_security_operations` ve `0157_security_protection` (D-185) şunları ekler: `security_settings.decoy_users`, `digest_daily`, `digest_sent_for`, `log_keep_days`, `language`, `outbound_learned` ve
+`outbound_started_at`; `security_protection_changes`, `security_protection_state` ve `security_protection_cursor` (korumayı zayıflatan değişiklikler, denetim kaydından okunur);
+`security_exception_patterns` ile `security_exceptions.pattern_id`; `security_ports` ile `security_port_hosts` (bilinen dinleyen portlar). Açıklaması [security-operations.md](security-operations.md) içinde.
+
 ## Güvenlik tarayıcısı (`0114_security_scanner`) {#security-scanner-0114-security-scanner}
 
 `openlog-scanner`'ın neye bakabileceği, takvimi, taramaları ve bunların yol açtığı log satırları; [scanner.md](/tr/contracts/scanner) §8'de listelenir. İki kural
@@ -516,6 +520,7 @@ tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizas
 
 `0126_security_scanner_enrollment` (D-170), `security_scanner_enrollments` tablosunu (SHA-256 olarak tek kullanımlık kodlar ve her birinin karşılığında verilen anahtar) ve `security_scanners`'a `id`, `api_key_id`, `environment` kolonlarını ekler.
 `0127_security_scan_options`, tarayıcıların konsoldan aldığı ayarları ekler. Ayrı bir tablodur; çünkü daha eski bir api `security_scan_settings`'in her kolonunu dışa aktarır ve ayarlardan biri şifreli GitHub token'ıdır.
+`0160_security_scan_facts` (D-187), son taramanın gördüklerini tutan `security_scan_fact_sets` ve `security_scan_facts` tablolarını, `security_scan_jobs`'a `light`, `security_scan_options`'a `nuclei_updates` kolonunu ekler. `0161_security_outside_view`; `container_images` (zafiyet eşleştiricisi tenant'a göre yazar), `security_exposure_settings` ve `security_exposure` tablolarını ekler ([security.md](/tr/contracts/security) §15 ve §16).
 
 `0133_security_reviews` (D-173), `security_review_settings`, `security_reviews`, `security_review_steps` ve `security_review_notes` tablolarını ekler ([security-review.md](/tr/contracts/security-review) §9). İki kural tablolardadır: kayıtlı onay ve anahtar olmadan inceleme açılamaz; bir bulgunun bekleyen ya da süren en çok bir incelemesi olur (kısmi unique index). `0134_security_questions` (D-177), `security_questions` ve `security_question_steps` tablolarını, `questions` ayarını ve `security_reviews`'a birinin altında beklediği Telegram mesajını (`reply_*`) ekler.
 
@@ -745,6 +750,8 @@ rastgele sonek, yani yeniden başlatma yeni bir satırdır); düzgün kapanışt
 | `update_check` | api leader'ı (advisory lock `postgres.LeaderLock` = `0x6f6c2d6c656164`, diğer leader job'larıyla paylaşılır) | `{channel, checked_at, last_success_at, error, latest: {version, notes_url, released_at}}` |
 | `updater` | `openlog-updater` | GET /api/v1/version'ın `UpdaterStatus` değeri |
 | `updater_poll` | Compose `openlog-updater`, 30 sn'de bir | `{engine, mode, poll_seconds, polled_at}` (`update_requests.updater_listening`) |
+| `postgres_backup` | Compose `openlog-updater`, 5 dk'da bir ve her yedekten sonra | son yedek, kopya ve geri yükleme denemesi (`internal/backup.State`) |
+| `security_log_export`, `installation_findings` | api lideri | güvenlik loglarının nereye kadar kopyalandığı; kurulumla ilgili bulguların organizasyonu (D-188) |
 | `postgres_backup` | Compose `openlog-updater` | son zamanlı yedek: zamanlar, dosya, boyut, hatalar, S3 kopyası |
 | `heartbeat` | api lideri, her dakika | `{checked_at, last_success_at, problem, error}` |
 

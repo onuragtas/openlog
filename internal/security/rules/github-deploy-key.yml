@@ -1,0 +1,21 @@
+title: New deploy key on a GitHub repository
+id: openlog.github-deploy-key
+status: stable
+description: >-
+  A deploy key was added to the repository since the last scan. It gives access to the code without an account, and keeps working when people leave.
+level: high
+tags: [attack.persistence, attack.t1098.004]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: deploy_key_new}
+  condition: selection
+falsepositives:
+  - A new server or CI that the team set up.
+openlog:
+  finding: 'New deploy key on {Where}: {Object}'
+  item: '{Where} {Object}'
+  remediation: >-
+    Find out which server uses it. Remove it if nobody knows, and prefer keys that can only read.
+  tests:
+    - {expect: match, event: {State: 'deploy_key_new', Object: 'server', Where: 'acme/shop', Value: 'read'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

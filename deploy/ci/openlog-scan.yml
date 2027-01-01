@@ -1,0 +1,27 @@
+# Scans this repository every day and sends the results to openlog (https://github.com/onuragtas/openlog/blob/master/docs/operations/repository-scans.md).
+# Copy it to .github/workflows/openlog-scan.yml and repository-scan.sh to .github/openlog-scan.sh. Needs the variable OPENLOG_URL and the secret
+# OPENLOG_FINDINGS_KEY, an API key with the role findings_writer.
+name: openlog-scan
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # a secret that was removed later is still in the history
+          persist-credentials: false
+      - run: bash .github/openlog-scan.sh
+        env:
+          OPENLOG_URL: ${{ vars.OPENLOG_URL }}
+          OPENLOG_FINDINGS_KEY: ${{ secrets.OPENLOG_FINDINGS_KEY }}
+          OPENLOG_REPOSITORY: ${{ github.repository }}

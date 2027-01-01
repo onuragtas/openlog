@@ -188,6 +188,9 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 			}
 			return cs, err
 		}
+		if cfg.Containers.Images {
+			a.inv.Images = &inventory.Images{Source: a.ctr}
+		}
 	}
 	if cfg.Discovery.Enabled {
 		rs, err := LoadRules(cfg.Discovery.RulesDir)

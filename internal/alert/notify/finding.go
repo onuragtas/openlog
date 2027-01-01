@@ -64,42 +64,41 @@ const (
 
 var severityMarks = map[string]string{"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🔵", "info": "⚪"}
 
-func severityName(s string) string {
-	if s == "" {
-		return ""
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
-}
+func severityName(l Lang, s string) string { return l.Upper(l.Severity(s)) }
 
 // findingHead is the first line: how bad, where and how many, without the title, which follows.
 func findingHead(ev Event) string {
-	top := ev.Findings[0]
-	where := ""
-	if s := oneLine(top.Subject); s != "" {
-		where = " on " + s
+	l, top := ev.lang(), ev.Findings[0]
+	where := oneLine(top.Subject)
+	on := func(s string) string {
+		if where == "" {
+			return s
+		}
+		return l.F("%s on %s", s, where)
 	}
 	switch a := ev.Attack; {
 	case a != nil && a.Added:
-		return fmt.Sprintf("%s Added to an attack%s: %s, %d findings", severityMarks[a.Severity], where, a.Severity, a.Findings)
+		return severityMarks[a.Severity] + " " + on(l.T("Added to an attack")) + l.F(": %s, %d findings", l.Severity(a.Severity), a.Findings)
 	case len(ev.Findings) > 1:
-		return fmt.Sprintf("%s %d findings%s, the highest is %s", severityMarks[top.Severity], len(ev.Findings), where, top.Severity)
+		return severityMarks[top.Severity] + " " + on(l.F("%d findings", len(ev.Findings))) + l.F(", the highest is %s", l.Severity(top.Severity))
 	}
-	return severityMarks[top.Severity] + " " + severityName(top.Severity) + where
+	return severityMarks[top.Severity] + " " + on(severityName(l, top.Severity))
 }
 
 // findingBody is the rest of the text.
 func findingBody(ev Event) string {
 	var lines []string
+	l := ev.lang()
 	several := len(ev.Findings) > 1
 	for i, f := range ev.Findings {
 		if i == maxMessageFindings {
-			lines = append(lines, "", fmt.Sprintf("and %d more", len(ev.Findings)-i))
+			lines = append(lines, "", l.F("and %d more", len(ev.Findings)-i))
 			break
 		}
 		title := oneLine(f.Title)
 		facts := f.Facts
 		if several {
-			title = fmt.Sprintf("%d. %s: %s", i+1, severityName(f.Severity), title)
+			title = fmt.Sprintf("%d. %s: %s", i+1, severityName(l, f.Severity), title)
 			if i > 0 {
 				title = "\n" + title
 			}
@@ -107,7 +106,7 @@ func findingBody(ev Event) string {
 		}
 		lines = append(lines, title)
 		if f.Reopened {
-			lines = append(lines, "It was closed or accepted before and is open again.")
+			lines = append(lines, l.T("It was closed or accepted before and is open again."))
 		}
 		for _, x := range facts {
 			if v := oneLine(x.Value); v != "" {
@@ -116,12 +115,12 @@ func findingBody(ev Event) string {
 		}
 	}
 	if a := ev.Attack; a != nil {
-		text := fmt.Sprintf("Attack: %s, %d findings", a.Severity, a.Findings)
+		text := l.F("Attack: %s, %d findings", l.Severity(a.Severity), a.Findings)
 		if len(a.Hosts) > 1 {
-			text += fmt.Sprintf(" on %d hosts", len(a.Hosts))
+			text = l.F("%s on %d hosts", text, len(a.Hosts))
 		}
 		if a.Reason != "" {
-			text += ". One step above its worst finding: " + a.Reason
+			text += l.F(". More severe than its worst finding: %s", a.Reason)
 		}
 		lines = append(lines, "", text)
 	}
@@ -135,7 +134,7 @@ func findingBody(ev Event) string {
 func findingLinks(ev Event) string {
 	out := ""
 	if a := ev.Attack; a != nil && a.URL != "" {
-		out += "\nOpen attack: " + oneLine(a.URL)
+		out += "\n" + ev.lang().T("Open attack") + ": " + oneLine(a.URL)
 	}
 	if u := oneLine(ev.Incident.URL); u != "" && (ev.Attack == nil || !ev.Attack.Added) {
 		out += "\n" + ev.openLabel() + ": " + u
@@ -145,17 +144,17 @@ func findingLinks(ev Event) string {
 
 // findingSubject is the subject line of a mail. It names the finding, because a list of mails shows nothing else.
 func findingSubject(ev Event) string {
-	top := ev.Findings[0]
-	head := severityName(top.Severity)
+	l, top := ev.lang(), ev.Findings[0]
+	head := severityName(l, top.Severity)
 	if a := ev.Attack; a != nil && a.Added {
-		head = "Added to an attack (" + a.Severity + ")"
+		head = l.T("Added to an attack") + " (" + l.Severity(a.Severity) + ")"
 	}
 	if s := oneLine(top.Subject); s != "" {
-		head += " on " + s
+		head = l.F("%s on %s", head, s)
 	}
 	head += ": " + oneLine(top.Title)
 	if n := len(ev.Findings) - 1; n > 0 {
-		head += fmt.Sprintf(" and %d more", n)
+		head += " " + l.F("and %d more", n)
 	}
 	return head
 }

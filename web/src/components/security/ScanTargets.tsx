@@ -132,7 +132,10 @@ function TargetRow({ target, scanners }: { target: SecurityScanTarget; scanners:
           ))}
         </ul>
       </TableCell>
-      <TableCell label={t("security.scanner.targets.every")}>{t("security.scanner.targets.days", { count: target.interval_days })}</TableCell>
+      <TableCell label={t("security.scanner.targets.every")}>
+        {target.kind === "github" ? t("security.scanner.targets.sixHours") : t("security.scanner.targets.days", { count: target.interval_days })}
+        {target.kind === "domain" && <p className="text-xs text-muted-foreground">{t("security.scanner.targets.sixHoursDomain")}</p>}
+      </TableCell>
       <TableCell className="text-right max-md:text-left">
         <WriteGuard>
           <div className="flex flex-wrap justify-end gap-2 max-md:justify-start">

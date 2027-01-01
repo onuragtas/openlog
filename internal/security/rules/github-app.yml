@@ -1,0 +1,20 @@
+title: New app in a GitHub organization
+id: openlog.github-app
+status: stable
+description: >-
+  A GitHub App was installed in the organization since the last scan. It acts with the permissions it was given, without a person signing in.
+level: high
+tags: [attack.persistence, attack.t1098]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: app_new}
+  condition: selection
+openlog:
+  finding: 'New GitHub App in {Where}: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Find out who installed it and what it may do: organization settings > GitHub Apps. Remove it if nobody needs it, and limit it to the repositories it
+    is for.
+  tests:
+    - {expect: match, event: {State: 'app_new', Object: 'renovate', Where: 'acme'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

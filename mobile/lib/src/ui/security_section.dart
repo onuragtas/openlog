@@ -1,11 +1,12 @@
-// Security, as one section with thirteen tabs: the findings, the risks somebody
+// Security, as one section with fifteen tabs: the findings, what is
+// watched, the risks somebody
 // accepted, the security sensors, the outbound allowlist, where programs come
 // from, who sends e-mail, the rules, the scans, the controls of CIS and
 // ISO 27001, the addresses blocked at the firewall, the organization's own
-// checks, what the rules have learned, and what is set up once.
+// checks, what the rules have learned, the kept log lines about logins, and what
+// is set up once.
 //
-// Writing log rules, choosing what is scanned and the finding settings stay on
-// the web.
+// Writing log rules and choosing what is scanned stay on the web.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -21,7 +22,11 @@ import 'detail_scaffold.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
 import 'scanner_status.dart';
+import 'exception_patterns_screen.dart';
+import 'security_coverage_body.dart';
 import 'security_dmarc_body.dart';
+import 'security_log_body.dart';
+import 'security_exposure_screen.dart';
 import 'security_blocks_body.dart';
 import 'security_attacks_screen.dart';
 import 'security_checks_body.dart';
@@ -35,6 +40,25 @@ import 'security_sensors_body.dart';
 import 'security_settings_body.dart';
 import 'severity.dart';
 import 'vuln_work.dart';
+
+/// The tabs in their order, by the names their keys have.
+const _tabNames = [
+  'findings',
+  'coverage',
+  'exceptions',
+  'sensors',
+  'outbound',
+  'origin',
+  'dmarc',
+  'rules',
+  'scans',
+  'compliance',
+  'blocks',
+  'checks',
+  'learning',
+  'log',
+  'settings',
+];
 
 class SecuritySection extends StatefulWidget {
   const SecuritySection({
@@ -63,7 +87,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 13, vsync: this)
+    _tabs = TabController(length: _tabNames.length, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -95,6 +119,10 @@ class _SecuritySectionState extends State<SecuritySection>
             Tab(
               key: const Key('security-tab-findings'),
               text: l.securityTabFindings,
+            ),
+            Tab(
+              key: const Key('security-tab-coverage'),
+              text: l.securityTabCoverage,
             ),
             Tab(
               key: const Key('security-tab-exceptions'),
@@ -131,6 +159,7 @@ class _SecuritySectionState extends State<SecuritySection>
               key: const Key('security-tab-learning'),
               text: l.securityTabLearning,
             ),
+            Tab(key: const Key('security-tab-log'), text: l.securityTabLog),
             Tab(
               key: const Key('security-tab-settings'),
               text: l.securityTabSettings,
@@ -146,57 +175,68 @@ class _SecuritySectionState extends State<SecuritySection>
                 sections: sections,
                 active: on(0),
               ),
-              _ExceptionsBody(
+              SecurityCoverageBody(
                 session: session,
                 sections: sections,
                 active: on(1),
+                onTab: (name) => _tabs.animateTo(_tabNames.indexOf(name)),
               ),
-              SecuritySensorsBody(
+              _ExceptionsBody(
                 session: session,
                 sections: sections,
                 active: on(2),
               ),
-              SecurityOutboundBody(
+              SecuritySensorsBody(
                 session: session,
                 sections: sections,
                 active: on(3),
               ),
-              SecurityOriginBody(
+              SecurityOutboundBody(
                 session: session,
                 sections: sections,
                 active: on(4),
               ),
-              SecurityDmarcBody(
+              SecurityOriginBody(
                 session: session,
                 sections: sections,
                 active: on(5),
               ),
-              _RulesBody(session: session, sections: sections, active: on(6)),
-              _ScansBody(session: session, sections: sections, active: on(7)),
-              _ComplianceBody(
+              SecurityDmarcBody(
                 session: session,
                 sections: sections,
-                active: on(8),
+                active: on(6),
               ),
-              SecurityBlocksBody(
+              _RulesBody(session: session, sections: sections, active: on(7)),
+              _ScansBody(session: session, sections: sections, active: on(8)),
+              _ComplianceBody(
                 session: session,
                 sections: sections,
                 active: on(9),
               ),
-              SecurityChecksBody(
+              SecurityBlocksBody(
                 session: session,
                 sections: sections,
                 active: on(10),
               ),
-              SecurityLearningBody(
+              SecurityChecksBody(
                 session: session,
                 sections: sections,
                 active: on(11),
               ),
-              SecuritySettingsBody(
+              SecurityLearningBody(
                 session: session,
                 sections: sections,
                 active: on(12),
+              ),
+              SecurityLogBody(
+                session: session,
+                sections: sections,
+                active: on(13),
+              ),
+              SecuritySettingsBody(
+                session: session,
+                sections: sections,
+                active: on(14),
               ),
             ],
           ),
@@ -1016,6 +1056,21 @@ class _ExceptionsBodyState extends SecurityTabState<_ExceptionsBody> {
     c.refresh();
   }
 
+  Future<void> _patterns() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExceptionPatternsScreen(
+          session: widget.session,
+          sections: widget.sections,
+        ),
+      ),
+    );
+    // What a pattern accepts or gives back is in both lists.
+    final findings = widget.sections.securityFindings;
+    if (mounted) await widget.sections.securityExceptions.refresh();
+    if (findings.loaded) await findings.refresh();
+  }
+
   Future<void> _revoke(SecurityException e) async {
     if (!await confirmRevokeException(context)) return;
     final done = await widget.sections.securityExceptions.revoke(e.id);
@@ -1055,6 +1110,12 @@ class _ExceptionsBodyState extends SecurityTabState<_ExceptionsBody> {
                       label: Text(l.securityExceptionsEnded),
                       selected: c.ended,
                       onSelected: (_) => _show(ended: true),
+                    ),
+                    ActionChip(
+                      key: const Key('security-exception-patterns'),
+                      avatar: const Icon(Icons.chevron_right, size: 18),
+                      label: Text(l.exceptionPatternsTitle),
+                      onPressed: _patterns,
                     ),
                   ],
                 ),
@@ -1347,6 +1408,20 @@ class _ScansBodyState extends SecurityTabState<_ScansBody> {
           ScannerStatus(
             controller: widget.sections.securityScanner,
             baseUrl: widget.session.baseUrl ?? '',
+          ),
+          ListTile(
+            key: const Key('security-exposure'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.exposureTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SecurityExposureScreen(
+                  client: widget.session.client!,
+                  baseUrl: widget.session.baseUrl ?? '',
+                ),
+              ),
+            ),
           ),
           Text(
             l.securityScannerOthers,

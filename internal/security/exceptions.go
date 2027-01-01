@@ -25,6 +25,24 @@ type Exception struct {
 	EndReason      string
 }
 
+// blindness are the rules that say openlog no longer sees something. An accepted one would keep that quiet for months, which is what
+// somebody who switched the sensor off needs; so its exception ends within MaxBlindExceptionDuration.
+var blindness = map[string]bool{
+	RuleSensorSilent: true, builtinPrefix + "sensor-degraded": true, builtinPrefix + "sensor-events-lost": true, builtinPrefix + "host-identity-mismatch": true,
+	builtinPrefix + "log-tampering": true, builtinPrefix + "journal-reset": true, builtinPrefix + "database-audit-off": true,
+	builtinPrefix + "database-audit-silent": true, builtinPrefix + "check-silent": true, builtinPrefix + "installation-backup-untested": true,
+	// Of other parts of openlog that came later than this list.
+	builtinPrefix + "host-no-system-log": true, builtinPrefix + "journal-lost": true, builtinPrefix + "sensor-log-tampering": true,
+}
+
+// MaxExceptionOf is how long the findings of a rule may be accepted for.
+func MaxExceptionOf(ruleID string) time.Duration {
+	if blindness[ruleID] {
+		return MaxBlindExceptionDuration
+	}
+	return MaxExceptionDuration
+}
+
 // CreateException accepts the risk of a finding until expiresAt, replacing a running exception. There is no permanent exception:
 // expiresAt is required and at most MaxExceptionDuration away.
 func (s *Store) CreateException(ctx context.Context, orgID, findingID, reason, ownerID string, expiresAt time.Time, a Actor) (*Exception, error) {
@@ -47,10 +65,13 @@ func (s *Store) CreateException(ctx context.Context, orgID, findingID, reason, o
 		if err := lockAttacks(ctx, tx, orgID); err != nil {
 			return err
 		}
-		var status, title string
-		if err := tx.QueryRow(ctx, `SELECT status, title FROM security_findings WHERE org_id = $1 AND id::text = $2 FOR UPDATE`, orgID, findingID).
-			Scan(&status, &title); err != nil {
+		var status, title, rule string
+		if err := tx.QueryRow(ctx, `SELECT status, title, rule_id FROM security_findings WHERE org_id = $1 AND id::text = $2 FOR UPDATE`, orgID, findingID).
+			Scan(&status, &title, &rule); err != nil {
 			return mapErr(err)
+		}
+		if limit := MaxExceptionOf(rule); expiresAt.After(now.Add(limit)) {
+			return invalid("expires_at", "must be at most %d days away: the finding says that openlog does not see something", int(limit.Hours()/24))
 		}
 		if status == StatusResolved {
 			return ErrConflict
@@ -109,9 +130,9 @@ func (s *Store) exception(ctx context.Context, orgID, id string) (*Exception, er
 
 // ListExceptions returns the running exceptions, soonest expiry first, or with ended the past ones, newest first.
 func (s *Store) ListExceptions(ctx context.Context, orgID string, ended bool, limit, offset int) ([]Exception, int, error) {
-	cond, order := ` e.ended_at IS NULL AND e.expires_at > now()`, ` ORDER BY e.expires_at, e.id`
+	cond, order := ` e.pattern_id IS NULL AND e.ended_at IS NULL AND e.expires_at > now()`, ` ORDER BY e.expires_at, e.id`
 	if ended {
-		cond, order = ` (e.ended_at IS NOT NULL OR e.expires_at <= now())`, ` ORDER BY coalesce(e.ended_at, e.expires_at) DESC, e.id`
+		cond, order = ` e.pattern_id IS NULL AND (e.ended_at IS NOT NULL OR e.expires_at <= now())`, ` ORDER BY coalesce(e.ended_at, e.expires_at) DESC, e.id`
 	}
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM security_exceptions e WHERE e.org_id = $1 AND`+cond, orgID).Scan(&total); err != nil {
@@ -168,6 +189,9 @@ func (s *Store) ExpireExceptions(ctx context.Context) (int, error) {
 	// An exception can outlive its finding, which was fixed in the meantime; then there is nothing to reopen.
 	if _, err := s.pool.Exec(ctx, `UPDATE security_exceptions e SET ended_at = $1, end_reason = 'expired' FROM security_findings f
 		WHERE f.id = e.finding_id AND e.ended_at IS NULL AND e.expires_at <= $1 AND f.status = 'resolved'`, now); err != nil {
+		return 0, err
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE security_exception_patterns SET ended_at = $1, end_reason = 'expired' WHERE ended_at IS NULL AND expires_at <= $1`, now); err != nil {
 		return 0, err
 	}
 	rows, err := s.pool.Query(ctx, `SELECT id::text, org_id::text FROM security_findings WHERE status = 'accepted' AND accepted_until <= $1

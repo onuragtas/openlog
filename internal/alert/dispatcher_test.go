@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"sort"
 	"sync"
 	"testing"
@@ -442,11 +443,42 @@ func TestAnAnswerIsNotMuted(t *testing.T) {
 	for _, x := range []struct {
 		ev    notify.Event
 		muted bool
-	}{{notify.Event{Event: notify.EventReview}, true}, {notify.Event{Event: notify.EventAnswer, Reply: &notify.Reply{MessageID: 1}}, false}} {
+	}{{notify.Event{Event: notify.EventReview}, true}, {notify.Event{Event: notify.EventAnswer, Reply: &notify.Reply{MessageID: 1}}, false},
+		{notify.Event{Event: notify.EventProtection}, false}} {
 		payload, _ := json.Marshal(x.ev)
 		out := d.muteWithoutIncident(t.Context(), &Delivery{Notification: Notification{OrgID: "org-1", Kind: KindFinding, Payload: payload}}, t0)
 		if (out != nil) != x.muted {
 			t.Errorf("%s: %+v", x.ev.Event, out)
 		}
+	}
+}
+
+// Who switches a channel off must not thereby keep the people in it from hearing that they did.
+func TestAChannelThatIsOffStillHearsAboutTheProtection(t *testing.T) {
+	d := NewDispatcher(newMemOutbox(), nil, nil, DispatcherOptions{Now: func() time.Time { return t0 }})
+	for event, refused := range map[string]bool{notify.EventFinding: true, notify.EventProtection: false} {
+		payload, _ := json.Marshal(notify.Event{Event: event})
+		del := &Delivery{Notification: Notification{OrgID: "org-1", Kind: KindFinding, Payload: payload}, Channel: &Channel{Type: "telegram"}}
+		if got := !del.Channel.Enabled && !aboutProtection(del); got != refused {
+			t.Errorf("%s: refused %t", event, got)
+		}
+		if refused {
+			if out := d.Process(t.Context(), del); out.Status != StatusFailed || out.Error != "channel disabled" {
+				t.Errorf("%s: %+v", event, out)
+			}
+		}
+	}
+}
+
+func TestWhatADestinationIs(t *testing.T) {
+	old := &Channel{Type: notify.TypeTelegram, Config: ChannelConfig{Telegram: &notify.TelegramConfig{ChatID: "-1", Buttons: true}}}
+	same := func(c *notify.TelegramConfig, token string) bool {
+		return reflect.DeepEqual(destination(old, map[string]string{"bot_token": "a"}), destination(&Channel{Type: notify.TypeTelegram, Config: ChannelConfig{Telegram: c}}, map[string]string{"bot_token": token}))
+	}
+	if !same(&notify.TelegramConfig{ChatID: "-1"}, "a") {
+		t.Error("switching the buttons off is another destination")
+	}
+	if same(&notify.TelegramConfig{ChatID: "-2", Buttons: true}, "a") || same(&notify.TelegramConfig{ChatID: "-1", Buttons: true}, "b") {
+		t.Error("another chat or bot is the same destination")
 	}
 }

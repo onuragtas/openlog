@@ -139,14 +139,21 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-setuid-file`, `openlog.sensor-setuid-run` | T1548.001 | critical |
 | `openlog.sensor-reverse-shell` shell whose input is a network connection | T1059.004 | critical |
 | `openlog.sensor-suspicious-command` | T1059.004, T1105, T1027 | critical |
+| `openlog.sensor-web-account-shell` the account of a web server started a shell, a download tool or an interpreter without a login | T1505.003, T1059.004 | critical |
+| `openlog.sensor-database-shell` a database server itself started a shell | T1059.004, T1190 | critical |
+| `openlog.sensor-log-tampering` a program clears a system log, or stops logging or an agent, whoever runs it | T1070.002, T1562.001 | critical |
+| `openlog.sensor-crypto-miner` crypto miner | T1496 | critical |
+| `openlog.sensor-defences-off` firewall, SELinux or AppArmor turned off | T1562.004 | high |
+| `openlog.sensor-history-cleared` shell history deleted or turned off | T1070.003 | high |
+| `openlog.sensor-service-download` a service, not a person or cron, starts curl, wget or netcat on the host | T1105 | medium |
 | `openlog.sensor-fileless` program without a file | T1620 | critical |
 | `openlog.sensor-privilege-gain` root without sudo, su or setuid | T1068 | critical |
 | `openlog.sensor-temp-program` program in `/tmp`, `/dev/shm` | T1059, T1036.005 | medium |
 | `openlog.sensor-shell-connection` a shell itself connects to the internet | T1059.004, T1095 | critical |
-| `openlog.sensor-outbound` not on the allowlist | T1071, T1041 | high |
+| `openlog.sensor-outbound` not on the allowlist and not learned | T1071, T1041 | high |
 | `openlog.sensor-listed-connection` connection to a server that controls malware, or to a criminal network | T1071 | critical |
 | `openlog.sensor-account-file` accounts written by hand | T1136.001, T1098 | high |
-| `openlog.sensor-account-group`, `openlog.sensor-account-shell` a member of a group that can become root, not added by a tool; a shell for an account that had none | T1098 | high |
+| `openlog.sensor-account-group`, `openlog.sensor-account-shell` a member of a group that can become root, and a shell for an account that had none, neither given by a tool: those are in the log (`openlog.privileged-group`, `openlog.account-shell`) | T1098 | high |
 | `openlog.sensor-profile` | T1546.004, T1037.004 | medium |
 | `openlog.sensor-watched-file` | T1565.001 | high |
 | `openlog.sensor-program-system`, `-program-local`, `-program-baseline` | T1036.005, T1554 | high, medium, low |
@@ -155,7 +162,9 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-inbound` off until switched on | T1190 | medium |
 | `openlog.sensor-silent` | T1562.001 | high, sent at once |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | medium |
-| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium, medium, high (sent at once) |
+| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium (high and at once for a host without a sensor that is known for a week), medium, high (sent at once) |
+| `openlog.host-no-system-log` the sensor reports and no system log arrives ([security-operations.md](security-operations.md) §2) | T1562.006 | high, sent at once |
+| `openlog.host-new-port` a program listens where other machines can reach it ([security-operations.md](security-operations.md) §7) | T1571 | high, sent at once |
 | `openlog.machine-new` a machine without an agent on a known network, off until switched on ([discovery.md](discovery.md) §5) | T1200 | medium |
 
 More than 50 unexplained changes of one category in one report are 50 findings and one that says how many there were.
@@ -163,9 +172,9 @@ More than 50 unexplained changes of one category in one report are 50 findings a
 **Silence.** Ingest writes down directly in PostgreSQL when it heard from a sensor and since when it has been listening (`ingest_liveness`), so a slow pipeline is not mistaken for a silent host. A sensor is silent after 3.5 minutes, a host that signs after
 15 minutes, if an ingest process was listening all that time. The finding closes by itself when it reports again. Somebody with root can stop the sensor; they cannot keep that secret.
 
-**Outbound allowlist.** For 7 days after the sensor first reported connections, a host's destinations are only collected. Then they are **proposed**; nothing is allowed until an administrator says so. Shells, interpreters (Python, PHP, Node.js, Java…) and download tools (curl, wget, nc,
+**Outbound allowlist.** For 7 days after the sensor first reported connections, a host's destinations are only collected. Then they count as allowed and are shown for review ([security-operations.md](security-operations.md) §8); with `learned_counts: false` they are only proposed, and nothing is allowed until an administrator says so. Shells, interpreters (Python, PHP, Node.js, Java…) and download tools (curl, wget, nc,
 ssh…) connect to whatever they are told to: they are listed for a decision one by one and never proposed. Internal addresses (RFC 1918, 100.64.0.0/10, link-local, ULA) are one destination, `internal`, and never a finding of this rule. A program with more than 5 addresses on one port is
-proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only after alerts were switched on, and only for hosts that have learned. A person can end the learning earlier ([security.md](security.md) §4.1); a connection is judged by the time it was opened, so one from before the end that arrives later is not reported.
+proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only for hosts that have learned. A person can end the learning earlier ([security.md](security.md) §4.1); a connection is judged by the time it was opened, so one from before the end that arrives later is not reported.
 
 **Inbound.** Nothing is a finding until an administrator switches the alerts on (Security → Settings) and says who is expected, such as the networks of a CDN: openlog cannot know which hosts are meant to be public. An entry is `ADDRESS [PORT] [HOST]`, with `any` for every address; at most 500. All unexpected
 addresses of one program and port are one finding. The settings page shows what connected in the last 24 hours and what of it is not expected.
@@ -188,7 +197,7 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 
 `.deb`, `.rpm` and a tarball are built, listed in the signed release manifest (component `security-agent`) and verified like those of the eBPF profiler ([ebpf-profiler.md](ebpf-profiler.md)):
 
-- `install.sh --with-security-agent` installs the package. Never without that flag.
+- `install.sh --with-security-agent` installs the package. Never without that flag. It also switches the systemd journal on for the infra agent, which the rules about logins and sudo read; `--no-system-log` refuses ([security-operations.md](security-operations.md) §2).
 - **It updates itself.** Where a sensor is installed, by whatever means, the infra agent keeps it at its own version: it downloads the signed release, and the privileged step of its next start verifies it again, switches to it and restarts the sensor. Rules and checks of a new version are active at once.
   A package's files stay as they are; newer versions are put next to them (`versions/<v>`), and the unit of the newest one goes to `/etc/systemd/system`. A version that does not start, or does not stay up for `health_check_after` (2 minutes), is replaced by the one before it, or by the packaged one, and is not tried again.
 - `security_agent.mode` in the infra agent's configuration: `update` (default) does the above and never installs a sensor by itself; `auto` also installs it where there is none; `manual` leaves it alone; `off` goes back to the packaged version, or removes what the agent installed. The fleet page does not control it yet.
@@ -256,7 +265,7 @@ like any other.
 | `sudo` every hour | `openlog.posture-sudo-nopasswd`: `NOPASSWD: ALL` as root, or `!authenticate` | high |
 | `secrets` every hour | `openlog.posture-secret-arguments`: a program that has run for 10 minutes has a password or token in its arguments | high |
 | `packages` every 6 hours | `openlog.posture-package-file`: a program or library of sshd, sudo, PAM, libc, coreutils, procps, systemd… is not the one its package installed · `-pam-unowned`: a PAM module no package installed | critical |
-| `kernel` every hour | `openlog.posture-kernel-module`: a module from outside the kernel and no package · `-kernel-hidden`: the trace of one, and none to be seen | high |
+| `kernel` every hour | `openlog.posture-kernel-module`: a module from outside the kernel and no package · `-kernel-hidden`: the trace of one, and none to be seen | high; critical for the hidden one, sent at once |
 | `container_code` every 6 hours | `openlog.posture-container-code`: code written into a running container after it started | high |
 | `webshells` every 6 hours | `openlog.posture-webshell`: web shells in web directories, and those and reverse shells in `/tmp`, `/var/tmp`, `/dev/shm`; on the host and in containers, volumes included | critical |
 | `backups` every hour | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: a database with data for more than 7 days and nothing that looks like a backup · `-backup-local`: nothing in the jobs copies the backups to another machine | high · medium |
@@ -349,7 +358,7 @@ sensor takes no instructions from openlog (§1), and a list on the server would 
 
 ## 11. Evidence of a critical moment (D-186)
 
-Who breaks in tidies up. So the sensor writes down what the host looks like the moment it sees one of these, without being asked: a shell or interpreter on a network connection, a program without a file, a process that became root, a shell that connects to the internet, a download piped into a shell, a decoy or guarded
+Who breaks in tidies up. So the sensor writes down what the host looks like the moment it sees one of these, without being asked: a shell or interpreter on a network connection, a program without a file, a process that became root, a web server that starts a shell or a download tool, a shell that connects to the internet, a download piped into a shell, a decoy or guarded
 file that was opened, and an unexplained change of `ld.so.preload` or PAM. openlog cannot ask for it: that would be a command (§1).
 
 - **What is in it:** the process (program, command, directory, user, parents, open files, capabilities), all processes as a tree, network connections with their programs, the last logins, names of files that changed in the last hour in `/tmp`, `/var/tmp`, `/dev/shm` and web directories, and the containers.

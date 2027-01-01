@@ -290,6 +290,47 @@ func TestOpenSignupNeedsTheEnvironment(t *testing.T) {
 	}
 }
 
+func TestBackupEncryptionSettings(t *testing.T) {
+	e, f := newInstallationEnv(t, auth.Config{}, config.Server{}, true)
+	owner := e.login(t, "owner@example.com", ownerPassword)
+	rec := owner.do(http.MethodPost, "/api/v1/installation/backup/key", nil)
+	key := decode[map[string]string](t, rec)
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" || !strings.HasPrefix(key["public_key"], "age1") || !strings.Contains(key["key_file"], key["private_key"]) {
+		t.Fatalf("%d %v", rec.Code, rec.Header())
+	}
+	patch := func(v map[string]any) (int, string) {
+		rec := owner.do(http.MethodPatch, "/api/v1/installation/settings", map[string]any{"backup": v})
+		return rec.Code, rec.Body.String()
+	}
+	if code, body := patch(map[string]any{"recipients": []string{key["private_key"]}}); code != http.StatusBadRequest || strings.Contains(body, key["private_key"]) || !strings.Contains(body, "private key") {
+		t.Errorf("the private key: %d %s", code, body)
+	}
+	// An updater from before encryption would go on writing plain files.
+	f.states[backup.StateKey] = backup.State{Enabled: true}
+	if code, body := patch(map[string]any{"recipients": []string{key["public_key"]}}); code != http.StatusConflict || !strings.Contains(body, "older") {
+		t.Errorf("an old updater: %d %s", code, body)
+	}
+	f.states[backup.StateKey] = backup.State{Enabled: true, CanEncrypt: true, TestEnabled: true, TestError: "pg_restore exited 1", TestFile: "daily-x.dump"}
+	if code, body := patch(map[string]any{"recipients": []string{key["public_key"]}, "restore_test": true}); code != http.StatusOK {
+		t.Fatalf("%d %s", code, body)
+	}
+	if code, body := patch(map[string]any{"security_logs": true}); code != http.StatusBadRequest || !strings.Contains(body, "S3") {
+		t.Errorf("logs without a target: %d %s", code, body)
+	}
+	if code, body := patch(map[string]any{"security_logs": true, "s3": map[string]any{"url": "https://s3.example.com/b/"}}); code != http.StatusOK {
+		t.Errorf("logs with a target: %d %s", code, body)
+	}
+	rec = owner.do(http.MethodGet, "/api/v1/installation/settings", nil)
+	b := decode[installationJSON](t, rec).Backup
+	if len(b.Recipients) != 1 || b.Recipients[0] != key["public_key"] || b.Sources["recipients"] != "console" || !b.SecurityLogs.Enabled || !strings.Contains(b.RestoreTest.Warning, "pg_restore exited 1") ||
+		strings.Contains(rec.Body.String(), key["private_key"]) {
+		t.Errorf("%s", rec.Body)
+	}
+	if code, _ := patch(map[string]any{"recipients": []string{}}); code != http.StatusOK {
+		t.Error("encryption cannot be switched off")
+	}
+}
+
 func TestInstallationActions(t *testing.T) {
 	e, f := newInstallationEnv(t, auth.Config{}, config.Server{}, true)
 	owner := e.login(t, "owner@example.com", ownerPassword)

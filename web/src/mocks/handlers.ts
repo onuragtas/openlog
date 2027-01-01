@@ -29,6 +29,7 @@ import { securityOriginHandlers } from "./security-origin";
 import { securityReviewHandlers } from "./security-review";
 import { securityAttackHandlers } from "./security-attacks";
 import { securityCheckHandlers } from "./security-checks";
+import { securityOperationsHandlers } from "./security-operations";
 import { securityLearningHandlers } from "./security-learning";
 import { securitySensorHandlers } from "./security-sensor";
 import { syntheticHandlers } from "./synthetics";
@@ -364,6 +365,7 @@ export const handlers = [
   ...securityHandlers, // mocks/security.ts: security findings, exceptions, rules and scans (D-161)
   ...machineHandlers, // mocks/machines.ts: machines without an agent (D-179)
   ...securityOriginHandlers, // mocks/security-origin.ts: DMARC reports and the origin of programs (D-176)
+  ...securityOperationsHandlers, // mocks/security-operations.ts: coverage, exceptions by pattern, ports, import (D-185)
   ...securityLearningHandlers, // mocks/security-learning.ts: what rules learned and what is expected (D-183)
   ...securitySensorHandlers, // mocks/security-sensor.ts: sensors, events and the outbound allowlist (D-163)
   ...vulnerabilityHandlers, // mocks/vulnerabilities.ts: vulnerable packages per host (D-142)

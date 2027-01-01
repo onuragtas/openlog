@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/onuragtas/openlog/internal/alert/notify"
 	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
 
@@ -115,7 +116,7 @@ func TestALoginInTheFirstWeekIsExplainedAndInStrictModeReported(t *testing.T) {
 			t.Fatalf("%+v", r)
 		}
 	}
-	if l.rule(RuleOutbound).Reports || !slices.ContainsFunc(l.Immediate, func(v RuleView) bool { return v.ID == "openlog.ssh-password-login" }) || len(l.Immediate) < 20 {
+	if !l.rule(RuleOutbound).Reports || l.rule(RuleNewPort).Days != 7 || !slices.ContainsFunc(l.Immediate, func(v RuleView) bool { return v.ID == "openlog.ssh-password-login" }) || len(l.Immediate) < 20 {
 		t.Fatalf("%+v", l.Immediate)
 	}
 	if len(l.WithoutLog) != 1 || l.WithoutLog[0].HostID != "quiet" || len(l.Hosts) != 1 || l.Hosts[0].HostName != "h1-name" {
@@ -124,9 +125,9 @@ func TestALoginInTheFirstWeekIsExplainedAndInStrictModeReported(t *testing.T) {
 	if got := append(e.learned(ruleSSH), e.learned(ruleSudo)...); !slices.Equal(got, []string{"h1 onur@192.0.2.10> x1", "h1 onur>root x1"}) {
 		t.Fatalf("%q", got)
 	}
-	note, err := e.s.LearningNote(e.ctx, e.org, "UTC")
+	note, err := e.s.LearningNote(e.ctx, e.org, "UTC", notify.LangEN)
 	e.must(err)
-	if !strings.HasPrefix(note, "2 security rules still learn until "+l.rule(ruleSSH).LastUntil.Format("2006-01-02")) {
+	if !strings.HasPrefix(note, "Still learning until "+l.rule(ruleSSH).LastUntil.Format("2006-01-02")) {
 		t.Fatal(note)
 	}
 
@@ -144,7 +145,7 @@ func TestALoginInTheFirstWeekIsExplainedAndInStrictModeReported(t *testing.T) {
 		AND payload::text LIKE '%Unexpected use of sudo: onur as root%' AND payload::text LIKE '%apt-get update%'`, e.org); n != 1 {
 		t.Fatalf("%d messages about the login and the command, want one", n)
 	}
-	if note, _ := e.s.LearningNote(e.ctx, e.org, "UTC"); note != "" {
+	if note, _ := e.s.LearningNote(e.ctx, e.org, "UTC", notify.LangEN); note != "" {
 		t.Fatalf("a strict rule does not learn: %s", note)
 	}
 }
@@ -437,7 +438,7 @@ func TestTheDigestSaysWhatStillLearns(t *testing.T) {
 	e.observe(e.event("x", "x", SeverityLow))
 	e.advance(25 * time.Hour)
 	e.must(e.s.SendDigests(e.ctx))
-	if n := e.count(`SELECT count(*) FROM alert_notifications WHERE org_id = $1 AND payload::text LIKE '%2 security rules still learn until %on up to 1 host and report nothing new before that%'`, e.org); n != 1 {
+	if n := e.count(`SELECT count(*) FROM alert_notifications WHERE org_id = $1 AND payload::text LIKE '%Still learning until %, on up to 1 hosts: %These rules report nothing new before that%'`, e.org); n != 1 {
 		t.Fatalf("%d digests say it", n)
 	}
 }
@@ -449,7 +450,7 @@ func TestEndingTheLearningOfConnections(t *testing.T) {
 	}
 	e.send("h1", sensorevent.KindStatus, sensorevent.Status{Files: true, Processes: true, Connections: true})
 	conn("203.0.113.7")
-	e.must(e.s.SetOutboundAlerts(e.ctx, e.org, true, e.actor))
+	e.must(e.s.SetOutboundAlerts(e.ctx, e.org, true, false, e.actor))
 	e.sensorTick(10 * time.Second)
 	e.sensorTick(10 * time.Second)
 	l, _, err := e.s.Learned(e.ctx, e.org, LearnedFilter{RuleID: RuleOutbound})
@@ -470,7 +471,7 @@ func TestEndingTheLearningOfConnections(t *testing.T) {
 	e.want(RuleOutbound, "h1 /opt/app/server to 198.51.100.66:443 x1")
 	o, err := e.s.Outbound(e.ctx, e.org)
 	e.must(err)
-	if o.Learning != 0 || o.Learned != 1 || len(o.Proposals) != 1 {
+	if o.Learning != 0 || o.LearnedHosts != 1 || len(o.Proposals) != 1 {
 		t.Fatalf("%+v", o)
 	}
 	n, err := e.s.ForgetLearned(e.ctx, e.org, []string{l[0].ID}, e.actor)

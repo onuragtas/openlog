@@ -36,6 +36,7 @@ export function ScannerOptions({ options, scanners }: { options: SecurityScanner
   const queryClient = useQueryClient();
   const [off, setOff] = useState<readonly string[]>(options.disabled_scans);
   const [rate, setRate] = useState(String(options.nuclei_rate));
+  const [updates, setUpdates] = useState(options.nuclei_updates ?? true);
   const [certificates, setCertificates] = useState(options.ct_url !== "off");
   const [ctUrl, setCtUrl] = useState(options.ct_url === "off" ? "" : options.ct_url);
   const [githubUrl, setGithubUrl] = useState(options.github.api_url);
@@ -63,6 +64,7 @@ export function ScannerOptions({ options, scanners }: { options: SecurityScanner
         save.mutate({
           disabled_scans: SCANS.filter((s) => off.includes(s)),
           nuclei_rate: Number(rate),
+          nuclei_updates: updates,
           ct_url: certificates ? ctUrl.trim() : "off",
           github_api_url: githubUrl.trim(),
           ...(remove ? { github_token: "" } : token.trim() ? { github_token: token.trim() } : {}),
@@ -88,6 +90,13 @@ export function ScannerOptions({ options, scanners }: { options: SecurityScanner
               <Input id={`${id}-rate`} type="number" required min={1} max={500} value={rate} onChange={(e) => setRate(e.target.value)} />
             </Field>
             <FromEnvironment scanners={scanners} name="nuclei_rate" />
+            {options.nuclei_updates !== undefined && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={updates} onChange={(e) => setUpdates(e.target.checked)} />
+                <span>{t("security.scanner.options.templateUpdates")}</span>
+              </label>
+            )}
+            <FromEnvironment scanners={scanners} name="nuclei_templates_url" />
           </div>
           <div className="flex flex-col gap-1">
             <Field id={`${id}-ct`} label={t("security.scanner.options.ct")} hint={t("security.scanner.options.ctHint")}>

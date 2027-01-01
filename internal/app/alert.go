@@ -166,21 +166,25 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	findingStore := security.NewStore(pool, a.PublicURL)
 	findingStore.SetKeys(kr)
 	findings := security.NewEngine(findingStore, security.ClickHouseLogs{DB: db}, security.EngineOptions{
-		Context:   security.ClickHouseContext{DB: db},
-		Addresses: securityAddresses(cfg, findingStore, db, log),
-		Sensor:    security.ClickHouseSensor{DB: db},
-		Vulns:     security.ClickHouseVulns{DB: db},
-		OS:        security.ClickHouseOS{DB: db},
-		Machines:  security.ClickHouseMachines{DB: db},
-		Images:    security.ClickHouseImages{DB: db},
-		Instance:  instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
+		Context:    security.ClickHouseContext{DB: db},
+		Addresses:  securityAddresses(cfg, findingStore, db, log),
+		Sensor:     security.ClickHouseSensor{DB: db},
+		Vulns:      security.ClickHouseVulns{DB: db},
+		Libraries:  security.ClickHouseVulns{DB: db},
+		OS:         security.ClickHouseOS{DB: db},
+		SystemLogs: security.ClickHouseLogs{DB: db},
+		Ports:      security.ClickHousePorts{DB: db},
+		Machines:   security.ClickHouseMachines{DB: db},
+		Images:     security.ClickHouseImages{DB: db},
+		Exposure:   securityExposure(cfg, log), PublicAddresses: security.ClickHouseOS{DB: db},
+		Instance: instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
 	reports := security.NewDMARCReader(findingStore, security.DMARCOptions{Instance: instance, Dial: scantarget.DialChecked(nil, mailServerAddr(cfg)),
 		Log: log.With("job", "dmarc"), Registerer: adm.Registry()})
 	go func() { defer wg.Done(); reports.Run(ctx) }()
 	// Telegram channels with buttons (D-174); without one it only looks whether there is one.
 	bots := telegrambot.New(telegrambot.Options{Instance: instance, Store: telegrambot.NewStore(pool, kr), Findings: findingStore, Sender: alertSender(cfg),
-		PublicURL: a.PublicURL, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
+		PublicURL: a.PublicURL, Changes: security.ClickHouseChanges{DB: db}, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
 	bots.OfferReviews() // reviews and questions with AI (D-177); openlog-api answers them
 	go func() { defer wg.Done(); findings.Run(ctx) }()
 	go func() { defer wg.Done(); bots.Run(ctx) }()
@@ -213,6 +217,13 @@ func mailServerAddr(cfg config.Config) func(netip.Addr) (netip.Addr, error) {
 }
 
 // securityAddresses is what openlog knows, and may ask, about the addresses in findings (security.md §13).
+func securityExposure(cfg config.Config, log *slog.Logger) *security.ExposureIndex {
+	if !cfg.Alert.SecurityLookups || cfg.Alert.SecurityExposureURL == "" {
+		return nil
+	}
+	return &security.ExposureIndex{URL: cfg.Alert.SecurityExposureURL, UserAgent: "openlog", Log: log.With("job", "security-exposure")} // no version: whoever is asked need not know it
+}
+
 func securityAddresses(cfg config.Config, store *security.Store, db *query.DB, log *slog.Logger) *security.AddressBook {
 	a := cfg.Alert
 	return security.NewAddressBook(store, security.AddressBookOptions{Lookups: a.SecurityLookups, Owner: security.ClickHouseContext{DB: db}, UserAgent: "openlog/" + version.String(),

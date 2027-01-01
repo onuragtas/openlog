@@ -525,8 +525,11 @@ func (s *Store) changeCheck(ctx context.Context, orgID, id string, version int, 
 func (s *Store) SetCheckEnabled(ctx context.Context, orgID, id string, enabled bool, a Actor) error {
 	now := s.clock()
 	return s.inTx(ctx, func(tx pgx.Tx) error {
-		var was bool
-		if err := tx.QueryRow(ctx, `SELECT enabled FROM security_checks WHERE org_id = $1 AND id = $2 FOR UPDATE`, orgID, id).Scan(&was); err != nil {
+		var (
+			was  bool
+			name string
+		)
+		if err := tx.QueryRow(ctx, `SELECT enabled, coalesce(definition->>'name', '') FROM security_checks WHERE org_id = $1 AND id = $2 FOR UPDATE`, orgID, id).Scan(&was, &name); err != nil {
 			return mapErr(err)
 		}
 		if was == enabled {
@@ -538,7 +541,7 @@ func (s *Store) SetCheckEnabled(ctx context.Context, orgID, id string, enabled b
 		if enabled {
 			action = "security.check.enable"
 		}
-		audit(b, orgID, a, action, "security_check", id, nil)
+		audit(b, orgID, a, action, "security_check", id, map[string]any{"name": name})
 		return tx.SendBatch(ctx, b).Close()
 	})
 }
@@ -547,15 +550,12 @@ func (s *Store) SetCheckEnabled(ctx context.Context, orgID, id string, enabled b
 // host still has it.
 func (s *Store) DeleteCheck(ctx context.Context, orgID, id string, a Actor) error {
 	return s.inTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM security_checks WHERE org_id = $1 AND id = $2`, orgID, id)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
+		var name string
+		if err := tx.QueryRow(ctx, `DELETE FROM security_checks WHERE org_id = $1 AND id = $2 RETURNING coalesce(definition->>'name', '')`, orgID, id).Scan(&name); err != nil {
+			return mapErr(err)
 		}
 		b := &pgx.Batch{}
-		audit(b, orgID, a, "security.check.delete", "security_check", id, nil)
+		audit(b, orgID, a, "security.check.delete", "security_check", id, map[string]any{"name": name})
 		return tx.SendBatch(ctx, b).Close()
 	})
 }

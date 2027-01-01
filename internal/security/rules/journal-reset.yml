@@ -5,6 +5,7 @@ description: >-
   journald was asked to rotate its files, which is the first step of emptying them, or found its file damaged and started a new one. The
   second also happens after a power cut.
 level: medium
+tags: [attack.defense_evasion, attack.t1070.002]
 logsource:
   product: linux
   service: journald

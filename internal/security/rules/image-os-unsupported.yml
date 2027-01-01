@@ -1,0 +1,22 @@
+title: Image on a system without security updates
+id: openlog.image-os-unsupported
+status: stable
+description: >-
+  The distribution inside the image gets no free security updates any more. The list of vulnerabilities of its packages looks emptier than it is,
+  because nobody writes advisories for it.
+references:
+  - https://endoflife.date
+level: medium
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: openlog, category: container_image}
+detection:
+  selection: {State: os_ended}
+  condition: selection
+openlog:
+  finding: '{Product} in the image {Image} gets no security updates'
+  item: '{Product}'
+  remediation: >-
+    Use a newer version or another variant of the image, or build your own on a supported base.
+  tests:
+    - {expect: match, event: {State: 'os_ended', Image: 'postgres:16', Product: 'Alpine Linux v3.17'}}
+    - {expect: clean, event: {State: 'packages_high', Image: 'postgres:16'}}

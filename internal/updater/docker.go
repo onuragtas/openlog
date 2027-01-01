@@ -1,6 +1,7 @@
 package updater
 
 import (
+	"archive/tar"
 	"bufio"
 	"bytes"
 	"context"
@@ -36,6 +37,10 @@ type Docker interface {
 	WaitContainer(ctx context.Context, id string) (int, error)
 	ContainerLogs(ctx context.Context, id string, tail int) (string, error)
 	Exec(ctx context.Context, id string, cmd []string, stdout io.Writer) (exitCode int, stderr string, err error)
+	// PutFile writes a file of size bytes into the directory dir of a container.
+	PutFile(ctx context.Context, id, dir, name string, size int64, content io.Reader) error
+	// RemoveContainerAndVolumes is RemoveContainer together with the anonymous volumes.
+	RemoveContainerAndVolumes(ctx context.Context, id string) error
 }
 
 // ImageSummary is an entry of GET /images/json.
@@ -348,6 +353,46 @@ func (c *DockerClient) RemoveContainer(ctx context.Context, id string) error {
 		return nil
 	}
 	return err
+}
+
+// RemoveContainerAndVolumes implements Docker.
+func (c *DockerClient) RemoveContainerAndVolumes(ctx context.Context, id string) error {
+	err := c.call(ctx, http.MethodDelete, "/containers/"+url.PathEscape(id), url.Values{"force": {"1"}, "v": {"1"}}, nil, nil)
+	if IsNotFound(err) {
+		return nil
+	}
+	return err
+}
+
+// PutFile implements Docker with the archive endpoint, which takes a tar.
+func (c *DockerClient) PutFile(ctx context.Context, id, dir, name string, size int64, content io.Reader) error {
+	pr, pw := io.Pipe()
+	defer pr.Close()
+	go func() {
+		tw := tar.NewWriter(pw)
+		err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o600, Size: size, ModTime: time.Now()})
+		if err == nil {
+			if _, err = io.Copy(tw, content); err == nil {
+				err = tw.Close() // also says when content was shorter than size
+			}
+		}
+		pw.CloseWithError(err)
+	}()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.base+"/containers/"+url.PathEscape(id)+"/archive?"+url.Values{"path": {dir}}.Encode(), pr)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/x-tar")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return &DockerError{Status: resp.StatusCode, Message: strings.TrimSpace(string(b))}
+	}
+	return nil
 }
 
 // WaitContainer waits until the container stops and returns its exit code.

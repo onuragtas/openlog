@@ -19,6 +19,9 @@ const (
 	// EventBlock is about an address at the firewall (docs/contracts/blocking.md §6): blocked, unblocked, or a firewall that could not be
 	// updated. incident.id is the block, or the firewall.
 	EventBlock = "security.block"
+	// EventProtection is a change that weakens the protection (docs/contracts/security-operations.md §5). No mute holds it back, and a channel that the change switched
+	// off gets it too. incident.id is the change.
+	EventProtection = "security.protection"
 	// EventAnswer is the answer to a question that somebody asked in a Telegram chat (security-review.md §10). It only goes there.
 	EventAnswer = "security.answer"
 	// EventSystem and EventSystemResolved are about openlog itself: a filling disk, writes that fail, an old backup (D-168). incident.id
@@ -31,7 +34,7 @@ const (
 // without any markup, and it has no value or threshold.
 func (ev Event) plain() bool {
 	switch ev.Event {
-	case EventFinding, EventSecurityDigest, EventReview, EventAnswer, EventBlock, EventSystem, EventSystemResolved:
+	case EventFinding, EventSecurityDigest, EventReview, EventAnswer, EventBlock, EventProtection, EventSystem, EventSystemResolved:
 		return true
 	}
 	return false
@@ -39,33 +42,38 @@ func (ev Event) plain() bool {
 
 // openLabel is the text of the link to what the event is about.
 func (ev Event) openLabel() string {
+	l := ev.lang()
 	switch ev.Event {
 	case EventFinding, EventReview:
 		if len(ev.Findings) > 1 {
-			return "Open the first one"
+			return l.T("Open the first one")
 		}
-		return "Open finding"
+		return l.T("Open finding")
 	case EventSecurityDigest:
-		return "Open findings"
+		return l.T("Open findings")
 	case EventBlock:
-		return "Open openlog"
+		return l.T("Open openlog")
+	case EventProtection:
+		return l.T("See it, or undo it")
 	case EventSystem, EventSystemResolved:
-		return "Open openlog"
+		return l.T("Open openlog")
 	}
-	return "Open incident"
+	return l.T("Open incident")
 }
 
 // Event is the notification payload (the generic webhook body; other formats render the same data). It is built
 // when the notification is enqueued and stored in the outbox; SentAt and NotificationID are set at delivery.
 type Event struct {
-	Version        string       `json:"version"`
-	Event          string       `json:"event"`
-	IdempotencyKey string       `json:"idempotency_key"`
-	NotificationID string       `json:"notification_id"`
-	SentAt         string       `json:"sent_at"`
-	Organization   Org          `json:"organization"`
-	Rule           RuleInfo     `json:"rule"`
-	Incident       IncidentInfo `json:"incident"`
+	Version        string `json:"version"`
+	Event          string `json:"event"`
+	IdempotencyKey string `json:"idempotency_key"`
+	NotificationID string `json:"notification_id"`
+	SentAt         string `json:"sent_at"`
+	// Language is that of the texts, "" = English.
+	Language     string       `json:"language,omitempty"`
+	Organization Org          `json:"organization"`
+	Rule         RuleInfo     `json:"rule"`
+	Incident     IncidentInfo `json:"incident"`
 	// Findings, Attack and Note are set for EventFinding (finding.go). A message of several findings has the most severe one in Incident too;
 	// webhooks and on-call providers get one message per finding.
 	Findings []Finding `json:"findings,omitempty"`

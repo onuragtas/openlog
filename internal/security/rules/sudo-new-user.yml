@@ -5,6 +5,7 @@ description: >-
   A user ran a command with sudo who has not done so on this host before. The users of the first 7 days are learned. In strict mode every use
   that is not marked as expected is reported, once a day for each user.
 level: medium
+tags: [attack.privilege_escalation, attack.t1548.003]
 logsource:
   product: linux
   service: sudo

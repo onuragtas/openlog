@@ -443,7 +443,11 @@ var (
 	// runtimes copy themselves to memory before they start a container (rules/sensor-fileless.yml).
 	runtimes       = regexp.MustCompile(`^/memfd:runc_cloned|^/proc/self/exe$|/\.?(?:runc|crun)$`)
 	runtimeParents = regexp.MustCompile(`^$|/\.?(?:runc|crun|containerd-shim[a-z0-9-]*|conmon|dockerd|containerd|buildkitd|podman)$`)
-	pipedToShell   = regexp.MustCompile(`\b(?:curl|wget)\b[^|]*\|\s*(?:sudo\s+)?(?:/usr)?(?:/bin/)?(?:ba|da|z|k)?sh\b`)
+	// A website that starts a shell. Some do on purpose, and then it is one package a day.
+	webAccounts  = regexp.MustCompile(`^(?:www-data|apache|nginx|httpd|www|wwwrun|http)$`)
+	webServers   = regexp.MustCompile(`/(?:nginx|apache2|httpd|lighttpd|caddy|php-fpm[\d.]*|php-cgi[\d.]*)$`)
+	sendsMail    = regexp.MustCompile(`^(?:/\S*/)?(?:ba|da)?sh -c (?:-- )?/usr/(?:s?bin|lib)/sendmail(?: [\w@.=+-]+)*\s*$`)
+	pipedToShell = regexp.MustCompile(`\b(?:curl|wget)\b[^|]*\|\s*(?:sudo\s+)?(?:/usr)?(?:/bin/)?(?:ba|da|z|k)?sh\b`)
 )
 
 // critical says why a started program is worth a package, "" when it is not. The rules are openlog's; these are the signs among them that leave no doubt on the host.
@@ -456,6 +460,8 @@ func critical(p *sensorevent.Process) string {
 		return "deleted"
 	case p.Gained && !p.Container:
 		return "gained"
+	case (tool == sensorevent.ToolShell || tool == sensorevent.ToolDownload) && p.LoginUser == "" && webAccounts.MatchString(p.User) && webServers.MatchString(p.Parent) && !sendsMail.MatchString(p.CommandLine):
+		return "web_shell"
 	case strings.Contains(p.CommandLine, "/dev/tcp/") && (strings.Contains(p.CommandLine, "0>&1") || strings.Contains(p.CommandLine, ">&")), pipedToShell.MatchString(p.CommandLine):
 		return "command"
 	}

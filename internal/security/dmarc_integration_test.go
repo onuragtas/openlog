@@ -111,10 +111,11 @@ func (e *dmarcEnv) upload(files ...string) (res *DMARCResult) {
 	return res
 }
 
-// findings are the unresolved ones, as rule/item.
+// open are the unresolved findings, as rule/item. That no channel is chosen is left out: most tests choose none.
 func (e *env) open() []string {
 	e.Helper()
-	rows, err := e.s.pool.Query(e.ctx, `SELECT replace(rule_id, 'openlog.', '') || '/' || item FROM security_findings WHERE org_id = $1 AND status <> 'resolved' ORDER BY 1`, e.org)
+	rows, err := e.s.pool.Query(e.ctx, `SELECT replace(rule_id, 'openlog.', '') || '/' || item FROM security_findings WHERE org_id = $1 AND status <> 'resolved'
+		AND rule_id <> 'openlog.no-security-channel' ORDER BY 1`, e.org)
 	e.must(err)
 	defer rows.Close()
 	out := []string{}

@@ -57,6 +57,8 @@ export function ChannelForm({ channel: initial, onDone, onGenerated, onSaved }: 
   const [botToken, setBotToken] = useState("");
   const [chatId, setChatId] = useState(tg0?.chat_id ?? "");
   const [threadId, setThreadId] = useState(tg0?.message_thread_id ? String(tg0.message_thread_id) : "");
+  const language0 = channel?.config.language ?? "";
+  const [language, setLanguage] = useState(language0);
   const [buttons, setButtons] = useState(tg0?.buttons ?? false);
   const id = (n: string) => `${uid}-${n}`;
 
@@ -87,6 +89,8 @@ export function ChannelForm({ channel: initial, onDone, onGenerated, onSaved }: 
         if (url.trim()) input.secrets = { url: url.trim() };
         if (type === "webhook" && hmac) input.secrets = { ...input.secrets, hmac_secret: hmac };
       }
+      // An older server does not know the field and refuses it, so it is sent only when it says something or did.
+      if (language || language0) input.config = { ...input.config, language };
       setResult(null);
       const saved = await (channel ? updateAlertChannel(channel.id, input) : createAlertChannel(input));
       setChannel(saved);
@@ -257,6 +261,13 @@ export function ChannelForm({ channel: initial, onDone, onGenerated, onSaved }: 
           )}
         </div>
       )}
+      <Field id={id("language")} label={t("alerts.channels.language")} hint={t("alerts.channels.languageHint")} className="sm:w-80">
+        <NativeSelect id={id("language")} value={language} onChange={(e) => setLanguage(e.target.value as typeof language)} aria-describedby={`${id("language")}-hint`}>
+          <option value="">{t("alerts.channels.languageDefault")}</option>
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
+        </NativeSelect>
+      </Field>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" value="save" disabled={save.isPending}>
           {channel ? t("alerts.channels.save") : t("alerts.channels.create")}

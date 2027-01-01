@@ -56,6 +56,7 @@ fingerprint changes (package database mtime, systemd unit directories, listening
 | `network_neighbor` | other machines the kernel already knows: the neighbour table (netlink, or `/proc/net/arp`), established connections in `/proc/net/{tcp,tcp6}` and the default gateway. Private addresses only, nothing is sent to find them; `inventory.neighbors: false` turns it off ([contract](../../docs/contracts/discovery.md)) |
 | `mount` | `mountinfo` |
 | `container` | Docker Engine API `GET /containers/json?all=1` over `containers.docker_socket` (id, name, image, image id, state, health, created, started/finished, restart count, exit code, labels with values ≤ 256 bytes, ports); containerd/CRI-O containers through the CRI `runtime.v1` API (`ListContainers`, `ContainerStatus`) on `containers.cri_sockets` (`runtime` `containerd`/`cri-o`, Kubernetes pod/namespace/container labels, restart count annotation, log path), merged with Docker's |
+| `container_image` | what is inside the images of the running Docker containers: packages (dpkg, apk, rpm), the distribution and its version, the version variables of official images such as `PG_VERSION`, and the version of Go the program was built with. Read once per image with `GET /containers/{id}/archive`; nothing runs in a container. openlog matches them with security advisories. `containers.images: false` turns it off |
 | `discovered_service` | discovery engine (below); includes `command` and the rule's `log_paths` |
 
 Secrets are masked in command lines and `ExecStart`:
@@ -63,7 +64,7 @@ Secrets are masked in command lines and `ExecStart`:
 - `TOKEN=***` for secret-looking keys, except keys ending in `file`, `path` or `dir` (`--keyfile=/etc/x.pem` stays readable)
 - `scheme://user:***@`
 - attached `-p***`, but only for MySQL/MariaDB clients (`mysql`, `mysqldump`, `mariadb*`, …), so `ssh -p22` and `docker run -p 8080:80` stay readable
-Environment variables and file contents are never collected (except log files you configure, below).
+Environment variables and file contents are never collected, except log files you configure (below) and the version variables of official container images (`container_image` above).
 
 rpm: `/var/lib/rpm/rpmdb.sqlite` (or `/usr/lib/sysimage/rpm/rpmdb.sqlite`) is read with a small built-in, read-only SQLite reader
 (no cgo, no third-party code; committed WAL frames are included) and the rpm header blobs are parsed directly. That covers RHEL/Rocky/Alma 9+,
@@ -349,6 +350,8 @@ Logs are sent as plain OTLP LogRecords (never inventory events). See `semantic-c
 export format (text and binary fields). The cursor of the last settled entry is persisted and passed as `--after-cursor` on restart; the subprocess is
 restarted with backoff. `PRIORITY` → severity, `_SYSTEMD_UNIT`, `_PID`, `_COMM`, `SYSLOG_IDENTIFIER` → attributes. `journalctl` must be available to
 the agent (it is not in the scratch container image) and the agent user needs journal access (`systemd-journal`/`adm` group or `CAP_DAC_READ_SEARCH`).
+`openlog-infra-agent -configure -system-log on|off|auto` switches it without touching the rest of the file; `auto` leaves a configuration alone that reads the
+journal or a syslog file already. Every 5 minutes the agent looks whether the entry it read last is still in the journal, and sends a line when it is gone.
 
 **Discovery-driven**: rules may declare `logs: [{path: "/var/log/nginx/*.log"}]` (nginx, Apache, MySQL, MariaDB, PostgreSQL and Redis do). Discovered
 services report them as `log_paths`; with `logs.auto_from_discovery: true` they are tailed with `openlog.discovery.id=<rule_id>`. A configured file whose

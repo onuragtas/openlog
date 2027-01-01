@@ -200,13 +200,16 @@ func (s *sensorRun) judge(ctx context.Context, set *OriginSettings) error {
 		return err
 	}
 	if set.State != OriginOn {
-		return nil
+		return s.buildsStopped(ctx, false, nil)
 	}
 	last, err := st.lastBuild(ctx, org)
 	if err != nil {
 		return err
 	}
 	silent := last == nil || s.now.Sub(*last) > buildsSilent
+	if err := s.buildsStopped(ctx, silent, last); err != nil {
+		return err
+	}
 	for _, kind := range []string{OriginProgram, OriginImage} {
 		var obs []Observation
 		for i := range items {
@@ -236,6 +239,30 @@ func (s *sensorRun) judge(ctx context.Context, set *OriginSettings) error {
 	}
 	return nil
 }
+
+// originSilent is the state of a CI that reports nothing any more.
+const originSilent = "builds_stopped"
+
+// buildsStopped keeps the finding about a silent CI. It is about the whole organization, and only while programs have to come from the CI.
+func (s *sensorRun) buildsStopped(ctx context.Context, silent bool, last *time.Time) error {
+	var obs []Observation
+	if silent {
+		text := "no build has been reported yet"
+		if last != nil {
+			text = "the last build was reported on " + last.UTC().Format(time.DateOnly)
+		}
+		ev := Event{At: s.now, Category: CategoryOrigin, Fields: map[string]string{"State": originSilent}}
+		for _, o := range s.match(&ev, text) {
+			o.Kind, o.Scope, o.HostVerified, o.Subject = KindState, originSilent, nil, Subject{Type: SubjectCI, ID: "ci", Name: "CI"}
+			obs = append(obs, o)
+		}
+	}
+	_, err := s.e.store.syncStates(ctx, s.st.OrgID, originSilent, obs)
+	return err
+}
+
+// SubjectCI is what builds the organization's programs.
+const SubjectCI = "ci"
 
 // programs stores what a sensor reported.
 func (s *sensorRun) programs(ctx context.Context, r *SensorRow) error {

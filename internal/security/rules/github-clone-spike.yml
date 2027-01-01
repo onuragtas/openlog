@@ -1,0 +1,23 @@
+title: Private repository cloned unusually often
+id: openlog.github-clone-spike
+status: stable
+description: >-
+  A private repository was cloned by more different machines on one day, or far more often, than on any day of the two weeks before. Somebody may be
+  taking the code.
+level: high
+tags: [attack.collection, attack.t1213.003, attack.exfiltration]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: clone_spike_new}
+  condition: selection
+falsepositives:
+  - A new CI that fetches the code from scratch every time, or several computers set up on one day.
+openlog:
+  finding: 'Unusually many clones of {Object}'
+  item: '{Object}'
+  remediation: >-
+    Look for the tokens and deploy keys that can read the repository, and replace those that nobody can account for. GitHub shows the clones under
+    Insights > Traffic of the repository, but not who made them.
+  tests:
+    - {expect: match, event: {State: 'clone_spike_new', Object: 'acme/shop', Value: '60 clones by 5'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

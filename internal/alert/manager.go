@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"time"
 
 	"github.com/google/uuid"
@@ -300,11 +301,33 @@ func (m *Manager) UpdateChannel(ctx context.Context, orgID, id string, in Channe
 	if err != nil {
 		return nil, err
 	}
-	return m.store.UpdateChannel(ctx, orgID, id, p, stored, keyID, actor)
+	p.DestinationChanged = !reflect.DeepEqual(destination(old, existing), destination(&Channel{Type: p.Type, Config: p.Config}, p.Secrets))
+	told, language := m.tellsSecurity(ctx, orgID, id)
+	ch, err := m.store.UpdateChannel(ctx, orgID, id, p, stored, keyID, actor)
+	if err == nil && told && p.DestinationChanged {
+		m.farewell(ctx, old, existing, language, "From now on the channel %s sends to another place. This is the last message here.", actor)
+	}
+	return ch, err
 }
 
 func (m *Manager) DeleteChannel(ctx context.Context, orgID, id string, actor Actor) error {
-	return m.store.DeleteChannel(ctx, orgID, id, actor)
+	var (
+		old      *Channel
+		existing map[string]string
+	)
+	told, language := m.tellsSecurity(ctx, orgID, id)
+	if told {
+		if ch, err := m.store.GetChannel(ctx, orgID, id); err == nil {
+			if existing, err = DecryptSecrets(m.o.Keys, orgID, id, ch.Secrets); err == nil {
+				old = ch
+			}
+		}
+	}
+	err := m.store.DeleteChannel(ctx, orgID, id, actor)
+	if err == nil && old != nil {
+		m.farewell(ctx, old, existing, language, "The channel %s was deleted. This is the last message here.", actor)
+	}
+	return err
 }
 
 // TestResult is the outcome of a test send.

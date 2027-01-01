@@ -185,6 +185,7 @@ Future<void> showSetup(
 
 Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pump(); // where it scrolled to
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }

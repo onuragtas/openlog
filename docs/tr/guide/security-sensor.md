@@ -28,6 +28,9 @@ sudo openlog-security-agent -self-test
 
 Host bir dakika içinde openlog'da **Güvenlik → Sensörler** altında görünür. Bulguları admin ve owner görür.
 
+Girişler, `sudo` ve hesaplar hakkındaki kurallar sunucunun sistem logunu okur; bu yüzden yukarıdaki komut infra agent'ın systemd journal'ını göndermesini de açar. İstemiyorsanız `--no-system-log` ekleyin. Daha önce
+kurduğunuz bir sunucuda: `sudo openlog-infra-agent -configure -system-log on`, ardından `sudo systemctl restart openlog-infra-agent`. Sensörü olup sistem logu göndermeyen sunucu bir bulgudur.
+
 Bir kez kurarsınız. Bundan sonra infra agent onu kendisiyle birlikte günceller ve yeni sürümün getirdiği özellikler başka bir adım istemeden çalışır. `config.yaml` içinde `security_agent.mode: manual` bunu kapatır.
 
 **Güvendiğiniz bir sunucuya kurun.** O anda sunucudaki dosyalar, servisler ve anahtarlar normal durum sayılır ve raporlanmaz. Sunucunun ayarları ise baştan itibaren raporlanır; ne zaman yapıldığına bakılmadan yanlış olan dört şey de: ikinci bir root hesabı, `/etc/ld.so.preload` içinde bir kütüphane, PAM'in başlattığı bir program ve çalışan bir programa sokulmuş bir kütüphane. Hiçbir paketin olmayan programlar bir kez, düşük önemde bir bulguda listelenir: listeyi gözden geçirin.
@@ -42,8 +45,7 @@ Bütçesi bir CPU'nun %2'si ve 100 MB'tır; aşarsa bunu bildirir. Testlerimizde
 ## İlk hafta {#the-first-week}
 
 - **Hemen:** SSH anahtarı, sudo, PAM, cron, servis, setuid program, hesap ve giriş betiği değişiklikleri, hiçbir paketin olmayan yeni programlar, içerik kaybeden loglar, şüpheli komutlar ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
-- **7 gün sonra:** **Güvenlik → Dış bağlantılar** altında programlarınızın nerelere bağlandığını görürsünüz. Doğru olanlara izin verin. Shell'ler, yorumlayıcılar ve `curl` gibi araçlar ayrı listelenir, çünkü kendilerine ne söylenirse oraya bağlanırlar.
-- **Sonra** "izin listesi dışındaki bağlantılarda alarm ver" seçeneğini açın. Bundan sonra yeni bir hedef bulgudur.
+- **7 gün sonra:** yeni bir yere bağlantı ve yeni dinleyen port kendiliğinden bulgu olur. Sunucunun ilk haftasında yaptıkları normal sayılır. Bulgudaki **Bu bekleniyor**, buna bu sunucu ya da hepsi için izin verir. **Güvenlik → Giden bağlantılar** altında öğrenilenleri gözden geçirip doğru olmayanı reddedebilirsiniz.
 
 ## Sunucunun ayarları {#how-the-host-is-set-up}
 

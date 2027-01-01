@@ -61,6 +61,8 @@ type EngineOptions struct {
 	Sensor SensorReader
 	// Vulns reads the vulnerable packages; nil = they raise no findings.
 	Vulns VulnReader
+	// Libraries reads the vulnerable libraries of applications; nil = they raise no findings (exploited.go).
+	Libraries LibraryReader
 	// Images reads which container images run; nil = their origin is not checked.
 	Images ImageReader
 	// Context reads what else is known about an event when its finding opens; nil = findings have what the event itself says.
@@ -69,6 +71,13 @@ type EngineOptions struct {
 	Addresses *AddressBook
 	// OS reads the operating systems of the hosts; nil = one whose support has ended raises no finding.
 	OS OSReader
+	// SystemLogs reads which hosts send their system log; nil = one that does not raises no finding (system_log.go).
+	SystemLogs SystemLogReader
+	// Ports reads the listening ports of the hosts; nil = a new one raises no finding (ports.go).
+	Ports PortReader
+	// Exposure asks which ports the internet reaches, of the addresses that PublicAddresses reads; nil = nobody is asked (exposure.go).
+	Exposure        *ExposureIndex
+	PublicAddresses ExposureReader
 	// Machines reads what hosts say about their networks; nil = nobody looks for machines without an agent (machines.go).
 	Machines MachineReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
@@ -89,6 +98,15 @@ type Engine struct {
 
 	vulnsAt map[string]time.Time // organization -> when its packages were last looked at
 	osAt    map[string]time.Time // organization -> when its operating systems were
+	// systemLogAt is when it was last looked at whose system log arrives.
+	systemLogAt map[string]time.Time
+	// channelsAt is when it was last looked at whether anybody is told.
+	channelsAt map[string]time.Time
+	// learned is what was connected to while learning (outbound_learned.go).
+	learned map[string]*learnedOutbound
+	// portsAt is when its listening ports were.
+	portsAt map[string]time.Time
+	taskAt  map[string]time.Time // task/organization -> its last success (exploited.go)
 	// originAt and imagesAt are when the origin of what it runs was last judged, and its containers were last read (origin.go).
 	originAt, imagesAt map[string]time.Time
 
@@ -116,7 +134,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{}, portsAt: map[string]time.Time{}, learned: map[string]*learnedOutbound{}, channelsAt: map[string]time.Time{}, taskAt: map[string]time.Time{},
 		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
@@ -144,6 +162,10 @@ func (e *Engine) Run(ctx context.Context) {
 	if e.o.Addresses != nil {
 		wg.Add(1)
 		go func() { defer wg.Done(); e.syncLists(ctx) }()
+	}
+	if e.o.Exposure != nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); e.runExposure(ctx) }()
 	}
 	var lastTimed time.Time
 	for ctx.Err() == nil {
@@ -202,7 +224,7 @@ func (e *Engine) timedWork(ctx context.Context) {
 	}
 	for name, fn := range map[string]func(context.Context) error{"overdue scans": e.store.SweepScans,
 		"stopped scanners": func(ctx context.Context) error { return e.store.SweepScanJobs(ctx, "") }, "digests": e.store.SendDigests, "pruning": e.store.Prune,
-		"deployments": e.labelDeployments, "machines without an agent": e.machines} {
+		"channels of security messages": e.store.rememberChannels, "deployments": e.labelDeployments, "machines without an agent": e.machines} {
 		if err := fn(ctx); err != nil && ctx.Err() == nil {
 			e.o.Log.Warn("security maintenance failed", "task", name, "err", err)
 		}
@@ -447,6 +469,8 @@ type evaluation struct {
 	span     time.Duration // the longest correlation
 	// activated is when each learning rule was switched on for this organization.
 	activated map[string]time.Time
+	// decoys are the names of the decoy SSH accounts.
+	decoys []string
 	// knows is what is expected, which rules are strict and where a person ended the learning (learning.go).
 	knows *knowledge
 	// watch is set for the stream of the database watches, whose lines are read by database_watch.go.
@@ -470,6 +494,9 @@ func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
 	slices.Sort(ev.keywords)
 	ev.keywords = slices.Compact(ev.keywords)
 	var err error
+	if ev.decoys, err = ev.e.store.decoyUsers(ctx, ev.st.OrgID); err != nil {
+		return err
+	}
 	if ev.activated, err = ev.e.store.learningSince(ctx, ev.st.OrgID, learning, activation); err != nil || len(learning) == 0 {
 		return err
 	}
@@ -534,7 +561,7 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 	}
 	for i := range recs {
 		e := ParseEvent(recs[i])
-		e.listed = listed
+		e.listed, e.decoys = listed, ev.decoys
 		for _, r := range ev.rules {
 			if fields, ok := r.Match(&e); ok {
 				hits = append(hits, hit{rule: r, event: &e, fields: fields})
@@ -1161,6 +1188,9 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_learning_ends WHERE ended_at < $1`, endsKept},
 		{`DELETE FROM security_expected WHERE least(ended_at, expires_at) < $1`, expectedKeep},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
+		{`DELETE FROM security_ports WHERE state <> 'expected' AND last_seen < $1`, portKeep},
+		{`DELETE FROM security_port_hosts WHERE snapshot_at < $1`, portKeep},
+		{`DELETE FROM security_protection_changes WHERE at < $1`, 400 * 24 * time.Hour},
 		{`DELETE FROM network_machines WHERE last_seen_at < $1`, machineKeep},
 		{`DELETE FROM network_observers WHERE last_at < $1`, machineKeep},
 		{`DELETE FROM security_dmarc_reports WHERE end_at < $1`, dmarcKeep},

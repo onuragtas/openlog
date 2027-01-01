@@ -28,6 +28,9 @@ sudo openlog-security-agent -self-test
 
 In openlog, the host appears under **Security → Sensors** within a minute. Findings are for admins and owners.
 
+The rules about logins, `sudo` and accounts read the system log of the host, so the command above also lets the infra agent send the systemd journal. Add `--no-system-log` if you do not want that. On a host you set up
+earlier: `sudo openlog-infra-agent -configure -system-log on`, then `sudo systemctl restart openlog-infra-agent`. A host with the sensor that sends no system log is a finding.
+
 You install it once. From then on the infra agent updates it together with itself, and what a new version adds works without a further step. `security_agent.mode: manual` in `config.yaml` switches that off.
 
 **Install it on a host you trust.** The files, services and keys on the host at that moment are taken as the normal state and not reported. How the host is set up is reported from the start, and so are four things that are wrong whenever they were made: a second root account, a library in `/etc/ld.so.preload`, a program that PAM starts, and a library pushed into a running program. Programs that no package owns are listed once, in a finding of low severity: look through the list.
@@ -42,8 +45,7 @@ Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our
 ## The first week
 
 - **Right away:** changes of SSH keys, sudo, PAM, cron, services, setuid programs, accounts and login scripts, new programs that no package owns, logs that lost content, suspicious commands, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
-- **After 7 days:** under **Security → Outbound connections** you find what your programs connected to. Allow what is right. Shells, interpreters and tools like `curl` are listed apart, because they connect to whatever they are told to.
-- **Then** switch on "Alert on connections outside the allowlist". From then on a new destination is a finding.
+- **After 7 days:** a connection to somewhere new and a new listening port are findings, by themselves. What the host did in its first week counts as normal. **This is expected** in a finding allows it for this host or for all. Under **Security → Outbound connections** you can review what was learned and reject what is not right.
 
 ## How the host is set up
 

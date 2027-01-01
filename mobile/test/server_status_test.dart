@@ -35,7 +35,10 @@ const disks = {
   'interval_seconds': 300,
 };
 
-Map<String, Object?> server({String warning = ''}) => {
+Map<String, Object?> server({
+  String warning = '',
+  Map<String, Object?> backup = const {},
+}) => {
   'can_manage': false,
   'secrets_available': true,
   'signup': {'open': true, 'allowed': true},
@@ -74,6 +77,7 @@ Map<String, Object?> server({String warning = ''}) => {
     'copy_error': '',
     'warning': warning,
     'last_request': null,
+    ...backup,
   },
   'updater': null,
 };
@@ -93,6 +97,24 @@ Future<StorageController> load(int status, Object? body) async {
   addTearDown(c.dispose);
   await c.load();
   return c;
+}
+
+Future<void> show(WidgetTester tester, Map<String, Object?> body) async {
+  final c = (await tester.runAsync(() => load(200, body)))!;
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: L.localizationsDelegates,
+      supportedLocales: L.supportedLocales,
+      locale: const Locale('en'),
+      home: Scaffold(
+        body: StorageTab(
+          session: SessionController(store: MemoryTokenStore()),
+          controller: c,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -143,5 +165,50 @@ void main() {
       find.descendant(of: card, matching: find.byType(ButtonStyleButton)),
       findsNothing,
     );
+  });
+
+  testWidgets('says whether the backups are encrypted and can be restored', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      server(
+        backup: {
+          'recipients': ['age1x'],
+          'encryption_warning': 'The private key is on the server.',
+          'restore_test': {
+            'enabled': true,
+            'last_success_at': null,
+            'last_attempt_at': null,
+            'file': 'daily-x.dump.age',
+            'tables': 0,
+            'rows': 0,
+            'seconds': 0,
+            'error': 'pg_restore exited 1',
+            'warning': 'The backup could not be restored: pg_restore exited 1',
+          },
+          'security_logs': {
+            'enabled': true,
+            'last_success_at': null,
+            'error': 's3 put: HTTP 403',
+          },
+        },
+      ),
+    );
+    expect(find.text('The backups are encrypted.'), findsOneWidget);
+    expect(find.text('The private key is on the server.'), findsOneWidget);
+    expect(find.text('Last restore test: never'), findsOneWidget);
+    expect(
+      find.text('The backup could not be restored: pg_restore exited 1'),
+      findsOneWidget,
+    );
+    expect(find.text('pg_restore exited 1'), findsNothing);
+    expect(find.text('s3 put: HTTP 403'), findsOneWidget);
+  });
+
+  testWidgets('an older server says nothing about encryption', (tester) async {
+    await show(tester, server());
+    expect(find.textContaining('encrypted'), findsNothing);
+    expect(find.textContaining('restore test'), findsNothing);
   });
 }

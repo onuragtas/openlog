@@ -90,7 +90,7 @@ func TelegramText(ev Event) string {
 	if len(ev.Findings) > 0 {
 		body := "[openlog] " + findingHead(ev) + "\n" + findingBody(ev)
 		if org := oneLine(ev.Organization.Name); org != "" {
-			body += "\n\nOrganization: " + org
+			body += "\n\n" + ev.lang().T("Organization") + ": " + org
 		}
 		return boundTelegram(body, findingLinks(ev))
 	}
@@ -104,7 +104,7 @@ func TelegramText(ev Event) string {
 	}
 	head := fmt.Sprintf("%s %s: %s", emoji, prefix, oneLine(ev.Rule.Name))
 	if ev.Event == EventTest {
-		head = emoji + " openlog test notification"
+		head = emoji + " " + ev.lang().T("openlog test notification")
 	}
 	summary := oneLine(summaryOrTest(ev))
 	if ev.plain() {
@@ -118,14 +118,14 @@ func TelegramText(ev Event) string {
 	lines := []string{head, summary, ""}
 	add := func(name, value string) {
 		if value = oneLine(value); value != "" {
-			lines = append(lines, name+": "+value)
+			lines = append(lines, ev.lang().T(name)+": "+value)
 		}
 	}
 	add("Organization", ev.Organization.Name)
 	if ev.Event != EventTest {
-		add("Severity", ev.Rule.Severity)
+		add("Severity", ev.lang().Severity(ev.Rule.Severity))
 		if !ev.plain() {
-			add("Value", fmtFloat(ev.Incident.Value)+" (threshold "+fmtFloat(ev.Incident.Threshold)+")")
+			add("Value", ev.lang().F("%s (threshold %s)", fmtFloat(ev.Incident.Value), fmtFloat(ev.Incident.Threshold)))
 		}
 		add("Opened", ev.Incident.OpenedAt)
 		add("Acknowledged", derefString(ev.Incident.AcknowledgedAt))
@@ -140,7 +140,7 @@ func TelegramText(ev Event) string {
 	}
 	body, tail := strings.Join(lines, "\n"), ""
 	if u := oneLine(ev.Incident.URL); u != "" {
-		tail = "\nIncident: " + u
+		tail = "\n" + ev.lang().T("Incident") + ": " + u
 		if ev.plain() {
 			tail = "\n" + ev.openLabel() + ": " + u
 		}

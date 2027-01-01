@@ -1,0 +1,23 @@
+title: No system log arrives from a host
+id: openlog.host-no-system-log
+status: stable
+description: >-
+  The security sensor of this host reports, and the host sends no system log: neither the journal nor the files of syslog. Every rule about logins, sudo,
+  accounts and a cleared log is blind there, and nothing else says so.
+level: high
+tags: [attack.defense_evasion, attack.t1562.006]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: no_system_log}
+  condition: selection
+falsepositives:
+  - A host that logs almost nothing. One that is usually silent for hours is reported only after a day.
+openlog:
+  finding: No system log arrives from this host
+  remediation: >-
+    Run "sudo openlog-infra-agent -configure -system-log on" and then "sudo systemctl restart openlog-infra-agent" on the host, or set logs.journald.enabled
+    to true in /etc/openlog-infra-agent/config.yaml. If it was on before, find out who switched it off and whether journald runs. The finding closes by
+    itself when the log arrives.
+  tests:
+    - {expect: match, event: {State: no_system_log, Reason: never}}
+    - {expect: clean, event: {State: host_silent}}

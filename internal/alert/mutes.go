@@ -120,6 +120,12 @@ func (in MuteInput) Validate(parseTime func(string) (time.Time, error), now time
 	return m, nil
 }
 
+// everything reports that the mute holds back security findings of every host, which nobody thinks of who mutes the alerts for an evening.
+func (m *ValidMute) everything() bool {
+	x := Mute{RuleIDs: m.RuleIDs, Matchers: m.Matchers}
+	return x.Matches("", map[string]string{"alert.severity": SeverityCritical, "security.severity": "critical", "security.kind": "event", "security.source": "rules"})
+}
+
 // Occurrence returns the window of the mute that is active at at or comes next: the fixed window of a one-off
 // mute, the current or next occurrence of a recurring one. ok is false for a recurring mute without further
 // occurrences (the stored, ended window is returned).

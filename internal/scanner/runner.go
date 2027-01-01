@@ -70,7 +70,7 @@ func NewRunner(cfg Config, log *slog.Logger) *Runner {
 var scanOrder = []string{"openvas", "nuclei", "trivy", "github", "domain", "discovery"}
 
 func (r *Runner) claim(ctx context.Context) Claim {
-	c := Claim{Instance: r.instance, Version: version.String(), Engines: []security.ScannerEngine{}, Environment: r.cfg.Environment}
+	c := Claim{Instance: r.instance, Version: version.String(), Engines: []security.ScannerEngine{}, Environment: r.cfg.Environment, Features: security.ScanFeatures}
 	for _, name := range scanOrder {
 		if e := r.engines[name]; e != nil {
 			sctx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -203,9 +203,12 @@ func (r *Runner) run(ctx context.Context, j *Job) {
 	// The heartbeat goes on until the results are sent: a scan whose lease ends counts as failed.
 	beatCtx, endBeat := context.WithCancel(context.WithoutCancel(ctx))
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.Add(1)
 	go func() { defer wg.Done(); r.beat(beatCtx, j, p, stop, log) }()
-	go func() { defer wg.Done(); r.watchPressure(scanCtx, stop) }()
+	if len(security.LightScans([]string{j.Scan})) == 0 { // one that only reads an API puts no load on the machine
+		wg.Add(1)
+		go func() { defer wg.Done(); r.watchPressure(scanCtx, stop) }()
+	}
 	if engine == nil {
 		err = fmt.Errorf("this scanner has no engine for %s", j.Scan)
 	} else {
@@ -224,6 +227,11 @@ func (r *Runner) run(ctx context.Context, j *Job) {
 		if serr = r.client.SendMachines(sendCtx, j); serr != nil {
 			// Ended all the same, so that openlog does not wait for a scan that is over.
 			status, problem = security.RunFailed, "the machines that were found could not be sent: "+serr.Error()
+		}
+	}
+	if len(j.facts) > 0 && j.knows(security.FeatureFacts) {
+		if serr = r.client.SendFacts(sendCtx, j); serr != nil {
+			status, problem = security.RunPartial, "what was found could not be compared with the last scan: "+serr.Error()
 		}
 	}
 	serr = r.client.Send(sendCtx, j, status, problem, findings)

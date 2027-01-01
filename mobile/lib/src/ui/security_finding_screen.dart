@@ -20,8 +20,11 @@ import 'host_screen.dart';
 import 'list_scaffold.dart';
 import 'pick_sheet.dart';
 import 'security_attacks_screen.dart';
+import 'exception_patterns_screen.dart';
+import 'known_ports_screen.dart';
 import 'security_evidence_section.dart';
 import 'security_labels.dart';
+import 'system_log_hint.dart';
 import 'security_learning_body.dart';
 import 'security_review_section.dart';
 import 'security_timeline_screen.dart';
@@ -134,6 +137,7 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       builder: (_) => _AcceptSheet(
         members: members,
         myUserId: widget.session.me?.user?.id ?? '',
+        maxDays: _c.value?.maxExceptionDays ?? maxExceptionDays,
       ),
     );
     if (input == null) return;
@@ -175,6 +179,31 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       learning: learning.value,
     );
     // The server has closed this finding and what else the entry covers.
+    if (saved) await _c.reload();
+  }
+
+  /// "This is expected" for a new port or a new connection.
+  Future<void> _allow(SecurityFindingDetail f) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AllowScreen(
+          session: widget.session,
+          client: widget.sections.client,
+          finding: f,
+        ),
+      ),
+    );
+    if (saved ?? false) await _c.reload();
+  }
+
+  Future<void> _acceptEverywhere(SecurityFindingDetail f) async {
+    final saved = await openPatternForm(
+      context,
+      widget.session,
+      widget.sections,
+      ruleId: f.ruleId,
+      item: f.item,
+    );
     if (saved) await _c.reload();
   }
 
@@ -373,6 +402,11 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
               child: Text(l.securityRevoke),
             ),
           ],
+        ),
+      if (f.ruleId == 'openlog.host-no-system-log' && f.source == 'rules')
+        DetailSection(
+          title: l.systemLogTitle,
+          children: const [SystemLogHint()],
         ),
       if ((f.attackId ?? '').isNotEmpty)
         Padding(
@@ -622,6 +656,15 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
             l.expectedThis,
             () => _expect(f.expectable!),
           ),
+        if (!resolved && (f.allowKind ?? '').isNotEmpty)
+          button('finding-allow', l.expectedThis, () => _allow(f)),
+        // The field came together with the exceptions by pattern.
+        if (!resolved && f.allowKind != null)
+          button(
+            'finding-accept-everywhere',
+            l.exceptionPatternsFromFinding,
+            () => _acceptEverywhere(f),
+          ),
         button('finding-note', l.securityAddNote, _note),
         if ((f.blockableAddresses ?? const []).isNotEmpty &&
             canStepUp(widget.session))
@@ -774,10 +817,17 @@ typedef _Acceptance = ({String reason, String ownerUserId, DateTime expiresAt});
 
 /// Accepting a risk: why, whose it is, and until when. All three are needed.
 class _AcceptSheet extends StatefulWidget {
-  const _AcceptSheet({required this.members, required this.myUserId});
+  const _AcceptSheet({
+    required this.members,
+    required this.myUserId,
+    required this.maxDays,
+  });
 
   final List<Member> members;
   final String myUserId;
+
+  /// Less than usual for a finding that says openlog does not see something.
+  final int maxDays;
 
   @override
   State<_AcceptSheet> createState() => _AcceptSheetState();
@@ -803,8 +853,12 @@ class _AcceptSheetState extends State<_AcceptSheet> {
     final now = DateTime.now();
     final days = _days;
     final date = _date;
-    if (days != null) return exceptionExpiry(now, days);
-    return date == null ? null : exceptionExpiryOn(now, date);
+    if (days != null) {
+      return exceptionExpiry(now, days, maxDays: widget.maxDays);
+    }
+    return date == null
+        ? null
+        : exceptionExpiryOn(now, date, maxDays: widget.maxDays);
   }
 
   Future<void> _pickDate() async {
@@ -813,7 +867,7 @@ class _AcceptSheetState extends State<_AcceptSheet> {
       context: context,
       initialDate: _date ?? now.add(const Duration(days: 7)),
       firstDate: now,
-      lastDate: now.add(const Duration(days: maxExceptionDays)),
+      lastDate: now.add(Duration(days: widget.maxDays)),
     );
     if (date == null || !mounted) return;
     setState(() {
@@ -883,7 +937,9 @@ class _AcceptSheetState extends State<_AcceptSheet> {
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final d in exceptionPresets)
+              for (final d in exceptionPresets.where(
+                (d) => d <= widget.maxDays,
+              ))
                 ChoiceChip(
                   key: Key('accept-days-$d'),
                   label: Text(l.securityDays(d)),

@@ -6,6 +6,7 @@ description: >-
   reported. An IPv6 source is compared by its /64 network. In strict mode every login that is not marked as expected is reported, once a day for
   each user and source.
 level: high
+tags: [attack.initial_access, attack.t1078, attack.t1021.004]
 logsource:
   product: linux
   service: sshd

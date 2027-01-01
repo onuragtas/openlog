@@ -1,0 +1,21 @@
+title: Private GitHub repository was made public
+id: openlog.github-repository-public
+status: stable
+description: >-
+  A repository that was private at the last scan is public now. Everybody can read its code and its whole history, and copies are made within minutes.
+level: critical
+tags: [attack.exfiltration, attack.t1567.001]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: repository_public}
+  condition: selection
+falsepositives:
+  - A project that was made open source on purpose.
+openlog:
+  finding: 'The repository {Object} is public now'
+  item: '{Object}'
+  remediation: >-
+    If nobody wanted that, make it private again at once. Then replace every secret that was ever committed to it: assume that all of it was copied.
+  tests:
+    - {expect: match, event: {State: 'repository_public', Object: 'acme/shop', Where: 'acme'}}
+    - {expect: clean, event: {State: 'repository_new_public', Object: 'acme/demo'}}

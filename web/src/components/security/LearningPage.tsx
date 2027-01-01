@@ -31,10 +31,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatNumber } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import { dateInDays, SECURITY_PAGE_SIZES, SECURITY_SEVERITIES } from "@/lib/security";
-import { expectedText, expectedUntil, learningState, OUTBOUND_RULE, SSH_RULE, stillLearning } from "@/lib/security-learning";
+import { expectedText, expectedUntil, learningState, OUTBOUND_RULE, PORT_RULE, SSH_RULE, stillLearning } from "@/lib/security-learning";
 import { ExpectedForm } from "./ExpectedForm";
 import { RuleLearningText, useEndLearning, useRuleTitle } from "./LearningStatus";
+import { KnownPorts } from "./KnownPorts";
 import { OutsideText, SecurityLoadError, SecuritySeverityBadge, SecurityWrite } from "./parts";
+import { SystemLogHint } from "./SystemLogHint";
 
 /** More hosts than this are a wall; the rest is counted. */
 const HOSTS_SHOWN = 50;
@@ -142,6 +144,10 @@ function Status({ learning: l }: { learning: SecurityLearning }) {
             {l.hosts_without_log.slice(0, HOSTS_SHOWN).map((h) => h.host_name || h.host_id).join(", ")}
             {l.hosts_without_log.length > HOSTS_SHOWN && ` … (${l.hosts_without_log.length})`}
           </p>
+          <details className="mt-1">
+            <summary className="cursor-pointer text-primary">{t("security.systemLog.title")}</summary>
+            <SystemLogHint />
+          </details>
         </div>
       )}
       <details>
@@ -187,7 +193,8 @@ function LearnedList({ learning, hostId, onHost }: { learning: SecurityLearning;
   const id = useId();
   const title = useRuleTitle();
   const queryClient = useQueryClient();
-  const [ruleId, setRuleId] = useState(learning.rules.some((r) => r.rule_id === SSH_RULE) ? SSH_RULE : (learning.rules[0]?.rule_id ?? ""));
+  const rules = learning.rules.filter((r) => r.rule_id !== PORT_RULE); // they have a list of their own (KnownPorts)
+  const [ruleId, setRuleId] = useState(rules.some((r) => r.rule_id === SSH_RULE) ? SSH_RULE : (rules[0]?.rule_id ?? ""));
   const [draft, setDraft] = useState("");
   const [text, setText] = useState("");
   const [marking, setMarking] = useState<string | null>(null);
@@ -219,7 +226,7 @@ function LearnedList({ learning, hostId, onHost }: { learning: SecurityLearning;
               toFirstPage();
             }}
           >
-            {learning.rules.map((r) => (
+            {rules.map((r) => (
               <option key={r.rule_id} value={r.rule_id}>
                 {title(r)}
               </option>
@@ -550,6 +557,7 @@ export function LearningPage({ hostId, onHost }: { hostId: string; onHost: (id: 
       <Status learning={q.data} />
       <LearnedList learning={q.data} hostId={hostId} onHost={onHost} />
       <ExpectedList />
+      <KnownPorts hostId={hostId} />
     </div>
   );
 }

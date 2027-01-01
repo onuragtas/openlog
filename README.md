@@ -61,6 +61,9 @@ Running a stack from a git clone? [Migrate it to this layout](docs/operations/up
 | `--index-url URL` | GitHub `index.json` | release index (mirror) |
 | `--bundle-url URL` | the release's compose bundle | `tar.gz` with `openlog-compose-<v>/` or `deploy/compose/` (mirror) |
 | `--install-docker` | off | install Docker with `get.docker.com` when missing |
+| `--encrypt-backups` | off | make a key pair, encrypt the backups and print the private key once; works on an existing installation too ([server-health.md](docs/operations/server-health.md#encryption)) |
+| `--backup-key age1…` | – | encrypt them for your own public key |
+| `--restore FILE --restore-key FILE` | – | set up an empty server from an encrypted backup; `--restore-env FILE` for an unencrypted one ([upgrading.md](docs/operations/upgrading.md#_5-backups-and-restore)) |
 | `--no-start` | off | only write the files |
 
 Then continue with [4. Install the infra agent](#4-install-the-infra-agent-on-your-hosts) (the installer prints the

@@ -1,9 +1,9 @@
-title: System account got a shell
+title: System account got a shell by hand
 id: openlog.sensor-account-shell
 status: stable
 description: >-
-  An account of a service, such as www-data or backup, had no shell and has one now, so somebody can work under its name. Accounts that a package
-  makes with a shell are not reported.
+  An account of a service, such as www-data or backup, had no shell and has one now, so somebody can work under its name. No tool for accounts was
+  seen doing it; when usermod or chsh does it, openlog.account-shell reports it from the log.
 level: high
 tags: [attack.persistence, attack.t1098]
 logsource: {product: linux, category: file_event}
@@ -11,6 +11,7 @@ detection:
   selection:
     FileCategory: accounts
     Change: account_shell
+    Tool: [none, unknown]
   condition: selection
 falsepositives:
   - An administrator who needs to work as the account, for example to run a command of an application.
@@ -20,5 +21,6 @@ openlog:
   remediation: >-
     Find out who changed it. To take it back: usermod -s /usr/sbin/nologin ACCOUNT. Then look for keys and a password the account was given.
   tests:
-    - {expect: match, event: {FileCategory: accounts, Change: account_shell, TargetFilename: /etc/passwd, Account: www-data, Tool: usermod}}
+    - {expect: match, event: {FileCategory: accounts, Change: account_shell, TargetFilename: /etc/passwd, Account: www-data, Tool: none}}
+    - {expect: clean, event: {FileCategory: accounts, Change: account_shell, TargetFilename: /etc/passwd, Account: www-data, Tool: usermod}}
     - {expect: clean, event: {FileCategory: accounts, Change: modified, TargetFilename: /etc/passwd, Detail: content, Tool: useradd}}

@@ -1,0 +1,22 @@
+title: Mail servers of a domain changed
+id: openlog.domain-mail-servers
+status: stable
+description: >-
+  The domain has other MX records than at the last scan. Whoever receives its e-mail can reset the passwords of every account that uses an address of
+  the domain.
+level: high
+tags: [attack.resource_development, attack.t1584.002]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: mail_servers_changed}
+  condition: selection
+falsepositives:
+  - You changed your e-mail provider.
+openlog:
+  finding: 'The mail servers of {Where} changed'
+  item: '{Object}'
+  remediation: >-
+    If you did not change your e-mail provider, set the MX records back and find out who can change the DNS of the domain.
+  tests:
+    - {expect: match, event: {State: 'mail_servers_changed', Object: 'example.com', Where: 'example.com', Before: '10 mx.example.net', Value: '10 mx.example.org'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

@@ -110,31 +110,39 @@ func TestExploitStore(t *testing.T) {
 	}
 }
 
-func TestMatcherPriority(t *testing.T) {
+// clickhouseEnv is a migrated ClickHouse, a writer, and a tenant of this test alone.
+func clickhouseEnv(t *testing.T) (clickhouse.Conn, *clickhouse.ShardedWriter, string) {
+	t.Helper()
 	addr := os.Getenv("OPENLOG_TEST_CLICKHOUSE_ADDR")
 	if addr == "" {
 		t.Skip("OPENLOG_TEST_CLICKHOUSE_ADDR is not set")
 	}
-	store := NewPGStore(testPool(t))
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
-	defer cancel()
-	conn, err := clickhouse.OpenRetry(ctx, clickhouse.Options{Addr: []string{addr}, Database: "default", User: "openlog", Password: "openlog"}, nil)
+	conn, err := clickhouse.OpenRetry(t.Context(), clickhouse.Options{Addr: []string{addr}, Database: "default", User: "openlog", Password: "openlog"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	t.Cleanup(func() { conn.Close() })
 	ms, err := migrate.Load(schema.ClickHouseFS(), "clickhouse", "openlog")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := migrate.Run(ctx, conn, ms, quiet); err != nil {
+	if err := migrate.Run(t.Context(), conn, ms, quiet); err != nil {
 		t.Fatal(err)
 	}
-	w, err := clickhouse.NewShardedWriter(ctx, conn, clickhouse.ShardedOptions{Database: "openlog", Cluster: "openlog"}, quiet, nil)
+	w, err := clickhouse.NewShardedWriter(t.Context(), conn, clickhouse.ShardedOptions{Database: "openlog", Cluster: "openlog"}, quiet, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	tenant, at := "vuln_"+strings.ToLower(rand.Text()[:10]), time.Now().UTC()
+	return conn, w, "vuln_" + strings.ToLower(rand.Text()[:10])
+}
+
+func TestMatcherPriority(t *testing.T) {
+	pool := testPool(t)
+	conn, w, tenant := clickhouseEnv(t)
+	store := NewPGStore(pool)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
+	defer cancel()
+	at := time.Now().UTC()
 	items := [][2]string{
 		{"os", `{"id":"debian","version_id":"12","kernel_release":"6.1.0-18-amd64"}`},
 		{"package", `{"manager":"dpkg","name":"nginx","version":"1","source":"nginx"}`},
@@ -322,4 +330,68 @@ type brokenExploits struct{ ExploitCatalog }
 
 func (brokenExploits) Exploitation(context.Context, []string) (map[string]Exploitation, error) {
 	return nil, errors.New("down")
+}
+
+// The packages in the images of containers are matched like those of a host, and the result is kept per image.
+func TestMatcherImages(t *testing.T) {
+	pool := testPool(t)
+	conn, w, tenant := clickhouseEnv(t)
+	store := NewPGStore(pool)
+	ctx := t.Context()
+	alpine := Vulnerability{ID: "ALPINE-CVE-2026-9", Aliases: []string{"CVE-2026-9"}, Severity: SeverityCritical, Score: 9.8, Affected: []Affected{{Ecosystem: "Alpine:v3.22", Package: "openssl", Introduced: "0", Fixed: "3.5.2-r0"}}}
+	nofix := Vulnerability{ID: "CVE-2026-8", Severity: SeverityCritical, Score: 9.8, Affected: []Affected{{Ecosystem: "Debian:12", Package: "zlib", Introduced: "0"}}}
+	used := Vulnerability{ID: "CVE-2024-6387", Severity: SeverityMedium, Score: 5, Affected: []Affected{{Ecosystem: "Debian:12", Package: "tar", Introduced: "0"}}}
+	if err := store.Upsert(ctx, SourceOSV, []Vulnerability{alpine, nofix, used, advisory("DSA-9", "linux", 9)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ReplaceExploited(ctx, []ExploitedCVE{{CVE: "CVE-2024-6387", DateAdded: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().UTC().Truncate(time.Second)
+	key := []string{"tenant_id", "host_id"}
+	inventory := func(host string, items ...[3]string) {
+		t.Helper()
+		items = append(items, [3]string{"os", "os", `{"id":"linuxmint","version_id":"21"}`})
+		rows := make([][]any, len(items))
+		for i, it := range items {
+			rows[i] = []any{tenant, host, "s", at, it[0], it[1], it[2]}
+		}
+		if err := w.Insert(ctx, "inventory_items", key, []string{"tenant_id", "host_id", "snapshot_id", "snapshot_time", "category", "item_key", "data"}, rand.Text(), rows); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Insert(ctx, "inventory_snapshots", key, []string{"tenant_id", "host_id", "snapshot_id", "snapshot_time", "item_count"}, rand.Text(), [][]any{{tenant, host, "s", at, uint32(len(items))}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const redis = `{"image_id":"sha256:r","references":["redis:7-alpine"],"containers":["cache"],"os_id":"alpine","os_version_id":"3.22.1","manager":"apk","packages":[["libssl3","3.5.1-r0","openssl"],["musl","1","musl"]],"versions":{"REDIS_VERSION":"7.4.1"}}`
+	inventory("h1", [3]string{"container_image", "sha256:r", `{"image_id":"sha256:r","references":["redis:7-alpine"],"containers":["old"],"skipped":"not_read"}`})
+	inventory("h2", [3]string{"container_image", "sha256:r", redis}, [3]string{"container_image", "sha256:d",
+		`{"image_id":"sha256:d","references":["shop/api"],"containers":["api"],"os_id":"debian","os_version_id":"12","manager":"dpkg","go":"go1.21.1","packages":[["zlib1g","1","zlib"],["tar","1","tar"],["linux-image-amd64","1","linux"]]}`},
+		[3]string{"container_image", "sha256:s", `{"image_id":"sha256:s","references":["scratch"],"containers":["s"],"skipped":"no_packages"}`})
+	m := NewMatcher(conn, store, nil, NewInsertWriter(w), MatcherOptions{Exploits: store, Images: store, Log: quiet})
+	if err := m.once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	rows, err := pool.Query(ctx, `SELECT image_id, jsonb_array_length(hosts), coverage, reason, vulnerable::text FROM container_images WHERE tenant_id = $1`, tenant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id, coverage, reason, v string
+		var hosts int
+		if err := rows.Scan(&id, &hosts, &coverage, &reason, &v); err != nil {
+			t.Fatal(err)
+		}
+		got[id] = strings.Join([]string{string(rune('0' + hosts)), coverage, reason, v}, "|")
+	}
+	rows.Close()
+	want := map[string]string{
+		"sha256:r": `2|covered||[{"cves": ["CVE-2026-9"], "package": "openssl", "version": "3.5.1-r0", "fixed_in": "3.5.2-r0", "severity": "critical"}]`,
+		"sha256:d": `1|covered||[{"cves": ["CVE-2024-6387"], "package": "tar", "version": "1", "fixed_in": "", "severity": "medium", "exploited": ["CVE-2024-6387"]}]`,
+		"sha256:s": `1|not_covered|no_packages|[]`,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%q", got)
+	}
 }

@@ -145,15 +145,40 @@ It sees the machine it runs on. When openlog runs elsewhere, openlog's load does
 
 ## 5. GitHub
 
-Create a [fine-grained token](https://github.com/settings/personal-access-tokens) for the account, with **read-only** repository permissions *Administration*, *Actions*, *Attestations*, *Contents*, *Metadata*, *Pull requests* and *Webhooks*, and for an organization the read-only organization permissions
-*Administration*, *Members* and *Webhooks*. Enter it under **Security → Scanner**. openlog stores it encrypted with `OPENLOG_SECRETS_KEY`, gives it only to scanners of your organization that were set up with a code, and shows it to nobody again.
-It is for one address: whoever changes the address of the GitHub API has to enter the token again. To keep it out of openlog, give it to the scanner as `OPENLOG_SCANNER_GITHUB_TOKEN` instead. A permission that is missing makes the scan partial and is named there. Classic tokens that can write are refused.
+Create a [fine-grained token](https://github.com/settings/personal-access-tokens) for the account, with access to all repositories and these **read-only** permissions. Each one is for something; without it, those checks say nothing:
+
+| Permission | For |
+|---|---|
+| Repository: *Administration* | branch protection, deploy keys, workflow permissions, unusual clones |
+| Repository: *Contents*, *Pull requests*, *Metadata* | workflow files that changed without a review, releases, collaborators |
+| Repository: *Webhooks*, *Attestations* | webhooks, signed releases |
+| Repository: *Dependabot alerts*, *Code scanning alerts*, *Secret scanning alerts* | GitHub's own alerts. The secret itself is never read |
+| Account: *Email addresses* | a new address on the account |
+| Organization: *Administration*, *Members*, *Webhooks*, by an owner | two-factor authentication of every member, apps, new members |
+
+Enter it under **Security → Scanner**. openlog stores it encrypted with `OPENLOG_SECRETS_KEY`, gives it only to scanners of your organization that were set up with a code, and shows it to nobody again.
+It is for one address: whoever changes the address of the GitHub API has to enter the token again. To keep it out of openlog, give it to the scanner as `OPENLOG_SCANNER_GITHUB_TOKEN` instead. Classic tokens that can write are refused.
+
+**What is missing is said once:** the finding *The GitHub token may not read everything that is checked* names every permission that is missing. If you do not want a check, accept that finding. GitHub shows whether **your own account** has a second factor only to a classic token with the scope `read:user`, which in turn sees no private repository. With a fine-grained token the finding stays as a note; check that one setting yourself.
+
+**Every 6 hours** the scanner looks again, whatever the time window says, and reports what is new: keys, e-mail addresses, apps, collaborators, deploy keys, webhooks, a repository that was made public or is gone, a workflow that changed without a review. The first scan is the baseline and reports none of it, so look through the account once yourself.
+How that works is in [contracts/scanner.md](../contracts/scanner.md#_4-4-what-is-new-since-the-last-scan).
 
 The checks were tested against a simulated API, not against a real account. Look at the first results with that in mind.
 
 ## 6. Domains
 
-SPF, DMARC and DKIM are read through the system's DNS. Certificates come from [crt.sh](https://crt.sh), which learns the names of your domains that way; switch **Look for certificates of the domains** off to leave them out. crt.sh is often busy, and the scan is then partial.
+The records of a domain are read every 6 hours, through the system's DNS: SPF, DMARC, DKIM, and whether its name servers or mail servers changed.
+
+Once a day the scanner also reads the certificate logs and looks up names that resemble the domain. Certificates come from [crt.sh](https://crt.sh), which learns the names of your domains that way; switch **Look for certificates of the domains** off to leave them out. crt.sh is often busy. Then the scan goes on without it, and only after three days a finding says so.
+
+You get a finding for:
+
+- a certificate for a name that no earlier certificate had, or from an issuer you did not expect;
+- a name that points to something that is gone, and that somebody else could take over;
+- a similar name that somebody registers, or that begins to take e-mail. Up to 400 such names are looked up in the DNS of the scanner's machine. Names you own yourself: add them as targets, and they are left out.
+
+What exists at the first scan is the baseline. Nuclei scans of a domain still run at night, as often as the target says.
 
 ## 7. Who is on a network
 
@@ -177,6 +202,7 @@ either is known by its address only. Details: [contracts/discovery.md](../contra
 | A target is never scanned | the window is too short for all targets, its domain is not proven, or no scanner has that engine ready |
 | "the host does not have this address" | the host has not sent an inventory for a day, or its address moved. Add it again with the new one |
 | "another host reports the same one" | two hosts report one address, for example a virtual one that moves between them |
+| The version of the Nuclei templates has a note | the newest templates could not be fetched, and those from before are used. The scanner needs `github.com` and `codeload.github.com` for it, or switch it off under **What the scanner does** |
 | Partial, again and again | the reason is next to the run; findings of that target are not closed until a run is complete |
 
 To stop everything, switch scanning off in the console, or stop the container: a running scan then reports what it has and is partial. Before you go back to a version without the scanner, remove it in the console.

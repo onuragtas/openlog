@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { ruleText } from "@/lib/rule-text";
 import { learningState, learningUntil, stillLearning } from "@/lib/security-learning";
 import { SecurityWrite } from "./parts";
+import { SystemLogHint } from "./SystemLogHint";
 
 export function useRuleTitle() {
   const { i18n } = useTranslation();
@@ -90,7 +91,12 @@ export function HostLearning({ hostId }: { hostId: string }) {
   const learning = rules.some((r) => r.learning && !r.rule.strict);
   return (
     <Section title={t("security.learning.hostTitle")} description={t("security.learning.hostHint", { count: q.data.immediate.length })}>
-      {noLog && <p className="text-sm">{t("security.learning.hostWithoutLog")}</p>}
+      {noLog && (
+        <>
+          <p className="text-sm">{t("security.learning.hostWithoutLog")}</p>
+          <SystemLogHint />
+        </>
+      )}
       <ul className="divide-y" data-testid="host-learning">
         {rules.map((r) => (
           <li key={r.rule_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">

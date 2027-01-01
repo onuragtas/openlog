@@ -451,7 +451,7 @@ func TestAReviewFromTelegramIsAnsweredThere(t *testing.T) {
 	if len(got) != 2 || got[0].Reply.MessageID != 41 || got[0].Event != notify.EventReview {
 		t.Fatalf("%+v", got)
 	}
-	if text := notify.TelegramText(got[0]); text != "🔎 [openlog] Test: a\nKarar: şüpheli (güven %70, yapılan kontrol: 0)\nBir deneme.\nOpen finding: https://apm.example/security/findings/"+id {
+	if text := notify.TelegramText(got[0]); text != "🔎 [openlog] Test: a\nKarar: şüpheli (güven %70, yapılan kontrol: 0)\nBir deneme.\nBulguyu aç: https://apm.example/security/findings/"+id {
 		t.Errorf("%s", text)
 	}
 	if !strings.Contains(got[1].Incident.Summary, "Anthropic hesabında kredi yok.") {

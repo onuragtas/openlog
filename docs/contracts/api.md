@@ -731,7 +731,7 @@ session; a device session of the same person may only read. Older servers answer
 `backup.s3.secret_set`. `PATCH` changes what is in the body: `heartbeat_url` (`""` removes it), `signup_open` (`false` closes sign-up, `true`
 opens it again and needs `OPENLOG_SIGNUP_ENABLED=true`), `notices.channel_ids` (channels of the current
 organization, which is then the one that is told), `backup.{enabled, at, keep_days, s3}` (`s3: null` removes the copy; a changed address or access key needs
-`secret_access_key` again), `updater.{interval, maintenance_window}`. `400` for an invalid value; `409 failed_precondition` when the environment sets the
+`secret_access_key` again), `backup.{recipients, restore_test, security_logs}` (D-188: public keys of age, `[]` = not encrypted; a private key is refused, and `409` while the `openlog-updater` that runs cannot encrypt), `updater.{interval, maintenance_window}`. `400` for an invalid value; `409 failed_precondition` when the environment sets the
 value, `OPENLOG_SECRETS_KEY` is missing, or no updater reads the setting. Audit `installation_settings.update`.
 
 Access follows "Update now" above, with one addition: on a server with more than one organization only superadmins may read or change these settings, also when
@@ -744,6 +744,10 @@ Requests the address once: `{"ok", "error", "problem"}`; `problem` says why the 
 ### `POST /api/v1/installation/backup/run`
 `202` with `{"state": "pending", …}`; the result appears as `backup.last_request`. `409` when no Compose `openlog-updater` polls, `429` within 30 s of the last
 one. Audit `installation.backup_requested`.
+
+### `POST /api/v1/installation/backup/test` · `POST /api/v1/installation/backup/key`
+`test` is `backup/run` with a restore into a throw-away database afterwards; the result is in `backup.last_request` and `backup.restore_test`. Audit `installation.restore_test_requested`.
+`key` answers a new pair `{"public_key", "private_key", "key_file"}` that nothing stores, and changes no setting. Audit `installation.backup_key_created`, with the public key.
 
 ## Onboarding
 
@@ -2221,6 +2225,13 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/learning` · `POST …/end` | which rules learn, per host until when, and which report from the start; end it for a rule, a host or everything |
 | `GET /security/learned` · `POST …/remove` | what a rule (`rule_id`) has learned: `host_id`, `q`, `limit`, `offset`; remove entries |
 | `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | expected logins and uses of sudo |
+| `GET /security/exception-patterns?state=active\|ended` · `POST` · `POST …/preview` · `DELETE …/{id}` | exceptions for what a rule finds on one host or all; how many open findings one would accept ([security-operations.md](security-operations.md) §6) |
+| `POST /security/findings/{id}/allow` | "this is expected" for a new port or connection, on its host or everywhere |
+| `GET /security/ports` · `POST` · `DELETE …/{id}` | listening ports that are not new: `state`, `host_id`, `q`; expect one by hand, take one back ([security-operations.md](security-operations.md) §7) |
+| `GET /security/protection/changes` · `POST …/{id}/undo` | changes that weakened the protection; undo one ([security-operations.md](security-operations.md) §5) |
+| `GET /security/coverage` | what is watched, by area, host, rule and ATT&CK technique ([security-operations.md](security-operations.md) §13) |
+| `GET /security/log` | lines about logins, sudo and accounts, kept longer than other logs: `host_id`, `q`, `from`, `to`, `limit`, `offset` ([security-operations.md](security-operations.md) §12) |
+| `POST /security/import` | accepted risks, allowlists and notes from another tool ([security-operations.md](security-operations.md) §14) |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest, the severity that is sent at once |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
 | `POST /security/reviewer/poll` · `…/test` · `…/jobs/{id}/heartbeat` · `…/ask` · `…/finish` | `openlog-reviewer` only, with `OPENLOG_REVIEWER_TOKEN` ([security-review.md](security-review.md) §11) |
@@ -2230,6 +2241,7 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/scans` | latest run per scanner and scope |
 | `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | findings that belong to one attack: `status`, `host_id`; one of them with its findings and timeline; acknowledge, reopen or resolve all of them; [security.md](security.md) §14 |
 | `GET /security/addresses` · `PUT` | what is looked up about public addresses, the AbuseIPDB key (goes in and never comes out) and the public lists; [security.md](security.md) §13 |
+| `GET /security/exposure` · `PUT` | which ports of the own public addresses the internet reaches, and the settings of that; [security.md](security.md) §16 |
 | `GET /security/telegram` · `POST …/code` · `DELETE …/links/{user_id}` | channels with buttons and linked accounts; a code to link the caller's own (signed-in people only); unlink; [alerting.md](alerting.md) §5.3 |
 | `GET /security/scanner` · `PUT …/settings` | state of the scanner; settings and consent |
 | `PUT /security/scanner/options` | what scanners take from the console; the GitHub token goes in and never comes out |
@@ -2237,12 +2249,12 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | targets, proof of a domain, scan now |
 | `GET /security/scanner/candidates` | hosts with their addresses, images that containers run, and networks that hosts are in |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | scans; stop one; log lines it caused that were not reported |
-| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` | `openlog-scanner` only: take work, report, send the machines of a discovery |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` · `POST …/{id}/facts` | `openlog-scanner` only: take work, report, send the machines of a discovery and the lists of what it saw |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | `openlog-scanner` only: exchange a code for its key (no login, limited per address); its settings |
 | `GET /security/checks` · `GET …/{id}` · `GET …/hosts` · `GET …/templates` | custom checks with their last result; one with its versions and history; hosts that offer databases; queries to start from ([custom-checks.md](custom-checks.md)) |
 | `POST /security/checks` · `PUT`, `DELETE …/{id}` · `POST …/{id}/restore` · `PUT …/{id}/enabled` | write a check; go back to an old version; switch it on or off |
 | `POST /security/checks/tests` · `GET …/tests/{test_id}` | run a query once on a host, without a finding |
-| `GET /security/compliance` | controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A with what watches them and what is open; [security.md](security.md) §11 |
+| `GET /security/compliance` | controls of CIS Controls v8, ISO/IEC 27001:2022 Annex A and the technical measures of KVKK with what watches them and what is open; [security.md](security.md) §11 |
 | `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | blocked addresses (`state=active\|ended`, `limit`, `offset`); block one (password needed); may it be blocked; end a block; [blocking.md](blocking.md) |
 | `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | where addresses are blocked; test the connection; the address of a fetched list; addresses that are never blocked |
 | `GET /public/blocklists/{token}` | the blocked addresses as text, for a firewall; no login |
@@ -3049,7 +3061,7 @@ enforcement (suspension, limits, trials, flags) additionally needs `OPENLOG_SAAS
 
 ### `GET /api/v1/operator/me`
 Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). A device session has no operator console (`operator: false`). `scanner_permission`: it may list organizations
-and allow them the scanner, after a [step-up](#step-up-on-a-device).
+and allow them the scanner and the reviewer, after a [step-up](#step-up-on-a-device).
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=`
 `q`: name, tenant id, organization id or member e-mail substring. `plan`: effective plan id. `state`: `active`,
@@ -3057,7 +3069,7 @@ and allow them the scanner, after a [step-up](#step-up-on-a-device).
 `limit` 1–200 (50). Response `{"organizations": [OperatorOrg], "total", "saas_mode"}` with `id`, `tenant_id`, `name`,
 `created_at`, `plan_id`, `plan_assigned`, `state`, `suspended_at`, `suspend_reason`, `trial_plan_id`, `trial_ends_at`,
 `support_access_until`, `members`, `active_hosts` and `ingest_bytes` / `quota_level` (latest quota evaluation of the
-current period), `last_ingest_at` (latest license key use), `open_flags`, `scanner_allowed`.
+current period), `last_ingest_at` (latest license key use), `open_flags`, `scanner_allowed`, `reviewer_allowed`.
 
 ### `GET /api/v1/operator/orgs/{org}`
 `{"organization": OperatorOrg + {"member_list": [{user_id,email,name,role,joined_at,last_login_at,email_verified,disabled}] (≤ 500),

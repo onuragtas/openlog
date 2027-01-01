@@ -1,6 +1,6 @@
 // Security screens (/security/…): findings of the log rules and of external scanners, accepted risks, security sensors
 // and their outbound allowlist, rules and settings (docs/contracts/security.md, D-161; docs/contracts/security-sensor.md, D-163). Notifications link to /security/findings/<id>.
-import { getRouteApi, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, Outlet, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMe } from "@/api/account";
@@ -8,6 +8,7 @@ import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
 import { AddressSettings } from "@/components/security/AddressSettings";
+import { ExposureSettings } from "@/components/security/ExposureSettings";
 import { InboundSettings } from "@/components/security/InboundSettings";
 import { AttackDetail, AttacksList } from "@/components/security/Attacks";
 import { ComplianceView } from "@/components/security/ComplianceView";
@@ -19,6 +20,10 @@ import { FindingDetail } from "@/components/security/FindingDetail";
 import { FirewallSettings } from "@/components/security/FirewallSettings";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
+import { CoveragePage } from "@/components/security/CoveragePage";
+import { ExceptionPatterns } from "@/components/security/ExceptionPatterns";
+import { ImportSection } from "@/components/security/ImportSection";
+import { SecurityLogPage } from "@/components/security/SecurityLogPage";
 import { LearningPage } from "@/components/security/LearningPage";
 import { LearningNotice } from "@/components/security/LearningStatus";
 import { OriginPage } from "@/components/security/OriginPage";
@@ -41,11 +46,13 @@ const attackRoute = getRouteApi("/app/security/attacks/$id");
 const exceptionsRoute = getRouteApi("/app/security/exceptions");
 const dmarcRoute = getRouteApi("/app/security/dmarc/$domain");
 const blocksRoute = getRouteApi("/app/security/blocks");
+const coverageRoute = getRouteApi("/app/security/coverage");
 const learningRoute = getRouteApi("/app/security/learning");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
 const TABS = [
   { to: "/security/findings", label: "security.tabs.findings" },
+  { to: "/security/coverage", label: "security.tabs.coverage" },
   { to: "/security/exceptions", label: "security.tabs.exceptions" },
   { to: "/security/blocks", label: "security.tabs.blocks" },
   { to: "/security/sensors", label: "security.tabs.sensors" },
@@ -53,6 +60,7 @@ const TABS = [
   { to: "/security/origin", label: "security.tabs.origin" },
   { to: "/security/dmarc", label: "security.tabs.dmarc" },
   { to: "/security/learning", label: "security.tabs.learning" },
+  { to: "/security/log", label: "security.tabs.log" },
   { to: "/security/rules", label: "security.tabs.rules" },
   { to: "/security/checks", label: "security.tabs.checks" },
   { to: "/security/scanner", label: "security.tabs.scanner" },
@@ -186,11 +194,14 @@ export function SecurityExceptionsPage() {
   const { state } = exceptionsRoute.useSearch();
   const navigate = useNavigate({ from: "/security/exceptions" });
   return (
-    <ExceptionsList
-      state={state ?? "active"}
-      onState={(s) => void navigate({ search: (prev) => ({ ...prev, state: s === "ended" ? s : undefined }), replace: true })}
-      onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
-    />
+    <div className="flex flex-col gap-8">
+      <ExceptionsList
+        state={state ?? "active"}
+        onState={(s) => void navigate({ search: (prev) => ({ ...prev, state: s === "ended" ? s : undefined }), replace: true })}
+        onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
+      />
+      <ExceptionPatterns state={state ?? "active"} />
+    </div>
   );
 }
 
@@ -210,6 +221,16 @@ export function SecuritySensorsPage() {
   const { q } = sensorsRoute.useSearch();
   const navigate = useNavigate({ from: "/security/sensors" });
   return <SensorsList search={q ?? ""} onSearch={(next) => void navigate({ search: (prev) => ({ ...prev, q: next || undefined }), replace: true })} />;
+}
+
+export function SecurityCoveragePage() {
+  const { change } = coverageRoute.useSearch();
+  const router = useRouter();
+  return <CoveragePage change={change} onOpen={(path) => router.history.push(path)} />;
+}
+
+export function SecurityLogRoutePage() {
+  return <SecurityLogPage />;
 }
 
 export function SecurityOutboundPage() {
@@ -255,9 +276,11 @@ export function SecuritySettingsPage() {
       <ReviewNotes />
       <Questions />
       <FirewallSettings />
+      <ExposureSettings />
       <InboundSettings />
       <AddressSettings />
       <TelegramLinks />
+      <ImportSection />
     </div>
   );
 }

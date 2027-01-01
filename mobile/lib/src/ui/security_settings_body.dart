@@ -8,7 +8,8 @@ import '../step_up.dart';
 import 'address_settings_screen.dart';
 import 'firewalls_screen.dart';
 import 'form_parts.dart';
-import 'notify_severity_screen.dart';
+import 'finding_settings_screen.dart';
+import 'security_import_screen.dart';
 import 'review_settings_screen.dart';
 import 'scanner_permission_screen.dart';
 import 'scanner_setup_screen.dart';
@@ -86,11 +87,11 @@ class _SecuritySettingsBodyState
         entry(
           'notify',
           Icons.notifications_active_outlined,
-          l.notifyTitle,
-          l.notifyHint,
-          () => NotifySeverityScreen(
+          l.findingSettingsTitle,
+          l.findingSettingsIntro,
+          () => FindingSettingsScreen(
             session: session,
-            controller: NotifySeverityController(client),
+            controller: FindingSettingsController(client),
           ),
         ),
         entry(
@@ -164,6 +165,13 @@ class _SecuritySettingsBodyState
             session: session,
             controller: TelegramLinksController(client),
           ),
+        ),
+        entry(
+          'import',
+          Icons.move_to_inbox_outlined,
+          l.securityImportTitle,
+          l.securityImportHint,
+          () => SecurityImportScreen(session: session, client: client),
         ),
         if (_operator)
           entry(

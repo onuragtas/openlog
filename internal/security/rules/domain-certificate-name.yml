@@ -1,0 +1,23 @@
+title: Certificate for a name never seen before
+id: openlog.domain-certificate-name
+status: stable
+description: >-
+  The public certificate logs have a certificate for a name below the domain that no earlier certificate had. A name that nobody on the team created
+  shows that somebody else can change the DNS or a server of the domain.
+level: medium
+tags: [attack.resource_development, attack.t1584.001]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: certificate_name_new}
+  condition: selection
+falsepositives:
+  - A new service, or preview environments that get a name for each branch.
+openlog:
+  finding: 'First certificate for {Object}'
+  item: '{Object}'
+  remediation: >-
+    Ask the team who set up this name. If nobody did, look at its DNS record, remove it, have the certificate revoked, and find out who can change the
+    DNS.
+  tests:
+    - {expect: match, event: {State: 'certificate_name_new', Object: 'login.example.com', Where: 'example.com'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

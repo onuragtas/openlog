@@ -32,7 +32,11 @@ const maxReviewLine = 600
 
 // HostLogs returns the log lines of a host in [from, to), the oldest first, at most limit; more reports that there were more.
 func HostLogs(ctx context.Context, sc *query.Scope, hostID string, from, to time.Time, contains string, limit int) (out []LogLine, more bool, err error) {
-	q := sc.From(query.Logs).Columns("toUnixTimestamp64Nano(timestamp) AS ts", "substringUTF8(body, 1, "+strconv.Itoa(maxBodyRead)+") AS b", "service_name AS svc",
+	table, service := query.Logs, "service_name AS svc"
+	if from.Before(time.Now().Add(-maxLogAge)) {
+		table, service = query.SecurityLogs, "'' AS svc" // the other lines of that time are gone (log_keep.go)
+	}
+	q := sc.From(table).Columns("toUnixTimestamp64Nano(timestamp) AS ts", "substringUTF8(body, 1, "+strconv.Itoa(maxBodyRead)+") AS b", service,
 		"attributes[{a_id:String}] AS ident", "attributes[{a_unit:String}] AS unit", "attributes[{a_path:String}] AS path").
 		Param("a_id", attrIdentifier).Param("a_unit", attrUnit).Param("a_path", attrLogPath).
 		Where("host_id = {host_id:String}").Param("host_id", hostID)

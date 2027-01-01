@@ -75,6 +75,7 @@ func (s *Server) scannerRoutes(mux *http.ServeMux, route func(pattern string, ac
 	route("POST /api/v1/security/scanner/claim", auth.ActRunScans, only(s.claimScan))
 	route("POST /api/v1/security/scanner/jobs/{id}/heartbeat", auth.ActRunScans, only(s.scanHeartbeat))
 	route("POST /api/v1/security/scanner/jobs/{id}/machines", auth.ActRunScans, only(s.scanMachines)) // machines.go
+	route("POST /api/v1/security/scanner/jobs/{id}/facts", auth.ActRunScans, only(s.scanFacts))
 }
 
 // ---- response shapes ----
@@ -623,6 +624,8 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		Paused bool `json:"paused"`
 		// Environment are the settings it does not take from the console, because its environment has them.
 		Environment map[string]string `json:"environment"`
+		// Features are what this version of the scanner knows; an older one sends none.
+		Features []string `json:"features"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
@@ -644,7 +647,8 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		writeJSON(w, http.StatusOK, map[string]any{"job": nil, "reason": reason, "config_revision": options.RevisionName()})
 		return nil
 	}
-	if in.Paused {
+	newer := slices.Contains(in.Features, security.FeatureLight)
+	if in.Paused && !newer {
 		return idle("paused")
 	}
 	scans := []string{}
@@ -654,8 +658,17 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 			scans = append(scans, e.Scan)
 		}
 	}
+	var light []string
+	if newer {
+		light = security.LightScans(scans)
+	}
+	if in.Paused { // the machine is busy, which a scan that only reads an API does not add to
+		if scans = light; len(scans) == 0 {
+			return idle("paused")
+		}
+	}
 	for range 5 {
-		t, scan, reason, err := s.security.ScanDue(ctx, p.OrgID, scans)
+		t, scan, reason, err := s.security.ScanDue(ctx, p.OrgID, scans, light)
 		if err != nil {
 			return err
 		}
@@ -667,12 +680,12 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 			return err
 		}
 		if refusal != "" {
-			if err := s.security.RefuseScan(ctx, p.OrgID, t, scan, in.Instance, p.APIKeyID, refusal); err != nil && !errors.Is(err, security.ErrConflict) {
+			if err := s.security.RefuseScan(ctx, p.OrgID, t, scan, in.Instance, p.APIKeyID, refusal, slices.Contains(light, scan)); err != nil && !errors.Is(err, security.ErrConflict) {
 				return err
 			}
 			continue
 		}
-		j, err := s.security.StartScan(ctx, p.OrgID, t, scan, in.Instance, p.APIKeyID, addresses)
+		j, err := s.security.StartScan(ctx, p.OrgID, t, scan, in.Instance, p.APIKeyID, addresses, slices.Contains(light, scan))
 		if errors.Is(err, security.ErrConflict) {
 			return idle(security.ScanIdleBusy)
 		}
@@ -686,7 +699,8 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		s.accounts.Audit(ctx, p, s.accounts.Meta(r), "security.scanner.job.start", "security_scan_job", j.ID, map[string]any{"scan": j.Scan, "scope": j.Scope, "addresses": j.Addresses})
 		writeJSON(w, http.StatusOK, map[string]any{"reason": "", "config_revision": options.RevisionName(), "job": map[string]any{"id": j.ID, "scan": j.Scan, "kind": j.Kind, "ref": j.Ref, "name": j.Name,
 			"scanner": security.ScannerName(j.Scan), "scope": j.Scope, "addresses": j.Addresses, "options": t.Options, "min_qod": x.MinQoD,
-			"started_at": formatTime(j.StartedAt), "deadline_at": formatTime(j.DeadlineAt), "exclude": exclude}})
+			"started_at": formatTime(j.StartedAt), "deadline_at": formatTime(j.DeadlineAt), "exclude": exclude, "features": security.ScanFeatures,
+			"requested": slices.ContainsFunc(t.Checks, func(c security.ScanCheck) bool { return c.Scan == j.Scan && c.Requested })}})
 		return nil
 	}
 	return idle(security.ScanIdleNothing)
@@ -760,5 +774,21 @@ func (s *Server) scanHeartbeat(w http.ResponseWriter, r *http.Request, p *auth.P
 		return err
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"stop": reason != "", "reason": reason})
+	return nil
+}
+
+// scanFacts stores the lists a scan read, such as the keys of an account, and reports what was not there the last time.
+func (s *Server) scanFacts(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	var in struct {
+		Lists []security.ScanFacts `json:"lists"`
+	}
+	if err := decodeJSONLimit(r, &in, 8<<20); err != nil {
+		return err
+	}
+	res, err := s.security.SaveScanFacts(r.Context(), p.OrgID, r.PathValue("id"), p.APIKeyID, in.Lists)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"opened": res.Opened + res.Reopened})
 	return nil
 }

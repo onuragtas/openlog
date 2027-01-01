@@ -140,7 +140,9 @@ type Manager struct {
 	log      *slog.Logger
 	maxBytes int
 	now      func() time.Time
-	chunk    []byte
+	// journalCheck is how often the journal is asked whether it still has the entry that was read last (journald_lost.go).
+	journalCheck time.Duration
+	chunk        []byte
 
 	explicit []*source
 
@@ -184,7 +186,7 @@ type Manager struct {
 func New(o Options) *Manager {
 	m := &Manager{
 		cfg: o.Config, fs: o.FS, stateDir: o.StateDir, res: o.Resource, scope: o.Scope, emit: o.Emit,
-		paused: o.Paused, log: o.Log, maxBytes: o.MaxBatchBytes, now: o.Now,
+		paused: o.Paused, log: o.Log, maxBytes: o.MaxBatchBytes, now: o.Now, journalCheck: journalCheckEvery,
 		chunk: make([]byte, readChunk), tailers: map[string]*tailer{}, seenGlobs: map[string]bool{},
 		committed: map[string]*fileState{},
 		ctrLogs:   map[string]*ctrLog{}, streams: map[string]*apiStream{}, ctrDrained: map[string]string{}, ctrSince: map[string]time.Time{}, cursors: map[string]string{},

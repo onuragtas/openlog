@@ -29,6 +29,16 @@ export async function testHeartbeat(): Promise<HeartbeatTest> {
   return unwrap(await api.POST("/api/v1/installation/heartbeat/test", {}));
 }
 
+/** Makes a key pair. The server keeps neither of them; the private key is in this answer only. */
+export async function createBackupKey(): Promise<S["InstallationBackupKey"]> {
+  return unwrap(await api.POST("/api/v1/installation/backup/key", {}));
+}
+
+/** Makes a backup and restores it into a throw-away database. */
+export async function testBackup(): Promise<BackupRequest> {
+  return unwrap(await api.POST("/api/v1/installation/backup/test", {}));
+}
+
 export async function runBackup(): Promise<BackupRequest> {
   return unwrap(await api.POST("/api/v1/installation/backup/run", {}));
 }

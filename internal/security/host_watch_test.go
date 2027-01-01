@@ -53,7 +53,7 @@ func TestAccountChanges(t *testing.T) {
 		"a package's account":        {passwd("useradd", append(slices.Clone(base), account{Name: "postgres", UID: 110, Login: true})...), nil},
 		"an editor":                  {passwd("none", append(slices.Clone(base), account{Name: "x", Login: true})...), []string{"sensor-account-file /etc/passwd"}},
 		"while nobody looked":        {passwd("", append(slices.Clone(base), account{Name: "bob", UID: 1001})...), nil},
-		"a service gets a shell":     {passwd("usermod", shell...), []string{"sensor-account-shell www-data"}},
+		"a service gets a shell":     {passwd("usermod", shell...), nil}, // openlog.account-shell reads it in the log
 		"the same, written by hand":  {passwd("none", shell...), []string{"sensor-account-file /etc/passwd", "sensor-account-shell www-data"}},
 		"the file is gone":           {&sensorevent.Files{Category: sensorevent.CategoryAccounts, Removed: []sensorevent.RemovedFile{{Path: "/etc/passwd"}}}, []string{"sensor-account-file /etc/passwd"}},
 		"only the time of the inode": {&sensorevent.Files{Category: sensorevent.CategoryAccounts, Entries: []sensorevent.File{{Path: "/etc/shadow", Type: "file", Stamp: "2", Mode: "640", Writer: "none"}}}, []string{"sensor-account-file /etc/shadow"}},

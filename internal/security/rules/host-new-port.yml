@@ -1,0 +1,23 @@
+title: New listening port
+id: openlog.host-new-port
+status: stable
+description: >-
+  A program on this host listens on a port that other machines can reach, and did not do so while openlog learned the host (its first 7 days). Ports that a container
+  publishes count too; Docker opens those past the rules of ufw. Ports on the loopback address are left out.
+level: high
+tags: [attack.persistence, attack.t1571, attack.t1205]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: new_port}
+  condition: selection
+falsepositives:
+  - A service that was installed on purpose. Say in the finding that it is expected, for this host or for all.
+openlog:
+  finding: 'New listening port: {Detail}'
+  item: '{Detail}'
+  remediation: >-
+    Find out which program it is and who started it. If it is right, mark it as expected. If only this host needs it, let it listen on 127.0.0.1; if it has to be
+    reachable, limit who may connect in the firewall. The finding closes by itself when nobody listens there any more.
+  tests:
+    - {expect: match, event: {State: new_port, Detail: tcp 8080 by /usr/bin/python3, Reason: program}}
+    - {expect: clean, event: {State: machine_new, Detail: 192.168.10.44}}

@@ -1,0 +1,23 @@
+title: Name servers of a domain changed
+id: openlog.domain-name-servers
+status: stable
+description: >-
+  The domain has other name servers than at the last scan. Whoever runs them decides where the domain leads and who receives its e-mail, and can get
+  certificates for it.
+level: high
+tags: [attack.resource_development, attack.t1584.002]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: name_servers_changed}
+  condition: selection
+falsepositives:
+  - You moved to another DNS provider.
+openlog:
+  finding: 'The name servers of {Where} changed'
+  item: '{Object}'
+  remediation: >-
+    If you did not move the domain to another DNS provider, sign in at the registrar now, set the name servers back, change the password there and lock
+    the domain.
+  tests:
+    - {expect: match, event: {State: 'name_servers_changed', Object: 'example.com', Where: 'example.com', Before: 'ns1.example.net', Value: 'ns1.example.org'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

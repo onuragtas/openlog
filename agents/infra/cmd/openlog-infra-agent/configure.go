@@ -13,6 +13,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -29,7 +30,7 @@ license_key: ""
 endpoint: ""
 `
 
-func runConfigure(path, licenseKey, endpoint string, setKey, setEndpoint bool) int {
+func runConfigure(path, licenseKey, endpoint string, setKey, setEndpoint bool, systemLog string) int {
 	fail := func(format string, a ...any) int {
 		fmt.Fprintf(os.Stderr, "configure: "+format+"\n", a...)
 		return 1
@@ -42,6 +43,9 @@ func runConfigure(path, licenseKey, endpoint string, setKey, setEndpoint bool) i
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.ContainsAny(endpoint, "\"\\\r\n\t ") {
 			return fail("-endpoint must be an http(s) URL without quotes or whitespace")
 		}
+	}
+	if !slices.Contains([]string{"", "on", "off", "auto"}, systemLog) || systemLog != "" && runtime.GOOS != "linux" {
+		return fail("-system-log must be on, off or auto, and is for Linux")
 	}
 	dir := filepath.Dir(path)
 	if err := update.SecureDir(dir); err != nil {
@@ -70,9 +74,28 @@ func runConfigure(path, licenseKey, endpoint string, setKey, setEndpoint bool) i
 	if setEndpoint {
 		data = SetTopLevelKey(data, "endpoint", endpoint)
 	}
+	if systemLog != "" {
+		have := config.Default()
+		if err := config.Parse(data, have); err != nil {
+			return fail("the configuration is invalid: %v", err)
+		}
+		if systemLog != "auto" || !readsSystemLog(have) {
+			if data, err = setSystemLog(data, systemLog != "off"); err != nil {
+				return fail("%v", err)
+			}
+		}
+	}
 	var probe config.Config
 	if err := config.Parse(data, &probe); err != nil {
 		return fail("the resulting configuration would be invalid: %v", err)
+	}
+	if runtime.GOOS == "linux" && !created {
+		// Through the existing file, as install.sh does: its owner and mode let the agent's own account read it.
+		if err := os.WriteFile(path, data, mode); err != nil {
+			return fail("%v", err)
+		}
+		fmt.Printf("configuration %s updated\n", path)
+		return 0
 	}
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, mode); err != nil {

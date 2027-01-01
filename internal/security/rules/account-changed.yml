@@ -1,0 +1,40 @@
+title: Account deleted, unlocked or changed
+id: openlog.account-changed
+status: stable
+description: >-
+  An account was deleted or unlocked, or its user id or login shell was changed. New accounts, privileged groups, passwords and closed accounts that are given a shell have rules
+  of their own. Ordinary groups are on the page of the host's changes.
+level: medium
+tags: [attack.persistence, attack.t1098]
+logsource:
+  product: linux
+  service: auth
+detection:
+  program:
+    program: [userdel, usermod, chsh, passwd]
+  deleted: {message|startswith: "delete user '"}
+  unlocked: {message|contains: "unlock user '"}
+  number: {message|contains: "' UID from '"}
+  shell: {message|contains: "' shell from '"}
+  own: {message|contains: "' shell to '"}
+  opened: {message|contains: ["nologin' to '", "/bin/false' to '"]}
+  closed: {message|re: "to '\\S*/(nologin|false)'$"}
+  condition: program and (deleted or unlocked or number or own or shell and not opened) and not closed
+falsepositives:
+  - A colleague who left, or a user who chose another shell. Removing a package can delete the account of its service.
+openlog:
+  finding: 'Account changed: {what}'
+  item: '{what}'
+  remediation: Check who did it and why. An account that was unlocked, or that has another user id, can be used to come back.
+  extract:
+    - "^(?P<what>(?:delete|unlock) user '[^']+')"
+    - "^(?P<what>change user '[^']+' (?:UID|shell))"
+    - "^(?P<what>changed user '[^']+' shell)"
+  tests:
+    - {os: debian, expect: match, program: userdel, message: "delete user 'bob'"}
+    - {os: ubuntu, expect: match, line: "2027-01-05T10:11:12.123456+00:00 web-1 usermod[5151]: unlock user 'deploy' password"}
+    - {os: rhel, expect: match, path: /var/log/secure, line: "Jan  5 10:11:12 web-1 usermod[5151]: change user 'deploy' UID from '1001' to '1002'"}
+    - {os: debian, expect: match, program: chsh, message: "changed user 'alice' shell to '/usr/bin/zsh'"}
+    - {os: debian, expect: clean, program: usermod, message: "change user 'games' shell from '/usr/sbin/nologin' to '/bin/bash'"}
+    - {os: ubuntu, expect: clean, line: "2027-01-05T10:11:12.123456+00:00 web-1 useradd[5151]: new group: name=mallory, GID=1002"}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: "Jan  5 10:11:12 web-1 usermod[5151]: add 'alice' to group 'developers'"}

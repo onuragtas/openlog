@@ -31,7 +31,8 @@ Adres `OPENLOG_SECRETS_KEY` ile şifreli saklanır ve bir daha gösterilmez; kon
 - en az bir ingest süreci hazırdır, yani veri kabul edilir;
 - her processor okuduğunu yazar. 2 dakika boyunca başarısız olan yazmalar ya da Kafka'da 5 dakika bekleyip hiç yazılmayan veri istekleri durdurur.
   Hiç veri almayan bir kurulum sorun sayılmaz;
-- PostgreSQL ve ClickHouse cevap verir.
+- PostgreSQL ve ClickHouse cevap verir;
+- güvenlik kuralları ve güvenlik sensörlerinin olayları değerlendiriliyor, mesajlar gönderiliyordur ([ayrıntı](/tr/contracts/security-operations)).
 
 İsteği kurulum başına tek bir süreç atar: api süreçlerinin lideri, kaç replica olursa olsun. Ayrı servislerde bunun için ingest ve processor'da
 `OPENLOG_POSTGRES_DSN` gerekir; Helm chart'ı bunu ayarlar.
@@ -44,7 +45,11 @@ Adres `OPENLOG_SECRETS_KEY` ile şifreli saklanır ve bir daha gösterilmez; kon
 |---|---|---|
 | Bir ClickHouse diski doluyor | uyarı seviyesine, sonra kritik seviyeye gelince ([disk-space.md](/tr/operations/disk-space)) | warning, critical |
 | Veri yazılamıyor | yazmalar 2 dakikadır başarısızsa ya da bekleyen veri 5 dakikadır yazılmıyorsa | critical |
+| Koruma çalışmıyor | güvenlik kuralları ya da sensör olayları 10 dakikadır değerlendirilmediyse ya da mesajlar 15 dakikadır bekliyorsa | critical |
 | Son iyi yedek çok eski | yedek ya da S3'teki kopyası 50 saatten eskiyse | warning |
+| Bir yedek haftalık denemede geri yüklenemedi | hemen; deneme 15 gündür yapılamadıysa da | warning |
+| Yedeklerin şifrelenmesi işe yaramıyor | özel anahtar sunucuda duruyor ya da `.env` eklenemedi | warning |
+| Güvenlik logları S3'e kopyalanmıyor | kopya açık ve 6 saat geride | warning |
 
 Her biri başlayınca bir, bitince bir kez gider. Düzelen ama henüz uyarı seviyesinin altına inmeyen bir disk mesaj göndermez.
 
@@ -95,23 +100,86 @@ Veritabanıyla aynı diskteki yedek, disk gidince işe yaramaz. **Her yedeği S3
 | `OPENLOG_BACKUP_ENABLED` | `true` | |
 | `OPENLOG_BACKUP_AT` | `02:30` | UTC |
 | `OPENLOG_BACKUP_KEEP_DAYS` | `7` | 1–365; en yenisi her zaman kalır |
+| `OPENLOG_BACKUP_RECIPIENTS` | – | yedeklerin şifrelendiği açık anahtarlar |
+| `OPENLOG_BACKUP_RESTORE_TEST` | `true` | haftalık geri yükleme denemesi |
+| `OPENLOG_BACKUP_SECURITY_LOGS` | `false` | güvenlik loglarını da S3'e kopyala |
 | `OPENLOG_BACKUP_S3_URL`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | – | URL ayarlanınca hepsi birlikte kullanılır |
 
-`openlog_backup_last_success_timestamp_seconds`, `openlog_backup_copy_last_success_timestamp_seconds` ve `openlog_backup_size_bytes` api'nin `/metrics`
+`openlog_backup_last_success_timestamp_seconds`, `openlog_backup_copy_last_success_timestamp_seconds`, `openlog_backup_size_bytes` ve
+`openlog_backup_restore_test_last_success_timestamp_seconds` api'nin `/metrics`
 çıktısındadır.
+
+### Şifreleme {#encryption}
+
+Yedekte parola özetleri, e-posta adresleri ve veritabanındaki her şey vardır; bir diskte ve bir bucket'ta durur. Şifrelemeyi **Ayarlar → Sunucu → Yedekler →
+Şifreleme** altında açın:
+
+1. **Anahtar oluştur**'a basın. Konsol bir özel, bir açık anahtar gösterir. Özel anahtarı parola yöneticisine koyun ya da yazdırın. openlog onu saklamaz ve
+   bir daha gösteremez.
+2. Özel anahtarı bir kez daha yapıştırarak onaylayın ve kaydedin. Sunucuya yalnızca açık anahtar gider. O şifreler, çözemez.
+
+`install-server.sh --encrypt-backups` aynısını kurulum sırasında ya da sonradan var olan kurulumda yapar ve anahtarı sonda yazar. Elinizdeki bir anahtar
+`--backup-key age1…` ile kullanılır.
+
+- **Özel anahtar olmadan yedekleri kimse açamaz, siz de.** En çok beş açık anahtar girebilirsiniz, örneğin iki kişinin; o zaman her bir özel anahtar bütün
+  yedekleri açar.
+- Sonraki yedekten başlayarak iki dosya olur: veritabanını taşıyan `daily-….dump.age` ile `.env`'i ve tabloların satır sayılarını taşıyan `daily-….files.age`.
+  İkisini birlikte saklayın. Güncellemeden önce alınan yedekler de şifrelenir: `openlog-….dump.age`.
+- Önceki şifresiz yedekler süreleri dolana kadar durur ve geri yüklenebilir. Hemen gitmeleri gerekiyorsa elle silin, bucket'takileri de.
+- Özel anahtarı sunucudan ve bucket'tan uzak tutun. openlog onu yedeklerin ya da `.env`'in yanındaki bir dosyada görürse bildirir.
+- Dosyalar X25519 anahtarlı sıradan [age](https://age-encryption.org) dosyalarıdır. `age` programının her sürümü açar, openlog olmasa da. Birinin onları,
+  kuantum bilgisayarlar böyle anahtarları kırana kadar saklamasından çekiniyorsanız bucket'ı da gizli tutun.
+- Son güncelleme `openlog-updater`'ı yenilemediyse çalışan updater şifrelemeyi bilmeyecek kadar eski olabilir. Konsol o zaman ayarı reddeder ve nedenini söyler.
+
+### Haftalık geri yükleme denemesi {#the-weekly-restore-test}
+
+Hiç geri yüklenmemiş yedek bir umuttur. `openlog-updater` haftada bir, günlük yedeğin hemen ardından yeni dosyayı geri yükler ve her tabloyu, yedek
+alındığı andaki satır sayısıyla karşılaştırır. Sonuç **Ayarlar → Sunucu → Yedekler** altındadır; **Geri yüklemeyi şimdi dene** hemen bir yedek alıp dener.
+
+- Kopya, `openlog-restore-test` adlı ayrı bir PostgreSQL container'ına yüklenir; ağı yoktur, çalışan veritabanının volume'unu görmez. Denemedeki hiçbir şey canlı
+  veriye ulaşamaz. Container sonra silinir, hata olsa da.
+- En çok yarım işlemci ve 512 MB bellek kullanır, diskte en düşük önceliği ister. Diskte veritabanının bir buçuk katı, dump ve 2 GB daha boş yer yoksa başlamaz.
+- Özel anahtarınız gerekmez. Denenecek yedek ikinci bir anahtar için de şifrelenir; o anahtar yalnızca updater'ın belleğindedir ve denemeden sonra unutulur. Yani
+  deneme, dosyanın ve içeriğinin sağlam olduğunu kanıtlar. *Sizin* anahtarınızın açtığını ancak deneyerek görürsünüz: yılda bir, bir yedeği kendi
+  bilgisayarınızda çözün.
+- Deneme başarısız olursa ya da 15 gün boyunca yapılamazsa, openlog'un sorunları bildirilen organizasyon bir mesaj alır ve **Güvenlik**'te bir bulgu
+  (`openlog.installation-backup-untested`) açılır. Bir deneme başarılı olunca kapanır.
 
 ### Yedekte olmayanlar {#what-is-not-in-a-backup}
 
-- **Log, metrik, trace ve ClickHouse'daki diğer her şey.** [Katmanlı depolama](/tr/operations/tiered-storage) kullanmıyorsanız yalnızca sunucudadırlar.
-- **`.env`.** `OPENLOG_SECRETS_KEY` olmadan yedekteki parolalar (bildirim kanalları, entegrasyonlar) okunamaz; `OPENLOG_KEY_HASH_SECRET` ayarladıysanız
-  o olmadan hiçbir agent'ın lisans anahtarı geçerli olmaz. Dosyayı kurulumda ve her değişiklikten sonra parola yöneticinize kopyalayın. Yedeklerin yanına
+- **Log, metrik, trace, profil ve ClickHouse'daki diğer her şey.** Sunucu giderse onlar da gider; [katmanlı depolamayı](/tr/operations/tiered-storage) kendi
+  [yedeğiyle](/tr/operations/tiered-storage#backups-and-restore) kullanmıyorsanız ya da bir saldırıdan sonra gereken kısım için aşağıdaki kopyayı açmadıysanız.
+- **Yedekler şifreli değilse `.env`.** `OPENLOG_SECRETS_KEY` olmadan yedekteki parolalar (bildirim kanalları, entegrasyonlar) okunamaz; `OPENLOG_KEY_HASH_SECRET` ayarladıysanız
+  o olmadan hiçbir agent'ın lisans anahtarı geçerli olmaz. Şifreleme yoksa dosyayı kurulumda ve her değişiklikten sonra parola yöneticinize kopyalayın. Yedeklerin yanına
   koymayın: ikisini birden alan her şeyi almış olur.
+- Sunucuya kendinizin koyduğu dosyalar, örneğin sertifikalar ya da `releases/plans.json`.
 - S3'te değillerse source map'ler, crash sembolleri ve tamamlanmış veri dışa aktarımları.
 
-Dosyada parola özetleri ve şifreli gizli değerler vardır; gizli bir belge gibi davranın.
+### Güvenlik loglarının kopyası {#a-copy-of-the-security-logs}
 
-Geri yükleme: [upgrading.md §5](/tr/operations/upgrading#_5-backups-and-restore). İhtiyacınız olmadan önce bir kez başka bir makinede deneyin. Kubernetes'te
-PostgreSQL'i operatörüyle ya da sağlayıcınızla yedekleyin; `openlog-updater` orada yedek almaz.
+Sunucuyu yok eden, nasıl girdiğinin izini de yok eder. **Güvenlik loglarını da kopyala** onları 15 dakikada bir yedeklerin S3 hedefine gönderir; böylece en çok yaklaşık 20 dakika
+kaybolur:
+
+- journald'dan sshd, sudo, su, logind, cron, kernel, auditd ve hesap araçlarının satırları; `auth.log`, `secure`, `cron`, `kern.log` ve `audit.log` dosyaları;
+- güvenlik sensörünün olayları;
+- değişen bulgular ve openlog'un denetim kaydı.
+
+Organizasyon ve çeyrek saat başına bir dosya olur: `security-logs/<organizasyon>/<yıl>/<ay>/<gün>/<ssdd>.ndjson.gz`; yedekler şifreliyse sonunda `.age` vardır. Her satır bir JSON
+nesnesidir. Okumak içindirler, örneğin `age -d -i key.txt 1415.ndjson.gz.age | zcat | grep sshd`; openlog onları geri yükleyemez. 5 dakikadan geç gelen satırlar içinde olmaz.
+Uygulama logları, container'lar ve metrikler kopyalanmaz. Kesintiden sonra en çok 7 gün tamamlanır; 6 saatten fazla geride kalan kopya bildirilir. Bucket'a süre dolumu kuralı
+koyun; openlog orada hiçbir şey silmez.
+
+### Geri yükleme {#restore}
+
+Komutlar [upgrading.md §5](/tr/operations/upgrading#_5-backups-and-restore) içinde: boş sunucu için tek komut, aynı sunucuda geri dönmek için adımlar. Anahtarın ve bucket'ın yerini,
+sunucuya ihtiyaç duymayan bir yere yazın.
+
+### Kubernetes {#kubernetes}
+
+`openlog-updater` Kubernetes'te yedek almaz, şifrelemez ve geri yükleme denemez. PostgreSQL'i operatörüyle ya da sağlayıcınızla yedekleyin, şifrelemeyi orada yapın (örneğin
+bucket'ın sunucu tarafı şifrelemesiyle) ve ara sıra başka bir namespace'e geri yükleyin. Chart'ın Secret'ını da cluster dışında saklayın: `OPENLOG_SECRETS_KEY` oradadır ve o olmadan
+kayıtlı parolalar okunamaz. Güvenlik loglarının kopyası çalışır, çünkü onu api yapar: S3 hedefini ve anahtarı **Ayarlar → Sunucu → Yedekler** altında ayarlayın; dosyalar şifrelensin
+istiyorsanız bir açık anahtar da girin.
 
 ## Kaydı kapatmak {#closing-sign-up}
 

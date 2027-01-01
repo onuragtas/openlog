@@ -24,12 +24,15 @@ const (
 	// mismatchWindow is how far back failed checks are looked at; each is one event per hour and reason.
 	mismatchWindow = 2 * time.Hour
 	maxHostStates  = 1000
+	// hostEstablished: a host that reported for this long is expected to go on.
+	hostEstablished = 7 * 24 * time.Hour
 )
 
 type hostState struct {
 	host, name, reason, detail, text string
 	at                               time.Time
 	key                              string
+	severity                         string            // "" = that of the rule; otherwise people are told at once
 	check                            map[string]string // the fields of a check state; nil = the host's own
 }
 
@@ -106,6 +109,9 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 		for _, o := range s.match(&e, now[i].text) {
 			o.Kind, o.Scope, o.HostVerified, o.ObservedAt = KindState, "host-state:"+state, nil, s.now
 			o.Urgent = state == StateSensorSilent || state == StateKeyPending || state == StatePackageExploited || now[i].check != nil
+			if now[i].severity != "" {
+				o.Severity, o.Urgent = now[i].severity, true
+			}
 			if network, ok := strings.CutPrefix(o.Subject.ID, NetworkObserver); ok {
 				o.Subject.Type, o.Subject.ID = "network", network // the scanner saw it, not a host
 			}
@@ -176,7 +182,7 @@ func (s *Store) syncStatesIn(ctx context.Context, orgID, source, scope string, h
 	if err := rows.Err(); err != nil {
 		return res, err
 	}
-	if hosts == nil {
+	if hosts == nil && !strings.HasPrefix(scope, imageScope) { // what is wrong with an image changes while it is open
 		groups = slices.DeleteFunc(groups, func(g *group) bool { return open[g.fp] != "" })
 	}
 	for _, g := range groups { // the same words every hour are no evidence
@@ -259,13 +265,22 @@ func (s *Store) identityFailures(ctx context.Context, orgID string, since time.T
 }
 
 func (s *Store) silentHosts(ctx context.Context, orgID string, before time.Time) ([]hostState, error) {
-	return s.hostStateRows(ctx, `SELECT x.host_id, coalesce(h.host_name, ''), x.last_verified_at FROM host_identities x`+hostNameJoin+`
+	// Where a sensor is, its own silence is a finding of high severity. Without one nothing else says that a server is gone, unless it is one of those that come and go.
+	return s.hostStateRows(ctx, `SELECT x.host_id, coalesce(h.host_name, ''), x.last_verified_at, x.enrolled_at < x.last_verified_at - make_interval(secs => $4)
+			AND NOT EXISTS (SELECT 1 FROM security_sensors s WHERE s.org_id = x.org_id AND s.host_id = x.host_id)
+		FROM host_identities x`+hostNameJoin+`
 		WHERE x.org_id = $1 AND x.status = 'active' AND x.last_verified_at < $2 ORDER BY x.last_verified_at DESC LIMIT $3`, func(row pgx.CollectableRow) (hostState, error) {
-		var h hostState
-		err := row.Scan(&h.host, &h.name, &h.at)
+		var (
+			h      hostState
+			lonely bool
+		)
+		err := row.Scan(&h.host, &h.name, &h.at, &lonely)
+		if lonely {
+			h.severity = SeverityHigh
+		}
 		h.text = "nothing signed by this host has arrived since " + h.at.UTC().Format(time.RFC3339)
 		return h, err
-	}, orgID, before, maxHostStates)
+	}, orgID, before, maxHostStates, hostEstablished.Seconds())
 }
 
 func (s *Store) silentSensors(ctx context.Context, orgID string, before time.Time) ([]hostState, error) {

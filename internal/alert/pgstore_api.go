@@ -776,7 +776,7 @@ func (s *PGStore) UpdateChannel(ctx context.Context, orgID, id string, p *Prepar
 		return nil, ErrNotFound
 	}
 	b := &pgx.Batch{}
-	audit(b, orgID, actor, "alert.channel.update", "alert_channel", id, map[string]any{"name": p.Name})
+	audit(b, orgID, actor, "alert.channel.update", "alert_channel", id, map[string]any{"name": p.Name, "enabled": p.Enabled, "destination_changed": p.DestinationChanged})
 	if err := sendBatch(ctx, tx, b); err != nil {
 		return nil, err
 	}
@@ -879,7 +879,7 @@ func (s *PGStore) CreateMute(ctx context.Context, orgID string, m *ValidMute, ac
 	b.Queue(`INSERT INTO alert_mutes (id, org_id, name, comment, starts_at, ends_at, rule_ids, matchers, created_by, schedule)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, id, orgID, m.Name, m.Comment, m.StartsAt, m.EndsAt, nonNilIDs(m.RuleIDs), m.Matchers,
 		nullID(actor.UserID), m.Schedule)
-	audit(b, orgID, actor, "alert.mute.create", "alert_mute", id, map[string]any{"name": m.Name, "ends_at": m.EndsAt, "recurring": m.Schedule != nil})
+	audit(b, orgID, actor, "alert.mute.create", "alert_mute", id, map[string]any{"name": m.Name, "ends_at": m.EndsAt, "recurring": m.Schedule != nil, "everything": m.everything()})
 	if err := sendBatch(ctx, tx, b); err != nil {
 		return nil, err
 	}
@@ -908,7 +908,7 @@ func (s *PGStore) UpdateMute(ctx context.Context, orgID, id string, m *ValidMute
 		return nil, ErrNotFound
 	}
 	b := &pgx.Batch{}
-	audit(b, orgID, actor, "alert.mute.update", "alert_mute", id, map[string]any{"name": m.Name, "ends_at": m.EndsAt})
+	audit(b, orgID, actor, "alert.mute.update", "alert_mute", id, map[string]any{"name": m.Name, "ends_at": m.EndsAt, "everything": m.everything()})
 	if err := sendBatch(ctx, tx, b); err != nil {
 		return nil, err
 	}

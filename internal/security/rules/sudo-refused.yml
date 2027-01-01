@@ -3,6 +3,7 @@ id: openlog.sudo-refused
 status: stable
 description: Somebody tried to use sudo without the right to, or failed to give their password several times.
 level: high
+tags: [attack.privilege_escalation, attack.t1548.003]
 logsource:
   product: linux
   service: sudo

@@ -3,6 +3,7 @@ id: openlog.account-created
 status: stable
 description: A user account was created. Accounts that packages create for their services (no login shell) are not reported.
 level: high
+tags: [attack.persistence, attack.t1136.001]
 logsource:
   product: linux
   service: useradd

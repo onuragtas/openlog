@@ -33,7 +33,9 @@ var ErrNoSecretsKey = errors.New("a token can only be stored encrypted: set OPEN
 
 // ScannerConfig are the settings of an organization's scanners.
 type ScannerConfig struct {
-	NucleiRate    int // 0 = the default
+	NucleiRate int // 0 = the default
+	// NucleiUpdates: the scanner fetches newer templates by itself.
+	NucleiUpdates bool
 	DisabledScans []string
 	CTURL         string // "" = the default, "off" = none
 	GitHubAPIURL  string // "" = the default
@@ -63,12 +65,12 @@ func tokenAAD(orgID, githubURL string) string {
 	return orgID + "/security_scan_options.github_token/" + githubURL
 }
 
-const scannerConfigSelect = `SELECT coalesce(nuclei_rate, 0), disabled_scans, ct_url, github_api_url, github_token, github_token_set_at, github_token_email, revision
+const scannerConfigSelect = `SELECT coalesce(nuclei_rate, 0), disabled_scans, ct_url, github_api_url, github_token, github_token_set_at, github_token_email, revision, nuclei_updates
 	FROM security_scan_options WHERE org_id = $1`
 
 func (s *Store) readScannerConfig(orgID string, row pgx.Row) (*ScannerConfig, error) {
-	x := &ScannerConfig{DisabledScans: []string{}}
-	err := row.Scan(&x.NucleiRate, &x.DisabledScans, &x.CTURL, &x.GitHubAPIURL, &x.sealed, &x.TokenSetAt, &x.TokenEmail, &x.Revision)
+	x := &ScannerConfig{DisabledScans: []string{}, NucleiUpdates: true}
+	err := row.Scan(&x.NucleiRate, &x.DisabledScans, &x.CTURL, &x.GitHubAPIURL, &x.sealed, &x.TokenSetAt, &x.TokenEmail, &x.Revision, &x.NucleiUpdates)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
@@ -164,8 +166,8 @@ func (s *Store) UpdateScannerConfig(ctx context.Context, orgID string, in Scanne
 		}
 		b := &pgx.Batch{}
 		b.Queue(`UPDATE security_scan_options SET nuclei_rate = nullif($2, 0), disabled_scans = $3, ct_url = $4, github_api_url = $5, github_token = $6, github_token_set_at = $7,
-			github_token_email = $8, revision = revision + 1, updated_by = $9, updated_at = $10 WHERE org_id = $1`, orgID, in.NucleiRate, in.DisabledScans, in.CTURL,
-			in.GitHubAPIURL, sealed, setAt, email, nullID(a.UserID), now)
+			github_token_email = $8, revision = revision + 1, updated_by = $9, updated_at = $10, nuclei_updates = $11 WHERE org_id = $1`, orgID, in.NucleiRate, in.DisabledScans, in.CTURL,
+			in.GitHubAPIURL, sealed, setAt, email, nullID(a.UserID), now, in.NucleiUpdates)
 		for _, scan := range in.DisabledScans {
 			if slices.Contains(old.DisabledScans, scan) {
 				continue
@@ -174,7 +176,7 @@ func (s *Store) UpdateScannerConfig(ctx context.Context, orgID string, in Scanne
 			b.Queue(`UPDATE security_scan_scopes SET next_due_at = NULL WHERE org_id = $1 AND scanner = $2`, orgID, ScannerName(scan))
 			b.Queue(`UPDATE security_scan_jobs SET cancel_reason = 'this scan was switched off' WHERE org_id = $1 AND scan = $2 AND status = 'running' AND cancel_reason = ''`, orgID, scan)
 		}
-		audit(b, orgID, a, "security.scanner.options.update", "security_scanner", "", map[string]any{"nuclei_rate": in.NucleiRate, "disabled_scans": in.DisabledScans,
+		audit(b, orgID, a, "security.scanner.options.update", "security_scanner", "", map[string]any{"nuclei_rate": in.NucleiRate, "nuclei_updates": in.NucleiUpdates, "disabled_scans": in.DisabledScans,
 			"ct_url": in.CTURL, "github_api_url": in.GitHubAPIURL, "github_token": change})
 		return tx.SendBatch(ctx, b).Close()
 	})

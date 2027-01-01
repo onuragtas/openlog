@@ -75,7 +75,7 @@ function seed(): Db {
       event({ kind: "process", program: "/usr/bin/apt", command_line: "apt update" }, 3 * HOUR),
     ],
     outbound: {
-      alerts_enabled: false, hosts_learning: 1, hosts_learned: 2,
+      alerts_enabled: false, learned_counts: true, hosts_learning: 1, hosts_learned: 2,
       rules: [
         { id: "0b000000-0000-4000-8000-000000000001", host_id: "", program: "/usr/sbin/ntpd", destination: "any", port: 123, decision: "allow", note: "time <b>servers</b>", created_by_email: "grace@example.com", created_at: ago(4 * DAY) },
         { id: "0b000000-0000-4000-8000-000000000002", host_id: HOST_IDS.web, program: "/opt/old/agent", destination: "203.0.113.9", port: 0, decision: "reject", note: "", created_by_email: "", created_at: ago(9 * DAY) },
@@ -217,9 +217,10 @@ export const securitySensorHandlers = [
     return noContent();
   })),
   http.put(`${API}/outbound/alerts`, admin(async ({ request }) => {
-    const enabled = (await json<{ enabled: boolean }>(request)).enabled;
+    const { enabled, learned_counts } = await json<{ enabled: boolean; learned_counts?: boolean }>(request);
     if (typeof enabled !== "boolean") return fail("invalid_argument", "enabled is required");
     db.outbound.alerts_enabled = enabled;
+    db.outbound.learned_counts = learned_counts ?? true;
     return noContent();
   })),
 ];

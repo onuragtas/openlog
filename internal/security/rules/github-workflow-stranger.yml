@@ -1,0 +1,22 @@
+title: GitHub workflow changed by somebody new
+id: openlog.github-workflow-stranger
+status: stable
+description: >-
+  A workflow file is new or has other content than at the last scan. The change did not come through a pull request, and was made by somebody who had
+  never committed to this repository, by a bot, or by nobody GitHub knows. A workflow runs with the secrets of the repository.
+level: high
+tags: [attack.execution, attack.t1677, attack.credential_access, attack.t1552]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: workflow_changed, Stranger: 'true'}
+  condition: selection
+falsepositives:
+  - The first commit of somebody who just joined the team.
+openlog:
+  finding: 'The workflow {Object} of {Where} was changed by somebody new'
+  item: '{Where} {Object}'
+  remediation: >-
+    Read the change now. If nobody on the team made it, undo it, replace every secret of the repository, and find out whose account or token was used.
+  tests:
+    - {expect: match, event: {State: 'workflow_changed', Object: '.github/workflows/ci.yml', Where: 'acme/shop', Stranger: 'true'}}
+    - {expect: clean, event: {State: 'workflow_changed', Object: '.github/workflows/ci.yml', Where: 'acme/shop', Stranger: 'false'}}

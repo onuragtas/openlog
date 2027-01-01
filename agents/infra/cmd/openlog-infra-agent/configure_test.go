@@ -33,7 +33,7 @@ func TestSetTopLevelKey(t *testing.T) {
 func TestRunConfigure(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "sub", "config.yaml")
-	if code := runConfigure(path, "key-1", "https://ingest.example.com:4318", true, true); code != 0 {
+	if code := runConfigure(path, "key-1", "https://ingest.example.com:4318", true, true, ""); code != 0 {
 		t.Fatalf("create: exit %d", code)
 	}
 	cfg, err := config.Load(path, false)
@@ -53,7 +53,7 @@ func TestRunConfigure(t *testing.T) {
 	if err := os.WriteFile(path, append(b, []byte("# edited by the operator\n")...), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if code := runConfigure(path, "", "http://127.0.0.1:4318", false, true); code != 0 {
+	if code := runConfigure(path, "", "http://127.0.0.1:4318", false, true, ""); code != 0 {
 		t.Fatalf("update: exit %d", code)
 	}
 	cfg, err = config.Load(path, false)
@@ -64,7 +64,7 @@ func TestRunConfigure(t *testing.T) {
 		t.Error("operator edit lost")
 	}
 	for _, bad := range [][2]string{{"with space", ""}, {"", "ftp://x"}, {"", "http://h/\"x"}} {
-		if code := runConfigure(path, bad[0], bad[1], bad[0] != "", bad[1] != ""); code == 0 {
+		if code := runConfigure(path, bad[0], bad[1], bad[0] != "", bad[1] != "", ""); code == 0 {
 			t.Errorf("accepted %q", bad)
 		}
 	}

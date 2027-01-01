@@ -1,0 +1,21 @@
+title: New e-mail address on a GitHub account
+id: openlog.github-email
+status: stable
+description: >-
+  An e-mail address was added to the GitHub account since the last scan. GitHub sends links to reset the password to every confirmed address.
+references:
+  - https://github.com/settings/security-log
+level: high
+tags: [attack.persistence, attack.t1098]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: email_new}
+  condition: selection
+openlog:
+  finding: 'New e-mail address on the GitHub account {Where}: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Ask the owner of the account whether it is theirs. If not, remove it on GitHub under Settings > Emails, change the password, and end all sessions.
+  tests:
+    - {expect: match, event: {State: 'email_new', Object: 'eve@example.net', Where: 'dev'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

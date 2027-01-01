@@ -415,14 +415,16 @@ func (s *Store) BlockAddress(ctx context.Context, orgID string, in BlockRequest,
 		if err := tx.SendBatch(ctx, b).Close(); err != nil {
 			return err
 		}
-		verb := "blocks"
+		format := "%s blocks %s at %s until %s."
 		if in.Renew {
-			verb = "goes on blocking"
+			format = "%s goes on blocking %s at %s until %s."
 		}
 		return s.announceBlock(ctx, tx, orgID, route, blockNews{key: "blocked:" + id, id: id, state: StatusOpen, severity: SeverityInfo, address: addr.String(), at: now,
-			title: "Address blocked: " + addr.String(),
-			text: fmt.Sprintf("%s %s %s at %s until %s.\nReason: %s", orDefault(a.Email, "Somebody"), verb, addr, strings.Join(names, ", "), until.Format("2006-01-02 15:04 UTC"), in.Reason) +
-				foundBy(title) + "\nA firewall that fetches its list blocks the address at its next fetch."}, in.FindingID)
+			title: func(l notify.Lang) string { return l.F("Address blocked: %s", addr) },
+			text: func(l notify.Lang) string {
+				return l.F(format, orDefault(a.Email, l.T("Somebody")), addr, strings.Join(names, ", "), until.Format("2006-01-02 15:04 UTC")) + "\n" + l.F("Reason: %s", in.Reason) + foundBy(l, title) +
+					"\n" + l.T("A firewall that fetches its list blocks the address at its next fetch.")
+			}}, in.FindingID)
 	})
 	if err != nil {
 		return nil, err
@@ -430,11 +432,11 @@ func (s *Store) BlockAddress(ctx context.Context, orgID string, in BlockRequest,
 	return s.GetBlock(ctx, orgID, id)
 }
 
-func foundBy(title string) string {
+func foundBy(l notify.Lang, title string) string {
 	if title == "" {
 		return ""
 	}
-	return "\nFinding: " + oneLine(title, 300)
+	return "\n" + l.F("Finding: %s", oneLine(title, 300))
 }
 
 // Unblock ends a block now. Whoever may work on findings may do it: it opens nothing that was closed before the block.
@@ -460,9 +462,11 @@ func (s *Store) Unblock(ctx context.Context, orgID, id string, a Actor) (*Block,
 			return err
 		}
 		return s.announceBlock(ctx, tx, orgID, route, blockNews{key: "unblocked:" + id, id: id, state: StatusResolved, severity: SeverityInfo, address: b.Address, at: s.clock(),
-			title: "Address unblocked: " + b.Address,
-			text: fmt.Sprintf("%s ended the block of %s before its time (%s).\nA firewall that fetches its list lets the address through after its next fetch.",
-				orDefault(a.Email, orDefault(a.APIKeyName, "Somebody")), b.Address, b.ExpiresAt.UTC().Format("2006-01-02 15:04 UTC"))}, b.FindingID)
+			title: func(l notify.Lang) string { return l.F("Address unblocked: %s", b.Address) },
+			text: func(l notify.Lang) string {
+				return l.F("%s ended the block of %s before its time (%s).", orDefault(a.Email, orDefault(a.APIKeyName, l.T("Somebody"))), b.Address, b.ExpiresAt.UTC().Format("2006-01-02 15:04 UTC")) +
+					"\n" + l.T("A firewall that fetches its list lets the address through after its next fetch.")
+			}}, b.FindingID)
 	})
 	if err != nil {
 		return nil, err
@@ -539,8 +543,10 @@ func (s *Store) ExpireBlocks(ctx context.Context) (int, error) {
 
 // blockNews is a message about a block.
 type blockNews struct {
-	key, id, state, severity, title, text, address string
-	at                                             time.Time
+	key, id, state, severity, address string
+	at                                time.Time
+	// title and text are made for the language of each channel.
+	title, text func(l notify.Lang) string
 }
 
 // ruleAddressBlock is what routing rules see of these messages.
@@ -549,19 +555,20 @@ const ruleAddressBlock = "openlog.address-block"
 // announceBlock sends a message to where findings go, except on-call: somebody has just decided this, and nobody has to get up for it.
 func (s *Store) announceBlock(ctx context.Context, tx pgx.Tx, orgID string, route *routing, n blockNews, findingID string) error {
 	labels := map[string]string{"security.severity": n.severity, "security.source": SourcePipeline, "security.rule": ruleAddressBlock, "security.subject": "address:" + n.address,
-		"alert.severity": alertSeverity(n.severity), "alert.rule_name": n.title}
+		"alert.severity": alertSeverity(n.severity), "alert.rule_name": n.title(notify.LangEN)}
 	page := "/security/blocks"
 	if findingID != "" {
 		page = "/security/findings/" + findingID
 	}
-	ev := notify.Event{Version: "1", Event: notify.EventBlock, Organization: notify.Org{ID: orgID, Name: route.orgName},
-		Rule:     notify.RuleInfo{ID: ruleAddressBlock, Name: n.title, Type: alert.TypeSecurityFinding, Severity: alertSeverity(n.severity)},
-		Incident: notify.IncidentInfo{ID: n.id, State: n.state, URL: s.link(page), Summary: n.text, Labels: labels, OpenedAt: n.at.UTC().Format(time.RFC3339)}}
 	var out []alert.Notification
 	for _, c := range route.channels(alert.TypeSecurityFinding, alertSeverity(n.severity), labels, n.at) {
 		if t := route.types[c.ID]; t == notify.TypePagerDuty || t == notify.TypeOpsgenie {
 			continue
 		}
+		l := route.lang(c.ID)
+		ev := notify.Event{Version: "1", Event: notify.EventBlock, Language: string(l), Organization: notify.Org{ID: orgID, Name: route.orgName},
+			Rule:     notify.RuleInfo{ID: ruleAddressBlock, Name: n.title(l), Type: alert.TypeSecurityFinding, Severity: alertSeverity(n.severity)},
+			Incident: notify.IncidentInfo{ID: n.id, State: n.state, URL: s.link(page), Summary: n.text(l), Labels: labels, OpenedAt: n.at.UTC().Format(time.RFC3339)}}
 		out = append(out, newNotification(orgID, c, alert.KindFinding, "block:"+n.key+":"+c.ID, ev))
 	}
 	return alert.Enqueue(ctx, tx, out)

@@ -73,6 +73,7 @@ type Data struct {
 	Interfaces []NetworkInterface
 	Mounts     []Mount
 	Neighbors  []NetworkNeighbor // Linux only
+	Images     []ContainerImage  // of the running Docker containers
 }
 
 // Collector gathers the inventory from a host file system.
@@ -85,6 +86,8 @@ type Collector struct {
 	InterfaceAddrs func(name string) []string
 	// Containers lists containers (nil: no container inventory).
 	Containers func() ([]Container, error)
+	// Images reads what is inside their images (images.go); nil = nobody asks.
+	Images *Images
 	// SystemdBus is the path of the D-Bus system bus socket used to add unit runtime state
 	// (active state, restarts, memory/CPU); "" or an unreachable bus keeps file data only.
 	SystemdBus string
@@ -164,6 +167,9 @@ func (c *Collector) Collect() *Data {
 	if c.Containers != nil {
 		c.timed(CategoryContainer, func(*hostfs.FS) (err error) { d.Containers, err = c.Containers(); return })
 	}
+	if c.Images != nil && len(d.Containers) > 0 {
+		c.timed(CategoryContainerImage, func(*hostfs.FS) error { d.Images = c.Images.Read(d.Containers); return nil })
+	}
 	return d
 }
 
@@ -212,6 +218,9 @@ func (d *Data) Items() []Item {
 	}
 	for _, c := range d.Containers {
 		add(CategoryContainer, c.ID, c)
+	}
+	for _, i := range d.Images {
+		add(CategoryContainerImage, i.ID, i)
 	}
 	for _, s := range d.Services {
 		add(s.Category(), s.Name, s.Body)

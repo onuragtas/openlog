@@ -38,12 +38,12 @@ var allScans = []string{"openvas", "nuclei", "domain", "trivy", "github"}
 // start hands out the scan that is due.
 func (e *env) start(key string) *ScanJob {
 	e.Helper()
-	t, scan, reason, err := e.s.ScanDue(e.ctx, e.org, allScans)
+	t, scan, reason, err := e.s.ScanDue(e.ctx, e.org, allScans, nil)
 	e.must(err)
 	if t == nil {
 		e.Fatalf("nothing to do: %s", reason)
 	}
-	j, err := e.s.StartScan(e.ctx, e.org, t, scan, "s1", key, []string{t.Address})
+	j, err := e.s.StartScan(e.ctx, e.org, t, scan, "s1", key, []string{t.Address}, false)
 	e.must(err)
 	return j
 }
@@ -60,7 +60,7 @@ func (e *env) finish(j *ScanJob, key, status string, findings ...Observation) Ru
 
 func (e *env) idle(want string) {
 	e.Helper()
-	t, _, reason, err := e.s.ScanDue(e.ctx, e.org, allScans)
+	t, _, reason, err := e.s.ScanDue(e.ctx, e.org, allScans, nil)
 	e.must(err)
 	if t != nil || reason != want {
 		e.Fatalf("%+v, %q; want %q", t, reason, want)
@@ -95,7 +95,7 @@ func TestNothingIsScannedWithoutConsent(t *testing.T) {
 	x.Enabled, x.WindowStart, x.WindowEnd = true, 0, 0
 	_, err = e.s.UpdateScanSettings(e.ctx, e.org, x, 0, e.actor)
 	e.must(err)
-	if tg, _, reason, err := e.s.ScanDue(e.ctx, e.org, allScans); err != nil || tg == nil {
+	if tg, _, reason, err := e.s.ScanDue(e.ctx, e.org, allScans, nil); err != nil || tg == nil {
 		t.Fatalf("%+v %q %v", tg, reason, err)
 	}
 	e.exec(`UPDATE security_scan_settings SET consent_version = 0, enabled = false WHERE org_id = $1`, e.org)
@@ -139,7 +139,7 @@ func TestOneScanAtATimeInTheWindowAndUntilItsDeadline(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			target := []*ScanTarget{a, b}[i%2]
-			j, err := e.s.StartScan(e.ctx, e.org, target, "openvas", fmt.Sprint(i), key, []string{target.Address})
+			j, err := e.s.StartScan(e.ctx, e.org, target, "openvas", fmt.Sprint(i), key, []string{target.Address}, false)
 			if err != nil && !errors.Is(err, ErrConflict) {
 				t.Error(err)
 			}
@@ -239,21 +239,21 @@ func TestADomainNeedsItsProof(t *testing.T) {
 	if err := e.s.RequestScan(e.ctx, e.org, d.ID, e.actor); !errors.Is(err, ErrConflict) {
 		t.Fatal(err)
 	}
-	if _, err := e.s.StartScan(e.ctx, e.org, d, "nuclei", "s1", key, []string{"8.8.8.8"}); !errors.Is(err, ErrConflict) {
+	if _, err := e.s.StartScan(e.ctx, e.org, d, "nuclei", "s1", key, []string{"8.8.8.8"}, false); !errors.Is(err, ErrConflict) {
 		t.Fatalf("an unproven domain was handed out: %v", err)
 	}
 	e.must(e.s.SetScanVerification(e.ctx, e.org, d.ID, "dns", "", e.actor))
-	target, scan, _, err := e.s.ScanDue(e.ctx, e.org, allScans)
+	target, scan, _, err := e.s.ScanDue(e.ctx, e.org, allScans, nil)
 	e.must(err)
 	if target == nil {
 		t.Fatal("a proven domain is not due")
 	}
 	// The proof is gone when the scan is about to start.
 	e.must(e.s.SetScanVerification(e.ctx, e.org, d.ID, "", "gone", Actor{}))
-	if _, err := e.s.StartScan(e.ctx, e.org, target, scan, "s1", key, []string{"8.8.8.8"}); !errors.Is(err, ErrConflict) {
+	if _, err := e.s.StartScan(e.ctx, e.org, target, scan, "s1", key, []string{"8.8.8.8"}, false); !errors.Is(err, ErrConflict) {
 		t.Fatalf("handed out without a proof: %v", err)
 	}
-	e.must(e.s.RefuseScan(e.ctx, e.org, target, scan, "s1", key, "the proof is gone"))
+	e.must(e.s.RefuseScan(e.ctx, e.org, target, scan, "s1", key, "the proof is gone", false))
 	if n := e.count(`SELECT count(*) FROM security_findings WHERE org_id = $1 AND rule_id = $2 AND status = 'open'`, e.org, RuleScanFailed); n != 1 {
 		t.Fatalf("%d findings about the refused scan", n)
 	}

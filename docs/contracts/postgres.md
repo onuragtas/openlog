@@ -511,6 +511,10 @@ CHECK constraints keep an accepted finding from having no end date. `0113` adds 
 `0154_security_learning` (D-183) adds `security_learned_items` (who stands behind a learned value), `security_learning_ends` (where a person ended the learning), `security_expected` (expected logins and uses of sudo; a partial unique index keeps one running entry
 about the same), `security_rules.strict_since` and `strict_severity`, `security_settings.notify_severity`, `security_baselines.forgotten_at` and `security_outbound_seen.occurrences`. Explained in [security.md](security.md) §4.1.
 
+`0156_security_operations` and `0157_security_protection` (D-185) add `security_settings.decoy_users`, `digest_daily`, `digest_sent_for`, `log_keep_days`, `language`, `outbound_learned` and
+`outbound_started_at`; `security_protection_changes`, `security_protection_state` and `security_protection_cursor` (what weakened the protection, read from the audit log);
+`security_exception_patterns` with `security_exceptions.pattern_id`; and `security_ports` with `security_port_hosts` (known listening ports). Explained in [security-operations.md](security-operations.md).
+
 ## Security scanner (`0114_security_scanner`)
 
 What `openlog-scanner` may look at, its schedule, its scans and the log lines they caused; listed in [scanner.md](scanner.md) §8. Two rules are in the
@@ -518,6 +522,7 @@ tables: scanning cannot be on without a recorded consent, and an organization ha
 
 `0126_security_scanner_enrollment` (D-170) adds `security_scanner_enrollments`, the one-time codes as SHA-256 with the key each was exchanged for, and `id`, `api_key_id` and `environment` to `security_scanners`.
 `0127_security_scan_options` adds the settings that scanners take from the console. They are a table of their own because an older api exports every column of `security_scan_settings`, and one of them is the encrypted GitHub token.
+`0160_security_scan_facts` (D-187) adds `security_scan_fact_sets` and `security_scan_facts`, what the last scan saw, and the columns `light` of `security_scan_jobs` and `nuclei_updates` of `security_scan_options`. `0161_security_outside_view` adds `container_images` (written by the vulnerability matcher, by tenant), `security_exposure_settings` and `security_exposure` ([security.md](security.md) §15 and §16).
 
 `0133_security_reviews` (D-173) adds `security_review_settings`, `security_reviews`, `security_review_steps` and `security_review_notes` ([security-review.md](security-review.md) §9). Two rules are in the tables: reviews cannot be on without a recorded consent and a key, and a finding has at most one review that waits or runs (partial unique index). `0134_security_questions` (D-177) adds `security_questions` and `security_question_steps`, the setting `questions`, and to `security_reviews` the Telegram message somebody waits under (`reply_*`).
 
@@ -750,6 +755,8 @@ heartbeat is sent ([server-health.md](../operations/server-health.md)).
 | `update_check` | api leader (advisory lock `postgres.LeaderLock` = `0x6f6c2d6c656164`, shared with other leader jobs) | `{channel, checked_at, last_success_at, error, latest: {version, notes_url, released_at}}` |
 | `updater` | `openlog-updater` | the `UpdaterStatus` of GET /api/v1/version |
 | `updater_poll` | Compose `openlog-updater`, every 30 s | `{engine, mode, poll_seconds, polled_at}` (`update_requests.updater_listening`) |
+| `postgres_backup` | Compose `openlog-updater`, every 5 min and after each backup | the last backup, copy and restore test (`internal/backup.State`) |
+| `security_log_export`, `installation_findings` | api leader | how far the security logs were copied; the organization that has the findings about the installation (D-188) |
 | `postgres_backup` | Compose `openlog-updater` | last scheduled backup: times, file, size, errors, the copy to S3 |
 | `heartbeat` | api leader, every minute | `{checked_at, last_success_at, problem, error}` |
 

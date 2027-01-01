@@ -81,7 +81,7 @@ func TestConnectionsFromTheInternet(t *testing.T) {
 func TestEvidenceOfTheHostIsFoundWithItsFinding(t *testing.T) {
 	e := newSensorEnv(t)
 	at := e.clock()
-	shell := sensorevent.Process{PID: 51, Program: "/usr/bin/bash", CommandLine: "bash -i", Parent: "/usr/sbin/php-fpm8.2", UID: 33, EUID: 33, User: "www-data", Socket: true, Count: 1}
+	shell := sensorevent.Process{PID: 51, Program: "/usr/bin/bash", CommandLine: "bash -i", Parent: "/usr/sbin/php-fpm8.2", UID: 1000, EUID: 1000, User: "app", Socket: true, Count: 1}
 	pack := func(pid uint32) sensorevent.Evidence {
 		return sensorevent.Evidence{Trigger: "socket", Program: "/usr/bin/bash", PID: pid, Sections: []sensorevent.EvidenceSection{{Name: "tree", Lines: []string{"51 bash --password=hunter2"}}}}
 	}

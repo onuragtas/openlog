@@ -414,18 +414,53 @@ the notice `updater_outdated_kubernetes` until the next `helm upgrade --set imag
 
 ## 5. Backups and restore
 
-Compose backups are custom-format dumps of the PostgreSQL database (tenancy, users, keys, fleet state).
-Telemetry lives in ClickHouse and Kafka volumes, which upgrades never delete; expand migrations only add.
+Compose backups are custom-format dumps of the PostgreSQL database (tenancy, users, keys, findings, fleet state), made before every update and once a day.
+Telemetry lives in ClickHouse and Kafka volumes, which upgrades never delete; expand migrations only add. What is in a backup and what is
+not, and how to encrypt it: [server-health.md](server-health.md#backups).
+
+### The server is gone: restore on an empty one
+
+You need the two files of an encrypted backup, `daily-….dump.age` and `daily-….files.age`, from your S3 bucket or wherever you copied them, and your private key:
 
 ```sh
-cd deploy/compose
+curl -fsSLO https://github.com/onuragtas/openlog/releases/latest/download/install-server.sh
+sudo sh install-server.sh --restore daily-20270105T023000Z-0.1.158.dump.age --restore-key key.txt
+```
+
+It puts `.env` back, installs the version that made the backup, restores the database and starts everything. People sign in with the passwords they
+had, agents keep their keys, and stored secrets can be decrypted. Logs, metrics and traces are not in a backup. Afterwards delete the private key
+from the server, let the DNS name point to it, and check `OPENLOG_PUBLIC_URL` and the memory limits in `.env` if the machine is another size.
+
+An unencrypted backup has no `.env` in it. Give your own copy: `--restore daily-….dump --restore-env saved.env`. The installer refuses a
+server on which an openlog or its data already exists.
+
+### Go back to a backup on the same server
+
+An encrypted file is decrypted first, as below or on any computer with `age -d -i key.txt -o daily-….dump daily-….dump.age` ([age](https://age-encryption.org)):
+
+```sh
+cd /opt/openlog-server
+sudo cat backups/daily-20270105T023000Z-0.1.158.dump.age | docker compose run --rm -T --no-deps --user 0:0 -v /root/key.txt:/key:ro \
+  --entrypoint openlog-admin openlog backup decrypt --key /key | sudo sh -c 'umask 077; cat > backups/restore.dump'
+```
+
+Then, with that file or an unencrypted one:
+
+<!-- packaging/test/backup-restore.sh runs this block -->
+```sh
+cd /opt/openlog-server
+backup=backups/restore.dump
 docker compose stop openlog openlog-updater
-sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore --list > /dev/null && echo "readable" &&
+sudo cat "$backup" | docker compose exec -T postgres pg_restore --list > /dev/null && echo "readable" &&
   docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
   -c 'DROP DATABASE openlog WITH (FORCE)' -c 'CREATE DATABASE openlog OWNER openlog'
-sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error
-sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<image of the version in the file name>|' .env
+sudo cat "$backup" | docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error
+```
+
+```sh
+sudo sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<image of the version in the file name>|' .env
 docker compose up -d openlog
+sudo rm -f backups/restore.dump
 ```
 
 The dumps belong to root and nobody else can read them, hence `sudo`. The database is dropped only if the dump can be read.
@@ -435,9 +470,8 @@ table that refers to an older one, and leaves a mix of both states. `DROP DATABA
 dashboards for good: go on only after the second command printed "readable". Start `openlog-updater` again when you want
 updates; with `OPENLOG_UPDATER_MODE=auto` it installs the newer release again.
 
-`openlog-<time>-<version>.dump` was made before an update, `daily-<time>-<version>.dump` by the daily schedule; both are restored the same way. They hold no
-telemetry and not `.env` (without `OPENLOG_SECRETS_KEY` stored passwords cannot be decrypted). How to keep a copy outside the server:
-[server-health.md](server-health.md#backups).
+`openlog-<time>-<version>.dump` was made before an update, `daily-<time>-<version>.dump` by the daily schedule; both are restored the same way, and
+`.age` at the end means encrypted. Only an encrypted daily backup has the second file with `.env`.
 
 Restoring a dump taken before an upgrade also restores `schema_migrations` of that time, so migrations
 of the newer release run again on the next upgrade.

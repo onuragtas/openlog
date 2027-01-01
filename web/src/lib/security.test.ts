@@ -33,6 +33,7 @@ describe("exceptionExpiry", () => {
   });
 
   it("refuses the past and nothing at all", () => {
+    expect(exceptionExpiry(dateInDays(8, NOW), NOW, 7)).toEqual({ problem: "tooFar" });
     expect(exceptionExpiry("2026-12-31", NOW)).toEqual({ problem: "past" });
     expect(exceptionExpiry("", NOW)).toEqual({ problem: "required" });
   });

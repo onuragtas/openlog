@@ -136,6 +136,8 @@ type ruleTest struct {
 	Event map[string]string `yaml:"event"`
 	// Listed is the kind of public list src_ip is on.
 	Listed string `yaml:"listed"`
+	// Decoys are the SSH accounts that exist for an intruder only.
+	Decoys []string `yaml:"decoys"`
 }
 
 // sample is either a line of a syslog file or a journald record.
@@ -191,8 +193,9 @@ func ParseRule(src []byte) (*Rule, error) {
 	if r.Severity = levels[strings.ToLower(y.Level)]; r.Severity == "" {
 		return nil, invalid("level", "must be critical, high, medium, low or informational")
 	}
-	// Only built-in rules are not about a host: on openlog's own sign-in (signin.go) and on DMARC reports (dmarc.go).
-	if p := y.LogSource.Product; p != "" && p != "linux" && !(p == "openlog" && (y.LogSource.Category == CategorySignIn || y.LogSource.Category == CategoryDMARC)) {
+	// Only built-in rules are not about a host: on openlog's own sign-in (signin.go), on its installation (installation.go), on DMARC reports (dmarc.go), on what a scan saw (scan_facts.go), on
+	// what the internet sees (exposure.go) and on images (images.go).
+	if p := y.LogSource.Product; p != "" && p != "linux" && !(p == "openlog" && slices.Contains([]string{CategorySignIn, CategoryDMARC, CategoryInstallation, CategoryOrigin, CategoryScanChange, CategoryExposure, CategoryImage}, y.LogSource.Category)) {
 		return nil, invalid("logsource.product", "only linux is supported")
 	}
 	if r.Category = y.LogSource.Category; r.Category != "" {
@@ -385,6 +388,9 @@ func matchWith(m matcher, extract []*regexp.Regexp, e *Event) (map[string]string
 		if e.listed != nil {
 			fields["src_listed"] = e.listed(ip)
 		}
+	}
+	if user := fields["user"]; user != "" {
+		fields["user_decoy"] = yes(slices.Contains(e.decoys, user))
 	}
 	return fields, m.match(fields)
 }
@@ -820,7 +826,7 @@ func (r *Rule) runTests() error {
 func (r *Rule) testSample(t ruleTest) bool {
 	now := time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)
 	e := t.event(now)
-	e.listed = func(string) string { return t.Listed }
+	e.listed, e.decoys = func(string) string { return t.Listed }, t.Decoys
 	if r.Category != "" {
 		e = sensorSample(r.Category, t.Event, now)
 	}

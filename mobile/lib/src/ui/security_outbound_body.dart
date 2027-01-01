@@ -96,6 +96,16 @@ class _SecurityOutboundBodyState
         value: v.alertsEnabled,
         onChanged: idle ? _c.setAlerts : null,
       ),
+      // Missing from older servers.
+      if (v.learnedCounts != null)
+        SwitchListTile(
+          key: const Key('outbound-learned-counts'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.outboundLearnedCounts),
+          subtitle: Text(l.outboundLearnedCountsHint),
+          value: v.learnedCounts!,
+          onChanged: idle && v.alertsEnabled ? _c.setLearnedCounts : null,
+        ),
       KeyValue(name: l.outboundLearning, value: '${v.hostsLearning}'),
       KeyValue(name: l.outboundLearned, value: '${v.hostsLearned}'),
 

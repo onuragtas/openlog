@@ -1,0 +1,23 @@
+title: Similar domain name was registered
+id: openlog.domain-lookalike-registered
+status: stable
+description: >-
+  Since the last scan, somebody registered a domain name that is easy to take for yours. It takes no e-mail yet; the samples say whether it leads to a
+  server.
+level: medium
+tags: [attack.resource_development, attack.t1583.001]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: lookalike_registered}
+  condition: selection
+falsepositives:
+  - Domain traders register similar names in bulk every day.
+openlog:
+  finding: 'A domain name that looks like {Where} was registered: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Nothing has to be done today. openlog reports it again, as high, when it begins to take e-mail. You can look at who registered it, or register the
+    most similar names yourself.
+  tests:
+    - {expect: match, event: {State: 'lookalike_registered', Object: 'examp1e.com', Where: 'example.com', Value: 'registered'}}
+    - {expect: clean, event: {State: 'lookalike_active', Object: 'examp1e.com', Where: 'example.com'}}

@@ -15,12 +15,14 @@ import (
 	"github.com/onuragtas/openlog/internal/admin"
 	"github.com/onuragtas/openlog/internal/alert/secrets"
 	"github.com/onuragtas/openlog/internal/api"
+	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/backup"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/diskspace"
 	"github.com/onuragtas/openlog/internal/heartbeat"
 	"github.com/onuragtas/openlog/internal/processor"
+	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/serversettings"
 	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/internal/sysnotice"
@@ -40,7 +42,7 @@ func newNotifier(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) *sysno
 }
 
 // startServerSettings enables /api/v1/installation/* and returns the leader task that watches the installation.
-func startServerSettings(cfg config.Config, pool *pgxpool.Pool, svc *auth.Service, srv *api.Server, adm *admin.Server, log *slog.Logger) ([]leaderTask, error) {
+func startServerSettings(cfg config.Config, pool *pgxpool.Pool, db *query.DB, svc *auth.Service, srv *api.Server, adm *admin.Server, log *slog.Logger) ([]leaderTask, error) {
 	if pool == nil {
 		if cfg.Server.HeartbeatURL != "" {
 			log.Warn("OPENLOG_HEARTBEAT_URL is ignored with OPENLOG_AUTH_MODE=static")
@@ -68,9 +70,15 @@ func startServerSettings(cfg config.Config, pool *pgxpool.Pool, svc *auth.Servic
 			return shared, err
 		}})
 	w := &serverWatch{env: cfg.Server, keys: kr, store: store, pool: pool, adm: adm, notices: notifier, ping: heartbeat.Ping,
-		log: log.With("job", "server-health")}
+		findings: security.NewStore(pool, cfg.Alert.PublicURL), log: log.With("job", "server-health")}
+	protection := security.NewStore(pool, cfg.Alert.PublicURL)
+	w.stalled = func(ctx context.Context) (string, error) { return protection.Stalled(ctx, cfg.Alert.SecurityRules) }
 	w.register(adm.Registry())
-	tasks := []leaderTask{{"server-health", w.run}}
+	logs := &security.Exporter{Store: w.findings, DB: db, Log: log.With("job", "security-logs"), Settings: func(ctx context.Context) (serversettings.Backup, error) {
+		s, err := store.Get(ctx)
+		return serversettings.BackupOf(cfg.Server.Backup, s, kr), err
+	}}
+	tasks := []leaderTask{{"server-health", w.run}, {"security-logs", logs.Run}}
 	if days := cfg.Server.AuditRetentionDays; days > 0 {
 		log.Info("audit log entries are deleted after a while", "days", days)
 		tasks = append(tasks, leaderTask{"audit-retention", func(ctx context.Context) { pruneAuditLog(ctx, pool, days, log.With("job", "audit-retention")) }})
@@ -86,7 +94,13 @@ type serverWatch struct {
 	adm     *admin.Server
 	notices *sysnotice.Notifier
 	ping    func(ctx context.Context, url string) error
-	log     *slog.Logger
+	// findings is where a backup that cannot be restored becomes a finding.
+	findings *security.Store
+	log      *slog.Logger
+	// stalled says what of the protection stands still (security.Store.Stalled).
+	stalled func(ctx context.Context) (string, error)
+	// stalledFor counts the minutes in a row that something did.
+	stalledFor int
 
 	beat      heartbeat.State
 	loaded    bool
@@ -97,6 +111,7 @@ type serverWatch struct {
 	lastBackup  prometheus.Gauge
 	lastCopy    prometheus.Gauge
 	backupBytes prometheus.Gauge
+	lastTest    prometheus.Gauge
 }
 
 func (w *serverWatch) register(reg prometheus.Registerer) {
@@ -112,7 +127,8 @@ func (w *serverWatch) register(reg prometheus.Registerer) {
 	w.lastBackup = gauge("openlog_backup_last_success_timestamp_seconds", "Last good scheduled PostgreSQL backup; 0 = none.")
 	w.lastCopy = gauge("openlog_backup_copy_last_success_timestamp_seconds", "Last scheduled PostgreSQL backup copied to S3; 0 = none.")
 	w.backupBytes = gauge("openlog_backup_size_bytes", "Size of the last good scheduled PostgreSQL backup.")
-	reg.MustRegister(w.pings, w.lastPing, w.lastBackup, w.lastCopy, w.backupBytes)
+	w.lastTest = gauge("openlog_backup_restore_test_last_success_timestamp_seconds", "Last backup that was restored as a test; 0 = none.")
+	reg.MustRegister(w.pings, w.lastPing, w.lastBackup, w.lastCopy, w.backupBytes, w.lastTest)
 }
 
 func (w *serverWatch) run(ctx context.Context) {
@@ -142,9 +158,43 @@ func (w *serverWatch) once(ctx context.Context) {
 	cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	problem := installationProblem(instances, w.adm.Problem(cctx))
 	cancel()
+	stalled := w.protection(ctx)
+	if problem == "" {
+		problem = stalled
+	}
 	w.heartbeat(ctx, problem)
 	w.writes(ctx, instances)
 	w.backup(ctx)
+	w.securityLogs(ctx)
+}
+
+// protection says what of the rules, the evaluation of the sensors and the delivery of messages stands still, and tells people about it: the delivery may be what
+// still works.
+func (w *serverWatch) protection(ctx context.Context) string {
+	if w.stalled == nil {
+		return ""
+	}
+	sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	msg, err := w.stalled(sctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			w.log.Warn("cannot tell whether the security rules are evaluated", "err", err)
+		}
+		return ""
+	}
+	// After openlog itself was down it catches up within a minute or two; that is no reason for a message.
+	if msg == "" {
+		w.stalledFor = 0
+	} else if w.stalledFor++; w.stalledFor < 3 {
+		return msg
+	}
+	n := sysnotice.Notice{Title: "openlog does not watch for attacks", Critical: true, Path: "/settings/server", Summary: "Security rules are evaluated and messages are delivered again."}
+	if msg != "" {
+		n.Level, n.Summary = 1, strings.ToUpper(msg[:1])+msg[1:]+". Look at the log of openlog-alert."
+	}
+	w.set(ctx, "protection", n)
+	return msg
 }
 
 // installationProblem says why the installation does not work, "" when it does: data is accepted, and it is stored. One ready ingest
@@ -291,6 +341,68 @@ func (w *serverWatch) backup(ctx context.Context) {
 		n.Level, n.Summary = 1, msg
 	}
 	w.set(ctx, "backup", n)
+
+	if s.TestLastSuccessAt != nil {
+		w.lastTest.Set(float64(s.TestLastSuccessAt.Unix()))
+	}
+	now := time.Now().UTC()
+	untested, exposed := s.RestoreProblem(now), s.EncryptionProblem()
+	n = sysnotice.Notice{Title: "The openlog backup could not be restored in a test", Path: "/settings/server", Summary: "The newest backup was restored in a test."}
+	if !s.Enabled || !s.TestEnabled {
+		n.Summary = "The weekly restore test was switched off."
+	}
+	if untested != "" {
+		n.Level, n.Summary = 1, untested
+	}
+	w.set(ctx, "backup-restore", n)
+	n = sysnotice.Notice{Title: "The encryption of the openlog backups does not help as it is", Path: "/settings/server", Summary: "The problem with the encrypted backups is over."}
+	if exposed != "" {
+		n.Level, n.Summary = 1, exposed
+	}
+	w.set(ctx, "backup-encryption", n)
+	w.backupFindings(ctx, s, untested, exposed)
+}
+
+// backupFindings keeps the same two problems as findings of the organization that is told about problems of openlog.
+func (w *serverWatch) backupFindings(ctx context.Context, s backup.State, untested, exposed string) {
+	stored, err := w.store.Get(ctx)
+	if err != nil {
+		return
+	}
+	org, _, ok, err := w.notices.Organization(ctx, stored)
+	if err != nil || !ok {
+		return
+	}
+	states := map[string]string{}
+	if untested != "" {
+		state := security.InstallationRestoreUntested
+		if s.TestError != "" && !s.TestSkipped {
+			state = security.InstallationRestoreFailed
+		}
+		states[state] = untested
+	}
+	if exposed != "" {
+		states[security.InstallationBackupExposed] = exposed
+	}
+	if err := w.findings.SyncInstallation(ctx, org, states); err != nil && ctx.Err() == nil {
+		w.log.Warn("cannot store the findings about the backups", "err", err)
+	}
+}
+
+func (w *serverWatch) securityLogs(ctx context.Context) {
+	var s security.ExportState
+	_, found, err := postgres.GetSystemState(ctx, w.pool, security.ExportStateKey, &s)
+	if err != nil || !found {
+		return
+	}
+	n := sysnotice.Notice{Title: "The security logs are not copied to S3", Path: "/settings/server", Summary: "The security logs are copied again."}
+	if !s.Enabled {
+		n.Summary = "The copy of the security logs was switched off."
+	}
+	if msg := s.Problem(time.Now().UTC()); msg != "" {
+		n.Level, n.Summary = 1, msg
+	}
+	w.set(ctx, "security-logs", n)
 }
 
 func (w *serverWatch) set(ctx context.Context, key string, n sysnotice.Notice) {

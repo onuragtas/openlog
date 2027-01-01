@@ -86,7 +86,7 @@ Operators: requests leave from the api pods. To send them through a gateway of y
    ```
 
    It installs Claude Code when it is missing and then starts Claude Code's own sign-in. Open the address it shows in a browser on any device, sign in there, and paste the code back into the terminal.
-4. The page says **Ready** a few seconds later. Press **Test the reviewer**: it sends one short sentence through the tool and nothing about your organization.
+4. The page, in the browser or in the mobile app, says **Ready** a few seconds later. Press **Test the reviewer**: it sends one short sentence through the tool and nothing about your organization.
 
 To sign in with an account of the Claude Console, which pays per token, add `--console` to the command.
 
@@ -127,7 +127,7 @@ network `openlog_reviewer` in the server's firewall. Priority for disks works on
 ### Several organizations
 
 The reviewer works with the account of whoever signed in on the server. So that nobody's findings are reviewed with another person's account by accident, an organization can choose it only when it is the only one of an installation
-where nobody can sign up. Otherwise an operator allows it for each organization in the [operator console](saas.md).
+where nobody can sign up. Otherwise an operator allows it for each organization in the [operator console](saas.md), or in the mobile app under **Security → Settings**.
 
 ### On Kubernetes, or on another machine
 

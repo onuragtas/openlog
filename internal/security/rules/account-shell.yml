@@ -1,0 +1,32 @@
+title: Closed account was given a login shell
+id: openlog.account-shell
+status: stable
+description: >-
+  An account that nobody could log in with, because its shell was nologin or false, has a login shell now. Accounts of services are turned into a hidden way in like
+  this: nobody notices an account that was always there.
+level: high
+tags: [attack.persistence, attack.t1098]
+logsource:
+  product: linux
+  service: auth
+detection:
+  program:
+    program: [usermod, chsh]
+  opened:
+    message|contains: ["nologin' to '", "/bin/false' to '"]
+  closed:
+    to|re: '/(nologin|false)$'
+  condition: program and opened and not closed
+openlog:
+  finding: 'Account that was closed for logins has a shell now: {user}'
+  item: '{user}'
+  remediation: 'Ask who did it and what for. To take it back: usermod -s /usr/sbin/nologin NAME. Look for SSH keys and a password that were given to the account.'
+  extract:
+    - "^change user '(?P<user>[^']+)' shell from '(?P<from>[^']+)' to '(?P<to>[^']*)'"
+  tests:
+    - {os: debian, expect: match, program: usermod, message: "change user 'games' shell from '/usr/sbin/nologin' to '/bin/bash'"}
+    - {os: ubuntu, expect: match, line: "2027-01-05T10:11:12.123456+00:00 web-1 usermod[5151]: change user 'sync' shell from '/bin/false' to '/bin/sh'"}
+    - {os: rhel, expect: match, path: /var/log/secure, line: "Jan  5 10:11:12 web-1 usermod[5151]: change user 'mail' shell from '/sbin/nologin' to '/bin/bash'"}
+    - {os: debian, expect: clean, program: usermod, message: "change user 'alice' shell from '/bin/sh' to '/bin/bash'"}
+    - {os: ubuntu, expect: clean, line: "2027-01-05T10:11:12.123456+00:00 web-1 usermod[5151]: change user 'redis' shell from '/bin/false' to '/usr/sbin/nologin'"}
+    - {os: rhel, expect: clean, path: /var/log/secure, line: "Jan  5 10:11:12 web-1 usermod[5151]: change user 'deploy' password"}

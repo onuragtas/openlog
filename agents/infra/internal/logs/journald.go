@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/onuragtas/openlog/agents/infra/internal/otlputil"
@@ -223,9 +224,14 @@ func (t *tailBuffer) String() string {
 func (m *Manager) runJournald(ctx context.Context, out chan<- journalEntry) {
 	cfg := m.cfg.Journald
 	cursor := m.persistedCursor()
+	var latest atomic.Value // the cursor of the entry that was read last
+	latest.Store(cursor)
+	if m.journalCheck > 0 {
+		go m.watchJournal(ctx, out, cursor, func() string { return latest.Load().(string) })
+	}
 	backoff := time.Second
 	for ctx.Err() == nil {
-		n, last, err := m.journalOnce(ctx, out, cfg.JournalctlPath, cursor)
+		n, last, err := m.journalOnce(ctx, out, cfg.JournalctlPath, cursor, &latest)
 		if last != "" {
 			cursor = last
 		}
@@ -253,7 +259,7 @@ func (m *Manager) runJournald(ctx context.Context, out chan<- journalEntry) {
 	}
 }
 
-func (m *Manager) journalOnce(ctx context.Context, out chan<- journalEntry, bin, cursor string) (int, string, error) {
+func (m *Manager) journalOnce(ctx context.Context, out chan<- journalEntry, bin, cursor string, latest *atomic.Value) (int, string, error) {
 	cfg := m.cfg.Journald
 	cmd := exec.CommandContext(ctx, bin, JournalctlArgs(m.fs.Root(), cursor, m.cfg.StartAt, cfg.Units, cfg.Priority)...)
 	stderr := &tailBuffer{}
@@ -287,6 +293,7 @@ func (m *Manager) journalOnce(ctx context.Context, out chan<- journalEntry, bin,
 		n++
 		if c := f["__CURSOR"]; c != "" {
 			last = c
+			latest.Store(c)
 		}
 	}
 	waitErr := cmd.Wait()

@@ -724,6 +724,11 @@ Adrese bir kez istek atar: `{"ok", "error", "problem"}`; `problem`, düzenli ist
 `{"state": "pending", …}` ile `202`; sonuç `backup.last_request` olarak görünür. Dinleyen bir Compose `openlog-updater`'ı yoksa `409`, son istekten sonraki 30 saniye
 içinde `429`. Denetim kaydı `installation.backup_requested`.
 
+### `POST /api/v1/installation/backup/test` · `POST /api/v1/installation/backup/key` {#post-api-v1-installation-backup-test-post-api-v1-installation-backup-key}
+`test`, `backup/run` ve ardından geçici bir veritabanına geri yüklemedir; sonuç `backup.last_request` ve `backup.restore_test` içindedir. Denetim kaydı `installation.restore_test_requested`.
+`key`, hiçbir yerde saklanmayan yeni bir çift döner (`{"public_key", "private_key", "key_file"}`) ve ayar değiştirmez. Denetim kaydı açık anahtarla `installation.backup_key_created`. `PATCH` ayrıca
+`backup.{recipients, restore_test, security_logs}` alır: `recipients` age açık anahtarlarıdır, `[]` şifrelemez; özel anahtar reddedilir, çalışan `openlog-updater` şifreleyemiyorsa `409`.
+
 ## Onboarding {#onboarding}
 
 ### `GET /api/v1/onboarding` (organizasyonu olan her principal, iki auth modu da) {#get-api-v1-onboarding-any-principal-with-an-organization-both-auth-modes}
@@ -2179,6 +2184,13 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/learning` · `POST …/end` | hangi kurallar host başına ne zamana kadar öğreniyor, hangileri baştan beri bildiriyor; bir kural, bir host ya da her şey için bitirme |
 | `GET /security/learned` · `POST …/remove` | bir kuralın (`rule_id`) öğrendikleri: `host_id`, `q`, `limit`, `offset`; kayıt kaldırma |
 | `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | beklenen girişler ve sudo kullanımları |
+| `GET /security/exception-patterns?state=active\|ended` · `POST` · `POST …/preview` · `DELETE …/{id}` | bir kuralın bir sunucuda ya da hepsinde bulduğu için istisna; kaç açık bulguyu kabul edeceği ([security-operations.md](security-operations.md) §6) |
+| `POST /security/findings/{id}/allow` | yeni port ya da bağlantı için "bu bekleniyor"; o sunucuda ya da her yerde |
+| `GET /security/ports` · `POST` · `DELETE …/{id}` | yeni sayılmayan dinleyen portlar: `state`, `host_id`, `q`; elle ekleme, geri alma ([security-operations.md](security-operations.md) §7) |
+| `GET /security/protection/changes` · `POST …/{id}/undo` | korumayı zayıflatan değişiklikler; birini geri alma ([security-operations.md](security-operations.md) §5) |
+| `GET /security/coverage` | neyin izlendiği; alan, sunucu, kural ve ATT&CK tekniğine göre ([security-operations.md](security-operations.md) §13) |
+| `GET /security/log` | diğer loglardan uzun saklanan giriş, sudo ve hesap satırları: `host_id`, `q`, `from`, `to`, `limit`, `offset` ([security-operations.md](security-operations.md) §12) |
+| `POST /security/import` | başka bir araçtan kabul edilmiş riskler, izin listeleri ve notlar ([security-operations.md](security-operations.md) §14) |
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet, hemen gönderilen önem derecesi |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
 | `POST /security/reviewer/poll` · `…/test` · `…/jobs/{id}/heartbeat` · `…/ask` · `…/finish` | yalnızca `openlog-reviewer`, `OPENLOG_REVIEWER_TOKEN` ile ([security-review.md](/tr/contracts/security-review) §11) |
@@ -2188,6 +2200,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
 | `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | tek saldırıya ait bulgular: `status`, `host_id`; bulguları ve zaman çizelgesiyle tek saldırı; hepsini üstlenme, yeniden açma ya da çözme; [security.md](/tr/contracts/security) §14 |
 | `GET /security/addresses` · `PUT` | genel adreslerle ilgili neyin sorulduğu, AbuseIPDB anahtarı (girer, bir daha çıkmaz) ve herkese açık listeler; [security.md](/tr/contracts/security) §13 |
+| `GET /security/exposure` · `PUT` | kendi public adreslerinizin hangi portlarına internetten erişildiği ve bunun ayarları; [security.md](/tr/contracts/security) §16 |
 | `GET /security/telegram` · `POST …/code` · `DELETE …/links/{user_id}` | düğmeli kanallar ve bağlı hesaplar; çağıranın kendi hesabını bağlayacağı kod (yalnızca oturum açmış kişiler); bağlantıyı kaldırma; [alerting.md](/tr/contracts/alerting) §5.3 |
 | `GET /security/scanner` · `PUT …/settings` | tarayıcının durumu; ayarlar ve onay |
 | `PUT /security/scanner/options` | tarayıcıların konsoldan aldıkları; GitHub token'ı girer, bir daha çıkmaz |
@@ -2195,7 +2208,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | hedefler, alan adı kanıtı, şimdi tara |
 | `GET /security/scanner/candidates` | adresleriyle host'lar, container'ların çalıştırdığı image'lar ve host'ların bulunduğu ağlar |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | taramalar; durdurma; taramanın yol açtığı ve bildirilmeyen log satırları |
-| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` | yalnızca `openlog-scanner`: iş alma, haber verme; keşfin bulduğu makineleri gönderme |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` · `POST …/{id}/facts` | yalnızca `openlog-scanner`: iş alma, haber verme; keşfin bulduğu makineleri gönderme ve gördüklerinin listelerini gönderir |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | yalnızca `openlog-scanner`: kodu anahtarla değiştirme (oturumsuz, adres başına sınırlı); ayarları |
 | `GET /security/checks` · `GET …/{id}` · `GET …/hosts` · `GET …/templates` | son sonuçlarıyla özel kontroller; sürümleri ve geçmişiyle biri; veritabanı sunan host'lar; başlangıç sorguları ([custom-checks.md](custom-checks.md)) |
 | `POST /security/checks` · `PUT`, `DELETE …/{id}` · `POST …/{id}/restore` · `PUT …/{id}/enabled` | kontrol yazmak; eski sürüme dönmek; açıp kapatmak |
@@ -2203,7 +2216,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /machines` | ağlarda olup agent'ı olmayan makineler ([discovery.md](/tr/contracts/discovery)): `state` (`new`, `install`, `cannot_install`, `not_ours`, `ignored` ya da `closed`), `q`; `sort` (`last_seen` varsayılan, `first_seen`, `address`, `name`), `dir`, `limit` (50, en çok 200), `offset`. Telemetri okuyabilen herkese açık |
 | `PUT /machines/state` · `PUT /machines/settings` | en çok 200 makine için karar: `{"ids", "state", "reason"?, "until"?}`; yeni makine bulgu olsun mu: `{"alert_new"}` |
 | `GET /machines/without-sensor` | güvenlik sensörü hiç olmamış Linux host'ları |
-| `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
+| `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, KVKK teknik tedbirleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
 | `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | engelli adresler (`state=active\|ended`, `limit`, `offset`); engelleme (parola ister); engellenebilir mi; engeli bitirme; [blocking.md](/tr/contracts/blocking) |
 | `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | adreslerin engellendiği yerler; bağlantı denemesi; çekilen listenin adresi; hiç engellenmeyen adresler |
 | `GET /public/blocklists/{token}` | güvenlik duvarı için metin olarak engelli adresler; giriş istemez |
@@ -2990,7 +3003,7 @@ zorunlu kılma (askıya alma, limitler, denemeler, işaretler) ayrıca `OPENLOG_
 
 ### `GET /api/v1/operator/me` {#get-api-v1-operator-me}
 Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihaz oturumunun operatör konsolu yoktur (`operator: false`). `scanner_permission`: [yeniden doğrulamadan](#step-up-on-a-device)
-sonra organizasyonları listeleyebilir ve onlara tarama izni verebilir.
+sonra organizasyonları listeleyebilir, onlara tarama ve inceleyici izni verebilir.
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=` {#get-api-v1-operator-orgs-q-plan-state-sort-dir-limit-offset}
 `q`: ad, tenant id, organizasyon id veya üye e-postası alt dizesi. `plan`: geçerli plan id. `state`: `active`,
@@ -2998,7 +3011,7 @@ sonra organizasyonları listeleyebilir ve onlara tarama izni verebilir.
 `limit` 1–200 (50). Yanıt `{"organizations": [OperatorOrg], "total", "saas_mode"}`; `id`, `tenant_id`, `name`,
 `created_at`, `plan_id`, `plan_assigned`, `state`, `suspended_at`, `suspend_reason`, `trial_plan_id`, `trial_ends_at`,
 `support_access_until`, `members`, `active_hosts` ve `ingest_bytes` / `quota_level` (mevcut dönemin son kota değerlendirmesi),
-`last_ingest_at` (son lisans anahtarı kullanımı), `open_flags`, `scanner_allowed` ile.
+`last_ingest_at` (son lisans anahtarı kullanımı), `open_flags`, `scanner_allowed`, `reviewer_allowed` ile.
 
 ### `GET /api/v1/operator/orgs/{org}` {#get-api-v1-operator-orgs-org}
 `{"organization": OperatorOrg + {"member_list": [{user_id,email,name,role,joined_at,last_login_at,email_verified,disabled}] (≤ 500),

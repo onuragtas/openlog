@@ -131,7 +131,8 @@ const schemaTargets = <String>[
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
   'SecurityScanner', // openlog-scanner: whether it is there and when it may run
   'SecurityScanJobList', // what it did last
-  'SecurityCompliance', // which controls something watches
+  'SecurityCompliance',
+  'SecurityExposure', // which controls something watches
   'SecurityAttackList', // findings that belong to one attack
   'SecurityAttackDetail', // one of them, on one timeline
   'SecuritySensorDetail', // the security sensor of one host and its files
@@ -158,6 +159,9 @@ const schemaTargets = <String>[
   'SecurityTelegram', // who may press the buttons in Telegram
   'SecurityTelegramCode',
   'SecuritySettings', // how severe an event has to be to be sent at once
+  'SecurityCoverage', // what is watched, and what waits for a setting
+  'SecurityLog', // the kept lines about logins, sudo and accounts
+  'SecurityImportReport', // what became of the file of another tool
   'OperatorMe', // who may let an organization use the scanner
   'OperatorOrgList',
 ];
@@ -270,6 +274,10 @@ const responseTargets = <String>[
   'post /api/v1/security/expected/import 200 SecurityExpectedImport',
   'get /api/v1/security/exceptions 200 SecurityExceptionPage',
   'get /api/v1/security/learned 200 SecurityLearnedPage',
+  'get /api/v1/security/exception-patterns 200 SecurityPatternPage',
+  'post /api/v1/security/exception-patterns/preview 200 SecurityPatternPreview',
+  'get /api/v1/security/protection/changes 200 SecurityProtectionPage',
+  'get /api/v1/security/ports 200 SecurityPortPage',
   'get /api/v1/security/expected 200 SecurityExpectedPage',
   'get /api/v1/security/scans 200 SecurityScanPage',
   'get /api/v1/security/scanner/targets 200 SecurityScanTargetPage',

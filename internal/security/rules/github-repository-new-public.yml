@@ -1,0 +1,22 @@
+title: New public GitHub repository
+id: openlog.github-repository-new-public
+status: stable
+description: >-
+  The account has a public repository that was not there at the last scan. People who take over an account use new public repositories to carry out
+  secrets and private code.
+level: medium
+tags: [attack.exfiltration, attack.t1567.001]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: repository_new_public}
+  condition: selection
+falsepositives:
+  - A project that the team created on purpose.
+openlog:
+  finding: 'New public repository: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Ask who created it and look at what is in it. Delete it if nobody knows it, and treat the account as taken over.
+  tests:
+    - {expect: match, event: {State: 'repository_new_public', Object: 'acme/demo', Where: 'acme'}}
+    - {expect: clean, event: {State: 'repository_public', Object: 'acme/shop'}}

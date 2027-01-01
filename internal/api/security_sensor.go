@@ -285,7 +285,7 @@ func (s *Server) getOutbound(w http.ResponseWriter, r *http.Request, p *auth.Pri
 		proposals = append(proposals, outboundProposalJSON{HostID: x.HostID, Program: x.Program, Destination: x.Destination, Port: x.Port, Hosts: x.Hosts,
 			Tool: x.Tool, FirstSeenAt: formatTime(x.FirstSeen), LastSeenAt: formatTime(x.LastSeen)})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"alerts_enabled": o.Alerts, "hosts_learning": o.Learning, "hosts_learned": o.Learned,
+	writeJSON(w, http.StatusOK, map[string]any{"alerts_enabled": o.Alerts, "hosts_learning": o.Learning, "hosts_learned": o.LearnedHosts, "learned_counts": o.Learned,
 		"rules": rules, "proposals": proposals})
 	return nil
 }
@@ -325,6 +325,8 @@ func (s *Server) deleteOutbound(w http.ResponseWriter, r *http.Request, p *auth.
 func (s *Server) setOutboundAlerts(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
 	var in struct {
 		Enabled *bool `json:"enabled"`
+		// Learned is left out by consoles that do not know it: what was learned then counts.
+		Learned *bool `json:"learned_counts"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
@@ -332,7 +334,7 @@ func (s *Server) setOutboundAlerts(w http.ResponseWriter, r *http.Request, p *au
 	if in.Enabled == nil {
 		return badRequest("enabled is required")
 	}
-	if err := s.security.SetOutboundAlerts(r.Context(), p.OrgID, *in.Enabled, s.securityActor(r, p)); err != nil {
+	if err := s.security.SetOutboundAlerts(r.Context(), p.OrgID, *in.Enabled, in.Learned == nil || *in.Learned, s.securityActor(r, p)); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

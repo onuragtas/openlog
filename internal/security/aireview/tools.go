@@ -54,6 +54,8 @@ type Source interface {
 	Decisions(ctx context.Context) (any, error)
 	// OpenlogActivity is what openlog itself did on the host: scans, its agents, deployments it knows of.
 	OpenlogActivity(ctx context.Context, r Range) (any, error)
+	// Allowed is what people of the organization said is normal on a host, and where the programs on it come from.
+	Allowed(ctx context.Context, hostID string) (any, error)
 
 	// The rest is for questions, which do not start from a finding.
 
@@ -86,7 +88,10 @@ const (
 	maxElsewhereAge = 14 * 24 * time.Hour
 )
 
-const toolDecisions = "earlier_decisions"
+const (
+	toolDecisions = "earlier_decisions"
+	toolAllowed   = "allowed_here"
+)
 
 type tool struct {
 	name, description string
@@ -208,6 +213,19 @@ var tools = []tool{
 				return nil, err
 			}
 			return c.Source.OpenlogActivity(ctx, r)
+		}},
+	{toolAllowed, "What people of the organization entered in openlog as normal for a host: expected logins and sudo, allowed connections, accepted risks with their reasons, and " +
+		"which programs and images on it their CI built. An entry covers exactly what it names. When nothing covers what the finding shows, say so.",
+		map[string]any{"host_id": rangeProperties["host_id"]}, nil,
+		func(ctx context.Context, c *Case, in *toolInput) (any, error) {
+			host := in.HostID
+			if host == "" && c.Finding != nil && c.Finding.Subject.Type == security.SubjectHost {
+				host = c.Finding.Subject.ID
+			}
+			if host == "" {
+				return nil, fmt.Errorf("name a host in host_id")
+			}
+			return c.Source.Allowed(ctx, host)
 		}},
 }
 

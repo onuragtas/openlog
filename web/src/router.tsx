@@ -66,6 +66,8 @@ const SecurityFindingsPage = lazyRouteComponent(() => import("@/routes/security"
 const SecurityFindingPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingPage");
 const SecurityAttacksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityAttacksPage");
 const SecurityAttackPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityAttackPage");
+const SecurityCoveragePage = lazyRouteComponent(() => import("@/routes/security"), "SecurityCoveragePage");
+const SecurityLogRoutePage = lazyRouteComponent(() => import("@/routes/security"), "SecurityLogRoutePage");
 const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
 const SecurityBlocksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityBlocksPage");
 const SecuritySensorsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySensorsPage");
@@ -859,6 +861,19 @@ const securityBlocksRoute = createRoute({
   component: SecurityBlocksPage,
 });
 
+export interface SecurityCoverageSearch {
+  /** a change to show first; messages link to it (internal/security/protection.go) */
+  change?: string;
+}
+
+const securityCoverageRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/coverage",
+  validateSearch: (s: Record<string, unknown>): SecurityCoverageSearch => ({ change: str(s.change)?.slice(0, 64) }),
+  component: SecurityCoveragePage,
+});
+const securityLogRoute = createRoute({ getParentRoute: () => securityRoute, path: "/log", component: SecurityLogRoutePage });
+
 export interface SecuritySensorsSearch {
   /** part of a host's name or id */
   q?: string;
@@ -1336,6 +1351,8 @@ export const routeTree = rootRoute.addChildren([
       securityFindingRoute,
       securityAttacksRoute,
       securityAttackRoute,
+      securityCoverageRoute,
+      securityLogRoute,
       securityExceptionsRoute,
       securityBlocksRoute,
       securitySensorsRoute,

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/onuragtas/openlog/internal/alert"
+	"github.com/onuragtas/openlog/internal/alert/notify"
 )
 
 // What the learning rules know, until when they learn, and how a person ends it (docs/contracts/security.md §4.1, D-183).
@@ -206,6 +207,10 @@ func (s *Store) Learned(ctx context.Context, orgID string, f LearnedFilter) ([]L
 		known = `SELECT o.host_id, '' AS value, '' AS item, '' AS user_name, '' AS source, '' AS target, o.program, o.destination, o.port, o.tool, o.first_seen, o.last_seen,
 			o.occurrences, false AS reported FROM security_outbound_seen o WHERE o.org_id = $1 AND $2 <> ''`
 	}
+	if f.RuleID == RuleNewPort {
+		known = `SELECT o.host_id, '' AS value, '' AS item, '' AS user_name, '' AS source, '' AS target, o.program, o.protocol AS destination, o.port, '' AS tool, o.first_seen, o.last_seen,
+			0::bigint AS occurrences, o.state = 'reported' AS reported FROM security_ports o WHERE o.org_id = $1 AND o.host_id <> '' AND o.state IN ('learned', 'reported') AND $2 <> ''`
+	}
 	from := ` FROM (` + known + `) k LEFT JOIN agent_hosts h ON h.org_id = $1 AND h.host_id = k.host_id WHERE ($3 = '' OR k.host_id = $3) AND ($4 = '' OR position(lower($4) IN
 		lower(concat_ws(' ', k.value, k.item, k.program, k.destination, k.host_id, h.host_name))) > 0)`
 	var total int
@@ -224,6 +229,10 @@ func (s *Store) Learned(ctx context.Context, orgID string, f LearnedFilter) ([]L
 		err := row.Scan(&x.HostID, &x.HostName, &x.Value, &item, &x.User, &x.Source, &x.Target, &x.Program, &x.Dest, &x.Port, &x.Tool,
 			&x.FirstSeen, &x.LastSeen, &x.Occurrences, &x.Reported)
 		x.ID = learnedID{Rule: x.RuleID, Host: x.HostID, Value: x.Value, Item: item, Program: x.Program, Dest: x.Dest, Port: x.Port}.String()
+		if x.RuleID == RuleNewPort {
+			x.Value = knownPort{protocol: x.Dest, port: x.Port}.label(x.Program)
+			x.Program, x.Dest, x.Port = "", "", 0
+		}
 		return x, err
 	})
 	if err != nil {
@@ -309,7 +318,18 @@ func (s *Store) ForgetLearned(ctx context.Context, orgID string, ids []string, a
 		for _, k := range keys {
 			details := map[string]any{"rule_id": k.Rule, "host_id": k.Host}
 			name := orDefault(k.Item, k.Value)
-			if k.Rule == RuleOutbound {
+			if k.Rule == RuleNewPort {
+				tag, err := tx.Exec(ctx, `UPDATE security_ports SET state = 'removed' WHERE org_id = $1 AND host_id = $2 AND protocol = $3 AND port = $4 AND program = $5
+					AND state IN ('learned', 'reported')`, orgID, k.Host, k.Dest, k.Port, k.Program)
+				if err != nil {
+					return err
+				}
+				if tag.RowsAffected() == 0 {
+					continue
+				}
+				name = knownPort{protocol: k.Dest, port: k.Port}.label(k.Program)
+				lookAgain(b, orgID, k.Host)
+			} else if k.Rule == RuleOutbound {
 				tag, err := tx.Exec(ctx, `DELETE FROM security_outbound_seen WHERE org_id = $1 AND host_id = $2 AND program = $3 AND destination = $4 AND port = $5`,
 					orgID, k.Host, k.Program, k.Dest, k.Port)
 				if err != nil {
@@ -411,11 +431,11 @@ func (s *Store) Learning(ctx context.Context, orgID, hostID string) (*Learning, 
 		r := v.Rule
 		switch {
 		case r == nil || !v.Enabled:
-		case r.Learn != nil || r.ID == RuleOutbound:
+		case r.Learn != nil || r.ID == RuleOutbound || r.ID == RuleNewPort:
 			x := LearningRule{RuleID: v.ID, Title: r.Title, Severity: r.Severity, Days: int(OutboundLearning / (24 * time.Hour)), Strict: v.StrictSince != nil, Reports: true}
 			if r.Learn != nil {
 				x.Days = r.Learn.Days
-			} else {
+			} else if r.ID == RuleOutbound {
 				x.Reports = policy.alerts
 			}
 			if r.Expected != nil {
@@ -467,17 +487,35 @@ func (s *Store) Learning(ctx context.Context, orgID, hostID string) (*Learning, 
 	}); err != nil {
 		return nil, err
 	}
+	portSince := map[string]time.Time{}
+	rows, err = s.pool.Query(ctx, `SELECT x.host_id, coalesce(h.host_name, ''), x.learning_since FROM security_port_hosts x`+hostNameJoin+`
+		WHERE x.org_id = $1 AND ($2 = '' OR x.host_id = $2)`, orgID, hostID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := pgx.ForEachRow(rows, []any{&host, &name, &since}, func() error {
+		portSince[host] = since
+		if hosts[host] == nil {
+			hosts[host] = &LearningHost{HostID: host, HostName: name}
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
 
 	now := s.clock()
 	for i := range out.Rules {
 		x := &out.Rules[i]
 		begun := logSince
-		if x.RuleID == RuleOutbound {
+		switch x.RuleID {
+		case RuleOutbound:
 			begun = sensorSince
+		case RuleNewPort:
+			begun = portSince
 		}
 		for _, id := range sortedKeys(begun) {
 			at := begun[id]
-			if x.RuleID != RuleOutbound {
+			if x.RuleID != RuleOutbound && x.RuleID != RuleNewPort {
 				on, ok := ruleSince[x.RuleID]
 				if !ok {
 					continue // not evaluated yet
@@ -536,7 +574,7 @@ func (s *Store) EndLearning(ctx context.Context, orgID, rule, host string, a Act
 			return err
 		}
 		if !slices.ContainsFunc(list, func(v RuleView) bool {
-			return v.ID == rule && v.Rule != nil && (v.Rule.Learn != nil || rule == RuleOutbound)
+			return v.ID == rule && v.Rule != nil && (v.Rule.Learn != nil || rule == RuleOutbound || rule == RuleNewPort)
 		}) {
 			return invalid("rule_id", "no rule with this id learns")
 		}
@@ -587,7 +625,7 @@ func (s *Store) SetRuleStrict(ctx context.Context, orgID, rule string, strict bo
 }
 
 // LearningNote says in a message which rules do not report everything yet, "" = none. Nobody should take that silence for an answer.
-func (s *Store) LearningNote(ctx context.Context, orgID, zone string) (string, error) {
+func (s *Store) LearningNote(ctx context.Context, orgID, zone string, lang notify.Lang) (string, error) {
 	l, err := s.Learning(ctx, orgID, "")
 	if err != nil {
 		return "", err
@@ -603,22 +641,15 @@ func (s *Store) LearningNote(ctx context.Context, orgID, zone string) (string, e
 	)
 	for _, r := range l.Rules {
 		if r.Learning > 0 && !r.Strict && r.Reports {
-			names = append(names, r.Title)
+			names = append(names, ruleTitle(lang, r.RuleID, r.Title))
 			hosts, last = max(hosts, r.Learning), later(last, *r.LastUntil)
 		}
 	}
 	if len(names) == 0 {
 		return "", nil
 	}
-	rules, on := "security rules still learn", "hosts"
-	if len(names) == 1 {
-		rules = "security rule still learns"
-	}
-	if hosts == 1 {
-		on = "host"
-	}
-	return fmt.Sprintf("%d %s until %s (%s) on up to %d %s and report nothing new before that: %s. All other rules report at once.", len(names), rules,
-		last.In(loc).Format("2006-01-02 15:04"), zone, hosts, on, strings.Join(names, ", ")), nil
+	return lang.F("Still learning until %s (%s), on up to %d hosts: %s. These rules report nothing new before that; all others report at once.", last.In(loc).Format("2006-01-02 15:04"), zone, hosts,
+		strings.Join(names, ", ")), nil
 }
 
 // noteHosts records since when hosts send their system log, for those the rules have not asked about yet: a person wants to see that a host learns, and
@@ -673,5 +704,5 @@ func (s *Store) TestNote(ctx context.Context, orgID, channelID string) (string, 
 	if err != nil {
 		return "", err
 	}
-	return s.LearningNote(ctx, orgID, set.DigestTimezone)
+	return s.LearningNote(ctx, orgID, set.DigestTimezone, route.lang(channelID))
 }

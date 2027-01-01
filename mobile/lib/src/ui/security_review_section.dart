@@ -92,6 +92,7 @@ String reviewTool(L l, String tool) => switch (tool) {
   'seen_elsewhere' => l.reviewToolSeenElsewhere,
   'earlier_decisions' => l.reviewToolEarlierDecisions,
   'openlog_activity' => l.reviewToolOpenlogActivity,
+  'allowed_here' => l.reviewToolAllowedHere,
   _ => tool,
 };
 

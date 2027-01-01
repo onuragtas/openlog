@@ -38,8 +38,11 @@ type Run struct {
 	Error      string
 	// NextWithin is how soon the next run of these scopes is expected; past it a finding says that the scan stopped. 0 = unknown.
 	NextWithin time.Duration
-	Findings   []Observation
-	APIKeyID   string
+	// NotJudged are rules this run could not look at, such as those that need a permission the scanner lacks. Their findings stay as they are, also when the
+	// run is complete.
+	NotJudged []string
+	Findings  []Observation
+	APIKeyID  string
 }
 
 // RunResult is what a run did.
@@ -95,6 +98,9 @@ func (r *Run) normalize(now time.Time) error {
 	if len(r.Findings) > MaxFindingsPerWrite {
 		return invalid("findings", "at most %d per request; send the rest with the same run id and more: true", MaxFindingsPerWrite)
 	}
+	if len(r.NotJudged) > 200 {
+		return invalid("run.not_judged", "at most 200 rules")
+	}
 	r.Error = Clean(Mask(oneLine(r.Error, 2000)), 2000)
 	for i := range r.Findings {
 		o := &r.Findings[i]
@@ -118,6 +124,9 @@ func (s *Store) ApplyRun(ctx context.Context, orgID string, r Run) (RunResult, e
 	r.Scopes = slices.Clone(r.Scopes)
 	r.Findings = slices.Clone(r.Findings)
 	if err := r.normalize(s.clock()); err != nil {
+		return res, err
+	}
+	if err := s.markExploited(ctx, r.Findings); err != nil {
 		return res, err
 	}
 	groups, err := groupObservations(r.Findings, s.clock())
@@ -231,8 +240,8 @@ func (s *Store) resolveUnseen(ctx context.Context, tx pgx.Tx, orgID string, r *R
 	// Locked in the same order as every other writer before they are changed.
 	rows, err := tx.Query(ctx, `SELECT id::text FROM security_findings
 		WHERE org_id = $1 AND source = $2 AND kind = 'state' AND scope = ANY($3) AND status <> 'resolved'
-		  AND last_run_id IS DISTINCT FROM $4::uuid AND last_seen_at <= $5 ORDER BY fingerprint FOR UPDATE`,
-		orgID, r.Scanner, r.Scopes, runID, r.StartedAt)
+		  AND last_run_id IS DISTINCT FROM $4::uuid AND last_seen_at <= $5 AND NOT (rule_id = ANY($6)) ORDER BY fingerprint FOR UPDATE`,
+		orgID, r.Scanner, r.Scopes, runID, r.StartedAt, list(r.NotJudged))
 	if err != nil {
 		return 0, err
 	}

@@ -25,15 +25,17 @@ import (
 type Nuclei struct {
 	Path, Templates, WorkDir string
 	Rate                     int
+	// Updates keeps newer templates than those at Templates (templates.go); nil = only those.
+	Updates *templateFeed
 
 	resolver scantarget.Resolver // nil = the system's
 	// Tests replace these.
 	pin   func(ctx context.Context, name string) ([]netip.Addr, error)
 	probe func(ctx context.Context, proxy *Proxy, name string) []string
 
-	once          sync.Once
-	version, feed string
-	err           error
+	once    sync.Once
+	version string
+	err     error
 }
 
 // excludedTags are templates that try passwords, break things or need a server of the vendor's.
@@ -54,17 +56,29 @@ func (n *Nuclei) Status(ctx context.Context) security.ScannerEngine {
 		cmd.Env = []string{"HOME=" + dir}
 		out, err := cmd.CombinedOutput()
 		n.err, n.version = err, versionNumber.FindString(string(out))
-		if b, err := os.ReadFile(filepath.Join(n.Templates, "VERSION")); err == nil {
-			n.feed = strings.TrimSpace(string(b))
-		} else if n.err == nil {
+		if _, err := os.ReadFile(filepath.Join(n.Templates, "VERSION")); err != nil && n.err == nil {
 			n.err = err
 		}
 	})
-	e := security.ScannerEngine{Name: "Nuclei", Version: n.version, Feed: n.feed, Ready: n.err == nil}
+	_, feed := n.templates()
+	if n.Updates != nil {
+		if note := n.Updates.problem(); note != "" {
+			feed += " (" + note + ")"
+		}
+	}
+	e := security.ScannerEngine{Name: "Nuclei", Version: n.version, Feed: feed, Ready: n.err == nil}
 	if n.err != nil {
 		e.Error = n.err.Error()
 	}
 	return e
+}
+
+// templates returns the directory to take templates from, and their version.
+func (n *Nuclei) templates() (dir, version string) {
+	if n.Updates != nil {
+		return n.Updates.current()
+	}
+	return n.Templates, templateVersion(n.Templates)
 }
 
 type nucleiResult struct {
@@ -118,6 +132,11 @@ func (n *Nuclei) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 		return nil, err
 	}
 	defer remove()
+	if n.Updates != nil {
+		report("looking for newer templates", 3)
+		n.Updates.update(ctx)
+	}
+	templates, _ := n.templates()
 	report("asking "+strings.Join(targets, ", "), 5)
 
 	var list []security.ResultsFinding
@@ -125,7 +144,7 @@ func (n *Nuclei) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 	for _, u := range targets {
 		args = append(args, "-u", u)
 	}
-	args = append(args, "-t", filepath.Join(n.Templates, "http"), "-pt", "http", "-s", "low,medium,high,critical,unknown", "-etags", excludedTags,
+	args = append(args, "-t", filepath.Join(templates, "http"), "-pt", "http", "-s", "low,medium,high,critical,unknown", "-etags", excludedTags,
 		"-proxy", proxy.URL(), "-no-interactsh", "-disable-update-check", "-disable-unsigned-templates", "-no-mhe", "-rate-limit", strconv.Itoa(n.Rate), "-concurrency", "10",
 		"-bulk-size", "2", "-payload-concurrency", "5", "-timeout", "10", "-retries", "1", "-response-size-read", "2097152", "-jsonl", "-silent", "-no-color", "-omit-raw", "-omit-template", "-no-stdin")
 	started := time.Now()

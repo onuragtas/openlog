@@ -1,16 +1,18 @@
 // Small pieces the Security screens share. Text of a finding comes from attackers and scanners: every piece renders it as a text node,
 // and nothing but ReferenceList makes a link.
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMe } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { can } from "@/api/roles";
-import type { SecurityDeployment, SecurityFindingStatus } from "@/api/security";
+import { securityRulesQuery, type SecurityDeployment, type SecurityFindingStatus } from "@/api/security";
 import { WriteGuard } from "@/components/ReadOnly";
 import { DateTimeText } from "@/components/settings/common";
 import { EmptyState, ErrorState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { translateOptional } from "@/i18n/dynamic";
+import { ruleText } from "@/lib/rule-text";
 import { safeReference, securitySeverityVariant } from "@/lib/security";
 import { cn } from "@/lib/utils";
 
@@ -98,4 +100,11 @@ export function SecurityLoadError({ error, onRetry }: { error: unknown; onRetry:
   const { t } = useTranslation();
   if (error instanceof ApiError && error.status === 404) return <EmptyState>{t("security.notOffered")}</EmptyState>;
   return <ErrorState error={error} onRetry={onRetry} />;
+}
+
+/** The title of a rule by its id, and the id itself for one that is gone or stands for several. */
+export function useRuleName() {
+  const { i18n } = useTranslation();
+  const rules = useQuery(securityRulesQuery());
+  return (id: string) => ruleText(id, i18n.resolvedLanguage ?? "en")?.title ?? (rules.data?.rules.find((r) => r.id === id)?.title || id);
 }

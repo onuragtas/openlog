@@ -302,18 +302,15 @@ func (s *Store) SetRuleEnabled(ctx context.Context, orgID, id string, enabled bo
 // DeleteRule deletes a rule of the organization. Its findings stay.
 func (s *Store) DeleteRule(ctx context.Context, orgID, id string, a Actor) error {
 	return s.inTx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `DELETE FROM security_rules WHERE org_id = $1 AND rule_id = $2 AND source_yaml <> ''`, orgID, id)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
+		var src string
+		if err := tx.QueryRow(ctx, `DELETE FROM security_rules WHERE org_id = $1 AND rule_id = $2 AND source_yaml <> '' RETURNING source_yaml`, orgID, id).Scan(&src); err != nil {
+			return mapErr(err)
 		}
 		b := &pgx.Batch{}
 		b.Queue(`DELETE FROM security_learning WHERE org_id = $1 AND rule_id = $2`, orgID, id)
 		b.Queue(`DELETE FROM security_baselines WHERE org_id = $1 AND rule_id = $2`, orgID, id)
 		b.Queue(`DELETE FROM security_learned_items WHERE org_id = $1 AND rule_id = $2`, orgID, id)
-		audit(b, orgID, a, "security.rule.delete", "security_rule", id, nil)
+		audit(b, orgID, a, "security.rule.delete", "security_rule", id, map[string]any{"source": src}) // to undo it (protection.go)
 		return tx.SendBatch(ctx, b).Close()
 	})
 }

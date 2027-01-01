@@ -92,6 +92,8 @@ const (
 	MaxFindingsPerWrite  = 5000
 	MaxScopes            = 100
 	MaxExceptionDuration = 90 * 24 * time.Hour
+	// MaxBlindExceptionDuration is for findings that say openlog does not see something (exceptions.go).
+	MaxBlindExceptionDuration = 7 * 24 * time.Hour
 	// maxCountedEvents bounds the event keys stored per finding. Past it a finding still moves its last-seen time, but its
 	// count stands still, so that one noisy finding cannot fill the database.
 	maxCountedEvents = 1000

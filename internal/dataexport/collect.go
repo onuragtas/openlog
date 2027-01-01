@@ -66,9 +66,13 @@ var OrgDocuments = []document{
 		WHERE f.org_id::text = $1 ORDER BY f.created_at, f.id LIMIT 100000`},
 	{"security_exceptions.json", false, `SELECT to_jsonb(e) - 'org_id' - 'owner_user_id' - 'created_by' FROM security_exceptions e
 		WHERE e.org_id::text = $1 ORDER BY e.created_at, e.id`},
+	{"security_exception_patterns.json", false, `SELECT to_jsonb(p) - 'org_id' - 'owner_user_id' - 'created_by' FROM security_exception_patterns p
+		WHERE p.org_id::text = $1 ORDER BY p.created_at, p.id`},
+	{"security_protection_changes.json", false, `SELECT to_jsonb(c) - 'org_id' - 'undone_by' - 'undo' FROM security_protection_changes c WHERE c.org_id::text = $1 ORDER BY c.at, c.id LIMIT 100000`},
 	// The token that proves a domain is left out: it says who may have the domain scanned.
 	{"security_scan_targets.json", false, `SELECT to_jsonb(t) - 'org_id' - 'created_by' - 'verify_token' FROM security_scan_targets t
 		WHERE t.org_id::text = $1 ORDER BY t.created_at, t.id`},
+	{"security_exposure_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'updated_by' FROM security_exposure_settings x WHERE x.org_id::text = $1`},
 	{"security_scan_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'consent_by' - 'updated_by' FROM security_scan_settings x WHERE x.org_id::text = $1`},
 	// Column by column, so that a secret that is added later stays out like the token that is there now.
 	{"security_scan_options.json", false, `SELECT jsonb_build_object('nuclei_rate', x.nuclei_rate, 'disabled_scans', x.disabled_scans, 'ct_url', x.ct_url,
@@ -93,6 +97,7 @@ var OrgDocuments = []document{
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
 	{"network_machines.json", false, `SELECT to_jsonb(m) - 'org_id' - 'decided_by' FROM network_machines m WHERE m.org_id::text = $1 ORDER BY m.first_seen_at, m.id`},
 	{"network_discovery.json", false, `SELECT jsonb_build_object('alert_new', d.alert_new, 'updated_at', d.updated_at) FROM network_discovery d WHERE d.org_id::text = $1`},
+	{"security_ports.json", false, `SELECT to_jsonb(x) - 'org_id' - 'decided_by' FROM security_ports x WHERE x.org_id::text = $1 AND x.state = 'expected' ORDER BY x.host_id, x.port, x.protocol, x.program`},
 	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
 	{"security_expected.json", false, `SELECT to_jsonb(x) - 'org_id' - 'created_by' - 'ended_by' FROM security_expected x WHERE x.org_id::text = $1 ORDER BY x.created_at, x.id`},
 	{"security_learned.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_learned_items x WHERE x.org_id::text = $1 ORDER BY x.rule_id, x.host_id, x.value, x.item`},

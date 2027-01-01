@@ -26,7 +26,7 @@ const (
 )
 
 // builtinCategories are evaluated by the built-in rules only.
-var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInbound}
+var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation, CategoryScanChange, CategoryExposure, CategoryImage, CategoryInbound}
 
 // Changes of a file (field Change).
 const (
@@ -58,6 +58,9 @@ const (
 	StateOSExtended       = "os_extended"
 	StateOSEnding         = "os_ending"
 	StateMachineNew       = "machine_new"
+	StateNoSystemLog      = "no_system_log"
+	StateNewPort          = "new_port"
+	StateNoChannel        = "no_channel"
 )
 
 // What happens at the sign-in (field State).
@@ -82,9 +85,13 @@ var sensorFields = map[string]map[string]bool{
 	CategorySignIn:    {"State": true, "Source": true},
 	CategoryDatabase: {"Operation": true, "Command": true, "Role": true, "Client": true, "Database": true, "Table": true, "Object": true, "Engine": true,
 		"Watch": true, "Sensitive": true, "Decoy": true, "Allowed": true},
-	CategoryCheckState: {"State": true, "Check": true, "Name": true, "Database": true, "Reason": true, "Detail": true},
-	CategoryDMARC:      {"State": true, "Source": true, "Policy": true},
-	CategoryOrigin:     {"State": true, "Kind": true, "Program": true},
+	CategoryCheckState:   {"State": true, "Check": true, "Name": true, "Database": true, "Reason": true, "Detail": true},
+	CategoryDMARC:        {"State": true, "Source": true, "Policy": true},
+	CategoryInstallation: {"State": true},
+	CategoryScanChange:   {"State": true, "Object": true, "Where": true, "Value": true, "Before": true, "Stranger": true},
+	CategoryExposure:     {"State": true, "Port": true, "Service": true, "Address": true},
+	CategoryImage:        {"State": true, "Product": true, "Image": true},
+	CategoryOrigin:       {"State": true, "Kind": true, "Program": true},
 }
 
 func (r *Rule) checkCategory(y *ruleYAML) error {

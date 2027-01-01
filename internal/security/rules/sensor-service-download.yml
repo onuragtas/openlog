@@ -1,0 +1,29 @@
+title: Service started a download tool
+id: openlog.sensor-service-download
+status: stable
+description: >-
+  curl, wget, netcat or a similar tool was started on the host by something nobody logged in for. Somebody who can run commands through an application
+  fetches their tools that way. Jobs of cron have a login and are left out, as are containers, and requests to the host itself.
+level: medium
+tags: [attack.command_and_control, attack.t1105]
+logsource: {product: linux, category: process_creation}
+detection:
+  tool:
+    Image|re: '/(curl|wget|wget2|nc|ncat|netcat|nc\.traditional|nc\.openbsd|socat|ftp|tftp|lftp|aria2c|telnet)$'
+    Container: 'false'
+  person: {LogonUser|re: '.'}
+  motd: {CommandLine|contains: 'https://motd.ubuntu.com'}
+  itself: {CommandLine|re: '(//|\s)(localhost|127\.0\.0\.1|\[::1\])([:/\s]|$)'}
+  condition: tool and not person and not motd and not itself
+falsepositives:
+  - A service or a timer with a script that downloads something. Accept it with a pattern for this rule and program.
+openlog:
+  finding: '{User} started {Image} without a login'
+  item: '{User}: {Image} from {ParentImage}'
+  remediation: Look at the command and the process chain. If no service on this host is known to do it, find out which application runs as this user and look at its requests.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/dash, User: app, Tool: download, Container: 'false', CommandLine: 'curl http://192.0.2.9/x'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/bash, User: alice, LogonUser: alice, Tool: download, Container: 'false', CommandLine: 'curl https://download.example.com'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/dash, User: root, Tool: download, Container: 'false', CommandLine: 'curl -fsS http://localhost:8080/health'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/dash, User: root, Tool: download, Container: 'true', CommandLine: 'curl https://download.example.com'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/dash, User: root, Tool: download, Container: 'false', CommandLine: 'curl --connect-timeout 60 https://motd.ubuntu.com/'}}

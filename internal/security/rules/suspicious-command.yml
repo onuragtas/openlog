@@ -5,6 +5,7 @@ description: >-
   A command run with sudo or by cron looks like one an intruder uses: a download piped into a shell, a shell connected to the network, a
   hidden payload, or a program started from a temporary directory by cron.
 level: critical
+tags: [attack.execution, attack.command_and_control, attack.t1059.004, attack.t1105]
 logsource:
   product: linux
   service: auth

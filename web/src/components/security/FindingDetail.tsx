@@ -33,7 +33,10 @@ import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
 import { BlockForm } from "./BlockForm";
+import { AllowForm } from "./AllowForm";
 import { ExpectedForm } from "./ExpectedForm";
+import { PatternForm } from "./PatternForm";
+import { SystemLogHint } from "./SystemLogHint";
 import { FindingAddresses, FindingContext } from "./FindingContext";
 import { HostEvidence } from "./HostEvidence";
 import { FindingTimeline } from "./FindingTimeline";
@@ -114,6 +117,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
   const members = useQuery({ ...membersQuery(), retry: false });
   const [accepting, setAccepting] = useState(false);
   const [expecting, setExpecting] = useState(false);
+  const [everywhere, setEverywhere] = useState(false);
   const [closed, setClosed] = useState(0);
   const [note, setNote] = useState("");
   const addresses = f.blockable_addresses ?? []; // missing from older servers
@@ -204,7 +208,12 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
               {f.exception ? t("security.actions.changeException") : t("security.actions.accept")}
             </Button>
           )}
-          {f.expectable && f.status !== "resolved" && (
+          {can.accept && f.allow_kind !== undefined && ( // the field came together with the exceptions by pattern
+            <Button type="button" size="sm" variant={everywhere ? "secondary" : "outline"} aria-expanded={everywhere} disabled={busy} onClick={() => setEverywhere((v) => !v)}>
+              {t("security.patterns.fromFinding")}
+            </Button>
+          )}
+          {(f.expectable || f.allow_kind) && f.status !== "resolved" && (
             <Button type="button" size="sm" variant={expecting ? "secondary" : "outline"} aria-expanded={expecting} disabled={busy} onClick={() => setExpecting((v) => !v)}>
               {t("security.learning.thisIsExpected")}
             </Button>
@@ -255,6 +264,31 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
           />
         </WriteGuard>
       )}
+      {expecting && f.allow_kind && (
+        <WriteGuard block>
+          <AllowForm
+            finding={f}
+            onCancel={() => setExpecting(false)}
+            onDone={(n) => {
+              setExpecting(false);
+              setClosed(n);
+              reload();
+            }}
+          />
+        </WriteGuard>
+      )}
+      {everywhere && (
+        <WriteGuard block>
+          <PatternForm
+            start={{ rule_id: f.rule_id, host_id: "", item: f.item }}
+            onCancel={() => setEverywhere(false)}
+            onDone={() => {
+              setEverywhere(false);
+              reload();
+            }}
+          />
+        </WriteGuard>
+      )}
       {blocking && (
         <WriteGuard block>
           <BlockForm addresses={addresses} address={block} findingId={f.id} reason={findingTitle(f, locale).slice(0, 500)} onDone={() => setBlocking(false)} onCancel={() => setBlocking(false)} />
@@ -262,6 +296,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
       )}
       {accepting && can.accept && (
         <AcceptRiskForm
+          maxDays={f.max_exception_days}
           findingId={f.id}
           members={members.data ?? []}
           onCancel={() => setAccepting(false)}
@@ -289,6 +324,12 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
               <ConfirmAction label={t("security.exceptions.revoke")} confirmLabel={t("security.exceptions.confirmRevoke")} destructive pending={revoke.isPending} onConfirm={() => revoke.mutate(f.exception!.id)} />
             </WriteGuard>
           </div>
+        </Section>
+      )}
+
+      {f.source === "rules" && f.rule_id === "openlog.host-no-system-log" && f.status !== "resolved" && (
+        <Section title={t("security.systemLog.title")}>
+          <SystemLogHint />
         </Section>
       )}
 

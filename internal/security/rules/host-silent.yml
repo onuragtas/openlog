@@ -3,7 +3,7 @@ id: openlog.host-silent
 status: stable
 description: >-
   A host that signs what it sends has sent nothing for 15 minutes, while openlog was listening. Its open findings stay as they are: nothing is known to be
-  fixed.
+  fixed. A host without the security sensor that openlog has known for a week is reported as high and at once, because nothing else says that it is gone.
 level: medium
 tags: [attack.defense_evasion, attack.t1562.001]
 logsource: {product: linux, category: host_state}

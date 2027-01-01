@@ -1,0 +1,23 @@
+title: New open port on a machine without an agent
+id: openlog.machine-port-new
+status: stable
+description: >-
+  A machine without an agent answers on a port that was closed at the last discovery of its network. It is only reported when new machines are, on the
+  page of the machines without an agent.
+level: medium
+tags: [attack.persistence, attack.t1205]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: machine_port_new}
+  condition: selection
+falsepositives:
+  - The address belongs to another device now.
+openlog:
+  finding: 'New open port on {Where}: {Object}'
+  item: '{Where} {Object}'
+  remediation: >-
+    Find out what the machine is and who changed it. The page of the machines without an agent shows all of its open ports. Install the agent if it is a
+    server of yours.
+  tests:
+    - {expect: match, event: {State: 'machine_port_new', Object: '23', Where: '192.168.10.44'}}
+    - {expect: clean, event: {State: 'deploy_key_new', Object: '23', Where: '192.168.10.44'}}

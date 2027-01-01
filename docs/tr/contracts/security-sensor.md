@@ -137,14 +137,21 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-setuid-file`, `openlog.sensor-setuid-run` | T1548.001 | kritik |
 | `openlog.sensor-reverse-shell` girişi ağ bağlantısı olan shell | T1059.004 | kritik |
 | `openlog.sensor-suspicious-command` | T1059.004, T1105, T1027 | kritik |
+| `openlog.sensor-web-account-shell` web sunucusunun hesabı, oturum olmadan kabuk, indirme aracı ya da yorumlayıcı başlattı | T1505.003, T1059.004 | kritik |
+| `openlog.sensor-database-shell` veritabanı sunucusunun kendisi kabuk başlattı | T1059.004, T1190 | kritik |
+| `openlog.sensor-log-tampering` bir program sistem logunu siliyor ya da loglamayı veya bir agent'ı durduruyor; kimin çalıştırdığı fark etmez | T1070.002, T1562.001 | kritik |
+| `openlog.sensor-crypto-miner` kripto madenci | T1496 | kritik |
+| `openlog.sensor-defences-off` güvenlik duvarı, SELinux ya da AppArmor kapatıldı | T1562.004 | yüksek |
+| `openlog.sensor-history-cleared` kabuk geçmişi silindi ya da kapatıldı | T1070.003 | yüksek |
+| `openlog.sensor-service-download` bir kişi ya da cron değil, bir servis sunucuda curl, wget ya da netcat başlatıyor | T1105 | orta |
 | `openlog.sensor-fileless` dosyası olmayan program | T1620 | kritik |
 | `openlog.sensor-privilege-gain` sudo, su ya da setuid olmadan root | T1068 | kritik |
 | `openlog.sensor-temp-program` `/tmp`, `/dev/shm` içinden program | T1059, T1036.005 | orta |
 | `openlog.sensor-shell-connection` shell'in kendisi internete bağlanıyor | T1059.004, T1095 | kritik |
-| `openlog.sensor-outbound` izin listesinde yok | T1071, T1041 | yüksek |
+| `openlog.sensor-outbound` izin listesinde yok ve öğrenilmemiş | T1071, T1041 | yüksek |
 | `openlog.sensor-listed-connection` zararlı yazılım yöneten bir sunucuya ya da suç ağına bağlantı | T1071 | kritik |
 | `openlog.sensor-account-file` hesaplar elle yazıldı | T1136.001, T1098 | yüksek |
-| `openlog.sensor-account-group`, `openlog.sensor-account-shell` root olabilen bir gruba, araçla eklenmeyen üye; kabuğu olmayan hesaba kabuk | T1098 | yüksek |
+| `openlog.sensor-account-group`, `openlog.sensor-account-shell` root olabilen bir grupta üye ve kabuğu olmayan hesaba kabuk, ikisi de araçsız: araçla yapılan logdadır (`openlog.privileged-group`, `openlog.account-shell`) | T1098 | yüksek |
 | `openlog.sensor-profile` | T1546.004, T1037.004 | orta |
 | `openlog.sensor-watched-file` | T1565.001 | yüksek |
 | `openlog.sensor-program-system`, `-program-local`, `-program-baseline` | T1036.005, T1554 | yüksek, orta, düşük |
@@ -153,7 +160,9 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-inbound` açılana kadar kapalı | T1190 | orta |
 | `openlog.sensor-silent` | T1562.001 | yüksek, hemen gönderilir |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | orta |
-| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta, orta, yüksek (hemen gönderilir) |
+| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta (sensörü olmayan ve bir haftadır tanınan sunucuda yüksek ve hemen), orta, yüksek (hemen gönderilir) |
+| `openlog.host-no-system-log` sensör bildiriyor ama sistem logu gelmiyor ([security-operations.md](security-operations.md) §2) | T1562.006 | yüksek, hemen bildirilir |
+| `openlog.host-new-port` bir program başka makinelerin erişebildiği yerde dinliyor ([security-operations.md](security-operations.md) §7) | T1571 | yüksek, hemen bildirilir |
 | `openlog.machine-new` bilinen bir ağda agent'ı olmayan makine; açılana kadar kapalı ([discovery.md](/tr/contracts/discovery) §5) | T1200 | orta |
 
 Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bulgu ve kaç tane olduğunu söyleyen bir bulgu açılır.
@@ -161,9 +170,9 @@ Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bu
 **Susma.** Ingest, sensörden ne zaman haber aldığını ve ne zamandır dinlediğini (`ingest_liveness`) doğrudan PostgreSQL'e yazar; böylece yavaş bir hat susan host sanılmaz. Sensör 3,5 dakika, imzalayan host
 15 dakika sonra, bu süre boyunca bir ingest dinliyorsa susmuş sayılır. Yeniden haber gelince bulgu kendiliğinden kapanır. Root olan biri sensörü durdurabilir; bunu gizleyemez.
 
-**Dış bağlantı izin listesi.** Sensör bağlantıları ilk bildirdikten sonra 7 gün boyunca host'un hedefleri yalnız toplanır. Sonra **önerilir**; yönetici söylemeden hiçbirine izin verilmez. Shell'ler, yorumlayıcılar (Python, PHP, Node.js, Java…) ve indirme araçları (curl, wget, nc,
+**Dış bağlantı izin listesi.** Sensör bağlantıları ilk bildirdikten sonra 7 gün boyunca host'un hedefleri yalnız toplanır. Sonra izinli sayılır ve gözden geçirilmek üzere gösterilir ([security-operations.md](security-operations.md) §8); `learned_counts: false` ile yalnız önerilir ve yönetici söylemeden hiçbirine izin verilmez. Shell'ler, yorumlayıcılar (Python, PHP, Node.js, Java…) ve indirme araçları (curl, wget, nc,
 ssh…) kendilerine ne söylenirse oraya bağlanır: tek tek karar için listelenir, hiçbir zaman önerilmez. İç adresler (RFC 1918, 100.64.0.0/10, link-local, ULA) tek hedeftir, `internal`, ve bu kuralın bulgusu olmaz. Bir portta 5'ten fazla adrese giden program
-o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `openlog.sensor-outbound` yalnız alarmlar açıldıktan sonra ve yalnız öğrenmesi biten host'larda ateşlenir. Bir kişi öğrenmeyi daha erken bitirebilir ([security.md](/tr/contracts/security) §4.1); bağlantı, açıldığı zamana göre değerlendirilir, yani bitişten öncekiler sonra gelse de bildirilmez.
+o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `openlog.sensor-outbound` yalnız öğrenmesi biten host'larda ateşlenir. Bir kişi öğrenmeyi daha erken bitirebilir ([security.md](/tr/contracts/security) §4.1); bağlantı, açıldığı zamana göre değerlendirilir, yani bitişten öncekiler sonra gelse de bildirilmez.
 
 **Gelen bağlantılar.** Yönetici bildirimi açana (Güvenlik → Ayarlar) ve kimin beklendiğini, örneğin bir CDN'in ağlarını, yazana kadar hiçbir şey bulgu değildir: hangi sunucunun herkese açık olması gerektiğini openlog bilemez. Satır `ADRES [PORT] [HOST]` biçimindedir; her adres için `any`; en çok 500 satır.
 Bir program ve portun bütün beklenmeyen adresleri tek bulgudur. Ayar sayfası son 24 saatte neyin bağlandığını ve hangilerinin beklenmediğini gösterir.
@@ -186,7 +195,7 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 
 `.deb`, `.rpm` ve tarball üretilir, imzalı release manifest'inde (`security-agent` bileşeni) listelenir ve eBPF profilleyicininkiler gibi doğrulanır ([ebpf-profiler.md](ebpf-profiler.md)):
 
-- `install.sh --with-security-agent` paketi kurar. Bu bayrak olmadan asla kurulmaz.
+- `install.sh --with-security-agent` paketi kurar. Bu bayrak olmadan asla kurulmaz. Infra agent için systemd journal'ını da açar; girişler ve sudo hakkındaki kurallar onu okur. `--no-system-log` bunu istemediğinizi söyler ([security-operations.md](security-operations.md) §2).
 - **Kendini günceller.** Sensör nasıl kurulmuş olursa olsun, infra agent onu kendi sürümünde tutar: imzalı sürümü indirir; bir sonraki açılışının yetkili adımı onu yeniden doğrular, ona geçer ve sensörü yeniden başlatır. Yeni sürümün kuralları ve kontrolleri hemen etkindir.
   Paketin dosyalarına dokunulmaz; yeni sürümler yanlarına (`versions/<v>`), en yenisinin systemd birimi `/etc/systemd/system`'a konur. Açılmayan ya da `health_check_after` (2 dakika) boyunca ayakta kalmayan sürümün yerine öncekine, o yoksa paketteki sürüme dönülür ve o sürüm bir daha denenmez.
 - Infra agent yapılandırmasında `security_agent.mode`: `update` (varsayılan) bunu yapar ve sensörü asla kendiliğinden kurmaz; `auto` olmayan yere de kurar; `manual` dokunmaz; `off` paketteki sürüme döner ya da agent'ın kurduğunu kaldırır. Bunu henüz filo sayfası yönetmez.
@@ -254,7 +263,7 @@ edilebilir.
 | `sudo` saatte bir | `openlog.posture-sudo-nopasswd`: root olarak `NOPASSWD: ALL` ya da `!authenticate` | yüksek |
 | `secrets` saatte bir | `openlog.posture-secret-arguments`: 10 dakikadır çalışan bir programın argümanlarında parola ya da token var | yüksek |
 | `packages` 6 saatte bir | `openlog.posture-package-file`: sshd, sudo, PAM, libc, coreutils, procps, systemd… programı ya da kütüphanesi paketinin kurduğu değil · `-pam-unowned`: hiçbir paketin kurmadığı PAM modülü | kritik |
-| `kernel` saatte bir | `openlog.posture-kernel-module`: kernel'in dışından ve hiçbir paketten gelmeyen modül · `-kernel-hidden`: böyle birinin izi var, kendisi görünmüyor | yüksek |
+| `kernel` saatte bir | `openlog.posture-kernel-module`: kernel'in dışından ve hiçbir paketten gelmeyen modül · `-kernel-hidden`: böyle birinin izi var, kendisi görünmüyor | yüksek; gizlisi kritik, hemen bildirilir |
 | `container_code` 6 saatte bir | `openlog.posture-container-code`: başladıktan sonra çalışan bir container'a yazılan kod | yüksek |
 | `webshells` 6 saatte bir | `openlog.posture-webshell`: web dizinlerinde webshell; `/tmp`, `/var/tmp`, `/dev/shm` içinde bunlar ve ters kabuklar; sunucuda ve container'larda, volume'lar dahil | kritik |
 | `backups` saatte bir | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: 7 günden uzun süredir veri tutan veritabanı var, yedeğe benzeyen bir şey yok · `-backup-local`: işlerde yedekleri başka bir makineye kopyalayan bir şey yok | yüksek · orta |
@@ -347,7 +356,7 @@ sensör openlog'dan talimat almaz (§1); sunucudaki bir liste talimat olurdu.
 
 ## 11. Kritik anın kanıtı (D-186) {#_11-evidence-of-a-critical-moment-d-186}
 
-Sızan, ortalığı toplar. Bu yüzden sensör aşağıdakilerden birini gördüğü anda, kimse istemeden sunucunun hâlini yazar: ağ bağlantısına bağlı kabuk ya da yorumlayıcı, dosyası olmayan program, root olan süreç, internete bağlanan kabuk, kabuğa aktarılan indirme, açılan yem ya da korunan dosya ve `ld.so.preload` ya da PAM'in
+Sızan, ortalığı toplar. Bu yüzden sensör aşağıdakilerden birini gördüğü anda, kimse istemeden sunucunun hâlini yazar: ağ bağlantısına bağlı kabuk ya da yorumlayıcı, dosyası olmayan program, root olan süreç, kabuk ya da indirme aracı başlatan web sunucusu, internete bağlanan kabuk, kabuğa aktarılan indirme, açılan yem ya da korunan dosya ve `ld.so.preload` ya da PAM'in
 açıklanamayan değişikliği. openlog bunu isteyemez: bu bir komut olurdu (§1).
 
 - **İçinde ne var:** süreç (program, komut, dizin, kullanıcı, üst süreçler, açık dosyalar, yetkiler), ağaç hâlinde bütün süreçler, programlarıyla ağ bağlantıları, son girişler, son bir saatte `/tmp`, `/var/tmp`, `/dev/shm` ve web dizinlerinde değişen dosyaların adları ve container'lar.

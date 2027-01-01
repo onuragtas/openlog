@@ -327,6 +327,9 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		findings.SetKeys(kr)
 		srv.SetSecurity(findings)
 		srv.SetSecurityAddresses(securityAddresses(cfg, findings, db, log))
+		if x := securityExposure(cfg, log); x != nil { // openlog-alert asks; here it is only said
+			srv.SetSecurityExposure(x.URL)
+		}
 		srv.SetTelegram(telegrambot.NewStore(pgPool, kr))
 		// Where anybody can create an organization, its admins are not the people whose network the scanner stands in (D-162).
 		srv.SetScanner(!cfg.Usage.SaaSMode && !cfg.API.Auth.SignupEnabled, scantarget.NewProver(nil))
@@ -382,12 +385,16 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 	// diskspace.go: how full the ClickHouse disks are. Table TTLs bound the age of the data, never its size.
 	usageTasks = append(usageTasks, startDiskSpace(cfg, pgPool, conn, srv, adm.Registry(), log)...)
 	// server.go: settings of the installation in the console, heartbeat, notices about openlog itself, audit log retention (D-168)
-	serverTasks, err := startServerSettings(cfg, pgPool, svc, srv, adm, log)
+	serverTasks, err := startServerSettings(cfg, pgPool, db, svc, srv, adm, log)
 	if err != nil {
 		return err
 	}
 	usageTasks = append(usageTasks, serverTasks...)
 	usageTasks = append(usageTasks, blockerTasks...)
+	if pgPool != nil {
+		usageTasks = append(usageTasks, leaderTask{"security-log-retention", (&security.LogKeeper{Store: security.NewStore(pgPool, ""), Conn: conn, Database: cfg.ClickHouseDatabase,
+			Cluster: cfg.ClickHouseCluster, Log: log.With("job", "security-log-retention")}).Run})
+	}
 	// sourcemaps.go: delete the maps of builds nobody deploys any more (OPENLOG_SOURCE_MAPS_RETENTION_DAYS).
 	usageTasks = append(usageTasks, startSourceMapPrune(cfg, sourceMapService, log)...)
 	// The API reads ClickHouse as a read-only user, so deleting a person's analytics data happens here (analytics.md §7).

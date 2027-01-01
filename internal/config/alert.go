@@ -41,6 +41,8 @@ type Alert struct {
 	SecurityDropURL    string // OPENLOG_SECURITY_LIST_DROP_URL
 	SecurityDropV6URL  string // OPENLOG_SECURITY_LIST_DROP_V6_URL
 	SecurityTorExitURL string // OPENLOG_SECURITY_LIST_TOR_URL
+	// SecurityExposureURL is the index of open ports that is asked about the own public addresses; "" = nobody is (security.md §16).
+	SecurityExposureURL string // OPENLOG_SECURITY_EXPOSURE_URL
 
 	// AnthropicBaseURL is the operator's gateway to the Anthropic API for reviews of findings; "" = https://api.anthropic.com
 	// (OPENLOG_ANTHROPIC_BASE_URL, security-review.md §2).
@@ -91,6 +93,7 @@ func loadAlert(p *parser) Alert {
 		SecurityDropURL:            feedURL(p, "OPENLOG_SECURITY_LIST_DROP_URL", "https://www.spamhaus.org/drop/drop_v4.json"),
 		SecurityDropV6URL:          feedURL(p, "OPENLOG_SECURITY_LIST_DROP_V6_URL", "https://www.spamhaus.org/drop/drop_v6.json"),
 		SecurityTorExitURL:         feedURL(p, "OPENLOG_SECURITY_LIST_TOR_URL", "https://check.torproject.org/torbulkexitlist"),
+		SecurityExposureURL:        feedURL(p, "OPENLOG_SECURITY_EXPOSURE_URL", "https://internetdb.shodan.io"),
 		DispatchWorkers:            int(p.int64("OPENLOG_ALERT_DISPATCH_WORKERS", 4)),
 		DeliveryTimeout:            p.duration("OPENLOG_ALERT_DELIVERY_TIMEOUT", 10*time.Second),
 		DeliveryMaxAttempts:        int(p.int64("OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS", 10)),
@@ -119,7 +122,8 @@ func (a Alert) validate() []error {
 		errs = append(errs, errors.New("OPENLOG_ALERT_EVALUATION_DELAY must be between 0 and 10m"))
 	}
 	for name, v := range map[string]string{"OPENLOG_SECURITY_LIST_FEODO_URL": a.SecurityFeodoURL, "OPENLOG_SECURITY_LIST_DROP_URL": a.SecurityDropURL,
-		"OPENLOG_SECURITY_LIST_DROP_V6_URL": a.SecurityDropV6URL, "OPENLOG_SECURITY_LIST_TOR_URL": a.SecurityTorExitURL} {
+		"OPENLOG_SECURITY_LIST_DROP_V6_URL": a.SecurityDropV6URL, "OPENLOG_SECURITY_LIST_TOR_URL": a.SecurityTorExitURL,
+		"OPENLOG_SECURITY_EXPOSURE_URL": a.SecurityExposureURL} {
 		if v != "" && !strings.HasPrefix(v, "http://") && !strings.HasPrefix(v, "https://") {
 			errs = append(errs, fmt.Errorf("%s: must be an http(s) URL or off, got %q", name, v))
 		}

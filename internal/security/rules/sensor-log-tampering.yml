@@ -1,0 +1,42 @@
+title: System log cleared or turned off by a program
+id: openlog.sensor-log-tampering
+status: stable
+description: >-
+  A program was started that deletes, empties or stops a log of the system or an agent of openlog, whoever started it. openlog.log-tampering reads the log of sudo and
+  cron; this also sees what somebody types who is root already. Records already sent to openlog are not affected.
+level: critical
+tags: [attack.defense_evasion, attack.t1070.002, attack.t1562.001, attack.t1562.012]
+logsource: {product: linux, category: process_creation}
+detection:
+  vacuum: {CommandLine|re: '\bjournalctl\b.*\s--vacuum-(time|size|files)'}
+  remove:
+    CommandLine|re: '\b(rm|shred|truncate|unlink)\b.*\s/(var|run)/log/(journal|auth\.log|secure|syslog|messages|audit|wtmp|btmp|lastlog)(\s|/|;|$)'
+  empty:
+    CommandLine|re: '((^|[\s;&|(:])>|\bdd\b.*\bof=|\btee\s|\bcp\s+/dev/null\s)\s*/var/log/(auth\.log|secure|syslog|messages|audit/audit\.log|wtmp|btmp|lastlog)(\s|;|$)'
+  stop:
+    CommandLine|re: '\bsystemctl\s+(-\S+\s+)*(stop|disable|mask|kill)\s+(-\S+\s+)*(\S+\s+)*(systemd-journald|rsyslog|syslog|auditd|openlog-(infra|security)-agent)(\.\w+)?(\s|;|$)'
+  # logrotate sends rsyslog a signal this way.
+  signal: {CommandLine|re: '\bsystemctl\s+kill\s+(-s|--signal=?)\s*(SIG)?(HUP|USR1|USR2)\b'}
+  audit: {CommandLine|re: '\bauditctl\s+(-D|-e\s*0)(\s|;|$)'}
+  package:
+    ParentImage|re: '/(logrotate|dpkg|dpkg-deb|rpm|dnf|yum|apt-get|perl[0-9.]*)$'
+  condition: (vacuum or remove or empty or stop or audit) and not signal and not package
+falsepositives:
+  - Somebody who frees disk space by hand, or removes an agent of openlog on purpose.
+openlog:
+  finding: '{User} cleared a system log or turned logging off'
+  item: '{User}'
+  remediation: >-
+    Ask the user why. If they cannot say, treat the host as taken over. openlog still has what was sent before, so look at the logins and commands of the
+    hours before it.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/truncate, ParentImage: /usr/bin/bash, User: root, CommandLine: 'truncate -s 0 /var/log/auth.log'}}
+    - {expect: match, event: {Image: /usr/bin/journalctl, ParentImage: /usr/bin/bash, User: root, CommandLine: 'journalctl --rotate --vacuum-time=1s'}}
+    - {expect: match, event: {Image: /usr/bin/bash, ParentImage: /usr/bin/bash, User: root, CommandLine: 'bash -c : > /var/log/wtmp'}}
+    - {expect: match, event: {Image: /usr/bin/systemctl, ParentImage: /usr/bin/bash, User: root, CommandLine: 'systemctl disable --now openlog-security-agent'}}
+    - {expect: match, event: {Image: /usr/sbin/auditctl, ParentImage: /usr/bin/bash, User: root, CommandLine: 'auditctl -e 0'}}
+    - {expect: clean, event: {Image: /usr/bin/systemctl, ParentImage: /usr/bin/dash, User: root, CommandLine: 'systemctl kill -s HUP rsyslog.service'}}
+    - {expect: clean, event: {Image: /usr/bin/systemctl, ParentImage: /usr/bin/perl, User: root, CommandLine: 'systemctl --quiet --system stop rsyslog.service'}}
+    - {expect: clean, event: {Image: /usr/bin/systemctl, ParentImage: /usr/bin/bash, User: root, CommandLine: 'systemctl restart rsyslog'}}
+    - {expect: clean, event: {Image: /usr/bin/rm, ParentImage: /usr/bin/bash, User: root, CommandLine: 'rm -f /var/log/app/old.log'}}
+    - {expect: clean, event: {Image: /usr/bin/dash, ParentImage: /usr/sbin/cron, User: root, CommandLine: 'sh -c /opt/job >> /var/log/syslog 2> /var/log/job.err'}}

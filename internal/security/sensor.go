@@ -194,11 +194,31 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if err := run.operatingSystems(ctx); err != nil {
 		vulns = errors.Join(vulns, fmt.Errorf("operating systems: %w", err))
 	}
+	if err := run.noChannel(ctx); err != nil {
+		vulns = errors.Join(vulns, fmt.Errorf("channels: %w", err))
+	}
+	if err := run.newPorts(ctx); err != nil {
+		vulns = errors.Join(vulns, fmt.Errorf("listening ports: %w", err))
+	}
+	if st.Sensors {
+		if err := run.systemLogs(ctx); err != nil {
+			vulns = errors.Join(vulns, err)
+		}
+	}
+	vulns = errors.Join(vulns, run.exploitedLibraries(ctx), run.containerImages(ctx), run.exposure(ctx)) // exploited.go, images.go, exposure.go
 	if e.o.Sensor == nil || !st.Sensors {
 		return errors.Join(vulns, run.programOrigin(ctx)) // containers need no sensor
 	}
 	if run.outbound, err = e.store.outboundPolicy(ctx, st.OrgID); err != nil {
 		return err
+	}
+	if run.outbound.learnedCounts {
+		if run.outbound.learned, err = e.learnedOutbound(ctx, st.OrgID, run.outbound.learning, run.now); err != nil {
+			return err
+		}
+		if run.outbound.fresh, err = e.store.freshDestinations(ctx, st.OrgID, run.now.Add(-freshOutbound)); err != nil {
+			return err
+		}
 	}
 	if run.inbound, err = e.store.inboundPolicy(ctx, st.OrgID); err != nil {
 		return err
@@ -401,6 +421,9 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 				"DestinationScope": scope, "Destination": dest, "Tool": tool, "Container": yes(c.Container),
 				"Listed":  listed(c.RemoteIP),
 				"Allowed": s.outbound.allowed(r.HostID, c.Program, scope, c.RemoteIP, int(c.RemotePort), r.At)}
+			if fields["Allowed"] == "false" {
+				fields["Destination"] = s.outbound.fold(r.HostID, c.Program, dest, int(c.RemotePort))
+			}
 			e := newEvent(CategoryConnection, r, fields)
 			e.context = connectionContext(&c)
 			obs = append(obs, s.match(&e, fmt.Sprintf("%s connected to %s", c.Program, netJoin(c.RemoteIP, port)))...)

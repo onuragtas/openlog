@@ -46,7 +46,7 @@ const (
 
 // Evidence is one package.
 type Evidence struct {
-	// Trigger is why it was taken: socket, deleted, gained, shell_connection, command, decoy_read, guarded_read, preload or pam.
+	// Trigger is why it was taken: socket, deleted, gained, web_shell, shell_connection, command, decoy_read, guarded_read, preload or pam.
 	Trigger  string            `json:"trigger"`
 	Program  string            `json:"program,omitempty"`
 	PID      uint32            `json:"pid,omitempty"`

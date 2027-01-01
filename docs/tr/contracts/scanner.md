@@ -3,7 +3,7 @@
 `openlog-scanner`; host'lara, alan adlarına, container image'larına, GitHub hesaplarına ve özel ağlara bakan, bulduğunu openlog'a
 [güvenlik bulgusu](/tr/contracts/security) olarak gönderen isteğe bağlı bir container'dır. Neyin, ne zaman ve ne kadar süreyle taranacağına openlog karar verir; tarayıcı sırası gelen taramayı ister.
 
-Bu dosya; `security_scan_*` ve `security_scanners` tabloları (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`), `internal/scanner` ve `internal/scantarget` paketleri,
+Bu dosya; `security_scan_*` ve `security_scanners` tabloları (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`, `0160`), `internal/scanner` ve `internal/scantarget` paketleri,
 `cmd/openlog-scanner` komutu ve `/api/v1/security/scanner/*` API'si için bağlayıcıdır. Nasıl kurulacağı
 [operations/scanner.md](/tr/operations/scanner) sayfasındadır.
 
@@ -49,6 +49,7 @@ ve biri yeniden onaylayana kadar tarama durur.
 |---|---|---|
 | `disabled_scans` | yok | verilmeyen taramalar. Motoru çalışırken OpenVAS da böyle kapatılır |
 | `nuclei_rate` | 30 | Nuclei'nin saniyedeki isteği ve ağ keşfinin saniyedeki bağlantısı |
+| `nuclei_updates` | açık | günde bir kez yeni, imzalı şablonları indir (§4.6) |
 | `ct_url` | `https://crt.sh` | sertifika logu araması, yalnızca `https`; `off` = yok |
 | `github_api_url` | `https://api.github.com` | yalnızca `https` |
 | `github_token` | yok | yalnızca yazılır |
@@ -105,7 +106,12 @@ Kontrolden geçemeyen hedef başarısız bir çalışmadır, yani bir bulgudur. 
 | `failed` | hiçbir sonuç çıkarılamaz: hedef kapalı, kontrolünden geçemedi, tarayıcı öldü | ertesi gece |
 
 Başarı gibi görünüp öyle olmayanlar `partial` ya da `failed` sayılır: cevap vermeyi bırakan hedef, hiç açık portu olmayan host, zaman aşımına uğrayan OpenVAS testi, tarayıcıyı geri çeviren
-SSH sunucusu, token'da olmayan GitHub yetkisi, hata veren DNS sunucusu, Trivy'nin hiçbir paketini tanımadığı image.
+SSH sunucusu, hata veren DNS sunucusu, Trivy'nin hiçbir paketini tanımadığı image.
+
+**Hafif taramalar.** `github` ve `domain` yalnızca bir API'yi ya da herkese açık kayıtları okur. Hedefin aralığı, zaman penceresi ve makinenin yükü ne olursa olsun **6 saatte bir** çalışırlar: çalınan bir hesap ya da alan adı sabahı beklememelidir.
+Organizasyonun süren başka bir taramasını yine beklerler. 24 saat geciken hafif tarama bulgudur. Alan adında daha pahalı olanlara, yani sertifika kayıtlarına ve benzer adlara günde bir bakılır.
+
+**Taramanın karar veremediği.** Token'da olmayan GitHub yetkisi ve cevap vermeyen sertifika kayıtları çalışmayı yarım bırakmaz. Çalışma, bakamadığı kuralları adıyla söyler (`not_judged`) ve onların bulguları olduğu gibi kalır; geri kalan her şey her zamanki gibi açılır ve kapanır.
 
 **Baskı.** Tarayıcı makinenin bekleme bilgisini (pressure stall information) okur ve makine bellek, disk ya da işlemci beklerken başlamaz. 15 saniye içinde sınırın üstünde üç ölçüm
 süren taramayı durdurur. Bu bilgi (`/proc/pressure`) yoksa, aksi söylenmedikçe taramaz. İşlemci baskısı yalnızca işlemcilerin %15'inden azı boştayken sayılır, çünkü kendi sınırına
@@ -132,8 +138,8 @@ Bu yüzden bir testin adını ya da önemini değiştiren besleme güncellemesi 
 | OpenVAS | `openvasd` ile bütün TCP portlarında yaklaşık 26 000 ağ servisi testi, `safe_checks` açık. Önem, beslemenin CVSS vektörlerinden | servis durdurma, parola denemesi, varsayılan hesaplar, oturum isteyen testler (paketleri openlog kendisi karşılaştırır); `min_qod` altındaki sonuçlar |
 | Nuclei | 443 ve 80 portlarında HTTP şablonları, yalnızca imzalı olanlar | servis durdurma, fuzzing, parola denemesi, varsayılan girişler, dışarıda sunucu isteyen şablonlar; info önemindeki sonuçlar |
 | Trivy | image'daki paketlerin bilinen açıkları; registry'den oturum açmadan okunur | kritik olmadıkça düzeltmesi henüz olmayanlar |
-| GitHub | branch koruması ve ruleset'ler, workflow yetkileri, izinli action'lar, deploy key'ler, webhook'lar, dışarıdan katılımcılar, son değişikliği birleştirilmiş bir pull request'ten gelmeyen workflow'lar, imzasız sürümler; organizasyonda ayrıca iki adımlı doğrulama ve temel yetki | fork'lar ve arşivlenmiş repolar |
-| Alan adı | SPF, DMARC, DKIM ve genel sertifika kayıtlarındaki geçerli sertifikaları verenler | ne yaygın ne de verilmiş DKIM selector'ları: listelenemezler |
+| GitHub | branch koruması ve ruleset'ler, workflow yetkileri, izinli action'lar, deploy key'ler, webhook'lar, dışarıdan katılımcılar, son değişikliği birleştirilmiş bir pull request'ten gelmeyen workflow'lar, imzasız sürümler; hesabın ya da organizasyonun her üyesinin iki adımlı girişi ve organizasyonun bunu zorunlu tutup tutmadığı; temel yetki; GitHub'ın kendi uyarıları (Dependabot, code scanning, secret scanning); ve yeni olanlar (§4.4) | fork'lar ve arşivlenmiş repolar; yüksekten düşük önemdeki uyarılar; yalnız geliştiricilerin kullandığı paketler; sırrın değeri; yalnız GitHub Enterprise Cloud'da olan audit log, yani repoyu kimin nereden klonladığı |
+| Alan adı | SPF, DMARC, DKIM, genel sertifika kayıtlarındaki geçerli sertifikaları verenler, başkasının üstüne alabileceği adlar; ve yeni olanlar (§4.4) | ne yaygın ne de verilmiş DKIM selector'ları: listelenemezler; geçerli sertifikası olmayan adlar |
 | Keşif | özel bir ağda kimler olduğu: adres başına birkaç TCP bağlantısı, SSH karşılaması, sertifika ve sayfa başlığı. Sonucu bulgu değil, [agent'ı olmayan makinelerdir](/tr/contracts/discovery) | açık arayan her şey; agent'ı olan adresler |
 
 **Tespit kalitesi** bir testin ne kadar emin olduğudur: açığı kullanan test 100, sürüm numarasından tahmin eden 30. Dağıtımlar açıkları sürüm numarasını değiştirmeden kapatır; bu yüzden tahminlerin
@@ -141,9 +147,53 @@ Bu yüzden bir testin adını ya da önemini değiştiren besleme güncellemesi 
 
 **Sertifikalar.** Beklenen otorite verilmemişse her otorite düşük önemde bir bulgudur. Bir alan adının otoriteleri girildikten sonra başka birinin sertifikası yüksek önemdedir.
 
+**Eksik izinler.** Token'ın okuyamadığı her şey tek bir düşük bulgudur: `github.token-permissions`. Eksik olan her salt okunur izni ve ona neyin ihtiyacı olduğunu adıyla yazar; repo başına bulgu açılmaz. Hesapta iki adımlı giriş olup olmadığını GitHub yalnızca `read:user` kapsamlı
+klasik token'a gösterir; başka eksik yoksa bulgu yalnızca bir nottur (info). Dependabot, code scanning ya da secret scanning kullanmayan repo eksik sayılmaz.
+
+**GitHub'ın uyarıları.** Dependabot: paket ve repo başına tek bulgu, kritik ve yüksek olanlar. Code scanning: kural ve repo başına tek bulgu. Sırlar: sır başına tek bulgu; GitHub hâlâ çalıştığını ya da herkese açık yerde görüldüğünü söylüyorsa kritik. GitHub'dan sırrı göndermemesi istenir (`hide_secret`) ve openlog o alanı okumaz.
+
+**Ele geçirilebilen adlar.** Geçerli sertifikası olan her ada, en çok 300 tanesine, bakılır. Var olmayan bir ada giden alias `domain.dangling-cname` bulgusudur (yüksek). Gittiği alan adını kimse kaydetmemişse ya da barındırma servisi o adı orada kimsenin almadığını söylüyorsa
+`domain.takeover` olur (kritik); bunun için tarayıcı yalnızca böyle bir servise giden adların ilk sayfasını okur.
+
 **GitHub token'ı** yazamamalıdır. Yazan bir kapsamı olan klasik token reddedilir. GitHub, ince ayarlı (fine-grained) bir token'ın neler yapabildiğini söylemez; orası sana kalır.
 
 **Sentetik izleme** bunun parçası değildir: sertifikanın geçerli olup olmadığını ve adın çözülüp çözülmediğini onun `tls` ve `dns` kontrolleri her dakika izler.
+
+### 4.4 Son taramadan bu yana yeni olanlar {#_4-4-what-is-new-since-the-last-scan}
+
+Bazı şeyler yalnızca değişince söylenmeye değer. Tarayıcı bunlar için **liste** gönderir (`POST …/jobs/{id}/facts`), openlog da önceki taramanınkiyle karşılaştırır (`internal/security/scan_facts.go`, D-187).
+
+| Tarama | Listeler |
+|---|---|
+| GitHub | hesabın SSH anahtarları, imza anahtarları ve e-posta adresleri; organizasyonun uygulamaları ve üyeleri; repolar ve herkese açık olup olmadıkları; repo başına deploy key'ler, webhook'lar (yalnızca gönderdiği sunucunun adı), katılımcılar, workflow dosyaları, alışılmadık çok klonlanan günler |
+| Alan adı | isim sunucuları, posta sunucuları, sertifikalardaki adlar, benzer alan adları |
+| Keşif | agent'ı olmayan her makinenin açık portları; bu listeyi taramanın sonucundan openlog çıkarır |
+
+- **İlk liste temeldir ve hiçbir şey söylemez.** Her listenin kendi temeli vardır; yeni bir repo ya da makine içindeki her şeyi bildirmez, token'a sonradan verilen izin de bildirmez.
+- Okunamayan liste gönderilmez ve ondan sonuç çıkarılmaz. Bir şey, ancak sonuna kadar okunmuş bir listede artık yoksa gitmiş sayılır.
+- Yeni olan, `scan_change` kategorisindeki yerleşik kuralların olayıdır ([security.md](/tr/contracts/security) §4): ciddi olanlar hemen gönderilir. Bir taramada aynı türden 10'dan fazlası tek bulgu olur.
+- Hedef kaldırılınca listeleri de silinir. Adlar saklanır; anahtarlar ve sırlar hiçbir zaman saklanmaz.
+
+**Workflow'lar.** Değişen workflow dosyası, değişiklik birleştirilmiş bir pull request ile gelmediyse bildirilir: bir bot, GitHub'ın tanımadığı biri ya da repoda en çok bir commit'i olan biri yaptıysa yüksek, yoksa orta.
+
+**Klonlar.** GitHub 14 günün klonlarını sayar, kimin yaptığını söylemez. Gizli bir repo önceki bütün günlerden daha çok farklı makine tarafından ve en az 3'ünce klonlandıysa; ya da o güne kadarkinin üç katından ve en az 20 fazlasından çok klonlandıysa o gün alışılmadıktır. Daha önce klonlanan en az 3 gün gerekir.
+
+**Benzer adlar.** openlog, insanların alan adıyla karıştıracağı en çok 400 ad üretir (`examp1e.com`, `example-login.com`, `example.net`, başka alfabelerin harfleri) ve saniyede yaklaşık 20 tanesini DNS'te arar. İlk taramada var olanlar temeldir. Sonradan kaydedilen orta önemdedir, e-posta almaya başlayınca
+yüksek olur. Organizasyonun hedefi olan adlar dışarıda kalır. Böyle bir ada hiçbir şey bağlanmaz.
+
+### 4.5 Eski tarayıcılar ve sunucular {#_4-5-older-scanners-and-servers}
+
+Tarayıcı ve openlog art arda güncellenir; bu yüzden ikisi de ne bildiğini söyler (istekte ve taramada `features`): `facts` (§4.4), `light` ve `not_judged` (§4.1). `light` demeyen eski tarayıcı taramalarını eskisi gibi zaman penceresinde alır. Tarayıcı eski bir openlog'a liste göndermez, D-187 ile gelen kontrolleri yapmaz
+ve eksik izni yarım kalan çalışma olarak bildirir.
+
+### 4.6 Yeni Nuclei şablonları {#_4-6-newer-nuclei-templates}
+
+Bir açık günler içinde kullanılır; şablonu openlog'un sürümünü beklememelidir. Tarayıcı günde bir kez, Nuclei taramasından önce [şablonların](https://github.com/projectdiscovery/nuclei-templates) yeni sürümüne bakar ve onu önbellek dizininde tutar.
+
+- **Yalnızca imzası doğru olan şablonlar tutulur.** Proje her şablonu imzalar. Tarayıcı her birini Nuclei'nin kendi içindeki sertifikayla denetler, Nuclei de bir kez daha denetler.
+- Image'daki şablonların %90'ından azını ya da onda birinden çok imzasız şablon içeren indirme bütünüyle reddedilir. Kelime listelerinin imzası yoktur ve her zaman image'dan gelir.
+- Bir şey ters giderse eldeki şablonlar kullanılmaya devam eder; nedeni tarayıcı sayfasında sürümün yanında yazar. Yalnızca GitHub'a sorulur ve sizinle ilgili hiçbir şey gönderilmez.
+- **Kapatmak için:** yukarıdaki ayar ya da `OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL=off`. Aynı değişkene bir ayna da yazılabilir.
 
 ## 5. Lisanslar {#_5-licences}
 
@@ -190,6 +240,7 @@ Endpoint'ler [api.md](/tr/contracts/api) "Güvenlik bulguları" bölümünde ve 
 | `security_scan_targets`, `security_scan_checks` | hedefler ve her taramalarının ne zaman sırada olduğu |
 | `security_scan_jobs` | taramalar (90 gün); benzersiz bir index aynı anda tek çalışmaya izin verir |
 | `security_scan_suppressed` | dışarıda bırakılan satırlar (§6), taramalarıyla |
+| `security_scan_fact_sets`, `security_scan_facts` | §4.4'ün listeleri, son taramanın gördüğü hâliyle, ve her birinin ilk ne zaman okunduğu |
 | `security_scan_options` | tarayıcıların konsoldan aldıkları, şifreli token ile |
 | `security_scanners` | kodla kurulmuş tarayıcılar ve son bir haftada iş isteyen diğerleri |
 | `security_scanner_enrollments` | SHA-256 olarak kodlar ve her birinin karşılığında verilen anahtar |

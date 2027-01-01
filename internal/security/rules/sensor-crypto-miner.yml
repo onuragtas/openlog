@@ -1,0 +1,27 @@
+title: Crypto miner started
+id: openlog.sensor-crypto-miner
+status: stable
+description: >-
+  A program was started that computes crypto money, or with the options and the protocol such programs have. It is what most servers that were broken into
+  are used for.
+level: critical
+tags: [attack.impact, attack.t1496]
+logsource: {product: linux, category: process_creation}
+detection:
+  name: {Image|re: '(?i)/(xmrig|xmr-stak|cpuminer|minerd|ethminer|lolminer|nbminer|t-rex|kdevtmpfsi|kinsing|nicehash)[^/]*$'}
+  options:
+    CommandLine|contains: ['stratum+tcp://', 'stratum+ssl://', 'stratum+tls://', 'stratum2+tcp://', '--donate-level', '--cpu-max-threads-hint', '--randomx-']
+  reading: {Image|re: '/(grep|egrep|fgrep|rg|sed|awk|gawk|mawk|pgrep|pkill|find|ps|vi|vim|nano|less|git)$'}
+  condition: (name or options) and not reading
+falsepositives: []
+openlog:
+  finding: 'Crypto miner started by {User}: {Image}'
+  item: '{User}: {Image}'
+  remediation: >-
+    Treat the host as taken over. Keep a copy of the program and its command line before you stop it, then find out how it got there: the account it runs
+    as tells which service was broken into.
+  tests:
+    - {expect: match, event: {Image: /tmp/k, User: www-data, CommandLine: '/tmp/k -o stratum+tcp://192.0.2.9:3333'}}
+    - {expect: match, event: {Image: /var/tmp/.x/xmrig, User: app, CommandLine: './xmrig -c config.json'}}
+    - {expect: clean, event: {Image: /usr/bin/grep, User: alice, CommandLine: 'grep -r stratum+tcp:// /var/www'}}
+    - {expect: clean, event: {Image: /usr/bin/stress, User: alice, CommandLine: 'stress --cpu 4'}}

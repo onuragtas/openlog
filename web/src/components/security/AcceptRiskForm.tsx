@@ -14,7 +14,20 @@ import { dateInDays, exceptionExpiry, EXCEPTION_PRESETS, MAX_EXCEPTION_DAYS } fr
 
 const TEXTAREA = "rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs aria-invalid:border-destructive";
 
-export function AcceptRiskForm({ findingId, members, onDone, onCancel }: { findingId: string; members: Member[]; onDone: () => void; onCancel: () => void }) {
+export function AcceptRiskForm({
+  findingId,
+  members,
+  maxDays = MAX_EXCEPTION_DAYS,
+  onDone,
+  onCancel,
+}: {
+  findingId: string;
+  members: Member[];
+  /** Less than usual for a finding that says openlog does not see something. */
+  maxDays?: number;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const id = useId();
   const [reason, setReason] = useState("");
@@ -28,14 +41,14 @@ export function AcceptRiskForm({ findingId, members, onDone, onCancel }: { findi
     onSuccess: onDone,
   });
 
-  const expiry = exceptionExpiry(date, opened);
+  const expiry = exceptionExpiry(date, opened, maxDays);
   const problem = "problem" in expiry ? expiry.problem : null;
   const required = t("security.accept.required");
   const errors = {
     reason: submitted && !reason.trim() ? required : undefined,
     owner: submitted && !owner ? required : undefined,
     // A date that was chosen is judged at once, an empty one only when the form is sent.
-    date: problem === "required" ? (submitted ? required : undefined) : problem ? t(`security.accept.${problem}`, { count: MAX_EXCEPTION_DAYS }) : undefined,
+    date: problem === "required" ? (submitted ? required : undefined) : problem ? t(`security.accept.${problem}`, { count: maxDays }) : undefined,
   };
 
   return (
@@ -47,14 +60,14 @@ export function AcceptRiskForm({ findingId, members, onDone, onCancel }: { findi
       onSubmit={(e) => {
         e.preventDefault();
         setSubmitted(true);
-        const at = exceptionExpiry(date, Date.now());
+        const at = exceptionExpiry(date, Date.now(), maxDays);
         if (reason.trim() && owner && "at" in at) return save.mutate(at.at);
         // To the first field that is wrong: a keyboard would stay on the button, and a screen reader would say nothing.
         const wrong = !reason.trim() ? "reason" : !owner ? "owner" : "date";
         document.getElementById(`${id}-${wrong}`)?.focus();
       }}
     >
-      <p className="text-sm text-muted-foreground">{t("security.accept.intro", { count: MAX_EXCEPTION_DAYS })}</p>
+      <p className="text-sm text-muted-foreground">{t("security.accept.intro", { count: maxDays })}</p>
       <Field id={`${id}-reason`} label={t("security.accept.reason")} error={errors.reason}>
         <textarea id={`${id}-reason`} rows={3} maxLength={2000} className={TEXTAREA} value={reason} onChange={(e) => setReason(e.target.value)} {...describedBy(`${id}-reason`, errors.reason)} />
       </Field>
@@ -70,9 +83,9 @@ export function AcceptRiskForm({ findingId, members, onDone, onCancel }: { findi
           </NativeSelect>
         </Field>
         <Field id={`${id}-date`} label={t("security.accept.expires")} error={errors.date}>
-          <Input id={`${id}-date`} type="date" min={dateInDays(0, opened)} max={dateInDays(MAX_EXCEPTION_DAYS, opened)} value={date} onChange={(e) => setDate(e.target.value)} {...describedBy(`${id}-date`, errors.date)} />
+          <Input id={`${id}-date`} type="date" min={dateInDays(0, opened)} max={dateInDays(maxDays, opened)} value={date} onChange={(e) => setDate(e.target.value)} {...describedBy(`${id}-date`, errors.date)} />
           <div className="flex flex-wrap gap-2">
-            {EXCEPTION_PRESETS.map((days) => (
+            {EXCEPTION_PRESETS.filter((days) => days <= maxDays).map((days) => (
               <Button key={days} type="button" size="sm" variant={date === dateInDays(days, opened) ? "secondary" : "outline"} aria-pressed={date === dateInDays(days, opened)} onClick={() => setDate(dateInDays(days, opened))}>
                 {t("security.accept.days", { count: days })}
               </Button>

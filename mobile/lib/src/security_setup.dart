@@ -48,27 +48,37 @@ class ReviewNotesController extends SetupController<List<SecurityReviewNote>> {
   Future<List<SecurityReviewNote>> fetch() => client.securityReviewNotes();
 }
 
-/// The finding settings, of which the phone changes one.
-class NotifySeverityController extends SetupController<SecuritySettings> {
-  NotifySeverityController(super.client);
+/// How soon findings are to be fixed, and where, when and in which language they
+/// are sent.
+class FindingSettingsController extends SetupController<SecuritySettings> {
+  FindingSettingsController(super.client);
+
+  /// The channels to choose from. Without them a save could drop the chosen
+  /// ones unseen, so the page does not open without them either.
+  List<AlertChannel> channels = const [];
 
   @override
-  Future<SecuritySettings> fetch() => client.securitySettings();
+  Future<SecuritySettings> fetch() async {
+    final settings = await client.securitySettings();
+    channels = (await client.alertChannels()).channels;
+    return settings;
+  }
 
-  /// Reads the settings again first, so that what somebody changed on the web
-  /// meanwhile stays.
-  Future<void> save(String from) async {
+  /// Sends what a person changed. The settings are read again first, so that
+  /// what somebody else changed meanwhile stays.
+  Future<void> save(Map<String, Object?> changed) async {
     final now = await client.securitySettings();
-    final channels = await client.alertChannels();
-    final known = {for (final c in channels.channels) c.id};
+    final known = {
+      for (final c in (await client.alertChannels()).channels) c.id,
+    };
+    final next = {...now.toJson(), ...changed};
     await client.updateSecuritySettings({
-      ...now.toJson(),
+      ...next,
       // The server refuses the whole when a channel was deleted.
       'channel_ids': [
-        for (final id in now.channelIds)
+        for (final id in next['channel_ids']! as List)
           if (known.contains(id)) id,
       ],
-      'notify_severity': from,
     });
   }
 }

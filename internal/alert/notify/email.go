@@ -30,12 +30,12 @@ func MessageID(key string) string {
 // EmailMessage renders the RFC 5322 message (multipart/alternative) for ev.
 func EmailMessage(ev Event, from string, to []string, threadKey string, now time.Time) []byte {
 	prefix, _ := title(ev)
-	subject := fmt.Sprintf("[openlog] %s %s: %s", prefix, ev.Rule.Severity, ev.Rule.Name)
+	subject := fmt.Sprintf("[openlog] %s %s: %s", prefix, ev.lang().Severity(ev.Rule.Severity), ev.Rule.Name)
 	if host := ev.Incident.Labels["host.name"]; host != "" {
 		subject += " (" + host + ")"
 	}
 	if ev.Event == EventTest {
-		subject = "[openlog] Test notification"
+		subject = "[openlog] " + ev.lang().T("Test notification")
 	}
 	if len(ev.Findings) > 0 {
 		subject = "[openlog] " + truncate(findingSubject(ev), 200)
@@ -65,12 +65,12 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	lines := []string{strings.ReplaceAll(summary, "\n", "\r\n"), ""}
 	add := func(k, v string) {
 		if v != "" {
-			lines = append(lines, k+": "+v)
+			lines = append(lines, ev.lang().T(k)+": "+v)
 		}
 	}
 	if len(ev.Findings) == 0 {
 		add("Rule", ev.Rule.Name)
-		add("Severity", ev.Rule.Severity)
+		add("Severity", ev.lang().Severity(ev.Rule.Severity))
 		add("State", ev.Incident.State)
 	}
 	if ev.Event != EventTest && !ev.plain() {

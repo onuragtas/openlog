@@ -32,11 +32,13 @@ const (
 
 // Options configure Bots.
 type Options struct {
-	Instance   string
-	Store      *Store
-	Findings   *security.Store
-	Sender     *notify.Sender
-	PublicURL  string
+	Instance  string
+	Store     *Store
+	Findings  *security.Store
+	Sender    *notify.Sender
+	PublicURL string
+	// Changes reads what changed on a host; nil = the answers leave it out.
+	Changes    Changes
 	Log        *slog.Logger
 	Registerer prometheus.Registerer
 	// LongPoll and Rescan are shorter in tests.
@@ -50,6 +52,8 @@ type Press struct {
 	Actor security.Actor
 	// Name is what the chat knows them by.
 	Name string
+	// Lang is the language of the chat.
+	Lang notify.Lang
 	// Target is what the button was made for, and not yet checked to belong to the organization.
 	Target string
 	// Message is the one with the button, for an answer that another process sends later (security.ReplyTo).
@@ -340,7 +344,11 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 			if !ok {
 				continue
 			}
-			done, err := action(ctx, Press{OrgID: c.OrgID, Actor: actor, Name: q.From.Name(), Target: target,
+			l, err := b.language(ctx, c)
+			if err != nil {
+				return false, err
+			}
+			done, err := action(ctx, Press{OrgID: c.OrgID, Lang: l, Actor: actor, Name: q.From.Name(), Target: target,
 				Message: security.ReplyTo{ChannelID: c.ID, MessageID: q.Message.MessageID, ThreadID: q.Message.ThreadID}, Reply: func(ctx context.Context, text string) error {
 					return api.Send(ctx, q.Message.Chat, q.Message.ThreadID, q.Message.MessageID, text).Err
 				}})
@@ -374,8 +382,8 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 			b.o.Log.Warn("cannot answer in Telegram", "err", res.Err)
 		}
 	}
-	switch name {
-	case "/link":
+	switch cmd := commandOf(name); cmd {
+	case cmdLink:
 		if m.Chat.Type != "private" && len(here) == 0 {
 			return true, nil
 		}
@@ -383,15 +391,20 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 		for i := range channels {
 			ids[i] = channels[i].ID
 		}
-		org, ok, err := b.o.Store.redeem(ctx, arg, ids, m.From.ID, m.From.Name())
+		orgID, org, ok, err := b.o.Store.redeem(ctx, arg, ids, m.From.ID, m.From.Name())
 		if err != nil || !ok {
 			return !ok, err
 		}
-		answer("[openlog] Linked. You can now use the buttons under the security findings of " + org + ", and the commands in its chat. Send /help there to see them.")
+		l, err := b.o.Findings.MessageLanguage(ctx, orgID)
+		if err != nil {
+			return false, err
+		}
+		answer("[openlog] " + l.F("Linked. You can now use the buttons under the security findings of %s, and the commands in its chat. Send /help there to see them.", org))
 		return false, nil
-	case "/ask", "/sor":
+	case cmdAsk:
 		return b.ask(ctx, here, m, me, arg, answer)
-	case "/status", "/findings", "/help":
+	case "":
+	default:
 		ignored = true
 		for _, c := range here {
 			if _, ok, err := b.o.Store.actor(ctx, c.OrgID, m.From.ID); err != nil {
@@ -399,15 +412,11 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 			} else if !ok {
 				continue
 			}
-			var (
-				text string
-				err  error
-			)
-			if name == "/help" {
-				text, err = b.helpText(ctx, c.OrgID)
-			} else {
-				text, err = b.statusText(ctx, c.OrgID, name == "/findings")
+			l, err := b.language(ctx, c)
+			if err != nil {
+				return false, err
 			}
+			text, err := b.answer(ctx, cmd, c.OrgID, l, arg)
 			if err != nil {
 				return false, err
 			}
@@ -417,6 +426,14 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 		return ignored, nil
 	}
 	return true, nil
+}
+
+// language is that of the chat: the channel's own, or the organization's.
+func (b *Bots) language(ctx context.Context, c alert.Channel) (notify.Lang, error) {
+	if c.Config.Language != "" {
+		return notify.Lang(c.Config.Language), nil
+	}
+	return b.o.Findings.MessageLanguage(ctx, c.OrgID)
 }
 
 // show tells the person, and the chat, what happened.
@@ -463,23 +480,41 @@ func (b *Bots) acknowledge(ctx context.Context, p Press) (Done, error) {
 		return Done{}, err
 	}
 	if len(changed) == 0 {
-		return Done{Toast: "Nothing to do: this finding is " + f.Status, Line: "✓ Already " + f.Status + ": " + clip(f.Title, 100)}, nil
+		return Done{Toast: p.Lang.F("Nothing to do: this finding is %s", statusName(p.Lang, f.Status)), Line: "✓ " + p.Lang.F("Already %s: %s", statusName(p.Lang, f.Status), clip(security.RuleTitle(p.Lang, f), 100))}, nil
 	}
-	return Done{Toast: "Acknowledged", Line: "✓ " + p.Name + " acknowledged: " + clip(f.Title, 100)}, nil
+	return Done{Toast: p.Lang.T("Acknowledged"), Line: "✓ " + p.Lang.F("%s acknowledged: %s", p.Name, clip(security.RuleTitle(p.Lang, f), 100))}, nil
 }
 
 var acknowledgeButtons = []string{security.ButtonAcknowledge, security.ButtonAcknowledgeAttack, security.ButtonAcknowledgeMessage}
 
-func acknowledged(p Press, n int, what string) Done {
-	if n == 0 {
-		return Done{Toast: "Nothing to do: no open finding is left", Line: "✓ No open finding is left " + what, Remove: acknowledgeButtons}
+func statusName(l notify.Lang, status string) string {
+	switch status {
+	case security.StatusOpen:
+		return l.T("open")
+	case security.StatusAcknowledged:
+		return l.T("acknowledged")
+	case security.StatusAccepted:
+		return l.T("accepted")
+	case security.StatusResolved:
+		return l.T("resolved")
 	}
-	return Done{Toast: fmt.Sprintf("%d acknowledged", n), Line: fmt.Sprintf("✓ %s acknowledged %d findings %s", p.Name, n, what), Remove: acknowledgeButtons}
+	return status
+}
+
+func acknowledged(p Press, n int, attack bool) Done {
+	none, some := "No open finding is left of this message", "%s acknowledged %d findings of this message"
+	if attack {
+		none, some = "No open finding is left of this attack", "%s acknowledged %d findings of this attack"
+	}
+	if n == 0 {
+		return Done{Toast: p.Lang.T("Nothing to do: no open finding is left"), Line: "✓ " + p.Lang.T(none), Remove: acknowledgeButtons}
+	}
+	return Done{Toast: p.Lang.F("%d acknowledged", n), Line: "✓ " + p.Lang.F(some, p.Name, n), Remove: acknowledgeButtons}
 }
 
 func (b *Bots) acknowledgeAttack(ctx context.Context, p Press) (Done, error) {
 	changed, err := b.o.Findings.SetAttackStatus(ctx, p.OrgID, p.Target, security.StatusAcknowledged, fromTelegram, p.Actor)
-	return acknowledged(p, len(changed), "of this attack"), err
+	return acknowledged(p, len(changed), true), err
 }
 
 func (b *Bots) acknowledgeMessage(ctx context.Context, p Press) (Done, error) {
@@ -491,7 +526,7 @@ func (b *Bots) acknowledgeMessage(ctx context.Context, p Press) (Done, error) {
 		return Done{}, security.ErrNotFound
 	}
 	changed, err := b.o.Findings.SetStatus(ctx, p.OrgID, ids, security.StatusAcknowledged, fromTelegram, p.Actor)
-	return acknowledged(p, len(changed), "of this message"), err
+	return acknowledged(p, len(changed), false), err
 }
 
 // ---- commands ----
@@ -501,44 +536,23 @@ const (
 	maxSilent = 20
 )
 
-// statusText answers /status, and /findings with the worst of the open ones.
-func (b *Bots) statusText(ctx context.Context, orgID string, list bool) (string, error) {
+// statusText answers /status.
+func (b *Bots) statusText(ctx context.Context, orgID string, l notify.Lang) (string, error) {
 	sum, err := b.o.Findings.Summary(ctx, orgID)
 	if err != nil {
 		return "", err
 	}
-	if list {
-		open, total, err := b.o.Findings.List(ctx, orgID, security.Filter{Statuses: []string{security.StatusOpen}, Sort: "severity", Limit: maxListed})
-		if err != nil {
-			return "", err
-		}
-		if total == 0 {
-			return "[openlog] No open findings.", nil
-		}
-		lines := []string{fmt.Sprintf("[openlog] %d open findings", total)}
-		for _, f := range open {
-			line := "- " + f.Severity + ": " + clip(f.Title, 160) + " [" + clip(first(f.Subject.Name, f.Subject.ID), 80) + "]"
-			if b.o.PublicURL != "" {
-				line += "\n  " + strings.TrimRight(b.o.PublicURL, "/") + "/security/findings/" + f.ID
-			}
-			lines = append(lines, line)
-		}
-		if more := total - len(open); more > 0 {
-			lines = append(lines, fmt.Sprintf("and %d more", more))
-		}
-		return strings.Join(lines, "\n"), nil
-	}
 	parts := []string{}
 	for _, sev := range security.Severities {
 		if n := sum.BySeverity[sev]; n > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", n, sev))
+			parts = append(parts, fmt.Sprintf("%d %s", n, l.Severity(sev)))
 		}
 	}
-	lines := []string{"[openlog] Open and acknowledged findings: " + first(strings.Join(parts, ", "), "none")}
+	lines := []string{"[openlog] " + l.F("Open and acknowledged findings: %s", first(strings.Join(parts, ", "), l.T("none")))}
 	if sum.Overdue > 0 {
-		lines = append(lines, fmt.Sprintf("Past their fix target: %d", sum.Overdue))
+		lines = append(lines, l.F("Past their fix target: %d", sum.Overdue))
 	}
-	for _, x := range []struct{ rule, text string }{{security.RuleHostSilent, "Silent hosts"}, {security.RuleSensorSilent, "Silent security sensors"}} {
+	for _, x := range []struct{ rule, text string }{{security.RuleHostSilent, l.T("Silent hosts")}, {security.RuleSensorSilent, l.T("Silent security sensors")}} {
 		silent, total, err := b.o.Findings.List(ctx, orgID, security.Filter{Statuses: []string{security.StatusOpen, security.StatusAcknowledged}, RuleID: x.rule, Sort: "subject", Asc: true, Limit: maxSilent})
 		if err != nil {
 			return "", err
@@ -547,7 +561,7 @@ func (b *Bots) statusText(ctx context.Context, orgID string, list bool) (string,
 		for i, f := range silent {
 			names[i] = clip(first(f.Subject.Name, f.Subject.ID), 80)
 		}
-		text := x.text + ": none"
+		text := x.text + ": " + l.T("none")
 		if total > 0 {
 			text = fmt.Sprintf("%s: %d (%s)", x.text, total, strings.Join(names, ", "))
 			if total > len(names) {

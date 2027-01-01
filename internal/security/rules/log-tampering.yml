@@ -5,6 +5,7 @@ description: >-
   A command was run that deletes, empties or stops the system log. Records already sent to openlog are not affected; what happened on the
   host afterwards may be missing.
 level: critical
+tags: [attack.defense_evasion, attack.t1070.002, attack.t1562.012]
 logsource:
   product: linux
   service: auth

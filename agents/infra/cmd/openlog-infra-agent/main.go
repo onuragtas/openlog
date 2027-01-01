@@ -53,6 +53,7 @@ func run() int {
 	configure := flag.Bool("configure", false, "create the configuration file if missing (restricted permissions) and set -license-key and -endpoint in it, keeping everything else; then exit")
 	licenseKey := flag.String("license-key", "", "license key for -configure")
 	endpointFlag := flag.String("endpoint", "", "OTLP/HTTP endpoint for -configure")
+	systemLog := flag.String("system-log", "", "for -configure: read the systemd journal (on), do not (off), or read it unless the journal or a syslog file is read already (auto); Linux only")
 	showIdentity := flag.Bool("identity", false, "print the host id and fingerprint of this host's identity key, to compare with the console before approving it; then exit")
 	verifyRelease := flag.String("verify-release", "", "verify the Ed25519 signature (<manifest>.sig) of a release manifest with this binary's trusted keys, then exit")
 	artifact := flag.String("artifact", "", "with -verify-release: also check this file's size and sha256 against the manifest artifact of the same name")
@@ -74,7 +75,7 @@ func run() int {
 	case *verifyRelease != "":
 		return runVerifyRelease(*configPath, explicit, *verifyRelease, *artifact) // verifyrelease.go
 	case *configure:
-		return runConfigure(*configPath, *licenseKey, *endpointFlag, set["license-key"], set["endpoint"]) // configure.go
+		return runConfigure(*configPath, *licenseKey, *endpointFlag, set["license-key"], set["endpoint"], *systemLog) // configure.go
 	}
 	if *apply {
 		return runApply(*configPath, explicit, ver)

@@ -2,6 +2,7 @@ package scanner
 
 import (
 	"context"
+	"path/filepath"
 
 	"github.com/onuragtas/openlog/internal/security"
 )
@@ -32,10 +33,13 @@ func newEngines(cfg Config, remote *RemoteConfig) map[string]Engine {
 			engines[scan] = e
 		}
 	}
-	rate, ct := cfg.NucleiRate, cfg.CTURL
+	rate, ct, templates := cfg.NucleiRate, cfg.CTURL, cfg.TemplatesURL
 	if remote != nil {
 		if _, own := cfg.Environment["nuclei_rate"]; !own && remote.NucleiRate > 0 {
 			rate = remote.NucleiRate
+		}
+		if _, own := cfg.Environment["nuclei_templates_url"]; !own && remote.NucleiUpdates != nil && !*remote.NucleiUpdates {
+			templates = ""
 		}
 		if _, own := cfg.Environment["ct_url"]; !own && remote.CTURL != "" {
 			if ct = remote.CTURL; ct == "off" {
@@ -44,7 +48,8 @@ func newEngines(cfg Config, remote *RemoteConfig) map[string]Engine {
 		}
 	}
 	add("trivy", &Trivy{Path: cfg.TrivyPath, CacheDir: cfg.CacheDir, WorkDir: cfg.WorkDir}, cfg.TrivyPath != "")
-	add("nuclei", &Nuclei{Path: cfg.NucleiPath, Templates: cfg.NucleiTemplates, WorkDir: cfg.WorkDir, Rate: rate}, cfg.NucleiPath != "")
+	add("nuclei", &Nuclei{Path: cfg.NucleiPath, Templates: cfg.NucleiTemplates, WorkDir: cfg.WorkDir, Rate: rate,
+		Updates: &templateFeed{URL: templates, Builtin: cfg.NucleiTemplates, Dir: filepath.Join(cfg.CacheDir, "nuclei-templates")}}, cfg.NucleiPath != "")
 	add("openvas", NewOpenVAS(cfg.OpenVASURL, cfg.OpenVASKey, cfg.OpenVASFeedDir), cfg.OpenVASURL != "")
 	gh := githubEngine(cfg, remote)
 	add("github", gh, gh != nil)

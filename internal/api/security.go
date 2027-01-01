@@ -70,6 +70,8 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("DELETE /api/v1/security/sensors/{host_id}", auth.ActWriteSecurity, s.forgetSensor)
 	route("POST /api/v1/security/sensors/{host_id}/baseline", auth.ActWriteSecurity, s.resetSensorBaseline)
 	mux.Handle("GET /api/v1/security/events", s.wrap("GET /api/v1/security/events", s.listSensorEvents)) // reads ClickHouse; checks security.read itself
+	mux.Handle("GET /api/v1/security/coverage", s.wrap("GET /api/v1/security/coverage", s.securityCoverage))
+	mux.Handle("GET /api/v1/security/log", s.wrap("GET /api/v1/security/log", s.securityLog)) // security_operations.go; checks security.read itself
 	route("GET /api/v1/security/outbound", auth.ActReadSecurity, s.getOutbound)
 	route("POST /api/v1/security/outbound/rules", auth.ActWriteSecurity, s.decideOutbound)
 	route("DELETE /api/v1/security/outbound/rules/{id}", auth.ActWriteSecurity, s.deleteOutbound)
@@ -87,6 +89,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	s.reviewerRoutes(mux)         // security_reviewer.go: the side of openlog-reviewer (D-184)
 	s.blockRoutes(mux, route)     // blocks.go
 	s.attackRoutes(route)         // security_attacks.go
+	s.operationRoutes(route)      // security_operations.go (D-185)
 }
 
 func securityError(err error) error {
@@ -171,6 +174,8 @@ type findingJSON struct {
 	Deployments []security.Deployment `json:"deployments"`
 	// AttackID is the attack it belongs to, "" = none.
 	AttackID string `json:"attack_id"`
+	// MaxExceptionDays is how long its risk may be accepted for.
+	MaxExceptionDays int `json:"max_exception_days"`
 }
 
 // openVASNotice is what the Open Database License (§4.3) asks of whoever shows something made from the database. Keep the link.
@@ -200,6 +205,8 @@ type findingDetailJSON struct {
 	History             []securityHistoryJSON  `json:"history"`
 	// Blockable are the addresses on the internet that the finding names; the console offers to block them.
 	Blockable []string `json:"blockable_addresses"`
+	// AllowKind: it is about something that can be marked as expected with POST .../allow.
+	AllowKind string `json:"allow_kind"`
 	// Context is what was known when it opened, Addresses what is known about the addresses in it now.
 	Context   map[string]string `json:"context"`
 	Addresses []addressJSON     `json:"addresses"`
@@ -229,7 +236,7 @@ func findingResponse(f *security.Finding) findingJSON {
 		Status: f.Status, AssigneeUserID: f.AssigneeID, AssigneeEmail: f.AssigneeEmail, FirstSeenAt: formatTime(f.FirstSeenAt),
 		LastSeenAt: formatTime(f.LastSeenAt), Occurrences: f.Occurrences, OpenedAt: formatTime(f.OpenedAt), DueAt: optTime(f.DueAt), Overdue: f.Overdue,
 		Exception: exceptionResponse(f.Exception), Deployments: deployments, Notice: findingNotice(f.Source),
-		AttackID: f.AttackID}
+		AttackID: f.AttackID, MaxExceptionDays: int(security.MaxExceptionOf(f.RuleID).Hours() / 24)}
 }
 
 func findingDetailResponse(f *security.Finding) findingDetailJSON {
@@ -237,7 +244,7 @@ func findingDetailResponse(f *security.Finding) findingDetailJSON {
 		Scope: f.Scope, HostVerified: f.HostVerified, ReopenCount: f.ReopenCount, AcknowledgedAt: optTime(f.AcknowledgedAt),
 		AcknowledgedByEmail: f.AcknowledgedBy, ResolvedAt: optTime(f.ResolvedAt), ResolvedByEmail: f.ResolvedByEmail, ResolveReason: f.ResolveReason,
 		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}, Context: f.Context, Addresses: []addressJSON{}, Blockable: f.BlockableAddresses(),
-		Expectable: expectableResponse(f)}
+		AllowKind: f.AllowKind(), Expectable: expectableResponse(f)}
 	for _, e := range f.Evidence {
 		attrs := e.Attributes
 		if attrs == nil {
@@ -583,13 +590,18 @@ type securitySettingsJSON struct {
 	DigestEnabled  bool           `json:"digest_enabled"`
 	DigestHour     int            `json:"digest_hour"`
 	DigestTimezone string         `json:"digest_timezone"`
+	// Left out by consoles that do not know them, which changes nothing.
+	DigestDaily *bool     `json:"digest_daily"`
+	DecoyUsers  *[]string `json:"decoy_users"`
+	Language    *string   `json:"language"`
+	LogKeepDays *int      `json:"log_keep_days"`
 	// NotifySeverity is the mildest severity sent at once. A request without it keeps the stored one.
 	NotifySeverity string `json:"notify_severity"`
 }
 
 func securitySettingsResponse(x *security.Settings) securitySettingsJSON {
 	return securitySettingsJSON{FixDays: x.FixDays, ChannelIDs: x.ChannelIDs, DigestEnabled: x.DigestEnabled, DigestHour: x.DigestHour, DigestTimezone: x.DigestTimezone,
-		NotifySeverity: x.NotifySeverity}
+		DigestDaily: &x.DigestDaily, DecoyUsers: &x.DecoyUsers, Language: &x.Language, LogKeepDays: &x.LogKeepDays, NotifySeverity: x.NotifySeverity}
 }
 
 func (s *Server) getSecuritySettings(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -606,8 +618,25 @@ func (s *Server) updateSecuritySettings(w http.ResponseWriter, r *http.Request, 
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	x, err := s.security.UpdateSettings(r.Context(), p.OrgID, security.Settings{FixDays: in.FixDays, ChannelIDs: in.ChannelIDs,
-		DigestEnabled: in.DigestEnabled, DigestHour: in.DigestHour, DigestTimezone: in.DigestTimezone, NotifySeverity: in.NotifySeverity}, s.securityActor(r, p))
+	old, err := s.security.Settings(r.Context(), p.OrgID)
+	if err != nil {
+		return err
+	}
+	set := security.Settings{FixDays: in.FixDays, ChannelIDs: in.ChannelIDs, DigestEnabled: in.DigestEnabled, DigestHour: in.DigestHour, DigestTimezone: in.DigestTimezone,
+		DigestDaily: old.DigestDaily, DecoyUsers: old.DecoyUsers, Language: old.Language, LogKeepDays: old.LogKeepDays, NotifySeverity: in.NotifySeverity}
+	if in.DigestDaily != nil {
+		set.DigestDaily = *in.DigestDaily
+	}
+	if in.DecoyUsers != nil {
+		set.DecoyUsers = *in.DecoyUsers
+	}
+	if in.Language != nil {
+		set.Language = *in.Language
+	}
+	if in.LogKeepDays != nil {
+		set.LogKeepDays = *in.LogKeepDays
+	}
+	x, err := s.security.UpdateSettings(r.Context(), p.OrgID, set, s.securityActor(r, p))
 	if err != nil {
 		return err
 	}
