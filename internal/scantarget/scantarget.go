@@ -218,6 +218,7 @@ var (
 	imageHost   = regexp.MustCompile(`^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*(?::[0-9]{1,5})?$`)
 	imageTag    = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$`)
 	imageDigest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+	hubPage     = regexp.MustCompile(`^(?:https?://)?(?:www\.)?hub\.docker\.com/(?:r/|_/|repository/docker/)([^?#]+?)(/(?:tags|general))?/?(:[^/:?#]+)?(?:[?#].*)?$`)
 	ghOwner     = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$`)
 	ghRepo      = regexp.MustCompile(`^[a-z0-9._-]{1,100}$`)
 )
@@ -228,6 +229,9 @@ func Image(s string) (ref, registry string, err error) {
 	s = strings.TrimSpace(s)
 	if s == "" || len(s) > 400 {
 		return "", "", bad
+	}
+	if m := hubPage.FindStringSubmatch(s); m != nil { // the address of the page, which is no registry
+		s = m[1] + m[3]
 	}
 	rest, digest, hasDigest := strings.Cut(s, "@")
 	if hasDigest && !imageDigest.MatchString(digest) {
@@ -253,6 +257,9 @@ func Image(s string) (ref, registry string, err error) {
 		registry = "docker.io"
 	}
 	host, _, _ := strings.Cut(registry, ":")
+	if host == "hub.docker.com" {
+		return "", "", errors.New("hub.docker.com is a web site and no registry; write the image as docker pull shows it, such as acme/shop:1.4")
+	}
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
 		return "", "", errors.New("the registry must not be on the scanner's own machine")
 	}

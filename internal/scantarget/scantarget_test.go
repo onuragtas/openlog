@@ -86,13 +86,14 @@ func TestImage(t *testing.T) {
 		"nginx": "docker.io/library/nginx:latest", "nginx:1.25.3": "docker.io/library/nginx:1.25.3", "acme/shop": "docker.io/acme/shop:latest",
 		"ghcr.io/acme/shop:v1": "ghcr.io/acme/shop:v1", "registry.acme.com:5000/a/b/c@" + digest: "registry.acme.com:5000/a/b/c@" + digest,
 		"10.0.0.5:5000/shop:1": "10.0.0.5:5000/shop:1", "index.docker.io/library/redis:7": "docker.io/library/redis:7",
+		"hub.docker.com/r/acme/shop:1.4": "docker.io/acme/shop:1.4", "https://hub.docker.com/r/acme/shop/tags?page=1": "docker.io/acme/shop:latest", "https://hub.docker.com/_/nginx/": "docker.io/library/nginx:latest",
 	} {
 		if got, _, err := Image(in); err != nil || got != want {
 			t.Errorf("%s: %q %v", in, got, err)
 		}
 	}
 	for _, s := range []string{"", "-v", "--config=/etc/passwd", "/etc/passwd", "../x", "a b", "localhost/x", "localhost:5000/x", "x.localhost/y", "127.0.0.1/x", "127.0.0.1:5000/x:1", "127.1:80/x",
-		"169.254.169.254/latest/meta-data", "[::1]:5000/x", "0x7f.1/x", "nginx@sha256:12", "nginx:", "http://ghcr.io/a/b", "ghcr.io/a/b:t;id", "ghcr.io/A/b", "user:pw@ghcr.io/a/b", "0.0.0.0:80/x"} {
+		"169.254.169.254/latest/meta-data", "[::1]:5000/x", "0x7f.1/x", "nginx@sha256:12", "nginx:", "http://ghcr.io/a/b", "ghcr.io/a/b:t;id", "ghcr.io/A/b", "user:pw@ghcr.io/a/b", "0.0.0.0:80/x", "hub.docker.com/acme/shop", "https://hub.docker.com/r/-v"} {
 		if got, _, err := Image(s); err == nil {
 			t.Errorf("%q was accepted as %q", s, got)
 		}
