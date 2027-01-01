@@ -211,6 +211,9 @@ func (s *Store) UpdateReviewSettings(ctx context.Context, orgID string, in Revie
 	if !slices.ContainsFunc(ReviewModels, func(m ReviewModel) bool { return m.ID == in.Model }) {
 		return nil, invalid("model", "unknown model %q", in.Model)
 	}
+	if in.Provider == "" {
+		in.Provider = ProviderAPI
+	}
 	if in.Provider != ProviderAPI && in.Provider != ProviderOwn {
 		return nil, invalid("provider", "must be api or own")
 	}
