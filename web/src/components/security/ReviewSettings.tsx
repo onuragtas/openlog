@@ -14,7 +14,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { translateOptional } from "@/i18n/dynamic";
 import { SecurityLoadError, SecurityWrite } from "./parts";
 
-const CONSENT_POINTS = ["what", "masking", "where", "cost", "opinion"] as const;
+const CONSENT_POINTS = ["what", "questions", "masking", "where", "cost", "opinion"] as const;
 const LANGUAGES = { en: "English", tr: "Türkçe" } as const;
 
 export function ReviewSettings() {
@@ -31,6 +31,7 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
   const agreedBefore = settings.consent_version >= settings.required_consent_version;
   const [enabled, setEnabled] = useState(settings.enabled && agreedBefore);
   const [automatic, setAutomatic] = useState(settings.automatic);
+  const [questions, setQuestions] = useState(settings.questions ?? false);
   const [agree, setAgree] = useState(false);
   const [model, setModel] = useState(settings.model);
   const [language, setLanguage] = useState(settings.language);
@@ -61,6 +62,7 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
         save.mutate({
           enabled,
           automatic,
+          questions,
           model,
           language,
           daily_limit: Number(limit),
@@ -108,6 +110,15 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
           </label>
           <p className="text-xs text-muted-foreground">{t("security.review.settings.automaticHint")}</p>
         </div>
+        {settings.questions !== undefined && (
+          <div className="flex flex-col gap-1">
+            <label className="flex w-fit items-center gap-2 text-sm">
+              <input type="checkbox" checked={questions} onChange={(e) => setQuestions(e.target.checked)} />
+              {t("security.review.settings.questions")}
+            </label>
+            <p className="text-xs text-muted-foreground">{t("security.review.settings.questionsHint")}</p>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1">
             <Field id={`${id}-key`} label={t("security.review.settings.key")} hint={t("security.review.settings.keyHint")}>

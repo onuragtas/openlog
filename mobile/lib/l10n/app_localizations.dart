@@ -12460,7 +12460,7 @@ abstract class L {
   /// No description provided for @reviewErrorLimit.
   ///
   /// In en, this message translates to:
-  /// **'There was no verdict within the limits of one review.'**
+  /// **'It needed more than one review or question may use.'**
   String get reviewErrorLimit;
 
   /// No description provided for @reviewErrorInternal.
@@ -12618,6 +12618,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Reviews and their notes are set up on the web.'**
   String get reviewStateWeb;
+
+  /// No description provided for @reviewStateQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions from Telegram are answered.'**
+  String get reviewStateQuestions;
+
+  /// No description provided for @reviewStateNoQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions from Telegram are not answered.'**
+  String get reviewStateNoQuestions;
+
+  /// No description provided for @questionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions from Telegram'**
+  String get questionsTitle;
+
+  /// No description provided for @questionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What people asked Claude with /ask, and what it answered. Kept for 90 days.'**
+  String get questionsHint;
+
+  /// No description provided for @questionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has asked anything yet.'**
+  String get questionsEmpty;
+
+  /// No description provided for @questionsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no answer.'**
+  String get questionsFailed;
+
+  /// No description provided for @questionsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what was sent'**
+  String get questionsShow;
+
+  /// No description provided for @reviewToolQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'The question'**
+  String get reviewToolQuestion;
+
+  /// No description provided for @reviewToolListHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts'**
+  String get reviewToolListHosts;
+
+  /// No description provided for @reviewToolSearchFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get reviewToolSearchFindings;
+
+  /// No description provided for @reviewToolGetFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'One finding'**
+  String get reviewToolGetFinding;
+
+  /// No description provided for @reviewToolLogins.
+  ///
+  /// In en, this message translates to:
+  /// **'Logins'**
+  String get reviewToolLogins;
 
   /// No description provided for @reviewHistoryAsked.
   ///

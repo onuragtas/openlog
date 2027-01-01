@@ -7000,7 +7000,7 @@ class LTr extends L {
 
   @override
   String get reviewErrorLimit =>
-      'Bir incelemenin sınırları içinde karar çıkmadı.';
+      'Bir incelemenin ya da sorunun kullanabileceğinden fazlası gerekti.';
 
   @override
   String get reviewErrorInternal =>
@@ -7120,6 +7120,44 @@ class LTr extends L {
 
   @override
   String get reviewStateWeb => 'İncelemeler ve notları web\'de ayarlanır.';
+
+  @override
+  String get reviewStateQuestions => 'Telegram\'dan gelen sorular cevaplanır.';
+
+  @override
+  String get reviewStateNoQuestions =>
+      'Telegram\'dan gelen sorular cevaplanmaz.';
+
+  @override
+  String get questionsTitle => 'Telegram\'dan sorular';
+
+  @override
+  String get questionsHint =>
+      '/sor ile Claude\'a sorulanlar ve cevapları. 90 gün saklanır.';
+
+  @override
+  String get questionsEmpty => 'Henüz kimse bir şey sormadı.';
+
+  @override
+  String get questionsFailed => 'Cevap çıkmadı.';
+
+  @override
+  String get questionsShow => 'Gönderilen veriyi göster';
+
+  @override
+  String get reviewToolQuestion => 'Soru';
+
+  @override
+  String get reviewToolListHosts => 'Host\'lar';
+
+  @override
+  String get reviewToolSearchFindings => 'Bulgular';
+
+  @override
+  String get reviewToolGetFinding => 'Tek bulgu';
+
+  @override
+  String get reviewToolLogins => 'Girişler';
 
   @override
   String get reviewHistoryAsked => 'AI ile inceleme istendi';

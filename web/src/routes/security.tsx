@@ -18,6 +18,7 @@ import { FirewallSettings } from "@/components/security/FirewallSettings";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
 import { OutboundAllowlist } from "@/components/security/OutboundAllowlist";
+import { Questions } from "@/components/security/Questions";
 import { ReviewNotes } from "@/components/security/ReviewNotes";
 import { ReviewSettings } from "@/components/security/ReviewSettings";
 import { RulesManager } from "@/components/security/RulesManager";
@@ -213,6 +214,7 @@ export function SecuritySettingsPage() {
       <FindingSettings />
       <ReviewSettings />
       <ReviewNotes />
+      <Questions />
       <FirewallSettings />
       <AddressSettings />
       <TelegramLinks />

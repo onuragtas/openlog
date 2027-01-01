@@ -136,6 +136,7 @@ const schemaTargets = <String>[
   'SecurityAttackDetail', // one of them, on one timeline
   'SecuritySensorDetail', // the security sensor of one host and its files
   'SecurityReviewSettings', // reviews of findings with AI: whether they run
+  'SecurityQuestionList', // what people asked Claude in Telegram chats
   'SecurityReviewList', // the reviews of a finding, and the notes they get
   'SecurityBlockList', // addresses blocked at the firewall
   'SecurityOutbound', // where programs may connect to, and what is proposed

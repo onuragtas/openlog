@@ -1702,6 +1702,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Questions that people asked in Telegram chats and their answers, newest first, for 90 days (security-review.md §10). An older server answers 404. */
+        get: operations["listSecurityQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One question with what was sent for it. Needs the permission to read logs as well. Audit event security.question.view. */
+        get: operations["getSecurityQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/review-notes": {
         parameters: {
             query?: never;
@@ -7774,11 +7808,13 @@ export interface components {
             active: boolean;
             /** @description Critical and high events are reviewed by themselves */
             automatic: boolean;
+            /** @description Questions from Telegram chats are answered. Missing from older servers */
+            questions?: boolean;
             model: string;
             /** @description en or tr */
             language: string;
             daily_limit: number;
-            /** @description Reviews of the last 24 hours */
+            /** @description Reviews and questions of the last 24 hours */
             used_today: number;
             api_key_set: boolean;
             /** Format: date-time */
@@ -7802,6 +7838,8 @@ export interface components {
         SecurityReviewSettingsInput: {
             enabled: boolean;
             automatic: boolean;
+            /** @description Missing = unchanged */
+            questions?: boolean;
             model: string;
             /** @description en or tr */
             language: string;
@@ -7888,6 +7926,45 @@ export interface components {
             output_tokens: number;
             /** @description Only in the answer about one review */
             steps?: components["schemas"]["SecurityReviewStep"][];
+        };
+        SecurityQuestion: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+            /** @description The question whose answer it was a reply to; empty when there is none */
+            follows_id: string;
+            /** @description Name of the Telegram channel; empty when it was deleted */
+            channel: string;
+            /** @description Empty when the account was deleted */
+            asked_by_email: string;
+            /** Format: date-time */
+            asked_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed";
+            model: string;
+            /** @description Written by a model; show it as plain text */
+            answer: string;
+            /** @description What the answer rests on */
+            facts: components["schemas"]["SecurityReviewReason"][];
+            /** @description See SecurityReview.warnings */
+            warnings: string[];
+            /** @description See SecurityReview.error_code */
+            error_code: string;
+            error: string;
+            checks: number;
+            requests: number;
+            input_tokens: number;
+            cached_tokens: number;
+            output_tokens: number;
+            /** @description Only in the answer about one question */
+            steps?: components["schemas"]["SecurityReviewStep"][];
+        };
+        SecurityQuestionList: {
+            questions: components["schemas"]["SecurityQuestion"][];
+            total: number;
+            has_more: boolean;
         };
         SecurityReviewNote: {
             /** Format: uuid */
@@ -18875,6 +18952,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SecurityReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityQuestions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of questions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityQuestionList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The question */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityQuestion"];
                 };
             };
             400: components["responses"]["BadRequest"];

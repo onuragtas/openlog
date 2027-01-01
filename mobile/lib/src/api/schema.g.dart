@@ -3853,6 +3853,33 @@ enum SecurityAttackStatus {
   }
 }
 
+/// SecurityQuestionStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityQuestionStatus {
+  queued('queued'),
+  running('running'),
+  done('done'),
+  failed('failed'),
+  unknown('');
+
+  const SecurityQuestionStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityQuestionStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SecurityReviewStatus of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -14655,6 +14682,7 @@ class SecurityReviewSettings {
     required this.enabled,
     required this.active,
     required this.automatic,
+    this.questions,
     required this.model,
     required this.language,
     required this.dailyLimit,
@@ -14681,6 +14709,7 @@ class SecurityReviewSettings {
       enabled: _req(m, 'enabled', path, _bool),
       active: _req(m, 'active', path, _bool),
       automatic: _req(m, 'automatic', path, _bool),
+      questions: _opt(m, 'questions', path, _bool),
       model: _req(m, 'model', path, _str),
       language: _req(m, 'language', path, _str),
       dailyLimit: _req(m, 'daily_limit', path, _int),
@@ -14712,6 +14741,7 @@ class SecurityReviewSettings {
     'enabled': enabled,
     'active': active,
     'automatic': automatic,
+    'questions': ?questions,
     'model': model,
     'language': language,
     'daily_limit': dailyLimit,
@@ -14733,6 +14763,7 @@ class SecurityReviewSettings {
   final bool enabled;
   final bool active;
   final bool automatic;
+  final bool? questions;
   final String model;
   final String language;
   final int dailyLimit;
@@ -14748,6 +14779,46 @@ class SecurityReviewSettings {
   final List<SecurityReviewModel> models;
   final bool secretsConfigured;
   final bool gateway;
+}
+
+/// `SecurityQuestionList` of the openlog API contract.
+class SecurityQuestionList {
+  const SecurityQuestionList({
+    required this.questions,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityQuestionList.fromJson(
+    Object? json, [
+    String path = 'SecurityQuestionList',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityQuestionList(
+      questions: _req(
+        m,
+        'questions',
+        path,
+        (v, p) => _list<SecurityQuestion>(
+          v,
+          p,
+          (v, p) => SecurityQuestion.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'questions': [for (final e in questions) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityQuestion> questions;
+  final int total;
+  final bool hasMore;
 }
 
 /// `SecurityReviewList` of the openlog API contract.
@@ -23289,6 +23360,124 @@ class SecurityReviewModel {
   final String name;
 }
 
+/// `SecurityQuestion` of the openlog API contract.
+class SecurityQuestion {
+  const SecurityQuestion({
+    required this.id,
+    required this.question,
+    required this.followsId,
+    required this.channel,
+    required this.askedByEmail,
+    required this.askedAt,
+    this.finishedAt,
+    required this.status,
+    required this.model,
+    required this.answer,
+    required this.facts,
+    required this.warnings,
+    required this.errorCode,
+    required this.error,
+    required this.checks,
+    required this.requests,
+    required this.inputTokens,
+    required this.cachedTokens,
+    required this.outputTokens,
+    this.steps,
+  });
+
+  factory SecurityQuestion.fromJson(
+    Object? json, [
+    String path = 'SecurityQuestion',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityQuestion(
+      id: _req(m, 'id', path, _str),
+      question: _req(m, 'question', path, _str),
+      followsId: _req(m, 'follows_id', path, _str),
+      channel: _req(m, 'channel', path, _str),
+      askedByEmail: _req(m, 'asked_by_email', path, _str),
+      askedAt: _req(m, 'asked_at', path, _time),
+      finishedAt: _opt(m, 'finished_at', path, _time),
+      status: _req(m, 'status', path, SecurityQuestionStatus.fromJson),
+      model: _req(m, 'model', path, _str),
+      answer: _req(m, 'answer', path, _str),
+      facts: _req(
+        m,
+        'facts',
+        path,
+        (v, p) => _list<SecurityReviewReason>(
+          v,
+          p,
+          (v, p) => SecurityReviewReason.fromJson(v, p),
+        ),
+      ),
+      warnings: _req(m, 'warnings', path, (v, p) => _list<String>(v, p, _str)),
+      errorCode: _req(m, 'error_code', path, _str),
+      error: _req(m, 'error', path, _str),
+      checks: _req(m, 'checks', path, _int),
+      requests: _req(m, 'requests', path, _int),
+      inputTokens: _req(m, 'input_tokens', path, _int),
+      cachedTokens: _req(m, 'cached_tokens', path, _int),
+      outputTokens: _req(m, 'output_tokens', path, _int),
+      steps: _opt(
+        m,
+        'steps',
+        path,
+        (v, p) => _list<SecurityReviewStep>(
+          v,
+          p,
+          (v, p) => SecurityReviewStep.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'question': question,
+    'follows_id': followsId,
+    'channel': channel,
+    'asked_by_email': askedByEmail,
+    'asked_at': askedAt.toUtc().toIso8601String(),
+    if (finishedAt != null)
+      'finished_at': finishedAt!.toUtc().toIso8601String(),
+    'status': status.wire,
+    'model': model,
+    'answer': answer,
+    'facts': [for (final e in facts) e.toJson()],
+    'warnings': warnings,
+    'error_code': errorCode,
+    'error': error,
+    'checks': checks,
+    'requests': requests,
+    'input_tokens': inputTokens,
+    'cached_tokens': cachedTokens,
+    'output_tokens': outputTokens,
+    if (steps != null) 'steps': [for (final e in steps!) e.toJson()],
+  };
+
+  final String id;
+  final String question;
+  final String followsId;
+  final String channel;
+  final String askedByEmail;
+  final DateTime askedAt;
+  final DateTime? finishedAt;
+  final SecurityQuestionStatus status;
+  final String model;
+  final String answer;
+  final List<SecurityReviewReason> facts;
+  final List<String> warnings;
+  final String errorCode;
+  final String error;
+  final int checks;
+  final int requests;
+  final int inputTokens;
+  final int cachedTokens;
+  final int outputTokens;
+  final List<SecurityReviewStep>? steps;
+}
+
 /// `SecurityReview` of the openlog API contract.
 class SecurityReview {
   const SecurityReview({
@@ -24905,37 +25094,6 @@ class SecurityReviewReason {
   final bool supported;
 }
 
-/// `SecurityReviewNoteDraft` of the openlog API contract.
-class SecurityReviewNoteDraft {
-  const SecurityReviewNoteDraft({
-    required this.scope,
-    required this.scopeValue,
-    required this.text,
-  });
-
-  factory SecurityReviewNoteDraft.fromJson(
-    Object? json, [
-    String path = 'SecurityReviewNoteDraft',
-  ]) {
-    final m = _obj(json, path);
-    return SecurityReviewNoteDraft(
-      scope: _req(m, 'scope', path, SecurityReviewNoteScope.fromJson),
-      scopeValue: _req(m, 'scope_value', path, _str),
-      text: _req(m, 'text', path, _str),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'scope': scope.wire,
-    'scope_value': scopeValue,
-    'text': text,
-  };
-
-  final SecurityReviewNoteScope scope;
-  final String scopeValue;
-  final String text;
-}
-
 /// `SecurityReviewStep` of the openlog API contract.
 class SecurityReviewStep {
   const SecurityReviewStep({
@@ -24977,6 +25135,37 @@ class SecurityReviewStep {
   final String output;
   final bool failed;
   final DateTime at;
+}
+
+/// `SecurityReviewNoteDraft` of the openlog API contract.
+class SecurityReviewNoteDraft {
+  const SecurityReviewNoteDraft({
+    required this.scope,
+    required this.scopeValue,
+    required this.text,
+  });
+
+  factory SecurityReviewNoteDraft.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewNoteDraft',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewNoteDraft(
+      scope: _req(m, 'scope', path, SecurityReviewNoteScope.fromJson),
+      scopeValue: _req(m, 'scope_value', path, _str),
+      text: _req(m, 'text', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'scope': scope.wire,
+    'scope_value': scopeValue,
+    'text': text,
+  };
+
+  final SecurityReviewNoteScope scope;
+  final String scopeValue;
+  final String text;
 }
 
 /// `SecurityBlockTarget` of the openlog API contract.

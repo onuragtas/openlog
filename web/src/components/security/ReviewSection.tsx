@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/api/client";
 import type { SecurityFindingDetail } from "@/api/security";
-import { requestSecurityReview, reviewIsRunning, securityReviewQuery, securityReviewsKey, securityReviewsQuery, type SecurityReview } from "@/api/security-review";
+import { requestSecurityReview, reviewIsRunning, securityReviewQuery, securityReviewsKey, securityReviewsQuery, type SecurityReview, type SecurityReviewStep } from "@/api/security-review";
 import { Section } from "@/components/alerts/fields";
 import { DateTimeText, FormError } from "@/components/settings/common";
 import { ErrorState, LoadingState } from "@/components/StateViews";
@@ -177,18 +177,21 @@ function Review({ review: r, finding }: { review: SecurityReview; finding: Secur
 
 /** Exactly what was sent, in order. Reading it is an audit event, so it is only loaded when somebody opens it. */
 function Sent({ findingId, id }: { findingId: string; id: string }) {
-  const { t } = useTranslation();
   const q = useQuery(securityReviewQuery(findingId, id));
   if (q.isPending) return <LoadingState />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
-  const steps = q.data.steps ?? [];
+  return <SentSteps steps={q.data.steps ?? []} />;
+}
+
+export function SentSteps({ steps, first = "finding" }: { steps: SecurityReviewStep[]; first?: "finding" | "question" }) {
+  const { t } = useTranslation();
   if (steps.length === 0) return <p className="text-sm text-muted-foreground">{t("security.review.sentGone")}</p>;
   return (
     <ol className="flex flex-col gap-3" data-testid="review-sent">
       {steps.map((s) => (
         <li key={s.n} className="flex min-w-0 flex-col gap-1">
           <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-            {s.n}. {s.tool ? translateOptional(`security.review.tools.${s.tool}`, s.tool) : t("security.review.tools.finding")} {Object.keys(s.input).length > 0 && <span className="font-mono">{JSON.stringify(s.input)}</span>}
+            {s.n}. {s.tool ? translateOptional(`security.review.tools.${s.tool}`, s.tool) : t(`security.review.tools.${first}`)} {Object.keys(s.input).length > 0 && <span className="font-mono">{JSON.stringify(s.input)}</span>}
           </p>
           <pre className="max-h-64 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{s.output}</pre>
         </li>

@@ -1278,7 +1278,11 @@ class _ScansBodyState extends SecurityTabState<_ScansBody> {
         baseUrl: widget.session.baseUrl ?? '',
         onRefresh: widget.sections.refreshSecurityScans,
         builder: (context, rows) => [
-          ReviewStatus(controller: widget.sections.securityReviewSettings),
+          ReviewStatus(
+            controller: widget.sections.securityReviewSettings,
+            session: widget.session,
+            sections: widget.sections,
+          ),
           ScannerStatus(
             controller: widget.sections.securityScanner,
             baseUrl: widget.session.baseUrl ?? '',

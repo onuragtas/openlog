@@ -3343,6 +3343,26 @@ class OpenlogClient {
         await _send('GET', '/api/v1/security/review-settings'),
       );
 
+  /// What people asked in Telegram chats, newest first.
+  Future<SecurityQuestionList> securityQuestions({
+    int limit = 25,
+    int offset = 0,
+  }) async => SecurityQuestionList.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/questions?limit=$limit&offset=$offset',
+    ),
+  );
+
+  /// One question with what was sent for it. Every read is an audit event.
+  Future<SecurityQuestion> securityQuestion(String id) async =>
+      SecurityQuestion.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/questions/${Uri.encodeComponent(id)}',
+        ),
+      );
+
   /// Adds a fact that later reviews are given.
   Future<SecurityReviewNote> addSecurityReviewNote({
     required String scope,
