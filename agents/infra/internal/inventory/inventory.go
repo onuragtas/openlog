@@ -90,6 +90,8 @@ type Collector struct {
 	SystemdBus string
 	// Neighbors adds the other machines this host's kernel knows (neighbors.go).
 	Neighbors bool
+
+	offers aptOffers
 }
 
 func (c *Collector) fs(name string) *hostfs.FS {
@@ -124,7 +126,13 @@ func (c *Collector) Collect() *Data {
 		return nil
 	})
 	c.timed(CategoryKernelModule, func(fs *hostfs.FS) (err error) { d.Modules, err = collectModules(fs); return })
-	c.timed(CategoryPackage, func(fs *hostfs.FS) error { d.Packages = collectPackages(fs); return nil })
+	c.timed(CategoryPackage, func(fs *hostfs.FS) error {
+		d.Packages = collectPackages(fs)
+		if d.OS != nil {
+			d.OS.PackageLists = c.offers.annotate(fs, d.OS.ID, d.Packages, time.Now())
+		}
+		return nil
+	})
 	c.timed(CategorySystemdUnit, func(fs *hostfs.FS) error { d.Units = collectUnits(fs); return nil })
 	if c.SystemdBus != "" {
 		c.timed("systemd_dbus", func(*hostfs.FS) (err error) {
