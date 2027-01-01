@@ -649,7 +649,7 @@ Success = HTTP 200/202.
   `message_thread_id` (optional topic of a group) and `buttons` (off by default). The secret is `bot_token`.
 - **Send-only without buttons:** `sendMessage` is the only method called. `getUpdates` is not used, so nothing written to
   the bot reaches openlog. A **test** sends one message.
-- **Buttons** (`buttons: true`, D-174) stand under security findings: *Acknowledge* and *Open*, and *Acknowledge all* for an attack or a message of several. openlog then reads the bot with `getUpdates` (long polling, messages and pressed buttons only):
+- **Buttons** (`buttons: true`, D-174) stand under security findings: *Acknowledge* and *Open*, and *Acknowledge all* for an attack (what it had when the message was sent, not what joined later) or a message of several. openlog then reads the bot with `getUpdates` (long polling, messages and pressed buttons only):
   - **Who.** A person of the organization who linked their Telegram account: a code from Security → Settings, good for 10 minutes and one use, sent to the bot as `/link <code>`, in private or in the channel's chat. Only its hash is stored. The link does
     nothing once the person may not change findings any more; that is checked at every press.
   - **Where.** Only in the chat of the channel. Everything else is ignored without an answer and counted (`ignored` of `GET /security/telegram`, `openlog_telegram_updates_total{result}`).

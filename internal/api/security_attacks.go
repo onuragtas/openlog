@@ -136,7 +136,7 @@ func (s *Server) setAttackStatus(w http.ResponseWriter, r *http.Request, p *auth
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	if _, err := s.security.SetAttackStatus(r.Context(), p.OrgID, r.PathValue("id"), in.Status, in.Note, s.securityActor(r, p)); err != nil {
+	if _, err := s.security.SetAttackStatus(r.Context(), p.OrgID, r.PathValue("id"), in.Status, in.Note, time.Time{}, s.securityActor(r, p)); err != nil {
 		return err
 	}
 	a, err := s.security.Attack(r.Context(), p.OrgID, r.PathValue("id"))

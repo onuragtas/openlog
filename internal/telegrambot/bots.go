@@ -58,6 +58,8 @@ type Press struct {
 	Target string
 	// Message is the one with the button, for an answer that another process sends later (security.ReplyTo).
 	Message security.ReplyTo
+	// SentAt is when that message was sent; the last moment of it, because Telegram counts in seconds.
+	SentAt time.Time
 	// Reply writes a message under the one with the button. An action that takes longer than a moment returns first and replies later, on a
 	// context of its own: updates are handled one after the other.
 	Reply func(ctx context.Context, text string) error
@@ -348,7 +350,7 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 			if err != nil {
 				return false, err
 			}
-			done, err := action(ctx, Press{OrgID: c.OrgID, Lang: l, Actor: actor, Name: q.From.Name(), Target: target,
+			done, err := action(ctx, Press{OrgID: c.OrgID, Lang: l, Actor: actor, Name: q.From.Name(), Target: target, SentAt: time.Unix(q.Message.Date+1, 0),
 				Message: security.ReplyTo{ChannelID: c.ID, MessageID: q.Message.MessageID, ThreadID: q.Message.ThreadID}, Reply: func(ctx context.Context, text string) error {
 					return api.Send(ctx, q.Message.Chat, q.Message.ThreadID, q.Message.MessageID, text).Err
 				}})
@@ -516,7 +518,7 @@ func statusName(l notify.Lang, status string) string {
 func acknowledged(p Press, n int, attack bool) Done {
 	none, some := "No open finding is left of this message", "%s acknowledged %d findings of this message"
 	if attack {
-		none, some = "No open finding is left of this attack", "%s acknowledged %d findings of this attack"
+		some = "%s acknowledged %d findings of this attack"
 	}
 	if n == 0 {
 		return Done{Toast: p.Lang.T("Nothing to do: no open finding is left"), Line: "✓ " + p.Lang.T(none), Remove: acknowledgeButtons}
@@ -525,7 +527,7 @@ func acknowledged(p Press, n int, attack bool) Done {
 }
 
 func (b *Bots) acknowledgeAttack(ctx context.Context, p Press) (Done, error) {
-	changed, err := b.o.Findings.SetAttackStatus(ctx, p.OrgID, p.Target, security.StatusAcknowledged, fromTelegram, p.Actor)
+	changed, err := b.o.Findings.SetAttackStatus(ctx, p.OrgID, p.Target, security.StatusAcknowledged, fromTelegram, p.SentAt, p.Actor)
 	return acknowledged(p, len(changed), true), err
 }
 

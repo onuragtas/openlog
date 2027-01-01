@@ -472,11 +472,16 @@ func TestAcknowledgeAllAndCommands(t *testing.T) {
 	if len(attacks) != 1 {
 		t.Fatalf("%+v", attacks)
 	}
+	later := e.finding("later", security.SeverityHigh)
+	e.exec(`UPDATE security_attack_findings SET joined_at = now() + interval '1 minute' WHERE finding_id = $1`, later) // after the message
 	e.tg.press(chat, alice, "v1:acka:"+attacks[0].ID, notify.TelegramKeyboard([]notify.Button{{ID: "ack", Label: "1", Target: a}, {ID: "acka", Label: "all", Target: attacks[0].ID, Row: 1}}))
 	e.eventually("both", func() bool {
 		return e.status(a) == security.StatusAcknowledged && e.status(b) == security.StatusAcknowledged
 	})
 	e.eventually("the edited message", func() bool { return len(e.tg.sent("editMessageText")) == 1 })
+	if n := e.count(`SELECT count(*) FROM security_attack_findings WHERE attack_id::text = $1`, attacks[0].ID); n != 3 || e.status(later) != security.StatusOpen {
+		t.Errorf("%d findings; the one that joined later is %s", n, e.status(later))
+	}
 	if kb, _ := json.Marshal(e.tg.sent("editMessageText")[0]["reply_markup"]); strings.Contains(string(kb), "v1:") {
 		t.Errorf("buttons that do nothing any more are left: %s", kb)
 	}

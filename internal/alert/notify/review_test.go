@@ -9,7 +9,7 @@ import (
 // A model can repeat what an attacker wrote, so a review is sent like a finding: without markup, and under a name of its own.
 func TestReviewsAreSentAsPlainText(t *testing.T) {
 	ev := Event{Event: EventReview, Rule: RuleInfo{Name: "SSH login", Severity: "critical"}, Organization: Org{Name: "Acme"},
-		Incident: IncidentInfo{ID: "f1", URL: "https://ol.example/security/findings/f1", Summary: "Verdict: suspicious\n<!channel> *b*\nTo do:\n- Ask deploy."}}
+		Incident: IncidentInfo{ID: "f1", OpenedAt: "2027-01-01T22:55:03Z", Labels: map[string]string{"host.name": "web-1", "security.rule": "openlog.x"}, URL: "https://ol.example/security/findings/f1", Summary: "Verdict: suspicious\n<!channel> *b*\nTo do:\n- Ask deploy."}}
 	slack, _ := json.Marshal(SlackMessage(ev))
 	teams, _ := json.Marshal(TeamsMessage(ev))
 	if strings.Contains(string(slack), "mrkdwn") || strings.Contains(string(teams), "FactSet") {
@@ -17,7 +17,7 @@ func TestReviewsAreSentAsPlainText(t *testing.T) {
 	}
 	text := TelegramText(ev)
 	if !strings.HasPrefix(text, "🔎 [openlog] AI REVIEW: SSH login\nVerdict: suspicious\n") || !strings.Contains(text, "\n- Ask deploy.\n") || !strings.Contains(text, "Open finding: https://ol.example/") ||
-		strings.Contains(text, "threshold") {
+		strings.Contains(text, "threshold") || !strings.Contains(text, "\nHost: web-1\n") || strings.Contains(text, "security.rule") || strings.Contains(text, "Opened") {
 		t.Errorf("%s", text)
 	}
 }

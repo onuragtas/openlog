@@ -88,7 +88,7 @@ In a Telegram *channel*, where only administrators post, the buttons work and th
 | In the chat | What it does |
 |---|---|
 | **Acknowledge** | Acknowledges the finding as you. The message then says who did it |
-| **Acknowledge all** | The same for every finding of the attack, or of the message |
+| **Acknowledge all** | The same for every finding the attack had when the message was sent, or of the message. What joined later has a message of its own |
 | **Open** | Opens the finding in openlog. Shown when `OPENLOG_PUBLIC_URL` is an address on the internet |
 | **Review with AI** | Asks for a review of the finding. The verdict comes as a reply. Shown when [reviews with AI](/operations/security-review) are switched on |
 | `/status` | Open findings by severity, and hosts that went silent |

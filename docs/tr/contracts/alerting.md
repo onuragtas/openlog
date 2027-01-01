@@ -646,7 +646,7 @@ Başarı = HTTP 200/202.
   `message_thread_id` (isteğe bağlı, grubun bir konusu) ve `buttons` (varsayılan kapalı). Secret `bot_token`'dır.
 - **Düğmeler kapalıyken yalnız gönderim:** çağrılan tek metot `sendMessage`'dır. `getUpdates` kullanılmaz, yani bota yazılan hiçbir şey
   openlog'a ulaşmaz. **Test** tek bir mesaj gönderir.
-- **Düğmeler** (`buttons: true`, D-174) güvenlik bulgularının altında durur: *Acknowledge* ve *Open*, saldırıda ya da birden çok bulgulu mesajda *Acknowledge all*. openlog o zaman botu `getUpdates` ile okur (long polling; yalnız mesajlar ve düğme basışları):
+- **Düğmeler** (`buttons: true`, D-174) güvenlik bulgularının altında durur: *Acknowledge* ve *Open*, saldırıda (mesaj gönderildiğinde içinde olanlar için, sonradan eklenenler için değil) ya da birden çok bulgulu mesajda *Acknowledge all*. openlog o zaman botu `getUpdates` ile okur (long polling; yalnız mesajlar ve düğme basışları):
   - **Kim.** Organizasyonun, Telegram hesabını bağlamış bir üyesi: Güvenlik → Ayarlar'dan alınan, 10 dakika geçerli ve tek kullanımlık kod, bota özel sohbette ya da kanalın sohbetinde `/link <kod>` olarak gönderilir. Yalnızca özeti saklanır. Kişi artık bulguları
     değiştiremiyorsa bağlantı bir işe yaramaz; bu her basışta denetlenir.
   - **Nerede.** Yalnızca kanalın sohbetinde. Gerisi cevapsız yok sayılır ve sayılır (`GET /security/telegram` içinde `ignored`, `openlog_telegram_updates_total{result}`).

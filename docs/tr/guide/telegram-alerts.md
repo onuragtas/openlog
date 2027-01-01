@@ -87,7 +87,7 @@ Yalnızca yöneticilerin yazdığı bir Telegram *kanalında* düğmeler çalı�
 | Sohbette | Ne yapar |
 |---|---|
 | **Acknowledge** | Bulguyu senin adına üstlenir. Mesaj kimin yaptığını yazar |
-| **Acknowledge all** | Saldırının ya da mesajın bütün bulguları için aynısını yapar |
+| **Acknowledge all** | Mesaj gönderildiğinde saldırıda olan ya da mesajdaki bütün bulgular için aynısını yapar. Sonradan eklenenin kendi mesajı vardır |
 | **Open** | Bulguyu openlog'da açar. `OPENLOG_PUBLIC_URL` internette bir adresse görünür |
 | **Review with AI** | Bulgunun incelenmesini ister. Karar yanıt olarak gelir. [AI ile inceleme](/tr/operations/security-review) açıksa görünür |
 | `/status` | Öneme göre açık bulgular ve sessiz kalan host'lar |

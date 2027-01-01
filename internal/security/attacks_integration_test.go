@@ -182,7 +182,7 @@ func TestAttack(t *testing.T) {
 	}
 
 	// Acknowledging the attack acknowledges its findings; something new in it opens it again.
-	changed, err := e.s.SetAttackStatus(e.ctx, e.org, a[0].ID, StatusAcknowledged, "", e.actor)
+	changed, err := e.s.SetAttackStatus(e.ctx, e.org, a[0].ID, StatusAcknowledged, "", time.Time{}, e.actor)
 	e.must(err)
 	if len(changed) != 3 || e.attacks()[0].Status != StatusAcknowledged {
 		t.Fatalf("%v %+v", changed, e.attacks())
@@ -218,7 +218,7 @@ func TestAttack(t *testing.T) {
 	if _, err := other.s.Attack(other.ctx, other.org, a[0].ID); err != ErrNotFound {
 		t.Fatalf("another organization reads the attack: %v", err)
 	}
-	if _, err := other.s.SetAttackStatus(other.ctx, other.org, a[0].ID, StatusResolved, "", other.actor); err != ErrNotFound {
+	if _, err := other.s.SetAttackStatus(other.ctx, other.org, a[0].ID, StatusResolved, "", time.Time{}, other.actor); err != ErrNotFound {
 		t.Fatalf("another organization closes the attack: %v", err)
 	}
 }

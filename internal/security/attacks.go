@@ -410,18 +410,27 @@ func (a *Attack) Timeline() []AttackEvent {
 }
 
 // SetAttackStatus acknowledges, reopens or resolves every finding of an attack that the change applies to, in the one way a finding
-// changes: SetStatus. It returns the findings it changed.
-func (s *Store) SetAttackStatus(ctx context.Context, orgID, id, status, note string, a Actor) ([]string, error) {
-	rows, err := s.pool.Query(ctx, `SELECT m.finding_id::text FROM security_attack_findings m JOIN security_attacks a ON a.id = m.attack_id JOIN security_findings f ON f.id = m.finding_id
-		WHERE a.org_id = $1 AND a.id::text = $2 ORDER BY f.status = 'resolved', f.status = 'acknowledged', f.last_seen_at DESC, f.id`, orgID, id)
+// changes: SetStatus. It returns the findings it changed. With seenAt it leaves out what joined the attack or opened again later: who answers a
+// message decides about what was there when it was sent.
+func (s *Store) SetAttackStatus(ctx context.Context, orgID, id, status, note string, seenAt time.Time, a Actor) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT m.finding_id::text, $3::timestamptz IS NULL OR greatest(m.joined_at, f.opened_at) <= $3 FROM security_attack_findings m JOIN security_attacks a ON a.id = m.attack_id JOIN security_findings f ON f.id = m.finding_id
+		WHERE a.org_id = $1 AND a.id::text = $2 ORDER BY f.status = 'resolved', f.status = 'acknowledged', f.last_seen_at DESC, f.id`, orgID, id, nullTime(seenAt))
 	if err != nil {
 		return nil, err
 	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
+	var all int
+	var ids []string
+	var finding string
+	var seen bool
+	if _, err := pgx.ForEachRow(rows, []any{&finding, &seen}, func() error {
+		if all++; seen {
+			ids = append(ids, finding)
+		}
+		return nil
+	}); err != nil {
 		return nil, err
 	}
-	if len(ids) == 0 {
+	if all == 0 {
 		return nil, ErrNotFound
 	}
 	changed := []string{}

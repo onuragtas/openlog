@@ -122,7 +122,11 @@ func TelegramText(ev Event) string {
 		}
 	}
 	add("Organization", ev.Organization.Name)
-	if ev.Event != EventTest {
+	switch ev.Event {
+	case EventTest:
+	case EventReview: // the finding's own message has the rest
+		add("Host", ev.Incident.Labels["host.name"])
+	default:
 		add("Severity", ev.lang().Severity(ev.Rule.Severity))
 		if !ev.plain() {
 			add("Value", ev.lang().F("%s (threshold %s)", fmtFloat(ev.Incident.Value), fmtFloat(ev.Incident.Threshold)))
