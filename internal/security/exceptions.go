@@ -109,9 +109,9 @@ func (s *Store) exception(ctx context.Context, orgID, id string) (*Exception, er
 
 // ListExceptions returns the running exceptions, soonest expiry first, or with ended the past ones, newest first.
 func (s *Store) ListExceptions(ctx context.Context, orgID string, ended bool, limit, offset int) ([]Exception, int, error) {
-	cond, order := ` e.ended_at IS NULL AND e.expires_at > now()`, ` ORDER BY e.expires_at, e.id`
+	cond, order := ` e.pattern_id IS NULL AND e.ended_at IS NULL AND e.expires_at > now()`, ` ORDER BY e.expires_at, e.id`
 	if ended {
-		cond, order = ` (e.ended_at IS NOT NULL OR e.expires_at <= now())`, ` ORDER BY coalesce(e.ended_at, e.expires_at) DESC, e.id`
+		cond, order = ` e.pattern_id IS NULL AND (e.ended_at IS NOT NULL OR e.expires_at <= now())`, ` ORDER BY coalesce(e.ended_at, e.expires_at) DESC, e.id`
 	}
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM security_exceptions e WHERE e.org_id = $1 AND`+cond, orgID).Scan(&total); err != nil {
@@ -168,6 +168,9 @@ func (s *Store) ExpireExceptions(ctx context.Context) (int, error) {
 	// An exception can outlive its finding, which was fixed in the meantime; then there is nothing to reopen.
 	if _, err := s.pool.Exec(ctx, `UPDATE security_exceptions e SET ended_at = $1, end_reason = 'expired' FROM security_findings f
 		WHERE f.id = e.finding_id AND e.ended_at IS NULL AND e.expires_at <= $1 AND f.status = 'resolved'`, now); err != nil {
+		return 0, err
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE security_exception_patterns SET ended_at = $1, end_reason = 'expired' WHERE ended_at IS NULL AND expires_at <= $1`, now); err != nil {
 		return 0, err
 	}
 	rows, err := s.pool.Query(ctx, `SELECT id::text, org_id::text FROM security_findings WHERE status = 'accepted' AND accepted_until <= $1

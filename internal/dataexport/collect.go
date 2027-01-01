@@ -66,6 +66,9 @@ var OrgDocuments = []document{
 		WHERE f.org_id::text = $1 ORDER BY f.created_at, f.id LIMIT 100000`},
 	{"security_exceptions.json", false, `SELECT to_jsonb(e) - 'org_id' - 'owner_user_id' - 'created_by' FROM security_exceptions e
 		WHERE e.org_id::text = $1 ORDER BY e.created_at, e.id`},
+	{"security_exception_patterns.json", false, `SELECT to_jsonb(p) - 'org_id' - 'owner_user_id' - 'created_by' FROM security_exception_patterns p
+		WHERE p.org_id::text = $1 ORDER BY p.created_at, p.id`},
+	{"security_protection_changes.json", false, `SELECT to_jsonb(c) - 'org_id' - 'undone_by' - 'undo' FROM security_protection_changes c WHERE c.org_id::text = $1 ORDER BY c.at, c.id LIMIT 100000`},
 	// The token that proves a domain is left out: it says who may have the domain scanned.
 	{"security_scan_targets.json", false, `SELECT to_jsonb(t) - 'org_id' - 'created_by' - 'verify_token' FROM security_scan_targets t
 		WHERE t.org_id::text = $1 ORDER BY t.created_at, t.id`},

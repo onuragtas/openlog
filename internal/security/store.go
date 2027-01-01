@@ -252,7 +252,16 @@ func (s *Store) observeTx(ctx context.Context, tx pgx.Tx, orgID string, groups [
 		return res, err
 	}
 
-	// 4. Apply them.
+	// 4. Apply them. The patterns are read only when something opens.
+	var patterns []ExceptionPattern
+	if slices.ContainsFunc(groups, func(g *group) bool {
+		f := found[g.fp]
+		return f != nil && len(g.obs) > 0 && (f.isNew || f.status == StatusResolved || f.status == StatusAccepted)
+	}) {
+		if patterns, err = activePatterns(ctx, tx, orgID, now); err != nil {
+			return res, err
+		}
+	}
 	out := &pgx.Batch{}
 	var opened []notifiable
 	for _, g := range groups {
@@ -273,7 +282,7 @@ func (s *Store) observeTx(ctx context.Context, tx pgx.Tx, orgID string, groups [
 		if len(f.fresh) == 0 {
 			continue
 		}
-		change, n := s.applyObservations(out, orgID, f, g, runID, now)
+		change, n := s.applyObservations(out, orgID, f, g, runID, patterns, now)
 		switch {
 		case change == nil:
 			res.Updated++
@@ -371,7 +380,7 @@ func (s *Store) freshEvents(ctx context.Context, tx pgx.Tx, groups []*group, fou
 
 // applyObservations queues the update of one locked finding. It returns the change when the finding opened or reopened, and what to
 // tell people about it.
-func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, g *group, runID string, now time.Time) (*Change, *notifiable) {
+func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, g *group, runID string, patterns []ExceptionPattern, now time.Time) (*Change, *notifiable) {
 	latest := &f.fresh[len(f.fresh)-1]
 	keep := true
 	for i := range f.fresh {
@@ -394,6 +403,12 @@ func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, 
 		// The engine has not written the expiry down yet.
 		status, acceptedUntil, reopened = StatusOpen, nil, true
 		s.endException(b, f.id, "expired", now)
+	}
+	if (f.isNew || reopened) && status == StatusOpen { // exception_patterns.go
+		if i := slices.IndexFunc(patterns, func(p ExceptionPattern) bool { return p.covers(latest) }); i >= 0 {
+			status, acceptedUntil = StatusAccepted, &patterns[i].ExpiresAt
+			defer s.acceptByPattern(b, orgID, f.id, &patterns[i], now) // after "opened"
+		}
 	}
 	// The newest observation describes the finding; an old one that arrived late only adds to its history.
 	describe := f.isNew || !latest.ObservedAt.Before(f.lastSeen)

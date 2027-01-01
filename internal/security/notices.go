@@ -72,6 +72,9 @@ func (n *notifier) run(ctx context.Context) {
 		if err != nil && ctx.Err() == nil {
 			n.log.Warn("cannot send security findings", "err", err)
 		}
+		if _, err := n.store.tellProtectionChanges(ctx); err != nil && ctx.Err() == nil {
+			n.log.Warn("cannot tell what weakened the protection", "err", err)
+		}
 		if now := time.Now(); now.Sub(filled) >= fillEvery && now.After(n.fillAfter) {
 			filled = now
 			if err := n.fill(ctx); err != nil && ctx.Err() == nil {

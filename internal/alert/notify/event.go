@@ -19,6 +19,9 @@ const (
 	// EventBlock is about an address at the firewall (docs/contracts/blocking.md §6): blocked, unblocked, or a firewall that could not be
 	// updated. incident.id is the block, or the firewall.
 	EventBlock = "security.block"
+	// EventProtection is a change that weakens the protection (docs/contracts/security-operations.md §5). No mute holds it back, and a channel that the change switched
+	// off gets it too. incident.id is the change.
+	EventProtection = "security.protection"
 	// EventAnswer is the answer to a question that somebody asked in a Telegram chat (security-review.md §10). It only goes there.
 	EventAnswer = "security.answer"
 	// EventSystem and EventSystemResolved are about openlog itself: a filling disk, writes that fail, an old backup (D-168). incident.id
@@ -31,7 +34,7 @@ const (
 // without any markup, and it has no value or threshold.
 func (ev Event) plain() bool {
 	switch ev.Event {
-	case EventFinding, EventSecurityDigest, EventReview, EventAnswer, EventBlock, EventSystem, EventSystemResolved:
+	case EventFinding, EventSecurityDigest, EventReview, EventAnswer, EventBlock, EventProtection, EventSystem, EventSystemResolved:
 		return true
 	}
 	return false
@@ -49,6 +52,8 @@ func (ev Event) openLabel() string {
 		return "Open findings"
 	case EventBlock:
 		return "Open openlog"
+	case EventProtection:
+		return "See it, or undo it"
 	case EventSystem, EventSystemResolved:
 		return "Open openlog"
 	}

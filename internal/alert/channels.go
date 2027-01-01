@@ -91,6 +91,8 @@ type PreparedChannel struct {
 	Secrets   map[string]string // complete plaintext secret set to store
 	Hints     map[string]string
 	Generated map[string]string // shown once in the create response
+	// DestinationChanged: messages go to somebody else than before (protection.go).
+	DestinationChanged bool
 }
 
 // PrepareChannel validates a channel write. existing/existingSecrets are the stored channel and its decrypted

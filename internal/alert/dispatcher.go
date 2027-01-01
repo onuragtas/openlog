@@ -229,7 +229,7 @@ func (d *Dispatcher) Process(ctx context.Context, del *Delivery) DeliveryOutcome
 	if del.Channel == nil {
 		return d.terminal(del, StatusFailed, "channel deleted", EventNotificationFailed)
 	}
-	if !del.Channel.Enabled && del.Kind != KindTest {
+	if !del.Channel.Enabled && del.Kind != KindTest && !aboutProtection(del) {
 		return d.terminal(del, StatusFailed, "channel disabled", EventNotificationFailed)
 	}
 	if withoutIncident(del.Kind) {
@@ -301,6 +301,14 @@ func (d *Dispatcher) Process(ctx context.Context, del *Delivery) DeliveryOutcome
 	return d.retryOrFail(del, now, att.Error, res.RetryAfter, att)
 }
 
+// aboutProtection: a channel that somebody switched off still hears that they did.
+func aboutProtection(del *Delivery) bool {
+	var ev struct {
+		Event string `json:"event"`
+	}
+	return del.Kind == KindFinding && json.Unmarshal(del.Payload, &ev) == nil && ev.Event == notify.EventProtection
+}
+
 // muteWithoutIncident postpones a finding while a mute matches its labels. Such a row has no rule, so only a mute of every rule applies.
 func (d *Dispatcher) muteWithoutIncident(ctx context.Context, del *Delivery, now time.Time) *DeliveryOutcome {
 	var ev notify.Event
@@ -309,6 +317,9 @@ func (d *Dispatcher) muteWithoutIncident(ctx context.Context, del *Delivery, now
 	}
 	if ev.Reply != nil {
 		return nil // somebody asked and waits
+	}
+	if ev.Event == notify.EventProtection {
+		return nil // the mute may be what it is about
 	}
 	m := MatchingMute(d.activeMutes(ctx, del.OrgID, now), "", ev.Incident.Labels, now)
 	if m == nil {

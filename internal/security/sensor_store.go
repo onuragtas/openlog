@@ -394,15 +394,15 @@ func (s *Store) ResetBaseline(ctx context.Context, orgID, host string, a Actor) 
 
 func (s *Store) dropSensorState(ctx context.Context, orgID, host string, a Actor, action string, statements []string) error {
 	return s.inTx(ctx, func(tx pgx.Tx) error {
-		var id string
-		if err := tx.QueryRow(ctx, `SELECT host_id FROM security_sensors WHERE org_id = $1 AND host_id = $2 FOR UPDATE`, orgID, host).Scan(&id); err != nil {
+		var name string
+		if err := tx.QueryRow(ctx, `SELECT host_name FROM security_sensors WHERE org_id = $1 AND host_id = $2 FOR UPDATE`, orgID, host).Scan(&name); err != nil {
 			return mapErr(err)
 		}
 		b := &pgx.Batch{}
 		for _, sql := range statements {
 			b.Queue(sql, orgID, host)
 		}
-		audit(b, orgID, a, action, "host", host, nil)
+		audit(b, orgID, a, action, "host", host, map[string]any{"name": name})
 		return tx.SendBatch(ctx, b).Close()
 	})
 }

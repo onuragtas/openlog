@@ -84,6 +84,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	s.reviewRoutes(route)       // security_review.go
 	s.blockRoutes(mux, route)   // blocks.go
 	s.attackRoutes(route)       // security_attacks.go
+	s.operationRoutes(route)    // security_operations.go (D-185)
 }
 
 func securityError(err error) error {

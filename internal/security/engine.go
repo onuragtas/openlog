@@ -206,7 +206,7 @@ func (e *Engine) timedWork(ctx context.Context) {
 	}
 	for name, fn := range map[string]func(context.Context) error{"overdue scans": e.store.SweepScans,
 		"stopped scanners": func(ctx context.Context) error { return e.store.SweepScanJobs(ctx, "") }, "digests": e.store.SendDigests, "pruning": e.store.Prune,
-		"deployments": e.labelDeployments, "machines without an agent": e.machines} {
+		"channels of security messages": e.store.rememberChannels, "deployments": e.labelDeployments, "machines without an agent": e.machines} {
 		if err := fn(ctx); err != nil && ctx.Err() == nil {
 			e.o.Log.Warn("security maintenance failed", "task", name, "err", err)
 		}
