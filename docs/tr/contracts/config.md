@@ -725,6 +725,7 @@ Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operation
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | Ne sıklıkta iş istediği (5–3600) |
 | `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Nuclei'nin saniyedeki istek sayısı (1–500). Konsol |
 | `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Sertifika kayıtlarında arama; `off` = sertifikalara bakılmaz. Konsol |
+| `OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL` | `https://github.com/projectdiscovery/nuclei-templates` | Yeni imzalı şablonların günde bir kez alındığı yer ([scanner.md](/tr/contracts/scanner) §4.6). Aynı yolları olan bir ayna ya da `off`. Konsol (açık ya da kapalı) |
 | `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | GitHub denetimi için salt okunur token. Konsol; oradan yalnızca kodla kurulmuş tarayıcılara verilir |
 | `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | GitHub'ın ya da bir GitHub Enterprise Server'ın API'si (`https://<host>/api/v3`). Konsol. Konsoldaki token yalnızca girildiği adresle kullanılır |
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | `openvasd`'nin adresi, ör. `http://openvasd:3000`; boş = ağ taraması yok |

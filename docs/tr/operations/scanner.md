@@ -145,15 +145,40 @@ Yalnızca çalıştığı makineyi görür. openlog başka yerde çalışıyorsa
 
 ## 5. GitHub {#_5-github}
 
-Hesap için [fine-grained token](https://github.com/settings/personal-access-tokens) oluştur: **salt okunur** repo yetkileri *Administration*, *Actions*, *Attestations*, *Contents*, *Metadata*, *Pull requests* ve *Webhooks*; organizasyonda ayrıca salt okunur organizasyon yetkileri
-*Administration*, *Members* ve *Webhooks*. Token'ı **Güvenlik → Tarayıcı** altında gir. openlog onu `OPENLOG_SECRETS_KEY` ile şifreleyip saklar, yalnızca organizasyonunun kodla kurulmuş tarayıcılarına verir ve bir daha kimseye göstermez.
-Token tek bir adres içindir: GitHub API'sinin adresini değiştiren, token'ı yeniden girmek zorundadır. openlog'da hiç durmasın istersen tarayıcıya `OPENLOG_SCANNER_GITHUB_TOKEN` olarak ver. Eksik yetki taramayı yarım bırakır ve orada adıyla yazılır. Yazabilen klasik token'lar reddedilir.
+Hesap için bütün repolara erişen bir [fine-grained token](https://github.com/settings/personal-access-tokens) oluştur ve şu **salt okunur** izinleri ver. Her biri bir işe yarar; olmayanın kontrolleri bir şey söylemez:
+
+| İzin | Ne için |
+|---|---|
+| Repo: *Administration* | branch koruması, deploy key'ler, workflow yetkileri, alışılmadık klonlar |
+| Repo: *Contents*, *Pull requests*, *Metadata* | incelenmeden değişen workflow dosyaları, sürümler, katılımcılar |
+| Repo: *Webhooks*, *Attestations* | webhook'lar, imzalı sürümler |
+| Repo: *Dependabot alerts*, *Code scanning alerts*, *Secret scanning alerts* | GitHub'ın kendi uyarıları. Sırrın kendisi hiçbir zaman okunmaz |
+| Hesap: *Email addresses* | hesaba eklenen yeni adres |
+| Organizasyon: *Administration*, *Members*, *Webhooks*, sahibi tarafından | her üyenin iki adımlı girişi, uygulamalar, yeni üyeler |
+
+Token'ı **Güvenlik → Tarayıcı** altında gir. openlog onu `OPENLOG_SECRETS_KEY` ile şifreleyip saklar, yalnızca organizasyonunun kodla kurulmuş tarayıcılarına verir ve bir daha kimseye göstermez.
+Token tek bir adres içindir: GitHub API'sinin adresini değiştiren, token'ı yeniden girmek zorundadır. openlog'da hiç durmasın istersen tarayıcıya `OPENLOG_SCANNER_GITHUB_TOKEN` olarak ver. Yazabilen klasik token'lar reddedilir.
+
+**Eksik olan bir kez söylenir:** *The GitHub token may not read everything that is checked* bulgusu eksik izinlerin hepsini adıyla yazar. Bir kontrolü istemiyorsan o bulguyu kabul et. GitHub, **kendi hesabında** iki adımlı giriş olup olmadığını yalnızca `read:user` kapsamlı klasik token'a gösterir; o token da gizli repoları görmez. Fine-grained token ile bulgu bir not olarak kalır; o tek ayarı kendin kontrol et.
+
+Tarayıcı, zaman penceresi ne olursa olsun **6 saatte bir** yeniden bakar ve yeni olanı bildirir: anahtarlar, e-posta adresleri, uygulamalar, katılımcılar, deploy key'ler, webhook'lar, herkese açılan ya da yok olan repo, incelenmeden değişen workflow. İlk tarama temeldir ve bunların hiçbirini bildirmez; bu yüzden hesaba bir kez kendin bak.
+Nasıl çalıştığı [contracts/scanner.md](/tr/contracts/scanner#_4-4-what-is-new-since-the-last-scan) sayfasındadır.
 
 Testler gerçek bir hesaba karşı değil, taklit bir API'ye karşı denendi. İlk sonuçlara bunu bilerek bak.
 
 ## 6. Alan adları {#_6-domains}
 
-SPF, DMARC ve DKIM sistemin DNS'i üzerinden okunur. Sertifikalar [crt.sh](https://crt.sh)'ten gelir; crt.sh böylece alan adlarını öğrenir. **Alan adlarının sertifikalarına bak** seçeneğini kapatmak bunu dışarıda bırakır. crt.sh sık sık meşguldür ve tarama o zaman yarım kalır.
+Alan adının kayıtları 6 saatte bir, sistemin DNS'i üzerinden okunur: SPF, DMARC, DKIM ve isim ya da posta sunucularının değişip değişmediği.
+
+Tarayıcı günde bir kez sertifika kayıtlarına da bakar ve alan adına benzeyen adları arar. Sertifikalar [crt.sh](https://crt.sh)'ten gelir; crt.sh böylece alan adlarını öğrenir. **Alan adlarının sertifikalarına bak** seçeneğini kapatmak bunu dışarıda bırakır. crt.sh sık sık meşguldür. O zaman tarama onsuz sürer ve ancak üç gün sonra bir bulgu bunu söyler.
+
+Şunlar için bulgu açılır:
+
+- daha önce hiçbir sertifikada olmayan bir ada ya da beklemediğin bir otoriteden kesilen sertifika;
+- artık olmayan bir yere giden ve başkasının üstüne alabileceği bir ad;
+- birinin kaydettiği ya da e-posta almaya başlayan benzer bir ad. Böyle en çok 400 ad, tarayıcının çalıştığı makinenin DNS'inde aranır. Kendi aldığın adları hedef olarak ekle; dışarıda kalırlar.
+
+İlk taramada var olanlar temeldir. Alan adının Nuclei taramaları yine gece ve hedefte yazan sıklıkta çalışır.
 
 ## 7. Bir ağda kimler var {#_7-who-is-on-a-network}
 
@@ -177,6 +202,7 @@ bir makine bu yüzden yalnız adresiyle bilinir. Ayrıntı: [contracts/discovery
 | Bir hedef hiç taranmıyor | pencere bütün hedeflere yetmiyor, alan adı kanıtlanmadı ya da hiçbir tarayıcıda o motor hazır değil |
 | "the host does not have this address" | host bir gündür envanter göndermedi ya da adresi değişti. Yeni adresiyle yeniden ekle |
 | "another host reports the same one" | iki host aynı adresi bildiriyor, örneğin aralarında gezen sanal bir adres |
+| Nuclei şablonlarının sürümü yanında not var | en yeni şablonlar alınamadı, öncekiler kullanılıyor. Tarayıcı bunun için `github.com` ve `codeload.github.com` adreslerine ulaşmalıdır; istersen **Tarayıcı ne yapsın** altından kapat |
 | Tekrar tekrar yarım | nedeni çalışmanın yanındadır; bir çalışma tam olana kadar o hedefin bulguları kapanmaz |
 
 Her şeyi durdurmak için taramayı konsoldan kapat ya da container'ı durdur: süren tarama elindekini gönderir ve yarım sayılır. Tarayıcısı olmayan bir sürüme dönmeden önce onu konsoldan kaldır.

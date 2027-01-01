@@ -166,6 +166,8 @@ Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-179.
 - **Keşif (D-179):** agent'ların zaten gördüğü komşu adreslerden ve bağlantılardan, agent'ı olmayan makineler bulunur; ağ taranmaz. İsteyen,
   onay verip tarayıcıya kendi özel ağını da yoklatabilir. Her makine "agent kur", "kurulamaz" ya da "bizim değil" olarak işaretlenir; ağa yeni
   giren makine bulgu olabilir.
+- **Hesap, alan adı, image ve dışarıdan görünüş (D-187):** GitHub hesabında ve alan adında son taramadan bu yana yeni olanlar, GitHub'ın kendi uyarıları, container image'larının açıkları ve destek sonu, internetten gerçekten erişilen
+  portlar, saldırılarda kullanılan açıkların her tarayıcıda işaretlenmesi ve repolar için hazır CI taraması.
 - **Telegram'dan soru (D-177):** hesabını bağlamış kullanıcı AI incelemesine serbest soru sorar; aynı salt okunur araçlar ve günlük sınır.
 
 **Kabul:** temiz bir Ubuntu/Debian kurulumu sağlamlık bulgusu açmaz; özel kontrol sorgusu veritabanına yazamaz; log'a gizlenmiş bir talimat AI

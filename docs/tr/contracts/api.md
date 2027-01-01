@@ -2135,6 +2135,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
 | `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | tek saldırıya ait bulgular: `status`, `host_id`; bulguları ve zaman çizelgesiyle tek saldırı; hepsini üstlenme, yeniden açma ya da çözme; [security.md](/tr/contracts/security) §14 |
 | `GET /security/addresses` · `PUT` | genel adreslerle ilgili neyin sorulduğu, AbuseIPDB anahtarı (girer, bir daha çıkmaz) ve herkese açık listeler; [security.md](/tr/contracts/security) §13 |
+| `GET /security/exposure` · `PUT` | kendi public adreslerinizin hangi portlarına internetten erişildiği ve bunun ayarları; [security.md](/tr/contracts/security) §16 |
 | `GET /security/telegram` · `POST …/code` · `DELETE …/links/{user_id}` | düğmeli kanallar ve bağlı hesaplar; çağıranın kendi hesabını bağlayacağı kod (yalnızca oturum açmış kişiler); bağlantıyı kaldırma; [alerting.md](/tr/contracts/alerting) §5.3 |
 | `GET /security/scanner` · `PUT …/settings` | tarayıcının durumu; ayarlar ve onay |
 | `PUT /security/scanner/options` | tarayıcıların konsoldan aldıkları; GitHub token'ı girer, bir daha çıkmaz |
@@ -2142,7 +2143,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | hedefler, alan adı kanıtı, şimdi tara |
 | `GET /security/scanner/candidates` | adresleriyle host'lar, container'ların çalıştırdığı image'lar ve host'ların bulunduğu ağlar |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | taramalar; durdurma; taramanın yol açtığı ve bildirilmeyen log satırları |
-| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` | yalnızca `openlog-scanner`: iş alma, haber verme; keşfin bulduğu makineleri gönderme |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` · `POST …/{id}/facts` | yalnızca `openlog-scanner`: iş alma, haber verme; keşfin bulduğu makineleri gönderme ve gördüklerinin listelerini gönderir |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | yalnızca `openlog-scanner`: kodu anahtarla değiştirme (oturumsuz, adres başına sınırlı); ayarları |
 | `GET /security/checks` · `GET …/{id}` · `GET …/hosts` · `GET …/templates` | son sonuçlarıyla özel kontroller; sürümleri ve geçmişiyle biri; veritabanı sunan host'lar; başlangıç sorguları ([custom-checks.md](custom-checks.md)) |
 | `POST /security/checks` · `PUT`, `DELETE …/{id}` · `POST …/{id}/restore` · `PUT …/{id}/enabled` | kontrol yazmak; eski sürüme dönmek; açıp kapatmak |

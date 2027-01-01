@@ -51,6 +51,7 @@ containers:
   docker_socket: /var/run/docker.sock   # host path, resolved under host.root_path; the agent user needs access (docker group = root-equivalent)
   # CRI sockets (containerd, k3s, CRI-O): their containers are added to Docker's; [] disables. Usually root-only.
   cri_sockets: [/run/containerd/containerd.sock, /run/k3s/containerd/containerd.sock, /var/run/crio/crio.sock]
+  images: true                   # read once per image which packages the images of running Docker containers contain; nothing runs in them
 
 logs:
   enabled: true                  # nothing is read unless files, journald or auto_from_discovery is configured

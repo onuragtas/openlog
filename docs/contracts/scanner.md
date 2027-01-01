@@ -3,7 +3,7 @@
 `openlog-scanner` is an optional container that looks at hosts, domains, container images, GitHub accounts and private networks and sends what it finds to
 openlog as [security findings](security.md). openlog decides what is scanned, when and for how long; the scanner asks for the scan that is due.
 
-This file is binding for the tables `security_scan_*` and `security_scanners` (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`), the packages
+This file is binding for the tables `security_scan_*` and `security_scanners` (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`, `0160`), the packages
 `internal/scanner` and `internal/scantarget`, the command `cmd/openlog-scanner` and the API `/api/v1/security/scanner/*`. How to install it is in
 [operations/scanner.md](../operations/scanner.md).
 
@@ -50,6 +50,7 @@ and scanning stops until somebody agrees again.
 |---|---|---|
 | `disabled_scans` | none | scans that are not handed out. This is also how OpenVAS is switched off while its engine runs |
 | `nuclei_rate` | 30 | requests per second of Nuclei, and connections per second of a network discovery |
+| `nuclei_updates` | on | fetch newer signed templates once a day (§4.6) |
 | `ct_url` | `https://crt.sh` | certificate log search, `https` only; `off` = none |
 | `github_api_url` | `https://api.github.com` | `https` only |
 | `github_token` | none | write-only |
@@ -106,7 +107,12 @@ A target that fails its check is a failed run, and so a finding. Its older findi
 | `failed` | nothing can be concluded: the target is down, its check failed, the scanner died | the next night |
 
 What looks like success and is not counts as partial or failed: a target that stopped answering, a host without any open port, an OpenVAS check that timed out,
-an SSH server that turned the scanner away, a GitHub permission the token lacks, a DNS server that failed, an image in which Trivy knows no package.
+an SSH server that turned the scanner away, a DNS server that failed, an image in which Trivy knows no package.
+
+**Light scans.** `github` and `domain` only read an API or public records. They run every **6 hours**, whatever the interval of the target, the time window and the load of the machine: a stolen account or domain must not wait until the morning.
+They still wait for another scan of the organization that runs. A light scan that is 24 hours late is a finding. What costs more of a domain, the certificate logs and the similar names, is done once a day.
+
+**What a scan could not judge.** A GitHub permission the token lacks, and certificate logs that do not answer, do not make a run partial. The run names the rules it could not look at (`not_judged`), and their findings stay as they are; everything else closes and opens as usual.
 
 **Pressure.** The scanner reads the machine's pressure stall information and does not start while the machine waits for memory, disk or processors. Three
 readings above a limit in 15 seconds stop a running scan. Without that information (`/proc/pressure`) it does not scan, unless it is told to. Processor pressure counts only while less than 15 % of the
@@ -133,8 +139,8 @@ So a feed update that renames a check or changes its severity updates the findin
 | OpenVAS | `openvasd` with about 26 000 checks of network services on all TCP ports, `safe_checks` on. Severity from the feed's CVSS vectors | denial of service, password guessing, default accounts, checks that need a login (openlog compares packages itself); results below `min_qod` |
 | Nuclei | the HTTP templates on ports 443 and 80, signed ones only | denial of service, fuzzing, password guessing, default logins, templates that need an outside server; results of severity info |
 | Trivy | known vulnerabilities of the packages in the image, read from the registry without a login | what has no fix yet, unless it is critical |
-| GitHub | branch protection and rulesets, workflow permissions, allowed actions, deploy keys, webhooks, outside collaborators, workflows whose last change did not come through a merged pull request, unsigned releases; for an organization also two-factor authentication and the base permission | forks and archived repositories |
-| Domain | SPF, DMARC, DKIM, and the issuers of valid certificates in the public certificate logs | DKIM selectors that are neither common nor given: they cannot be listed |
+| GitHub | branch protection and rulesets, workflow permissions, allowed actions, deploy keys, webhooks, outside collaborators, workflows whose last change did not come through a merged pull request, unsigned releases; the second factor of the account, or of every member of an organization, and whether the organization requires it; the base permission; GitHub's own alerts (Dependabot, code scanning, secret scanning); and what is new (§4.4) | forks and archived repositories; alerts below high; packages that only developers use; the value of a secret; the audit log, which only GitHub Enterprise Cloud has, and so who cloned a repository from where |
+| Domain | SPF, DMARC, DKIM, the issuers of valid certificates in the public certificate logs, names that somebody else could take over; and what is new (§4.4) | DKIM selectors that are neither common nor given: they cannot be listed; names without a valid certificate |
 | Discovery | who is on a private network: a few TCP connections per address, the SSH greeting, certificate and page title. Its result are [machines without an agent](discovery.md), not findings | everything that looks for holes; addresses that have an agent |
 
 **Quality of detection** is how sure a check is: 100 for one that used the hole, 30 for one that guessed from a version number. Distributions fix holes without changing
@@ -142,9 +148,53 @@ the version, so most of the guesses are wrong, and 70 hides them.
 
 **Certificates.** Without expected issuers every issuer is one low finding. Once the issuers of a domain are entered, a certificate of any other is high.
 
+**Missing permissions.** Whatever the token may not read is one low finding, `github.token-permissions`, which names each missing read-only permission and what needs it, not one per repository. Whether the account has a second factor is shown by GitHub only to a classic token
+with the scope `read:user`; when nothing else is missing, the finding is only a note (info). A repository that does not use Dependabot, code scanning or secret scanning is no gap.
+
+**GitHub's alerts.** Dependabot: one finding per package and repository, critical and high. Code scanning: one per rule and repository. Secrets: one per secret, critical when GitHub says that it still works or was seen in public. GitHub is asked to leave the secret out (`hide_secret`), and openlog does not read that field.
+
+**Takeover.** Each name that a valid certificate was issued for, at most 300, is looked up. An alias for a name that does not exist is `domain.dangling-cname` (high). It is `domain.takeover` (critical) when nobody has registered the domain it points to, or when a hosting service answers that
+nobody has claimed the name there; for that the scanner reads the first page of names that point to such a service, and only of those.
+
 **The GitHub token** must not be able to write. A classic token with a scope that writes is refused. GitHub does not tell what a fine-grained token may do, so that is up to you.
 
 **Synthetic monitoring** is not part of this: whether a certificate is valid and a name resolves is watched every minute by its `tls` and `dns` checks.
+
+### 4.4 What is new since the last scan
+
+Some things are only worth a word when they change. For these the scanner sends **lists** (`POST …/jobs/{id}/facts`), and openlog compares them with those of the scan before (`internal/security/scan_facts.go`, D-187).
+
+| Scan | Lists |
+|---|---|
+| GitHub | SSH keys, signing keys and e-mail addresses of an account; apps and members of an organization; repositories and whether they are public; per repository deploy keys, webhooks (only the host they send to), collaborators, workflow files, days with unusually many clones |
+| Domain | name servers, mail servers, names in certificates, similar domain names |
+| Discovery | open ports of each machine without an agent; openlog makes this list from the result of the scan |
+
+- **The first list is the baseline and says nothing.** Each list has its own, so a repository or a machine that is new does not report everything in it, and a permission that the token gets later does not either.
+- A list that could not be read is not sent, and nothing is concluded from it. Something is gone only when a list that was read to its end no longer has it.
+- What is new is an event of the built-in rules of the category `scan_change` ([security.md](security.md) §4): severe ones are sent at once. More than 10 of one kind in one scan become one finding.
+- Removing a target removes its lists. Names of things are kept, keys and secrets never are.
+
+**Workflows.** A changed workflow file is reported unless the change came through a merged pull request: high when it was made by a bot, by nobody GitHub knows, or by somebody with at most one commit in the repository, else medium.
+
+**Clones.** GitHub counts the clones of 14 days and does not say who made them. A day is unusual when a private repository was cloned by more different machines than on any day before, and at least 3; or more than three times as often as ever, and at least 20 times more. At least 3 earlier days with clones are needed.
+
+**Similar names.** openlog makes up at most 400 names that people take for the domain (`examp1e.com`, `example-login.com`, `example.net`, letters of other alphabets) and looks them up in the DNS, about 20 a second. Those that exist at the first scan are the baseline. One that is registered later is medium, and high as soon as it
+takes e-mail. Names that are targets of the organization are left out. Nothing connects to such a name.
+
+### 4.5 Older scanners and servers
+
+Scanner and openlog are updated one after the other, so each names what it knows (`features` in the claim and in the scan): `facts` (§4.4), `light` and `not_judged` (§4.1). Without `light`, an older scanner gets its scans in the time window as before. To an older openlog the scanner sends no lists, leaves out the checks that came with D-187,
+and reports a missing permission as a partial run.
+
+### 4.6 Newer Nuclei templates
+
+A hole is used within days, and its template must not wait for a release of openlog. Once a day, before a Nuclei scan, the scanner looks for a newer release of the [templates](https://github.com/projectdiscovery/nuclei-templates) and keeps it in its cache directory.
+
+- **Only templates with a good signature are kept.** The project signs every template. The scanner checks each one with the certificate that Nuclei itself contains, and Nuclei checks it again.
+- A download with less than 90 % of the templates in the image, or with more than a tenth unsigned, is refused as a whole. Word lists have no signature and always come from the image.
+- When anything fails, the templates that are there stay in use, and the version on the scanner page says why. Only GitHub is asked, and nothing about you is sent.
+- **Switching it off:** the setting above, or `OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL=off`. The same variable takes a mirror.
 
 ## 5. Licences
 
@@ -190,6 +240,7 @@ The endpoints are in [api.md](api.md) "Security findings" and `openapi.yaml`. Au
 | `security_scan_targets`, `security_scan_checks` | targets, and when each scan of them is due |
 | `security_scan_jobs` | scans (90 days); a unique index lets one run at a time |
 | `security_scan_suppressed` | lines left out (§6), with their scan |
+| `security_scan_fact_sets`, `security_scan_facts` | the lists of §4.4 as the last scan saw them, and when each was first read |
 | `security_scan_options` | what scanners take from the console, with the encrypted token |
 | `security_scanners` | enrolled scanners, and others that asked in the last week |
 | `security_scanner_enrollments` | codes as SHA-256, with the key each was exchanged for |

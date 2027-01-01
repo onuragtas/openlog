@@ -726,6 +726,7 @@ Variables marked "console" can be set under **Security → Scanner** instead; a 
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | How often it asks for work (5–3600) |
 | `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Requests per second of Nuclei (1–500). Console |
 | `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Certificate log search; `off` = certificates are not looked at. Console |
+| `OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL` | `https://github.com/projectdiscovery/nuclei-templates` | Where newer signed templates come from, once a day ([scanner.md](scanner.md) §4.6). A mirror with the same paths, or `off`. Console (on or off) |
 | `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | Read-only token for GitHub audits. Console, which gives it to enrolled scanners only |
 | `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | API of GitHub, or of a GitHub Enterprise Server (`https://<host>/api/v3`). Console. The token from the console is only used with the address it was entered for |
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | Address of `openvasd`, e.g. `http://openvasd:3000`; empty = no network scans |

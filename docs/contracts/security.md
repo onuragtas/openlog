@@ -170,6 +170,33 @@ The rules over the events of the security sensor and about the hosts themselves 
 (`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) in [dmarc.md](dmarc.md) §3, and those about the origin of programs (`openlog.program-*`, `openlog.image-unknown-origin`, category `program_origin`) in
 [program-origin.md](program-origin.md) §5. These categories are for built-in rules only.
 
+Those of the category `scan_change` say what is new since the last scan of a GitHub account, a domain or a network ([scanner.md](scanner.md) §4.4). They are events about the target of the scan:
+
+| Rule | Severity |
+|---|---|
+| `openlog.github-access-key` new SSH key on a GitHub account | high |
+| `openlog.github-signing-key` new key for signing commits | high |
+| `openlog.github-email` new e-mail address on a GitHub account | high |
+| `openlog.github-app` new app in a GitHub organization | high |
+| `openlog.github-member` new member of a GitHub organization | medium |
+| `openlog.github-collaborator` somebody from outside got access to a repository, or may do more | high |
+| `openlog.github-deploy-key` new deploy key | high |
+| `openlog.github-webhook` new webhook, or another receiver | high |
+| `openlog.github-repository-public` a private repository was made public | critical |
+| `openlog.github-repository-new-public` new public repository | medium |
+| `openlog.github-repository-gone` a repository was deleted or moved | high |
+| `openlog.github-workflow-changed` workflow changed without a pull request | medium |
+| `openlog.github-workflow-stranger` the same by a bot, by nobody GitHub knows, or by somebody new to the repository | high |
+| `openlog.github-clone-spike` private repository cloned unusually often | high |
+| `openlog.domain-name-servers` name servers of a domain changed | high |
+| `openlog.domain-mail-servers` mail servers of a domain changed | high |
+| `openlog.domain-certificate-name` certificate for a name that no earlier one had | medium |
+| `openlog.domain-lookalike-active` a similar domain name began to take e-mail | high |
+| `openlog.domain-lookalike-registered` a similar domain name was registered | medium |
+| `openlog.machine-port-new` new open port on a machine without an agent ([discovery.md](discovery.md) §5) | medium |
+
+What is in container images and what the internet reaches (`container_image`, `exposure`) is in §15 and §16.
+
 ## 5. Evaluation
 
 Rules read what the operating system logs: journald, and the files syslog writes (`auth.log`, `secure`, `syslog`, `messages`, `cron`…).
@@ -209,8 +236,8 @@ Findings use the alert channels, routing rules, mutes and outbox of [alerting.md
 **Vulnerable packages.** Most vulnerabilities of installed packages raise no finding: a host has hundreds, and the list of vulnerabilities is the place to
 work through them. One does, `openlog.host-exploited-package` (high): a package with a vulnerability from CISA's catalog of exploited ones, with or without a
 fix. There is one finding per host and package; a further exploited vulnerability of the same package does not open a second one. Packages that are known
-not to run, such as an old kernel, are left out. Checked every five minutes against what the matcher concluded, it closes when the package was updated. Libraries
-of applications raise none yet.
+not to run, such as an old kernel, are left out. Checked every five minutes against what the matcher concluded, it closes when the package was updated. Libraries of
+applications are treated the same way: `openlog.app-exploited-library` (high) is one finding per service and library ([apm.md](apm.md) §14), sent at once, and closes when no host runs the vulnerable version any more.
 
 Routing rules see the rule types `security_finding` and `security_digest`, the severity (`critical` → `critical`, `high` → `warning`, others → `info`)
 and the labels `host.id`, `host.name`, `security.severity`, `security.source`, `security.rule`, `security.kind`, `security.subject`. When no rule matches,
@@ -257,6 +284,7 @@ curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&
 | `started_at` | orders runs. One that started before the latest complete run of a scope is refused (`409`) |
 | `more` | further requests with the same `id` follow; the run ends with the first request without it. For more than 5000 findings or 16 MiB |
 | `next_within_seconds` | how soon the next run is expected |
+| `not_judged` | ids of rules that this run could not look at, at most 200. A complete run leaves their findings as they are |
 
 **Only a complete run resolves findings:** the state findings of the same scanner, in the run's scopes, that the run did not report and nothing newer
 did. Say `complete` only when the whole scope was looked at: an empty complete run closes everything in it.
@@ -268,7 +296,12 @@ A run that is `partial` or `failed`, that never sends its last request (6 hours)
 lines. Severity comes from `security-severity` (9, 7, 4), else from `level`. Suppressed, passed and absent results are left out. A
 file that says that its tool failed, or that has no `results`, is recorded as `partial` whatever `status` says.
 
+The result of a tool that looks for secrets (gitleaks, TruffleHog) is high when it says nothing about severity. A ready script for a CI is in [operations/repository-scans.md](../operations/repository-scans.md).
+
 [openlog-scanner](scanner.md) uses the same format for its own scans.
+
+**What attackers use.** Each finding of a run, whoever sent it, is compared with [CISA's catalog of known exploited vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) by the CVEs in its rule id, title, item and the evidence attribute `cve`. Links in `references` do not count, because advisories name
+others there. One that is in the catalog gets `known_exploited` in its context (§12), is raised from high to critical and from anything lower to high, and is sent at once. When the catalog grows, the next run marks what is open.
 
 ### 7.1 For code inside openlog
 
@@ -284,6 +317,9 @@ with `Server.SetHostEvents`; the timeline (§9) shows them, and says `unavailabl
 
 | Table | Holds |
 |---|---|
+| `security_scan_fact_sets`, `security_scan_facts` | what the last scan saw, to tell what is new ([scanner.md](scanner.md) §4.4) |
+| `container_images` | the images that run, with their vulnerable packages (§15); replaced with every match |
+| `security_exposure_settings`, `security_exposure` | what an organization chose about its public addresses, and the last answer for each (§16) |
 | `security_findings`, `security_finding_history`, `security_finding_events` | findings, their history, and the keys of counted events (16 days) |
 | `security_exceptions` | exceptions, past ones included |
 | `security_settings`, `security_rules` | settings; own rules and switched-off built-in ones |
@@ -368,6 +404,8 @@ Accepted risks are counted in `accepted` and do not open a control. Each control
 |---|---|
 | `rule:<id>`, one per built-in rule (§4) | it is switched on, the rules ran without an error in the last hour, and a system log arrived in the last 24 hours; for `openlog.database-*` instead of the log: a database watch is switched on, and for `openlog.check-*`: a custom check is |
 | `rule:openlog.machine-new` | the same rules run, it is switched on ([discovery.md](discovery.md) §5), and a host reported neighbours in the last 24 hours |
+| `rule:openlog.github-*`, `rule:openlog.domain-*` | they are switched on, and a scan of an account or of a domain sent its lists in the last 48 hours |
+| `rule:openlog.app-*`, `rule:openlog.image-*` (§15), `rule:openlog.exposure-*` (§16) | they are switched on, and the advisories for libraries were synced in the last 7 days, an image was matched in the last 26 hours, or the index answered about an address in the last 48 hours |
 | `system_logs` | a host sent its system log in the last 24 hours |
 | `host_inventory` | a host sent an inventory in the last 24 hours |
 | `host_vulnerabilities`, `app_libraries` | the advisories were synced in the last 7 days, and there is a host with an inventory or a running service with a library list |
@@ -394,12 +432,13 @@ A finding of a log or sensor rule carries `context`: what openlog knew when it o
 | `user`, `target_user`, `command_line`, `directory`, `login_method`, `remote_address`, `remote_port` | the line of sshd or sudo |
 | `process_chain` | up to 6 programs, each started by the next, from the sensor's events of the 24 hours before |
 | `systemd_unit`, `container`, `image` | the host's inventory within 3 hours; only when the process itself is in it, or the program runs in one place |
+| `known_exploited` | CVEs of the finding that are in CISA's catalog (§7). Also on findings of scanners, images and libraries |
 | `login_address`, `login_method`, `login_at`, `login_other_addresses` | the last SSH login of the user of the session within the 12 hours before. Linux does not say which login a session belongs to, so other addresses of the same user are named |
 
 - **Nothing more is collected from a host for it.** The host is not asked.
 - **It is not part of the identity** (§2): another process id or address is the same finding. It stays as it was when the finding opened, and is replaced when the finding opens again.
 - Values are masked like evidence, on one line, at most 300 bytes (`command_line` 1024).
-- Findings of scanners, and those that opened before openlog had this, have none. `security_findings.context_at` says when the last two rows of the table were looked up.
+- Findings of scanners have only `known_exploited`, and those that opened before openlog had this have none. `security_findings.context_at` says when the last two rows of the table were looked up.
 
 ## 13. Addresses
 
@@ -452,3 +491,55 @@ The timeline holds the samples the findings kept (§1), at most 10 each, so it i
 ### 14.1 For code inside openlog
 
 An `Observation` takes part when its `Links` are set; `eventLinks` makes them from the context. `security.Store.AddMessageButton` puts a further button under findings in Telegram, and `telegrambot.Bots.Handle` says what pressing it does.
+
+## 15. Container images
+
+The infra agent reads what is inside the images of the running **Docker** containers, and openlog compares it with the same advisories as the packages of hosts (D-187).
+
+**How it is read.** Once per image, from one of its containers, through the Docker API the agent uses already (`GET /containers/{id}/archive`): the database of dpkg, apk or rpm, `os-release`, and the start of the container's own program for its version of Go. Nothing runs in a container, nothing is written, and no registry is asked, so
+private images need no password. Of the environment only the version variables of official images are kept, such as `PG_VERSION` ([semantic-conventions.md](semantic-conventions.md) §3). The security sensor has no part in it and no access to Docker. `containers.images: false` in the agent's configuration switches it off.
+
+**One finding per image,** by its name (`postgres:16`), however many containers and hosts run it; the evidence names them and the worst eight packages.
+
+| Rule | Severity |
+|---|---|
+| `openlog.image-exploited-package` a package with a vulnerability that attackers use | high, sent at once |
+| `openlog.image-critical-packages` critical vulnerabilities for which a fix is published | high |
+| `openlog.image-outdated-packages` vulnerabilities of high severity for which a fix is published | medium |
+| `openlog.image-unsupported` a version of PostgreSQL, Redis, Node.js… whose support has ended | high |
+| `openlog.image-os-unsupported` the distribution inside gets no free updates any more | medium |
+| `openlog.image-go-unsupported` the program was built with a version of Go without updates for half a year | low |
+
+An image has at most one of the first three. Left out on purpose: vulnerabilities without a fix, unless attackers use them, because nobody can do anything about them; those of the kernel, which a container does not bring; the system inside when the program itself is unsupported. Projects that end a release every few months (nginx, Traefik,
+Grafana, Kafka, Elasticsearch, Keycloak) count a year after the end, RabbitMQ and HAProxy half a year.
+
+**When.** The matcher runs every hour, findings are brought up to date every 10 minutes, and close when no container runs the old image any more. When the matcher has not run for 26 hours, or an image could not be read, nothing closes. The dates of the releases are in the code (`internal/security/eol_products.go`), from
+[endoflife.date](https://endoflife.date); nobody is asked.
+
+**Limits.** Containers of Kubernetes (containerd, CRI-O) are not read, nor are rpm databases from before 2020 (RHEL 8 and older) and images without a package manager. Libraries of a language inside an image are seen only when its application runs an openlog agent ([apm.md](apm.md) §14). Packages that a container installed by itself are seen
+when it was the one that was read.
+
+## 16. What the internet reaches
+
+A host knows what it listens on, and not what the firewalls in front of it let through. [Shodan](https://www.shodan.io) looks at every address of the internet, and publishes what it found as [InternetDB](https://internetdb.shodan.io), free and without a key. openlog asks it about your own public addresses (D-187).
+
+| What is sent | To whom | When |
+|---|---|---|
+| one public IP address per request, in the path, with the user agent `openlog` | `internetdb.shodan.io` | once a day per address, also when it failed; at most one per second |
+
+**Nothing else is sent:** no host name, no organization, no version, no port. Private, shared, documentation and reserved addresses are never sent. Like with every request, Shodan sees the address that openlog's server connects from. openlog itself connects to none of the ports.
+
+**Which addresses.** Those that hosts report on their network interfaces, and up to 50 that an admin entered, such as that of a router. At most 200 per organization. Addresses of domains are not taken, because they often belong to a CDN or a hosting company.
+
+| Rule | Severity |
+|---|---|
+| `openlog.exposure-sensitive-port` a database, the API of Docker or Kubernetes, a remote desktop… | high |
+| `openlog.exposure-port` any other port that is not allowed | medium |
+| `openlog.exposure-vulnerability` known vulnerabilities, guessed from the versions that services show; high when attackers use one | medium |
+
+**Quiet on an ordinary server:** ports 22, 80 and 443 are allowed from the start, and the list can be changed. Addresses that Shodan marks as those of a CDN are left out.
+
+- Shodan updates its index about once a week. A port that was closed can stay a finding until then.
+- **Silence closes nothing.** When the index does not answer, the last answer counts for 7 days, and then the findings stay as they are. After three failures in a row it is left alone for an hour. An address leaves when its host reports again without it; one of a silent host stays for 30 days.
+
+**Switching it off.** Security → Settings → Ports that the internet reaches, per organization (`PUT /security/exposure`, audit event `security.exposure.settings.update`). For the whole server `OPENLOG_SECURITY_EXPOSURE_URL=off`, or `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false`.
