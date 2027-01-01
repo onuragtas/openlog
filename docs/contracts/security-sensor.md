@@ -245,7 +245,7 @@ Nothing. Ubuntu 22.04, 24.04 and Debian 12, with OpenSSH, sudo, cron, PostgreSQL
 - **Redis, Valkey, Memcached, Elasticsearch, OpenSearch and ClickHouse are asked**, because their configuration does not say from outside whether they want a password: Redis overwrites its own command line, for one. The question is `PING`, `version`, `GET /` or `SELECT 1`, without
   credentials, and only on an address other machines can reach. The others are judged by their configuration.
 - The containers' writable layers are found through `/proc` and Docker's own files. The Docker socket is not touched.
-- All checks run one after the other on one thread, which gets between 0.1% and 0.5% of a CPU, as much as the rest of the sensor leaves.
+- All checks run one after the other on one thread, which gets between 0.05% and 0.3% of a CPU, as much as the rest of the sensor leaves.
 
 ### Decoy files
 

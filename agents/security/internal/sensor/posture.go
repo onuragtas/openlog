@@ -29,9 +29,10 @@ const (
 	checkAgain  = 10 * time.Minute // after a bad moment
 	// A result that did not change is repeated this often, for a server that lost it or learned to read it since.
 	checkRepeat = 6 * time.Hour
-	// The checks get between 0.1% and 0.5% of a CPU, as much as the rest leaves.
-	minCheckShare = 0.001
-	maxCheckShare = 0.005
+	// The checks get between 0.05% and 0.3% of a CPU, as much as the rest leaves. The walk for setuid programs takes its share of what is left too (files.AdaptDeepShare), and
+	// this one gives way earlier: the checks have hours.
+	minCheckShare = 0.0005
+	maxCheckShare = 0.003
 )
 
 func (s *Sensor) checksFile() string { return filepath.Join(s.cfg.StateDir, "checks.json") }
@@ -46,7 +47,13 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 	share := maxCheckShare
 	h := s.checkedHost()
 	h.SelfRead = readsItself(ctx, s.cfg.Decoys)
-	h.Pace = posture.Pacer(ctx, func() float64 { return share })
+	h.Pace = posture.Pacer(ctx, func() float64 {
+		s.stMu.Lock()
+		used := s.cpu
+		s.stMu.Unlock()
+		share = checkShare(share, used, s.cfg.CPUPercent)
+		return share
+	})
 	type told struct {
 		last sensorevent.Posture
 		at   time.Time
@@ -54,6 +61,7 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 	}
 	state := map[string]*told{}
 	for {
+		ran := false
 		for _, c := range posture.Checks() {
 			t := state[c.Name]
 			if t == nil {
@@ -63,13 +71,7 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 			if time.Now().Before(t.due) {
 				continue
 			}
-			s.stMu.Lock()
-			used := s.cpu
-			s.stMu.Unlock()
-			if share = share * 5 / 4; used > 0.75*s.cfg.CPUPercent {
-				share /= 2
-			}
-			share = min(max(share, minCheckShare), maxCheckShare)
+			ran = true
 			p, ok := h.Run(ctx, c)
 			if ctx.Err() != nil {
 				return
@@ -88,16 +90,29 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 			s.enqueue([]send.Event{{Kind: sensorevent.KindPosture, At: time.Now(), Body: p}}, queue.PriorityFiles)
 			t.last, t.at = p, time.Now()
 		}
-		if b, err := json.Marshal(h.Memory); err == nil {
-			if err := os.WriteFile(s.checksFile(), b, 0o600); err != nil {
-				s.log.Warn("state of the checks not saved", "error", err)
+		if ran {
+			if b, err := json.Marshal(h.Memory); err == nil {
+				if err := os.WriteFile(s.checksFile(), b, 0o600); err != nil {
+					s.log.Warn("state of the checks not saved", "error", err)
+				}
 			}
+			debug.FreeOSMemory()
 		}
-		debug.FreeOSMemory()
 		if !sleep(ctx, checksTick) {
 			return
 		}
 	}
+}
+
+// checkShare adapts the share of the checks to what the whole sensor used over the last minute. It is asked at every rest, so it moves slowly up and fast down.
+func checkShare(share, used, limit float64) float64 {
+	switch {
+	case used > 0.6*limit:
+		share /= 2
+	case used < 0.5*limit:
+		share *= 1.1
+	}
+	return min(max(share, minCheckShare), maxCheckShare)
 }
 
 func (s *Sensor) checkedHost() *posture.Host {

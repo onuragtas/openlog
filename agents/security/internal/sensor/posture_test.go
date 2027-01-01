@@ -27,3 +27,19 @@ func TestProgramsThatNameADecoy(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+func TestTheChecksGiveWay(t *testing.T) {
+	share := maxCheckShare
+	for range 10 {
+		share = checkShare(share, 1.9, 2)
+	}
+	if share != minCheckShare {
+		t.Fatalf("%v while the sensor is near its limit", share)
+	}
+	for range 100 {
+		share = checkShare(share, 0.3, 2)
+	}
+	if share != maxCheckShare {
+		t.Fatalf("%v with room to spare", share)
+	}
+}

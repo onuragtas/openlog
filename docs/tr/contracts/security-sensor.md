@@ -244,7 +244,7 @@ Hiçbir şey. Ubuntu 22.04, 24.04 ve Debian 12'nin; dağıtımın OpenSSH, sudo,
 - **Redis, Valkey, Memcached, Elasticsearch, OpenSearch ve ClickHouse'a sorulur**, çünkü parola isteyip istemedikleri dışarıdan yapılandırmalarında görünmez: örneğin Redis kendi komut satırının üzerine yazar. Soru, kimlik bilgisi olmadan `PING`, `version`, `GET /` ya da `SELECT 1`'dir
   ve yalnız başka makinelerin ulaşabildiği bir adreste sorulur. Diğerleri yapılandırmalarından değerlendirilir.
 - Container'ların yazılabilir katmanları `/proc` ve Docker'ın kendi dosyalarıyla bulunur. Docker soketine dokunulmaz.
-- Bütün denetimler tek thread'de art arda çalışır; bu thread, sensörün geri kalanının bıraktığı kadar, bir CPU'nun %0,1'i ile %0,5'i arasını alır.
+- Bütün denetimler tek thread'de art arda çalışır; bu thread, sensörün geri kalanının bıraktığı kadar, bir CPU'nun %0,05'i ile %0,3'ü arasını alır.
 
 ### Yem dosyalar {#decoy-files}
 

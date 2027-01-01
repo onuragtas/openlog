@@ -88,7 +88,8 @@ host() {
 start() {
 	docker exec -d "$1" sh -c 'mkdir -p /run/openlog-infra-agent; exec /work/openlog-infra-agent -config /etc/openlog-infra-agent/config.yaml >/var/log/infra.log 2>&1'
 	# The user and the capabilities of the systemd unit; without systemd the rest of its sandbox is not there.
-	docker exec -d -e "OPENLOG_SECURITY_CPU_PERCENT=${CPU:-}" -e "OPENLOG_SECURITY_DECOYS=${DECOYS:-}" "$1" sh /test/inside.sh sensor
+	docker exec -d -e "OPENLOG_SECURITY_CPU_PERCENT=${CPU:-}" -e "OPENLOG_SECURITY_DECOYS=${DECOYS:-}" \
+		-e "OPENLOG_SECURITY_CHECKS=${CHECKS:-}" "$1" sh /test/inside.sh sensor
 }
 
 host_id() { docker exec "$1" cat /run/openlog-infra-agent/host-id; }
@@ -234,7 +235,9 @@ posture() {
 	id=$(host_id "$c")
 	baseline "$id"
 	wait_sql 240 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.posture-sudo-nopasswd' AND status = 'open'" || die "the setting is no finding"
-	wait_sql 240 "SELECT 1 FROM security_posture WHERE host_id = '$id' HAVING count(*) = 12" || die "not every check reported"
+	# Comparing the system's programs with their packages is the last one and takes minutes, because the checks get 0.3% of a CPU.
+	wait_sql 1500 "SELECT 1 FROM security_posture WHERE host_id = '$id' HAVING count(*) = 12" || die "not every check reported"
+	docker exec "$c" sh /test/inside.sh usage | sed -n 1p
 	sql "SELECT check_name, complete_at IS NOT NULL, error FROM security_posture WHERE host_id = '$id' ORDER BY 1"
 	from=$(date +%s)
 	docker exec "$c" cat /root/old-passwords.txt >/dev/null
