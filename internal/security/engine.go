@@ -61,6 +61,8 @@ type EngineOptions struct {
 	Sensor SensorReader
 	// Vulns reads the vulnerable packages; nil = they raise no findings.
 	Vulns VulnReader
+	// Images reads which container images run; nil = their origin is not checked.
+	Images ImageReader
 	// Context reads what else is known about an event when its finding opens; nil = findings have what the event itself says.
 	Context ContextReader
 	// Addresses looks up public addresses; nil = nothing is looked up or downloaded.
@@ -87,6 +89,8 @@ type Engine struct {
 
 	vulnsAt map[string]time.Time // organization -> when its packages were last looked at
 	osAt    map[string]time.Time // organization -> when its operating systems were
+	// originAt and imagesAt are when the origin of what it runs was last judged, and its containers were last read (origin.go).
+	originAt, imagesAt map[string]time.Time
 
 	sensorSeen seenSet
 
@@ -113,6 +117,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 		o.Now = time.Now
 	}
 	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{},
+		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
 		cSensorRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_sensor_runs_total",
@@ -1056,6 +1061,11 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
 		{`DELETE FROM network_machines WHERE last_seen_at < $1`, machineKeep},
 		{`DELETE FROM network_observers WHERE last_at < $1`, machineKeep},
+		{`DELETE FROM security_dmarc_reports WHERE end_at < $1`, dmarcKeep},
+		{`DELETE FROM security_origin_items i USING security_origin_hosts h WHERE h.org_id = i.org_id AND h.host_id = i.host_id AND h.kind = i.kind AND h.reported_at < $1`, originKeep},
+		{`DELETE FROM security_origin_hosts WHERE reported_at < $1`, originKeep},
+		// A build stays as long as something it produced runs, however old it is.
+		{`DELETE FROM security_builds b WHERE received_at < $1 AND NOT EXISTS (SELECT 1 FROM security_origin_items i WHERE b.id IN (i.build_id, i.before_build))`, buildKeep},
 		{`DELETE FROM ingest_liveness WHERE last_at < $1`, 24 * time.Hour},
 		{`DELETE FROM security_blocks b WHERE b.ended_at < $1 AND NOT EXISTS (SELECT 1 FROM security_block_targets t WHERE t.block_id = b.id AND t.state = 'removing')`, 400 * 24 * time.Hour},
 		{`DELETE FROM security_address_info WHERE looked_up_at < $1`, 30 * 24 * time.Hour},

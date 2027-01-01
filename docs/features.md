@@ -527,6 +527,11 @@ allowlist it learns and you approve. It reads only, sends hashes and never conte
 **[Custom checks](guide/custom-checks.md)** are rules about your own data: a read-only query that a host runs on its database, such as a balance that does not match its transactions, or a watch that reports who writes to a
 sensitive table, changes rights or touches a decoy. The owner of the host decides whether a query written in openlog may run there.
 
+**[Program origin](guide/program-origin.md)** compares what runs with what your CI built: a program or container image that no build produced is a finding, and one that replaced a program of your CI a critical one. Ready steps for GitHub Actions, GitLab CI and Jenkins. A preview
+shows what would be reported before you switch it on.
+
+**[E-mail senders](guide/dmarc.md)** reads the DMARC reports about your domains, from a mailbox, a file or the API: who sends in your name, what passes, and when it is safe to make the policy stricter.
+
 ## Alerts
 
 ![Incidents](images/alerts-incidents.png)

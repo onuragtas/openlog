@@ -10,6 +10,7 @@ import { ReadOnlyNotice } from "@/components/ReadOnly";
 import { AddressSettings } from "@/components/security/AddressSettings";
 import { AttackDetail, AttacksList } from "@/components/security/Attacks";
 import { ComplianceView } from "@/components/security/ComplianceView";
+import { DmarcDomainPage, DmarcPage } from "@/components/security/DmarcPage";
 import { BlocksList } from "@/components/security/BlocksList";
 import { CustomChecks } from "@/components/security/CustomChecks";
 import { ExceptionsList } from "@/components/security/ExceptionsList";
@@ -17,6 +18,7 @@ import { FindingDetail } from "@/components/security/FindingDetail";
 import { FirewallSettings } from "@/components/security/FirewallSettings";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
+import { OriginPage } from "@/components/security/OriginPage";
 import { OutboundAllowlist } from "@/components/security/OutboundAllowlist";
 import { Questions } from "@/components/security/Questions";
 import { ReviewNotes } from "@/components/security/ReviewNotes";
@@ -34,6 +36,7 @@ const findingRoute = getRouteApi("/app/security/findings/$id");
 const attacksRoute = getRouteApi("/app/security/attacks");
 const attackRoute = getRouteApi("/app/security/attacks/$id");
 const exceptionsRoute = getRouteApi("/app/security/exceptions");
+const dmarcRoute = getRouteApi("/app/security/dmarc/$domain");
 const blocksRoute = getRouteApi("/app/security/blocks");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
@@ -43,6 +46,8 @@ const TABS = [
   { to: "/security/blocks", label: "security.tabs.blocks" },
   { to: "/security/sensors", label: "security.tabs.sensors" },
   { to: "/security/outbound", label: "security.tabs.outbound" },
+  { to: "/security/origin", label: "security.tabs.origin" },
+  { to: "/security/dmarc", label: "security.tabs.dmarc" },
   { to: "/security/rules", label: "security.tabs.rules" },
   { to: "/security/checks", label: "security.tabs.checks" },
   { to: "/security/scanner", label: "security.tabs.scanner" },
@@ -197,6 +202,28 @@ export function SecuritySensorsPage() {
 
 export function SecurityOutboundPage() {
   return <OutboundAllowlist />;
+}
+
+export function SecurityOriginPage() {
+  return <OriginPage />;
+}
+
+export function SecurityDmarcPage() {
+  return <DmarcPage />;
+}
+
+export function SecurityDmarcDomainPage() {
+  const { t } = useTranslation();
+  const { domain } = dmarcRoute.useParams();
+  return (
+    <div className="flex flex-col gap-3">
+      <Link to="/security/dmarc" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        {t("security.dmarc.back")}
+      </Link>
+      <DmarcDomainPage key={domain} domain={domain} />
+    </div>
+  );
 }
 
 export function SecurityRulesPage() {

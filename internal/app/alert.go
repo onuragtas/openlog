@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net/netip"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,6 +21,7 @@ import (
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/hostdeploy"
 	"github.com/onuragtas/openlog/internal/quota"
+	"github.com/onuragtas/openlog/internal/scantarget"
 	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/serversettings"
 	"github.com/onuragtas/openlog/internal/slo"
@@ -157,7 +160,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	leasesDone := make(chan struct{})
 	go func() { defer close(leasesDone); leases.Run(leaseCtx) }()
 	var wg sync.WaitGroup
-	wg.Add(4)
+	wg.Add(5)
 	go func() { defer wg.Done(); ev.Run(ctx) }()
 	// Security rules and the timed work of findings (exceptions, digests); one more ClickHouse reader next to the alert rules.
 	findingStore := security.NewStore(pool, a.PublicURL)
@@ -169,8 +172,12 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 		Vulns:     security.ClickHouseVulns{DB: db},
 		OS:        security.ClickHouseOS{DB: db},
 		Machines:  security.ClickHouseMachines{DB: db},
+		Images:    security.ClickHouseImages{DB: db},
 		Instance:  instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
+	reports := security.NewDMARCReader(findingStore, security.DMARCOptions{Instance: instance, Dial: scantarget.DialChecked(nil, mailServerAddr(cfg)),
+		Log: log.With("job", "dmarc"), Registerer: adm.Registry()})
+	go func() { defer wg.Done(); reports.Run(ctx) }()
 	// Telegram channels with buttons (D-174); without one it only looks whether there is one.
 	bots := telegrambot.New(telegrambot.Options{Instance: instance, Store: telegrambot.NewStore(pool, kr), Findings: findingStore, Sender: alertSender(cfg),
 		PublicURL: a.PublicURL, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
@@ -187,6 +194,22 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	stopLeases()
 	<-leasesDone
 	return nil
+}
+
+// mailServerAddr decides which addresses the mail server with an organization's DMARC reports may have: public ones, and private ones where
+// the operator lets checks reach those too. Never this machine itself or the metadata service of a cloud.
+func mailServerAddr(cfg config.Config) func(netip.Addr) (netip.Addr, error) {
+	check := scantarget.CheckPublicAddr
+	if cfg.SyntheticsAllowPrivateNetworks() && !cfg.Alert.BlockPrivateDestinations {
+		check = scantarget.CheckRegistryAddr
+	}
+	return func(a netip.Addr) (netip.Addr, error) {
+		b, err := check(a)
+		if err != nil { // the text of the scanner's check is about scans
+			return b, fmt.Errorf("openlog may not connect to %s (OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS, OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS)", a)
+		}
+		return b, nil
+	}
 }
 
 // securityAddresses is what openlog knows, and may ask, about the addresses in findings (security.md §13).

@@ -3176,6 +3176,309 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/dmarc:
+    get:
+      tags: [security]
+      operationId: getSecurityDmarc
+      description: The mailbox that receives DMARC reports, and the domains the organization has proven with what the reports of the last 30 days say (dmarc.md). Admin or higher.
+      responses:
+        "200":
+          description: Mailbox and domains
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityDmarc" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/dmarc/settings:
+    put:
+      tags: [security]
+      operationId: updateSecurityDmarc
+      description: >-
+        Full replacement. mailbox null removes the mailbox; the reports stay. The password is stored encrypted and is never shown. It belongs to one user on one server:
+        for another it has to be sent again. The connection always uses port 993 with TLS. Admin or higher; audit event security.dmarc.settings.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [min_messages]
+              properties:
+                min_messages: { type: integer, minimum: 1, maximum: 1000000, description: "A source that never passes is reported when it sent more than this in 7 days" }
+                mailbox:
+                  type: [object, "null"]
+                  required: [host, username]
+                  properties:
+                    host: { type: string, maxLength: 253 }
+                    username: { type: string, maxLength: 320 }
+                    password: { type: string, maxLength: 500, description: "Left out: the stored one is kept" }
+                    folder: { type: string, maxLength: 200, description: "Default INBOX" }
+      responses:
+        "200":
+          description: As it is now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityDmarc" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/dmarc/read:
+    post:
+      tags: [security]
+      operationId: readSecurityDmarc
+      description: >-
+        Reads the mailbox within a minute instead of within the hour. from_start reads it from its first e-mail on, for reports that were left out because their domain was
+        not proven; what is known already does not count twice. Admin or higher; audit event security.dmarc.read.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { from_start: { type: boolean } } }
+      responses:
+        "202": { description: It will be read }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/dmarc/reports:
+    post:
+      tags: [security]
+      operationId: addSecurityDmarcReports
+      description: >-
+        Takes one report file as the receiver sent it: XML, gzip, zip, or the whole e-mail. Reports about domains that the organization has not proven are left out and named
+        in the answer. At most 16 MiB. An API key with the role findings_writer, or admin or higher; audit event security.dmarc.upload.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: What was in the file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityDmarcResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: Larger than 16 MiB }
+
+  /api/v1/security/dmarc/domains/{domain}:
+    parameters:
+      - { name: domain, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityDmarcDomain
+      description: Who sent e-mail in the name of a domain in the last 30 days, what needs a decision first. At most 200 sources. Admin or higher.
+      responses:
+        "200":
+          description: Domain
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityDmarcDomainDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/dmarc/domains/{domain}/allowed:
+    parameters:
+      - { name: domain, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: allowSecurityDmarcSource
+      description: Lets a forwarder or mailing list fail for this domain. Admin or higher; audit event security.dmarc.source.allow.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [network]
+              properties:
+                network: { type: string, description: "An address or a network, at most a /16 (IPv6 /32)" }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: The domain as it is now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityDmarcDomainDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/dmarc/allowed/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityDmarcSource
+      description: Takes the permission away. Admin or higher; audit event security.dmarc.source.delete.
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/origin:
+    get:
+      tags: [security]
+      operationId: getSecurityOrigin
+      description: Which programs and images have to come from the organization's CI, and how the comparison stands (program-origin.md). Admin or higher.
+      responses:
+        "200":
+          description: Settings and counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityOrigin" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/origin/settings:
+    put:
+      tags: [security]
+      operationId: updateSecurityOrigin
+      description: >-
+        Full replacement. preview compares and reports nothing. on needs at least one build that a CI has sent. Admin or higher; audit event security.origin.settings.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { $ref: "#/components/schemas/SecurityOriginState" }
+                paths: { type: array, maxItems: 50, items: { type: string, maxLength: 500 }, description: "Paths of programs; * is one name, /** at the end everything below" }
+                image_prefixes: { type: array, maxItems: 50, items: { type: string, maxLength: 500 }, description: "Beginnings of image names" }
+      responses:
+        "200":
+          description: As it is now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityOrigin" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/origin/programs:
+    get:
+      tags: [security]
+      operationId: listSecurityOriginPrograms
+      description: The programs that services run and the images that containers run, with the build each is from; what is wrong first. Admin or higher.
+      parameters:
+        - { name: host_id, in: query, schema: { type: string } }
+        - { name: verdict, in: query, schema: { type: string }, description: "One or more of changed, unknown, waiting, unchecked, match, outside, separated by commas" }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Part of the path, image, service or container" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: Programs and images
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [programs, total, has_more]
+                properties:
+                  programs: { type: array, items: { $ref: "#/components/schemas/SecurityOriginProgram" } }
+                  total: { type: integer }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/origin/accept:
+    post:
+      tags: [security]
+      operationId: acceptSecurityOrigin
+      description: >-
+        Says that what runs now and is in no build is right, each program exactly as it is; for the day on which a CI starts to report. Only in the preview. Admin or higher;
+        audit event security.origin.accept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 1, maxLength: 500 } } }
+      responses:
+        "200":
+          description: How many were accepted
+          content:
+            application/json:
+              schema: { type: object, required: [accepted], properties: { accepted: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/builds:
+    get:
+      tags: [security]
+      operationId: listSecurityBuilds
+      description: What the CI has sent, newest first. Admin or higher.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: Builds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [builds, total, has_more]
+                properties:
+                  builds: { type: array, items: { $ref: "#/components/schemas/SecurityBuild" } }
+                  total: { type: integer }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: addSecurityBuild
+      description: >-
+        Says what a CI built (program-origin.md §2). Sending a build again adds what is new in it. An API key with the role build_writer, which can do nothing else, or admin or
+        higher. At most 1 MiB; audit event security.build.add.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job, build, artifacts]
+              properties:
+                job: { type: string, maxLength: 300 }
+                build: { type: [string, integer], description: "Number or name of the build" }
+                commit: { type: string, pattern: "^[0-9a-fA-F]{7,64}$" }
+                built_at: { type: string, format: date-time, description: "Default: now" }
+                artifacts:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    description: Either a file with its sha256, or an image with its digest
+                    properties:
+                      path: { type: string }
+                      sha256: { type: string, pattern: "^[0-9a-fA-F]{64}$" }
+                      image: { type: string }
+                      digest: { type: string, pattern: "^sha256:[0-9a-fA-F]{64}$" }
+      responses:
+        "200":
+          description: The build as it is stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityBuild" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/security/blocks:
     get:
       tags: [security]
@@ -8017,13 +8320,14 @@ paths:
                 name: { type: string, minLength: 1, maxLength: 200 }
                 role:
                   type: string
-                  enum: [viewer, member, admin, findings_writer, scanner, security_reader]
+                  enum: [viewer, member, admin, findings_writer, scanner, security_reader, build_writer]
                   default: viewer
                   description: >-
                     What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys.
                     findings_writer can send results of a security scanner and do nothing else (D-161).
                     scanner is for openlog-scanner: it takes the scan that is due and sends its results (D-162).
                     security_reader reads what a viewer reads and the security findings, and changes nothing (D-169).
+                    build_writer says what a CI built and does nothing else, not even read (D-176).
                     A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
                 expires_at:
                   type: [string, "null"]
@@ -12725,6 +13029,146 @@ components:
         columns: { type: array, items: { $ref: "#/components/schemas/SecurityCheckColumn" } }
         result: { $ref: "#/components/schemas/SecurityCheckState" }
 
+    SecurityDmarc:
+      type: object
+      required: [min_messages, mailbox, secrets_configured, domains]
+      properties:
+        min_messages: { type: integer }
+        mailbox:
+          oneOf:
+            - { $ref: "#/components/schemas/SecurityDmarcMailbox" }
+            - { type: "null" }
+        secrets_configured: { type: boolean, description: "false: no password can be stored, because OPENLOG_SECRETS_KEY is not set" }
+        domains: { type: array, items: { $ref: "#/components/schemas/SecurityDmarcDomain" }, description: "Every proven domain, and domains below one with reports" }
+    SecurityDmarcMailbox:
+      type: object
+      required: [host, username, folder, password_set, password_unreadable, last_read_at, last_ok_at, last_error, next_read_at, last_result]
+      properties:
+        host: { type: string }
+        username: { type: string }
+        folder: { type: string }
+        password_set: { type: boolean }
+        password_unreadable: { type: boolean, description: "It was encrypted with another OPENLOG_SECRETS_KEY and has to be entered again" }
+        last_read_at: { type: [string, "null"], format: date-time }
+        last_ok_at: { type: [string, "null"], format: date-time }
+        last_error: { type: string, description: "Why it could not be read the last time; empty when it could" }
+        next_read_at: { type: [string, "null"], format: date-time }
+        last_result: { $ref: "#/components/schemas/SecurityDmarcResult" }
+    SecurityDmarcResult:
+      type: object
+      required: [mails, added, duplicate, old, no_report, full, unproven, unproven_domains]
+      properties:
+        mails: { type: integer }
+        added: { type: integer }
+        duplicate: { type: integer, description: "Known already" }
+        old: { type: integer, description: "From more than 30 days ago" }
+        no_report: { type: integer, description: "E-mails without a readable report" }
+        full: { type: integer, description: "Left out because the organization stores as many as it may" }
+        unproven: { type: integer, description: "About domains the organization has not proven" }
+        unproven_domains: { type: array, items: { type: string }, description: "The first 10 of them" }
+    SecurityDmarcDomain:
+      type: object
+      required: [domain, policy, sub_policy, percent, reports, reporters, from, to, current, messages, passed, sources, unauthorized, ready_for_reject]
+      properties:
+        domain: { type: string }
+        policy: { type: string, description: "none, quarantine or reject, as the newest report saw it; empty without one" }
+        sub_policy: { type: string }
+        percent: { type: integer }
+        reports: { type: integer }
+        reporters: { type: integer }
+        from: { type: [string, "null"], format: date-time }
+        to: { type: [string, "null"], format: date-time }
+        current: { type: boolean, description: "false: no report came in the last 3 days, and findings stay as they are" }
+        messages: { type: integer, format: int64 }
+        passed: { type: integer, format: int64 }
+        sources: { type: integer }
+        unauthorized: { type: integer, description: "Sources that never pass and sent more than min_messages in 7 days" }
+        ready_for_reject: { type: boolean }
+    SecurityDmarcDomainDetail:
+      type: object
+      required: [domain, sources, allowed]
+      properties:
+        domain: { $ref: "#/components/schemas/SecurityDmarcDomain" }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [address, name, owner, messages, spf_passed, dkim_passed, passed, last_seen_at, allowed, unauthorized]
+            properties:
+              address: { type: string }
+              name: { type: string, description: "From reverse DNS; empty when it is not known" }
+              owner: { type: string, description: "Of the network; empty when it is not known" }
+              messages: { type: integer, format: int64 }
+              spf_passed: { type: integer, format: int64, description: "Passed SPF for the domain in From" }
+              dkim_passed: { type: integer, format: int64 }
+              passed: { type: integer, format: int64, description: "Passed either, which is what DMARC asks for" }
+              last_seen_at: { type: string, format: date-time }
+              allowed: { type: boolean }
+              unauthorized: { type: boolean }
+        allowed:
+          type: array
+          items:
+            type: object
+            required: [id, network, note, created_by_email, created_at]
+            properties:
+              id: { type: string }
+              network: { type: string }
+              note: { type: string }
+              created_by_email: { type: string }
+              created_at: { type: string, format: date-time }
+    SecurityOriginState: { type: string, enum: ["off", preview, "on"] }
+    SecurityOrigin:
+      type: object
+      required: [state, paths, image_prefixes, verdicts, hosts, silent_hosts, builds, last_build_at, builds_silent]
+      properties:
+        state: { $ref: "#/components/schemas/SecurityOriginState" }
+        paths: { type: array, items: { type: string } }
+        image_prefixes: { type: array, items: { type: string } }
+        verdicts: { type: object, additionalProperties: { type: integer }, description: "How many programs and images have each verdict" }
+        hosts: { type: integer, description: "Hosts that say what runs on them" }
+        silent_hosts: { type: integer, description: "Of them, those whose last report is older than 3 hours; nothing closes for them" }
+        builds: { type: integer }
+        last_build_at: { type: [string, "null"], format: date-time }
+        builds_silent: { type: boolean, description: "The CI has sent nothing for 30 days, so no finding closes" }
+    SecurityOriginProgram:
+      type: object
+      required: [host_id, host_name, kind, name, reference, hash, used_by, size, skipped, since, verdict, reported_at, build, previous_build]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        kind: { type: string, description: "program or image" }
+        name: { type: string, description: "Path of the program, or the image without its tag" }
+        reference: { type: string }
+        hash: { type: string }
+        used_by: { type: array, items: { type: string }, description: "Services or containers" }
+        size: { type: integer, format: int64 }
+        skipped: { type: string, description: "Why there is nothing to compare: interpreter, too_large, unreadable or no_digest; empty when there is" }
+        since: { type: string, format: date-time }
+        verdict: { type: string, description: "match, unknown, changed, waiting, unchecked, outside, or empty before the first comparison" }
+        reported_at: { type: string, format: date-time }
+        build:
+          oneOf:
+            - { $ref: "#/components/schemas/SecurityBuild" }
+            - { type: "null" }
+        previous_build:
+          description: The build that what ran here before was from
+          oneOf:
+            - { $ref: "#/components/schemas/SecurityBuild" }
+            - { type: "null" }
+    SecurityBuild:
+      type: object
+      required: [id, job, build, commit, built_at, received_at, accepted, note, sent_by]
+      properties:
+        id: { type: string }
+        job: { type: string }
+        build: { type: string }
+        commit: { type: string }
+        built_at: { type: string, format: date-time }
+        received_at: { type: string, format: date-time }
+        accepted: { type: boolean, description: "No CI built it: somebody said that what runs is right, and note says why" }
+        note: { type: string }
+        sent_by: { type: string }
+        artifacts: { type: integer, description: "Only in the list of builds" }
     SecurityOutboundRuleInput:
       type: object
       required: [program, destination, port, decision]
@@ -17809,7 +18253,7 @@ components:
               properties:
                 id: { type: string }
                 name: { type: string }
-                role: { type: string, enum: [viewer, member, admin, findings_writer, scanner, security_reader] }
+                role: { type: string, enum: [viewer, member, admin, findings_writer, scanner, security_reader, build_writer] }
             - { type: "null" }
         organization:
           description: The organization of this request (X-Openlog-Org-Id or the default one); null without memberships.
@@ -17919,7 +18363,7 @@ components:
         id: { type: string }
         name: { type: string }
         prefix: { type: string }
-        role: { type: string, enum: [viewer, member, admin, findings_writer, scanner, security_reader], description: "What the key may do (api.md \"Roles\", D-133); owner is not a key role" }
+        role: { type: string, enum: [viewer, member, admin, findings_writer, scanner, security_reader, build_writer], description: "What the key may do (api.md \"Roles\", D-133); owner is not a key role" }
         scope: { type: string, enum: [read, write], description: "Derived from role and kept for older clients: read for a viewer key, write for a member or admin key" }
         created_by_user_id: { type: string }
         created_by_email: { type: string }

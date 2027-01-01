@@ -30,6 +30,7 @@ func (s *Store) claimSensorStreams(ctx context.Context, instance string, n int) 
 	if _, err := s.pool.Exec(ctx, `INSERT INTO security_sensor_streams (org_id, next_run_at)
 		SELECT o.id, $1 FROM organizations o WHERE o.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM security_sensor_streams x WHERE x.org_id = o.id)
 		  AND (EXISTS (SELECT 1 FROM host_identities i WHERE i.org_id = o.id) OR EXISTS (SELECT 1 FROM security_sensors x WHERE x.org_id = o.id)
+		    OR EXISTS (SELECT 1 FROM security_origin_settings g WHERE g.org_id = o.id)
 		    OR EXISTS (SELECT 1 FROM sign_in_failures f JOIN memberships m ON m.user_id = f.user_id WHERE m.org_id = o.id))
 		ON CONFLICT DO NOTHING`, now); err != nil {
 		return nil, err
@@ -380,7 +381,9 @@ func (s *Store) ForgetSensor(ctx context.Context, orgID, host string, a Actor) e
 		`DELETE FROM security_file_heads WHERE org_id = $1 AND host_id = $2`,
 		`DELETE FROM security_files WHERE org_id = $1 AND host_id = $2`,
 		`DELETE FROM security_posture WHERE org_id = $1 AND host_id = $2`,
-		`DELETE FROM security_outbound_seen WHERE org_id = $1 AND host_id = $2`})
+		`DELETE FROM security_outbound_seen WHERE org_id = $1 AND host_id = $2`,
+		`DELETE FROM security_origin_items WHERE org_id = $1 AND host_id = $2 AND kind = 'program'`,
+		`DELETE FROM security_origin_hosts WHERE org_id = $1 AND host_id = $2 AND kind = 'program'`})
 }
 
 // ResetBaseline takes the next complete report of every category as the new state of the host's files, for a host that was reinstalled.

@@ -459,7 +459,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `OPENLOG_ALERT_ENABLED` | `true` | Yalnızca `openlog-allinone`: evaluator ve dispatcher'ı süreç içinde çalıştırır |
-| `OPENLOG_SECRETS_KEY` | `` | Kanal secret'ları, entegrasyon ayarı parolaları, sentetik kontrollerin gizli başlık değerleri ve iki adımlı girişin gizli anahtarları için Base64 32 byte AES-256-GCM anahtarı (`openssl rand -base64 32`). O olmadan kanallar kaydedilemez, test edilemez, teslim edilemez, entegrasyon ayarları parola saklayamaz, iki adımlı giriş kurulamaz ve sentetik kontrollerin başlık değerleri şifrelenmeden saklanır. Yedeklerinle birlikte sakla. Her api, alert ve ingest pod'unda aynı değer |
+| `OPENLOG_SECRETS_KEY` | `` | Kanal secret'ları, entegrasyon ayarı parolaları, sentetik kontrollerin gizli başlık değerleri, iki adımlı girişin gizli anahtarları ve DMARC posta kutularının parolaları için Base64 32 byte AES-256-GCM anahtarı (`openssl rand -base64 32`). O olmadan kanallar kaydedilemez, test edilemez, teslim edilemez, entegrasyon ayarları parola saklayamaz, iki adımlı giriş kurulamaz ve sentetik kontrollerin başlık değerleri şifrelenmeden saklanır. Yedeklerinle birlikte sakla. Her api, alert ve ingest pod'unda aynı değer |
 | `OPENLOG_SECRETS_KEY_PREVIOUS` | `` | Rotasyon sırasında şifre çözmek için hâlâ kabul edilen, virgülle ayrılmış eski anahtarlar (sonra `openlog-alert rotate-secrets` çalıştır) |
 | `OPENLOG_PUBLIC_URL` | `` | Bildirimlerdeki bağlantılar için web arayüzü base URL'i (`https://openlog.example.com`); boş = bağlantı yok |
 | `OPENLOG_ALERT_LEASE_TTL` | `30s` | Kural lease ömrü (≥ 5s): ölü bir pod'un kuralları bu süreden sonra taşınır |
@@ -641,7 +641,7 @@ bağla. Private ağlara izin verilen yerde bir üye diğer bütün iç servisler
 | Değişken | Varsayılan | Servisler | Açıklama |
 |---|---|---|---|
 | `OPENLOG_SYNTHETICS_ENABLED` | `true` | api | `/api/v1/synthetics/*` sunar ve zamanlayıcıyı leader'da çalıştırır |
-| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api | Kontrollerin private, loopback ve CGNAT adreslere erişmesine izin verir; openlog'un kendi veritabanları ve iç portları hariç. openlog'un özel ağdaki bir güvenlik duvarına bağlanıp bağlanamayacağını da belirler ([blocking.md](/tr/contracts/blocking) §2) |
+| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api, alert | Kontrollerin private, loopback ve CGNAT adreslere erişmesine izin verir; openlog'un kendi veritabanları ve iç portları hariç. openlog'un özel ağdaki bir güvenlik duvarına bağlanıp bağlanamayacağını da belirler ([blocking.md](/tr/contracts/blocking) §2). `openlog-alert` bu durumda [DMARC raporlarının](/tr/contracts/dmarc) posta kutusunun private bir adresi olmasına izin verir, loopback hiçbir zaman olmaz. Bu değerin ve `OPENLOG_SIGNUP_ENABLED`'ın api'dekiyle aynı olması gerekir; compose dosyası ve Helm chart'ı bunu sağlar |
 | `OPENLOG_SYNTHETICS_MAX_CONCURRENT` | `20` | api | Leader'da tüm organizasyonların toplam eşzamanlı çalıştırması (1–1000) |
 | `OPENLOG_SYNTHETICS_TENANT_MAX_CONCURRENT` | `5` | api | Bir organizasyonun eşzamanlı çalıştırması (1–`OPENLOG_SYNTHETICS_MAX_CONCURRENT`), böylece tek tenant tüm havuzu kullanamaz |
 | `OPENLOG_SYNTHETICS_MAX_RESPONSE_BYTES` | `1048576` | api | Bir çalıştırmanın okuduğu yanıt gövdesi (1024–67108864); daha büyük yanıt kesilmek yerine çalıştırmayı başarısız yapar |

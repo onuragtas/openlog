@@ -40,6 +40,7 @@ import 'analytics.dart';
 import 'rum.dart';
 import 'sampling.dart';
 import 'security.dart';
+import 'security_origin.dart';
 import 'security_review.dart';
 import 'security_checks.dart';
 import 'security_sensor.dart';
@@ -439,6 +440,12 @@ class Sections {
       SecuritySensorsController(client);
   late final SecurityOutboundController securityOutbound =
       SecurityOutboundController(client);
+  late final SecurityDmarcController securityDmarc = SecurityDmarcController(
+    client,
+  );
+  late final SecurityOriginController securityOrigin = SecurityOriginController(
+    client,
+  );
   SecurityReviewsController securityReviews(String findingId) =>
       SecurityReviewsController(client, findingId);
   SecurityFindingController securityFinding(String id) =>
@@ -727,6 +734,8 @@ class Sections {
     machines,
     securityOutbound,
     securityChecks,
+    securityDmarc,
+    securityOrigin,
     logs,
     logPatterns,
     logVolume,

@@ -41,6 +41,7 @@ Olaylar `POST /v1/logs` ile giden OTLP log kayıtlarıdır; `event.name` `openlo
 | `process`, `connection` | eşit olanların ilki hemen; sonraki 5 dakikadakiler `count` ile tek olay |
 | `posture` | §10'daki bir denetimin sonucu: değişince ve 6 saatte bir |
 | `decoy` | bir yem dosya açıldı (§10); dosya başına dakikada en çok bir |
+| `programs` | host'un servislerinin hangi programları çalıştırdığı ve hash'leri ([program-origin.md](/tr/contracts/program-origin) §3): değişince ve her saat |
 
 **Her istek** [host-identity.md](host-identity.md) §2'deki gibi host'un anahtarıyla **imzalanır**. Ingest bu olayları her modda yalnız kimliği kanıtlanmış host'tan alır: imzasızlar
 `403` ile reddedilir, neden `Openlog-Host-Identity-Refused` header'ındadır. Host kimliği `off` ise neden `identity_off` olur; sensör olaylarını saklar ve yeniden dener. Processor kanıtı bir kez daha kontrol eder ve böyle bir olayı asla log satırına çevirmez.
@@ -165,6 +166,7 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 | `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
 | `OPENLOG_SECURITY_CHECKS` §10'daki denetimler | `true` |
 | `OPENLOG_SECURITY_DECOYS` yem dosyalar (§10), virgülle ayrılmış mutlak yollar, en çok 50 | yok |
+| `OPENLOG_SECURITY_PROGRAMS` | `true`; `false`: servislerin hangi programları çalıştırdığı bildirilmez |
 | `OPENLOG_SECURITY_QUEUE_MB` | `64` |
 | `OPENLOG_SECURITY_CPU_PERCENT` | `2` |
 | `OPENLOG_STATE_DIR`, `OPENLOG_IDENTITY_DIR`, `OPENLOG_INFRA_RUNTIME_DIR`, `OPENLOG_LOG_LEVEL` | `/var/lib/openlog-security-agent`, `/var/lib/openlog-infra-agent/identity`, `/run/openlog-infra-agent`, `info` |

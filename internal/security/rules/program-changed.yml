@@ -1,0 +1,24 @@
+title: Program changed without a build
+id: openlog.program-changed
+status: stable
+description: >-
+  A program or container image on this host came from a build of your CI before. Now another one runs in its place, and no build that the CI reported has it. An ordinary
+  deployment does not look like this; somebody who replaces a program with one of their own does.
+level: critical
+tags: [attack.persistence, attack.t1554, attack.defense_evasion, attack.t1036.005]
+logsource: {product: linux, category: program_origin}
+detection:
+  selection: {State: changed}
+  condition: selection
+falsepositives:
+  - A hotfix that somebody built and copied by hand.
+  - A pipeline that stopped reporting what it builds.
+openlog:
+  finding: '{Program} was replaced by one that no build produced'
+  item: '{Program}'
+  remediation: >-
+    Find out at once who replaced it. If nobody did, treat the host as broken into - keep a copy of the program, take the host off the network, and deploy the version of
+    the CI on a clean one. The finding closes by itself when a program from a build runs in its place.
+  tests:
+    - {expect: match, event: {State: changed, Kind: program, Program: /opt/shop/api}}
+    - {expect: clean, event: {State: unknown, Kind: program, Program: /opt/shop/api}}

@@ -9,6 +9,7 @@
 #   agents/security/test/run.sh load IMAGE [CPU]   200 programs a second for 8 minutes: what the sensor uses, and whether it says what it gave up
 #   agents/security/test/run.sh unit IMAGE PACKAGE the packaged service under systemd with its sandbox, in a container that runs systemd
 #   agents/security/test/run.sh posture IMAGE      a wrong setting and a decoy file that is opened become findings; put right, the setting's finding closes
+#   agents/security/test/run.sh programs IMAGE     what the services of a host run, compared with what a CI said it built (docs/contracts/program-origin.md)
 #   agents/security/test/run.sh down               remove everything this script started
 #
 # Needs Docker and Go. The containers are --privileged, because the sensor loads eBPF programs, and have a PID namespace of their own: the sensor in them reports
@@ -19,7 +20,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
-name=openlog-sensortest
+name=${SENSORTEST_NAME:-openlog-sensortest}
 work=${OPENLOG_SENSORTEST_DIR:-${TMPDIR:-/tmp}/$name}
 pg_port=${PG_PORT:-27598} ch_port=${CH_PORT:-19198} kafka_port=${KAFKA_PORT:-19298} ingest_port=${INGEST_PORT:-14398} api_port=${API_PORT:-18398}
 license=sensor-test-license
@@ -32,6 +33,7 @@ sql() { docker exec "$name-pg" psql -U openlog -d openlog -qAt -F ' | ' -c "$1";
 build() { # NOBUILD=1: use what the last run built, so that several can run at once
 	[ "${NOBUILD:-}" != 1 ] || return 0
 	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-security-agent" ./cmd/openlog-security-agent)
+	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/idle" ./test/idle)
 	(cd "$root/agents/infra" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-infra-agent" ./cmd/openlog-infra-agent)
 }
 
@@ -294,6 +296,63 @@ unit() {
 	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
 }
 
+sign_in() { # the cookie is marked Secure, so it is carried by hand
+	local answer
+	answer=$(curl -fsS -D "$work/headers" "http://127.0.0.1:$api_port/api/v1/auth/login" -H 'Content-Type: application/json' -d '{"email":"owner@example.com","password":"throwaway-password-1"}')
+	cookie=$(sed -n 's/^[Ss]et-[Cc]ookie: \(openlog_session=[^;]*\).*/\1/p' "$work/headers")
+	csrf=$(echo "$answer" | sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p')
+}
+api() { # method, path, body
+	curl -fsS -X "$1" "http://127.0.0.1:$api_port/api/v1$2" -H "Cookie: $cookie" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -d "$3"
+}
+
+origin() { sql "SELECT name, array_to_string(used_by, ','), skipped, verdict FROM security_origin_items WHERE host_id = '$1' AND gone_at IS NULL ORDER BY name"; }
+
+programs() { # the sensor runs under its own systemd unit, with the sandbox of the package
+	build
+	local c id key
+	c=$name-host-programs
+	docker rm -fv "$c" >/dev/null 2>&1 || true
+	docker run -d --name "$c" --hostname "$c" --privileged --add-host host.docker.internal:host-gateway --tmpfs /run -v "$work:/work:ro" -v "$here:/test:ro" \
+		-v "$root/agents/security/packaging/systemd:/units:ro" "$1" sh /test/inside.sh boot "http://host.docker.internal:$ingest_port" "$license" >/dev/null
+	for _ in $(seq 180); do docker exec "$c" systemctl is-active -q multi-user.target 2>/dev/null && break; sleep 1; done
+	docker exec "$c" systemd-run -q --unit infra --property=RuntimeDirectory=openlog-infra-agent /work/openlog-infra-agent -config /etc/openlog-infra-agent/config.yaml
+	for _ in $(seq 60); do docker exec "$c" test -s /run/openlog-infra-agent/host-id && break; sleep 1; done
+	id=$(host_id "$c")
+	docker exec "$c" sh /test/inside.sh services
+	docker exec "$c" sh /test/inside.sh install_unit
+	wait_sql 600 "SELECT 1 FROM security_origin_hosts WHERE host_id = '$id'" || die "the sensor reported no programs"
+	echo "--- what runs"
+	origin "$id"
+	[ "$(sql "SELECT count(*) FROM security_origin_items WHERE host_id = '$id' AND name LIKE '/opt/vendor/%'")" = 0 ] || die "a program of a package was reported"
+
+	sign_in
+	api PUT /security/origin/settings '{"state":"preview","paths":["/opt/*/*"],"image_prefixes":[]}' >/dev/null
+	key=$(api POST /api-keys '{"name":"ci-'"$RANDOM"'","role":"build_writer"}' | sed -n 's/.*"key":"\([^"]*\)".*/\1/p')
+	curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $key" "http://127.0.0.1:$api_port/api/v1/security/findings" | grep -q 403 || die "the CI's key can read"
+	# The step of the guide, as a pipeline runs it.
+	docker exec "$c" cat /opt/shop/api >"$work/api"
+	(cd "$work" && OPENLOG_URL=http://127.0.0.1:$api_port OPENLOG_BUILD_KEY=$key JOB=shop BUILD=41 COMMIT=abcdef1234 FILES=api sh "$here/report-build.sh")
+	echo
+	sql "UPDATE security_origin_items SET since = since - interval '20 minutes' WHERE host_id = '$id'"
+	api PUT /security/origin/settings '{"state":"on","paths":["/opt/*/*"],"image_prefixes":[]}' >/dev/null
+	wait_sql 150 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.program-unknown-origin' AND item = '/opt/tool/run'" || die "the program that was copied by hand is no finding"
+	echo "--- compared"
+	origin "$id"
+	[ "$(sql "SELECT count(*) FROM security_findings WHERE subject_id = '$id' AND rule_id LIKE 'openlog.program-%'")" = 1 ] || { findings "$id"; die "more findings than the one"; }
+
+	echo "--- somebody replaces the program of the CI"
+	docker exec "$c" sh /test/inside.sh replace
+	docker exec "$c" systemctl restart openlog-security-agent # looks again
+	wait_sql 600 "SELECT 1 FROM security_origin_items WHERE host_id = '$id' AND name = '/opt/shop/api' AND verdict = 'waiting'" || die "the other program was not seen"
+	sql "UPDATE security_origin_items SET since = since - interval '20 minutes' WHERE host_id = '$id'"
+	wait_sql 150 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.program-changed' AND severity = 'critical'" || die "the replaced program is no finding"
+	findings "$id" | grep program-
+	sql "SELECT 'sensor: ' || round((status->>'cpu_percent')::numeric, 2) || '% CPU, ' || ((status->>'memory_bytes')::bigint >> 20) || ' MB' FROM security_sensors WHERE host_id = '$id'"
+	echo "ok    programs"
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+}
+
 case "${1:-}" in
 kernel)
 	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go test -c -o "$work/kernel.test" ./internal/kernel)
@@ -306,6 +365,7 @@ outage) outage "${2:?image}" ;;
 posture) posture "${2:?image}" ;;
 load) CPU=${3:-} load "${2:?image}" ;;
 unit) unit "${2:?image}" "${3:?package}" ;;
+programs) programs "${2:?image}" ;;
 findings) sql "SELECT subject_name, severity, rule_id, item, title, status FROM security_findings ORDER BY first_seen_at" ;;
 sql) sql "$2" ;;
 down) down ;;

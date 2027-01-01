@@ -122,22 +122,27 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 
 // syncStates opens the states that hold and are not open yet, and resolves the open ones of the scope that no longer hold.
 func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Observation) (ObserveResult, error) {
-	return s.syncStatesOf(ctx, orgID, SourceRules, scope, obs)
+	return s.syncStatesIn(ctx, orgID, SourceRules, scope, nil, false, obs, nil)
 }
 
 // syncStatesOf is syncStates for the findings of one source.
 func (s *Store) syncStatesOf(ctx context.Context, orgID, source, scope string, obs []Observation) (ObserveResult, error) {
-	return s.syncStatesIn(ctx, orgID, source, scope, nil, false, obs)
+	return s.syncStatesIn(ctx, orgID, source, scope, nil, false, obs, nil)
 }
 
-// syncHostStates is syncStates for some hosts only (syncStatesIn).
+// syncStatesKeeping is syncStatesOf for a list that does not cover everything: what is open about a subject that keep names stays open.
+func (s *Store) syncStatesKeeping(ctx context.Context, orgID, source, scope string, obs []Observation, keep func(subject string) bool) (ObserveResult, error) {
+	return s.syncStatesIn(ctx, orgID, source, scope, nil, false, obs, keep)
+}
+
+// syncHostStates is syncStates for some hosts only, of which obs says everything. Those that are open are then updated too, so that they say when they were last
+// seen. partial: obs is not everything, and nothing is resolved.
 func (s *Store) syncHostStates(ctx context.Context, orgID, scope string, hosts []string, partial bool, obs []Observation) (ObserveResult, error) {
-	return s.syncStatesIn(ctx, orgID, SourceRules, scope, hosts, partial, obs)
+	return s.syncStatesIn(ctx, orgID, SourceRules, scope, hosts, partial, obs, nil)
 }
 
-// syncStatesIn does the same for some hosts only, of which obs says everything; nil = all. Those that are open are then updated too, so that they say when they were
-// last seen. partial: obs is not everything, and nothing is resolved.
-func (s *Store) syncStatesIn(ctx context.Context, orgID, source, scope string, hosts []string, partial bool, obs []Observation) (ObserveResult, error) {
+// syncStatesIn does the work of all of them; hosts nil = every subject, keep nil = nothing is kept.
+func (s *Store) syncStatesIn(ctx context.Context, orgID, source, scope string, hosts []string, partial bool, obs []Observation, keep func(subject string) bool) (ObserveResult, error) {
 	var res ObserveResult
 	groups, err := groupObservations(obs, s.clock())
 	if err != nil {
@@ -148,19 +153,22 @@ func (s *Store) syncStatesIn(ctx context.Context, orgID, source, scope string, h
 		holds[g.fp] = true
 	}
 	open, said := map[[32]byte]string{}, map[[32]byte]string{}
-	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text, coalesce(evidence->-1->>'text', '') FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
+	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text, subject_id, coalesce(evidence->-1->>'text', '') FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
 		AND scope = $3 AND status <> 'resolved' AND ($4::text[] IS NULL OR subject_type = 'host' AND subject_id = ANY($4))`, orgID, source, scope, hosts)
 	if err != nil {
 		return res, err
 	}
 	for rows.Next() {
 		var (
-			fp       []byte
-			id, text string
+			fp                []byte
+			id, subject, text string
 		)
-		if err := rows.Scan(&fp, &id, &text); err != nil {
+		if err := rows.Scan(&fp, &id, &subject, &text); err != nil {
 			rows.Close()
 			return res, err
+		}
+		if keep != nil && keep(subject) {
+			holds[[32]byte(fp)] = true
 		}
 		open[[32]byte(fp)], said[[32]byte(fp)] = id, text
 	}

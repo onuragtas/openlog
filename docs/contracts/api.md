@@ -86,6 +86,8 @@ means the operation needs a signed-in user whatever the key's role.
 | Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` reads only) |
 | Decide about machines without an agent (`PUT /machines/*`), `GET /machines/without-sensor` | | | ✓ | ✓ | ✓ |
 | Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`; `scanner` for the scan it holds) |
+| Send DMARC reports (`POST /security/dmarc/reports`) | | | ✓ | ✓ | ✓ (also `findings_writer`) |
+| Say what a CI built (`POST /security/builds`) | | | ✓ | ✓ | ✓ (also `build_writer`) |
 | Choose what is scanned (`/security/scanner/settings`, `/options`, `/targets`), set up and remove a scanner (`/codes`, `/scanners`) | | | ✓ | ✓ | |
 | Block an address at the firewall, set up firewalls, protected addresses (`POST /security/blocks`, `/security/firewalls`) | | | ✓ | ✓ | |
 | Write custom checks, try their queries, switch one on (`/security/checks`) | | | ✓ | ✓ | |
@@ -207,7 +209,7 @@ default e-mail language: `""` (none), `"en"` or `"tr"` (D-095). `PATCH` (admin, 
 
 An API key keeps its own role when its creator loses theirs. So when a role goes down, the keys that person created in
 the organization and that the new role may not hold are revoked in the same transaction: `admin` keys and the keys for
-security data (`findings_writer`, `scanner`, `security_reader`) below `admin`, `member` keys below `member`. Read-only
+security data (`findings_writer`, `scanner`, `security_reader`, `build_writer`) below `admin`, `member` keys below `member`. Read-only
 `viewer` keys stay. This also holds for role changes through SSO groups and SCIM. The answer lists the keys, and so does the `member.role_change` audit event
 (`details.revoked_api_keys` is their number, `details.api_keys` names them).
 
@@ -399,14 +401,14 @@ Admin or owner. `204`, or `404` when the organization has no such file. Audit `s
 
 ### `GET /api/v1/api-keys`
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` is what the key may do (`viewer`, `member`, `admin`, `findings_writer`, `scanner` or `security_reader`; [Roles](#roles), D-133). `scope` is derived from it
+`role` is what the key may do (`viewer`, `member`, `admin`, `findings_writer`, `scanner`, `security_reader` or `build_writer`; [Roles](#roles), D-133). `scope` is derived from it
 and kept for older clients: `read` for a `viewer` or `security_reader` key, `write` for the others.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}`
 `201 {"api_key": {…}, "key": "ola_…"}` — **shown once**. `expires_at` (optional) must be in the future.
 `role` is `viewer` (the default when it is absent, so older clients keep creating read-only keys), `member`,
-`admin`, `findings_writer` (sends scanner results and does nothing else, [security.md](security.md) §3), `scanner` (for `openlog-scanner` only, [scanner.md](scanner.md) §1) or `security_reader` (reads what a viewer reads and the security findings, changes nothing; [security.md](security.md) §3); anything else →
-`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner, security_reader"). A key above
+`admin`, `findings_writer` (sends scanner results and DMARC reports and does nothing else, [security.md](security.md) §3), `scanner` (for `openlog-scanner` only, [scanner.md](scanner.md) §1), `security_reader` (reads what a viewer reads and the security findings, changes nothing; [security.md](security.md) §3) or `build_writer` (says what a CI built and does nothing else, [program-origin.md](program-origin.md) §2); anything else →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner, security_reader, build_writer"). A key above
 `viewer` needs an admin or owner, and nobody creates a key more capable than their own role
 (`403 permission_denied`). Audit `api_key.create` carries `details.role`.
 

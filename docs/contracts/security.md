@@ -67,11 +67,15 @@ Resolved findings are deleted after 400 days.
 | `security.block` | approve blocking an address at the firewall, set up firewalls ([blocking.md](blocking.md)) | admin, owner, in a browser only |
 | `security.checks.manage` | writing custom checks and trying their queries ([custom-checks.md](custom-checks.md) §7) | admin, owner, in a browser session |
 | `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer`; the role `scanner` for the scan it holds |
+| `security.reports.ingest` | `POST /security/dmarc/reports` ([dmarc.md](dmarc.md)) | admin, owner, and API keys with the role `findings_writer` |
+| `security.builds.ingest` | `POST /security/builds` ([program-origin.md](program-origin.md)) | admin, owner, and API keys with the role `build_writer` |
 
 Findings say where an organization is weak, so members and viewers do not see them. The permissions are rows of the matrix in
 `internal/auth/roles.go`; there is no way to give them to a single member yet.
 
-`findings_writer` is a role for API keys only. Such a key can send results and do nothing else, not even read; use it for scanners of your own. openlog's own scanner has its own role and permissions ([scanner.md](scanner.md) §1).
+`findings_writer` is a role for API keys only. Such a key can send results and DMARC reports and do nothing else, not even read; use it for scanners of your own. openlog's own scanner has its own role and permissions ([scanner.md](scanner.md) §1).
+
+`build_writer` is a role for API keys only as well. Such a key says what a CI built and does nothing else, not even read. It is not `findings_writer`, because what it sends makes findings disappear.
 
 `security_reader` is a role for API keys only, too. Such a key reads what a `viewer` key reads and has `security.read`, and it changes nothing. Use it for tools that analyse
 findings, such as [`openlog-mcp`](../operations/mcp.md): an attacker chooses part of the text of a finding, and the key of a tool that reads it should not be able to close one. Creating one needs an admin or owner.
@@ -162,7 +166,9 @@ need no log and no host, and are evaluated every minute. The subject is the acco
 | `openlog.signin-code-failures` right password and wrong second factor, 5 times in an hour | high |
 | `openlog.signin-many-accounts` failed sign-ins for 5 accounts of the organization from one address in an hour | medium |
 
-The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`), and about how a host is set up (`openlog.posture-*`), are in [security-sensor.md](security-sensor.md) §6 and §10, those about databases and custom checks (`openlog.database-*`, `openlog.check-*`) in [custom-checks.md](custom-checks.md) §5 and §6.
+The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`), and about how a host is set up (`openlog.posture-*`), are in [security-sensor.md](security-sensor.md) §6 and §10, those about databases and custom checks (`openlog.database-*`, `openlog.check-*`) in [custom-checks.md](custom-checks.md) §5 and §6, those about DMARC reports
+(`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) in [dmarc.md](dmarc.md) §3, and those about the origin of programs (`openlog.program-*`, `openlog.image-unknown-origin`, category `program_origin`) in
+[program-origin.md](program-origin.md) §5. These categories are for built-in rules only.
 
 ## 5. Evaluation
 
@@ -192,7 +198,7 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **Severe ones:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, of custom checks and of database audits, and the critical ones of a host's setup (`openlog.posture-*`), when they open or reopen; and a milder event that makes an attack (§14)
+- **Severe ones:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, `openlog.program-changed`, of custom checks and of database audits, and the critical ones of a host's setup (`openlog.posture-*`), when they open or reopen; and a milder event that makes an attack (§14)
   high or critical. At most 30 per organization and hour; the rest waits for the digest, and the last message says so.
 - **One message per host and minute.** A critical finding goes out at once. A high one waits up to a minute for others about the same host, and they come as one message; a critical one takes along what waits. Telegram, Slack, Teams
   and e-mail get them together. Webhooks, PagerDuty and Opsgenie get one message per finding, because their receivers keep count by finding. What is acknowledged or closed within that minute is not sent.
@@ -376,7 +382,7 @@ open findings; the consoles link what is open with it, and a rule by its id.
 
 The map is `internal/security/compliance.go`. A new built-in rule has to be placed in it, or a test fails.
 
-The tables of the security sensor are in [security-sensor.md](security-sensor.md).
+The tables of the security sensor are in [security-sensor.md](security-sensor.md), those of DMARC reports in [dmarc.md](dmarc.md), and those of builds and running programs in [program-origin.md](program-origin.md).
 
 ## 12. Context
 

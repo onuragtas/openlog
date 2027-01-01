@@ -94,6 +94,16 @@ var OrgDocuments = []document{
 	{"network_machines.json", false, `SELECT to_jsonb(m) - 'org_id' - 'decided_by' FROM network_machines m WHERE m.org_id::text = $1 ORDER BY m.first_seen_at, m.id`},
 	{"network_discovery.json", false, `SELECT jsonb_build_object('alert_new', d.alert_new, 'updated_at', d.updated_at) FROM network_discovery d WHERE d.org_id::text = $1`},
 	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
+	// Column by column: the mailbox's password is in this table.
+	{"security_dmarc_settings.json", false, `SELECT jsonb_build_object('min_messages', x.min_messages, 'host', x.host, 'username', x.username, 'folder', x.folder,
+		'password_set', x.password <> '', 'updated_at', x.updated_at) FROM security_dmarc_settings x WHERE x.org_id::text = $1`},
+	{"security_dmarc_reports.json", false, `SELECT to_jsonb(r) - 'org_id' || jsonb_build_object('rows', (SELECT coalesce(jsonb_agg(to_jsonb(x) - 'report' ORDER BY x.address), '[]'::jsonb)
+		FROM security_dmarc_rows x WHERE x.report = r.id)) FROM security_dmarc_reports r WHERE r.org_id::text = $1 ORDER BY r.end_at, r.id`},
+	{"security_dmarc_allowed.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_dmarc_allowed r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
+	{"security_origin_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'updated_by' FROM security_origin_settings x WHERE x.org_id::text = $1`},
+	{"security_builds.json", false, `SELECT to_jsonb(b) - 'org_id' - 'api_key_id' || jsonb_build_object('artifacts', (SELECT coalesce(jsonb_agg(to_jsonb(a) - 'org_id' - 'build_id'
+		ORDER BY a.sha256), '[]'::jsonb) FROM security_build_artifacts a WHERE a.build_id = b.id)) FROM security_builds b WHERE b.org_id::text = $1 ORDER BY b.received_at, b.id`},
+	{"security_origin_items.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_origin_items x WHERE x.org_id::text = $1 ORDER BY x.host_id, x.kind, x.name, x.hash`},
 	// Without the key of the Anthropic account.
 	{"security_review_settings.json", false, `SELECT jsonb_build_object('enabled', x.enabled, 'automatic', x.automatic, 'questions', x.questions, 'model', x.model, 'language', x.language,
 		'daily_limit', x.daily_limit, 'api_key_set', x.api_key <> '', 'consent_version', x.consent_version, 'consent_at', x.consent_at, 'updated_at', x.updated_at)

@@ -1,6 +1,6 @@
 # 12 — Güvenlik izleme
 
-Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165. Bulgu bağlamı, adres bilgisi, saldırı grubu ve Telegram düğmeleri: D-174. Sunucu ayarlarının denetimi D-172.
+Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165; DMARC raporları ve çalışan programların kaynağı D-176. Bulgu bağlamı, adres bilgisi, saldırı grubu ve Telegram düğmeleri: D-174. Sunucu ayarlarının denetimi D-172.
 
 ## Amaç
 

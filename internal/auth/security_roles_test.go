@@ -6,7 +6,7 @@ import "testing"
 func TestAFindingsWriterKeyCanOnlySendFindings(t *testing.T) {
 	key := &Principal{Kind: KindAPIKey, APIKeyID: "k", OrgID: "o", TenantID: "t", Role: RoleFindingsWriter}
 	for action := range matrix {
-		if err := Authorize(key, action); (err == nil) != (action == ActIngestFindings) {
+		if err := Authorize(key, action); (err == nil) != (action == ActIngestFindings || action == ActIngestReports) {
 			t.Errorf("%s: %v", action, err)
 		}
 	}
@@ -91,5 +91,25 @@ func TestASecurityReaderKeyOnlyReads(t *testing.T) {
 	member := &Principal{Kind: KindSession, OrgID: "o", TenantID: "t", Role: RoleMember}
 	if Authorize(member, ActCreateWritingAPIKey) == nil {
 		t.Error("a member who may not read findings can create a key that does")
+	}
+}
+
+// The key of a CI says what it built. Every other action is refused, those added later included.
+func TestABuildWriterKeyOnlyAddsBuilds(t *testing.T) {
+	key := &Principal{Kind: KindAPIKey, APIKeyID: "k", OrgID: "o", TenantID: "t", Role: RoleBuildWriter}
+	for action := range matrix {
+		if err := Authorize(key, action); (err == nil) != (action == ActIngestBuilds) {
+			t.Errorf("%s: %v", action, err)
+		}
+	}
+	person := *key
+	person.Kind = KindSession
+	if Authorize(&person, ActIngestBuilds) == nil || RoleBuildWriter.Valid() {
+		t.Error("the role works outside an API key")
+	}
+	for _, role := range []Role{RoleViewer, RoleMember, RoleFindingsWriter, RoleScanner, RoleSecurityReader} {
+		if Authorize(&Principal{Kind: KindAPIKey, OrgID: "o", TenantID: "t", Role: role}, ActIngestBuilds) == nil {
+			t.Errorf("%s can add builds", role)
+		}
 	}
 }

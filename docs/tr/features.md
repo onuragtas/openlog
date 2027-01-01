@@ -489,6 +489,11 @@ izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içeri
 **[Özel kontroller](/tr/guide/custom-checks)** kendi veriniz hakkındaki kurallardır: bir sunucunun kendi veritabanında çalıştırdığı salt okunur bir sorgu (örneğin işlemlerinin toplamını tutmayan bakiye) ya da hassas bir tabloya
 kimin yazdığını, yetki değiştirdiğini ya da yeme dokunduğunu bildiren bir izleme. openlog'da yazılan bir sorgunun orada çalışıp çalışmayacağına sunucunun sahibi karar verir.
 
+**[Program kaynağı](/tr/guide/program-origin)** çalışanları CI'ınızın ürettikleriyle karşılaştırır: hiçbir build'den çıkmamış program ya da container image bulgu, CI'ınızın programının yerine geçen ise kritik bulgudur. GitHub Actions, GitLab CI ve Jenkins için hazır adımlar vardır. Önizleme,
+açmadan önce neyin bildirileceğini gösterir.
+
+**[E-posta göndericileri](/tr/guide/dmarc)** alan adlarınızla ilgili DMARC raporlarını bir posta kutusundan, dosyadan ya da API'den okur: adınıza kim gönderiyor, ne geçiyor ve politikayı sıkılaştırmak ne zaman güvenli.
+
 ## Alerts {#alerts}
 
 ![Incident'lar](../images/alerts-incidents.png)

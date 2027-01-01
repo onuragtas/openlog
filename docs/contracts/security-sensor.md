@@ -42,6 +42,7 @@ Events are OTLP log records on `POST /v1/logs` with `event.name` `openlog.securi
 | `process`, `connection` | the first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
 | `posture` | the result of one check of §10: when it changed, and every 6 hours |
 | `decoy` | a decoy file was opened (§10); at most one a minute and file |
+| `programs` | which programs the host's services run, with their hashes ([program-origin.md](program-origin.md) §3): when that changes, and every hour |
 
 **Every request is signed** with the host's key as [host-identity.md](host-identity.md) §2 describes. Ingest takes these events only from a proven host, in every mode: unsigned
 ones are refused with `403` and the reason in `Openlog-Host-Identity-Refused`. With host identities switched `off` the reason is `identity_off`; the sensor then keeps its
@@ -166,6 +167,7 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 | `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
 | `OPENLOG_SECURITY_CHECKS` the checks of §10 | `true` |
 | `OPENLOG_SECURITY_DECOYS` decoy files (§10), absolute paths separated by commas, at most 50 | none |
+| `OPENLOG_SECURITY_PROGRAMS` | `true`; `false`: do not report which programs the services run |
 | `OPENLOG_SECURITY_QUEUE_MB` | `64` |
 | `OPENLOG_SECURITY_CPU_PERCENT` | `2` |
 | `OPENLOG_STATE_DIR`, `OPENLOG_IDENTITY_DIR`, `OPENLOG_INFRA_RUNTIME_DIR`, `OPENLOG_LOG_LEVEL` | `/var/lib/openlog-security-agent`, `/var/lib/openlog-infra-agent/identity`, `/run/openlog-infra-agent`, `info` |

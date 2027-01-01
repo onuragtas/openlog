@@ -135,6 +135,9 @@ const schemaTargets = <String>[
   'SecurityAttackList', // findings that belong to one attack
   'SecurityAttackDetail', // one of them, on one timeline
   'SecuritySensorDetail', // the security sensor of one host and its files
+  'SecurityDmarc', // who sends e-mail in the name of the domains
+  'SecurityDmarcDomainDetail',
+  'SecurityOrigin', // whether what runs comes from the CI
   'SecurityReviewSettings', // reviews of findings with AI: whether they run
   'SecurityQuestionList', // what people asked Claude in Telegram chats
   'SecurityReviewList', // the reviews of a finding, and the notes they get
@@ -255,6 +258,8 @@ const responseTargets = <String>[
   'get /api/v1/security/sensors 200 SecuritySensorPage',
   'get /api/v1/security/events 200 SecurityEventPage',
   'get /api/v1/security/checks 200 SecurityCheckPage',
+  'get /api/v1/security/origin/programs 200 SecurityOriginProgramPage',
+  'get /api/v1/security/builds 200 SecurityBuildPage',
 ];
 
 void main(List<String> args) {

@@ -300,6 +300,8 @@ type CRIStatus struct {
 	Details
 	// Image is the image reference the runtime resolved (e.g. a repo tag where the list has an image id).
 	Image string
+	// ImageRef names the image in use; of most runtimes with its digest.
+	ImageRef string
 }
 
 // ParseCRIStatus parses a runtime.v1 ContainerStatusResponse (verbose=false).
@@ -331,6 +333,8 @@ func ParseCRIStatus(msg []byte) (CRIStatus, error) {
 				if user != "" {
 					st.Image = user
 				}
+			case num == 9:
+				st.ImageRef = string(v)
 			case num == 13:
 				k, val, err := protoMapEntry(v)
 				keep(err)
@@ -510,6 +514,9 @@ func (s *Source) inspectCRI(cs []Container, status func(id string) (CRIStatus, e
 		if ok {
 			if strings.HasPrefix(c.Image, "sha256:") && e.st.Image != "" {
 				c.Image = e.st.Image
+			}
+			if c.State == "running" && strings.Contains(e.st.ImageRef, "@sha256:") {
+				c.ImageDigests = []string{e.st.ImageRef}
 			}
 			c.Apply(e.st.Details)
 		}

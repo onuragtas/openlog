@@ -69,6 +69,9 @@ const SecurityAttackPage = lazyRouteComponent(() => import("@/routes/security"),
 const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
 const SecurityBlocksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityBlocksPage");
 const SecuritySensorsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySensorsPage");
+const SecurityOriginPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityOriginPage");
+const SecurityDmarcPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityDmarcPage");
+const SecurityDmarcDomainPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityDmarcDomainPage");
 const SecurityOutboundPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityOutboundPage");
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
 const SecurityChecksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityChecksPage");
@@ -866,6 +869,9 @@ const securitySensorsRoute = createRoute({
   validateSearch: (s: Record<string, unknown>): SecuritySensorsSearch => ({ q: str(s.q)?.slice(0, 200) }),
   component: SecuritySensorsPage,
 });
+const securityOriginRoute = createRoute({ getParentRoute: () => securityRoute, path: "/origin", component: SecurityOriginPage });
+const securityDmarcRoute = createRoute({ getParentRoute: () => securityRoute, path: "/dmarc", component: SecurityDmarcPage });
+const securityDmarcDomainRoute = createRoute({ getParentRoute: () => securityRoute, path: "/dmarc/$domain", component: SecurityDmarcDomainPage });
 const securityOutboundRoute = createRoute({ getParentRoute: () => securityRoute, path: "/outbound", component: SecurityOutboundPage });
 const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, path: "/rules", component: SecurityRulesPage });
 const securityChecksRoute = createRoute({ getParentRoute: () => securityRoute, path: "/checks", component: SecurityChecksPage });
@@ -1322,6 +1328,9 @@ export const routeTree = rootRoute.addChildren([
       securityBlocksRoute,
       securitySensorsRoute,
       securityOutboundRoute,
+      securityOriginRoute,
+      securityDmarcRoute,
+      securityDmarcDomainRoute,
       securityRulesRoute,
       securityChecksRoute,
       securityScannerRoute,

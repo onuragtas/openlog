@@ -47,8 +47,10 @@ type Config struct {
 	// Processes and Connections switch the kernel events off when false. Files are always watched.
 	Processes, Connections bool
 	// Checks looks at how the host is set up (posture). Decoys are files nobody has a reason to open.
-	Checks      bool
-	Decoys      []string
+	Checks bool
+	Decoys []string
+	// Programs reports which programs the services run (program-origin.md).
+	Programs    bool
 	QueueBytes  int64
 	CPUPercent  float64
 	MemoryBytes int64
@@ -64,7 +66,7 @@ type infraYAML struct {
 // watch a host and tell nobody.
 func Load(getenv func(string) string) (Config, error) {
 	c := Config{IdentityDir: filepath.Join(DefaultInfraState, hostidentity.Subdir), RuntimeDir: DefaultRuntimeDir, StateDir: DefaultStateDir, LogLevel: "info",
-		Timeout: 20 * time.Second, Processes: true, Connections: true, Checks: true, QueueBytes: DefaultQueueBytes, CPUPercent: DefaultCPUPercent, MemoryBytes: DefaultMemoryBytes}
+		Timeout: 20 * time.Second, Processes: true, Connections: true, Checks: true, Programs: true, QueueBytes: DefaultQueueBytes, CPUPercent: DefaultCPUPercent, MemoryBytes: DefaultMemoryBytes}
 	get := func(name string) string { return strings.TrimSpace(getenv(name)) }
 
 	file, explicit := DefaultInfraConfig, false
@@ -92,7 +94,7 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 	}
 	for name, to := range map[string]*bool{"OPENLOG_SECURITY_PROCESSES": &c.Processes, "OPENLOG_SECURITY_CONNECTIONS": &c.Connections,
-		"OPENLOG_SECURITY_CHECKS": &c.Checks} {
+		"OPENLOG_SECURITY_CHECKS": &c.Checks, "OPENLOG_SECURITY_PROGRAMS": &c.Programs} {
 		if v := get(name); v != "" {
 			if *to, err = strconv.ParseBool(v); err != nil {
 				return c, fmt.Errorf("%s: must be true or false", name)

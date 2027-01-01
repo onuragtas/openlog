@@ -153,6 +153,12 @@ var checkTitles = map[string]Text{
 	rulePrefix + "posture-decoy-read":         {"Decoy file was opened", "Yem dosya açıldı"},
 	rulePrefix + "host-os-unsupported":        {"Operating system without security updates", "Güvenlik güncellemesi almayan işletim sistemi"},
 	rulePrefix + "host-os-extended":           {"Operating system with paid updates only", "Yalnız ücretli güncelleme alan işletim sistemi"},
+	rulePrefix + "dmarc-unauthorized-source":  {"Unknown sender uses a domain", "Bilinmeyen gönderici alan adını kullanıyor"},
+	rulePrefix + "dmarc-ready-for-reject":     {"DMARC policy can be stricter", "DMARC politikası sıkılaştırılabilir"},
+	rulePrefix + "dmarc-mailbox-unreadable":   {"Mailbox with DMARC reports", "DMARC raporlarının posta kutusu"},
+	rulePrefix + "program-unknown-origin":     {"Program that no build produced", "Hiçbir build'den çıkmamış program"},
+	rulePrefix + "image-unknown-origin":       {"Container image that no build produced", "Hiçbir build'den çıkmamış container image"},
+	rulePrefix + "program-changed":            {"Program changed without a build", "Build olmadan değişen program"},
 	rulePrefix + "signin-failures":            {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
 	rulePrefix + "signin-after-failures":      {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
 	rulePrefix + "signin-code-failures":       {"Wrong second factor for openlog", "openlog girişinde yanlış ikinci adım"},
@@ -194,6 +200,7 @@ var frameworks = []struct {
 		{"3.14", Text{"Log access to sensitive data", "Hassas veriye erişimi logla"}, rules("database-write", "database-decoy", "database-audit-off", "database-audit-setup")},
 		{"2.2", Text{"Only supported software runs", "Yalnız desteklenen yazılım çalışıyor"}, rules("host-os-unsupported", "host-os-extended")},
 		{"4.1", Text{"Servers are set up securely", "Sunucular güvenli kuruluyor"}, rules("posture-database-exposed", "posture-ssh-root", "posture-ssh-password", "posture-ssh-partly", "posture-sudo-nopasswd", "posture-secret-arguments", "posture-service-restarts")},
+		{"2.5", Text{"Only software that is allowed runs", "Yalnız izin verilen yazılım çalışıyor"}, rules("program-unknown-origin", "image-unknown-origin", "program-changed")},
 		{"5.1", Text{"Know every account", "Her hesabı bil"}, rules("account-created")},
 		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-privilege-gain", "posture-sudo-nopasswd", "posture-ssh-root")},
 		{"6.4", Text{"Remote access needs more than a password", "Uzaktan erişim paroladan fazlasını ister"}, rules("ssh-password-login", "posture-ssh-password", "posture-ssh-partly")},
@@ -204,6 +211,7 @@ var frameworks = []struct {
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"8.9", Text{"Logs are kept in one place", "Loglar tek yerde toplanıyor"}, []string{CheckSystemLogs}},
 		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
+		{"9.5", Text{"Protect your domains against forged e-mail", "Alan adlarını sahte e-postaya karşı koru"}, rules("dmarc-unauthorized-source", "dmarc-ready-for-reject", "dmarc-mailbox-unreadable")},
 		{"11.2", Text{"Backups run by themselves", "Yedekler kendiliğinden alınıyor"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing")},
 		{"11.3", Text{"Backups are protected", "Yedekler korunuyor"}, rules("posture-backup-readable")},
 		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden", "posture-container-code", "posture-webshell", "posture-decoy-read", "posture-decoy-missing")},
@@ -213,6 +221,7 @@ var frameworks = []struct {
 	}},
 	{"iso-27001-2022", "ISO/IEC 27001:2022 Annex A", 93, []controlSpec{
 		{"A.5.9", Text{"Know the assets", "Varlıkları bil"}, append([]string{CheckInventory}, rules("machine-new")...)},
+		{"A.5.14", Text{"Protect information that is sent", "Gönderilen bilgiyi koru"}, rules("dmarc-unauthorized-source", "dmarc-ready-for-reject", "dmarc-mailbox-unreadable")},
 		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("account-created", "account-root-id", "host-key-pending", "host-identity-mismatch")},
 		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key", "posture-secret-arguments", "posture-ssh-password")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
@@ -226,7 +235,7 @@ var frameworks = []struct {
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
 			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup", "posture-decoy-read", "posture-webshell", "posture-container-code")},
-		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, []string{CheckInventory}},
+		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("program-unknown-origin", "image-unknown-origin", "program-changed")...)},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
 		{"A.8.29", Text{"Test security before a release", "Güvenliği yayından önce test et"}, []string{CheckScanCode}},
 	}},
@@ -337,6 +346,13 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 	if err != nil {
 		return nil, 0, err
 	}
+	var reports, origin bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM security_dmarc_reports WHERE org_id = $1 AND end_at > $2),
+			EXISTS (SELECT 1 FROM security_origin_settings x WHERE x.org_id = $1 AND x.state = 'on')
+			AND EXISTS (SELECT 1 FROM security_origin_hosts h WHERE h.org_id = $1 AND h.reported_at > $3)`, orgID, now.Add(-dmarcFresh), now.Add(-originFresh)).
+		Scan(&reports, &origin); err != nil {
+		return nil, 0, err
+	}
 	hasData := func(r RuleView) bool {
 		name, category := strings.TrimPrefix(r.ID, "openlog."), ""
 		if r.Rule != nil {
@@ -351,6 +367,10 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			return watches
 		case category == CategoryCheckState:
 			return checks
+		case category == CategoryDMARC:
+			return reports
+		case category == CategoryOrigin:
+			return origin
 		case category == CategoryFile:
 			return files
 		case category == CategoryPosture:

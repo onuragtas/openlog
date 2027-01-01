@@ -43,15 +43,18 @@ type Port struct {
 
 // Container is the body of a "container" inventory item.
 type Container struct {
-	ID      string            `json:"id" yaml:"id"`
-	Name    string            `json:"name" yaml:"name"`
-	Runtime string            `json:"runtime" yaml:"runtime"`
-	Image   string            `json:"image" yaml:"image"`
-	ImageID string            `json:"image_id" yaml:"image_id"`
-	State   string            `json:"state" yaml:"state"`
-	Created string            `json:"created,omitempty" yaml:"created"`
-	Labels  map[string]string `json:"labels" yaml:"labels"`
-	Ports   []Port            `json:"ports" yaml:"ports"`
+	ID      string `json:"id" yaml:"id"`
+	Name    string `json:"name" yaml:"name"`
+	Runtime string `json:"runtime" yaml:"runtime"`
+	Image   string `json:"image" yaml:"image"`
+	ImageID string `json:"image_id" yaml:"image_id"`
+	// ImageDigests are the names a registry knows the image by (registry.example.com/shop/api@sha256:…), for running containers. Empty: it was
+	// never in a registry. null: not known (images.go).
+	ImageDigests []string          `json:"image_digests" yaml:"image_digests"`
+	State        string            `json:"state" yaml:"state"`
+	Created      string            `json:"created,omitempty" yaml:"created"`
+	Labels       map[string]string `json:"labels" yaml:"labels"`
+	Ports        []Port            `json:"ports" yaml:"ports"`
 	// Health is healthy, unhealthy or starting; empty without a healthcheck.
 	Health string `json:"health,omitempty" yaml:"health"`
 	// From GET /containers/{id}/json (inspect.go); empty until inspected.
@@ -188,6 +191,7 @@ type Source struct {
 	cached  []Container
 	lastErr error
 	details map[string]detailEntry
+	images  map[string]imageEntry // images.go
 	// sock is the socket path of the last successful listing (used for log streams).
 	sock string
 	// dockerErr is the Docker error of the last listing (nil when Docker answered).
@@ -326,6 +330,7 @@ func (s *Source) listDocker(ctx context.Context) ([]Container, error) {
 			}
 			s.sock = sock
 			s.inspect(ctx, sock, cs)
+			s.inspectImages(ctx, sock, cs)
 			return cs, nil
 		}
 		switch {

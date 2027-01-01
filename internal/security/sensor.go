@@ -195,7 +195,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 		vulns = errors.Join(vulns, fmt.Errorf("operating systems: %w", err))
 	}
 	if e.o.Sensor == nil || !st.Sensors {
-		return vulns
+		return errors.Join(vulns, run.programOrigin(ctx)) // containers need no sensor
 	}
 	if run.outbound, err = e.store.outboundPolicy(ctx, st.OrgID); err != nil {
 		return err
@@ -228,7 +228,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if next.Cursor.After(run.now) {
 		next.Cursor = run.now
 	}
-	return vulns
+	return errors.Join(vulns, run.programOrigin(ctx))
 }
 
 // sensorRun is one evaluation of an organization's sensor events.
@@ -349,6 +349,10 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			}
 		case sensorevent.KindDecoy:
 			obs = append(obs, s.decoyObservations(r)...)
+		case sensorevent.KindPrograms: // origin.go; each in turn, because the next version is judged by what ran before
+			if err := s.programs(ctx, r); err != nil {
+				return nil, err
+			}
 		case sensorevent.KindProcess:
 			var p sensorevent.Process
 			if json.Unmarshal([]byte(r.Detail), &p) != nil {

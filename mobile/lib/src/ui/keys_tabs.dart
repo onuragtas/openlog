@@ -369,6 +369,7 @@ class _ApiKeysTabState extends State<ApiKeysTab> {
     APIKeyRole.findingsWriter => l.roleFindingsWriter,
     APIKeyRole.scanner => l.roleScanner,
     APIKeyRole.securityReader => l.roleSecurityReader,
+    APIKeyRole.buildWriter => l.roleBuildWriter,
     _ => l.roleUnknown,
   };
 
@@ -439,6 +440,8 @@ class _ApiKeysTabState extends State<ApiKeysTab> {
                       ? l.roleScannerHint
                       : _role == APIKeyRole.securityReader
                       ? l.roleSecurityReaderHint
+                      : _role == APIKeyRole.buildWriter
+                      ? l.roleBuildWriterHint
                       : null,
                   helperMaxLines: 2,
                   border: const OutlineInputBorder(),
@@ -469,6 +472,10 @@ class _ApiKeysTabState extends State<ApiKeysTab> {
                     DropdownMenuItem(
                       value: APIKeyRole.scanner,
                       child: Text(_roleName(l, APIKeyRole.scanner)),
+                    ),
+                    DropdownMenuItem(
+                      value: APIKeyRole.buildWriter,
+                      child: Text(_roleName(l, APIKeyRole.buildWriter)),
                     ),
                   ],
                 ],

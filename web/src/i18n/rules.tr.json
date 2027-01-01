@@ -741,5 +741,68 @@
       "Aynı ağdaki telefon ya da dizüstü bilgisayar; her seferinde başka bir donanım adresi gösterir. Yeni makineleri yalnız bu tür cihazların ayrı bir ağda olduğu yerde bildirin.",
       "Önceden de orada olan ama hiçbir sunucunun konuşmadığı bir makine."
     ]
+  },
+  "openlog.dmarc-unauthorized-source": {
+    "title": "Bilinmeyen bir gönderici alan adınızı kullanıyor",
+    "finding_en": "{Source} sends e-mail in the name of this domain and fails DMARC",
+    "finding": "{Source} bu alan adı adına e-posta gönderiyor ve DMARC'tan geçemiyor",
+    "description": "E-posta alıcılarının raporlarına göre bu adres, alan adınız adına e-posta gönderiyor. Son 30 günde hiçbiri SPF ya da DKIM'den geçmedi ve 7 günde sınırdan fazla e-posta geldi. Ya biri alan adınızı taklit ediyor ya da sizin bir servisiniz ayarı yapılmadan e-posta gönderiyor. Alan adı için izin verilen adresler bildirilmez.",
+    "remediation": "Adresin kime ait olduğunu bulun. Sizin bir servisiniz buradan gönderiyorsa SPF kaydına ekleyin ve orada DKIM'i açın. Kimse tanımıyorsa alan adı taklit ediliyordur; p=quarantine ve p=reject politikaları alıcıların böyle e-postaları durdurmasını sağlar.",
+    "false_positives": [
+      "Sizin adınıza gönderen ama SPF kaydında olmayan ya da DKIM ile imzalamayan bir servis.",
+      "Bir e-posta listesi ya da yönlendirici. Adresine alan adının sayfasından izin verin."
+    ]
+  },
+  "openlog.dmarc-ready-for-reject": {
+    "title": "DMARC politikası sıkılaştırılabilir",
+    "finding_en": "All legitimate e-mail of this domain passes DMARC and the policy is still p={Policy}",
+    "finding": "Bu alan adının bütün meşru e-postaları DMARC'tan geçiyor, politika hâlâ p={Policy}",
+    "description": "14 gündür bu alan adının meşru göndericilerinin bütün e-postaları DMARC'tan geçti; politika ise sahte e-postaları geçiriyor ya da yalnız spam klasörüne koyuyor. En az bir kez geçen göndericiler ve alan adı için izin verilen adresler meşru sayılır.",
+    "remediation": "Alan adının DMARC kaydında p=reject yapın. Politika p=none ise önce birkaç hafta p=quarantine kullanın. Öncesinde alan adının sayfasına bir kez daha bakın: orada başarısız görünen her şey artık teslim edilmez.",
+    "false_positives": [
+      "Yıllık fatura gibi seyrek gönderen ve bu 14 günde hiç göndermemiş bir servis."
+    ]
+  },
+  "openlog.dmarc-mailbox-unreadable": {
+    "title": "DMARC raporlarının posta kutusu okunamıyor",
+    "finding_en": "The mailbox with the DMARC reports cannot be read",
+    "finding": "DMARC raporlarının geldiği posta kutusu okunamıyor",
+    "description": "openlog, DMARC raporlarının geldiği posta kutusunu art arda en az iki kez okuyamadı. Okunana kadar yeni rapor gelmez; gelmeyen raporlardan da sonuç çıkarılmaz.",
+    "remediation": "Nedeni kanıtta yazar. DMARC sayfasındaki ayarlarda sunucuyu, kullanıcı adını, parolayı ve klasörü kontrol edin. Birçok e-posta servisi IMAP için uygulama parolası ister.",
+    "false_positives": [
+      "E-posta sunucusunun bakımı. Kutu yeniden okununca bulgu kendiliğinden kapanır."
+    ]
+  },
+  "openlog.program-unknown-origin": {
+    "title": "Hiçbir build'den çıkmamış program",
+    "finding_en": "{Program} runs and no build produced it",
+    "finding": "{Program} çalışıyor ve hiçbir build'den çıkmamış",
+    "description": "Bu sunucudaki bir servis, ayarlara göre CI'dan gelmesi gereken bir programı çalıştırıyor ve CI'ın bildirdiği hiçbir build'de bu hash yok. Program oraya elle kopyalanmış, sunucuda derlenmiş ya da başka biri tarafından konmuştur.",
+    "remediation": "Programı oraya kimin koyduğunu bulun. CI'ın ürettiğini deploy edin ya da build'i bildiren adımı pipeline'a ekleyin. Bu hash'i taşıyan bir build bildirilince ya da yerinde bir build'den çıkan program çalışınca bulgu kendiliğinden kapanır.",
+    "false_positives": [
+      "Ürettiğini henüz bildirmeyen ya da dosyayı imzalanmadan veya küçültülmeden önce bildiren bir pipeline.",
+      "Bilerek elle kurulan bir program. Bulguyu gerekçe ve tarihle kabul edin."
+    ]
+  },
+  "openlog.image-unknown-origin": {
+    "title": "Hiçbir build'den çıkmamış container image",
+    "finding_en": "Image {Program} runs and no build produced it",
+    "finding": "{Program} image'ı çalışıyor ve hiçbir build'den çıkmamış",
+    "description": "Bu sunucudaki bir container, ayarlara göre CI'dan gelmesi gereken bir image'ı çalıştırıyor ve CI'ın bildirdiği hiçbir build'de bu digest yok. Image sunucuda derlenmiş, dosyadan yüklenmiş ya da registry'ye başka biri tarafından gönderilmiştir.",
+    "remediation": "Image'ı kimin ürettiğini bulun. CI'dan geleni deploy edin ya da build'i bildiren adımı pipeline'a ekleyin. Bu digest'i taşıyan bir build bildirilince ya da yerinde bir build'den çıkan image çalışınca bulgu kendiliğinden kapanır.",
+    "false_positives": [
+      "Image'larının digest'ini henüz bildirmeyen bir pipeline."
+    ]
+  },
+  "openlog.program-changed": {
+    "title": "Program build olmadan değişti",
+    "finding_en": "{Program} was replaced by one that no build produced",
+    "finding": "{Program} yerine hiçbir build'den çıkmamış bir sürüm geçti",
+    "description": "Bu sunucudaki program ya da container image önceden CI'ınızın bir build'inden geliyordu. Şimdi yerinde başka biri çalışıyor ve CI'ın bildirdiği hiçbir build'de yok. Olağan bir deploy böyle görünmez; programı kendisininkiyle değiştiren biri böyle görünür.",
+    "remediation": "Kimin değiştirdiğini hemen öğrenin. Kimse değiştirmediyse sunucuya girilmiş sayın: programın bir kopyasını saklayın, sunucuyu ağdan ayırın ve CI'ın sürümünü temiz bir sunucuya deploy edin. Yerinde bir build'den çıkan program çalışınca bulgu kendiliğinden kapanır.",
+    "false_positives": [
+      "Birinin derleyip elle kopyaladığı acil bir düzeltme.",
+      "Ürettiğini bildirmeyi bırakmış bir pipeline."
+    ]
   }
 }

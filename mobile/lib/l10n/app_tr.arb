@@ -4243,6 +4243,264 @@
       }
     }
   },
+  "dmarcIntro": "Alan adlarınız adına kimler e-posta gönderiyor? Alıcılar (e-posta servisleri) bunu her gün, alan adının DMARC kaydındaki rua= adresine bildirir; openlog bu raporları okur.",
+  "dmarcDomains": "Alan adları",
+  "dmarcDomainsHint": "Size ait olduğu doğrulanmış alan adları, son 30 gün. Başka alan adlarıyla ilgili raporlar kullanılmaz.",
+  "dmarcNoDomains": "Henüz doğrulanmış alan adı yok; bu yüzden hiçbir rapor kullanılmıyor.",
+  "dmarcPolicy": "Politika",
+  "dmarcMessages": "E-posta",
+  "dmarcPassed": "DMARC'tan geçen",
+  "dmarcSources": "Göndericiler",
+  "dmarcSourcesHint": "From alanında bu alan adıyla e-posta gönderen adresler; karar bekleyenler önce. SPF ve DKIM, bu alan adı için geçtiyse sayılır. Rapor, onu gönderenin beyanıdır.",
+  "dmarcLastReport": "Son rapor",
+  "dmarcNoReports": "30 gündür rapor yok",
+  "dmarcNotCurrent": "3 gündür rapor yok, bulgular olduğu gibi kalıyor",
+  "dmarcReady": "p=reject için hazır",
+  "dmarcLastSeen": "Son görülme",
+  "dmarcAllow": "İzin ver",
+  "dmarcAllowed": "İzinli",
+  "dmarcAllowedHint": "Haklı nedenle geçemeyen yönlendiriciler ve e-posta listeleri. Bilinmeyen gönderici olarak bildirilmezler; geçemedikleri sürece de daha sıkı politika önerilmez.",
+  "dmarcNoAllowed": "Yok.",
+  "dmarcNetwork": "Adres ya da ağ",
+  "dmarcNetworkHint": "En geniş /16, IPv6 için /32.",
+  "dmarcMailbox": "Raporların geldiği posta kutusu",
+  "dmarcMailboxHint": "Saatte bir, 993 portundan TLS'li IMAP ile okunur. openlog klasörü salt okunur açar: hiçbir e-posta işaretlenmez, taşınmaz, silinmez. Başka e-posta gelmeyen bir kutu kullanın.",
+  "dmarcNoSecretsKey": "Sunucuda OPENLOG_SECRETS_KEY tanımlı olmadığı için parola saklanamaz. Raporlar yine de dosya olarak yüklenebilir.",
+  "dmarcLastRead": "Son deneme",
+  "dmarcReadNow": "Şimdi oku",
+  "dmarcReadAgain": "Baştan oku",
+  "dmarcReadAgainConfirm": "Bütün e-postaları yeniden oku",
+  "dmarcReadRequested": "Bir dakika içinde okunur.",
+  "dmarcAddress": "Adres",
+  "dmarcConfirmDelete": "İzni sil",
+  "dmarcUnproven": "Doğrulanmadığı için kullanılmayan alan adları: {domains}.",
+  "@dmarcUnproven": {
+    "placeholders": {
+      "domains": {
+        "type": "String"
+      }
+    }
+  },
+  "dmarcPercent": "e-postaların {percent} kadarına",
+  "@dmarcPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "dmarcStateOk": "Okundu",
+  "dmarcStateFailed": "Okunamıyor",
+  "dmarcStateWaiting": "Henüz okunmadı",
+  "dmarcSourceUnauthorized": "Bilinmeyen gönderici",
+  "dmarcSourceAllowed": "İzinli",
+  "dmarcSourcePasses": "Geçiyor",
+  "dmarcSourcePartly": "Kısmen geçiyor",
+  "dmarcSourceFails": "Geçmiyor",
+  "dmarcFormHost": "E-posta sunucusu",
+  "dmarcFormHostHint": "Port olmadan yalnızca adı. Boşsa posta kutusu okunmaz.",
+  "dmarcFormUsername": "Kullanıcı adı",
+  "dmarcFormPassword": "Parola",
+  "dmarcFormPasswordHint": "Birçok e-posta servisi uygulama parolası ister. Şifreli saklanır ve bir daha gösterilmez.",
+  "dmarcFormPasswordKept": "Boş bırakırsanız kayıtlı olan kalır.",
+  "dmarcFormFolder": "Klasör",
+  "dmarcFormMin": "Kaç e-postadan sonra bildirilsin",
+  "dmarcFormMinHint": "7 günde bundan fazlasını gönderen ve hiçbiri geçmemiş göndericiler bildirilir.",
+  "dmarcFormRemove": "Posta kutusunu kaldır",
+  "dmarcFormRemoveConfirm": "Kutuyu ve parolayı kaldır",
+  "originIntro": "Sunucularınızda çalışanlar CI'ınızdan mı geliyor? CI ne ürettiğini, güvenlik sensörü ve altyapı agent'ı neyin çalıştığını söyler; openlog ikisini karşılaştırır.",
+  "originHosts": "Sunucu",
+  "originBuildCount": "Build",
+  "originLastBuild": "Son build",
+  "originNoBuilds": "CI henüz build göndermedi. Aşağıdaki adımı pipeline'ınıza ekleyin.",
+  "originBuildsSilent": "CI 30 gündür hiçbir şey göndermedi. Gönderene kadar açık bulgular açık kalır.",
+  "originPrograms": "Çalışanlar",
+  "originProgramsHint": "Servislerin çalıştırdığı programlar (dağıtım paketlerinden gelenler hariç) ve ayarlarda adı geçen container image'ları.",
+  "originUsedBy": "Çalıştıran",
+  "originFrom": "Geldiği yer",
+  "originSince": "Ne zamandır",
+  "originSearchPlaceholder": "Yol, image, servis",
+  "originNotCompared": "Karşılaştırılmadı",
+  "originBefore": "Önceki: {build}",
+  "@originBefore": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "originAcceptedBy": "{who} kabul etti: {reason}",
+  "@originAcceptedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "originNoHosts": "Henüz hiçbir sunucu ne çalıştırdığını bildirmedi. Programlar için güvenlik sensörü, image'lar için ayarlarda image adı gerekir.",
+  "originNoPrograms": "Eşleşen yok.",
+  "originScope": "Python, Node.js, Java gibi bir yorumlayıcıyla çalışan servisler kontrol edilmez, çünkü kodları tek dosya değildir. Kontrol edilmeleri için image olarak yayınlayın.",
+  "originHostTitle": "Programlar ve geldikleri yer",
+  "originHostNone": "Bu sunucunun programları henüz bilinmiyor.",
+  "originBuilds": "Build'ler",
+  "originBuildsHint": "Gelen son 10 build. 400 gün, ayrıca onlardan çıkan bir şey çalıştığı sürece saklanırlar.",
+  "originVerdict": "Sonuç",
+  "originStateOff": "Kapalı",
+  "originHintOff": "Hiçbir şey karşılaştırılmaz.",
+  "originStatePreview": "Önizleme",
+  "originHintPreview": "Her şey karşılaştırılıp burada gösterilir, hiçbir şey bildirilmez.",
+  "originStateOn": "Açık",
+  "originHintOn": "Hiçbir build'den çıkmamış olanlar bulgu olur.",
+  "originVerdictChanged": "Build olmadan değişti",
+  "originVerdictUnknown": "Hiçbir build'de yok",
+  "originVerdictWaiting": "Yeni, build'i bekleniyor",
+  "originVerdictUnchecked": "Kontrol edilemiyor",
+  "originVerdictMatch": "Build'den geliyor",
+  "originVerdictOutside": "Kapsam dışı",
+  "originSkippedInterpreter": "Yorumlayıcıyla çalışıyor: kodu tek dosya değil",
+  "originSkippedTooLarge": "512 MB'tan büyük",
+  "originSkippedUnreadable": "Sensör okuyamadı",
+  "originSkippedNoDigest": "Bu sunucunun agent'ı digest bildirmiyor; güncelleyin",
+  "originAcceptReason": "Şu an çalışanları kabul et",
+  "originAcceptHint": "Başlangıç için: her şey CI bildirmeye başlamadan önce üretilmişken. Her program olduğu hâliyle kabul edilir; sonraki sürümü diğerleri gibi kontrol edilir.",
+  "originAcceptPlaceholder": "Gerekçe, örneğin: CI bildirmeye başlamadan önce üretildi",
+  "originAcceptConfirm": "Kalıcı olarak kabul et",
+  "originFormTitle": "CI'dan gelmesi gerekenler",
+  "originFormPaths": "Programlar",
+  "originFormPathsHint": "Her satıra bir yol. * tek bir adın, sondaki /** altındaki her şeyin yerine geçer.",
+  "originFormImages": "Image'lar",
+  "originFormImagesHint": "Her satıra bir tane: kendi image'larınızın adı nasıl başlıyor.",
+  "originFormState": "Bulgular",
+  "originFormConfirm": "Aç ve bulguları oluştur",
+  "originFormSaved": "Kaydedildi. Sonuç bir dakika içinde gelir.",
+  "dmarcUnauthorizedCount": "{count, plural, =1{{count} bilinmeyen gönderici} other{{count} bilinmeyen gönderici}}",
+  "@dmarcUnauthorizedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultAdded": "{count, plural, =1{{count} yeni rapor} other{{count} yeni rapor}}",
+  "@dmarcResultAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originWouldReport": "{count, plural, =1{{count} program ya da image bulgu olurdu} other{{count} program ya da image bulgu olurdu}}",
+  "@originWouldReport": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originSilentHosts": "{count, plural, =1{{count} sunucu 3 saattir ne çalıştırdığını bildirmedi. Oradaki açık bulgular açık kalır.} other{{count} sunucu 3 saattir ne çalıştırdığını bildirmedi. Oradaki açık bulgular açık kalır.}}",
+  "@originSilentHosts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originAcceptAction": "{count, plural, =1{{count} tanesini kabul et} other{{count} tanesini kabul et}}",
+  "@originAcceptAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originAcceptDone": "{count, plural, =1{{count} tanesi kabul edildi.} other{{count} tanesi kabul edildi.}}",
+  "@originAcceptDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originOpens": "{count, plural, =1{Bu, şimdi {count} bulgu açar. Elle deploy edilen programı orada gerekçe ve tarihle kabul edin.} other{Bu, şimdi {count} bulgu açar. Elle deploy edilen programları orada gerekçe ve tarihle kabul edin.}}",
+  "@originOpens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originArtifacts": "{count, plural, =1{{count} çıktı} other{{count} çıktı}}",
+  "@originArtifacts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultDuplicate": "{count} zaten biliniyor",
+  "@dmarcResultDuplicate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultOld": "{count} 30 günden eski",
+  "@dmarcResultOld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultNoReport": "{count} rapor içermiyor",
+  "@dmarcResultNoReport": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultFull": "{count} depo dolduğu için alınmadı",
+  "@dmarcResultFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultUnproven": "{count} başka alan adlarıyla ilgili",
+  "@dmarcResultUnproven": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityTabOrigin": "Program kaynağı",
+  "securityTabDmarc": "E-posta göndericileri",
+  "roleBuildWriter": "Build gönderici",
+  "roleBuildWriterHint": "Yalnızca CI'ın ne ürettiğini bildirir. Hiçbir şey okuyamaz.",
+  "dmarcProveHint": "Alan adını web'de, tarayıcı sayfasında ekleyip doğrulayın.",
+  "dmarcSummary": "{reporters} alıcıdan {reports} rapor",
+  "@dmarcSummary": {
+    "placeholders": {
+      "reports": {
+        "type": "int"
+      },
+      "reporters": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcUploadHint": "Rapor dosyaları web'den yüklenebilir.",
+  "originStepHint": "GitHub Actions, GitLab CI ve Jenkins adımları rehberde.",
+  "originGuide": "Rehberi aç",
+  "dmarcSettings": "Posta kutusu ayarları",
+  "originSettingsOpen": "Ayarlar",
   "outboundIntro": "Hangi programın nereye bağlanabileceği. Her sunucu önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada önerilir ve kararı siz verirsiniz.",
   "outboundAlerts": "İzin listesi dışındaki bağlantılarda alarm ver",
   "outboundAlertsHint": "Açıkken, hiçbir kuralın izin vermediği bağlantı bulguya dönüşür. Hâlâ öğrenen sunucular hariç tutulur.",

@@ -1,0 +1,21 @@
+title: Mailbox with DMARC reports cannot be read
+id: openlog.dmarc-mailbox-unreadable
+status: stable
+description: >-
+  openlog could not read the mailbox that receives the DMARC reports, twice or more in a row. New reports do not arrive until it can, and nothing is concluded from
+  reports that are missing.
+level: low
+tags: [attack.initial_access, attack.t1566]
+logsource: {product: openlog, category: dmarc}
+detection:
+  selection: {State: mailbox_unreadable}
+  condition: selection
+falsepositives:
+  - Maintenance of the mail server. The finding closes by itself when the mailbox can be read again.
+openlog:
+  finding: The mailbox with the DMARC reports cannot be read
+  remediation: >-
+    The evidence says why. Check the server, user name, password and folder in the settings of the DMARC page. Many mail services need an app password for IMAP.
+  tests:
+    - {expect: match, event: {State: mailbox_unreadable}}
+    - {expect: clean, event: {State: ready_for_reject, Policy: none}}

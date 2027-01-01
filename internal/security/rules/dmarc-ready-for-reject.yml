@@ -1,0 +1,24 @@
+title: DMARC policy can be made stricter
+id: openlog.dmarc-ready-for-reject
+status: stable
+description: >-
+  For 14 days every message of every legitimate sender of this domain passed DMARC, and the policy still lets forged messages through or only puts them into the
+  spam folder. Legitimate is who passed at least once, and every address that is allowed for the domain.
+references:
+  - https://www.rfc-editor.org/rfc/rfc7489#section-6.3
+level: low
+tags: [attack.initial_access, attack.t1566]
+logsource: {product: openlog, category: dmarc}
+detection:
+  selection: {State: ready_for_reject}
+  condition: selection
+falsepositives:
+  - A service that sends only now and then, such as yearly invoices, and did not send in these 14 days.
+openlog:
+  finding: 'All legitimate e-mail of this domain passes DMARC and the policy is still p={Policy}'
+  remediation: >-
+    Set p=reject in the DMARC record of the domain. Go through p=quarantine for some weeks first if the policy is p=none. Look at the page of the domain
+    once more before: everything that is marked as failing there will no longer be delivered.
+  tests:
+    - {expect: match, event: {State: ready_for_reject, Policy: quarantine}}
+    - {expect: clean, event: {State: unauthorized_source, Source: 192.0.2.10}}

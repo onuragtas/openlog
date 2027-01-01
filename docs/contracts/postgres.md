@@ -536,6 +536,16 @@ able to. `security_file_heads` and `security_files` are what openlog knows of ea
 an administrator decided about it, `security_sensor_streams` who reads the events and how far. `security_settings.outbound_alerts` switches the allowlist rule on. Explained in
 [security-sensor.md](security-sensor.md) §4 and §6.
 
+## DMARC reports (`0144_security_dmarc`)
+
+`security_dmarc_settings` holds the mailbox, its encrypted password, how far it was read and which pod reads it. `security_dmarc_reports` has a row per report, unique by organization, domain, reporter and report id, and
+`security_dmarc_rows` what each address sent in it (30 days). `security_dmarc_allowed` are the senders that may fail. Explained in [dmarc.md](dmarc.md).
+
+## Origin of programs (`0145_security_program_origin`, `0146_build_writer_role`)
+
+`security_builds` and `security_build_artifacts` are what a CI built (400 days, longer while something of it runs), `security_origin_items` what runs on each host with its result, `security_origin_hosts` when a host last said so, and
+`security_origin_settings` what has to come from the CI. `0146` adds the API key role `build_writer`; an older api pod treats such a key as a viewer. Explained in [program-origin.md](program-origin.md).
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

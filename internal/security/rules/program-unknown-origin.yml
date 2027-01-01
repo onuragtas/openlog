@@ -1,0 +1,24 @@
+title: Program that no build produced
+id: openlog.program-unknown-origin
+status: stable
+description: >-
+  A service on this host runs a program that has to come from your CI according to the settings, and no build that the CI reported has its hash. It was copied there by
+  hand, built on the host, or put there by somebody else.
+level: high
+tags: [attack.persistence, attack.t1554, attack.initial_access, attack.t1195.002]
+logsource: {product: linux, category: program_origin}
+detection:
+  selection: {State: unknown, Kind: program}
+  condition: selection
+falsepositives:
+  - A pipeline that does not report what it builds yet, or reports the file before it is signed or stripped.
+  - A program that is installed by hand on purpose. Accept the finding with a reason and a date.
+openlog:
+  finding: '{Program} runs and no build produced it'
+  item: '{Program}'
+  remediation: >-
+    Find out who put the program there. Deploy what the CI built, or add the step that reports the build to the pipeline. The finding closes by itself when a
+    build with this hash is reported or a program from a build runs in its place.
+  tests:
+    - {expect: match, event: {State: unknown, Kind: program, Program: /opt/shop/api}}
+    - {expect: clean, event: {State: match, Kind: program, Program: /opt/shop/api}}
