@@ -169,7 +169,7 @@ Organizations (tenants), users, sessions, ingest license keys and API keys live 
   the DSN into `auth.existingSecret` under `auth.postgresDsnKey`. A password-only Secret can be given with
   `postgres.external.passwordSecret`. Use `sslmode=verify-full` on untrusted networks.
 - `postgres.mode: operator`: the chart renders a CloudNativePG `Cluster` (`postgres.operator.instances`:
-  1 in `values-dev.yaml`, 3 in production; soft anti-affinity; `backup` passthrough). Install the operator
+  1 in `values-dev.yaml`, 3 in production; soft anti-affinity; `backup` passthrough: openlog makes no backups on Kubernetes, see [server-health.md](../../../docs/operations/server-health.md#kubernetes)). Install the operator
   first. `OPENLOG_POSTGRES_DSN` is read from the Secret `<cluster>-app` (key `uri`) that CNPG creates; pods
   wait (CreateContainerConfigError, retried by Kubernetes) until it exists.
 

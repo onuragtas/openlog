@@ -3680,6 +3680,23 @@ class LTr extends L {
   }
 
   @override
+  String get installationBackupEncrypted => 'Yedekler şifreli.';
+
+  @override
+  String get installationBackupPlain =>
+      'Yedekler şifreli değil ve .env içlerinde yok.';
+
+  @override
+  String installationRestoreTest(String when) {
+    return 'Son geri yükleme denemesi: $when';
+  }
+
+  @override
+  String installationSecurityLogs(String when) {
+    return 'Güvenlik loglarının son kopyası: $when';
+  }
+
+  @override
   String get installationBackupOff => 'Günlük yedekler kapalı.';
 
   @override
@@ -7087,6 +7104,9 @@ class LTr extends L {
 
   @override
   String get reviewToolOpenlogActivity => 'openlog\'un kendi yaptıkları';
+
+  @override
+  String get reviewToolAllowedHere => 'Host\'ta izin verilenler';
 
   @override
   String reviewUsed(int used, int limit) {

@@ -38,7 +38,7 @@ For anything beyond a test, put a reverse proxy such as Caddy, nginx or Traefik 
 
 ::: tip Before you rely on it
 openlog cannot tell you that it is down. Set up the [heartbeat](../operations/server-health.md) under **Settings → Server**, turn on a copy of the
-backups outside the server, and keep a copy of `/opt/openlog-server/.env`.
+backups outside the server, and [encrypt the backups](../operations/server-health.md#encryption): only then is `/opt/openlog-server/.env` in them. Otherwise keep a copy of that file yourself.
 :::
 
 ## 3. Monitor a host

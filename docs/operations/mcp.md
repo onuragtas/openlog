@@ -20,7 +20,7 @@ Create one in the web UI under **Settings → API keys**, or with `openlog-admin
 An API key belongs to one organization and carries a role — `viewer` (the default), `member` or
 `admin` ([api.md "Roles"](../contracts/api.md#roles), D-133). Every tool here only ever calls read
 endpoints, so a `viewer` key is enough for everything but the security tools: `list_findings`, `get_finding`,
-`finding_timeline`, `host_changes` and `list_vulnerabilities` need `security.read`. For those create a key with the role
+`finding_timeline`, `host_changes`, `list_vulnerabilities`, `list_attacks`, `get_attack`, `list_allowed` and `program_origin` need `security.read`. For those create a key with the role
 `security_reader`: it reads what a viewer reads and the findings, and cannot change anything. Do not use an `admin` key here; a tool on your machine that is talked into
 something by the text of a finding could read the key from its configuration and call the API with it. Give the key an expiry. Ingest license keys
 (`olk_…`) are **not** API keys and do not work here.
@@ -78,6 +78,10 @@ All read-only, all scoped to the key's organization.
 | `finding_timeline` | `id`, `at`, `before`, `after`, `source`, `limit` | what else is known around it; written to the audit log ([security.md](../contracts/security.md) §9) |
 | `host_changes` | `host_id`, `from`/`to`, `category`, `kind`, `q`, `relevance`, `limit`, `offset` | what changed on a host between inventory snapshots |
 | `list_vulnerabilities` | `host_id` or `severity`, `service`, `limit`, `offset` | vulnerable packages, what to fix first at the top; with `service` (`*` for all) the libraries inside applications |
+| `list_attacks` | `status`, `host_id`, `limit`, `offset` | findings that belong together, joined into attacks; open and acknowledged by default |
+| `get_attack` | `id` | one attack with its findings in order of time; written to the audit log |
+| `list_allowed` | `what` (`logins`, `connections`, `exceptions`), `limit`, `offset` | what people said is normal or accepted |
+| `program_origin` | `host_id`, `verdict`, `q`, `limit`, `offset` | what runs and whether the CI built it ([program-origin.md](../contracts/program-origin.md)) |
 
 Ranges default to the last hour. `OPENLOG_MCP_MAX_ROWS` (100) caps every `limit`, so a model cannot
 pull an unbounded result into its context. The organization's query limits still apply: a query that

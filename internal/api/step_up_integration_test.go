@@ -166,7 +166,7 @@ func TestStepUpOfADevice(t *testing.T) {
 
 	// Its time is over.
 	e.elevate(phone)
-	if _, err := e.pool.Exec(t.Context(), `UPDATE device_elevations SET expires_at = now() WHERE session_id = $1`, in.SessionID); err != nil {
+	if _, err := e.pool.Exec(t.Context(), `UPDATE device_elevations SET expires_at = now() - interval '1 minute' WHERE session_id = $1`, in.SessionID); err != nil {
 		t.Fatal(err)
 	}
 	e.refused("expired", phone)

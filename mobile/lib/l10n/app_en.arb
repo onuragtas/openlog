@@ -2253,6 +2253,24 @@
       }
     }
   },
+  "installationBackupEncrypted": "The backups are encrypted.",
+  "installationBackupPlain": "The backups are not encrypted, and .env is not in them.",
+  "installationRestoreTest": "Last restore test: {when}",
+  "@installationRestoreTest": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationSecurityLogs": "Last copy of the security logs: {when}",
+  "@installationSecurityLogs": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "installationBackupOff": "Daily backups are off.",
   "installationBackupNone": "No openlog-updater that makes backups is running.",
   "installationNotices": "Told about problems of openlog: {name}",
@@ -4031,6 +4049,7 @@
   "reviewToolSeenElsewhere": "Seen on other hosts",
   "reviewToolEarlierDecisions": "Earlier decisions",
   "reviewToolOpenlogActivity": "What openlog itself did",
+  "reviewToolAllowedHere": "What is allowed on the host",
   "reviewUsed": "{used} of {limit} reviews used in the last 24 hours",
   "@reviewUsed": {
     "placeholders": {

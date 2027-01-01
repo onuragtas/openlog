@@ -505,9 +505,12 @@ means "the console decides". Details: [server-health.md](../operations/server-he
 | `OPENLOG_BACKUP_ENABLED` | `true` | Daily PostgreSQL backup by `openlog-updater` (Compose only) |
 | `OPENLOG_BACKUP_AT` | `02:30` | Time in UTC, `HH:MM` |
 | `OPENLOG_BACKUP_KEEP_DAYS` | `7` | Days the `daily-*.dump` files are kept, 1–365; the newest always stays |
+| `OPENLOG_BACKUP_RECIPIENTS` | `` | Public keys of [age](https://age-encryption.org) (`age1…`, up to 5, separated by commas) the backups are encrypted for. Empty: not encrypted. A private key is refused |
+| `OPENLOG_BACKUP_RESTORE_TEST` | `true` | Restore the newest backup once a week into a throw-away database and compare the rows |
 | `OPENLOG_BACKUP_S3_URL` | `` | Bucket address with prefix, ending with `/`, for a copy of each backup. When set it is used together with the three variables below |
 | `OPENLOG_BACKUP_S3_REGION` | `us-east-1` | |
 | `OPENLOG_BACKUP_S3_ACCESS_KEY_ID`, `OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY` | `` | Both empty: the AWS credential chain |
+| `OPENLOG_BACKUP_SECURITY_LOGS` | `false` | Copy the security-relevant logs, the events of the sensor, findings and the audit log to the same S3 target every 15 minutes, encrypted for the same keys |
 | `OPENLOG_AUDIT_RETENTION_DAYS` | `0` | Audit log entries older than this are deleted once a day; `0` keeps them |
 
 ## Compose-only variables

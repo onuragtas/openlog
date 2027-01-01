@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/onuragtas/openlog/internal/scantarget"
+	"github.com/onuragtas/openlog/internal/store/postgres"
 )
 
 // The compliance view (docs/contracts/security.md §11, D-164): which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A
@@ -84,95 +85,98 @@ type Framework struct {
 }
 
 var checkTitles = map[string]Text{
-	CheckSystemLogs:                           {"System logs arrive from hosts", "Sunuculardan sistem logu geliyor"},
-	CheckInventory:                            {"Host inventory and its changes", "Sunucu envanteri ve değişiklikleri"},
-	CheckHostVulns:                            {"Known vulnerabilities in host packages", "Sunucu paketlerindeki bilinen açıklar"},
-	CheckAppLibraries:                         {"Known vulnerabilities in application libraries", "Uygulama kütüphanelerindeki bilinen açıklar"},
-	CheckScanNetwork:                          {"Scans of hosts and networks", "Sunucu ve ağ taramaları"},
-	CheckScanWeb:                              {"Scans of domains and web pages", "Alan adı ve web taramaları"},
-	CheckScanCode:                             {"Scans of repositories", "Repo taramaları"},
-	CheckScanImage:                            {"Scans of container images", "Container image taramaları"},
-	rulePrefix + "ssh-login-new-source":       {"SSH login from a new address", "Yeni adresten SSH girişi"},
-	rulePrefix + "ssh-login-listed":           {"SSH login from a known bad address", "Kötü bilinen adresten SSH girişi"},
-	rulePrefix + "ssh-login-tor":              {"SSH login through Tor", "Tor üzerinden SSH girişi"},
-	rulePrefix + "sensor-listed-connection":   {"Connection to a known bad address", "Kötü bilinen adrese bağlantı"},
-	rulePrefix + "ssh-success-after-failures": {"SSH login after repeated failures", "Art arda hatadan sonra SSH girişi"},
-	rulePrefix + "ssh-password-login":         {"SSH login with a password", "Parolayla SSH girişi"},
-	rulePrefix + "sudo-new-user":              {"First use of sudo by a user", "Bir kullanıcının ilk sudo kullanımı"},
-	rulePrefix + "sudo-refused":               {"sudo refused", "Reddedilen sudo"},
-	rulePrefix + "account-created":            {"Account created", "Hesap açıldı"},
-	rulePrefix + "account-root-id":            {"Second account with root's id", "root kimlikli ikinci hesap"},
-	rulePrefix + "privileged-group":           {"Member added to a privileged group", "Yetkili gruba üye eklendi"},
-	rulePrefix + "password-changed":           {"Password changed", "Parola değişti"},
-	rulePrefix + "log-tampering":              {"System log cleared or turned off", "Sistem logu silindi ya da kapatıldı"},
-	rulePrefix + "journal-reset":              {"Journal rotated on request or replaced", "Journal istekle döndürüldü ya da değişti"},
-	rulePrefix + "suspicious-command":         {"Suspicious command", "Şüpheli komut"},
-	rulePrefix + "sensor-sshd-config":         {"SSH server configuration changed", "SSH sunucusunun ayarı değişti"},
-	rulePrefix + "sensor-pam":                 {"Sign-in modules (PAM) changed", "Oturum açma modülleri (PAM) değişti"},
-	rulePrefix + "sensor-sudoers":             {"sudo rules changed", "sudo kuralları değişti"},
-	rulePrefix + "sensor-cron":                {"Scheduled job changed", "Zamanlanmış iş değişti"},
-	rulePrefix + "sensor-systemd-unit":        {"Service unit changed", "Servis birimi değişti"},
-	rulePrefix + "sensor-preload":             {"Library preloaded into every program", "Her programa yüklenen kütüphane"},
-	rulePrefix + "sensor-ssh-key":             {"SSH key added or changed", "SSH anahtarı eklendi ya da değişti"},
-	rulePrefix + "sensor-setuid-file":         {"New setuid program", "Yeni setuid programı"},
-	rulePrefix + "sensor-setuid-run":          {"Unknown setuid program was run", "Bilinmeyen setuid programı çalıştı"},
-	rulePrefix + "sensor-privilege-gain":      {"Process became root", "Süreç root oldu"},
-	rulePrefix + "sensor-fileless":            {"Program without a file", "Diskte dosyası olmayan program"},
-	rulePrefix + "sensor-temp-program":        {"Program run from a temporary directory", "Geçici dizinden çalışan program"},
-	rulePrefix + "sensor-reverse-shell":       {"Reverse shell", "Ters kabuk bağlantısı"},
-	rulePrefix + "sensor-shell-connection":    {"Shell connected to the internet", "Kabuk internete bağlandı"},
-	rulePrefix + "sensor-suspicious-command":  {"Suspicious command seen by the sensor", "Sensörün gördüğü şüpheli komut"},
-	rulePrefix + "sensor-outbound":            {"Connection not on the allowlist", "İzin listesinde olmayan bağlantı"},
-	rulePrefix + "sensor-silent":              {"Security sensor stopped reporting", "Güvenlik sensöründen veri gelmiyor"},
-	rulePrefix + "sensor-degraded":            {"Security sensor sees only a part", "Güvenlik sensörü eksik görüyor"},
-	rulePrefix + "sensor-events-lost":         {"Security sensor lost events", "Güvenlik sensörü olay kaybetti"},
-	rulePrefix + "host-silent":                {"Host stopped reporting", "Sunucu veri göndermeyi bıraktı"},
-	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı sunucudan gelmeyen veri"},
-	rulePrefix + "host-exploited-package":     {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
-	rulePrefix + "machine-new":                {"New machine on the network", "Ağda yeni makine"},
-	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni sunucu anahtarı onay bekliyor"},
-	rulePrefix + "posture-database-exposed":   {"Database open to the network without a password", "Veritabanı ağa parolasız açık"},
-	rulePrefix + "posture-ssh-root":           {"root may log in over SSH", "root SSH ile girebiliyor"},
-	rulePrefix + "posture-ssh-password":       {"SSH accepts passwords", "SSH parola kabul ediyor"},
-	rulePrefix + "posture-ssh-partly":         {"SSH is more open for some connections", "SSH bazı bağlantılara daha açık"},
-	rulePrefix + "posture-sudo-nopasswd":      {"root without a password through sudo", "sudo ile parolasız root"},
-	rulePrefix + "posture-secret-arguments":   {"Secret in the arguments of a program", "Programın argümanlarında sır var"},
-	rulePrefix + "posture-package-file":       {"System program is not the one its package installed", "Sistem programı paketinin kurduğu dosya değil"},
-	rulePrefix + "posture-pam-unowned":        {"Sign-in module no package installed", "Hiçbir paketin kurmadığı oturum açma modülü"},
-	rulePrefix + "posture-kernel-module":      {"Kernel module from outside", "Dışarıdan gelen kernel modülü"},
-	rulePrefix + "posture-kernel-hidden":      {"Trace of a kernel module that is not to be seen", "Görünmeyen bir kernel modülünün izi"},
-	rulePrefix + "posture-container-code":     {"Code written into a running container", "Çalışan container'a kod yazıldı"},
-	rulePrefix + "posture-webshell":           {"Web shell", "Webshell"},
-	rulePrefix + "posture-backup-failed":      {"Backup fails", "Yedek alınamıyor"},
-	rulePrefix + "posture-backup-stale":       {"Backups stopped", "Yedekler durdu"},
-	rulePrefix + "posture-backup-readable":    {"Backups everybody can read", "Yedekleri herkes okuyabiliyor"},
-	rulePrefix + "posture-backup-missing":     {"Database without a backup", "Yedeği olmayan veritabanı"},
-	rulePrefix + "posture-service-restarts":   {"Service that keeps restarting", "Sürekli yeniden başlayan servis"},
-	rulePrefix + "posture-reboot":             {"Updates wait for a restart", "Güncellemeler yeniden başlatmayı bekliyor"},
-	rulePrefix + "posture-decoy-missing":      {"Decoy file is gone", "Yem dosya yok"},
-	rulePrefix + "posture-decoy-read":         {"Decoy file was opened", "Yem dosya açıldı"},
-	rulePrefix + "host-os-unsupported":        {"Operating system without security updates", "Güvenlik güncellemesi almayan işletim sistemi"},
-	rulePrefix + "host-os-extended":           {"Operating system with paid updates only", "Yalnız ücretli güncelleme alan işletim sistemi"},
-	rulePrefix + "dmarc-unauthorized-source":  {"Unknown sender uses a domain", "Bilinmeyen gönderici alan adını kullanıyor"},
-	rulePrefix + "dmarc-ready-for-reject":     {"DMARC policy can be stricter", "DMARC politikası sıkılaştırılabilir"},
-	rulePrefix + "dmarc-mailbox-unreadable":   {"Mailbox with DMARC reports", "DMARC raporlarının posta kutusu"},
-	rulePrefix + "program-unknown-origin":     {"Program that no build produced", "Hiçbir build'den çıkmamış program"},
-	rulePrefix + "image-unknown-origin":       {"Container image that no build produced", "Hiçbir build'den çıkmamış container image"},
-	rulePrefix + "program-changed":            {"Program changed without a build", "Build olmadan değişen program"},
-	rulePrefix + "signin-failures":            {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
-	rulePrefix + "signin-after-failures":      {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
-	rulePrefix + "signin-code-failures":       {"Wrong second factor for openlog", "openlog girişinde yanlış ikinci adım"},
-	rulePrefix + "database-write":             {"Sensitive database table written by somebody else", "Hassas veritabanı tablosuna başkası yazdı"},
-	rulePrefix + "database-change":            {"Database schema or privileges changed", "Veritabanı şeması ya da yetkileri değişti"},
-	rulePrefix + "database-client":            {"Unexpected database client", "Beklenmeyen veritabanı istemcisi"},
-	rulePrefix + "database-decoy":             {"Database decoy touched", "Veritabanındaki yeme dokunuldu"},
-	rulePrefix + "database-audit-changed":     {"Audit settings of a database changed", "Veritabanının denetim ayarı değişti"},
-	rulePrefix + "database-audit-off":         {"Database audit is off", "Veritabanı denetimi kapalı"},
-	rulePrefix + "database-audit-setup":       {"Database watch is not complete", "Veritabanı izlemesi eksik"},
-	rulePrefix + "database-audit-silent":      {"Database log went silent", "Veritabanı logu sustu"},
-	rulePrefix + "check-failed":               {"Custom check does not run", "Özel kontrol çalışmıyor"},
-	rulePrefix + "check-silent":               {"Custom check went silent", "Özel kontrol sustu"},
-	rulePrefix + "signin-many-accounts":       {"One address tries many openlog accounts", "Tek adresten çok sayıda openlog hesabı deneniyor"},
+	CheckSystemLogs:                             {"System logs arrive from hosts", "Sunuculardan sistem logu geliyor"},
+	CheckInventory:                              {"Host inventory and its changes", "Sunucu envanteri ve değişiklikleri"},
+	CheckHostVulns:                              {"Known vulnerabilities in host packages", "Sunucu paketlerindeki bilinen açıklar"},
+	CheckAppLibraries:                           {"Known vulnerabilities in application libraries", "Uygulama kütüphanelerindeki bilinen açıklar"},
+	CheckScanNetwork:                            {"Scans of hosts and networks", "Sunucu ve ağ taramaları"},
+	CheckScanWeb:                                {"Scans of domains and web pages", "Alan adı ve web taramaları"},
+	CheckScanCode:                               {"Scans of repositories", "Repo taramaları"},
+	CheckScanImage:                              {"Scans of container images", "Container image taramaları"},
+	rulePrefix + "ssh-login-new-source":         {"SSH login from a new address", "Yeni adresten SSH girişi"},
+	rulePrefix + "ssh-login-listed":             {"SSH login from a known bad address", "Kötü bilinen adresten SSH girişi"},
+	rulePrefix + "ssh-login-tor":                {"SSH login through Tor", "Tor üzerinden SSH girişi"},
+	rulePrefix + "sensor-listed-connection":     {"Connection to a known bad address", "Kötü bilinen adrese bağlantı"},
+	rulePrefix + "ssh-success-after-failures":   {"SSH login after repeated failures", "Art arda hatadan sonra SSH girişi"},
+	rulePrefix + "ssh-password-login":           {"SSH login with a password", "Parolayla SSH girişi"},
+	rulePrefix + "sudo-new-user":                {"First use of sudo by a user", "Bir kullanıcının ilk sudo kullanımı"},
+	rulePrefix + "sudo-refused":                 {"sudo refused", "Reddedilen sudo"},
+	rulePrefix + "account-created":              {"Account created", "Hesap açıldı"},
+	rulePrefix + "account-root-id":              {"Second account with root's id", "root kimlikli ikinci hesap"},
+	rulePrefix + "privileged-group":             {"Member added to a privileged group", "Yetkili gruba üye eklendi"},
+	rulePrefix + "password-changed":             {"Password changed", "Parola değişti"},
+	rulePrefix + "log-tampering":                {"System log cleared or turned off", "Sistem logu silindi ya da kapatıldı"},
+	rulePrefix + "journal-reset":                {"Journal rotated on request or replaced", "Journal istekle döndürüldü ya da değişti"},
+	rulePrefix + "suspicious-command":           {"Suspicious command", "Şüpheli komut"},
+	rulePrefix + "sensor-sshd-config":           {"SSH server configuration changed", "SSH sunucusunun ayarı değişti"},
+	rulePrefix + "sensor-pam":                   {"Sign-in modules (PAM) changed", "Oturum açma modülleri (PAM) değişti"},
+	rulePrefix + "sensor-sudoers":               {"sudo rules changed", "sudo kuralları değişti"},
+	rulePrefix + "sensor-cron":                  {"Scheduled job changed", "Zamanlanmış iş değişti"},
+	rulePrefix + "sensor-systemd-unit":          {"Service unit changed", "Servis birimi değişti"},
+	rulePrefix + "sensor-preload":               {"Library preloaded into every program", "Her programa yüklenen kütüphane"},
+	rulePrefix + "sensor-ssh-key":               {"SSH key added or changed", "SSH anahtarı eklendi ya da değişti"},
+	rulePrefix + "sensor-setuid-file":           {"New setuid program", "Yeni setuid programı"},
+	rulePrefix + "sensor-setuid-run":            {"Unknown setuid program was run", "Bilinmeyen setuid programı çalıştı"},
+	rulePrefix + "sensor-privilege-gain":        {"Process became root", "Süreç root oldu"},
+	rulePrefix + "sensor-fileless":              {"Program without a file", "Diskte dosyası olmayan program"},
+	rulePrefix + "sensor-temp-program":          {"Program run from a temporary directory", "Geçici dizinden çalışan program"},
+	rulePrefix + "sensor-reverse-shell":         {"Reverse shell", "Ters kabuk bağlantısı"},
+	rulePrefix + "sensor-shell-connection":      {"Shell connected to the internet", "Kabuk internete bağlandı"},
+	rulePrefix + "sensor-suspicious-command":    {"Suspicious command seen by the sensor", "Sensörün gördüğü şüpheli komut"},
+	rulePrefix + "sensor-outbound":              {"Connection not on the allowlist", "İzin listesinde olmayan bağlantı"},
+	rulePrefix + "sensor-silent":                {"Security sensor stopped reporting", "Güvenlik sensöründen veri gelmiyor"},
+	rulePrefix + "sensor-degraded":              {"Security sensor sees only a part", "Güvenlik sensörü eksik görüyor"},
+	rulePrefix + "sensor-events-lost":           {"Security sensor lost events", "Güvenlik sensörü olay kaybetti"},
+	rulePrefix + "host-silent":                  {"Host stopped reporting", "Sunucu veri göndermeyi bıraktı"},
+	rulePrefix + "host-identity-mismatch":       {"Data that does not come from the host it names", "Adını taşıdığı sunucudan gelmeyen veri"},
+	rulePrefix + "host-exploited-package":       {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
+	rulePrefix + "machine-new":                  {"New machine on the network", "Ağda yeni makine"},
+	rulePrefix + "host-key-pending":             {"New host key waits for approval", "Yeni sunucu anahtarı onay bekliyor"},
+	rulePrefix + "posture-database-exposed":     {"Database open to the network without a password", "Veritabanı ağa parolasız açık"},
+	rulePrefix + "posture-ssh-root":             {"root may log in over SSH", "root SSH ile girebiliyor"},
+	rulePrefix + "posture-ssh-password":         {"SSH accepts passwords", "SSH parola kabul ediyor"},
+	rulePrefix + "posture-ssh-partly":           {"SSH is more open for some connections", "SSH bazı bağlantılara daha açık"},
+	rulePrefix + "posture-sudo-nopasswd":        {"root without a password through sudo", "sudo ile parolasız root"},
+	rulePrefix + "posture-secret-arguments":     {"Secret in the arguments of a program", "Programın argümanlarında sır var"},
+	rulePrefix + "posture-package-file":         {"System program is not the one its package installed", "Sistem programı paketinin kurduğu dosya değil"},
+	rulePrefix + "posture-pam-unowned":          {"Sign-in module no package installed", "Hiçbir paketin kurmadığı oturum açma modülü"},
+	rulePrefix + "posture-kernel-module":        {"Kernel module from outside", "Dışarıdan gelen kernel modülü"},
+	rulePrefix + "posture-kernel-hidden":        {"Trace of a kernel module that is not to be seen", "Görünmeyen bir kernel modülünün izi"},
+	rulePrefix + "posture-container-code":       {"Code written into a running container", "Çalışan container'a kod yazıldı"},
+	rulePrefix + "posture-webshell":             {"Web shell", "Webshell"},
+	rulePrefix + "posture-backup-failed":        {"Backup fails", "Yedek alınamıyor"},
+	rulePrefix + "posture-backup-stale":         {"Backups stopped", "Yedekler durdu"},
+	rulePrefix + "posture-backup-readable":      {"Backups everybody can read", "Yedekleri herkes okuyabiliyor"},
+	rulePrefix + "posture-backup-missing":       {"Database without a backup", "Yedeği olmayan veritabanı"},
+	rulePrefix + "build-reports-stopped":        {"Builds that the CI reports", "CI'ın bildirdiği derlemeler"},
+	rulePrefix + "installation-backup-untested": {"Restore test of openlog's own backup", "openlog'un kendi yedeğinin geri yükleme denemesi"},
+	rulePrefix + "installation-backup-exposed":  {"Encryption of openlog's own backup", "openlog'un kendi yedeğinin şifrelenmesi"},
+	rulePrefix + "posture-service-restarts":     {"Service that keeps restarting", "Sürekli yeniden başlayan servis"},
+	rulePrefix + "posture-reboot":               {"Updates wait for a restart", "Güncellemeler yeniden başlatmayı bekliyor"},
+	rulePrefix + "posture-decoy-missing":        {"Decoy file is gone", "Yem dosya yok"},
+	rulePrefix + "posture-decoy-read":           {"Decoy file was opened", "Yem dosya açıldı"},
+	rulePrefix + "host-os-unsupported":          {"Operating system without security updates", "Güvenlik güncellemesi almayan işletim sistemi"},
+	rulePrefix + "host-os-extended":             {"Operating system with paid updates only", "Yalnız ücretli güncelleme alan işletim sistemi"},
+	rulePrefix + "dmarc-unauthorized-source":    {"Unknown sender uses a domain", "Bilinmeyen gönderici alan adını kullanıyor"},
+	rulePrefix + "dmarc-ready-for-reject":       {"DMARC policy can be stricter", "DMARC politikası sıkılaştırılabilir"},
+	rulePrefix + "dmarc-mailbox-unreadable":     {"Mailbox with DMARC reports", "DMARC raporlarının posta kutusu"},
+	rulePrefix + "program-unknown-origin":       {"Program that no build produced", "Hiçbir build'den çıkmamış program"},
+	rulePrefix + "image-unknown-origin":         {"Container image that no build produced", "Hiçbir build'den çıkmamış container image"},
+	rulePrefix + "program-changed":              {"Program changed without a build", "Build olmadan değişen program"},
+	rulePrefix + "signin-failures":              {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
+	rulePrefix + "signin-after-failures":        {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
+	rulePrefix + "signin-code-failures":         {"Wrong second factor for openlog", "openlog girişinde yanlış ikinci adım"},
+	rulePrefix + "database-write":               {"Sensitive database table written by somebody else", "Hassas veritabanı tablosuna başkası yazdı"},
+	rulePrefix + "database-change":              {"Database schema or privileges changed", "Veritabanı şeması ya da yetkileri değişti"},
+	rulePrefix + "database-client":              {"Unexpected database client", "Beklenmeyen veritabanı istemcisi"},
+	rulePrefix + "database-decoy":               {"Database decoy touched", "Veritabanındaki yeme dokunuldu"},
+	rulePrefix + "database-audit-changed":       {"Audit settings of a database changed", "Veritabanının denetim ayarı değişti"},
+	rulePrefix + "database-audit-off":           {"Database audit is off", "Veritabanı denetimi kapalı"},
+	rulePrefix + "database-audit-setup":         {"Database watch is not complete", "Veritabanı izlemesi eksik"},
+	rulePrefix + "database-audit-silent":        {"Database log went silent", "Veritabanı logu sustu"},
+	rulePrefix + "check-failed":                 {"Custom check does not run", "Özel kontrol çalışmıyor"},
+	rulePrefix + "check-silent":                 {"Custom check went silent", "Özel kontrol sustu"},
+	rulePrefix + "signin-many-accounts":         {"One address tries many openlog accounts", "Tek adresten çok sayıda openlog hesabı deneniyor"},
 }
 
 type controlSpec struct {
@@ -189,11 +193,13 @@ func rules(names ...string) []string {
 	return out
 }
 
-var frameworks = []struct {
+type frameworkSpec struct {
 	id, name string
 	total    int
 	controls []controlSpec
-}{
+}
+
+var frameworks = []frameworkSpec{
 	{"cis-v8", "CIS Controls v8", 153, []controlSpec{
 		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, append([]string{CheckInventory}, rules("machine-new")...)},
 		{"2.1", Text{"Know the installed software", "Kurulu yazılımı bil"}, []string{CheckInventory}},
@@ -213,7 +219,8 @@ var frameworks = []struct {
 		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
 		{"9.5", Text{"Protect your domains against forged e-mail", "Alan adlarını sahte e-postaya karşı koru"}, rules("dmarc-unauthorized-source", "dmarc-ready-for-reject", "dmarc-mailbox-unreadable")},
 		{"11.2", Text{"Backups run by themselves", "Yedekler kendiliğinden alınıyor"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing")},
-		{"11.3", Text{"Backups are protected", "Yedekler korunuyor"}, rules("posture-backup-readable")},
+		{"11.3", Text{"Backups are protected", "Yedekler korunuyor"}, rules("posture-backup-readable", "installation-backup-exposed")},
+		{"11.5", Text{"A restore is tested", "Geri yükleme deneniyor"}, rules("installation-backup-untested")},
 		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden", "posture-container-code", "posture-webshell", "posture-decoy-read", "posture-decoy-missing")},
 		{"16.4", Text{"Know the third-party code in applications", "Uygulamalardaki üçüncü taraf kodu bil"}, []string{CheckAppLibraries}},
 		{"16.5", Text{"Keep third-party code up to date", "Üçüncü taraf kodu güncel tut"}, []string{CheckAppLibraries}},
@@ -230,12 +237,12 @@ var frameworks = []struct {
 		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "posture-webshell", "posture-container-code", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden")},
 		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package", "posture-reboot", "host-os-unsupported", "host-os-extended")...)},
 		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload", "posture-database-exposed", "posture-ssh-root", "posture-ssh-partly", "posture-service-restarts")...)},
-		{"A.8.13", Text{"Make and check backups", "Yedek al ve kontrol et"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing", "posture-backup-readable")},
+		{"A.8.13", Text{"Make and check backups", "Yedek al ve kontrol et"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing", "posture-backup-readable", "installation-backup-untested", "installation-backup-exposed")},
 		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
 			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup", "posture-decoy-read", "posture-webshell", "posture-container-code")},
-		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("program-unknown-origin", "image-unknown-origin", "program-changed")...)},
+		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("program-unknown-origin", "image-unknown-origin", "program-changed", "build-reports-stopped")...)},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
 		{"A.8.29", Text{"Test security before a release", "Güvenliği yayından önce test et"}, []string{CheckScanCode}},
 	}},
@@ -243,8 +250,9 @@ var frameworks = []struct {
 
 // Compliance puts the state of the checks into the controls. A check without a state watches nothing.
 func Compliance(states map[string]CheckState) []Framework {
-	out := make([]Framework, 0, len(frameworks))
-	for _, f := range frameworks {
+	all := append(slices.Clone(frameworks), frameworkSpec{"kvkk", "KVKK", kvkkTotal, kvkkControls()}) // compliance_kvkk.go
+	out := make([]Framework, 0, len(all))
+	for _, f := range all {
 		fw := Framework{ID: f.id, Name: f.name, Total: f.total, Controls: make([]Control, 0, len(f.controls))}
 		for _, spec := range f.controls {
 			c := Control{ID: spec.id, Title: spec.title, Status: ControlNotMonitored, Checks: make([]CheckState, 0, len(spec.checks))}
@@ -353,6 +361,10 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		Scan(&reports, &origin); err != nil {
 		return nil, 0, err
 	}
+	var owner installationOwner
+	if _, _, err := postgres.GetSystemState(ctx, s.pool, installationKey, &owner); err != nil {
+		return nil, 0, err
+	}
 	hasData := func(r RuleView) bool {
 		name, category := strings.TrimPrefix(r.ID, "openlog."), ""
 		if r.Rule != nil {
@@ -363,6 +375,8 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			return discovery.Observers > 0
 		case category == CategorySignIn:
 			return true // openlog counts its own sign-ins
+		case category == CategoryInstallation:
+			return owner.OrgID == orgID
 		case strings.HasPrefix(name, "database-"):
 			return watches
 		case category == CategoryCheckState:

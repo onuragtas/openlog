@@ -485,7 +485,7 @@ adreslerin, büyük proxy'ler ve koruduğun adresler reddedilir. Güvenlik duvar
 **Öğrenme ve beklenen girişler:** üç kural bir host'ta neyin normal olduğunu 7 gün öğrenir. Konsol bunu söyler, öğrendiklerini gösterir ve öğrenmeyi bitirmeni sağlar. Girişleri ve `sudo` kullanımlarını tek tek ya da listeden beklenen olarak işaretle; katı kipte geri kalan her şey bildirilir. Bkz.
 [Kim giriş yapıyor ve neyi bekliyorsunuz](/tr/guide/expected-logins).
 
-**Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
+**Uyum**, CIS Controls v8, ISO/IEC 27001:2022 Ek A ve KVKK teknik tedbirlerinin hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
 izlemediği maddede "İzlenmiyor" yazar. "3 açık" o üçüne götürür.
 
 Her sunucuda admin ve owner için bir **Güvenlik** sekmesi vardır: sensör olsun olmasın önce açık bulgular, sonra sensör ya da nasıl kurulacağı.

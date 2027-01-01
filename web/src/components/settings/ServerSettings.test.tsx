@@ -115,6 +115,45 @@ describe("ServerSettings", () => {
     expect(s.getByText(/OPENLOG_SIGNUP_ENABLED=true/)).toBeInTheDocument();
   });
 
+  it("encrypts only after the private key was pasted back, and never sends it", async () => {
+    const user = userEvent.setup();
+    const sent: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "PATCH") void request.clone().text().then((b) => sent.push(b));
+    });
+    await renderPage();
+    const b = section("Backups");
+    expect(b.getByText("Not encrypted")).toBeInTheDocument();
+    expect(b.getByText(/The file \.env, because/)).toBeInTheDocument();
+    await user.click(b.getByRole("button", { name: "Make a key" }));
+    const use = await b.findByRole("button", { name: "Encrypt the backups with this key" });
+    expect(use).toBeDisabled();
+    const paste = b.getByLabelText("Paste the private key from where you put it");
+    await user.type(paste, "age1mockpublickey");
+    expect(b.getByText("This is not the private key above.")).toBeInTheDocument();
+    expect(use).toBeDisabled();
+    await user.clear(paste);
+    await user.type(paste, "AGE-SECRET-KEY-1MOCK");
+    await user.click(use);
+    expect(await b.findByText("Encrypted")).toBeInTheDocument();
+    expect(b.queryByTestId("backup-key")).not.toBeInTheDocument();
+    expect(JSON.parse(sent[0]!)).toEqual({ backup: { recipients: ["age1mockpublickey"] } });
+    // The last key goes only after saying what that means.
+    await user.click(b.getByRole("button", { name: "Remove" }));
+    expect(b.getByText(/will not be encrypted any more/)).toBeInTheDocument();
+    await user.click(b.getByRole("button", { name: "Remove the key" }));
+    expect(await b.findByText("Not encrypted")).toBeInTheDocument();
+  });
+
+  it("tests a restore on request and says when the last test failed", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const b = section("Backups");
+    expect(b.getByText("182 tables, 25686 rows, 21 s")).toBeInTheDocument();
+    await user.click(b.getByRole("button", { name: "Test a restore now" }));
+    expect(await b.findByText(/restored as a test/)).toBeInTheDocument();
+  });
+
   it("chooses who is told and makes a backup on request", async () => {
     const user = userEvent.setup();
     await renderPage();

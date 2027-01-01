@@ -13657,6 +13657,7 @@ class SecurityFindingDetail {
     required this.id,
     required this.source,
     required this.ruleId,
+    this.maxExceptionDays,
     required this.kind,
     required this.severity,
     required this.title,
@@ -13703,6 +13704,7 @@ class SecurityFindingDetail {
       id: _req(m, 'id', path, _str),
       source: _req(m, 'source', path, _str),
       ruleId: _req(m, 'rule_id', path, _str),
+      maxExceptionDays: _opt(m, 'max_exception_days', path, _int),
       kind: _req(m, 'kind', path, SecurityFindingDetailKind.fromJson),
       severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
       title: _req(m, 'title', path, _str),
@@ -13811,6 +13813,7 @@ class SecurityFindingDetail {
     'id': id,
     'source': source,
     'rule_id': ruleId,
+    'max_exception_days': ?maxExceptionDays,
     'kind': kind.wire,
     'severity': severity.wire,
     'title': title,
@@ -13855,6 +13858,7 @@ class SecurityFindingDetail {
   final String id;
   final String source;
   final String ruleId;
+  final int? maxExceptionDays;
   final SecurityFindingDetailKind kind;
   final SecuritySeverity severity;
   final String title;
@@ -17250,6 +17254,12 @@ class InstallationBackup {
     required this.copyError,
     required this.warning,
     this.lastRequest,
+    this.recipients,
+    this.canEncrypt,
+    this.encrypted,
+    this.encryptionWarning,
+    this.restoreTest,
+    this.securityLogs,
   });
 
   factory InstallationBackup.fromJson(
@@ -17287,6 +17297,27 @@ class InstallationBackup {
         path,
         (v, p) => InstallationBackupRequest.fromJson(v, p),
       ),
+      recipients: _opt(
+        m,
+        'recipients',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      canEncrypt: _opt(m, 'can_encrypt', path, _bool),
+      encrypted: _opt(m, 'encrypted', path, _bool),
+      encryptionWarning: _opt(m, 'encryption_warning', path, _str),
+      restoreTest: _opt(
+        m,
+        'restore_test',
+        path,
+        (v, p) => InstallationRestoreTest.fromJson(v, p),
+      ),
+      securityLogs: _opt(
+        m,
+        'security_logs',
+        path,
+        (v, p) => InstallationSecurityLogs.fromJson(v, p),
+      ),
     );
   }
 
@@ -17307,6 +17338,12 @@ class InstallationBackup {
     'copy_error': copyError,
     'warning': warning,
     if (lastRequest != null) 'last_request': lastRequest!.toJson(),
+    'recipients': ?recipients,
+    'can_encrypt': ?canEncrypt,
+    'encrypted': ?encrypted,
+    'encryption_warning': ?encryptionWarning,
+    if (restoreTest != null) 'restore_test': restoreTest!.toJson(),
+    if (securityLogs != null) 'security_logs': securityLogs!.toJson(),
   };
 
   final bool available;
@@ -17323,6 +17360,12 @@ class InstallationBackup {
   final String copyError;
   final String warning;
   final InstallationBackupRequest? lastRequest;
+  final List<String>? recipients;
+  final bool? canEncrypt;
+  final bool? encrypted;
+  final String? encryptionWarning;
+  final InstallationRestoreTest? restoreTest;
+  final InstallationSecurityLogs? securityLogs;
 }
 
 /// `InstallationUpdater` of the openlog API contract.
@@ -23603,6 +23646,7 @@ class SecurityFinding {
     required this.id,
     required this.source,
     required this.ruleId,
+    this.maxExceptionDays,
     required this.kind,
     required this.severity,
     required this.title,
@@ -23632,6 +23676,7 @@ class SecurityFinding {
       id: _req(m, 'id', path, _str),
       source: _req(m, 'source', path, _str),
       ruleId: _req(m, 'rule_id', path, _str),
+      maxExceptionDays: _opt(m, 'max_exception_days', path, _int),
       kind: _req(m, 'kind', path, SecurityFindingKind.fromJson),
       severity: _req(m, 'severity', path, SecuritySeverity.fromJson),
       title: _req(m, 'title', path, _str),
@@ -23676,6 +23721,7 @@ class SecurityFinding {
     'id': id,
     'source': source,
     'rule_id': ruleId,
+    'max_exception_days': ?maxExceptionDays,
     'kind': kind.wire,
     'severity': severity.wire,
     'title': title,
@@ -23700,6 +23746,7 @@ class SecurityFinding {
   final String id;
   final String source;
   final String ruleId;
+  final int? maxExceptionDays;
   final SecurityFindingKind kind;
   final SecuritySeverity severity;
   final String title;
@@ -26339,6 +26386,9 @@ class InstallationBackupSources {
     required this.at,
     required this.keepDays,
     required this.s3,
+    this.recipients,
+    this.restoreTest,
+    this.securityLogs,
   });
 
   factory InstallationBackupSources.fromJson(
@@ -26351,6 +26401,24 @@ class InstallationBackupSources {
       at: _req(m, 'at', path, InstallationSettingSource.fromJson),
       keepDays: _req(m, 'keep_days', path, InstallationSettingSource.fromJson),
       s3: _req(m, 's3', path, InstallationSettingSource.fromJson),
+      recipients: _opt(
+        m,
+        'recipients',
+        path,
+        InstallationSettingSource.fromJson,
+      ),
+      restoreTest: _opt(
+        m,
+        'restore_test',
+        path,
+        InstallationSettingSource.fromJson,
+      ),
+      securityLogs: _opt(
+        m,
+        'security_logs',
+        path,
+        InstallationSettingSource.fromJson,
+      ),
     );
   }
 
@@ -26359,12 +26427,18 @@ class InstallationBackupSources {
     'at': at.wire,
     'keep_days': keepDays.wire,
     's3': s3.wire,
+    if (recipients != null) 'recipients': recipients!.wire,
+    if (restoreTest != null) 'restore_test': restoreTest!.wire,
+    if (securityLogs != null) 'security_logs': securityLogs!.wire,
   };
 
   final InstallationSettingSource enabled;
   final InstallationSettingSource at;
   final InstallationSettingSource keepDays;
   final InstallationSettingSource s3;
+  final InstallationSettingSource? recipients;
+  final InstallationSettingSource? restoreTest;
+  final InstallationSettingSource? securityLogs;
 }
 
 /// `InstallationBackupRequest` of the openlog API contract.
@@ -26401,6 +26475,95 @@ class InstallationBackupRequest {
   final String message;
   final DateTime requestedAt;
   final DateTime? finishedAt;
+}
+
+/// The weekly restore of the newest backup into a throw-away database. Missing from older servers
+class InstallationRestoreTest {
+  const InstallationRestoreTest({
+    required this.enabled,
+    this.lastSuccessAt,
+    this.lastAttemptAt,
+    required this.file,
+    required this.tables,
+    required this.rows,
+    required this.seconds,
+    required this.error,
+    required this.warning,
+  });
+
+  factory InstallationRestoreTest.fromJson(
+    Object? json, [
+    String path = 'InstallationRestoreTest',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationRestoreTest(
+      enabled: _req(m, 'enabled', path, _bool),
+      lastSuccessAt: _opt(m, 'last_success_at', path, _time),
+      lastAttemptAt: _opt(m, 'last_attempt_at', path, _time),
+      file: _req(m, 'file', path, _str),
+      tables: _req(m, 'tables', path, _int),
+      rows: _req(m, 'rows', path, _int),
+      seconds: _req(m, 'seconds', path, _int),
+      error: _req(m, 'error', path, _str),
+      warning: _req(m, 'warning', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    if (lastSuccessAt != null)
+      'last_success_at': lastSuccessAt!.toUtc().toIso8601String(),
+    if (lastAttemptAt != null)
+      'last_attempt_at': lastAttemptAt!.toUtc().toIso8601String(),
+    'file': file,
+    'tables': tables,
+    'rows': rows,
+    'seconds': seconds,
+    'error': error,
+    'warning': warning,
+  };
+
+  final bool enabled;
+  final DateTime? lastSuccessAt;
+  final DateTime? lastAttemptAt;
+  final String file;
+  final int tables;
+  final int rows;
+  final int seconds;
+  final String error;
+  final String warning;
+}
+
+/// The copy of the security-relevant logs in the S3 target of the backups. Missing from older servers
+class InstallationSecurityLogs {
+  const InstallationSecurityLogs({
+    required this.enabled,
+    this.lastSuccessAt,
+    required this.error,
+  });
+
+  factory InstallationSecurityLogs.fromJson(
+    Object? json, [
+    String path = 'InstallationSecurityLogs',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationSecurityLogs(
+      enabled: _req(m, 'enabled', path, _bool),
+      lastSuccessAt: _opt(m, 'last_success_at', path, _time),
+      error: _req(m, 'error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    if (lastSuccessAt != null)
+      'last_success_at': lastSuccessAt!.toUtc().toIso8601String(),
+    'error': error,
+  };
+
+  final bool enabled;
+  final DateTime? lastSuccessAt;
+  final String error;
 }
 
 /// Records of the pattern per OpenTelemetry severity range

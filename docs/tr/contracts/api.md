@@ -724,6 +724,11 @@ Adrese bir kez istek atar: `{"ok", "error", "problem"}`; `problem`, düzenli ist
 `{"state": "pending", …}` ile `202`; sonuç `backup.last_request` olarak görünür. Dinleyen bir Compose `openlog-updater`'ı yoksa `409`, son istekten sonraki 30 saniye
 içinde `429`. Denetim kaydı `installation.backup_requested`.
 
+### `POST /api/v1/installation/backup/test` · `POST /api/v1/installation/backup/key` {#post-api-v1-installation-backup-test-post-api-v1-installation-backup-key}
+`test`, `backup/run` ve ardından geçici bir veritabanına geri yüklemedir; sonuç `backup.last_request` ve `backup.restore_test` içindedir. Denetim kaydı `installation.restore_test_requested`.
+`key`, hiçbir yerde saklanmayan yeni bir çift döner (`{"public_key", "private_key", "key_file"}`) ve ayar değiştirmez. Denetim kaydı açık anahtarla `installation.backup_key_created`. `PATCH` ayrıca
+`backup.{recipients, restore_test, security_logs}` alır: `recipients` age açık anahtarlarıdır, `[]` şifrelemez; özel anahtar reddedilir, çalışan `openlog-updater` şifreleyemiyorsa `409`.
+
 ## Onboarding {#onboarding}
 
 ### `GET /api/v1/onboarding` (organizasyonu olan her principal, iki auth modu da) {#get-api-v1-onboarding-any-principal-with-an-organization-both-auth-modes}
@@ -2203,7 +2208,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /machines` | ağlarda olup agent'ı olmayan makineler ([discovery.md](/tr/contracts/discovery)): `state` (`new`, `install`, `cannot_install`, `not_ours`, `ignored` ya da `closed`), `q`; `sort` (`last_seen` varsayılan, `first_seen`, `address`, `name`), `dir`, `limit` (50, en çok 200), `offset`. Telemetri okuyabilen herkese açık |
 | `PUT /machines/state` · `PUT /machines/settings` | en çok 200 makine için karar: `{"ids", "state", "reason"?, "until"?}`; yeni makine bulgu olsun mu: `{"alert_new"}` |
 | `GET /machines/without-sensor` | güvenlik sensörü hiç olmamış Linux host'ları |
-| `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
+| `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, KVKK teknik tedbirleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
 | `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | engelli adresler (`state=active\|ended`, `limit`, `offset`); engelleme (parola ister); engellenebilir mi; engeli bitirme; [blocking.md](/tr/contracts/blocking) |
 | `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | adreslerin engellendiği yerler; bağlantı denemesi; çekilen listenin adresi; hiç engellenmeyen adresler |
 | `GET /public/blocklists/{token}` | güvenlik duvarı için metin olarak engelli adresler; giriş istemez |

@@ -119,7 +119,8 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, k8s, once boo
 			keys = nil
 		}
 		backups = &backup.Job{Dir: ucfg.BackupDir, Dumper: ce, Store: backup.Files{Path: filepath.Join(ucfg.BackupDir, backup.StateFile), Pool: settingsPool},
-			Log: log.With("job", "backup"),
+			Log:      log.With("job", "backup"),
+			Restorer: ce, EnvFile: ucfg.EnvFile,
 			Settings: func(ctx context.Context) (serversettings.Backup, error) {
 				if settings == nil {
 					return serversettings.BackupOf(cfg.Server.Backup, serversettings.Stored{}, keys), nil
@@ -129,6 +130,13 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, k8s, once boo
 				s, err := settings(sctx)
 				return serversettings.BackupOf(cfg.Server.Backup, s, keys), err
 			}}
+		if settingsPool != nil {
+			backups.Snapshots = backup.PGSnapshots{Pool: settingsPool, Database: ucfg.PGDumpDatabase}
+		}
+		ce.BackupKeys = func(ctx context.Context) ([]string, error) {
+			s, err := backups.Settings(ctx)
+			return s.Recipients, err
+		}
 	}
 	runner := &updater.Runner{
 		Settings: settings, Backup: backups,

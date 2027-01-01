@@ -18,7 +18,7 @@ Web arayüzünde **Settings → API keys** altından veya `openlog-admin bootstr
 
 Bir API key tek bir organizasyona aittir ve bir rol taşır: `viewer` (varsayılan), `member` veya
 `admin` ([api.md "Roles"](/tr/contracts/api#roles), D-133). Buradaki her araç yalnızca okuma endpoint'lerini çağırır, yani
-güvenlik araçları dışındaki her şey için `viewer` anahtarı yeterlidir. `list_findings`, `get_finding`, `finding_timeline`, `host_changes` ve `list_vulnerabilities` ise
+güvenlik araçları dışındaki her şey için `viewer` anahtarı yeterlidir. `list_findings`, `get_finding`, `finding_timeline`, `host_changes`, `list_vulnerabilities`, `list_attacks`, `get_attack`, `list_allowed` ve `program_origin` ise
 `security.read` ister. Bunlar için `security_reader` rolünde bir anahtar oluştur: viewer'ın okuduklarını ve bulguları okur, hiçbir şeyi
 değiştiremez. Burada `admin` anahtarı kullanma: bir bulgunun metniyle kandırılan bir araç, anahtarı yapılandırmadan okuyup API'yi onunla çağırabilir.
 Anahtara bitiş tarihi ver. Ingest lisans anahtarları
@@ -76,6 +76,10 @@ Hepsi salt okunur, hepsi anahtarın organizasyonuyla sınırlı.
 | `finding_timeline` | `id`, `at`, `before`, `after`, `source`, `limit` | çevresinde başka neyin bilindiği; denetim kaydına yazılır ([security.md](/tr/contracts/security) §9) |
 | `host_changes` | `host_id`, `from`/`to`, `category`, `kind`, `q`, `relevance`, `limit`, `offset` | bir host'ta envanter snapshot'ları arasında ne değiştiği |
 | `list_vulnerabilities` | `host_id` ya da `severity`, `service`, `limit`, `offset` | açık bulunan paketler, ilk düzeltilecek olan en üstte; `service` ile (`*` hepsi) uygulamaların içindeki kütüphaneler |
+| `list_attacks` | `status`, `host_id`, `limit`, `offset` | birlikte ait olan bulgulardan oluşan saldırılar; varsayılan olarak açık ve onaylanmış olanlar |
+| `get_attack` | `id` | bulgularıyla, zaman sırasıyla bir saldırı; denetim kaydına yazılır |
+| `list_allowed` | `what` (`logins`, `connections`, `exceptions`), `limit`, `offset` | insanların normal ya da kabul edilmiş dedikleri |
+| `program_origin` | `host_id`, `verdict`, `q`, `limit`, `offset` | ne çalıştığı ve CI'ın derleyip derlemediği ([program-origin.md](/tr/contracts/program-origin)) |
 
 Aralıklar varsayılan olarak son bir saattir. `OPENLOG_MCP_MAX_ROWS` (100) her `limit` için üst sınır koyar, böylece bir model
 bağlamına sınırsız sonuç çekemez. Organizasyonun sorgu limitleri yine geçerlidir: fazla pahalı bir sorgu `resource_exhausted`,

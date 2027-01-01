@@ -19,6 +19,7 @@ import (
 
 	lib "github.com/onuragtas/openlog/libs/release"
 
+	"github.com/onuragtas/openlog/internal/backup"
 	"github.com/onuragtas/openlog/internal/version"
 )
 
@@ -62,6 +63,8 @@ type ComposeEngine struct {
 	HandoverTimeout time.Duration
 	// Exit ends the process when a self-update handover misses its deadline (default os.Exit).
 	Exit func(code int)
+	// BackupKeys are the public keys a backup is encrypted for; nil or none = not encrypted.
+	BackupKeys func(ctx context.Context) ([]string, error)
 }
 
 // Name implements Engine.
@@ -425,22 +428,16 @@ func (e *ComposeEngine) Apply(ctx context.Context, t *Target, st *Status, save f
 }
 
 // Dump implements backup.Dumper: pg_dump in the PostgreSQL container.
-func (e *ComposeEngine) Dump(ctx context.Context, w io.Writer) error {
-	cs, err := e.Docker.ListContainers(ctx, map[string]string{labelProject: e.Cfg.Project, labelService: e.Cfg.PostgresService})
+func (e *ComposeEngine) Dump(ctx context.Context, w io.Writer, snapshot string) error {
+	pg, err := e.postgresContainer(ctx)
 	if err != nil {
 		return err
 	}
-	var pg *ContainerSummary
-	for i := range cs {
-		if cs[i].State == "running" {
-			pg = &cs[i]
-			break
-		}
+	cmd := []string{"pg_dump", "-U", e.Cfg.PGDumpUser, "-d", e.Cfg.PGDumpDatabase, "-Fc"}
+	if snapshot != "" {
+		cmd = append(cmd, "--snapshot="+snapshot)
 	}
-	if pg == nil {
-		return fmt.Errorf("no running %q container in project %q", e.Cfg.PostgresService, e.Cfg.Project)
-	}
-	code, stderr, err := e.Docker.Exec(ctx, pg.ID, []string{"pg_dump", "-U", e.Cfg.PGDumpUser, "-d", e.Cfg.PGDumpDatabase, "-Fc"}, w)
+	code, stderr, err := e.Docker.Exec(ctx, pg.ID, cmd, w)
 	if err == nil && code != 0 {
 		err = fmt.Errorf("pg_dump exited %d: %s", code, strings.TrimSpace(stderr))
 	}
@@ -453,32 +450,24 @@ func (e *ComposeEngine) Version(ctx context.Context) (string, error) { return e.
 // backup writes the backup made before an update and keeps the newest BackupKeep of them. The scheduled backups (internal/backup) have
 // their own names and retention.
 func (e *ComposeEngine) backup(ctx context.Context, from string) (string, error) {
+	var keys []string
+	if e.BackupKeys != nil {
+		var err error
+		if keys, err = e.BackupKeys(ctx); err != nil {
+			return "", fmt.Errorf("cannot read whether backups are encrypted: %w", err)
+		}
+	}
 	if err := os.MkdirAll(e.Cfg.BackupDir, 0o750); err != nil {
 		return "", err
 	}
 	name := fmt.Sprintf("openlog-%s-%s.dump", e.now().Format("20060102T150405Z"), safeName(from))
-	path := filepath.Join(e.Cfg.BackupDir, name)
-	f, err := os.OpenFile(path+".partial", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o640)
-	if err != nil {
-		return "", err
+	if len(keys) > 0 {
+		name += ".age"
 	}
+	path := filepath.Join(e.Cfg.BackupDir, name)
 	bctx, cancel := context.WithTimeout(ctx, time.Hour)
 	defer cancel()
-	err = e.Dump(bctx, f)
-	closeErr := f.Close()
-	if err == nil {
-		err = closeErr
-	}
-	if err == nil {
-		if fi, serr := os.Stat(path + ".partial"); serr != nil || fi.Size() == 0 {
-			err = errors.New("pg_dump produced an empty backup")
-		}
-	}
-	if err != nil {
-		_ = os.Remove(path + ".partial")
-		return "", err
-	}
-	if err := os.Rename(path+".partial", path); err != nil {
+	if _, _, err := backup.WriteDump(path, keys, func(w io.Writer) error { return e.Dump(bctx, w, "") }); err != nil {
 		return "", err
 	}
 	e.pruneBackups()
@@ -491,6 +480,8 @@ func safeName(s string) string { return unsafeChars.ReplaceAllString(s, "_") }
 
 func (e *ComposeEngine) pruneBackups() {
 	matches, _ := filepath.Glob(filepath.Join(e.Cfg.BackupDir, "openlog-*.dump"))
+	encrypted, _ := filepath.Glob(filepath.Join(e.Cfg.BackupDir, "openlog-*.dump.age"))
+	matches = append(matches, encrypted...)
 	sort.Strings(matches) // names start with a UTC timestamp
 	for len(matches) > e.Cfg.BackupKeep {
 		if err := os.Remove(matches[0]); err != nil {

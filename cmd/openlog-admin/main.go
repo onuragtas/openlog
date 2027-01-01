@@ -5,6 +5,9 @@
 //	openlog-admin create-owner --email E --org NAME [--tenant-id ID] [--name N] [--password-stdin] [--no-license-key]
 //	openlog-admin reset-password --email E [--password-stdin]
 //	openlog-admin reset-two-factor --email E
+//	openlog-admin backup keygen                make a key pair for the backups; nothing stores it
+//	openlog-admin backup decrypt --key FILE    decrypt a backup from stdin to stdout
+//	openlog-admin backup encrypt-for KEY       encrypt the backups for a public key from now on
 //
 // Connection settings come from the environment (OPENLOG_POSTGRES_DSN,
 // OPENLOG_POSTGRES_PASSWORD; docs/contracts/config.md). Every command applies
@@ -41,7 +44,10 @@ const usage = `usage:
   openlog-admin reset-password --email EMAIL [--password-stdin]
   openlog-admin reset-two-factor --email EMAIL
   openlog-admin storage status [--json]
-openlog-admin storage clean [--apply] [--json]
+  openlog-admin storage clean [--apply] [--json]
+  openlog-admin backup keygen
+  openlog-admin backup decrypt --key FILE < FILE.age > FILE
+  openlog-admin backup encrypt-for PUBLIC-KEY[,PUBLIC-KEY]
 `
 
 func main() {
@@ -51,6 +57,13 @@ func main() {
 	}
 	if a := os.Args[1]; a == "-version" || a == "--version" || a == "version" {
 		fmt.Printf("openlog-admin %s (commit %s, built %s)\n", version.String(), version.Commit, version.Date)
+		return
+	}
+	if handled, err := backupFileCommand(os.Args[1:], os.Stdin, os.Stdout); handled {
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "openlog-admin backup: %v\n", err)
+			os.Exit(1)
+		}
 		return
 	}
 	cfg, err := config.FromEnv()
@@ -76,6 +89,8 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, cmd string, a
 	case "storage":
 		// storage.go: ClickHouse, and for `clean` the settings row and the audit log; no PostgreSQL migrations.
 		return storageCommand(ctx, cfg, args, stdout)
+	case "backup":
+		return backupCommand(ctx, cfg, args, stdout)
 	case "migrate", "bootstrap", "create-owner", "reset-password", "reset-two-factor":
 	case "-h", "--help", "help":
 		fmt.Fprint(stdout, usage)

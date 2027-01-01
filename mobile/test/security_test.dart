@@ -337,6 +337,15 @@ void main() {
     expect(exceptionExpiry(now, 7), now.add(const Duration(days: 7)));
     expect(exceptionExpiry(now, 90).isBefore(limit), isTrue);
     expect(exceptionExpiry(now, 400).isBefore(limit), isTrue);
+    // A finding that says openlog does not see something: a week.
+    expect(
+      exceptionExpiry(
+        now,
+        30,
+        maxDays: 7,
+      ).isBefore(now.add(const Duration(days: 7))),
+      isTrue,
+    );
     expect(
       exceptionExpiryOn(now, DateTime(2027, 1, 8)),
       DateTime(2027, 1, 8, 23, 59, 59),

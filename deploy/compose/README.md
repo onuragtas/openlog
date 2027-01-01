@@ -105,7 +105,7 @@ openlog update itself, start the optional updater:
 docker compose --profile updater up -d openlog-updater
 ```
 
-In `auto` mode it backs up PostgreSQL to `./backups` (`pg_dump -Fc`, newest 5 kept), pulls the image digest from the
+In `auto` mode it backs up PostgreSQL to `./backups` (`pg_dump -Fc`, newest 5 kept, encrypted when the daily backups are), pulls the image digest from the
 signed release manifest, runs `openlog-migrate` with it, recreates `openlog` through the Docker Engine API (same
 config, only the image changes), waits for `/readyz` to report the new version and otherwise restores the previous
 container. `OPENLOG_IMAGE` in `.env` follows the running version, and recreated containers get the settings of `.env`

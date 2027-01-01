@@ -34,7 +34,7 @@ func TestCompliance(t *testing.T) {
 				out[ctl.ID] = ctl
 			}
 		}
-		if len(b.Frameworks) != 2 || len(out) < 25 || b.UnmappedOpen != 0 && c != x.owner {
+		if len(b.Frameworks) != 3 || len(out) < 25 || b.UnmappedOpen != 0 && c != x.owner {
 			t.Fatalf("%+v", b)
 		}
 		return out

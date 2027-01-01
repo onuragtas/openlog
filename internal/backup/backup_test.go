@@ -24,7 +24,7 @@ type fakeDumper struct {
 	n       int
 }
 
-func (f *fakeDumper) Dump(_ context.Context, w io.Writer) error {
+func (f *fakeDumper) Dump(_ context.Context, w io.Writer, _ string) error {
 	f.n++
 	_, _ = io.WriteString(w, f.body)
 	return f.err

@@ -245,6 +245,34 @@ class _Server extends StatelessWidget {
                 l.installationBackupCopy(when(b.copyLastSuccessAt)),
                 style: muted,
               ),
+            // Missing from older servers.
+            if (b.recipients case final keys?)
+              Text(
+                keys.isEmpty
+                    ? l.installationBackupPlain
+                    : l.installationBackupEncrypted,
+                style: muted,
+              ),
+            if (b.restoreTest case final test? when test.enabled)
+              Text(
+                l.installationRestoreTest(when(test.lastSuccessAt)),
+                style: muted,
+              ),
+            if (b.securityLogs case final logs? when logs.enabled)
+              Text(
+                l.installationSecurityLogs(when(logs.lastSuccessAt)),
+                style: muted,
+              ),
+            if (b.encryptionWarning case final w? when w.isNotEmpty)
+              Text(w, style: bad),
+            if (b.restoreTest case final test?
+                when test.warning.isNotEmpty || test.error.isNotEmpty)
+              Text(
+                test.warning.isNotEmpty ? test.warning : test.error,
+                style: bad,
+              ),
+            if (b.securityLogs case final logs? when logs.error.isNotEmpty)
+              Text(logs.error, style: bad),
             if (b.warning.isNotEmpty)
               Text(b.warning, style: bad)
             else if (b.error.isNotEmpty || b.copyError.isNotEmpty)

@@ -417,6 +417,15 @@ func TestExceptions(t *testing.T) {
 	if _, err := e.s.pool.Exec(e.ctx, `INSERT INTO security_exceptions (org_id, finding_id, reason, owner_email, expires_at) VALUES ($1, $2, 'r', 'x', now() + interval '91 days')`, e.org, id); err == nil {
 		t.Error("the database accepts an exception of 91 days")
 	}
+	// A finding that says openlog is blind: a week at most.
+	e.exec(`UPDATE security_findings SET rule_id = $2 WHERE id = $1`, id, RuleSensorSilent)
+	if _, err := e.s.CreateException(e.ctx, e.org, id, "r", e.user, e.clock().Add(8*24*time.Hour), e.actor); err == nil || !strings.Contains(err.Error(), "7 days") {
+		t.Errorf("a silent sensor was accepted for 8 days: %v", err)
+	}
+	if _, err := e.s.CreateException(e.ctx, e.org, id, "r", e.user, e.clock().Add(7*24*time.Hour), e.actor); err != nil {
+		t.Error(err)
+	}
+	e.exec(`UPDATE security_findings SET rule_id = 'x' WHERE id = $1`, id)
 	_, err := e.s.CreateException(e.ctx, e.org, id, "known", e.user, e.clock().Add(MaxExceptionDuration), e.actor)
 	e.must(err)
 	_, err = e.s.CreateException(e.ctx, e.org, id, "shorter", e.user, e.clock().Add(24*time.Hour), e.actor)
@@ -463,8 +472,8 @@ func TestExceptions(t *testing.T) {
 	if e.only().Status != StatusOpen || !errors.Is(e.s.RevokeException(e.ctx, e.org, x.ID, e.actor), ErrConflict) {
 		t.Fatal("revoking")
 	}
-	if n := e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action LIKE 'security.exception.%'`, e.org); n != 4 {
-		t.Fatalf("%d audit events, want 3 created and 1 revoked", n)
+	if n := e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action LIKE 'security.exception.%'`, e.org); n != 5 {
+		t.Fatalf("%d audit events, want 4 created and 1 revoked", n)
 	}
 }
 

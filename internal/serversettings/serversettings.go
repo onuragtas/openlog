@@ -54,6 +54,10 @@ type Stored struct {
 	BackupAt       string    `json:"backup_at,omitempty"`
 	BackupKeepDays *int      `json:"backup_keep_days,omitempty"`
 	BackupS3       *StoredS3 `json:"backup_s3,omitempty"`
+	// BackupRecipients are public keys; the private ones are never on the server.
+	BackupRecipients   []string `json:"backup_recipients,omitempty"`
+	BackupRestoreTest  *bool    `json:"backup_restore_test,omitempty"`
+	BackupSecurityLogs *bool    `json:"backup_security_logs,omitempty"`
 
 	UpdaterInterval          string  `json:"updater_interval,omitempty"`
 	UpdaterMaintenanceWindow *string `json:"updater_maintenance_window,omitempty"`
@@ -145,8 +149,15 @@ type Backup struct {
 	KeepDays int
 	S3       config.BackupS3 // URL "" = no copy outside the server
 	S3Err    error           // the stored secret key cannot be decrypted
+	// Recipients are the public keys to encrypt for; empty = not encrypted.
+	Recipients []string
+	// RestoreTest restores a backup once a week to see whether that works.
+	RestoreTest bool
+	// SecurityLogs copies the security-relevant logs to S3 as well.
+	SecurityLogs bool
 
-	EnabledSource, AtSource, KeepDaysSource, S3Source string
+	EnabledSource, AtSource, KeepDaysSource, S3Source       string
+	RecipientsSource, RestoreTestSource, SecurityLogsSource string
 }
 
 // HeartbeatOf resolves the heartbeat: environment, then console.
@@ -170,7 +181,26 @@ func HeartbeatOf(env config.Server, s Stored, kr *secrets.Keyring) Heartbeat {
 // BackupOf resolves the backup settings: environment, console, default.
 func BackupOf(env config.Backup, s Stored, kr *secrets.Keyring) Backup {
 	b := Backup{Enabled: true, At: DefaultBackupAt, KeepDays: DefaultBackupKeepDays,
-		EnabledSource: SourceDefault, AtSource: SourceDefault, KeepDaysSource: SourceDefault, S3Source: SourceDefault}
+		EnabledSource: SourceDefault, AtSource: SourceDefault, KeepDaysSource: SourceDefault, S3Source: SourceDefault,
+		RecipientsSource: SourceDefault, RestoreTest: true}
+	if len(env.Recipients) > 0 {
+		b.Recipients, b.RecipientsSource = env.Recipients, SourceEnvironment
+	} else if len(s.BackupRecipients) > 0 {
+		b.Recipients, b.RecipientsSource = s.BackupRecipients, SourceConsole
+	}
+	pick := func(dst *bool, env, console *bool) string {
+		switch {
+		case env != nil:
+			*dst = *env
+			return SourceEnvironment
+		case console != nil:
+			*dst = *console
+			return SourceConsole
+		}
+		return SourceDefault
+	}
+	b.RestoreTestSource = pick(&b.RestoreTest, env.RestoreTest, s.BackupRestoreTest)
+	b.SecurityLogsSource = pick(&b.SecurityLogs, env.SecurityLogs, s.BackupSecurityLogs)
 	switch {
 	case env.Enabled != nil:
 		b.Enabled, b.EnabledSource = *env.Enabled, SourceEnvironment

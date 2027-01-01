@@ -745,6 +745,8 @@ rastgele sonek, yani yeniden başlatma yeni bir satırdır); düzgün kapanışt
 | `update_check` | api leader'ı (advisory lock `postgres.LeaderLock` = `0x6f6c2d6c656164`, diğer leader job'larıyla paylaşılır) | `{channel, checked_at, last_success_at, error, latest: {version, notes_url, released_at}}` |
 | `updater` | `openlog-updater` | GET /api/v1/version'ın `UpdaterStatus` değeri |
 | `updater_poll` | Compose `openlog-updater`, 30 sn'de bir | `{engine, mode, poll_seconds, polled_at}` (`update_requests.updater_listening`) |
+| `postgres_backup` | Compose `openlog-updater`, 5 dk'da bir ve her yedekten sonra | son yedek, kopya ve geri yükleme denemesi (`internal/backup.State`) |
+| `security_log_export`, `installation_findings` | api lideri | güvenlik loglarının nereye kadar kopyalandığı; kurulumla ilgili bulguların organizasyonu (D-188) |
 | `postgres_backup` | Compose `openlog-updater` | son zamanlı yedek: zamanlar, dosya, boyut, hatalar, S3 kopyası |
 | `heartbeat` | api lideri, her dakika | `{checked_at, last_success_at, problem, error}` |
 
