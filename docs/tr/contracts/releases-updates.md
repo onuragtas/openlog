@@ -300,7 +300,7 @@ PostgreSQL'de saklanır (bkz. [postgres.md](/tr/contracts/postgres), tablolar `a
   (docs/operations/upgrading.md, openapi `UpdaterStatus`). `/readyz` gövdeleri `"version"` içerir; ingest'in gRPC yanıtları `x-openlog-version` header metadata'sı taşır.
 - Eklemeli: `"update_requests": {"can_request", "updater_listening", "updater_polled_at", "latest"} | null` (§5.1).
 - Eklemeli (D-111): `updater.notices[]` `{code, message, params}` (`compose_outdated`, `compose_outdated_bundle`
-  `{files_version, running_version}`, `compose_changes_pending` `{version, services}`) ve `updater.compose_changes`
+  `{files_version, running_version}`, `compose_changes_pending` `{version, services}`; Docker biliyorsa ikisinde de kurulumun host'taki `{directory, project}` değerleri: konsollar yapıştırılacak komutu bundan üretir) ve `updater.compose_changes`
   (docs/operations/upgrading.md "Compose files"). Arayüz bildirimleri koda göre çevirerek gösterir.
 - Eklemeli (D-120): `updater.updater_version` (updater'ın kendi sürümü), `updater.self_update`
   `{target_version, from_version, state: running|succeeded|failed, error, started_at, finished_at}`, `self-update` adımı ve bildirimler `updater_outdated` (Compose, install-server.sh ile kurulmamış),

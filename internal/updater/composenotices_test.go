@@ -250,3 +250,19 @@ func TestPendingDefinitionClearedForTheShippedClickHouseService(t *testing.T) {
 		t.Errorf("missing mount: %+v", n)
 	}
 }
+
+// The console makes a command out of where the installation is on the host; the updater itself sees the files under another path.
+func TestNoticesSayWhereTheInstallationIs(t *testing.T) {
+	f := newComposeFixture(t)
+	writeCompose(t, f, "services:\n  openlog:\n    volumes: [\"./clickhouse/a.xml:/etc/a.xml:ro\"]\n")
+	st := pendingDefinition("abc")
+	if n := f.engine.Notices(context.Background(), "0.9.0", st); len(n) != 1 || n[0].Params["directory"] != "" {
+		t.Fatalf("%+v", n)
+	}
+	labels := f.docker.containers[f.oldID].c.Config["Labels"].(map[string]any)
+	labels[labelWorkingDir] = "/srv/openlog"
+	n := f.engine.Notices(context.Background(), "0.9.0", st)
+	if len(n) != 1 || n[0].Params["directory"] != "/srv/openlog" || n[0].Params["project"] != f.engine.Cfg.Project {
+		t.Errorf("%+v", n)
+	}
+}

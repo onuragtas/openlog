@@ -10249,6 +10249,48 @@ abstract class L {
   /// **'not picked up by openlog-updater within 15m (is an updater with request support running?)'**
   String get updateMsgRequestExpired;
 
+  /// No description provided for @updateFixRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this on the server that openlog runs on:'**
+  String get updateFixRun;
+
+  /// No description provided for @updateFixKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Your settings, passwords and data stay as they are. The compose files are replaced by those of the newest version.'**
+  String get updateFixKeeps;
+
+  /// No description provided for @updateFixRestarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Containers whose definition changed are recreated. For about a minute openlog may not answer; agents keep what they collected and send it afterwards.'**
+  String get updateFixRestarts;
+
+  /// No description provided for @updateFixRestartsSome.
+  ///
+  /// In en, this message translates to:
+  /// **'These containers are recreated: {services}. For about a minute openlog does not answer; agents keep what they collected and send it afterwards.'**
+  String updateFixRestartsSome(String services);
+
+  /// No description provided for @updateFixOtherDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'If openlog is not installed in /opt/openlog-server, add \"-s -- --dir YOUR_DIRECTORY\" at the end.'**
+  String get updateFixOtherDirectory;
+
+  /// No description provided for @updateFixInDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it in the directory that holds docker-compose.yml.'**
+  String get updateFixInDirectory;
+
+  /// No description provided for @updateFixGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This notice goes away at the next check.'**
+  String get updateFixGone;
+
   /// No description provided for @updateMsgComposeOutdated.
   ///
   /// In en, this message translates to:
@@ -10258,13 +10300,13 @@ abstract class L {
   /// No description provided for @updateMsgComposeOutdatedBundle.
   ///
   /// In en, this message translates to:
-  /// **'the compose files (%files_version%) are older than the running version %running_version%: re-run install-server.sh'**
+  /// **'the compose files (%files_version%) are older than the running version %running_version%: settings and volumes added since then do not reach the containers'**
   String get updateMsgComposeOutdatedBundle;
 
   /// No description provided for @updateMsgComposeChangesPending.
   ///
   /// In en, this message translates to:
-  /// **'the compose files of %version% change %services% in ways the updater does not apply (volumes, ports, mounted files): re-run install-server.sh or docker compose up -d'**
+  /// **'the compose files of %version% change %services% in ways the updater does not apply (volumes, ports, mounted files)'**
   String get updateMsgComposeChangesPending;
 
   /// No description provided for @updateMsgUpdaterOutdated.

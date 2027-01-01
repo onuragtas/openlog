@@ -317,6 +317,8 @@ describe("VersionSettings", () => {
     renderWithClient(<VersionSettings />);
     expect(await screen.findByText("The updater runs with OPENLOG_UPDATER_MODE=off.")).toBeInTheDocument();
     expect(screen.getByTestId("updater-notice")).toHaveTextContent("openlog-updater 0.9.0 is older than the running version 0.9.1: re-run install-server.sh to recreate it.");
+    expect(screen.getByTestId("command-block")).toHaveTextContent("/releases/latest/download/install-server.sh | sudo sh");
+    expect(screen.getByTestId("updater-notice")).toHaveTextContent("Your settings, passwords and data stay as they are.");
     expect(screen.queryByRole("button", { name: "Update now" })).not.toBeInTheDocument();
   });
 

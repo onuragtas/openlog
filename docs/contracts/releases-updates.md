@@ -316,7 +316,7 @@ Stored in PostgreSQL (see [postgres.md](postgres.md), tables `agent_update_polic
   ingest carry `x-openlog-version` header metadata.
 - Additive: `"update_requests": {"can_request", "updater_listening", "updater_polled_at", "latest"} | null` (§5.1).
 - Additive (D-111): `updater.notices[]` `{code, message, params}` — `compose_outdated`, `compose_outdated_bundle`
-  `{files_version, running_version}`, `compose_changes_pending` `{version, services}` — and `updater.compose_changes`
+  `{files_version, running_version}`, `compose_changes_pending` `{version, services}`, both with `{directory, project}` of the installation on the host when Docker knows them (the consoles make a command to paste out of it) — and `updater.compose_changes`
   (docs/operations/upgrading.md "Compose files"). The UI shows the notices translated by code.
 - Additive (D-120): `updater.updater_version` (the updater's own version), `updater.self_update`
   `{target_version, from_version, state: running|succeeded|failed, error, started_at, finished_at}`, the step

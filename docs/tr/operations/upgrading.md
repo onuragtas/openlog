@@ -204,7 +204,7 @@ bilgilerini de `openlog`'a verirdi (ve veri export'larını tiered storage bucke
   değişiklikler (yeni veya değişen volume'lar, portlar, ağlar, yeni servisler ya da `clickhouse/*.xml` gibi değişen bir
   mount edilmiş dosya), servis compose tarafından yeniden oluşturulana (`com.docker.compose.config-hash` değişene) veya mount
   edilmiş dosyalarda yeniden başlatılana kadar Settings → Organization → Version and updates ekranında ve updater log'unda
-  `compose_changes_pending` bildirimi olarak görünür ("… re-run install-server.sh or docker compose up -d").
+  `compose_changes_pending` bildirimi olarak görünür; ekran, sunucuya yapıştırılacak komutu ve ne yaptığını da gösterir.
   install-server.sh'ı yeniden çalıştırmak bunları uygular (yeni dosyalarla `docker compose up -d`). Updater compose CLI'ını
   kendisi çalıştırmaz: bunun için image'da compose eklentisi ve projenin host'taki yolunda mount edilmesi gerekirdi (compose
   göreli bind mount'ları host üzerinde çözer) ve updater'ın kendi container'ını da yeniden oluştururdu.

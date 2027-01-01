@@ -5743,16 +5743,43 @@ class LTr extends L {
       'openlog-updater 15 dakika içinde almadı (istek destekleyen bir updater çalışıyor mu?)';
 
   @override
+  String get updateFixRun => 'openlog\'un çalıştığı sunucuda şunu çalıştırın:';
+
+  @override
+  String get updateFixKeeps =>
+      'Ayarlarınız, parolalarınız ve verileriniz olduğu gibi kalır. Compose dosyaları en yeni sürümünkilerle değiştirilir.';
+
+  @override
+  String get updateFixRestarts =>
+      'Tanımı değişen container\'lar yeniden oluşturulur. Yaklaşık bir dakika openlog cevap vermeyebilir; agent\'lar topladıklarını saklar ve sonra gönderir.';
+
+  @override
+  String updateFixRestartsSome(String services) {
+    return 'Şu container\'lar yeniden oluşturulur: $services. Yaklaşık bir dakika openlog cevap vermez; agent\'lar topladıklarını saklar ve sonra gönderir.';
+  }
+
+  @override
+  String get updateFixOtherDirectory =>
+      'openlog /opt/openlog-server içinde değilse komutun sonuna \"-s -- --dir KURULUM_KLASORU\" ekleyin.';
+
+  @override
+  String get updateFixInDirectory =>
+      'Komutu docker-compose.yml dosyasının bulunduğu klasörde çalıştırın.';
+
+  @override
+  String get updateFixGone => 'Bu uyarı bir sonraki denetimde kaybolur.';
+
+  @override
   String get updateMsgComposeOutdated =>
       'compose dosyaları (%files_version%) çalışan sürümden (%running_version%) eski: o günden beri eklenen ayarlar ve volume\'lar container\'lara ulaşmıyor';
 
   @override
   String get updateMsgComposeOutdatedBundle =>
-      'compose dosyaları (%files_version%) çalışan sürümden (%running_version%) eski: install-server.sh betiğini yeniden çalıştırın';
+      'compose dosyaları (%files_version%) çalışan sürümden (%running_version%) eski: o günden beri eklenen ayarlar ve volume\'lar container\'lara ulaşmıyor';
 
   @override
   String get updateMsgComposeChangesPending =>
-      '%version% compose dosyaları %services% için güncelleyicinin uygulamadığı değişiklikler içeriyor (volume, port, bağlanan dosyalar): install-server.sh betiğini yeniden çalıştırın ya da docker compose up -d kullanın';
+      '%version% compose dosyaları %services% için güncelleyicinin uygulamadığı değişiklikler içeriyor (volume, port, bağlanan dosyalar)';
 
   @override
   String get updateMsgUpdaterOutdated =>

@@ -10,6 +10,16 @@ export const en = {
     dismiss: "Dismiss",
     updated: "openlog was updated to {{version}}.",
     reload: "Reload",
+    fix: {
+      run: "Run this on the server that openlog runs on:",
+      command: "Command",
+      keeps: "Your settings, passwords and data stay as they are. The compose files are replaced by those of the newest version.",
+      restartsSome: "These containers are recreated: {{services}}. For about a minute openlog does not answer; agents keep what they collected and send it afterwards.",
+      restarts: "Containers whose definition changed are recreated. For about a minute openlog may not answer; agents keep what they collected and send it afterwards.",
+      otherDirectory: "If openlog is not installed in /opt/openlog-server, add \"-s -- --dir YOUR_DIRECTORY\" at the end.",
+      inDirectory: "Run it in the directory that holds docker-compose.yml.",
+      gone: "This notice goes away at the next check; \"Check now\" does that at once.",
+    },
     info: {
       title: "Version and updates",
       description: "The openlog version this server runs, the release check and the automatic updater.",
@@ -76,9 +86,9 @@ export const en = {
       request_expired: "No updater picked the request up within 15 minutes (is an updater with request support running?).",
       compose_outdated:
         "The compose files ({{files_version}}) are older than the running version {{running_version}}: settings and volumes added since then do not reach the containers. Update them (git checkout v{{running_version}}, then docker compose up -d) or migrate to install-server.sh.",
-      compose_outdated_bundle: "The compose files ({{files_version}}) are older than the running version {{running_version}}: re-run install-server.sh.",
+      compose_outdated_bundle: "The compose files ({{files_version}}) are older than the running version {{running_version}}: settings and volumes added since then do not reach the containers.",
       compose_changes_pending:
-        "The compose files of {{version}} change {{services}} in ways the updater does not apply (volumes, ports, mounted files): re-run install-server.sh or docker compose up -d.",
+        "The compose files of {{version}} change {{services}} in ways the updater does not apply (volumes, ports, mounted files).",
       updater_outdated:
         "openlog-updater {{updater_version}} is older than the running version {{running_version}}: improvements of the updater do not apply until its container is recreated. Re-run install-server.sh, or run docker compose --profile updater up -d openlog-updater in the compose directory.",
       updater_outdated_bundle: "openlog-updater {{updater_version}} is older than the running version {{running_version}}: re-run install-server.sh to recreate it.",

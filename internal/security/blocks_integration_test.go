@@ -89,10 +89,10 @@ func (w *wall) has(list ...string) bool {
 	return len(w.entries) == len(list)
 }
 
-type names map[string]string
+type dnsNames map[string]string
 
-func (n names) LookupTXT(context.Context, string) ([]string, error) { return nil, nil }
-func (n names) LookupNetIP(_ context.Context, _, host string) ([]netip.Addr, error) {
+func (n dnsNames) LookupTXT(context.Context, string) ([]string, error) { return nil, nil }
+func (n dnsNames) LookupNetIP(_ context.Context, _, host string) ([]netip.Addr, error) {
 	if v, ok := n[host]; ok {
 		return []netip.Addr{netip.MustParseAddr(v)}, nil
 	}
@@ -118,7 +118,7 @@ func newBlockEnv(t *testing.T) *blockEnv {
 		}
 		return e.w, nil
 	}})
-	e.guard = BlockGuard{Resolver: names{}, Openlog: func(context.Context, netip.Addr) bool { return false },
+	e.guard = BlockGuard{Resolver: dnsNames{}, Openlog: func(context.Context, netip.Addr) bool { return false },
 		OwnHost: func(context.Context, netip.Addr) (string, error) { return "", nil }, Asker: "91.198.174.1"}
 	e.fw, err = e.s.CreateFirewall(e.ctx, e.org, Firewall{Kind: firewall.KindPfSense, Name: "Edge", Enabled: true,
 		Config: FirewallConfig{URL: "https://fw.example.com", Alias: "openlog_block"}}, "pf-key-0123456789", e.actor)
@@ -279,7 +279,7 @@ func TestBlockRules(t *testing.T) {
 	e.must(err)
 	e.exec(`INSERT INTO security_scan_settings (org_id, source_addresses) VALUES ($1, '{91.198.174.30}')`, e.org)
 	e.exec(`INSERT INTO security_scan_targets (org_id, kind, ref, name, interval_days, verified_at) VALUES ($1, 'domain', 'shop.example.com', 'shop', 7, now())`, e.org)
-	e.guard.Resolver = names{"fw.example.com": "91.198.174.40", "shop.example.com": "91.198.174.41"}
+	e.guard.Resolver = dnsNames{"fw.example.com": "91.198.174.40", "shop.example.com": "91.198.174.41"}
 	e.guard.Openlog = func(_ context.Context, a netip.Addr) bool { return a.String() == "91.198.174.42" }
 	e.guard.OwnHost = func(_ context.Context, a netip.Addr) (string, error) {
 		if a.String() == "91.198.174.43" {

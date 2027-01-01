@@ -5746,16 +5746,43 @@ class LEn extends L {
       'not picked up by openlog-updater within 15m (is an updater with request support running?)';
 
   @override
+  String get updateFixRun => 'Run this on the server that openlog runs on:';
+
+  @override
+  String get updateFixKeeps =>
+      'Your settings, passwords and data stay as they are. The compose files are replaced by those of the newest version.';
+
+  @override
+  String get updateFixRestarts =>
+      'Containers whose definition changed are recreated. For about a minute openlog may not answer; agents keep what they collected and send it afterwards.';
+
+  @override
+  String updateFixRestartsSome(String services) {
+    return 'These containers are recreated: $services. For about a minute openlog does not answer; agents keep what they collected and send it afterwards.';
+  }
+
+  @override
+  String get updateFixOtherDirectory =>
+      'If openlog is not installed in /opt/openlog-server, add \"-s -- --dir YOUR_DIRECTORY\" at the end.';
+
+  @override
+  String get updateFixInDirectory =>
+      'Run it in the directory that holds docker-compose.yml.';
+
+  @override
+  String get updateFixGone => 'This notice goes away at the next check.';
+
+  @override
   String get updateMsgComposeOutdated =>
       'the compose files (%files_version%) are older than the running version %running_version%: settings and volumes added since then do not reach the containers';
 
   @override
   String get updateMsgComposeOutdatedBundle =>
-      'the compose files (%files_version%) are older than the running version %running_version%: re-run install-server.sh';
+      'the compose files (%files_version%) are older than the running version %running_version%: settings and volumes added since then do not reach the containers';
 
   @override
   String get updateMsgComposeChangesPending =>
-      'the compose files of %version% change %services% in ways the updater does not apply (volumes, ports, mounted files): re-run install-server.sh or docker compose up -d';
+      'the compose files of %version% change %services% in ways the updater does not apply (volumes, ports, mounted files)';
 
   @override
   String get updateMsgUpdaterOutdated =>

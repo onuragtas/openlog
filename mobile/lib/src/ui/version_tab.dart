@@ -13,10 +13,13 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../session.dart';
+import '../update_commands.dart';
 import '../version.dart';
 import 'detail_scaffold.dart';
 import 'failure_text.dart';
 import 'list_scaffold.dart' show relativeTimeOf;
+import 'log_detail_screen.dart' show copyToClipboard;
+import 'theme.dart' show mono;
 import 'severity.dart';
 
 /// The updater's fixed messages in this app's language.
@@ -340,12 +343,18 @@ class _VersionTabState extends State<VersionTab> {
         for (final n in u.notices ?? const <UpdaterStatusNoticesItem>[])
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              updateMessage(l, n.message, n.code, n.params),
-              key: Key('version-notice-${n.code}'),
-              style: theme(context).copyWith(
-                color: severityTextColor(context, SeverityLevel.warning),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  updateMessage(l, n.message, n.code, n.params),
+                  key: Key('version-notice-${n.code}'),
+                  style: theme(context).copyWith(
+                    color: severityTextColor(context, SeverityLevel.warning),
+                  ),
+                ),
+                ..._fix(l, muted, noticeCommand(n.code, n.params), n.params),
+              ],
             ),
           ),
         if ((u.steps ?? const []).isNotEmpty) ...[
@@ -466,5 +475,49 @@ class _VersionTabState extends State<VersionTab> {
   String? _built(L l, String date) {
     final at = DateTime.tryParse(date);
     return at == null ? null : '${l.versionBuilt} ${relativeTimeOf(l, at)}';
+  }
+
+  /// The command that settles a notice, and what it does on the server.
+  List<Widget> _fix(
+    L l,
+    TextStyle? muted,
+    NoticeCommand? c,
+    Map<String, String>? params,
+  ) {
+    if (c == null) return const [];
+    final services = params?['services'] ?? '';
+    return [
+      const SizedBox(height: 6),
+      Text(l.updateFixRun),
+      const SizedBox(height: 4),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SelectableText(
+              c.command,
+              style: mono(Theme.of(context).textTheme.bodySmall),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.copy),
+            tooltip: l.logDetailCopy,
+            onPressed: () => copyToClipboard(context, c.command),
+          ),
+        ],
+      ),
+      if (c.installer) ...[
+        Text(l.updateFixKeeps, style: muted),
+        Text(
+          services.isEmpty
+              ? l.updateFixRestarts
+              : l.updateFixRestartsSome(services),
+          style: muted,
+        ),
+        if (c.directoryUnknown) Text(l.updateFixOtherDirectory, style: muted),
+      ] else if (c.directoryUnknown)
+        Text(l.updateFixInDirectory, style: muted),
+      Text(l.updateFixGone, style: muted),
+    ];
   }
 }

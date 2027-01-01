@@ -44,7 +44,7 @@ if [ "${1:-}" != inside ]; then
 	install -m 0644 "$UNIT" "$D/usr/lib/systemd/system/"
 	printf 'Package: openlog-security-agent\nVersion: 0.9.0-1\nArchitecture: %s\nMaintainer: openlog\nDescription: security sensor\n' "$ARCH" >"$D/DEBIAN/control"
 	for s in preinstall:preinst postinstall:postinst preremove:prerm postremove:postrm; do install -m 0755 "$SENSOR/packaging/scripts/${s%%:*}.sh" "$D/DEBIAN/${s##*:}"; done
-	cp "$0" "$WORK/component.sh"
+	cp "$HERE/component.sh" "$WORK/"
 	cp "$AGENT/packaging/systemd/openlog-infra-agent.service" "$WORK/agent.service"
 	docker build -q -t "$IMAGE" - >/dev/null <<-'EOF'
 		FROM debian:12

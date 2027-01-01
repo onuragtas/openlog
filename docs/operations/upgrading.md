@@ -206,8 +206,8 @@ bootstrap and S3 credentials of other services to `openlog` (and switch data exp
   (restores the files and `.bundle-version`; settings appended to `.env` stay, they are defaults).
 - The containers are recreated through the Docker API, so only the image and the environment change. Changes the
   updater does not apply — new or changed volumes, ports, networks, new services, or a changed mounted file such as
-  `clickhouse/*.xml` — are reported as the notice `compose_changes_pending` ("… re-run install-server.sh or
-  docker compose up -d") in Settings → Organization → Version and updates and in the updater log, until the service
+  `clickhouse/*.xml` — are reported as the notice `compose_changes_pending`, with the command to paste on
+  the server and what it does, in Settings → Organization → Version and updates, and in the updater log, until the service
   was recreated by compose (its `com.docker.compose.config-hash` changed) or, for mounted files, restarted.
   Re-running install-server.sh applies them (`docker compose up -d` with the new files). The updater does not run
   the compose CLI itself: that would need the compose plugin in the image and the project mounted at its host path

@@ -45,7 +45,7 @@ const (
 	// RequestExpired: no updater picked the request up. No parameters.
 	RequestExpired = "request_expired"
 
-	// Notices (UpdaterStatus.notices, D-111).
+	// Notices (UpdaterStatus.notices, D-111). Those about compose files also have {directory, project} when they are known.
 	// ComposeOutdated: {files_version, running_version}; compose files not managed by install-server.sh.
 	ComposeOutdated = "compose_outdated"
 	// ComposeOutdatedBundle: {files_version, running_version}; an install-server.sh installation.

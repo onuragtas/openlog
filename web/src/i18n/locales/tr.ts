@@ -12,6 +12,16 @@ export const tr: Messages = {
     dismiss: "Kapat",
     updated: "openlog {{version}} sürümüne güncellendi.",
     reload: "Yeniden yükle",
+    fix: {
+      run: "openlog'un çalıştığı sunucuda şunu çalıştırın:",
+      command: "Komut",
+      keeps: "Ayarlarınız, parolalarınız ve verileriniz olduğu gibi kalır. Compose dosyaları en yeni sürümünkilerle değiştirilir.",
+      restartsSome: "Şu container'lar yeniden oluşturulur: {{services}}. Yaklaşık bir dakika openlog cevap vermez; agent'lar topladıklarını saklar ve sonra gönderir.",
+      restarts: "Tanımı değişen container'lar yeniden oluşturulur. Yaklaşık bir dakika openlog cevap vermeyebilir; agent'lar topladıklarını saklar ve sonra gönderir.",
+      otherDirectory: "openlog /opt/openlog-server içinde değilse komutun sonuna \"-s -- --dir KURULUM_KLASORU\" ekleyin.",
+      inDirectory: "Komutu docker-compose.yml dosyasının bulunduğu klasörde çalıştırın.",
+      gone: "Bu uyarı bir sonraki denetimde kaybolur; \"Şimdi denetle\" bunu hemen yapar.",
+    },
     info: {
       title: "Sürüm ve güncellemeler",
       description: "Bu sunucunun çalıştırdığı openlog sürümü, sürüm kontrolü ve otomatik güncelleyici.",
@@ -77,9 +87,9 @@ export const tr: Messages = {
       request_expired: "İstek 15 dakika içinde hiçbir güncelleyici tarafından alınmadı (istek desteği olan bir güncelleyici çalışıyor mu?).",
       compose_outdated:
         "Compose dosyaları ({{files_version}}) çalışan {{running_version}} sürümünden eski: o zamandan beri eklenen ayarlar ve volume'lar container'lara ulaşmıyor. Dosyaları güncelleyin (git checkout v{{running_version}}, ardından docker compose up -d) ya da install-server.sh kurulumuna geçin.",
-      compose_outdated_bundle: "Compose dosyaları ({{files_version}}) çalışan {{running_version}} sürümünden eski: install-server.sh betiğini yeniden çalıştırın.",
+      compose_outdated_bundle: "Compose dosyaları ({{files_version}}) çalışan {{running_version}} sürümünden eski: o zamandan beri eklenen ayarlar ve volume'lar container'lara ulaşmıyor.",
       compose_changes_pending:
-        "{{version}} compose dosyaları {{services}} için güncelleyicinin uygulamadığı değişiklikler içeriyor (volume, port, bağlanan dosyalar): install-server.sh betiğini yeniden çalıştırın ya da docker compose up -d kullanın.",
+        "{{version}} compose dosyaları {{services}} için güncelleyicinin uygulamadığı değişiklikler içeriyor (volume, port, bağlanan dosyalar).",
       updater_outdated:
         "openlog-updater {{updater_version}}, çalışan {{running_version}} sürümünden eski: güncelleyicideki iyileştirmeler container'ı yeniden oluşturulana kadar geçerli olmaz. install-server.sh betiğini yeniden çalıştırın ya da compose dizininde docker compose --profile updater up -d openlog-updater komutunu çalıştırın.",
       updater_outdated_bundle: "openlog-updater {{updater_version}}, çalışan {{running_version}} sürümünden eski: yeniden oluşturmak için install-server.sh betiğini yeniden çalıştırın.",

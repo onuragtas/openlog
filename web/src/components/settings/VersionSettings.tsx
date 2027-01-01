@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DateTimeText, FormError, SettingsSection } from "./common";
 import { formatWindowsLocal, formatWindowsUtc } from "./maintenanceWindow";
 import { updateMessage, updateState, updateStep } from "./updateMessages";
+import { UpdaterNotice } from "./UpdaterNotice";
 
 type Updater = NonNullable<VersionInfo["updater"]>;
 type UpdaterWindow = NonNullable<Updater["maintenance_window"]>;
@@ -212,9 +213,7 @@ export function VersionSettings() {
               )}
               {u.error && <span className="text-destructive-text">{u.error}</span>}
               {(u.notices ?? []).map((n) => (
-                <span key={n.code} role="note" className="text-warning-text" data-testid="updater-notice">
-                  {updateMessage(n.message, n.code, n.params)}
-                </span>
+                <UpdaterNotice key={n.code} code={n.code} text={updateMessage(n.message, n.code, n.params)} params={n.params} />
               ))}
               {steps.length > 0 && (
                 <ol className="flex flex-wrap gap-1" aria-label={t("update.info.steps")}>

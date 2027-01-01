@@ -43,6 +43,35 @@ const composeConfigHashLabel = "com.docker.compose.config-hash"
 // Notices implements Noticer: compose files older than the running version, and compose changes of an installed
 // bundle that still wait for `docker compose up -d` or a restart. Nothing is changed on disk.
 func (e *ComposeEngine) Notices(ctx context.Context, running string, st *Status) []Notice {
+	out := e.notices(ctx, running, st)
+	e.locate(ctx, out)
+	return out
+}
+
+// labelWorkingDir is the directory of the compose files on the host, which this container sees under another name.
+const labelWorkingDir = "com.docker.compose.project.working_dir"
+
+// locate adds where the installation is, so that the console can show a command that is ready to paste.
+func (e *ComposeEngine) locate(ctx context.Context, notices []Notice) {
+	if len(notices) == 0 || e.Docker == nil {
+		return
+	}
+	cs, err := e.Docker.ListContainers(ctx, map[string]string{labelProject: e.Cfg.Project})
+	if err != nil {
+		e.Log.Debug("the directory of the compose files is not known", "err", err)
+		return
+	}
+	for _, c := range cs {
+		if dir := c.Labels[labelWorkingDir]; dir != "" {
+			for i := range notices {
+				notices[i].Params["directory"], notices[i].Params["project"] = dir, e.Cfg.Project
+			}
+			return
+		}
+	}
+}
+
+func (e *ComposeEngine) notices(ctx context.Context, running string, st *Status) []Notice {
 	var out []Notice
 	if n, ok := e.outdatedNotice(running); ok {
 		out = append(out, n)
