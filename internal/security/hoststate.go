@@ -113,6 +113,11 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 
 // syncStates opens the states that hold and are not open yet, and resolves the open ones of the scope that no longer hold.
 func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Observation) (ObserveResult, error) {
+	return s.syncStatesKeeping(ctx, orgID, scope, obs, nil)
+}
+
+// syncStatesKeeping is syncStates for a list that does not cover everything: what is open about a subject that keep names stays open.
+func (s *Store) syncStatesKeeping(ctx context.Context, orgID, scope string, obs []Observation, keep func(subject string) bool) (ObserveResult, error) {
 	var res ObserveResult
 	groups, err := groupObservations(obs, s.clock())
 	if err != nil {
@@ -123,19 +128,22 @@ func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Obser
 		holds[g.fp] = true
 	}
 	open := map[[32]byte]string{}
-	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
+	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text, subject_id FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
 		AND scope = $3 AND status <> 'resolved'`, orgID, SourceRules, scope)
 	if err != nil {
 		return res, err
 	}
 	for rows.Next() {
 		var (
-			fp []byte
-			id string
+			fp          []byte
+			id, subject string
 		)
-		if err := rows.Scan(&fp, &id); err != nil {
+		if err := rows.Scan(&fp, &id, &subject); err != nil {
 			rows.Close()
 			return res, err
+		}
+		if keep != nil && keep(subject) {
+			holds[[32]byte(fp)] = true
 		}
 		open[[32]byte(fp)] = id
 	}

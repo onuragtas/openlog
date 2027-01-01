@@ -477,7 +477,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, p *Principal, name string, r
 		role = RoleViewer
 	}
 	if !role.ValidKeyRole() {
-		return APIKey{}, "", invalid("role must be one of viewer, member, admin, findings_writer, scanner, security_reader")
+		return APIKey{}, "", invalid("role must be one of viewer, member, admin, findings_writer, scanner, security_reader, build_writer")
 	}
 	if err := s.gate(p, ActCreateAPIKey); err != nil {
 		return APIKey{}, "", err

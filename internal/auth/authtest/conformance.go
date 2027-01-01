@@ -524,7 +524,7 @@ func roleChangeRevokesKeys(t *testing.T, e *Env) {
 	}
 	create(owner, "of the owner", auth.RoleAdmin)
 	usable := func() (out []string) {
-		for _, n := range []string{"viewer", "member", "admin", "findings_writer", "scanner", "security_reader", "of the owner"} {
+		for _, n := range []string{"viewer", "member", "admin", "findings_writer", "scanner", "security_reader", "build_writer", "of the owner"} {
 			if _, err := e.Auth(http.MethodGet, nil, WithBearer(secrets[n])); err == nil {
 				out = append(out, n)
 			}
@@ -543,7 +543,7 @@ func roleChangeRevokesKeys(t *testing.T, e *Env) {
 
 	revoked, err := e.Svc.UpdateMemberRole(ctx, owner.P, admin.P.UserID, auth.RoleMember, e.Meta)
 	ok(t, err, "admin to member")
-	if got := names(revoked); !slices.Equal(got, []string{"admin", "findings_writer", "scanner", "security_reader"}) {
+	if got := names(revoked); !slices.Equal(got, []string{"admin", "findings_writer", "scanner", "security_reader", "build_writer"}) {
 		t.Errorf("revoked %q", got)
 	}
 	if got := usable(); !slices.Equal(got, []string{"viewer", "member", "of the owner"}) {

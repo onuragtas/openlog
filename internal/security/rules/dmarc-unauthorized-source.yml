@@ -1,0 +1,27 @@
+title: Unknown sender uses your domain
+id: openlog.dmarc-unauthorized-source
+status: stable
+description: >-
+  Receivers of e-mail report an address that sends messages in the name of this domain. None of them passed SPF or DKIM in the last 30 days, and more than
+  the limit came in 7 days. Either somebody forges the domain, or a service of yours sends e-mail and was never set up for it. Addresses that are allowed for
+  the domain are left out.
+references:
+  - https://www.rfc-editor.org/rfc/rfc7489
+level: high
+tags: [attack.initial_access, attack.t1566, attack.resource_development, attack.t1586.002]
+logsource: {product: openlog, category: dmarc}
+detection:
+  selection: {State: unauthorized_source}
+  condition: selection
+falsepositives:
+  - A service that sends for you and is missing from the SPF record or does not sign with DKIM.
+  - A mailing list or a forwarder. Allow its address on the page of the domain.
+openlog:
+  finding: '{Source} sends e-mail in the name of this domain and fails DMARC'
+  item: '{Source}'
+  remediation: >-
+    Find out whose address it is. If a service of yours sends from it, add it to the SPF record and switch on DKIM there. If nobody knows it, the domain is being
+    forged; the policies p=quarantine and p=reject make receivers stop such messages.
+  tests:
+    - {expect: match, event: {State: unauthorized_source, Source: 192.0.2.10}}
+    - {expect: clean, event: {State: ready_for_reject, Policy: none}}

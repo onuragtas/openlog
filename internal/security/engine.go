@@ -61,6 +61,8 @@ type EngineOptions struct {
 	Sensor SensorReader
 	// Vulns reads the vulnerable packages; nil = they raise no findings.
 	Vulns VulnReader
+	// Images reads which container images run; nil = their origin is not checked.
+	Images ImageReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
 	Deployments DeploymentFinder
 	Log         *slog.Logger
@@ -78,6 +80,8 @@ type Engine struct {
 	chunks map[string]time.Duration // stream key -> how much to read at once, smaller after a query that was too large
 
 	vulnsAt map[string]time.Time // organization -> when its packages were last looked at
+	// originAt and imagesAt are when the origin of what it runs was last judged, and its containers were last read (origin.go).
+	originAt, imagesAt map[string]time.Time
 
 	sensorSeen seenSet
 
@@ -102,6 +106,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 		o.Now = time.Now
 	}
 	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{},
+		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
 		cSensorRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_sensor_runs_total",
@@ -950,6 +955,9 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_scan_jobs WHERE started_at < $1 AND status <> 'running'`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
+		{`DELETE FROM security_dmarc_reports WHERE end_at < $1`, dmarcKeep},
+		// A build stays as long as something it produced runs, however old it is.
+		{`DELETE FROM security_builds b WHERE received_at < $1 AND NOT EXISTS (SELECT 1 FROM security_origin_items i WHERE b.id IN (i.build_id, i.before_build))`, buildKeep},
 		{`DELETE FROM ingest_liveness WHERE last_at < $1`, 24 * time.Hour},
 		{`DELETE FROM security_findings WHERE status = 'resolved' AND resolved_at < $1`, 400 * 24 * time.Hour}, // like alert incidents
 	} {

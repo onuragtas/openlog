@@ -77,6 +77,8 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
 	s.scannerRoutes(mux, route) // scanner.go
+	s.dmarcRoutes(route)        // security_dmarc.go (D-176)
+	s.originRoutes(route)       // security_origin.go (D-176)
 }
 
 func securityError(err error) error {

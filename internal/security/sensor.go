@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -188,7 +189,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 		vulns = fmt.Errorf("exploited packages: %w", vulns)
 	}
 	if e.o.Sensor == nil || !st.Sensors {
-		return vulns
+		return errors.Join(vulns, run.programOrigin(ctx)) // containers need no sensor
 	}
 	if run.outbound, err = e.store.outboundPolicy(ctx, st.OrgID); err != nil {
 		return err
@@ -221,7 +222,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if next.Cursor.After(run.now) {
 		next.Cursor = run.now
 	}
-	return vulns
+	return errors.Join(vulns, run.programOrigin(ctx))
 }
 
 // sensorRun is one evaluation of an organization's sensor events.
@@ -331,6 +332,10 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			if st.LostRecent > 0 {
 				e := newEvent(CategoryHostState, r, map[string]string{"State": StateEventsLost, "Detail": strconv.FormatInt(st.LostRecent, 10)})
 				obs = append(obs, s.match(&e, fmt.Sprintf("the sensor dropped %d events before they could be sent (%d since it was installed)", st.LostRecent, st.Lost))...)
+			}
+		case sensorevent.KindPrograms: // origin.go; each in turn, because the next version is judged by what ran before
+			if err := s.programs(ctx, r); err != nil {
+				return nil, err
 			}
 		case sensorevent.KindProcess:
 			var p sensorevent.Process

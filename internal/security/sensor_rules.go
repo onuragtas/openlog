@@ -19,6 +19,9 @@ const (
 	CategorySignIn = "sign_in"
 )
 
+// builtinCategories are evaluated by the built-in rules only.
+var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin}
+
 // Changes of a file (field Change).
 const (
 	ChangeAdded      = "added"
@@ -59,6 +62,8 @@ var sensorFields = map[string]map[string]bool{
 	CategoryFile:      {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true},
 	CategoryHostState: {"State": true, "Reason": true, "Detail": true},
 	CategorySignIn:    {"State": true, "Source": true},
+	CategoryDMARC:     {"State": true, "Source": true, "Policy": true},
+	CategoryOrigin:    {"State": true, "Kind": true, "Program": true},
 }
 
 func (r *Rule) checkCategory(y *ruleYAML) error {

@@ -127,6 +127,12 @@ var checkTitles = map[string]Text{
 	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı sunucudan gelmeyen veri"},
 	rulePrefix + "host-exploited-package":     {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
 	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni sunucu anahtarı onay bekliyor"},
+	rulePrefix + "dmarc-unauthorized-source":  {"Unknown sender uses a domain", "Bilinmeyen gönderici alan adını kullanıyor"},
+	rulePrefix + "dmarc-ready-for-reject":     {"DMARC policy can be stricter", "DMARC politikası sıkılaştırılabilir"},
+	rulePrefix + "dmarc-mailbox-unreadable":   {"Mailbox with DMARC reports", "DMARC raporlarının posta kutusu"},
+	rulePrefix + "program-unknown-origin":     {"Program that no build produced", "Hiçbir build'den çıkmamış program"},
+	rulePrefix + "image-unknown-origin":       {"Container image that no build produced", "Hiçbir build'den çıkmamış container image"},
+	rulePrefix + "program-changed":            {"Program changed without a build", "Build olmadan değişen program"},
 	rulePrefix + "signin-failures":            {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
 	rulePrefix + "signin-after-failures":      {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
 	rulePrefix + "signin-code-failures":       {"Wrong second factor for openlog", "openlog girişinde yanlış ikinci adım"},
@@ -155,6 +161,7 @@ var frameworks = []struct {
 	{"cis-v8", "CIS Controls v8", 153, []controlSpec{
 		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, []string{CheckInventory}},
 		{"2.1", Text{"Know the installed software", "Kurulu yazılımı bil"}, []string{CheckInventory}},
+		{"2.5", Text{"Only software that is allowed runs", "Yalnız izin verilen yazılım çalışıyor"}, rules("program-unknown-origin", "image-unknown-origin", "program-changed")},
 		{"5.1", Text{"Know every account", "Her hesabı bil"}, rules("account-created")},
 		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-privilege-gain")},
 		{"6.4", Text{"Remote access needs more than a password", "Uzaktan erişim paroladan fazlasını ister"}, rules("ssh-password-login")},
@@ -164,6 +171,7 @@ var frameworks = []struct {
 		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
 		{"8.9", Text{"Logs are kept in one place", "Loglar tek yerde toplanıyor"}, []string{CheckSystemLogs}},
 		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("ssh-login-new-source", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
+		{"9.5", Text{"Protect your domains against forged e-mail", "Alan adlarını sahte e-postaya karşı koru"}, rules("dmarc-unauthorized-source", "dmarc-ready-for-reject", "dmarc-mailbox-unreadable")},
 		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-success-after-failures", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file")},
 		{"16.4", Text{"Know the third-party code in applications", "Uygulamalardaki üçüncü taraf kodu bil"}, []string{CheckAppLibraries}},
 		{"16.5", Text{"Keep third-party code up to date", "Üçüncü taraf kodu güncel tut"}, []string{CheckAppLibraries}},
@@ -171,6 +179,7 @@ var frameworks = []struct {
 	}},
 	{"iso-27001-2022", "ISO/IEC 27001:2022 Annex A", 93, []controlSpec{
 		{"A.5.9", Text{"Know the assets", "Varlıkları bil"}, []string{CheckInventory}},
+		{"A.5.14", Text{"Protect information that is sent", "Gönderilen bilgiyi koru"}, rules("dmarc-unauthorized-source", "dmarc-ready-for-reject", "dmarc-mailbox-unreadable")},
 		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("account-created", "account-root-id", "host-key-pending", "host-identity-mismatch")},
 		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
@@ -181,7 +190,7 @@ var frameworks = []struct {
 		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload")...)},
 		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
 		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-ssh-key")},
-		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, []string{CheckInventory}},
+		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("program-unknown-origin", "image-unknown-origin", "program-changed")...)},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
 		{"A.8.29", Text{"Test security before a release", "Güvenliği yayından önce test et"}, []string{CheckScanCode}},
 	}},
@@ -279,6 +288,13 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		FROM security_sensors WHERE org_id = $1 AND last_contact_at > $2`, orgID, now.Add(-sensorSilentAfter)).Scan(&files, &processes, &connections, &sensor, &keys); err != nil {
 		return nil, 0, err
 	}
+	var reports, origin bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM security_dmarc_reports WHERE org_id = $1 AND end_at > $2),
+			EXISTS (SELECT 1 FROM security_origin_settings x WHERE x.org_id = $1 AND x.state = 'on')
+			AND EXISTS (SELECT 1 FROM security_origin_hosts h WHERE h.org_id = $1 AND h.reported_at > $3)`, orgID, now.Add(-dmarcFresh), now.Add(-originFresh)).
+		Scan(&reports, &origin); err != nil {
+		return nil, 0, err
+	}
 	hasData := func(r RuleView) bool {
 		name, category := strings.TrimPrefix(r.ID, "openlog."), ""
 		if r.Rule != nil {
@@ -287,6 +303,10 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		switch {
 		case category == CategorySignIn:
 			return true // openlog counts its own sign-ins
+		case category == CategoryDMARC:
+			return reports
+		case category == CategoryOrigin:
+			return origin
 		case category == CategoryFile:
 			return files
 		case category == CategoryProcess:

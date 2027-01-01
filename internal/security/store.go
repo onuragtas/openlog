@@ -26,6 +26,7 @@ type Store struct {
 	publicURL string
 	now       func() time.Time
 	keys      *secrets.Keyring // scan_config.go; nil = no secret can be stored
+	addresses AddressInfo      // dmarc_store.go; nil = the consoles show addresses without names
 }
 
 // NewStore wraps a pool. publicURL is the console's address for links in notifications ("" = no links).

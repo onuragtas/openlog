@@ -29,6 +29,10 @@ const (
 	// nothing. It is for tools that analyse findings (openlog-mcp): text inside a finding is chosen by attackers, so the key such a
 	// tool holds must not be able to close the finding it is talked into closing.
 	RoleSecurityReader Role = "security_reader"
+
+	// RoleBuildWriter exists only for API keys (D-176): a CI says with it what it built and can do nothing else, not even read. It is not
+	// RoleFindingsWriter, because what it sends makes findings disappear: a program that a build produced is not reported.
+	RoleBuildWriter Role = "build_writer"
 )
 
 var roleRank = map[Role]int{RoleViewer: 1, RoleMember: 2, RoleAdmin: 3, RoleOwner: 4}
@@ -50,7 +54,7 @@ func (r Role) ValidKeyRole() bool {
 
 // machineOnly reports whether r is one of the roles that only an API key can have and that have no rank.
 func (r Role) machineOnly() bool {
-	return r == RoleFindingsWriter || r == RoleScanner || r == RoleSecurityReader
+	return r == RoleFindingsWriter || r == RoleScanner || r == RoleSecurityReader || r == RoleBuildWriter
 }
 
 // MayHoldKey reports whether somebody with role r may have an API key with role key. A key keeps its role when its creator loses
@@ -67,7 +71,7 @@ func (r Role) MayHoldKey(key Role) bool {
 }
 
 // KeyRoles are the roles an API key can have.
-var KeyRoles = []Role{RoleViewer, RoleMember, RoleAdmin, RoleFindingsWriter, RoleScanner, RoleSecurityReader}
+var KeyRoles = []Role{RoleViewer, RoleMember, RoleAdmin, RoleFindingsWriter, RoleScanner, RoleSecurityReader, RoleBuildWriter}
 
 // Action is something a principal can do inside an organization.
 type Action string
@@ -161,6 +165,10 @@ const (
 	ActWriteSecurity Action = "security.write"
 	// ActIngestFindings is sending the results of an external scanner.
 	ActIngestFindings Action = "security.ingest"
+	// ActIngestReports is sending a DMARC report (dmarc.md). Unlike ActIngestFindings it is not for the scanner's key.
+	ActIngestReports Action = "security.reports.ingest"
+	// ActIngestBuilds is saying what a CI built (program-origin.md).
+	ActIngestBuilds Action = "security.builds.ingest"
 	// ActManageScanner is choosing what openlog-scanner looks at, when, and agreeing to it (scanner.md §2). Signed-in people only: a
 	// target is a machine that programs will be run against.
 	ActManageScanner Action = "security.scanner.manage"
@@ -184,6 +192,8 @@ type Permission struct {
 	UserOnly bool
 	// FindingsWriter also admits an API key with RoleFindingsWriter.
 	FindingsWriter bool
+	// BuildWriter also admits an API key with RoleBuildWriter.
+	BuildWriter bool
 	// Scanner also admits an API key with RoleScanner, and ScannerOnly nobody else.
 	Scanner     bool
 	ScannerOnly bool
@@ -231,6 +241,8 @@ var matrix = map[Action]Permission{
 	ActWriteSecurity: {Min: RoleAdmin},
 	// The caller is a scanner or a build machine, usually with a key that can do nothing else.
 	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true, Scanner: true},
+	ActIngestReports:  {Min: RoleAdmin, FindingsWriter: true},
+	ActIngestBuilds:   {Min: RoleAdmin, BuildWriter: true},
 	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
@@ -287,6 +299,9 @@ func Allow(p *Principal, perm Permission) error {
 		return denied("you are not a member of any organization")
 	}
 	if perm.FindingsWriter && p.Kind == KindAPIKey && p.Role == RoleFindingsWriter {
+		return nil
+	}
+	if perm.BuildWriter && p.Kind == KindAPIKey && p.Role == RoleBuildWriter {
 		return nil
 	}
 	if perm.Scanner && p.Kind == KindAPIKey && p.Role == RoleScanner {
