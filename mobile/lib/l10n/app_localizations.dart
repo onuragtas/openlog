@@ -12808,8 +12808,56 @@ abstract class L {
   /// No description provided for @securityScannerNone.
   ///
   /// In en, this message translates to:
-  /// **'No scanner has asked for work yet.'**
+  /// **'No scanner yet. Set one up in the web console.'**
   String get securityScannerNone;
+
+  /// No description provided for @securityScannerStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get securityScannerStarting;
+
+  /// No description provided for @securityScannerRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Key revoked'**
+  String get securityScannerRevoked;
+
+  /// No description provided for @securityScannerRevokedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It can no longer ask for work. Remove it in the web console.'**
+  String get securityScannerRevokedHint;
+
+  /// No description provided for @securityScannerPending.
+  ///
+  /// In en, this message translates to:
+  /// **'A code for a new scanner is waiting, valid until {time}.'**
+  String securityScannerPending(String time);
+
+  /// No description provided for @securityScannerScansOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off: {names}'**
+  String securityScannerScansOff(String names);
+
+  /// No description provided for @securityScannerToken.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub token stored by {email}'**
+  String securityScannerToken(String email);
+
+  /// No description provided for @securityScannerTokenUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog can no longer read the stored GitHub token. Enter it again in the web console.'**
+  String get securityScannerTokenUnreadable;
+
+  /// No description provided for @securityScannerEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'From its environment, before the console: {names}'**
+  String securityScannerEnvironment(String names);
 
   /// No description provided for @securityScannerWindow.
   ///

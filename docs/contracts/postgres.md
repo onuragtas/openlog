@@ -490,6 +490,9 @@ CHECK constraints keep an accepted finding from having no end date. `0113` adds 
 What `openlog-scanner` may look at, its schedule, its scans and the log lines they caused; listed in [scanner.md](scanner.md) §8. Two rules are in the
 tables: scanning cannot be on without a recorded consent, and an organization has at most one running scan (partial unique index). Adds the API key role `scanner`.
 
+`0126_security_scanner_enrollment` (D-170) adds `security_scanner_enrollments`, the one-time codes as SHA-256 with the key each was exchanged for, and `id`, `api_key_id` and `environment` to `security_scanners`.
+`0127_security_scan_options` adds the settings that scanners take from the console. They are a table of their own because an older api exports every column of `security_scan_settings`, and one of them is the encrypted GitHub token.
+
 `0116_security_finding_deployments` adds `is_change`, `deployments` and `deployments_checked_at` to `security_findings`: the deployments near a change
 ([security.md](security.md) §10). They label and sort, and no query filters by them.
 

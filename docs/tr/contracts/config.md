@@ -666,21 +666,24 @@ iş yaptığını sınırlar.
 | `OPENLOG_CLOUD_CONNECTION_MAX_CONCURRENT` | `2` | api | Bir bağlantının eşzamanlı yoklaması (1–`OPENLOG_CLOUD_TENANT_MAX_CONCURRENT`), böylece çok region kapsayan bir bağlantı tek bulut hesabına ani istek yağdırıp rate limit'lerini tetiklemez |
 | `OPENLOG_CLOUD_REQUEST_TIMEOUT` | `30s` | api | Tek bir sağlayıcı HTTP isteğinin sınırı (1s–5m) |
 
-## openlog-scanner (D-162) {#openlog-scanner-d-162}
+## openlog-scanner (D-162, D-170) {#openlog-scanner-d-162-d-170}
 
 Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operations/scanner)); openlog'un kendisinde bunun için ayar yoktur. Kafka, ClickHouse veya PostgreSQL gerektirmez.
+"Konsol" yazan değişkenler bunun yerine **Güvenlik → Tarayıcı** altında ayarlanabilir; burada tanımlanan değişken önce gelir ([scanner.md](/tr/contracts/scanner) §2).
 
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `OPENLOG_SCANNER_API_URL` | `` | Zorunlu. openlog API'sinin adresi, `/api/v1` olmadan, ör. `http://openlog:8080` |
-| `OPENLOG_SCANNER_API_KEY` / `OPENLOG_SCANNER_API_KEY_FILE` | `` | Zorunlu. `scanner` rolünde API anahtarı ya da onu içeren dosya |
+| `OPENLOG_SCANNER_API_KEY` / `OPENLOG_SCANNER_API_KEY_FILE` | `` | `scanner` rolünde API anahtarı ya da onu içeren dosya. Boş = tek kullanımlık kodla aldığı anahtarı kullanır; olağan yol budur ([scanner.md](/tr/contracts/scanner) §9) |
+| `OPENLOG_SCANNER_ENROLL_CODE` / `OPENLOG_SCANNER_ENROLL_CODE_FILE` | `` | Konsoldan alınan tek kullanımlık kod; henüz anahtar yoksa kullanılır. `openlog-scanner -enroll` kodu standart girdiden okur |
+| `OPENLOG_SCANNER_STATE_DIR` | `/var/lib/openlog-scanner` | O anahtarı tuttuğu yer; volume olmalıdır |
 | `OPENLOG_SCANNER_INSTANCE` | host adı | Bu tarayıcının konsoldaki adı |
-| `OPENLOG_SCANNER_SCANS` | `` | `trivy`, `nuclei`, `openvas`, `github`, `domain` içinden virgülle ayrılmış seçim; boş = kurulu olanların hepsi |
+| `OPENLOG_SCANNER_SCANS` | `` | `trivy`, `nuclei`, `openvas`, `github`, `domain` içinden virgülle ayrılmış seçim; boş = kurulu olanların hepsi. Konsol |
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | Ne sıklıkta iş istediği (5–3600) |
-| `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Nuclei'nin saniyedeki istek sayısı (1–500) |
-| `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Sertifika kayıtlarında arama; `off` = sertifikalara bakılmaz |
-| `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | GitHub denetimi için salt okunur token; boş = denetim yok |
-| `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | GitHub'ın ya da bir GitHub Enterprise Server'ın API'si (`https://<host>/api/v3`) |
+| `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Nuclei'nin saniyedeki istek sayısı (1–500). Konsol |
+| `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Sertifika kayıtlarında arama; `off` = sertifikalara bakılmaz. Konsol |
+| `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | GitHub denetimi için salt okunur token. Konsol; oradan yalnızca kodla kurulmuş tarayıcılara verilir |
+| `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | GitHub'ın ya da bir GitHub Enterprise Server'ın API'si (`https://<host>/api/v3`). Konsol. Konsoldaki token yalnızca girildiği adresle kullanılır |
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | `openvasd`'nin adresi, ör. `http://openvasd:3000`; boş = ağ taraması yok |
 | `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | Motorun `API_KEY` değeri |
 | `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Beslemenin `vt-metadata.json` dosyasının bulunduğu dizin, salt okunur |

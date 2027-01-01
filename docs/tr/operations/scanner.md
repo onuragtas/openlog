@@ -5,34 +5,81 @@
 
 Önce bunu oku: **testler, taradıkları makinelerde komut çalıştırabilir.** Bir açığı kanıtlamak için test onu kullanır. Yalnızca taramaya yetkili olduğun şeyleri tara ve ilk taramayı yoğun bir güne denk getirme.
 
-## 1. Kurulum (Docker Compose) {#_1-install-docker-compose}
+## 1. Kurulum {#_1-install}
 
-1. Konsolda **Ayarlar → API anahtarları**'nı aç ve **Tarayıcı** rolünde bir anahtar oluştur.
-2. Anahtarı `.env`'e koy ve container'ı başlat:
+1. Konsolda **Güvenlik → Tarayıcı**'yı aç ve **Tarayıcı kur**'a bas. Bunu admin ve owner'lar web tarayıcısında yapabilir.
+2. Nerede çalışacağını seç ve komutu kopyala. Şuna benzer:
 
    ```sh
-   echo "OPENLOG_SCANNER_API_KEY=ola_..." >> .env
-   docker compose --profile scanner up -d --build openlog-scanner
+   curl -fsSL https://github.com/onuragtas/openlog/releases/latest/download/install-server.sh | sudo sh -s -- --scanner-code ole_...
    ```
 
-3. **Güvenlik → Tarayıcı**'yı aç. Tarayıcı bir dakika içinde listelenir. Metni oku, onayla, zaman penceresini seç ve kaydet.
-4. Hedefleri orada ekle. Alan adı, kanıt olarak yayınlanacak kaydı gösterir.
+3. Komutu o makinede root olarak çalıştır. Tarayıcı bağlanır bağlanmaz sayfada görünür.
+4. Aynı sayfada taramanın ne yaptığını oku, onayla, zaman penceresini seç ve kaydet. Sonra hedefleri ekle. Alan adı, kanıt olarak yayınlanacak kaydı gösterir.
 
 **Şimdi tara** zaman penceresini beklemez.
 
-Tarayıcı başka bir makinede çalışabilir; host'lara openlog'un makinesinden ulaşılamıyorsa orada çalışmalıdır. Orada `OPENLOG_SCANNER_API_URL=https://apm.resoft.org` tanımla; openlog'a başka bir bağlantısı gerekmez.
+Kod bir kez ve 30 dakika boyunca çalışır. Tarayıcı onu kendi API anahtarıyla değiştirir ve anahtarı `scanner-state` adlı Docker volume'unda tutar; anahtarı kimse görmez ve kurulumun hiçbir dosyasında durmaz.
+Yeni bir kod oluşturmak, kullanılmamış olanı geçersiz kılar.
+
+**openlog'un çalıştığı makinede** komut `/opt/openlog-server` altındaki kurulumu kullanır; başka yerdeyse `--dir` ekle. `.env`'de yalnızca tarayıcının ayarlarını ve yalnızca tarayıcının container'ını değiştirir.
+
+**Başka bir makinede** çalışacaksa bunu konsolda seç; komuta `--api-url https://apm.resoft.org` eklenir. Orada Docker gerekir ve dosyalar `/opt/openlog-scanner`'a yazılır. Host'larına openlog'un makinesinden ulaşılamıyorsa bunu kullan.
+Tarayıcının openlog'a başka bir bağlantısı gerekmez. `https://` adresi ver: anahtarı ve GitHub token'ı ağdan geçer.
+
+**Komutu istediğin zaman yeniden çalıştır:** kurulu bir tarayıcı olduğu gibi kalır ve kod kullanılmaz. Bir güncellemeden sonra tarayıcıyı openlog'un sürümüne getirmek için kod yerine `--scanner` ile çalıştır;
+openlog'un kendi güncellemeleri onu kapsamaz. Başka bir makinede `--api-url`'i yine ekle.
+
+### Ayarlar {#settings}
+
+Aynı sayfadaki **Tarayıcı ne yapsın** bölümü hangi taramaların çalışacağını, Nuclei'nin hızını, sertifikaların nerede aranacağını ve GitHub token'ını (§5) belirler. Tarayıcılar değişikliği bir dakika içinde ya da süren taramadan sonra uygular.
+Tarayıcının ortamındaki bir değişken sayfadan önce gelir ve sayfa bunu söyler.
+
+### Kaldırma {#remove}
+
+Tarayıcının yanındaki **Kaldır** onun anahtarını iptal eder. Tarayıcı hemen durur, bunu loguna yazar ve bir daha sormaz. Sonra container'ı sil:
+
+```sh
+cd /opt/openlog-server
+docker compose -p openlog --profile scanner rm -sf openlog-scanner
+```
+
+OpenVAS da varsa `--profile openvas` ile `openvasd openvas-redis` servislerini ekle. Başka bir makinede: `cd /opt/openlog-scanner && docker compose down -v`.
 
 ### Kubernetes {#kubernetes}
 
 ```sh
-helm upgrade openlog deploy/helm/openlog --reuse-values --set scanner.enabled=true --set scanner.apiKey=ola_...
+helm upgrade openlog deploy/helm/openlog --reuse-values --set scanner.enabled=true --set scanner.enrollCode=ole_...
 ```
 
-Pod'a hiçbir şey bağlanamaz (NetworkPolicy). `scanner.nodeSelector` ile host'larına ulaşan bir node seç.
+Kodu, konsolun gösterdiği komuttan al. Anahtar 10 MiB'lık bir PersistentVolume'da durur; yeni bir pod da onu bulur. Pod'a hiçbir şey bağlanamaz (NetworkPolicy). `scanner.nodeSelector` ile host'larına ulaşan bir node seç.
+Bu, chart render edilerek kontrol edildi; cluster üzerinde denenmedi.
+
+### Kendi API anahtarınla {#with-an-api-key-of-your-own}
+
+Kod yerine **Ayarlar → API anahtarları** altında **Tarayıcı** rolünde bir anahtar oluşturup tarayıcıya kendin verebilirsin; örneğin yapılandırması bir secret deposundan geliyorsa. Böyle bir anahtar koddan önce gelir.
+Konsoldaki her ayarı alır, GitHub token'ını almaz; çünkü openlog anahtarın başka kimde olduğunu bilemez.
+
+```sh
+echo "OPENLOG_SCANNER_API_KEY=ola_..." >> .env
+docker compose --profile scanner up -d --build openlog-scanner
+```
+
+Başka bir makinede `OPENLOG_SCANNER_API_URL=https://apm.resoft.org` da tanımla. Kubernetes'te: `--set scanner.apiKey=ola_...` ya da `scanner.existingSecret.name`.
 
 ## 2. OpenVAS {#_2-openvas}
 
 Host'ların ağ servisleri OpenVAS ile taranır. OpenVAS, tarayıcının yanında Greenbone'un kendi container'ları olarak çalışır: tarama motoru, beslemesi ve bir Redis. Greenbone'un yönetim katmanı (gvmd, onun PostgreSQL'i ve web arayüzü) gerekmez.
+
+Komutu kopyalamadan önce **Ağ servislerini de OpenVAS ile tara**'yı işaretle ya da kurulu tarayıcıya sonradan ekle:
+
+```sh
+curl -fsSL https://github.com/onuragtas/openlog/releases/latest/download/install-server.sh | sudo sh -s -- --openvas
+```
+
+Motorun istediği iki anahtarı kendisi üretir ve yaklaşık 5 GB indirir. Önce makinenin belleğine bakar: openlog'un yanında 16 GB'tan, başka bir makinede 8 GB'tan azsa hiçbir şeyi değiştirmez ve bunu söyler. `--ignore-memory` yine de başlatır.
+
+Elle:
 
 ```sh
 echo "OPENLOG_SCANNER_OPENVAS_URL=http://openvasd:3000" >> .env
@@ -43,11 +90,12 @@ docker compose --profile scanner --profile openvas up -d
 
 Kubernetes'te: `--set scanner.openvas.enabled=true`. Motor `NET_RAW` ve `NET_ADMIN` yetkilerini ister; `restricted` politikalı bir namespace bunları reddeder.
 
-İlk açılış beslemeyi yaklaşık bir dakikada yükler; o zamana kadar tarayıcı sayfası OpenVAS'ın hazır olmadığını söyler.
+İlk açılış beslemeyi yaklaşık bir dakikada yükler; o zamana kadar tarayıcı sayfası OpenVAS'ın hazır olmadığını söyler. Kurulduktan sonra **Tarayıcı ne yapsın** bölümü, container'lara dokunmadan taramalarını kapatıp açar.
 
 **Başka herkesten uzak tut.** Motorun API'sine ulaşan, motorun ulaştığı her şeyi tarayabilir. Compose ona yalnızca `openlog-scanner`'ın paylaştığı bir ağ verir, Helm onu pod'un loopback arayüzüne koyar. 3000 portunu dışarı açma.
 
-**Daha yeni besleme.** Image'lar digest ile sabitlenmiştir ve testler onlar kadar eskidir. En yeni beslemeyi kullanmak için etiketleri `.env`'e yaz ve volume'lara yeniden yükle:
+**Daha yeni besleme.** Image'lar digest ile sabitlenmiştir ve testler onlar kadar eskidir. Greenbone beslemeyi her gün yeniden üretir ve eski image'ların hepsini saklamaz; sabitlenen image artık bulunmayabilir. Kurulum scripti o zaman en yenisini alır ve `.env`'e yazar.
+Elle kurulumda ve Kubernetes'te (`scanner.openvas.images.feed` ve `.notus`) bunu kendin ayarla. En yeni beslemeyi kullanmak için etiketleri `.env`'e yaz ve volume'lara yeniden yükle:
 
 ```sh
 echo "OPENLOG_OPENVAS_FEED_IMAGE=registry.community.greenbone.net/community/vulnerability-tests:latest" >> .env
@@ -96,23 +144,29 @@ Yalnızca çalıştığı makineyi görür. openlog başka yerde çalışıyorsa
 ## 5. GitHub {#_5-github}
 
 Hesap için [fine-grained token](https://github.com/settings/personal-access-tokens) oluştur: **salt okunur** repo yetkileri *Administration*, *Actions*, *Attestations*, *Contents*, *Metadata*, *Pull requests* ve *Webhooks*; organizasyonda ayrıca salt okunur organizasyon yetkileri
-*Administration*, *Members* ve *Webhooks*. Tarayıcıya `OPENLOG_SCANNER_GITHUB_TOKEN` olarak ver; openlog bunu hiç görmez. Eksik yetki taramayı yarım bırakır ve orada adıyla yazılır. Yazabilen klasik token'lar reddedilir.
+*Administration*, *Members* ve *Webhooks*. Token'ı **Güvenlik → Tarayıcı** altında gir. openlog onu `OPENLOG_SECRETS_KEY` ile şifreleyip saklar, yalnızca organizasyonunun kodla kurulmuş tarayıcılarına verir ve bir daha kimseye göstermez.
+Token tek bir adres içindir: GitHub API'sinin adresini değiştiren, token'ı yeniden girmek zorundadır. openlog'da hiç durmasın istersen tarayıcıya `OPENLOG_SCANNER_GITHUB_TOKEN` olarak ver. Eksik yetki taramayı yarım bırakır ve orada adıyla yazılır. Yazabilen klasik token'lar reddedilir.
 
 Testler gerçek bir hesaba karşı değil, taklit bir API'ye karşı denendi. İlk sonuçlara bunu bilerek bak.
 
 ## 6. Alan adları {#_6-domains}
 
-SPF, DMARC ve DKIM sistemin DNS'i üzerinden okunur. Sertifikalar [crt.sh](https://crt.sh)'ten gelir; crt.sh böylece alan adlarını öğrenir. `OPENLOG_SCANNER_CT_URL=off` bunu dışarıda bırakır. crt.sh sık sık meşguldür ve tarama o zaman yarım kalır.
+SPF, DMARC ve DKIM sistemin DNS'i üzerinden okunur. Sertifikalar [crt.sh](https://crt.sh)'ten gelir; crt.sh böylece alan adlarını öğrenir. **Alan adlarının sertifikalarına bak** seçeneğini kapatmak bunu dışarıda bırakır. crt.sh sık sık meşguldür ve tarama o zaman yarım kalır.
 
 ## 7. Bir şey ters gittiğinde {#_7-when-something-is-wrong}
 
 | Gördüğün | Nedeni |
 |---|---|
-| Hiçbir tarayıcı iş istemedi | container çalışmıyor, anahtarı yanlış ya da iptal edildi: `docker compose logs openlog-scanner` |
-| Bekliyor | makine baskı altında ya da baskısı bilinmiyor (§3) |
+| Komut, kodun kullanıldığını, eskidiğini ya da bilinmediğini söylüyor | konsolda yeni bir kod oluştur. Kodu sen kullanmadıysan, kullanan tarayıcıyı kaldır |
+| Komut openlog'a ulaşamıyor | `--api-url`'deki adrese hem o makineden hem container'larından ulaşılabilmeli |
+| Tarayıcının logu, anahtarı olmadığını ya da anahtarının artık kabul edilmediğini söylüyor | volume'u silinmiş ya da tarayıcı kaldırılmış: yeni bir kod oluştur ve komutu çalıştır. Konsoldaki eski kaydı kaldır |
+| Ses yok | container çalışmıyor: `docker compose -p openlog --profile scanner logs openlog-scanner` |
+| Anahtarı iptal edildi | anahtarı Ayarlar → API anahtarları altında iptal edilmiş. Tarayıcıyı kaldır ve yeniden kur |
+| Sayfadaki bir ayar işe yaramıyor | tarayıcı onu ortam değişkeninden alıyor; sayfa hangisi olduğunu söyler |
+| Bekliyor | makine baskı altında ya da baskısı bilinmiyor (§3). install-server.sh ile kurulmuş bir makinede değiştirdiğin sınırı `.env`'e yaz ve komutu `--scanner` ile çalıştır |
 | Bir hedef hiç taranmıyor | pencere bütün hedeflere yetmiyor, alan adı kanıtlanmadı ya da hiçbir tarayıcıda o motor hazır değil |
 | "the host does not have this address" | host bir gündür envanter göndermedi ya da adresi değişti. Yeni adresiyle yeniden ekle |
 | "another host reports the same one" | iki host aynı adresi bildiriyor, örneğin aralarında gezen sanal bir adres |
 | Tekrar tekrar yarım | nedeni çalışmanın yanındadır; bir çalışma tam olana kadar o hedefin bulguları kapanmaz |
 
-Her şeyi durdurmak için taramayı konsoldan kapat ya da container'ı durdur: süren tarama elindekini gönderir ve yarım sayılır. Tarayıcısı olmayan bir sürüme dönmeden önce anahtarını iptal et.
+Her şeyi durdurmak için taramayı konsoldan kapat ya da container'ı durdur: süren tarama elindekini gönderir ve yarım sayılır. Tarayıcısı olmayan bir sürüme dönmeden önce onu konsoldan kaldır.

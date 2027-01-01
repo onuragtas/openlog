@@ -7234,7 +7234,42 @@ class LTr extends L {
       'Tarama kapalı. Neyin ne zaman taranacağı web konsolundan seçilir.';
 
   @override
-  String get securityScannerNone => 'Henüz hiçbir tarayıcı iş istemedi.';
+  String get securityScannerNone =>
+      'Henüz tarayıcı yok. Web konsolundan kurun.';
+
+  @override
+  String get securityScannerStarting => 'Başlıyor';
+
+  @override
+  String get securityScannerRevoked => 'Anahtarı iptal edildi';
+
+  @override
+  String get securityScannerRevokedHint =>
+      'Artık iş isteyemez. Web konsolundan kaldırın.';
+
+  @override
+  String securityScannerPending(String time) {
+    return 'Yeni bir tarayıcı için bir kod bekliyor. Son geçerlilik: $time.';
+  }
+
+  @override
+  String securityScannerScansOff(String names) {
+    return 'Kapatılan taramalar: $names';
+  }
+
+  @override
+  String securityScannerToken(String email) {
+    return 'GitHub token\'ını kaydeden: $email';
+  }
+
+  @override
+  String get securityScannerTokenUnreadable =>
+      'openlog kayıtlı GitHub token\'ını okuyamıyor. Web konsolundan yeniden girin.';
+
+  @override
+  String securityScannerEnvironment(String names) {
+    return 'Konsoldan önce ortam değişkenlerinden alınanlar: $names';
+  }
 
   @override
   String securityScannerWindow(String end, String start, String zone) {

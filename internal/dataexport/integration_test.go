@@ -97,6 +97,7 @@ func TestExportJobEndToEnd(t *testing.T) {
 	exec(t, p, `INSERT INTO alert_channels (org_id, name, type, config, secrets, secrets_key_id, secret_hints)
 		VALUES ($1, 'hook', 'webhook', '{"method":"POST"}', 'ol1:k:CHANNEL-SECRET-VALUE', 'k', '{"url":"https://example.com/…/•••f3a9"}')`, org)
 	exec(t, p, `INSERT INTO sso_connections (org_id, protocol, name, config, secret_enc) VALUES ($1, 'oidc', 'Okta', '{"issuer":"https://idp.example.com"}', '\x5345435245542d454e43'::bytea)`, org)
+	exec(t, p, `INSERT INTO security_scan_options (org_id, nuclei_rate, github_token) VALUES ($1, 44, 'ol1:k:SCANNER-TOKEN-VALUE')`, org)
 	exec(t, p, `INSERT INTO audit_log (org_id, actor_user_id, actor_email, action, ip) VALUES ($1, $2, $3, 'org.create', '10.2.2.2')`, org, user, email)
 
 	var rows RowSource
@@ -165,7 +166,7 @@ func TestExportJobEndToEnd(t *testing.T) {
 		}
 	}
 	all := strings.Join(values(files), "\n")
-	for _, secret := range []string{"CHANNEL-SECRET-VALUE", "SECRET-ENC", hex.EncodeToString(keyHash), "PASSWORD-HASH-VALUE", "CSRF-TOKEN-VALUE"} {
+	for _, secret := range []string{"CHANNEL-SECRET-VALUE", "SECRET-ENC", hex.EncodeToString(keyHash), "PASSWORD-HASH-VALUE", "CSRF-TOKEN-VALUE", "SCANNER-TOKEN-VALUE"} {
 		if strings.Contains(all, secret) {
 			t.Errorf("archive contains %q", secret)
 		}
@@ -177,6 +178,9 @@ func TestExportJobEndToEnd(t *testing.T) {
 	}
 	if !strings.Contains(files["organization/alert_channels.json"], "•••f3a9") || !strings.Contains(files["organization/sso.json"], "idp.example.com") {
 		t.Errorf("exported settings incomplete: %s %s", files["organization/alert_channels.json"], files["organization/sso.json"])
+	}
+	if got := files["organization/security_scan_options.json"]; !strings.Contains(got, "44") || !strings.Contains(got, `"github_token_set"`) {
+		t.Errorf("scanner settings: %s", got)
 	}
 	var man Manifest
 	if err := json.Unmarshal([]byte(files["manifest.json"]), &man); err != nil {

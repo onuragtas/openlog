@@ -119,6 +119,54 @@ void main() {
     expect(find.text('Scans between 01:00 and 06:00 (UTC)'), findsOneWidget);
   });
 
+  testWidgets('shows what was set up in the web console', (tester) async {
+    final status = scannerStatus();
+    final old = (status['scanners']! as List).single as Map<String, Object?>;
+    status['options'] = {
+      'nuclei_rate': 30,
+      'disabled_scans': ['trivy'],
+      'ct_url': 'off',
+      'secrets_configured': true,
+      'github': {
+        'api_url': 'https://api.github.com',
+        'token_set': true,
+        'token_set_at': '2026-12-01T10:00:00Z',
+        'token_set_by_email': 'owner@example.com',
+        'token_unreadable': false,
+      },
+    };
+    status['pending_code'] = {
+      'id': 'c1',
+      'created_by_email': 'owner@example.com',
+      'expires_at': '2026-12-01T10:30:00Z',
+    };
+    status['scanners'] = [
+      {
+        ...old,
+        'key_revoked': true,
+        'environment': {'nuclei_rate': '10', 'github_token': ''},
+      },
+      {
+        ...old,
+        'instance': 'new',
+        'engines': <Object?>[],
+        'enrolled': true,
+        'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+      },
+    ];
+    final (sections, _) = answering(all(status: status));
+    await showScans(tester, sections);
+    expect(find.text('Key revoked'), findsOneWidget);
+    expect(find.text('Starting'), findsOneWidget);
+    expect(find.textContaining('nuclei_rate = 10, github_token'), findsOne);
+    expect(find.textContaining('Switched off: Image packages'), findsOneWidget);
+    expect(
+      find.text('GitHub token stored by owner@example.com'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('A code for a new scanner'), findsOneWidget);
+  });
+
   testWidgets('stops a run after asking', (tester) async {
     final (sections, requests) = answering(all());
     await showScans(tester, sections);

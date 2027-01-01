@@ -7257,7 +7257,42 @@ class LEn extends L {
       'Scanning is switched off. What is scanned and when is chosen in the web console.';
 
   @override
-  String get securityScannerNone => 'No scanner has asked for work yet.';
+  String get securityScannerNone =>
+      'No scanner yet. Set one up in the web console.';
+
+  @override
+  String get securityScannerStarting => 'Starting';
+
+  @override
+  String get securityScannerRevoked => 'Key revoked';
+
+  @override
+  String get securityScannerRevokedHint =>
+      'It can no longer ask for work. Remove it in the web console.';
+
+  @override
+  String securityScannerPending(String time) {
+    return 'A code for a new scanner is waiting, valid until $time.';
+  }
+
+  @override
+  String securityScannerScansOff(String names) {
+    return 'Switched off: $names';
+  }
+
+  @override
+  String securityScannerToken(String email) {
+    return 'GitHub token stored by $email';
+  }
+
+  @override
+  String get securityScannerTokenUnreadable =>
+      'openlog can no longer read the stored GitHub token. Enter it again in the web console.';
+
+  @override
+  String securityScannerEnvironment(String names) {
+    return 'From its environment, before the console: $names';
+  }
 
   @override
   String securityScannerWindow(String end, String start, String zone) {

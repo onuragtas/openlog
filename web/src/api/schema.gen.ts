@@ -1973,6 +1973,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/scanner/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only. Audit event security.scanner.options.update. */
+        put: operations["updateSecurityScannerOptions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only. Audit event security.scanner.code.create. */
+        post: operations["createSecurityScannerCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/codes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Makes an unused code worthless. Signed-in admins only. Audit event security.scanner.code.delete. */
+        delete: operations["deleteSecurityScannerCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/scanners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only. Audit events security.scanner.remove, api_key.revoke. */
+        delete: operations["removeSecurityScanner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-scanner exchanges a code for an API key with the role scanner. Needs no login: the code is the credential. The key is in this answer only. Limited per address. 409 says why a code is refused and what to do. Audit event security.scanner.enroll. */
+        post: operations["enrollSecurityScanner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The settings for the scanner that asks. Only an API key with the role scanner; the GitHub token is only for a scanner of the organization that was set up with a code. */
+        get: operations["getSecurityScannerConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scanner/claim": {
         parameters: {
             query?: never;
@@ -6495,8 +6601,24 @@ export interface components {
             consent_version: number;
             max_targets: number;
             settings?: components["schemas"]["SecurityScanSettings"];
-            /** @description Scanners that asked for work in the last week, newest first */
+            options?: components["schemas"]["SecurityScannerOptions"];
+            /** @description A code that can still be used, without the code itself. Missing from older servers */
+            pending_code?: components["schemas"]["SecurityScannerCode"] | null;
+            /** @description Scanners that were set up with a code, and others that asked for work in the last week, newest first */
             scanners?: {
+                /**
+                 * Format: uuid
+                 * @description Missing from older servers
+                 */
+                id?: string;
+                /** @description It got its key for a code; false = a person created the key. Missing from older servers */
+                enrolled?: boolean;
+                /** @description Its key no longer works, so it can only be removed. Missing from older servers */
+                key_revoked?: boolean;
+                /** @description The settings it has from its environment, which win over those of the console: api_key, scans, nuclei_rate, ct_url, github_api_url, github_token. The values of secrets are empty. Missing from older servers */
+                environment?: {
+                    [key: string]: string;
+                };
                 instance: string;
                 version: string;
                 /** @description Why it does not take work, such as the machine's pressure; empty otherwise */
@@ -6505,6 +6627,64 @@ export interface components {
                 last_seen_at: string;
                 engines: components["schemas"]["SecurityScanEngine"][];
             }[];
+        };
+        SecurityScannerCode: {
+            /**
+             * Format: uuid
+             * @description Also the id of the scanner that uses it
+             */
+            id: string;
+            created_by_email: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Only in the answer to its creation */
+            code?: string;
+        };
+        SecurityScannerOptionsInput: {
+            /** @description Requests per second of Nuclei; 0 = the default */
+            nuclei_rate?: number;
+            /** @description Scans that are not handed out */
+            disabled_scans?: components["schemas"]["SecurityScanName"][];
+            /** @description Certificate log search, https; off = certificates are not looked at, empty = the default */
+            ct_url?: string;
+            /** @description https address of the GitHub API; empty = api.github.com */
+            github_api_url?: string;
+            /** @description Absent = as it is, empty = remove it. Never in an answer to a person */
+            github_token?: string;
+        };
+        /** @description What scanners take from the console. Missing from older servers */
+        SecurityScannerOptions: {
+            nuclei_rate: number;
+            disabled_scans: components["schemas"]["SecurityScanName"][];
+            ct_url: string;
+            /** @description False: OPENLOG_SECRETS_KEY is not set, so no token can be stored */
+            secrets_configured: boolean;
+            github: {
+                api_url: string;
+                token_set: boolean;
+                /** Format: date-time */
+                token_set_at: string | null;
+                token_set_by_email: string;
+                /** @description It was encrypted with a key that openlog no longer has and must be entered again */
+                token_unreadable: boolean;
+            };
+        };
+        SecurityScannerConfig: {
+            revision: string;
+            organization: string;
+            /** @description The scanner's name; empty for a key that a person created */
+            instance: string;
+            nuclei_rate: number;
+            ct_url: string;
+            github: {
+                api_url: string;
+                token: string;
+                /**
+                 * @description Why there is no token although one is stored
+                 * @enum {string}
+                 */
+                token_withheld: "" | "not_enrolled" | "unreadable";
+            };
         };
         SecurityScanEngine: {
             scan: string;
@@ -6638,8 +6818,14 @@ export interface components {
             /** @description Only report the state; do not take work */
             paused?: boolean;
             engines?: components["schemas"]["SecurityScanEngine"][];
+            /** @description Settings it has from its environment; secrets without their value */
+            environment?: {
+                [key: string]: string;
+            };
         };
         SecurityScanClaimed: {
+            /** @description Changes with the settings of GET /security/scanner/config. Missing from older servers */
+            config_revision?: string;
             reason: string;
             job: {
                 /**
@@ -17120,6 +17306,174 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateSecurityScannerOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityScannerOptionsInput"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScannerOptions"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    createSecurityScannerCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScannerCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteSecurityScannerCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeSecurityScanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description False when its key was already revoked, or is not known because an older version recorded the scanner */
+                        key_revoked: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    enrollSecurityScanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    /** @description The name the scanner would like to have */
+                    instance?: string;
+                    version?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        api_key: string;
+                        /** @description The name it has from now on; another scanner may have the one it asked for */
+                        instance: string;
+                        organization: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSecurityScannerConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScannerConfig"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
         };
     };

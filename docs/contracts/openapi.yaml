@@ -3176,6 +3176,139 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/security/scanner/options:
+    put:
+      tags: [security]
+      operationId: updateSecurityScannerOptions
+      description: >-
+        Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one
+        removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only. Audit event security.scanner.options.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityScannerOptionsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScannerOptions" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/codes:
+    post:
+      tags: [security]
+      operationId: createSecurityScannerCode
+      description: >-
+        Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one.
+        Signed-in admins only. Audit event security.scanner.code.create.
+      responses:
+        "201":
+          description: Code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScannerCode" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/codes/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityScannerCode
+      description: Makes an unused code worthless. Signed-in admins only. Audit event security.scanner.code.delete.
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/scanners/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [security]
+      operationId: removeSecurityScanner
+      description: >-
+        Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only. Audit events
+        security.scanner.remove, api_key.revoke.
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key_revoked]
+                properties:
+                  key_revoked: { type: boolean, description: "False when its key was already revoked, or is not known because an older version recorded the scanner" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/enroll:
+    post:
+      tags: [security]
+      operationId: enrollSecurityScanner
+      security: []
+      description: >-
+        openlog-scanner exchanges a code for an API key with the role scanner. Needs no login: the code is the credential. The key is in this answer only. Limited per address.
+        409 says why a code is refused and what to do. Audit event security.scanner.enroll.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+                instance: { type: string, description: The name the scanner would like to have }
+                version: { type: string }
+      responses:
+        "201":
+          description: Key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api_key, instance, organization]
+                properties:
+                  api_key: { type: string }
+                  instance: { type: string, description: The name it has from now on; another scanner may have the one it asked for }
+                  organization: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/scanner/config:
+    get:
+      tags: [security]
+      operationId: getSecurityScannerConfig
+      description: >-
+        The settings for the scanner that asks. Only an API key with the role scanner; the GitHub token is only for a scanner of the organization that was set up with a code.
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScannerConfig" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /api/v1/security/scanner/claim:
     post:
       tags: [security]
@@ -10159,18 +10292,83 @@ components:
         consent_version: { type: integer, description: The version of the consent text that is needed now }
         max_targets: { type: integer }
         settings: { $ref: "#/components/schemas/SecurityScanSettings" }
+        options: { $ref: "#/components/schemas/SecurityScannerOptions" }
+        pending_code:
+          description: A code that can still be used, without the code itself. Missing from older servers
+          oneOf:
+            - { $ref: "#/components/schemas/SecurityScannerCode" }
+            - { type: "null" }
         scanners:
           type: array
-          description: Scanners that asked for work in the last week, newest first
+          description: Scanners that were set up with a code, and others that asked for work in the last week, newest first
           items:
             type: object
             required: [instance, version, engines, state, last_seen_at]
             properties:
+              id: { type: string, format: uuid, description: Missing from older servers }
+              enrolled: { type: boolean, description: "It got its key for a code; false = a person created the key. Missing from older servers" }
+              key_revoked: { type: boolean, description: "Its key no longer works, so it can only be removed. Missing from older servers" }
+              environment:
+                type: object
+                additionalProperties: { type: string }
+                description: >-
+                  The settings it has from its environment, which win over those of the console: api_key, scans, nuclei_rate, ct_url, github_api_url, github_token. The values
+                  of secrets are empty. Missing from older servers
               instance: { type: string }
               version: { type: string }
               state: { type: string, description: "Why it does not take work, such as the machine's pressure; empty otherwise" }
               last_seen_at: { type: string, format: date-time }
               engines: { type: array, items: { $ref: "#/components/schemas/SecurityScanEngine" } }
+    SecurityScannerCode:
+      type: object
+      required: [id, created_by_email, expires_at]
+      properties:
+        id: { type: string, format: uuid, description: Also the id of the scanner that uses it }
+        created_by_email: { type: string }
+        expires_at: { type: string, format: date-time }
+        code: { type: string, description: Only in the answer to its creation }
+    SecurityScannerOptionsInput:
+      type: object
+      properties:
+        nuclei_rate: { type: integer, minimum: 0, maximum: 500, description: Requests per second of Nuclei; 0 = the default }
+        disabled_scans: { type: array, items: { $ref: "#/components/schemas/SecurityScanName" }, description: Scans that are not handed out }
+        ct_url: { type: string, description: "Certificate log search, https; off = certificates are not looked at, empty = the default" }
+        github_api_url: { type: string, description: "https address of the GitHub API; empty = api.github.com" }
+        github_token: { type: string, writeOnly: true, description: "Absent = as it is, empty = remove it. Never in an answer to a person" }
+    SecurityScannerOptions:
+      type: object
+      description: What scanners take from the console. Missing from older servers
+      required: [nuclei_rate, disabled_scans, ct_url, github, secrets_configured]
+      properties:
+        nuclei_rate: { type: integer }
+        disabled_scans: { type: array, items: { $ref: "#/components/schemas/SecurityScanName" } }
+        ct_url: { type: string }
+        secrets_configured: { type: boolean, description: "False: OPENLOG_SECRETS_KEY is not set, so no token can be stored" }
+        github:
+          type: object
+          required: [api_url, token_set, token_set_at, token_set_by_email, token_unreadable]
+          properties:
+            api_url: { type: string }
+            token_set: { type: boolean }
+            token_set_at: { type: [string, "null"], format: date-time }
+            token_set_by_email: { type: string }
+            token_unreadable: { type: boolean, description: "It was encrypted with a key that openlog no longer has and must be entered again" }
+    SecurityScannerConfig:
+      type: object
+      required: [revision, organization, instance, nuclei_rate, ct_url, github]
+      properties:
+        revision: { type: string }
+        organization: { type: string }
+        instance: { type: string, description: The scanner's name; empty for a key that a person created }
+        nuclei_rate: { type: integer }
+        ct_url: { type: string }
+        github:
+          type: object
+          required: [api_url, token, token_withheld]
+          properties:
+            api_url: { type: string }
+            token: { type: string }
+            token_withheld: { type: string, enum: ["", not_enrolled, unreadable], description: Why there is no token although one is stored }
     SecurityScanEngine:
       type: object
       required: [scan, name, version, feed, ready, error]
@@ -10300,10 +10498,12 @@ components:
         state: { type: string }
         paused: { type: boolean, description: Only report the state; do not take work }
         engines: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/SecurityScanEngine" } }
+        environment: { type: object, additionalProperties: { type: string }, description: Settings it has from its environment; secrets without their value }
     SecurityScanClaimed:
       type: object
       required: [job, reason]
       properties:
+        config_revision: { type: string, description: Changes with the settings of GET /security/scanner/config. Missing from older servers }
         reason: { type: string }
         job:
           oneOf:

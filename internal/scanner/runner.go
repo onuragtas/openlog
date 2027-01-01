@@ -48,32 +48,28 @@ type Runner struct {
 	poll     time.Duration
 	log      *slog.Logger
 
+	// identity finds the key; nil = client has it. cfg is what the engines are made from, together with remote.
+	identity *identity
+	cfg      Config
+	remote   string // revision of the settings that the engines were made with; "" = none yet
+
 	// Times that tests shorten.
 	heartbeat, watch, sendFor, stopFor time.Duration
 }
 
-// NewRunner creates a runner with the engines of cfg.
+// NewRunner creates a runner. Its engines know the environment only until openlog has told it the settings from the console.
 func NewRunner(cfg Config, log *slog.Logger) *Runner {
-	r := &Runner{client: NewClient(cfg.APIURL, cfg.APIKey), engines: map[string]Engine{}, pressure: NewPressure(cfg.Pressure, "/proc"), instance: cfg.Instance, alive: cfg.AliveFile,
+	hiddenDir = cfg.StateDir
+	return &Runner{engines: newEngines(cfg, nil), pressure: NewPressure(cfg.Pressure, "/proc"), instance: cfg.Instance, alive: cfg.AliveFile,
+		identity: &identity{cfg: cfg, log: log, refused: map[string]bool{}}, cfg: cfg,
 		poll: cfg.PollInterval, log: log, heartbeat: 30 * time.Second, watch: 5 * time.Second, sendFor: 10 * time.Minute, stopFor: 45 * time.Second}
-	add := func(scan string, e Engine, possible bool) {
-		if possible && (cfg.Scans == nil || cfg.Scans[scan]) {
-			r.engines[scan] = e
-		}
-	}
-	add("trivy", &Trivy{Path: cfg.TrivyPath, CacheDir: cfg.CacheDir, WorkDir: cfg.WorkDir}, cfg.TrivyPath != "")
-	add("nuclei", &Nuclei{Path: cfg.NucleiPath, Templates: cfg.NucleiTemplates, WorkDir: cfg.WorkDir, Rate: cfg.NucleiRate}, cfg.NucleiPath != "")
-	add("openvas", NewOpenVAS(cfg.OpenVASURL, cfg.OpenVASKey, cfg.OpenVASFeedDir), cfg.OpenVASURL != "")
-	add("github", NewGitHub(cfg.GitHubURL, cfg.GitHubToken), cfg.GitHubURL != "" && cfg.GitHubToken != "")
-	add("domain", NewDomain(nil, cfg.CTURL), true)
-	return r
 }
 
 // scanOrder is the order engines are listed in.
 var scanOrder = []string{"openvas", "nuclei", "trivy", "github", "domain"}
 
 func (r *Runner) claim(ctx context.Context) Claim {
-	c := Claim{Instance: r.instance, Version: version.String(), Engines: []security.ScannerEngine{}}
+	c := Claim{Instance: r.instance, Version: version.String(), Engines: []security.ScannerEngine{}, Environment: r.cfg.Environment}
 	for _, name := range scanOrder {
 		if e := r.engines[name]; e != nil {
 			sctx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -94,16 +90,29 @@ func (r *Runner) Run(ctx context.Context) error {
 	last := ""
 	for ctx.Err() == nil {
 		r.touch()
+		if !r.identify(ctx) {
+			// Nothing to ask with. The file with the key is looked at again soon, which costs openlog nothing.
+			r.pause(ctx, min(r.poll, 10*time.Second))
+			continue
+		}
 		c := r.claim(ctx)
-		job, reason, err := r.client.Claim(ctx, c)
+		got, err := r.client.Claim(ctx, c)
 		switch {
+		case r.identity != nil && unauthorized(err):
+			r.identity.refused[r.client.key] = true
+			continue
 		case err != nil && ctx.Err() == nil:
 			r.log.Warn("cannot ask openlog for work", "err", err)
-		case job != nil:
-			r.run(ctx, job)
+		case got.Job != nil:
+			r.configure(ctx, got.ConfigRevision) // what was changed a moment ago is meant for this scan too
+			r.run(ctx, got.Job)
 			last = ""
 			continue
 		case err == nil:
+			if r.configure(ctx, got.ConfigRevision) {
+				continue // what it can do may have changed
+			}
+			reason := got.Reason
 			if c.Paused {
 				reason = c.State
 			}
@@ -112,12 +121,33 @@ func (r *Runner) Run(ctx context.Context) error {
 				last = reason
 			}
 		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(r.poll):
-		}
+		r.pause(ctx, r.poll)
 	}
 	return nil
+}
+
+func (r *Runner) pause(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(d):
+	}
+}
+
+// identify makes sure that there is a key to ask with.
+func (r *Runner) identify(ctx context.Context) bool {
+	if r.identity == nil {
+		return true
+	}
+	c := r.identity.credentials(ctx)
+	if c == nil {
+		return false
+	}
+	if r.client == nil || r.client.key != c.APIKey {
+		r.client, r.instance = NewClient(c.APIURL, c.APIKey), c.Instance
+		// The settings of the organization before must not stay, and its token least of all.
+		r.remote, r.engines = "", newEngines(r.cfg, nil)
+	}
+	return true
 }
 
 func (r *Runner) touch() {
@@ -287,9 +317,10 @@ func Healthy(aliveFile string, within time.Duration) error {
 	return nil
 }
 
-// program runs one of the bundled programs. It gets an environment of its own, so no secret of the scanner's, and its output is handed
-// over line by line. The whole process group ends with ctx.
+// program runs one of the bundled programs. It gets an environment of its own, so no secret of the scanner's, cannot open the directory
+// with the scanner's key (sandbox_linux.go), and its output is handed over line by line. The whole process group ends with ctx.
 func program(ctx context.Context, dir string, env []string, path string, args []string, line func([]byte) error) (stderr string, err error) {
+	path, args = sandboxed(path, args)
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir = dir
 	cmd.Env = append([]string{"PATH=/usr/bin:/bin", "HOME=" + dir, "TMPDIR=" + dir, "XDG_CONFIG_HOME=" + filepath.Join(dir, "config"), "XDG_CACHE_HOME=" + filepath.Join(dir, "cache"), "NO_COLOR=1"}, env...)

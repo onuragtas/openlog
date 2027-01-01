@@ -1238,16 +1238,26 @@ scanner:
     # Defaults to the chart appVersion.
     tag: ""
     pullPolicy: IfNotPresent
-  # OPENLOG_SCANNER_API_KEY: an API key with the role `scanner` (Settings -> API keys), stored in the Secret <fullname>-scanner; or
-  # existingSecret.name/key.
+  # How the scanner gets its API key, one of:
+  #   enrollCode            a one-time code from Security -> Scanner in the console (30 minutes). The scanner exchanges it for its own key
+  #                         and keeps that on a PersistentVolume (persistence below); the code is worthless afterwards and can stay here.
+  #   apiKey                OPENLOG_SCANNER_API_KEY: an API key with the role `scanner` (Settings -> API keys); it wins over a code.
+  #   existingSecret.name   a Secret of your own with such a key.
+  enrollCode: ""
   apiKey: ""
   existingSecret:
     name: ""
     key: api-key
+  # Where the key of an enrolled scanner is kept. Without it a new pod has no key and needs a new code.
+  persistence:
+    size: 10Mi
+    storageClass: ""
+    accessModes: [ReadWriteOnce]
   # OPENLOG_SCANNER_API_URL; "" = http://<api Service>:<api.service.port>.
   apiUrl: ""
   logLevel: ""
-  # OPENLOG_SCANNER_GITHUB_TOKEN for GitHub audits: a fine-grained token with read-only permissions, in a Secret of your own.
+  # OPENLOG_SCANNER_GITHUB_TOKEN for GitHub audits: a fine-grained token with read-only permissions, in a Secret of your own. A scanner with
+  # an enrollCode can get it from the console instead.
   githubTokenSecret:
     name: ""
     key: token

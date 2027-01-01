@@ -6,10 +6,41 @@
 {{- $apiCtx := dict "root" . "component" "api" }}
 {{- $name := include "openlog.componentName" $ctx }}
 {{- $secret := default (printf "%s-scanner" (include "openlog.fullname" .)) $s.existingSecret.name }}
-{{- if not (or $s.apiKey $s.existingSecret.name) }}
-{{- fail "scanner.enabled requires scanner.apiKey (an openlog API key with the role scanner) or scanner.existingSecret.name" }}
+{{- if not (or $s.enrollCode $s.apiKey $s.existingSecret.name) }}
+{{- fail "scanner.enabled requires scanner.enrollCode (a one-time code from Security -> Scanner in the console), scanner.apiKey (an openlog API key with the role scanner) or scanner.existingSecret.name" }}
 {{- end }}
-{{- if not $s.existingSecret.name }}
+{{- /* A key wins over a code, as in the scanner itself. */ -}}
+{{- $enroll := and $s.enrollCode (not $s.apiKey) (not $s.existingSecret.name) }}
+{{- if $enroll }}
+---
+# The code works once, so this Secret is worthless after the first start.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}-code
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+type: Opaque
+data:
+  code: {{ $s.enrollCode | b64enc | quote }}
+---
+# The scanner's own API key. Without this volume a new pod would need a new code.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-state
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml $s.persistence.accessModes | nindent 4 }}
+  {{- with $s.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $s.persistence.size }}
+{{- else if not $s.existingSecret.name }}
 ---
 apiVersion: v1
 kind: Secret
@@ -57,7 +88,7 @@ spec:
         {{- include "openlog.selectorLabels" $ctx | nindent 8 }}
         app.kubernetes.io/part-of: openlog
       annotations:
-        checksum/key: {{ $s.apiKey | sha256sum }}
+        checksum/key: {{ printf "%s%s" $s.apiKey $s.enrollCode | sha256sum }}
         {{- with $s.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -68,6 +99,9 @@ spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if $enroll }}
+      securityContext: {fsGroup: 10001} # the volume with the scanner's key
       {{- end }}
       {{- else }}
       {{- include "openlog.podSecurity" . | nindent 6 }}
@@ -129,11 +163,17 @@ spec:
               value: {{ default (printf "http://%s:%d" (include "openlog.componentName" $apiCtx) (int .Values.api.service.port)) $s.apiUrl | quote }}
             - name: OPENLOG_SCANNER_INSTANCE
               value: {{ $name | quote }}
+            {{- if $enroll }}
+            - name: OPENLOG_SCANNER_ENROLL_CODE
+              valueFrom:
+                secretKeyRef: {name: {{ $name }}-code, key: code}
+            {{- else }}
             - name: OPENLOG_SCANNER_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ $secret }}
                   key: {{ $s.existingSecret.key }}
+            {{- end }}
             {{- if $s.githubTokenSecret.name }}
             - name: OPENLOG_SCANNER_GITHUB_TOKEN
               valueFrom:
@@ -171,6 +211,9 @@ spec:
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
             - {name: cache, mountPath: /var/cache/openlog-scanner}
+            {{- if $enroll }}
+            - {name: state, mountPath: /var/lib/openlog-scanner}
+            {{- end }}
             {{- if $ov.enabled }}
             - {name: vts, mountPath: /var/lib/openvas/plugins, readOnly: true}
             {{- end }}
@@ -220,6 +263,10 @@ spec:
           emptyDir: {sizeLimit: {{ $s.tmpSizeLimit }}}
         - name: cache
           emptyDir: {sizeLimit: {{ $s.cacheSizeLimit }}}
+        {{- if $enroll }}
+        - name: state
+          persistentVolumeClaim: {claimName: {{ $name }}-state}
+        {{- end }}
         {{- if $ov.enabled }}
         {{- range list "vts" "notus" }}
         - name: {{ . }}

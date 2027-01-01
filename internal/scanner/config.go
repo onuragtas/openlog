@@ -1,7 +1,8 @@
 // Package scanner is openlog-scanner (docs/contracts/scanner.md, D-162): it asks openlog for the scan that is due, runs it and sends
 // back what it found. It decides nothing about targets, time or schedule, opens no port that others can reach, and knows no database.
 //
-// Layout: config.go (OPENLOG_SCANNER_*), client.go (the API), runner.go (the loop, one scan at a time), pressure.go (when not to),
+// Layout: config.go (OPENLOG_SCANNER_*), identity.go (its key and the code it gets it for), client.go (the API), remote.go (settings from the
+// console), runner.go (the loop, one scan at a time), pressure.go (when not to),
 // proxy.go (the only way out for programs that resolve names themselves), and one file per scan: trivy.go, nuclei.go, openvas.go,
 // github.go, domain.go.
 //
@@ -21,8 +22,15 @@ import (
 
 // Config is parsed from OPENLOG_SCANNER_* (docs/contracts/config.md "openlog-scanner").
 type Config struct {
-	APIURL       string
-	APIKey       string
+	APIURL string
+	// APIKey is the key from the environment. Without one the scanner uses what it got for a code (identity.go).
+	APIKey string
+	// EnrollCode is a one-time code to exchange for a key; StateDir is where that key is kept.
+	EnrollCode string
+	StateDir   string
+	// Environment are the settings that the environment has and the console therefore does not decide, as they are reported to openlog:
+	// with their value, or without it when they are secret.
+	Environment  map[string]string
 	Instance     string
 	LogLevel     string
 	PollInterval time.Duration
@@ -111,8 +119,18 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 			IO: float64(number("OPENLOG_SCANNER_MAX_IO_PRESSURE", 30, 1, 100)), Required: str("OPENLOG_SCANNER_PRESSURE_REQUIRED", "true") != "false"},
 	}
 	c.PollInterval = time.Duration(number("OPENLOG_SCANNER_POLL_SECONDS", 60, 5, 3600)) * time.Second
-	if c.APIKey == "" {
-		errs = append(errs, errors.New("OPENLOG_SCANNER_API_KEY is required (an API key with the role scanner)"))
+	c.EnrollCode, c.StateDir = secret("OPENLOG_SCANNER_ENROLL_CODE"), str("OPENLOG_SCANNER_STATE_DIR", "/var/lib/openlog-scanner")
+	c.Environment = map[string]string{}
+	for key, name := range map[string]string{"scans": "OPENLOG_SCANNER_SCANS", "nuclei_rate": "OPENLOG_SCANNER_NUCLEI_RATE", "ct_url": "OPENLOG_SCANNER_CT_URL",
+		"github_api_url": "OPENLOG_SCANNER_GITHUB_API_URL"} {
+		if v := str(name, ""); v != "" {
+			c.Environment[key] = v
+		}
+	}
+	for key, v := range map[string]string{"api_key": c.APIKey, "github_token": c.GitHubToken} {
+		if v != "" {
+			c.Environment[key] = ""
+		}
 	}
 	if c.Instance == "" {
 		c.Instance = "scanner"

@@ -46,17 +46,41 @@ type Job struct {
 
 // Claim is what the scanner says when it asks for work.
 type Claim struct {
-	Instance string                   `json:"instance"`
-	Version  string                   `json:"version"`
-	State    string                   `json:"state"`
-	Engines  []security.ScannerEngine `json:"engines"`
-	Paused   bool                     `json:"paused"`
+	Instance    string                   `json:"instance"`
+	Version     string                   `json:"version"`
+	State       string                   `json:"state"`
+	Engines     []security.ScannerEngine `json:"engines"`
+	Paused      bool                     `json:"paused"`
+	Environment map[string]string        `json:"environment"`
+}
+
+// Claimed is the answer.
+type Claimed struct {
+	Job    *Job   `json:"job"`
+	Reason string `json:"reason"` // why there is none
+	// ConfigRevision names the settings in the console as they are now; "" = an older openlog, which has none.
+	ConfigRevision string `json:"config_revision"`
+}
+
+// RemoteConfig are the settings from the console (remote.go).
+type RemoteConfig struct {
+	Revision     string `json:"revision"`
+	Organization string `json:"organization"`
+	NucleiRate   int    `json:"nuclei_rate"`
+	CTURL        string `json:"ct_url"` // "off" = none
+	GitHub       struct {
+		APIURL string `json:"api_url"`
+		Token  string `json:"token"`
+		// Withheld says why there is no token although one is stored.
+		Withheld string `json:"token_withheld"`
+	} `json:"github"`
 }
 
 // statusError is an answer other than 2xx.
 type statusError struct {
 	status  int
 	message string
+	code    string
 }
 
 func (e *statusError) Error() string {
@@ -74,11 +98,17 @@ func (c *Client) post(ctx context.Context, path string, in, out any) error {
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/api/v1/security"+path, bytes.NewReader(body))
+	return c.do(ctx, http.MethodPost, path, body, out)
+}
+
+func (c *Client) do(ctx context.Context, method, path string, body []byte, out any) error {
+	req, err := http.NewRequestWithContext(ctx, method, c.base+"/api/v1/security"+path, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.key)
+	if c.key != "" {
+		req.Header.Set("Authorization", "Bearer "+c.key)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "openlog-scanner/"+version.String())
 	res, err := c.http.Do(req)
@@ -93,23 +123,30 @@ func (c *Client) post(ctx context.Context, path string, in, out any) error {
 	if res.StatusCode/100 != 2 {
 		var e struct {
 			Error struct {
+				Code    string `json:"code"`
 				Message string `json:"message"`
 			} `json:"error"`
 		}
 		_ = json.Unmarshal(data, &e)
-		return &statusError{res.StatusCode, security.Clean(e.Error.Message, 500)}
+		return &statusError{res.StatusCode, security.Clean(e.Error.Message, 500), e.Error.Code}
 	}
-	return json.Unmarshal(data, out)
+	if err := json.Unmarshal(data, out); err != nil {
+		return errors.New("the answer is not openlog's: is the address right?")
+	}
+	return nil
 }
 
-// Claim asks for the scan that is due; nil with a reason when there is none.
-func (c *Client) Claim(ctx context.Context, in Claim) (*Job, string, error) {
-	var out struct {
-		Job    *Job   `json:"job"`
-		Reason string `json:"reason"`
-	}
+// Config asks for the settings from the console.
+func (c *Client) Config(ctx context.Context) (*RemoteConfig, error) {
+	var out RemoteConfig
+	return &out, c.do(ctx, http.MethodGet, "/scanner/config", nil, &out)
+}
+
+// Claim asks for the scan that is due.
+func (c *Client) Claim(ctx context.Context, in Claim) (Claimed, error) {
+	var out Claimed
 	err := c.post(ctx, "/scanner/claim", in, &out)
-	return out.Job, out.Reason, err
+	return out, err
 }
 
 // Heartbeat keeps the scan and returns why it has to stop ("" = go on).

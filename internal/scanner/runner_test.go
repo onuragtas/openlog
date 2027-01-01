@@ -227,7 +227,7 @@ func TestTheKeyIsNotSentToARedirect(t *testing.T) {
 	defer other.Close()
 	srv := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusTemporaryRedirect))
 	defer srv.Close()
-	if _, _, err := NewClient(srv.URL, "ola_key").Claim(t.Context(), Claim{}); err == nil || hits != 0 {
+	if _, err := NewClient(srv.URL, "ola_key").Claim(t.Context(), Claim{}); err == nil || hits != 0 {
 		t.Fatalf("%v, %d requests", err, hits)
 	}
 }

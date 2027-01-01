@@ -36,7 +36,7 @@ func (s *Server) SetScanner(available bool, prover *scantarget.Prover) {
 
 var errScannerUnavailable = &apiError{http.StatusConflict, "failed_precondition", "scanning is not available in this installation: its organizations are not its operators"}
 
-func (s *Server) scannerRoutes(route func(pattern string, act auth.Action, h accountFunc)) {
+func (s *Server) scannerRoutes(mux *http.ServeMux, route func(pattern string, act auth.Action, h accountFunc)) {
 	if s.scanner == nil {
 		return
 	}
@@ -60,6 +60,7 @@ func (s *Server) scannerRoutes(route func(pattern string, act auth.Action, h acc
 	route("GET /api/v1/security/scanner/jobs", auth.ActReadSecurity, only(s.listScanJobs))
 	route("GET /api/v1/security/scanner/jobs/{id}/suppressed", auth.ActReadSecurity, only(s.listSuppressed))
 	route("POST /api/v1/security/scanner/jobs/{id}/cancel", auth.ActWriteSecurity, only(s.cancelScanJob))
+	s.scannerSetupRoutes(mux, route, only) // scanner_setup.go: enrolment and the settings that scanners take from here (D-170)
 	// The scanner itself.
 	route("POST /api/v1/security/scanner/claim", auth.ActRunScans, only(s.claimScan))
 	route("POST /api/v1/security/scanner/jobs/{id}/heartbeat", auth.ActRunScans, only(s.scanHeartbeat))
@@ -195,9 +196,13 @@ func (s *Server) getScanner(w http.ResponseWriter, r *http.Request, p *auth.Prin
 	}
 	list := make([]map[string]any, 0, len(scanners))
 	for _, c := range scanners {
-		list = append(list, map[string]any{"instance": c.Instance, "version": c.Version, "engines": c.Engines, "state": c.State, "last_seen_at": formatTime(c.LastSeenAt)})
+		list = append(list, map[string]any{"id": c.ID, "instance": c.Instance, "version": c.Version, "engines": c.Engines, "state": c.State, "last_seen_at": formatTime(c.LastSeenAt),
+			"environment": c.Environment, "enrolled": c.Enrolled, "key_revoked": c.KeyRevoked})
 	}
 	resp["settings"], resp["scanners"] = scanSettingsResponse(x), list
+	if err := s.scannerSetup(r.Context(), p.OrgID, resp); err != nil { // scanner_setup.go
+		return err
+	}
 	writeJSON(w, http.StatusOK, resp)
 	return nil
 }
@@ -589,27 +594,36 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		Engines  []security.ScannerEngine `json:"engines"`
 		// Paused: the scanner only reports its state, because its machine is under pressure.
 		Paused bool `json:"paused"`
+		// Environment are the settings it does not take from the console, because its environment has them.
+		Environment map[string]string `json:"environment"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
 	ctx := r.Context()
-	if err := s.security.SeeScanner(ctx, p.OrgID, security.Scanner{Instance: in.Instance, Version: in.Version, State: in.State, Engines: in.Engines}); err != nil {
+	name, err := s.security.SeeScanner(ctx, p.OrgID, p.APIKeyID, security.Scanner{Instance: in.Instance, Version: in.Version, State: in.State, Engines: in.Engines, Environment: in.Environment})
+	if err != nil {
+		return err
+	}
+	in.Instance = name
+	options, err := s.security.ScannerConfig(ctx, p.OrgID)
+	if err != nil {
 		return err
 	}
 	if err := s.security.SweepScanJobs(ctx, p.OrgID); err != nil {
 		return err
 	}
 	idle := func(reason string) error {
-		writeJSON(w, http.StatusOK, map[string]any{"job": nil, "reason": reason})
+		writeJSON(w, http.StatusOK, map[string]any{"job": nil, "reason": reason, "config_revision": options.RevisionName()})
 		return nil
 	}
 	if in.Paused {
 		return idle("paused")
 	}
 	scans := []string{}
+	_, own := in.Environment["scans"] // its environment decides which scans it does
 	for _, e := range in.Engines {
-		if e.Ready {
+		if e.Ready && (own || !slices.Contains(options.DisabledScans, e.Scan)) {
 			scans = append(scans, e.Scan)
 		}
 	}
@@ -643,7 +657,7 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 			return err
 		}
 		s.accounts.Audit(ctx, p, s.accounts.Meta(r), "security.scanner.job.start", "security_scan_job", j.ID, map[string]any{"scan": j.Scan, "scope": j.Scope, "addresses": j.Addresses})
-		writeJSON(w, http.StatusOK, map[string]any{"reason": "", "job": map[string]any{"id": j.ID, "scan": j.Scan, "kind": j.Kind, "ref": j.Ref, "name": j.Name,
+		writeJSON(w, http.StatusOK, map[string]any{"reason": "", "config_revision": options.RevisionName(), "job": map[string]any{"id": j.ID, "scan": j.Scan, "kind": j.Kind, "ref": j.Ref, "name": j.Name,
 			"scanner": security.ScannerName(j.Scan), "scope": j.Scope, "addresses": j.Addresses, "options": t.Options, "min_qod": x.MinQoD,
 			"started_at": formatTime(j.StartedAt), "deadline_at": formatTime(j.DeadlineAt)}})
 		return nil

@@ -130,7 +130,9 @@ RUN set -eu; mkdir -p /out/bin /out/nuclei-templates /out/licenses /tmp/dl; cd /
 FROM alpine:3.22 AS scanner
 RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S -g 10001 openlog && adduser -S -D -H -u 10001 -G openlog openlog \
-    && mkdir -p /var/cache/openlog-scanner && chown 10001:10001 /var/cache/openlog-scanner
+    && mkdir -p /var/cache/openlog-scanner /var/lib/openlog-scanner && chown 10001:10001 /var/cache/openlog-scanner /var/lib/openlog-scanner \
+    # A new volume takes this owner and mode: the scanner's own API key is kept there (D-170).
+    && chmod 0700 /var/lib/openlog-scanner
 COPY --from=scanner-tools /out/licenses /usr/share/licenses/openlog-scanner
 COPY --from=scanner-tools /out/nuclei-templates /usr/share/nuclei-templates
 COPY --from=scanner-tools /out/bin/ /usr/local/bin/
