@@ -18,6 +18,7 @@ başlatılan run'lar iptal edilmez.
 |---|---|---|---|
 | `go-integration` | `test/integration/run.sh shared`, `self`, `renderer` | Docker; aşağıya bak | 25–40 dk |
 | `web-playwright` | `npx playwright test` (`web/playwright.config.ts`: MSW mock'lu Vite dev sunucusu, backend yok) | Node 22, `npx playwright install` ile gelen Chromium (`package-lock.json` içindeki `@playwright/test` sürümü) | 5–10 dk |
+| `sensor-update` | `agents/infra/test/update/component.sh`: infra agent paketle kurulan güvenlik sensörünü gerçek systemd altında güncel tutar ve ayakta kalmayan sürümü geri alır | Docker | 8 dk |
 | `updater-acceptance` | `make updater-acceptance` (`test/autoupdate`: 0.9.0 → 0.9.1, bozuk 0.9.2 geri alınır, updater kendini günceller, eski image'lar silinir, bir yedek geri yüklenir) | Docker; imajları, yerel registry'yi ve geçici imza anahtarını test, checkout edilen commit'ten kendisi üretir | 25–35 dk |
 | `mixed-version` | `make mixed-version` (`test/mixedversion`: N ve N+1 sürümleri aynı Kafka, ClickHouse ve PostgreSQL üzerinde; contract migration'lar N'in durmasını bekler) | Docker; iki image da checkout edilen commit'ten derlenir | 5–15 dk |
 | `install-server-test` | `sh packaging/test/install-server.sh` (docker:dind: 0.1.6 kurulur, yeniden çalıştırılır, en son stable release'e yükseltilir, sürüm düşürme reddedilir) | GitHub release'lerine ve ghcr.io'ya internet erişimi | 15–25 dk |

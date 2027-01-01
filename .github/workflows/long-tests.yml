@@ -51,6 +51,20 @@ jobs:
             docker compose -p "$p" down -v --remove-orphans || true
           done
 
+  sensor-update:
+    name: security sensor kept current by the infra agent (systemd)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: agents/infra/go.mod
+          cache-dependency-path: |
+            agents/infra/go.sum
+            agents/security/go.sum
+      - run: ./agents/infra/test/update/component.sh
+
   web-playwright:
     name: web Playwright (MSW mock mode)
     runs-on: ubuntu-24.04
@@ -181,7 +195,7 @@ jobs:
 
   report:
     name: report
-    needs: [go-integration, web-playwright, updater-acceptance, mixed-version, install-server-test, tls-e2e, tiered-e2e, sso-e2e]
+    needs: [go-integration, web-playwright, sensor-update, updater-acceptance, mixed-version, install-server-test, tls-e2e, tiered-e2e, sso-e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

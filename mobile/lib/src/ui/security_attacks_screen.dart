@@ -106,15 +106,18 @@ class _SecurityAttacksScreenState extends State<SecurityAttacksScreen> {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    SwitchListTile(
-                      key: const Key('attacks-all'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l.attacksAll),
-                      value: _c.all,
-                      onChanged: (v) {
-                        _c.all = v;
-                        _c.refresh();
-                      },
+                    Material(
+                      type: MaterialType.transparency,
+                      child: SwitchListTile(
+                        key: const Key('attacks-all'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l.attacksAll),
+                        value: _c.all,
+                        onChanged: (v) {
+                          _c.all = v;
+                          _c.refresh();
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -387,18 +390,21 @@ class _SecurityAttackScreenState extends State<SecurityAttackScreen> {
         title: l.securityTabFindings,
         children: [
           for (final f in a.findings)
-            ListTile(
-              key: Key('attack-finding-${f.id}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(titles[f.id]!),
-              subtitle: Text(
-                [
-                  securitySeverityLabel(l, f.severity.wire).$1,
-                  securityStatusLabel(l, f.status.wire),
-                  subjectName(f.subject),
-                ].join(' · '),
+            Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                key: Key('attack-finding-${f.id}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(titles[f.id]!),
+                subtitle: Text(
+                  [
+                    securitySeverityLabel(l, f.severity.wire).$1,
+                    securityStatusLabel(l, f.status.wire),
+                    subjectName(f.subject),
+                  ].join(' · '),
+                ),
+                onTap: () => _finding(f.id),
               ),
-              onTap: () => _finding(f.id),
             ),
         ],
       ),

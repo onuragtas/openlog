@@ -257,6 +257,8 @@ func TestSevereEventsAreReviewedByThemselves(t *testing.T) {
 	if e.claim() != nil {
 		t.Fatal("it did not wait for what follows the event")
 	}
+	e.advance(time.Minute)
+	e.tell()
 	e.useChannels(quiet) // chosen after the finding was sent: it did not get the finding
 	e.advance(2 * time.Minute)
 	j := e.claim()

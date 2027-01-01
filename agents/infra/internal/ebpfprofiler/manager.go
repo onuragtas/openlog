@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -58,6 +59,8 @@ type Options struct {
 	Restart func()
 	// UnitActive reports whether the profiler service is running (default: systemctl is-active).
 	UnitActive func(ctx context.Context) bool
+	// UnitRestarts is how often systemd had to start the service again since it was started (default: systemctl show).
+	UnitRestarts func(ctx context.Context) int
 
 	Now          func() time.Time
 	Log          *slog.Logger
@@ -103,6 +106,9 @@ func NewManager(o Options) *Manager {
 	if o.UnitActive == nil {
 		o.UnitActive = o.Component.unitActive
 	}
+	if o.UnitRestarts == nil {
+		o.UnitRestarts = o.Component.unitRestarts
+	}
 	if o.RefreshEvery <= 0 {
 		o.RefreshEvery = time.Minute
 	}
@@ -146,6 +152,22 @@ func (c Component) unitActive(ctx context.Context) bool {
 	defer cancel()
 	return exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", c.UnitName).Run() == nil
 }
+
+// unitRestarts asks systemd; 0 where it cannot say.
+func (c Component) unitRestarts(ctx context.Context) int {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	b, err := exec.CommandContext(ctx, "systemctl", "show", "--property=NRestarts", "--value", c.UnitName).Output()
+	if err != nil {
+		return 0
+	}
+	n, _ := strconv.Atoi(strings.TrimSpace(string(b)))
+	return n
+}
+
+// maxRestarts is how often a new version may be started again before its check. One that crashes over and over is running at some moments, and the check
+// looks at one moment.
+const maxRestarts = 1
 
 // Kick is signalled when the report changed and should be synced soon.
 func (m *Manager) Kick() <-chan struct{} { return m.kick }
@@ -629,6 +651,9 @@ func (m *Manager) verify(ctx context.Context) {
 	}
 	if !active && m.o.OS == "linux" {
 		problems = append(problems, m.o.Component.UnitName+" is not running")
+	}
+	if n := m.o.UnitRestarts(ctx); m.o.OS == "linux" && n > maxRestarts {
+		problems = append(problems, fmt.Sprintf("%s had to be started again %d times", m.o.Component.UnitName, n))
 	}
 	if len(problems) == 0 {
 		m.mu.Lock()

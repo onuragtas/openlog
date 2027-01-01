@@ -175,3 +175,21 @@ func TestManagerModeUpdate(t *testing.T) {
 		}
 	})
 }
+
+// A version that crashes over and over is up whenever somebody happens to look.
+func TestManagerVerifyNoticesACrashLoop(t *testing.T) {
+	skipUnsupported(t)
+	for restarts, want := range map[int]string{1: StateApplied, 7: StateRestarting} {
+		e := newEnv(t)
+		e.fakeInstall("1.1.0", "linux", true)
+		e.unitActive = true
+		writeStatus(t, e, Status{RequestID: "00000000000000cc", Result: ResultApplied, Target: "1.1.0", Version: "1.1.0", Previous: "1.0.0", At: e.now})
+		writeState(t, e, State{RequestID: "00000000000000cc", Action: ActionInstall, Operation: OpUpgrade, Version: "1.1.0", Phase: StateConfirming, HealthAt: e.now})
+		e.now = e.now.Add(time.Hour)
+		m := e.manager("linux", func(o *Options) { o.UnitRestarts = func(context.Context) int { return restarts } })
+		m.Evaluate(context.Background())
+		if st := e.readState(); st.Phase != want {
+			t.Errorf("%d restarts: %+v", restarts, st)
+		}
+	}
+}

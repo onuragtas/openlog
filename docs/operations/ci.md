@@ -18,6 +18,7 @@ cancelled.
 |---|---|---|---|
 | `go-integration` | `test/integration/run.sh shared`, `self`, `renderer` | Docker; see below | 25–40 min |
 | `web-playwright` | `npx playwright test` (`web/playwright.config.ts`: Vite dev server with MSW mocks, no backend) | Node 22, Chromium from `npx playwright install` (the version of `@playwright/test` in `package-lock.json`) | 5–10 min |
+| `sensor-update` | `agents/infra/test/update/component.sh`: the infra agent keeps a security sensor from a package current, and takes back a version that does not stay up, under a real systemd | Docker | 8 min |
 | `updater-acceptance` | `make updater-acceptance` (`test/autoupdate`: 0.9.0 → 0.9.1, broken 0.9.2 rolled back, updater self-update, old images removed, a backup restored) | Docker; images, local registry and a throwaway signing key are created by the test from the checked-out commit | 25–35 min |
 | `mixed-version` | `make mixed-version` (`test/mixedversion`: releases N and N+1 on the same Kafka, ClickHouse and PostgreSQL, contract migrations wait for N to stop) | Docker; both images are built from the checked-out commit | 5–15 min |
 | `install-server-test` | `sh packaging/test/install-server.sh` (docker:dind: install 0.1.6, re-run, upgrade to the latest stable release, downgrade refused) | internet access to GitHub releases and ghcr.io | 15–25 min |
