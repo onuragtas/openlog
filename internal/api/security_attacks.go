@@ -14,10 +14,16 @@ import (
 // Attacks, addresses in findings and the Telegram accounts of people (docs/contracts/security.md §13 and §14, alerting.md §5.3, D-174).
 
 // SetSecurityAddresses lets findings say whose an address is. Must be called before Run.
-func (s *Server) SetSecurityAddresses(b *security.AddressBook) { s.addresses = b }
+func (s *Server) SetSecurityAddresses(b *security.AddressBook) {
+	s.addresses = b
+	s.srv.Handler = s.Handler()
+}
 
 // SetTelegram enables linking Telegram accounts. Must be called before Run.
-func (s *Server) SetTelegram(t *telegrambot.Store) { s.telegram = t }
+func (s *Server) SetTelegram(t *telegrambot.Store) {
+	s.telegram = t
+	s.srv.Handler = s.Handler()
+}
 
 // addressWait bounds what a page waits for an address nobody asked about yet.
 const addressWait = 1500 * time.Millisecond
@@ -32,7 +38,7 @@ func (s *Server) attackRoutes(route func(string, auth.Action, accountFunc)) {
 	}
 	if s.telegram != nil {
 		route("GET /api/v1/security/telegram", auth.ActReadSecurity, s.getTelegram)
-		route("POST /api/v1/security/telegram/code", auth.ActWriteSecurity, s.createTelegramCode)
+		route("POST /api/v1/security/telegram/code", auth.ActLinkTelegram, s.createTelegramCode)
 		route("DELETE /api/v1/security/telegram/links/{user_id}", auth.ActWriteSecurity, s.deleteTelegramLink)
 	}
 }
@@ -255,9 +261,6 @@ func (s *Server) getTelegram(w http.ResponseWriter, r *http.Request, p *auth.Pri
 }
 
 func (s *Server) createTelegramCode(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	if p.Kind == auth.KindAPIKey || p.UserID == "" { // a key is nobody who has a Telegram account
-		return &apiError{http.StatusForbidden, "permission_denied", "only a signed-in person can link a Telegram account"}
-	}
 	var in struct {
 		ChannelID string `json:"channel_id"`
 	}

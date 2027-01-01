@@ -3358,6 +3358,151 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/security/attacks:
+    get:
+      tags: [security]
+      operationId: listSecurityAttacks
+      description: >-
+        Findings that belong to one attack (security.md §14), the newest first. Missing from older servers (404). Admin or higher.
+      parameters:
+        - { name: status, in: query, schema: { type: string }, description: "One or more of open, acknowledged, resolved, comma-separated; absent = all" }
+        - { name: host_id, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Attacks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAttackList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/attacks/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityAttack
+      description: An attack with its findings and one timeline. Every call is audited (security.attack.view). Admin or higher.
+      responses:
+        "200":
+          description: Attack
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAttackDetail" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/attacks/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: setSecurityAttackStatus
+      description: >-
+        Acknowledges, reopens or resolves every finding of the attack that the change applies to, each with its own history and audit event. The
+        status of an attack follows from its findings. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityAttackStatusInput" }
+      responses:
+        "200":
+          description: The attack as it is now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAttackDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/addresses:
+    get:
+      tags: [security]
+      operationId: getSecurityAddressSettings
+      description: What openlog looks up about public addresses in findings (security.md §13). Missing from older servers (404). Admin or higher.
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAddressSettings" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [security]
+      operationId: updateSecurityAddressSettings
+      description: Audit event security.addresses.update. 409 when a key cannot be stored because OPENLOG_SECRETS_KEY is not set.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityAddressSettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityAddressSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/telegram:
+    get:
+      tags: [security]
+      operationId: getSecurityTelegram
+      description: Telegram channels with buttons, whether openlog reads their bots, and who linked their account (alerting.md §5.3). Missing from older servers (404). Admin or higher.
+      responses:
+        "200":
+          description: Channels and links
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityTelegram" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/telegram/code:
+    post:
+      tags: [security]
+      operationId: createSecurityTelegramCode
+      description: >-
+        A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and
+        replaces an earlier one. Signed-in people only. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityTelegramCodeInput" }
+      responses:
+        "201":
+          description: Code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityTelegramCode" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/telegram/links/{user_id}:
+    parameters:
+      - { name: user_id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityTelegramLink
+      description: Unlinks a person's Telegram account. Admin or higher.
+      responses:
+        "204": { description: Unlinked }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/compliance:
     get:
       tags: [security]
@@ -10436,6 +10581,7 @@ components:
             Deployments in whose window every change this finding reports happened, at most 3. The finding is sorted after others of the same
             severity; its severity, fix target and notifications stay as they are (security.md §9).
           items: { $ref: "#/components/schemas/SecurityDeployment" }
+        attack_id: { type: string, description: "The attack it belongs to (security.md §14), empty for none. Missing from older servers" }
     SecurityDeployment:
       type: object
       required: [service, namespace, environment, version, previous_version, at]
@@ -10529,6 +10675,17 @@ components:
               type: array
               description: Newest first, at most 200
               items: { $ref: "#/components/schemas/SecurityHistoryEntry" }
+            context:
+              type: object
+              description: >-
+                What was known when it opened (security.md §12): process, command_line, parent, process_chain, pid, parent_pid, directory, user, target_user, login_user,
+                login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256.
+                Others may be added. Missing from older servers
+              additionalProperties: { type: string }
+            addresses:
+              type: array
+              description: What is known about the addresses in the finding now (security.md §13). Missing from older servers
+              items: { $ref: "#/components/schemas/SecurityAddress" }
     SecurityHistoryEntry:
       type: object
       required: [at, kind, actor_email, actor_api_key_name, note, details]
@@ -10628,6 +10785,170 @@ components:
               evaluated_to: { type: [string, "null"], format: date-time }
               last_run_at: { type: [string, "null"], format: date-time }
               last_error: { type: string }
+    SecurityAddress:
+      type: object
+      required: [address, public, hostname, asn, network, network_name, country, lists, host, scanner, report, checked_at]
+      properties:
+        address: { type: string }
+        public: { type: boolean, description: "false: a private, documentation or reserved address, which is never looked up" }
+        hostname: { type: string, description: Reverse DNS. Whoever has the address can write any name there }
+        asn: { type: integer, description: 0 = not known }
+        network: { type: string }
+        network_name: { type: string }
+        country: { type: string, description: Where the network is registered, ISO 3166-1 alpha-2 }
+        lists:
+          type: array
+          items:
+            type: object
+            required: [list, kind]
+            properties:
+              list: { type: string, description: "feodo, spamhaus-drop, spamhaus-drop-v6 or tor-exits" }
+              kind: { type: string, description: "c2: controls malware. hijacked: a network criminals run. tor: an exit of the Tor network" }
+        host:
+          description: The organization's own host that has this address
+          oneOf: [{ $ref: "#/components/schemas/SecuritySubject" }, { type: "null" }]
+        scanner: { type: boolean, description: The address of openlog-scanner }
+        report:
+          description: What AbuseIPDB says, when the organization has a key for it
+          oneOf:
+            - type: object
+              required: [score, reports, last_reported_at, usage_type]
+              properties:
+                score: { type: integer, minimum: 0, maximum: 100 }
+                reports: { type: integer, description: Within 90 days }
+                last_reported_at: { type: [string, "null"], format: date-time }
+                usage_type: { type: string }
+            - { type: "null" }
+        checked_at: { type: [string, "null"], format: date-time, description: When hostname and network were looked up; null = not yet }
+    SecurityAttack:
+      type: object
+      required: [id, status, severity, base_severity, raised_by, title, host_ids, hosts, phases, finding_count, open_finding_count, first_seen_at, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, acknowledged, resolved], description: Follows from its findings }
+        severity: { $ref: "#/components/schemas/SecuritySeverity" }
+        base_severity: { $ref: "#/components/schemas/SecuritySeverity" }
+        raised_by: { type: array, items: { type: string }, description: "Why severity can be one step above base_severity: hosts (on several hosts), phases (combines access, execution or network)" }
+        title: { type: string, description: Of its most severe finding }
+        host_ids: { type: array, items: { type: string } }
+        hosts: { type: array, items: { type: string }, description: Names }
+        phases: { type: array, items: { type: string }, description: "access, execution, network" }
+        finding_count: { type: integer }
+        open_finding_count: { type: integer, description: Open and acknowledged }
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+    SecurityAttackDetail:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityAttack" }
+        - type: object
+          required: [findings, timeline]
+          properties:
+            findings: { type: array, items: { $ref: "#/components/schemas/SecurityFinding" }, description: "Oldest first, at most 200" }
+            timeline:
+              type: array
+              description: The samples its findings kept, oldest first. Not a full record
+              items:
+                type: object
+                required: [at, finding_id, severity, subject, title, text, phase]
+                properties:
+                  at: { type: string, format: date-time }
+                  finding_id: { type: string, format: uuid }
+                  severity: { $ref: "#/components/schemas/SecuritySeverity" }
+                  subject: { $ref: "#/components/schemas/SecuritySubject" }
+                  title: { type: string }
+                  text: { type: string }
+                  phase: { type: string }
+    SecurityAttackList:
+      type: object
+      required: [attacks, total, has_more]
+      properties:
+        attacks: { type: array, items: { $ref: "#/components/schemas/SecurityAttack" } }
+        total: { type: integer }
+        has_more: { type: boolean }
+    SecurityAttackStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [open, acknowledged, resolved] }
+        note: { type: string, maxLength: 4000 }
+    SecurityAddressSettings:
+      type: object
+      required: [lookups, lookups_allowed, secrets_configured, abuseipdb, lists]
+      properties:
+        lookups: { type: boolean, description: Ask the DNS and AbuseIPDB about public addresses in findings of this organization }
+        lookups_allowed: { type: boolean, description: "false: switched off for the whole server (OPENLOG_SECURITY_ADDRESS_LOOKUPS)" }
+        secrets_configured: { type: boolean, description: "false: no key can be stored (OPENLOG_SECRETS_KEY)" }
+        abuseipdb:
+          type: object
+          required: [key_set, key_set_at, key_set_by_email, key_unreadable, used_today, error]
+          properties:
+            key_set: { type: boolean }
+            key_set_at: { type: [string, "null"], format: date-time }
+            key_set_by_email: { type: string }
+            key_unreadable: { type: boolean }
+            used_today: { type: integer }
+            error: { type: string, description: "Why the last request failed, empty when it did not" }
+        lists:
+          type: array
+          items:
+            type: object
+            required: [list, name, kind, enabled, home, licence, entries, synced_at, error]
+            properties:
+              list: { type: string }
+              name: { type: string }
+              kind: { type: string }
+              enabled: { type: boolean }
+              home: { type: string }
+              licence: { type: string, description: Has to be shown with the list }
+              entries: { type: integer }
+              synced_at: { type: [string, "null"], format: date-time }
+              error: { type: string }
+    SecurityAddressSettingsInput:
+      type: object
+      required: [lookups]
+      properties:
+        lookups: { type: boolean }
+        abuseipdb_key: { type: string, description: "Absent: unchanged. Empty: removed" }
+    SecurityTelegram:
+      type: object
+      required: [channels, links]
+      properties:
+        channels:
+          type: array
+          items:
+            type: object
+            required: [id, name, bot, listening, last_poll_at, error, ignored]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              bot: { type: string, description: "Username, empty before openlog has reached the bot" }
+              listening: { type: boolean }
+              last_poll_at: { type: [string, "null"], format: date-time }
+              error: { type: string }
+              ignored: { type: integer, description: "Messages and pressed buttons that did nothing: from another chat, or from somebody who is not linked" }
+        links:
+          type: array
+          items:
+            type: object
+            required: [user_id, email, telegram_name, linked_at, allowed, mine]
+            properties:
+              user_id: { type: string, format: uuid }
+              email: { type: string }
+              telegram_name: { type: string }
+              linked_at: { type: string, format: date-time }
+              allowed: { type: boolean, description: "false: this person may not change findings any more, and their link does nothing" }
+              mine: { type: boolean }
+    SecurityTelegramCodeInput:
+      type: object
+      required: [channel_id]
+      properties:
+        channel_id: { type: string, format: uuid }
+    SecurityTelegramCode:
+      type: object
+      required: [command, expires_at]
+      properties:
+        command: { type: string, description: What to send to the bot }
+        expires_at: { type: string, format: date-time }
     SecuritySettings:
       type: object
       required: [fix_days, channel_ids, digest_enabled, digest_hour, digest_timezone]
@@ -10643,7 +10964,7 @@ components:
         channel_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: Alert channels used when no routing rule matches }
         digest_enabled: { type: boolean }
         digest_hour: { type: integer, minimum: 0, maximum: 23 }
-        digest_timezone: { type: string }
+        digest_timezone: { type: string, description: Time zone of the digest and of the times in every security message }
     SecurityScanKind: { type: string, enum: [host, domain, image, github] }
     SecurityScanName: { type: string, enum: [openvas, nuclei, domain, trivy, github] }
     SecurityScanWindow:
@@ -17315,6 +17636,11 @@ components:
               minimum: 0
               maximum: 2147483647
               description: Topic of a forum group; absent or 0 = the chat itself
+            buttons:
+              type: boolean
+              default: false
+              description: >-
+                Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Missing from older servers
 
     AlertChannelSecrets:
       type: object

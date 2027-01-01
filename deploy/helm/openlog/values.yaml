@@ -878,6 +878,12 @@ api:
     OPENLOG_VULN_FEED_TIMEOUT: "10m"
     OPENLOG_VULN_SYNC_INTERVAL: "12h"
     OPENLOG_VULN_MATCH_INTERVAL: "1h"
+    # Addresses in security findings (docs/contracts/security.md §13); the alert evaluator has the same settings.
+    OPENLOG_SECURITY_ADDRESS_LOOKUPS: "true"
+    OPENLOG_SECURITY_LIST_FEODO_URL: "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"
+    OPENLOG_SECURITY_LIST_DROP_URL: "https://www.spamhaus.org/drop/drop_v4.json"
+    OPENLOG_SECURITY_LIST_DROP_V6_URL: "https://www.spamhaus.org/drop/drop_v6.json"
+    OPENLOG_SECURITY_LIST_TOR_URL: "https://check.torproject.org/torbulkexitlist"
     # Managed cloud service metrics (api.md "Cloud connections", D-135). Connections are per organization
     # and their credentials are encrypted with OPENLOG_SECRETS_KEY, which must be set to save them. The api
     # leader polls, so these limits bound one pod; the provider APIs are billed per request, so each
@@ -985,6 +991,12 @@ alert:
     OPENLOG_ALERT_MAX_SERIES_PER_RULE: "1000"
     OPENLOG_ALERT_EVALUATION_HISTORY: "true"
     OPENLOG_SECURITY_RULES_ENABLED: "true"
+    # Addresses in security findings (docs/contracts/security.md §13); the api has the same settings.
+    OPENLOG_SECURITY_ADDRESS_LOOKUPS: "true"
+    OPENLOG_SECURITY_LIST_FEODO_URL: "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"
+    OPENLOG_SECURITY_LIST_DROP_URL: "https://www.spamhaus.org/drop/drop_v4.json"
+    OPENLOG_SECURITY_LIST_DROP_V6_URL: "https://www.spamhaus.org/drop/drop_v6.json"
+    OPENLOG_SECURITY_LIST_TOR_URL: "https://check.torproject.org/torbulkexitlist"
   extraEnv: []
   resources:
     requests: {cpu: 200m, memory: 256Mi}

@@ -12927,6 +12927,7 @@ class SecurityFindingDetail {
     this.exception,
     this.notice,
     this.deployments,
+    this.attackId,
     required this.description,
     required this.remediation,
     required this.references,
@@ -12940,6 +12941,8 @@ class SecurityFindingDetail {
     required this.resolveReason,
     required this.evidence,
     required this.history,
+    this.context,
+    this.addresses,
   });
 
   factory SecurityFindingDetail.fromJson(
@@ -12987,6 +12990,7 @@ class SecurityFindingDetail {
           (v, p) => SecurityDeployment.fromJson(v, p),
         ),
       ),
+      attackId: _opt(m, 'attack_id', path, _str),
       description: _req(m, 'description', path, _str),
       remediation: _req(m, 'remediation', path, _str),
       references: _req(
@@ -13028,6 +13032,17 @@ class SecurityFindingDetail {
           (v, p) => SecurityHistoryEntry.fromJson(v, p),
         ),
       ),
+      context: _opt(m, 'context', path, (v, p) => _map<String>(v, p, _str)),
+      addresses: _opt(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<SecurityAddress>(
+          v,
+          p,
+          (v, p) => SecurityAddress.fromJson(v, p),
+        ),
+      ),
     );
   }
 
@@ -13053,6 +13068,7 @@ class SecurityFindingDetail {
     'notice': ?notice,
     if (deployments != null)
       'deployments': [for (final e in deployments!) e.toJson()],
+    'attack_id': ?attackId,
     'description': description,
     'remediation': remediation,
     'references': references,
@@ -13068,6 +13084,9 @@ class SecurityFindingDetail {
     'resolve_reason': resolveReason.wire,
     'evidence': [for (final e in evidence) e.toJson()],
     'history': [for (final e in history) e.toJson()],
+    'context': ?context,
+    if (addresses != null)
+      'addresses': [for (final e in addresses!) e.toJson()],
   };
 
   final String id;
@@ -13090,6 +13109,7 @@ class SecurityFindingDetail {
   final SecurityException? exception;
   final String? notice;
   final List<SecurityDeployment>? deployments;
+  final String? attackId;
   final String description;
   final String remediation;
   final List<String> references;
@@ -13103,6 +13123,8 @@ class SecurityFindingDetail {
   final SecurityFindingDetailResolveReason resolveReason;
   final List<SecurityFindingDetailEvidenceItem> evidence;
   final List<SecurityHistoryEntry> history;
+  final Map<String, String>? context;
+  final List<SecurityAddress>? addresses;
 }
 
 /// `SecurityFindingDetailEvidenceItem` of the openlog API contract.
@@ -20521,6 +20543,7 @@ class SecurityFinding {
     this.exception,
     this.notice,
     this.deployments,
+    this.attackId,
   });
 
   factory SecurityFinding.fromJson(
@@ -20568,6 +20591,7 @@ class SecurityFinding {
           (v, p) => SecurityDeployment.fromJson(v, p),
         ),
       ),
+      attackId: _opt(m, 'attack_id', path, _str),
     );
   }
 
@@ -20593,6 +20617,7 @@ class SecurityFinding {
     'notice': ?notice,
     if (deployments != null)
       'deployments': [for (final e in deployments!) e.toJson()],
+    'attack_id': ?attackId,
   };
 
   final String id;
@@ -20615,6 +20640,7 @@ class SecurityFinding {
   final SecurityException? exception;
   final String? notice;
   final List<SecurityDeployment>? deployments;
+  final String? attackId;
 }
 
 /// What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account.
@@ -20805,6 +20831,144 @@ class SecurityHistoryEntry {
   final String actorApiKeyName;
   final String note;
   final Map<String, Object?> details;
+}
+
+/// `SecurityAddress` of the openlog API contract.
+class SecurityAddress {
+  const SecurityAddress({
+    required this.address,
+    required this.public,
+    required this.hostname,
+    required this.asn,
+    required this.network,
+    required this.networkName,
+    required this.country,
+    required this.lists,
+    this.host,
+    required this.scanner,
+    this.report,
+    this.checkedAt,
+  });
+
+  factory SecurityAddress.fromJson(
+    Object? json, [
+    String path = 'SecurityAddress',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAddress(
+      address: _req(m, 'address', path, _str),
+      public: _req(m, 'public', path, _bool),
+      hostname: _req(m, 'hostname', path, _str),
+      asn: _req(m, 'asn', path, _int),
+      network: _req(m, 'network', path, _str),
+      networkName: _req(m, 'network_name', path, _str),
+      country: _req(m, 'country', path, _str),
+      lists: _req(
+        m,
+        'lists',
+        path,
+        (v, p) => _list<SecurityAddressListsItem>(
+          v,
+          p,
+          (v, p) => SecurityAddressListsItem.fromJson(v, p),
+        ),
+      ),
+      host: _opt(m, 'host', path, (v, p) => SecuritySubject.fromJson(v, p)),
+      scanner: _req(m, 'scanner', path, _bool),
+      report: _opt(
+        m,
+        'report',
+        path,
+        (v, p) => SecurityAddressReport.fromJson(v, p),
+      ),
+      checkedAt: _opt(m, 'checked_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'address': address,
+    'public': public,
+    'hostname': hostname,
+    'asn': asn,
+    'network': network,
+    'network_name': networkName,
+    'country': country,
+    'lists': [for (final e in lists) e.toJson()],
+    if (host != null) 'host': host!.toJson(),
+    'scanner': scanner,
+    if (report != null) 'report': report!.toJson(),
+    if (checkedAt != null) 'checked_at': checkedAt!.toUtc().toIso8601String(),
+  };
+
+  final String address;
+  final bool public;
+  final String hostname;
+  final int asn;
+  final String network;
+  final String networkName;
+  final String country;
+  final List<SecurityAddressListsItem> lists;
+  final SecuritySubject? host;
+  final bool scanner;
+  final SecurityAddressReport? report;
+  final DateTime? checkedAt;
+}
+
+/// `SecurityAddressListsItem` of the openlog API contract.
+class SecurityAddressListsItem {
+  const SecurityAddressListsItem({required this.list, required this.kind});
+
+  factory SecurityAddressListsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityAddressListsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAddressListsItem(
+      list: _req(m, 'list', path, _str),
+      kind: _req(m, 'kind', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'list': list, 'kind': kind};
+
+  final String list;
+  final String kind;
+}
+
+/// `SecurityAddressReport` of the openlog API contract.
+class SecurityAddressReport {
+  const SecurityAddressReport({
+    required this.score,
+    required this.reports,
+    this.lastReportedAt,
+    required this.usageType,
+  });
+
+  factory SecurityAddressReport.fromJson(
+    Object? json, [
+    String path = 'SecurityAddressReport',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityAddressReport(
+      score: _req(m, 'score', path, _int),
+      reports: _req(m, 'reports', path, _int),
+      lastReportedAt: _opt(m, 'last_reported_at', path, _time),
+      usageType: _req(m, 'usage_type', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'score': score,
+    'reports': reports,
+    if (lastReportedAt != null)
+      'last_reported_at': lastReportedAt!.toUtc().toIso8601String(),
+    'usage_type': usageType,
+  };
+
+  final int score;
+  final int reports;
+  final DateTime? lastReportedAt;
+  final String usageType;
 }
 
 /// `ServiceVuln` of the openlog API contract.
@@ -31057,6 +31221,7 @@ class AlertChannelConfigTelegram {
   const AlertChannelConfigTelegram({
     required this.chatId,
     this.messageThreadId,
+    this.buttons,
   });
 
   factory AlertChannelConfigTelegram.fromJson(
@@ -31067,16 +31232,19 @@ class AlertChannelConfigTelegram {
     return AlertChannelConfigTelegram(
       chatId: _req(m, 'chat_id', path, _str),
       messageThreadId: _opt(m, 'message_thread_id', path, _int),
+      buttons: _opt(m, 'buttons', path, _bool),
     );
   }
 
   Map<String, Object?> toJson() => {
     'chat_id': chatId,
     'message_thread_id': ?messageThreadId,
+    'buttons': ?buttons,
   };
 
   final String chatId;
   final int? messageThreadId;
+  final bool? buttons;
 }
 
 /// `ApmServiceAgent` of the openlog API contract.

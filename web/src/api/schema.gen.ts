@@ -2115,6 +2115,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/attacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Findings that belong to one attack (security.md §14), the newest first. Missing from older servers (404). Admin or higher. */
+        get: operations["listSecurityAttacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/attacks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description An attack with its findings and one timeline. Every call is audited (security.attack.view). Admin or higher. */
+        get: operations["getSecurityAttack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/attacks/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Acknowledges, reopens or resolves every finding of the attack that the change applies to, each with its own history and audit event. The status of an attack follows from its findings. Admin or higher. */
+        post: operations["setSecurityAttackStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What openlog looks up about public addresses in findings (security.md §13). Missing from older servers (404). Admin or higher. */
+        get: operations["getSecurityAddressSettings"];
+        /** @description Audit event security.addresses.update. 409 when a key cannot be stored because OPENLOG_SECRETS_KEY is not set. */
+        put: operations["updateSecurityAddressSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Telegram channels with buttons, whether openlog reads their bots, and who linked their account (alerting.md §5.3). Missing from older servers (404). Admin or higher. */
+        get: operations["getSecurityTelegram"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/telegram/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only. Admin or higher. */
+        post: operations["createSecurityTelegramCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/telegram/links/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Unlinks a person's Telegram account. Admin or higher. */
+        delete: operations["deleteSecurityTelegramLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/compliance": {
         parameters: {
             query?: never;
@@ -6571,6 +6697,8 @@ export interface components {
             notice?: string;
             /** @description Deployments in whose window every change this finding reports happened, at most 3. The finding is sorted after others of the same severity; its severity, fix target and notifications stay as they are (security.md §9). */
             deployments?: components["schemas"]["SecurityDeployment"][];
+            /** @description The attack it belongs to (security.md §14), empty for none. Missing from older servers */
+            attack_id?: string;
         };
         SecurityDeployment: {
             service: string;
@@ -6682,6 +6810,12 @@ export interface components {
             }[];
             /** @description Newest first, at most 200 */
             history: components["schemas"]["SecurityHistoryEntry"][];
+            /** @description What was known when it opened (security.md §12): process, command_line, parent, process_chain, pid, parent_pid, directory, user, target_user, login_user, login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256. Others may be added. Missing from older servers */
+            context?: {
+                [key: string]: string;
+            };
+            /** @description What is known about the addresses in the finding now (security.md §13). Missing from older servers */
+            addresses?: components["schemas"]["SecurityAddress"][];
         };
         SecurityHistoryEntry: {
             /** Format: date-time */
@@ -6792,6 +6926,168 @@ export interface components {
                 last_error: string;
             }[];
         };
+        SecurityAddress: {
+            address: string;
+            /** @description false: a private, documentation or reserved address, which is never looked up */
+            public: boolean;
+            /** @description Reverse DNS. Whoever has the address can write any name there */
+            hostname: string;
+            /** @description 0 = not known */
+            asn: number;
+            network: string;
+            network_name: string;
+            /** @description Where the network is registered */
+            country: string;
+            lists: {
+                /** @description feodo, spamhaus-drop, spamhaus-drop-v6 or tor-exits */
+                list: string;
+                /** @description c2: controls malware. hijacked: a network criminals run. tor: an exit of the Tor network */
+                kind: string;
+            }[];
+            /** @description The organization's own host that has this address */
+            host: components["schemas"]["SecuritySubject"] | null;
+            /** @description The address of openlog-scanner */
+            scanner: boolean;
+            /** @description What AbuseIPDB says, when the organization has a key for it */
+            report: {
+                score: number;
+                /** @description Within 90 days */
+                reports: number;
+                /** Format: date-time */
+                last_reported_at: string | null;
+                usage_type: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description When hostname and network were looked up; null = not yet
+             */
+            checked_at: string | null;
+        };
+        SecurityAttack: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Follows from its findings
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "resolved";
+            severity: components["schemas"]["SecuritySeverity"];
+            base_severity: components["schemas"]["SecuritySeverity"];
+            /** @description Why severity can be one step above base_severity: hosts (on several hosts), phases (combines access, execution or network) */
+            raised_by: string[];
+            /** @description Of its most severe finding */
+            title: string;
+            host_ids: string[];
+            /** @description Names */
+            hosts: string[];
+            /** @description access, execution, network */
+            phases: string[];
+            finding_count: number;
+            /** @description Open and acknowledged */
+            open_finding_count: number;
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        SecurityAttackDetail: components["schemas"]["SecurityAttack"] & {
+            /** @description Oldest first, at most 200 */
+            findings: components["schemas"]["SecurityFinding"][];
+            /** @description The samples its findings kept, oldest first. Not a full record */
+            timeline: {
+                /** Format: date-time */
+                at: string;
+                /** Format: uuid */
+                finding_id: string;
+                severity: components["schemas"]["SecuritySeverity"];
+                subject: components["schemas"]["SecuritySubject"];
+                title: string;
+                text: string;
+                phase: string;
+            }[];
+        };
+        SecurityAttackList: {
+            attacks: components["schemas"]["SecurityAttack"][];
+            total: number;
+            has_more: boolean;
+        };
+        SecurityAttackStatusInput: {
+            /** @enum {string} */
+            status: "open" | "acknowledged" | "resolved";
+            note?: string;
+        };
+        SecurityAddressSettings: {
+            /** @description Ask the DNS and AbuseIPDB about public addresses in findings of this organization */
+            lookups: boolean;
+            /** @description false: switched off for the whole server (OPENLOG_SECURITY_ADDRESS_LOOKUPS) */
+            lookups_allowed: boolean;
+            /** @description false: no key can be stored (OPENLOG_SECRETS_KEY) */
+            secrets_configured: boolean;
+            abuseipdb: {
+                key_set: boolean;
+                /** Format: date-time */
+                key_set_at: string | null;
+                key_set_by_email: string;
+                key_unreadable: boolean;
+                used_today: number;
+                /** @description Why the last request failed, empty when it did not */
+                error: string;
+            };
+            lists: {
+                list: string;
+                name: string;
+                kind: string;
+                enabled: boolean;
+                home: string;
+                /** @description Has to be shown with the list */
+                licence: string;
+                entries: number;
+                /** Format: date-time */
+                synced_at: string | null;
+                error: string;
+            }[];
+        };
+        SecurityAddressSettingsInput: {
+            lookups: boolean;
+            /** @description Absent: unchanged. Empty: removed */
+            abuseipdb_key?: string;
+        };
+        SecurityTelegram: {
+            channels: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Username, empty before openlog has reached the bot */
+                bot: string;
+                listening: boolean;
+                /** Format: date-time */
+                last_poll_at: string | null;
+                error: string;
+                /** @description Messages and pressed buttons that did nothing: from another chat, or from somebody who is not linked */
+                ignored: number;
+            }[];
+            links: {
+                /** Format: uuid */
+                user_id: string;
+                email: string;
+                telegram_name: string;
+                /** Format: date-time */
+                linked_at: string;
+                /** @description false: this person may not change findings any more, and their link does nothing */
+                allowed: boolean;
+                mine: boolean;
+            }[];
+        };
+        SecurityTelegramCodeInput: {
+            /** Format: uuid */
+            channel_id: string;
+        };
+        SecurityTelegramCode: {
+            /** @description What to send to the bot */
+            command: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         SecuritySettings: {
             fix_days: {
                 /** @default 1 */
@@ -6807,6 +7103,7 @@ export interface components {
             channel_ids: string[];
             digest_enabled: boolean;
             digest_hour: number;
+            /** @description Time zone of the digest and of the times in every security message */
             digest_timezone: string;
         };
         /** @enum {string} */
@@ -12723,6 +13020,11 @@ export interface components {
                 chat_id: string;
                 /** @description Topic of a forum group; absent or 0 = the chat itself */
                 message_thread_id?: number;
+                /**
+                 * @description Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Missing from older servers
+                 * @default false
+                 */
+                buttons: boolean;
             };
         };
         /** @description Write-only. slack/teams/webhook: url; webhook: hmac_secret; email: smtp_password; pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key; telegram: bot_token. */
@@ -18082,6 +18384,212 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityAttacks: {
+        parameters: {
+            query?: {
+                /** @description One or more of open, acknowledged, resolved, comma-separated; absent = all */
+                status?: string;
+                host_id?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attacks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAttackList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityAttack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attack */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAttackDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSecurityAttackStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityAttackStatusInput"];
+            };
+        };
+        responses: {
+            /** @description The attack as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAttackDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecurityAddressSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAddressSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityAddressSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityAddressSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAddressSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSecurityTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Channels and links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityTelegram"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityTelegramCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityTelegramCodeInput"];
+            };
+        };
+        responses: {
+            /** @description Code */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityTelegramCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteSecurityTelegramLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getSecurityCompliance: {
