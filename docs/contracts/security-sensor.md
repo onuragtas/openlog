@@ -177,5 +177,8 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 | 280 programs a second for 8 minutes | 1.5% of a CPU, 30 MB | | |
 | the package under systemd, with the sandbox of §2 | runs, sees both kinds | | runs, sees both kinds |
 
+In one of these runs the sensor went over its budget for a minute (2.1% of a CPU) and said so (`openlog.sensor-degraded`, medium). Which test caused it was not recorded; the upgrade test looks only at the
+findings about files and processes.
+
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
 millions of files; the installation through `security_agent.mode: auto` on a real machine (its code is covered by unit tests). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.

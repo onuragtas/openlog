@@ -175,5 +175,8 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 | 8 dakika boyunca saniyede 280 program | bir CPU'nun %1,5'i, 30 MB | | |
 | systemd altında paket, §2'deki sandbox ile | çalışıyor, iki türü de görüyor | | çalışıyor, iki türü de görüyor |
 
+Bu çalıştırmaların birinde sensör bütçesini bir dakika aştı (bir CPU'nun %2,1'i) ve bunu bildirdi (`openlog.sensor-degraded`, orta). Hangi testin yol açtığı kaydedilmedi; güncelleme testi yalnız dosya ve süreç
+bulgularına bakar.
+
 **Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
 dosyalı büyük bir sunucu; `security_agent.mode: auto` ile gerçek makinede kurulum (kodu birim testleriyle kapsanır). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.
