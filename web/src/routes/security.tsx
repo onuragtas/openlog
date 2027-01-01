@@ -18,6 +18,8 @@ import { FindingDetail } from "@/components/security/FindingDetail";
 import { FirewallSettings } from "@/components/security/FirewallSettings";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
+import { LearningPage } from "@/components/security/LearningPage";
+import { LearningNotice } from "@/components/security/LearningStatus";
 import { OriginPage } from "@/components/security/OriginPage";
 import { OutboundAllowlist } from "@/components/security/OutboundAllowlist";
 import { Questions } from "@/components/security/Questions";
@@ -38,6 +40,7 @@ const attackRoute = getRouteApi("/app/security/attacks/$id");
 const exceptionsRoute = getRouteApi("/app/security/exceptions");
 const dmarcRoute = getRouteApi("/app/security/dmarc/$domain");
 const blocksRoute = getRouteApi("/app/security/blocks");
+const learningRoute = getRouteApi("/app/security/learning");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
 const TABS = [
@@ -48,6 +51,7 @@ const TABS = [
   { to: "/security/outbound", label: "security.tabs.outbound" },
   { to: "/security/origin", label: "security.tabs.origin" },
   { to: "/security/dmarc", label: "security.tabs.dmarc" },
+  { to: "/security/learning", label: "security.tabs.learning" },
   { to: "/security/rules", label: "security.tabs.rules" },
   { to: "/security/checks", label: "security.tabs.checks" },
   { to: "/security/scanner", label: "security.tabs.scanner" },
@@ -145,6 +149,7 @@ export function SecurityFindingsPage() {
   return (
     <div className="flex flex-col gap-3">
       <FindingsNav />
+      <LearningNotice />
       <FindingsList
         search={search}
         onSearch={(patch: Partial<FindingsSearch>) => void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })}
@@ -168,6 +173,12 @@ export function SecurityFindingPage() {
       <FindingDetail key={id} id={id} block={block} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} onOpenTrace={(traceId) => void navigate({ to: "/traces/$traceId", params: { traceId } })} onOpenFinding={(other) => void navigate({ to: "/security/findings/$id", params: { id: other } })} onOpenAttack={(attack) => void navigate({ to: "/security/attacks/$id", params: { id: attack } })} />
     </div>
   );
+}
+
+export function SecurityLearningPage() {
+  const { host } = learningRoute.useSearch();
+  const navigate = useNavigate({ from: "/security/learning" });
+  return <LearningPage hostId={host ?? ""} onHost={(id) => void navigate({ search: (prev) => ({ ...prev, host: id || undefined }), replace: true })} />;
 }
 
 export function SecurityExceptionsPage() {

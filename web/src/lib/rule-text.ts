@@ -8,6 +8,9 @@ interface RuleText {
   title: string;
   finding_en: string;
   finding: string;
+  /** In strict mode a finding can have another sentence (internal/security/sigma.go ExpectedRule). */
+  strict_en?: string;
+  strict?: string;
   description: string;
   remediation: string;
   false_positives: string[];
@@ -25,26 +28,32 @@ export const ruleText = (ruleId: string, lang: string): RuleText | undefined => 
 const PLACEHOLDER = /\{(\w+)\}/g;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** The English sentences of a rule, each with its translation. */
+const sentencesOf = (t: RuleText): [string, string][] => [[t.finding_en, t.finding], ...(t.strict_en && t.strict ? [[t.strict_en, t.strict] as [string, string]] : [])];
+
 /** Where only the title is known, as in the list of exceptions, the rule is the one whose sentence has the most in common with it. */
 function ruleOfTitle(title: string, lang: string): RuleText | undefined {
-  const literal = (t: RuleText) => t.finding_en.replace(PLACEHOLDER, "").length;
+  const literal = (sentence: string) => sentence.replace(PLACEHOLDER, "").length;
   return Object.values(TEXTS[lang] ?? {})
-    .filter((t) => patternOf(t).test(title))
-    .sort((a, b) => literal(b) - literal(a))[0];
+    .flatMap((t) => sentencesOf(t).map(([en]) => ({ t, en })))
+    .filter((x) => patternOf(x.en).test(title))
+    .sort((a, b) => literal(b.en) - literal(a.en))[0]?.t;
 }
 
-const patternOf = (text: RuleText) => new RegExp(`^${text.finding_en.split(PLACEHOLDER).map((part, i) => (i % 2 ? "([\\s\\S]*)" : escape(part))).join("")}$`);
+const patternOf = (sentence: string) => new RegExp(`^${sentence.split(PLACEHOLDER).map((part, i) => (i % 2 ? "([\\s\\S]*)" : escape(part))).join("")}$`);
 
 /** The title of a finding: what the rule filled in is taken out of the English sentence and put into the translated one. */
 export function findingTitle(f: { rule_id?: string; title: string }, lang: string): string {
   const text = f.rule_id === undefined ? ruleOfTitle(f.title, lang) : ruleText(f.rule_id, lang);
   if (!text) return f.title;
-  const names = [...text.finding_en.matchAll(PLACEHOLDER)].map((m) => m[1]!);
-  const match = patternOf(text).exec(f.title);
-  // Reworded since, or cut because it was too long.
-  if (!match) return f.title;
-  const values = new Map(names.map((n, i) => [n, match[i + 1]!]));
-  return text.finding.replace(PLACEHOLDER, (_, n: string) => (n === "Change" ? WORDS[lang]?.[values.get(n)!] : undefined) ?? values.get(n) ?? "");
+  for (const [sentence, translated] of sentencesOf(text)) {
+    const match = patternOf(sentence).exec(f.title);
+    if (!match) continue;
+    const names = [...sentence.matchAll(PLACEHOLDER)].map((m) => m[1]!);
+    const values = new Map(names.map((n, i) => [n, match[i + 1]!]));
+    return translated.replace(PLACEHOLDER, (_, n: string) => (n === "Change" ? WORDS[lang]?.[values.get(n)!] : undefined) ?? values.get(n) ?? "");
+  }
+  return f.title; // reworded since, or cut because it was too long
 }
 
 /** A rule with the texts openlog wrote in the reader's language. */

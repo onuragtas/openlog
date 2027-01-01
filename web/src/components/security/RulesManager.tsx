@@ -1,6 +1,7 @@
 // The log rules, built in and own: on and off, their YAML, and a plain text editor for the organization's own
 // (docs/contracts/security.md §4, §5, D-161).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import {
   deleteSecurityRule,
   enableSecurityRule,
   SECURITY_LISTS_KEY,
+  securityLearningQuery,
   securityRulesQuery,
   updateSecurityRule,
   type SecurityRule,
@@ -29,6 +31,7 @@ import { formatNumber } from "@/lib/format";
 import { RULE_STARTER } from "@/lib/security";
 import { attackTechniques } from "@/lib/security-sensor";
 import { translatedRule } from "@/lib/rule-text";
+import { RuleLearningText } from "./LearningStatus";
 import { OutsideText, ReferenceList, SecuritySeverityBadge } from "./parts";
 
 const MAX_RULE_LENGTH = 65_536;
@@ -178,6 +181,8 @@ export function RulesManager() {
   const locale = i18n.resolvedLanguage ?? "en";
   const queryClient = useQueryClient();
   const q = useQuery(securityRulesQuery());
+  // Missing from older servers; the rules are complete without it.
+  const learning = useQuery({ ...securityLearningQuery(), retry: false }).data;
   const [editing, setEditing] = useState<SecurityRule | "new" | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
@@ -228,6 +233,16 @@ export function RulesManager() {
                   </button>
                   <p className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{r.id}</p>
                   {r.learn_days > 0 && <p className="text-xs text-muted-foreground">{t("security.rules.learns", { count: r.learn_days })}</p>}
+                  {(learning?.rules ?? [])
+                    .filter((x) => x.rule_id === r.id)
+                    .map((x) => (
+                      <p key={x.rule_id} className="mt-1 flex flex-wrap items-center gap-2">
+                        <RuleLearningText rule={x} />
+                        <Link to="/security/learning" className="text-sm text-primary underline underline-offset-2">
+                          {t("security.learning.open")}
+                        </Link>
+                      </p>
+                    ))}
                   <RuleFacts rule={r} />
                   {r.error && <OutsideText className="text-destructive-text">{r.error}</OutsideText>}
                   {open === r.id && (

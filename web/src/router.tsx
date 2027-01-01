@@ -73,6 +73,7 @@ const SecurityOriginPage = lazyRouteComponent(() => import("@/routes/security"),
 const SecurityDmarcPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityDmarcPage");
 const SecurityDmarcDomainPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityDmarcDomainPage");
 const SecurityOutboundPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityOutboundPage");
+const SecurityLearningPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityLearningPage");
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
 const SecurityChecksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityChecksPage");
 const SecurityScannerPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityScannerPage");
@@ -873,6 +874,17 @@ const securityOriginRoute = createRoute({ getParentRoute: () => securityRoute, p
 const securityDmarcRoute = createRoute({ getParentRoute: () => securityRoute, path: "/dmarc", component: SecurityDmarcPage });
 const securityDmarcDomainRoute = createRoute({ getParentRoute: () => securityRoute, path: "/dmarc/$domain", component: SecurityDmarcDomainPage });
 const securityOutboundRoute = createRoute({ getParentRoute: () => securityRoute, path: "/outbound", component: SecurityOutboundPage });
+export interface SecurityLearningSearch {
+  /** only what was learned on this host.id */
+  host?: string;
+}
+
+const securityLearningRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/learning",
+  validateSearch: (s: Record<string, unknown>): SecurityLearningSearch => ({ host: str(s.host)?.slice(0, 256) }),
+  component: SecurityLearningPage,
+});
 const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, path: "/rules", component: SecurityRulesPage });
 const securityChecksRoute = createRoute({ getParentRoute: () => securityRoute, path: "/checks", component: SecurityChecksPage });
 const securityScannerRoute = createRoute({ getParentRoute: () => securityRoute, path: "/scanner", component: SecurityScannerPage });
@@ -1331,6 +1343,7 @@ export const routeTree = rootRoute.addChildren([
       securityOriginRoute,
       securityDmarcRoute,
       securityDmarcDomainRoute,
+      securityLearningRoute,
       securityRulesRoute,
       securityChecksRoute,
       securityScannerRoute,

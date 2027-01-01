@@ -8151,11 +8151,10 @@ export interface components {
             /** @description Time zone of the digest and of the times in every security message */
             digest_timezone: string;
             /**
-             * @description The mildest severity of an event that is sent at once; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
-             * @default high
+             * @description The mildest severity of an event that is sent at once, high until it is changed; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
              * @enum {string}
              */
-            notify_severity: "critical" | "high" | "medium" | "low";
+            notify_severity?: "critical" | "high" | "medium" | "low";
         };
         /**
          * @description Empty until the review is done

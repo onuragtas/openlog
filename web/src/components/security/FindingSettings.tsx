@@ -34,6 +34,8 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
   const [days, setDays] = useState(() => Object.fromEntries(FIX_SEVERITIES.map((s) => [s, String(settings.fix_days[s])])) as Record<(typeof FIX_SEVERITIES)[number], string>);
   // A channel that was deleted would make the server refuse the whole form.
   const [chosen, setChosen] = useState(() => settings.channel_ids.filter((x) => channels.some((c) => c.id === x)));
+  // Missing from older servers, which send critical and high ones.
+  const [from, setFrom] = useState(settings.notify_severity);
   const [digest, setDigest] = useState(settings.digest_enabled);
   const [hour, setHour] = useState(settings.digest_hour);
   const [timezone, setTimezone] = useState(settings.digest_timezone);
@@ -59,6 +61,7 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
           digest_enabled: digest,
           digest_hour: hour,
           digest_timezone: timezone.trim(),
+          ...(from ? { notify_severity: from } : {}),
         });
       }}
     >
@@ -98,6 +101,20 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
           </p>
         )}
       </Section>
+
+      {from && (
+        <Section title={t("security.settings.atOnce")} description={t("security.settings.atOnceHint")}>
+          <Field id={`${id}-from`} label={t("security.settings.atOnceFrom")} className="sm:w-80">
+            <NativeSelect id={`${id}-from`} value={from} onChange={(e) => setFrom(e.target.value as typeof from)}>
+              {FIX_SEVERITIES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`security.settings.atOnceOptions.${s}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        </Section>
+      )}
 
       <Section title={t("security.settings.digest")} description={t("security.settings.digestHint")}>
         <label className="flex w-fit items-center gap-2 text-sm">
