@@ -157,6 +157,7 @@ openlog'un kendi yazdığı metinleri kural id'siyle Türkçe de gösterir (`web
 | `openlog.account-changed` hesap silindi, kilidi açıldı ya da kullanıcı kimliği veya kabuğu değişti | medium |
 | `openlog.log-tampering` sistem logu sudo ya da cron ile silindi, boşaltıldı veya kapatıldı | critical |
 | `openlog.journal-reset` journal istek üzerine döndürüldü ya da bozulup yenilendi | medium |
+| `openlog.journal-lost` journal'ın en yeni kayıtları silindi ([security-operations.md](security-operations.md) §3) | high |
 | `openlog.suspicious-command` shell'e aktarılan indirme, ağa bağlı shell, gizlenmiş içerik, /tmp'den çalışan cron işi | critical |
 
 Dört kural da openlog'un kendi girişi hakkındadır (`logsource: {product: openlog, category: sign_in}`, yalnızca yerleşik kurallar). API'nin organizasyon üyeleri için saydığı başarısız girişleri okur ([postgres.md](/tr/contracts/postgres)),

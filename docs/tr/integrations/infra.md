@@ -343,6 +343,8 @@ Loglar düz OTLP LogRecord olarak gönderilir (asla envanter event'i olarak değ
 export biçimini ayrıştırır (metin ve binary alanlar). Son sonuçlanan kaydın cursor'ı saklanır ve yeniden başlatmada `--after-cursor` olarak verilir; alt süreç
 backoff ile yeniden başlatılır. `PRIORITY` → severity, `_SYSTEMD_UNIT`, `_PID`, `_COMM`, `SYSLOG_IDENTIFIER` → attribute'lar. `journalctl` ajanın
 erişebileceği yerde olmalı (scratch container imajında yok) ve ajan kullanıcısının journal erişimi gerekir (`systemd-journal`/`adm` grubu veya `CAP_DAC_READ_SEARCH`).
+`openlog-infra-agent -configure -system-log on|off|auto` bunu dosyanın kalanına dokunmadan açıp kapatır; `auto`, journal'ı ya da bir syslog dosyasını zaten okuyan bir
+yapılandırmaya dokunmaz. Ajan 5 dakikada bir, en son okuduğu kaydın journal'da durup durmadığına bakar ve yoksa bir satır gönderir.
 
 **Discovery odaklı**: kurallar `logs: [{path: "/var/log/nginx/*.log"}]` tanımlayabilir (nginx, Apache, MySQL, MariaDB, PostgreSQL ve Redis tanımlar). Bulunan
 servisler bunları `log_paths` olarak raporlar; `logs.auto_from_discovery: true` ile `openlog.discovery.id=<rule_id>` ile takip edilirler. Yolu bulunan bir

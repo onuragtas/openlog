@@ -349,6 +349,8 @@ Logs are sent as plain OTLP LogRecords (never inventory events). See `semantic-c
 export format (text and binary fields). The cursor of the last settled entry is persisted and passed as `--after-cursor` on restart; the subprocess is
 restarted with backoff. `PRIORITY` → severity, `_SYSTEMD_UNIT`, `_PID`, `_COMM`, `SYSLOG_IDENTIFIER` → attributes. `journalctl` must be available to
 the agent (it is not in the scratch container image) and the agent user needs journal access (`systemd-journal`/`adm` group or `CAP_DAC_READ_SEARCH`).
+`openlog-infra-agent -configure -system-log on|off|auto` switches it without touching the rest of the file; `auto` leaves a configuration alone that reads the
+journal or a syslog file already. Every 5 minutes the agent looks whether the entry it read last is still in the journal, and sends a line when it is gone.
 
 **Discovery-driven**: rules may declare `logs: [{path: "/var/log/nginx/*.log"}]` (nginx, Apache, MySQL, MariaDB, PostgreSQL and Redis do). Discovered
 services report them as `log_paths`; with `logs.auto_from_discovery: true` they are tailed with `openlog.discovery.id=<rule_id>`. A configured file whose

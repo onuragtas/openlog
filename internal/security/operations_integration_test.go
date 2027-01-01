@@ -3,9 +3,13 @@
 package security
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
+	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
 
@@ -55,4 +59,55 @@ func TestShellsOfServiceAccounts(t *testing.T) {
 	e.want("openlog.sensor-web-account-shell", "h1 www-data: /usr/bin/dash from /usr/sbin/php-fpm8.2 x1")
 	e.want("openlog.sensor-database-shell", "h1 /usr/lib/postgresql/17/bin/postgres: /usr/bin/dash x1")
 	e.want("openlog.sensor-log-tampering", "h1 root x1")
+}
+
+// seen records that something of a host was stored.
+func (e *sensorEnv) seenHost(host string) {
+	e.Helper()
+	e.must(e.conn.Exec(e.ctx, `INSERT INTO openlog.hosts_local (tenant_id, host_id, host_name, last_seen) VALUES ($1, $2, $2, fromUnixTimestamp64Milli(`+
+		fmt.Sprint(e.clock().UnixMilli())+`))`, e.tenant, host))
+}
+
+func TestAHostWithoutASystemLogIsAFinding(t *testing.T) {
+	e := newSensorEnv(t)
+	e.en = NewEngine(e.s, ClickHouseLogs{DB: e.db}, EngineOptions{Instance: uuid.NewString(), Log: quiet(), Now: e.clock, SystemLogs: ClickHouseLogs{DB: e.db}})
+	e.exec(`UPDATE ingest_liveness SET since = $1`, e.clock().Add(-24*time.Hour))
+	channel := e.channel("telegram")
+	e.useChannels(channel)
+	step := func(d time.Duration) {
+		e.advance(d)
+		e.seenHost("h1")
+		e.contact("h1")
+		e.exec(`UPDATE ingest_liveness SET last_at = $1`, e.clock())
+		e.run()
+	}
+	const rule = "openlog.host-no-system-log"
+	step(30 * time.Minute)
+	e.want(rule)
+	step(40 * time.Minute)
+	e.want(rule, "h1  x1")
+	e.advance(2 * time.Minute)
+	e.tell()
+	if n := e.sent(alert.KindFinding); n != 1 {
+		t.Fatalf("%d messages, want one at once", n)
+	}
+	// An application's own file is no system log; the journal is.
+	e.logs([]LogRecord{{At: e.clock(), HostID: "h1", HostName: "h1", Body: "x", Attributes: map[string]string{attrLogSource: "file", attrLogPath: "/srv/app/app.log"}}})
+	step(6 * time.Minute)
+	if f := e.list1(rule, ""); f.Status != StatusOpen {
+		t.Fatalf("closed by another log: %+v", f)
+	}
+	e.log(e.clock(), "h1", "sshd", "Server listening on 0.0.0.0 port 22.")
+	step(6 * time.Minute)
+	if f := e.list1(rule, ""); f.Status != StatusResolved {
+		t.Fatalf("the log arrives and the finding is open: %+v", f)
+	}
+	// Nothing of the host arrives at all: that is another finding, and this one is not judged.
+	e.advance(48 * time.Hour)
+	e.contact("h1")
+	e.exec(`UPDATE ingest_liveness SET last_at = $1`, e.clock())
+	e.run()
+	if f := e.list1(rule, ""); f.Status != StatusResolved {
+		t.Fatalf("judged without any data: %+v", f)
+	}
 }

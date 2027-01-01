@@ -832,4 +832,22 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Adın nerede yazılı olduğunu bulun: deneyen kişi o dosyayı, sayfayı ya da posta kutusunu okuyabiliyor. Adresten başka neler geldiğine bakın ve yemin yanındaki parolaları ve anahtarları değiştirin.',
   },
+  'openlog.host-no-system-log': {
+    'title': 'Sunucudan sistem logu gelmiyor',
+    'finding_en': 'No system log arrives from this host',
+    'finding': 'Bu sunucudan sistem logu gelmiyor',
+    'description':
+        'Bu sunucunun güvenlik sensörü bildiriyor, ama sunucu sistem logu göndermiyor: ne journal ne de syslog dosyaları geliyor. Girişler, sudo, hesaplar ve silinen log hakkındaki bütün kurallar orada kör, ve bunu başka hiçbir şey söylemez.',
+    'remediation':
+        'Sunucuda "sudo openlog-infra-agent -configure -system-log on", ardından "sudo systemctl restart openlog-infra-agent" çalıştırın ya da /etc/openlog-infra-agent/config.yaml içinde logs.journald.enabled değerini true yapın. Önceden açıksa kimin kapattığını ve journald\'ın çalışıp çalışmadığını öğrenin. Log gelince bulgu kendiliğinden kapanır.',
+  },
+  'openlog.journal-lost': {
+    'title': 'Journal kayıtları yok oldu',
+    'finding_en': 'Journal entries disappeared',
+    'finding': 'Journal kayıtları yok oldu',
+    'description':
+        'Infra agent journal\'ı son bir güne ait bir kayda kadar okumuştu ve o kayıt artık journal\'da yok. journald önce en eski kayıtları siler; demek ki biri dosyaları sildi ya da değiştirdi. Daha önce gönderilenler openlog\'dadır.',
+    'remediation':
+        'Zamanı sunucudaki girişlerle ve komutlarla karşılaştırın. Journal\'ı kimse bilerek boşaltmadıysa sunucuyu ele geçirilmiş sayın ve openlog\'un önceki saatlerde aldıklarına bakın.',
+  },
 };

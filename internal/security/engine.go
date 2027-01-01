@@ -69,6 +69,8 @@ type EngineOptions struct {
 	Addresses *AddressBook
 	// OS reads the operating systems of the hosts; nil = one whose support has ended raises no finding.
 	OS OSReader
+	// SystemLogs reads which hosts send their system log; nil = one that does not raises no finding (system_log.go).
+	SystemLogs SystemLogReader
 	// Machines reads what hosts say about their networks; nil = nobody looks for machines without an agent (machines.go).
 	Machines MachineReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
@@ -89,6 +91,8 @@ type Engine struct {
 
 	vulnsAt map[string]time.Time // organization -> when its packages were last looked at
 	osAt    map[string]time.Time // organization -> when its operating systems were
+	// systemLogAt is when it was last looked at whose system log arrives.
+	systemLogAt map[string]time.Time
 	// originAt and imagesAt are when the origin of what it runs was last judged, and its containers were last read (origin.go).
 	originAt, imagesAt map[string]time.Time
 
@@ -116,7 +120,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{},
 		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),

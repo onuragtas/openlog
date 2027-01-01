@@ -1,0 +1,30 @@
+title: Journal entries disappeared
+id: openlog.journal-lost
+status: stable
+description: >-
+  The infra agent had read the journal up to an entry of the last day, and this entry is no longer in the journal. Journald deletes the oldest entries
+  first, so somebody deleted or replaced the files. openlog has what was sent before.
+level: high
+tags: [attack.defense_evasion, attack.t1070.002]
+logsource:
+  product: linux
+  service: openlog-infra-agent
+detection:
+  selection:
+    message|contains: 'the last journal entry that was read is gone'
+  condition: selection
+falsepositives:
+  - Somebody who emptied the journal to free disk space.
+  - A file system that was restored from a snapshot or a backup.
+openlog:
+  finding: Journal entries disappeared
+  remediation: >-
+    Compare the time with logins and commands on the host. If nobody emptied the journal on purpose, treat the host as taken over and look at what openlog
+    received in the hours before.
+  tests:
+    - {os: debian, expect: match, program: openlog-infra-agent, message: 'the last journal entry that was read is gone: 2027-01-05T10:10:00Z'}
+    - {os: ubuntu, expect: match, path: /var/log/syslog, line: '2027-01-05T10:11:12.123456+00:00 web-1 openlog-infra-agent[311]: the last journal entry that was read is gone: 2027-01-05T10:10:00Z'}
+    - {os: rhel, expect: match, path: /var/log/messages, line: 'Jan  5 10:11:12 web-1 openlog-infra-agent[311]: the last journal entry that was read is gone: 2027-01-05T10:10:00Z'}
+    - {os: debian, expect: clean, program: openlog-infra-agent, message: 'journalctl exited; restarting'}
+    - {os: ubuntu, expect: clean, path: /var/log/syslog, line: '2027-01-05T10:11:12.123456+00:00 web-1 openlog-infra-agent[311]: agent started'}
+    - {os: rhel, expect: clean, path: /var/log/messages, line: 'Jan  5 10:11:12 web-1 systemd-journald[311]: Journal started'}

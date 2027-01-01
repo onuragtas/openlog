@@ -18,7 +18,12 @@
 #                         (creates /etc/openlog-infra-agent/no-docker-access) [OPENLOG_AGENT_DOCKER_ACCESS=0]
 #   --no-php-access       do not add PHP-FPM pool users to the openlog-php socket group, now or later
 #                         (creates /etc/openlog-infra-agent/no-php-access) [OPENLOG_AGENT_PHP_ACCESS=0]
-#   --with-security-agent also install openlog-security-agent, the security sensor (deb and rpm; off by default)
+#   --with-security-agent also install openlog-security-agent, the security sensor (deb and rpm; off by default), and
+#                         read the system log (next option)
+#   --with-system-log     send the systemd journal, unless the journal or a syslog file is sent already: the security
+#                         rules about logins, sudo and accounts read it
+#   --no-system-log       do not switch the journal on, now or on later runs
+#                         (creates /etc/openlog-infra-agent/no-system-log) [OPENLOG_SYSTEM_LOG=0]
 #   --no-ebpf-profiler    do not install openlog-ebpf-profiler (whole-host CPU profiling, on by default on
 #                         Linux deb/rpm; CAP_BPF+CAP_PERFMON). Remembered, like --no-docker-access
 #
@@ -78,6 +83,9 @@ ebpf_profiler=${OPENLOG_EBPF_PROFILER:-1}
 EBPF_OPT_OUT=$CONFIG_DIR/no-ebpf-profiler
 # The security sensor reads every file of the host and sees every process, so it is installed only when asked for.
 security_agent=${OPENLOG_SECURITY_AGENT:-0}
+# 1, 0 or empty: then it follows the sensor.
+system_log=${OPENLOG_SYSTEM_LOG:-}
+SYSTEM_LOG_OPT_OUT=$CONFIG_DIR/no-system-log
 # Asked for by name: then a host that cannot run it is an error rather than something to skip quietly.
 ebpf_explicit=0
 # Empty: neither flag was given, so an earlier opt-out stands.
@@ -89,7 +97,7 @@ die() {
 	log "error: $*"
 	exit 1
 }
-usage() { sed -n '2,39s/^# \{0,1\}//p' "$0" 2>/dev/null || echo "see https://github.com/onuragtas/openlog/blob/master/docs/operations/releasing.md"; }
+usage() { sed -n '2,44s/^# \{0,1\}//p' "$0" 2>/dev/null || echo "see https://github.com/onuragtas/openlog/blob/master/docs/operations/releasing.md"; }
 
 cleanup() { [ -z "$tmpdir" ] || rm -rf "$tmpdir"; }
 trap cleanup EXIT INT TERM
@@ -124,6 +132,16 @@ while [ $# -gt 0 ]; do
 		;;
 	--with-security-agent)
 		security_agent=1
+		shift
+		continue
+		;;
+	--with-system-log)
+		system_log=1
+		shift
+		continue
+		;;
+	--no-system-log)
+		system_log=0
 		shift
 		continue
 		;;
@@ -736,6 +754,42 @@ else
 	[ -f "$CONFIG" ] || create_config ""
 	[ -z "$license_key" ] || set_config_value license_key "$license_key"
 	[ -z "$endpoint" ] || set_config_value endpoint "$endpoint"
+fi
+
+# --- system log ---------------------------------------------------------------------------------
+# docs/contracts/security-operations.md §2. Every rule about logins, sudo and accounts reads the system log, so a sensor without it is half blind. On most
+# distributions the journal is the only place where all of it is. What is read already, from the journal or from /var/log, is left alone.
+case $system_log in
+0 | false | no | off)
+	system_log=0
+	mkdir -p "$CONFIG_DIR"
+	: >"$SYSTEM_LOG_OPT_OUT"
+	;;
+"")
+	system_log=hint
+	if [ -e "$SYSTEM_LOG_OPT_OUT" ]; then system_log=0; elif [ "$security_agent" = 1 ]; then system_log=1; fi
+	;;
+*)
+	system_log=1
+	rm -f "$SYSTEM_LOG_OPT_OUT"
+	;;
+esac
+if [ "$goos" = linux ] && [ "$system_log" = 1 ]; then
+	if ! command -v journalctl >/dev/null 2>&1; then
+		log "this host has no journal; for the security rules list its syslog files under logs.files in $CONFIG"
+	elif ! flag_supported "$bin" -system-log; then
+		log "this release cannot switch the system log on; set logs.journald.enabled: true in $CONFIG, or the security rules about logins and sudo see nothing"
+	elif "$bin" -configure -config "$CONFIG" -system-log auto >/dev/null; then
+		log "the system log (journal) is sent to openlog for the security rules; not wanted: re-run with --no-system-log and set logs.journald.enabled: false in $CONFIG"
+	else
+		log "warning: the system log was not switched on (see above); the security rules about logins and sudo see nothing on this host"
+	fi
+elif [ "$goos" = linux ] && [ "$system_log" = hint ] && [ -d /opt/openlog/security-agent ] && flag_supported "$bin" -system-log; then
+	# A sensor from before this option. What a host sends is not widened without being asked.
+	cp "$CONFIG" "$tmpdir/probe.yaml"
+	"$bin" -configure -config "$tmpdir/probe.yaml" -system-log auto >/dev/null 2>&1 || true
+	cmp -s "$CONFIG" "$tmpdir/probe.yaml" ||
+		log "the security sensor is installed and this host sends no system log, so the rules about logins and sudo see nothing; switch it on with --with-system-log"
 fi
 has_license_key || log "warning: no license_key in $CONFIG; pass --license-key"
 

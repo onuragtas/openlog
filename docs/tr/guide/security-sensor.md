@@ -28,6 +28,9 @@ sudo openlog-security-agent -self-test
 
 Host bir dakika içinde openlog'da **Güvenlik → Sensörler** altında görünür. Bulguları admin ve owner görür.
 
+Girişler, `sudo` ve hesaplar hakkındaki kurallar sunucunun sistem logunu okur; bu yüzden yukarıdaki komut infra agent'ın systemd journal'ını göndermesini de açar. İstemiyorsanız `--no-system-log` ekleyin. Daha önce
+kurduğunuz bir sunucuda: `sudo openlog-infra-agent -configure -system-log on`, ardından `sudo systemctl restart openlog-infra-agent`. Sensörü olup sistem logu göndermeyen sunucu bir bulgudur.
+
 Bir kez kurarsınız. Bundan sonra infra agent onu kendisiyle birlikte günceller ve yeni sürümün getirdiği özellikler başka bir adım istemeden çalışır. `config.yaml` içinde `security_agent.mode: manual` bunu kapatır.
 
 **Güvendiğiniz bir sunucuya kurun.** O anda sunucudaki dosyalar, servisler ve anahtarlar normal durum sayılır ve raporlanmaz. Sunucunun ayarları ise baştan itibaren raporlanır.

@@ -28,6 +28,9 @@ sudo openlog-security-agent -self-test
 
 In openlog, the host appears under **Security → Sensors** within a minute. Findings are for admins and owners.
 
+The rules about logins, `sudo` and accounts read the system log of the host, so the command above also lets the infra agent send the systemd journal. Add `--no-system-log` if you do not want that. On a host you set up
+earlier: `sudo openlog-infra-agent -configure -system-log on`, then `sudo systemctl restart openlog-infra-agent`. A host with the sensor that sends no system log is a finding.
+
 You install it once. From then on the infra agent updates it together with itself, and what a new version adds works without a further step. `security_agent.mode: manual` in `config.yaml` switches that off.
 
 **Install it on a host you trust.** The files, services and keys on the host at that moment are taken as the normal state and not reported. How the host is set up is reported from the start.

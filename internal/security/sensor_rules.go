@@ -52,6 +52,7 @@ const (
 	StateOSUnsupported    = "os_unsupported"
 	StateOSExtended       = "os_extended"
 	StateMachineNew       = "machine_new"
+	StateNoSystemLog      = "no_system_log"
 )
 
 // What happens at the sign-in (field State).

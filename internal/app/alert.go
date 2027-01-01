@@ -166,14 +166,15 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	findingStore := security.NewStore(pool, a.PublicURL)
 	findingStore.SetKeys(kr)
 	findings := security.NewEngine(findingStore, security.ClickHouseLogs{DB: db}, security.EngineOptions{
-		Context:   security.ClickHouseContext{DB: db},
-		Addresses: securityAddresses(cfg, findingStore, db, log),
-		Sensor:    security.ClickHouseSensor{DB: db},
-		Vulns:     security.ClickHouseVulns{DB: db},
-		OS:        security.ClickHouseOS{DB: db},
-		Machines:  security.ClickHouseMachines{DB: db},
-		Images:    security.ClickHouseImages{DB: db},
-		Instance:  instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
+		Context:    security.ClickHouseContext{DB: db},
+		Addresses:  securityAddresses(cfg, findingStore, db, log),
+		Sensor:     security.ClickHouseSensor{DB: db},
+		Vulns:      security.ClickHouseVulns{DB: db},
+		OS:         security.ClickHouseOS{DB: db},
+		SystemLogs: security.ClickHouseLogs{DB: db},
+		Machines:   security.ClickHouseMachines{DB: db},
+		Images:     security.ClickHouseImages{DB: db},
+		Instance:   instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
 	reports := security.NewDMARCReader(findingStore, security.DMARCOptions{Instance: instance, Dial: scantarget.DialChecked(nil, mailServerAddr(cfg)),
 		Log: log.With("job", "dmarc"), Registerer: adm.Registry()})

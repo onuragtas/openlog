@@ -157,6 +157,7 @@ openlog wrote itself in Turkish too, by the id of the rule (`web/src/i18n/rules.
 | `openlog.account-changed` account deleted or unlocked, or its user id or shell changed | medium |
 | `openlog.log-tampering` system log cleared, emptied or turned off with sudo or cron | critical |
 | `openlog.journal-reset` journal rotated on request, or damaged and replaced | medium |
+| `openlog.journal-lost` the newest entries of the journal were deleted ([security-operations.md](security-operations.md) §3) | high |
 | `openlog.suspicious-command` download piped to a shell, network shell, hidden payload, cron job in /tmp | critical |
 
 Four more are about the sign-in of openlog itself (`logsource: {product: openlog, category: sign_in}`, built-in rules only). They read the failed sign-ins the API counted ([postgres.md](postgres.md)) for the members of the organization,

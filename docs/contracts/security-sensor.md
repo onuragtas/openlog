@@ -136,6 +136,7 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-silent` | T1562.001 | high, sent at once |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | medium |
 | `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium, medium, high (sent at once) |
+| `openlog.host-no-system-log` the sensor reports and no system log arrives ([security-operations.md](security-operations.md) §2) | T1562.006 | high, sent at once |
 | `openlog.machine-new` a machine without an agent on a known network, off until switched on ([discovery.md](discovery.md) §5) | T1200 | medium |
 
 More than 50 unexplained changes of one category in one report are 50 findings and one that says how many there were.
@@ -163,7 +164,7 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 
 `.deb`, `.rpm` and a tarball are built, listed in the signed release manifest (component `security-agent`) and verified like those of the eBPF profiler ([ebpf-profiler.md](ebpf-profiler.md)):
 
-- `install.sh --with-security-agent` installs the package. Never without that flag.
+- `install.sh --with-security-agent` installs the package. Never without that flag. It also switches the systemd journal on for the infra agent, which the rules about logins and sudo read; `--no-system-log` refuses ([security-operations.md](security-operations.md) §2).
 - **It updates itself.** Where a sensor is installed, by whatever means, the infra agent keeps it at its own version: it downloads the signed release, and the privileged step of its next start verifies it again, switches to it and restarts the sensor. Rules and checks of a new version are active at once.
   A package's files stay as they are; newer versions are put next to them (`versions/<v>`), and the unit of the newest one goes to `/etc/systemd/system`. A version that does not start, or does not stay up for `health_check_after` (2 minutes), is replaced by the one before it, or by the packaged one, and is not tried again.
 - `security_agent.mode` in the infra agent's configuration: `update` (default) does the above and never installs a sensor by itself; `auto` also installs it where there is none; `manual` leaves it alone; `off` goes back to the packaged version, or removes what the agent installed. The fleet page does not control it yet.

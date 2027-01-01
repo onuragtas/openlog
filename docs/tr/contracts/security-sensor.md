@@ -135,6 +135,7 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-silent` | T1562.001 | yüksek, hemen gönderilir |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | orta |
 | `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta, orta, yüksek (hemen gönderilir) |
+| `openlog.host-no-system-log` sensör bildiriyor ama sistem logu gelmiyor ([security-operations.md](security-operations.md) §2) | T1562.006 | yüksek, hemen bildirilir |
 | `openlog.machine-new` bilinen bir ağda agent'ı olmayan makine; açılana kadar kapalı ([discovery.md](/tr/contracts/discovery) §5) | T1200 | orta |
 
 Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bulgu ve kaç tane olduğunu söyleyen bir bulgu açılır.
@@ -162,7 +163,7 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 
 `.deb`, `.rpm` ve tarball üretilir, imzalı release manifest'inde (`security-agent` bileşeni) listelenir ve eBPF profilleyicininkiler gibi doğrulanır ([ebpf-profiler.md](ebpf-profiler.md)):
 
-- `install.sh --with-security-agent` paketi kurar. Bu bayrak olmadan asla kurulmaz.
+- `install.sh --with-security-agent` paketi kurar. Bu bayrak olmadan asla kurulmaz. Infra agent için systemd journal'ını da açar; girişler ve sudo hakkındaki kurallar onu okur. `--no-system-log` bunu istemediğinizi söyler ([security-operations.md](security-operations.md) §2).
 - **Kendini günceller.** Sensör nasıl kurulmuş olursa olsun, infra agent onu kendi sürümünde tutar: imzalı sürümü indirir; bir sonraki açılışının yetkili adımı onu yeniden doğrular, ona geçer ve sensörü yeniden başlatır. Yeni sürümün kuralları ve kontrolleri hemen etkindir.
   Paketin dosyalarına dokunulmaz; yeni sürümler yanlarına (`versions/<v>`), en yenisinin systemd birimi `/etc/systemd/system`'a konur. Açılmayan ya da `health_check_after` (2 dakika) boyunca ayakta kalmayan sürümün yerine öncekine, o yoksa paketteki sürüme dönülür ve o sürüm bir daha denenmez.
 - Infra agent yapılandırmasında `security_agent.mode`: `update` (varsayılan) bunu yapar ve sensörü asla kendiliğinden kurmaz; `auto` olmayan yere de kurar; `manual` dokunmaz; `off` paketteki sürüme döner ya da agent'ın kurduğunu kaldırır. Bunu henüz filo sayfası yönetmez.
