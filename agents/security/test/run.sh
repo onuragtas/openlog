@@ -292,7 +292,7 @@ programs() { # the sensor runs under its own systemd unit, with the sandbox of t
 	id=$(host_id "$c")
 	docker exec "$c" sh /test/inside.sh services
 	docker exec "$c" sh /test/inside.sh install_unit
-	wait_sql 240 "SELECT 1 FROM security_origin_hosts WHERE host_id = '$id'" || die "the sensor reported no programs"
+	wait_sql 600 "SELECT 1 FROM security_origin_hosts WHERE host_id = '$id'" || die "the sensor reported no programs"
 	echo "--- what runs"
 	origin "$id"
 	[ "$(sql "SELECT count(*) FROM security_origin_items WHERE host_id = '$id' AND name LIKE '/opt/vendor/%'")" = 0 ] || die "a program of a package was reported"
@@ -314,8 +314,8 @@ programs() { # the sensor runs under its own systemd unit, with the sandbox of t
 
 	echo "--- somebody replaces the program of the CI"
 	docker exec "$c" sh /test/inside.sh replace
-	docker exec "$c" systemctl restart openlog-security-agent # looks again within a minute instead of five
-	wait_sql 150 "SELECT 1 FROM security_origin_items WHERE host_id = '$id' AND name = '/opt/shop/api' AND verdict = 'waiting'" || die "the other program was not seen"
+	docker exec "$c" systemctl restart openlog-security-agent # looks again
+	wait_sql 600 "SELECT 1 FROM security_origin_items WHERE host_id = '$id' AND name = '/opt/shop/api' AND verdict = 'waiting'" || die "the other program was not seen"
 	sql "UPDATE security_origin_items SET since = since - interval '20 minutes' WHERE host_id = '$id'"
 	wait_sql 150 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.program-changed' AND severity = 'critical'" || die "the replaced program is no finding"
 	findings "$id" | grep program-

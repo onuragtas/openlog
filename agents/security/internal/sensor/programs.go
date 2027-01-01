@@ -18,8 +18,9 @@ const (
 	programsEvery = 5 * time.Minute
 	// A report that says the same is the sign that it still is so.
 	programsFull = time.Hour
-	// programsShare is the part of the budget that hashing gets.
+	// programsShare is the part of the budget that hashing gets, and only while the sensor uses less than programsRoom of it all together.
 	programsShare = 0.25
+	programsRoom  = 0.7
 )
 
 // programLoop reports which programs the services of the host run (docs/contracts/program-origin.md §3). openlog compares them with what a CI built.
@@ -31,15 +32,15 @@ func (s *Sensor) programLoop(ctx context.Context) {
 	c := &programs.Collector{Listed: db.Listed, Stamp: db.Stamp, Share: s.cfg.CPUPercent / 100 * programsShare}
 	c.Pause = func(ctx context.Context, d time.Duration) {
 		sleep(ctx, d)
-		for s.shedLevel() > 0 && sleep(ctx, budgetTick) { // the rest of the sensor needs all there is
+		for !s.roomFor(programsRoom) && sleep(ctx, budgetTick) {
 		}
 	}
 	var (
 		last []byte
 		at   time.Time
 	)
-	// After the start grace, and not at the same second on every host of a fleet.
-	for wait := startGrace/4 + rand.N(startGrace/4); sleep(ctx, wait); wait = programsEvery {
+	// After the files were read for the first time, and not at the same second on every host of a fleet.
+	for wait := startGrace + rand.N(time.Minute); sleep(ctx, wait); wait = programsEvery {
 		rep, err := c.Collect(ctx)
 		if ctx.Err() != nil {
 			return
@@ -55,4 +56,11 @@ func (s *Sensor) programLoop(ctx context.Context) {
 		s.enqueue([]send.Event{{Kind: sensorevent.KindPrograms, At: time.Now(), Body: rep}}, queue.PriorityFiles)
 		last, at = now, time.Now()
 	}
+}
+
+// roomFor reports whether the sensor gives up nothing and uses less than this part of its CPU budget, hashing included.
+func (s *Sensor) roomFor(part float64) bool {
+	s.stMu.Lock()
+	defer s.stMu.Unlock()
+	return s.level == 0 && s.cpu < part*s.cfg.CPUPercent
 }
