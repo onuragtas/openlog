@@ -164,7 +164,20 @@ class _TelegramLinksScreenState extends State<TelegramLinksScreen>
                     ),
                 ],
               ),
-              if (c.error.isNotEmpty) Text(c.error, style: red),
+              if (telegramBotIsShared(c.error)) ...[
+                Text(l.telegramSharedBot, style: red),
+                for (final (i, step) in [
+                  l.telegramOwnBotCreate,
+                  l.telegramOwnBotAdd,
+                  '${l.telegramOwnBotToken} ${l.detailEditOnWeb}',
+                ].indexed)
+                  Padding(
+                    key: Key('telegram-own-bot-${i + 1}'),
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('${i + 1}. $step', style: muted),
+                  ),
+              ] else if (c.error.isNotEmpty)
+                Text(c.error, style: red),
               if (c.ignored > 0)
                 Text(l.telegramIgnored(c.ignored), style: muted),
             ],
@@ -221,7 +234,9 @@ class _TelegramLinksScreenState extends State<TelegramLinksScreen>
           alignment: Alignment.centerLeft,
           child: FilledButton(
             key: const Key('telegram-link'),
-            onPressed: busy ? null : () => _link(chosen.id),
+            onPressed: busy || telegramBotIsShared(chosen.error)
+                ? null
+                : () => _link(chosen.id),
             child: Text(
               _linkedAt == null ? l.telegramLink : l.telegramLinkAgain,
             ),

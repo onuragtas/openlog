@@ -176,7 +176,8 @@ Without `source_addresses` nothing is left out.
 |---|---|---|
 | `security.read` | status, targets, runs, lines left out | admin, owner |
 | `security.write` | stop a scan | admin, owner |
-| `security.scanner.manage` | consent, settings, targets, proof, scan now, codes, removing a scanner | admins and owners in a browser session; no API key and no phone |
+| `security.scanner.manage` | consent, settings, targets, proof, scan now | admins and owners in a browser session; no API key and no phone |
+| `security.scanner.setup` | codes, removing a scanner, what scanners take from the console | signed-in admins and owners, on a device after a [step-up](api.md#step-up-on-a-device) (D-181); no API key |
 | `security.scanner.run` | take a scan, report, read its settings | API keys with the role `scanner` |
 
 The endpoints are in [api.md](api.md) "Security findings" and `openapi.yaml`. Audit log: `security.scanner.consent`, `.settings.update`, `.target.create`, `.update`, `.verify`, `.run`, `.delete`,
@@ -201,7 +202,7 @@ Settings and targets are part of the organization's data export, without the tok
 A key that a person creates and copies ends up in a shell history, a chat and a file. So the person gets a code instead, and the key goes from openlog to the scanner only. openlog never starts a container and has no access to Docker for this: somebody
 runs the command.
 
-1. An admin creates a **code** in a browser session (`POST …/codes`): `ole_` and 192 random bits. It is shown once, stored as a hash, valid for 30 minutes and for one use. A new code deletes an unused one.
+1. A signed-in admin creates a **code** (`POST …/codes`): `ole_` and 192 random bits. It is shown once, stored as a hash, valid for 30 minutes and for one use. A new code deletes an unused one.
 2. `openlog-scanner -enroll` reads the code from standard input and sends it to `POST …/enroll`, the only endpoint here without a login. In one transaction openlog uses up the code, creates an API key with the role `scanner` and lists the scanner.
    Of several requests with one code one succeeds.
 3. The scanner writes the key to `credentials.json` in its state directory (`OPENLOG_SCANNER_STATE_DIR`, a volume), mode 0600, together with the address it belongs to. With another address configured the key is not sent.

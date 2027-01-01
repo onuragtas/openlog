@@ -10760,7 +10760,7 @@ class LTr extends L {
   String get checksColumnLeaves => 'Sunucudan çıkışı';
 
   @override
-  String get dmarcUpload => 'Rapor dosyası';
+  String get dmarcUpload => 'Rapor yükle';
 
   @override
   String get dmarcFileTooLarge => 'Dosya 16 MB\'den büyük.';
@@ -10784,4 +10784,20 @@ class LTr extends L {
   @override
   String get scannerPermissionReasonHint =>
       'En az 3 karakter. Organizasyon bunu denetim kaydında görür.';
+
+  @override
+  String get telegramSharedBot =>
+      'Bu botu başka bir program da okuyor. Telegram mesajları yalnızca birine verir; komutlar ve düğme basışları bu yüzden kaybolur. openlog\'a kendi botunu verin ya da diğer programı durdurun.';
+
+  @override
+  String get telegramOwnBotCreate =>
+      'Telegram\'da @BotFather\'a /newbot yazıp yeni bir bot açın ve verdiği token\'ı kopyalayın.';
+
+  @override
+  String get telegramOwnBotAdd =>
+      'Yeni botu bildirimlerin gittiği gruba ekleyin. Özel sohbet kullanıyorsanız bota /start yazın.';
+
+  @override
+  String get telegramOwnBotToken =>
+      'Kanalı düzenleyip token\'ı yeni botunkiyle değiştirin, sonra burada hesabınızı bağlayın.';
 }

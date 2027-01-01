@@ -175,7 +175,8 @@ Dışarıda bırakılan satırlar taramayla birlikte saklanır (`security_scan_s
 |---|---|---|
 | `security.read` | durum, hedefler, çalışmalar, dışarıda bırakılan satırlar | admin, owner |
 | `security.write` | taramayı durdurma | admin, owner |
-| `security.scanner.manage` | onay, ayarlar, hedefler, kanıt, şimdi tara, kodlar, tarayıcı kaldırma | tarayıcı (browser) oturumundaki admin ve owner; API anahtarı ve telefon değil |
+| `security.scanner.manage` | onay, ayarlar, hedefler, kanıt, şimdi tara | web tarayıcısı oturumundaki admin ve owner; API anahtarı ve telefon değil |
+| `security.scanner.setup` | kodlar, tarayıcı kaldırma, tarayıcıların konsoldan aldıkları | oturum açmış admin ve owner; cihazda [yeniden doğrulamayla](/tr/contracts/api#step-up-on-a-device) (D-181); API anahtarı değil |
 | `security.scanner.run` | tarama alma, haber verme, ayarlarını okuma | `scanner` rolündeki API anahtarları |
 
 Endpoint'ler [api.md](/tr/contracts/api) "Güvenlik bulguları" bölümünde ve `openapi.yaml`'dadır. Audit log: `security.scanner.consent`, `.settings.update`, `.target.create`, `.update`, `.verify`, `.run`, `.delete`,
@@ -200,7 +201,7 @@ Ayarlar ve hedefler organizasyonun veri dışa aktarımındadır; alan adını k
 Bir insanın oluşturup kopyaladığı anahtar shell geçmişinde, bir sohbette ve bir dosyada kalır. Bu yüzden insan bir kod alır; anahtar yalnızca openlog'dan tarayıcıya gider. openlog bunun için hiç container başlatmaz ve Docker'a erişmez: komutu
 biri çalıştırır.
 
-1. Bir admin web tarayıcısı oturumunda **kod** oluşturur (`POST …/codes`): `ole_` ve 192 rastgele bit. Bir kez gösterilir, hash'i saklanır, 30 dakika ve tek kullanım için geçerlidir. Yeni kod, kullanılmamış olanı siler.
+1. Oturum açmış bir admin **kod** oluşturur (`POST …/codes`): `ole_` ve 192 rastgele bit. Bir kez gösterilir, hash'i saklanır, 30 dakika ve tek kullanım için geçerlidir. Yeni kod, kullanılmamış olanı siler.
 2. `openlog-scanner -enroll` kodu standart girdiden okur ve `POST …/enroll`'a gönderir; burada oturum istemeyen tek endpoint budur. openlog tek bir transaction'da kodu harcar, `scanner` rolünde API anahtarı oluşturur ve tarayıcıyı listeye ekler.
    Aynı kodla gelen isteklerden biri başarılı olur.
 3. Tarayıcı anahtarı, ait olduğu adresle birlikte durum dizinindeki (`OPENLOG_SCANNER_STATE_DIR`, bir volume) `credentials.json` dosyasına 0600 izniyle yazar. Başka bir adres yapılandırılmışsa anahtar gönderilmez.

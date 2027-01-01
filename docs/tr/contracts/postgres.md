@@ -135,6 +135,10 @@ Device session'ı bilerek browser session'ından bir tablo satırı kadar uzakt�
 `DELETE /api/v1/sessions/{id}` onun oturumunu kapatır. `auth.Allow`, bir cihaza yalnızca kullanıcıya özel her işlemi reddetmek için
 `kind`'ı okur ([api.md](/tr/contracts/api), [11-mobile-console.md](https://github.com/onuragtas/openlog/blob/master/docs/plan/11-mobile-console.md) §3.2).
 
+### `device_elevations` (`0152_device_elevation`)
+`session_id` (birincil anahtar, cascade), `org_id`, `credential`, `created_at`, `expires_at`. Cihaz oturumu on dakika boyunca tek bir organizasyonda [Cihazda yeniden doğrulama](/tr/contracts/api#step-up-on-a-device) bölümündeki işlemleri yapabilir (D-181).
+`credential`, parola hash'i ile ikinci adımın açıldığı zamanın SHA-256'sıdır; ikisinden biri değişince yetki biter. Satırlar süresi dolduktan bir gün sonra silinir. Eski bir api pod'u tabloyu bilmez ve bu işlemleri her cihaza reddeder.
+
 ### `invitations` {#invitations}
 `id`, `org_id`, `email`, `role`, `token_hash` (UNIQUE), `invited_by`, `created_at`, `expires_at`
 (`OPENLOG_INVITATION_TTL`), `accepted_at`, `accepted_by`, `revoked_at`. `(org_id, email)` başına en fazla bir bekleyen davet

@@ -14,12 +14,16 @@ class DetailScreen<T> extends StatelessWidget {
     required this.title,
     required this.builder,
     this.subtitle,
+    this.scroll,
   });
 
   final DetailController<T> controller;
   final String baseUrl;
   final String title;
   final String? subtitle;
+
+  /// For a screen that has to bring something into view.
+  final ScrollController? scroll;
 
   /// The screen's content, called only once there is something to show.
   final List<Widget> Function(BuildContext, T) builder;
@@ -46,6 +50,7 @@ class DetailScreen<T> extends StatelessWidget {
       controller: controller,
       baseUrl: baseUrl,
       builder: builder,
+      scroll: scroll,
     ),
   );
 }
@@ -59,6 +64,7 @@ class DetailBody<T> extends StatelessWidget {
     required this.baseUrl,
     required this.builder,
     this.onRefresh,
+    this.scroll,
   });
 
   final DetailController<T> controller;
@@ -68,6 +74,7 @@ class DetailBody<T> extends StatelessWidget {
   /// What a pull does, for a body showing more than this one record. Null
   /// reloads the record.
   final Future<void> Function()? onRefresh;
+  final ScrollController? scroll;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +84,7 @@ class DetailBody<T> extends StatelessWidget {
       child: controller.loadingFirst
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              controller: scroll,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 // The banner sits above the content, not below it: on a detail

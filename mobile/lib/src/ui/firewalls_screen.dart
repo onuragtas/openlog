@@ -57,6 +57,7 @@ class _FirewallsScreenState extends State<FirewallsScreen>
     with Changes<FirewallsScreen> {
   FirewallsController get _c => widget.controller;
   late final _can = canStepUp(widget.session);
+  final _scroll = ScrollController();
 
   /// Shown once, until it is closed.
   String _feedUrl = '';
@@ -78,7 +79,14 @@ class _FirewallsScreenState extends State<FirewallsScreen>
   @override
   void dispose() {
     _c.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  /// What is shown once stands at the top, and the button that brought it is
+  /// often at the bottom.
+  void _toTop() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   Future<void> _edit(
@@ -99,6 +107,7 @@ class _FirewallsScreenState extends State<FirewallsScreen>
     );
     if (saved == null || !mounted) return;
     setState(() => _feedUrl = saved.feedUrl ?? '');
+    if (_feedUrl.isNotEmpty) _toTop();
     await _c.refresh();
   }
 
@@ -138,6 +147,7 @@ class _FirewallsScreenState extends State<FirewallsScreen>
     final r = await run(() => _c.client.createSecurityFirewallToken(f.id));
     if (r == null) return;
     setState(() => _feedUrl = r.$1.feedUrl ?? '');
+    _toTop();
     await _c.refresh();
   }
 
@@ -174,6 +184,7 @@ class _FirewallsScreenState extends State<FirewallsScreen>
       _leftAt = f.name;
       _left = r.$1;
     });
+    if (_left.isNotEmpty) _toTop();
     await _c.refresh();
   }
 
@@ -184,6 +195,7 @@ class _FirewallsScreenState extends State<FirewallsScreen>
       controller: _c,
       baseUrl: widget.session.baseUrl ?? '',
       title: L.of(context).firewallsTitle,
+      scroll: _scroll,
       builder: _content,
     ),
   );

@@ -140,7 +140,7 @@ pfSense'teki gibi elle girilen kayıtlar kalır. Cloudflare bir hesabın listele
 İnternetteki bir adresin adını veren bulguda **Adresi engelle** de. Adresi, süreyi (1 saatten 7 güne, başta 24 saat) ve yeri seç, parolanı yaz; iki adımlı giriş kullanıyorsan kodu da. Tek oturum açma kullananlar son 10 dakika içinde giriş yapmış olmalıdır.
 **Güvenlik → Engelli adresler** elle yazılan adresi de kabul eder ve neyin, kim tarafından, neden, ne zamana kadar engellendiğini ve her güvenlik duvarının bunu yapıp yapmadığını listeler.
 
-Engellemek için tarayıcıda admin ya da owner olmak gerekir. Engel mobil uygulamadan da kaldırılabilir. **Yenile** her şeyi yeniden sorar.
+Engellemek için admin ya da owner olmak gerekir. Mobil uygulamadan da engellenebilir (**Güvenlik → Engelli adresler** ya da bir bulgudan); uygulama parolanı sorar, sonra on dakika boyunca yeniden sormaz. Güvenlik duvarları orada **Güvenlik → Ayarlar** altında kurulur. **Yenile** her şeyi yeniden sorar.
 
 | Durum | Anlamı |
 |---|---|

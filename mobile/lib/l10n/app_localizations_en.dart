@@ -10820,7 +10820,7 @@ class LEn extends L {
   String get checksColumnLeaves => 'Leaves the host as';
 
   @override
-  String get dmarcUpload => 'Report file';
+  String get dmarcUpload => 'Upload a report';
 
   @override
   String get dmarcFileTooLarge => 'The file is larger than 16 MB.';
@@ -10844,4 +10844,20 @@ class LEn extends L {
   @override
   String get scannerPermissionReasonHint =>
       'At least 3 characters. The organization sees it in its audit log.';
+
+  @override
+  String get telegramSharedBot =>
+      'Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.';
+
+  @override
+  String get telegramOwnBotCreate =>
+      'In Telegram, write /newbot to @BotFather and copy the token it gives you.';
+
+  @override
+  String get telegramOwnBotAdd =>
+      'Add the new bot to the group that gets the notifications. In a private chat, write /start to it.';
+
+  @override
+  String get telegramOwnBotToken =>
+      'Edit the channel, replace the token with the one of the new bot, then link your account here.';
 }

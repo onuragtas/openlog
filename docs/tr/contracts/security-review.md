@@ -24,7 +24,7 @@ harcardı. İncelemeyi kapatmak bekleyenleri hemen, sürenleri 15 saniye içinde
 
 ## 2. Ayarlar, anahtar ve onay {#_2-settings-key-and-consent}
 
-Ayarlar organizasyonundur ve varsayılan olarak kapalıdır. Değiştirmek için oturum açmış bir admin ya da owner gerekir (`security.review.manage`); API anahtarı değiştiremez.
+Ayarlar organizasyonundur ve varsayılan olarak kapalıdır. Değiştirmek için oturum açmış bir admin ya da owner gerekir (`security.review.manage`), cihazda ayrıca [yeniden doğrulama](/tr/contracts/api#step-up-on-a-device); API anahtarı değiştiremez.
 
 - **Anahtar organizasyonun kendisinindir.** `OPENLOG_SECRETS_KEY` ile şifrelenir ve organizasyona bağlıdır; kopyalanan satır çözülmez. Hiçbir API cevabında, logda, audit olayında ve veri dışa
   aktarımında yoktur. Admin API anahtarları (`sk-ant-admin…`) reddedilir. Bütün kurulum için ortak bir anahtar yoktur ve kütüphaneye ortamdaki `ANTHROPIC_API_KEY` ve benzerlerini

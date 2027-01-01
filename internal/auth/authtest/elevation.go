@@ -155,3 +155,19 @@ func elevationGuesses(t *testing.T, e *Env) {
 		t.Errorf("audit events %v", count)
 	}
 }
+
+// A device that signed in before the organization required a second factor goes on reading, and is not elevated with the password alone.
+func elevationTwoFactorRequired(t *testing.T, e *Env) {
+	_, owner := e.Bootstrap("er")
+	e.AddUser(owner, "admin-er", auth.RoleAdmin)
+	_, phone := e.device(e.Email("admin-er"), "phone")
+	e.EnableTwoFactor(owner)
+	_, err := e.Svc.RequireTwoFactor(ctx, owner.P, true, e.Meta)
+	ok(t, err, "require")
+	e.Advance(time.Minute)
+	_, err = e.Svc.Elevate(ctx, phone(), Password, "", e.Meta)
+	expect(t, err, auth.ErrPermissionDenied, "elevate without the second factor the organization requires")
+	if phone().Elevated() {
+		t.Error("elevated")
+	}
+}

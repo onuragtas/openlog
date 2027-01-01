@@ -5286,12 +5286,16 @@
   "checksDeleteBody": "Sürümleri ve sonuçları silinir. Bulguları kalır.",
   "checksSwitchOn": "Aç",
   "checksColumnLeaves": "Sunucudan çıkışı",
-  "dmarcUpload": "Rapor dosyası",
+  "dmarcUpload": "Rapor yükle",
   "dmarcFileTooLarge": "Dosya 16 MB'den büyük.",
   "scannerPermissionTitle": "Kimler tarama yapabilir",
   "scannerPermissionHint": "İşletmeci için: bu kurulumdaki hangi organizasyonlar tarayıcıyı kullanabilir.",
   "scannerPermissionSearch": "Organizasyon ara",
   "scannerPermissionEmpty": "Eşleşen organizasyon yok.",
   "scannerPermissionAllowed": "Tarama izni var",
-  "scannerPermissionReasonHint": "En az 3 karakter. Organizasyon bunu denetim kaydında görür."
+  "scannerPermissionReasonHint": "En az 3 karakter. Organizasyon bunu denetim kaydında görür.",
+  "telegramSharedBot": "Bu botu başka bir program da okuyor. Telegram mesajları yalnızca birine verir; komutlar ve düğme basışları bu yüzden kaybolur. openlog'a kendi botunu verin ya da diğer programı durdurun.",
+  "telegramOwnBotCreate": "Telegram'da @BotFather'a /newbot yazıp yeni bir bot açın ve verdiği token'ı kopyalayın.",
+  "telegramOwnBotAdd": "Yeni botu bildirimlerin gittiği gruba ekleyin. Özel sohbet kullanıyorsanız bota /start yazın.",
+  "telegramOwnBotToken": "Kanalı düzenleyip token'ı yeni botunkiyle değiştirin, sonra burada hesabınızı bağlayın."
 }

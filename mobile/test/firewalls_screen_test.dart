@@ -120,11 +120,17 @@ void main() {
   testWidgets('a list is added, and its address is shown once', (tester) async {
     final s = serve(elevated: false);
     await showSetup(tester, s, page(s));
+    tester.view.physicalSize = const Size(375 * 2, 667 * 2);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('firewall-add-feed')),
+      200,
+    );
     await tapKey(tester, 'firewall-add-feed');
     await type(tester, 'firewall-name', 'Edge');
     await tapAndBeAsked(tester, 'firewall-save');
     await confirmPassword(tester);
-    expect(find.text(_feedUrl), findsOneWidget);
+    expect(find.text(_feedUrl).hitTestable(), findsOneWidget);
     final sent = s.bodyOf('POST security/firewalls');
     expect(sent, {
       'kind': 'feed',

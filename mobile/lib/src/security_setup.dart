@@ -48,6 +48,12 @@ class ReviewNotesController extends SetupController<List<SecurityReviewNote>> {
   Future<List<SecurityReviewNote>> fetch() => client.securityReviewNotes();
 }
 
+/// Somebody else reads the bot of a channel, in the words of the server
+/// (internal/alert/notify/telegram_bot.go). An account linked there would lose
+/// its commands to the other program.
+bool telegramBotIsShared(String error) =>
+    error.startsWith('another program reads the updates of this bot');
+
 /// Items of a list that is typed with spaces, commas or new lines between.
 List<String> typedList(String text) => [
   for (final x in text.split(RegExp(r'[\s,]+')))

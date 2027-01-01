@@ -81,6 +81,10 @@ Uri? referenceUri(String reference) {
 /// What a refused change says; the message of the server when it is one this
 /// app has no words for.
 SessionFailure securityFailureOf(ApiException e) => switch (e.status) {
+  403 when e.code == 'step_up_cancelled' => const SessionFailure(
+    'stepUpCancelled',
+    '',
+  ),
   403 => const SessionFailure('sectionForbidden', ''),
   404 => const SessionFailure('detailGone', ''),
   409 => const SessionFailure('securityConflict', ''),

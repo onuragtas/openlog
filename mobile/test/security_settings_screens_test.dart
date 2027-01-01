@@ -1,8 +1,6 @@
 // The Settings tab of the security section, and two of its pages: the lookup
 // of addresses and the Telegram accounts. And what the other tabs gained: a
 // block by hand, and a DMARC report from a file.
-import 'dart:typed_data';
-
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -208,6 +206,64 @@ void main() {
     await tapKey(tester, 'security-confirm');
     expect(s.changes.last, 'DELETE security/telegram/links/grace');
   });
+
+  for (final (locale, words) in const [
+    ('en', 'Another program reads this bot too.'),
+    ('tr', 'Bu botu başka bir program da okuyor.'),
+  ]) {
+    testWidgets('a bot that another program reads, in $locale', (tester) async {
+      const raw = 'another program reads the updates of this bot';
+      Map<String, Object?> channel(String id, String error) => {
+        'id': id,
+        'name': 'Channel $id',
+        'bot': '',
+        'listening': error.isEmpty,
+        'last_poll_at': null,
+        'error': error,
+        'ignored': 0,
+      };
+      final s = SetupServer(
+        elevated: true,
+        (r) => (
+          200,
+          {
+            'channels': [
+              channel('c1', '$raw: stop it'),
+              channel('c2', 'bad token'),
+            ],
+            'links': <Object?>[],
+          },
+        ),
+      );
+      await showSetup(
+        tester,
+        s,
+        locale: locale,
+        TelegramLinksScreen(
+          session: s.session,
+          controller: TelegramLinksController(s.client),
+        ),
+      );
+      expect(find.textContaining(words), findsOneWidget);
+      expect(find.textContaining(raw), findsNothing);
+      expect(find.textContaining('@BotFather'), findsOneWidget);
+      for (final i in [1, 2, 3]) {
+        expect(find.byKey(Key('telegram-own-bot-$i')), findsOneWidget);
+      }
+      // Any other error stays as the server says it.
+      expect(find.text('bad token'), findsOneWidget);
+      FilledButton link() =>
+          tester.widget(find.byKey(const Key('telegram-link')));
+      expect(link().onPressed, isNull);
+
+      // Only that channel cannot be linked.
+      await tester.tap(find.text('Channel c1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Channel c2').last);
+      await tester.pumpAndSettle();
+      expect(link().onPressed, isNotNull);
+    });
+  }
 
   testWidgets('an address is blocked by hand from the list of blocks', (
     tester,

@@ -43,9 +43,9 @@ Alias okunup yazılırken tam o anda birinin eklediği kayıt kaybolabilir; bu, 
 |---|---|
 | engelleri ve güvenlik duvarlarını görmek | `security.read` |
 | engeli bitirmek | `security.write`: admin ve owner, telefondan da, ve admin rollü API anahtarları |
-| engellemek, yenilemek, güvenlik duvarı tanımlamak, korunan adresleri değiştirmek | `security.block`: tarayıcı oturumu olan admin ya da owner. Cihaz oturumları ve API anahtarları reddedilir |
+| engellemek, yenilemek, güvenlik duvarı tanımlamak, korunan adresleri değiştirmek | `security.block`: admin ya da owner; tarayıcıda ya da cihazda [yeniden doğrulamayla](/tr/contracts/api#step-up-on-a-device) (D-181). API anahtarları reddedilir |
 
-Engellemek ve yenilemek ayrıca organizasyon silmenin istediğini ister: parola ve iki adımlı girişte kod; parolasız hesapta son 10 dakikada açılmış bir oturum. Yanlış parolalar kişi başına sayılır.
+Engellemek ve yenilemek ayrıca organizasyon silmenin istediğini ister: parola ve iki adımlı girişte kod; parolasız hesapta son 10 dakikada açılmış bir oturum. Yanlış parolalar kişi başına sayılır. Cihazda bunun yerini, aynı şeyi isteyen ve on dakika geçerli olan yeniden doğrulama tutar.
 
 `security.Store.BlockLink`, bir bulgunun adresini engellemenin onaylandığı sayfanın adresini verir (`/security/findings/{id}?block=<adres>`); mesajdaki bir düğme içindir. Sayfa, bağlantı ne derse desin yalnız bulgunun adını verdiği adresleri sunar. Engelleyen tek fonksiyon `BlockAddress`'tir. Bir aktör alır ve kişi olmayanı
 reddeder.
@@ -114,4 +114,3 @@ Secret'lar dışında hepsi organizasyonun veri dışa aktarımındadır.
 
 - Güvenlik duvarı zaten açık olan bağlantıları kesmez.
 - İstemciler yayımlanmış API'lere uyan programlara karşı denendi, gerçek bir pfSense ya da Cloudflare hesabında değil.
-- Mobil uygulama engelleri gösterir ve bitirir. Engellemez, çünkü cihaz oturumu bunu yapamaz.

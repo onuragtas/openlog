@@ -140,7 +140,7 @@ Entries made by hand stay, as with pfSense. Cloudflare changes one list of an ac
 On a finding that names an address on the internet, press **Block address**. Choose the address, for how long (1 hour to 7 days, 24 hours at first) and where, and type your password, with the two-factor code if you use one. People who sign in with single sign-on have to have signed in within the last 10 minutes.
 **Security → Blocked addresses** takes an address typed by hand too, and lists what is blocked, by whom, why, until when, and whether each firewall has done it.
 
-Blocking needs an admin or owner in a browser. Ending a block works from the mobile app as well. **Renew** asks for everything again.
+Blocking needs an admin or owner. In the mobile app it works as well (**Security → Blocked addresses**, or from a finding); the app asks for your password, and then not again for ten minutes. Firewalls are set up there under **Security → Settings**. **Renew** asks for everything again.
 
 | State | Meaning |
 |---|---|

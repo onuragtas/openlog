@@ -43,9 +43,9 @@ Between reading the alias and writing it, an entry that somebody adds at the sam
 |---|---|
 | see blocks and firewalls | `security.read` |
 | end a block | `security.write`: admins and owners, from a phone too, and API keys with the role admin |
-| block, renew, set up firewalls, change protected addresses | `security.block`: an admin or owner with a browser session. Device sessions and API keys are refused |
+| block, renew, set up firewalls, change protected addresses | `security.block`: an admin or owner: in a browser, or on a device after a [step-up](api.md#step-up-on-a-device) (D-181). API keys are refused |
 
-Blocking and renewing also need what deleting an organization needs: the password and, with two-factor sign-in, a code; for an account without a password a session of the last 10 minutes. Wrong passwords are counted per person.
+Blocking and renewing also need what deleting an organization needs: the password and, with two-factor sign-in, a code; for an account without a password a session of the last 10 minutes. Wrong passwords are counted per person. On a device the step-up, which takes the same and holds for ten minutes, stands for it.
 
 `security.Store.BlockLink` gives the address of the page where somebody approves blocking an address of a finding (`/security/findings/{id}?block=<address>`), for a button in a message. The page offers only addresses that the finding names, whatever the link says. `BlockAddress` is the one function that blocks. It takes an actor and refuses one
 that is not a person.
@@ -114,4 +114,3 @@ All of it except the secrets is in the organization's data export.
 
 - A firewall does not cut connections that are open already.
 - The clients were tested against programs that follow the published APIs, not against a real pfSense or Cloudflare account.
-- The mobile app shows blocks and ends them. It does not block, because a device session may not.

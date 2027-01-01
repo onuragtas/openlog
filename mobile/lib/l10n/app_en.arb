@@ -5571,12 +5571,16 @@
   "checksDeleteBody": "Its versions and results are deleted. Its findings stay.",
   "checksSwitchOn": "Switch on",
   "checksColumnLeaves": "Leaves the host as",
-  "dmarcUpload": "Report file",
+  "dmarcUpload": "Upload a report",
   "dmarcFileTooLarge": "The file is larger than 16 MB.",
   "scannerPermissionTitle": "Who may scan",
   "scannerPermissionHint": "For the operator: which organizations of this installation may use the scanner.",
   "scannerPermissionSearch": "Search organizations",
   "scannerPermissionEmpty": "No organization matches.",
   "scannerPermissionAllowed": "May scan",
-  "scannerPermissionReasonHint": "At least 3 characters. The organization sees it in its audit log."
+  "scannerPermissionReasonHint": "At least 3 characters. The organization sees it in its audit log.",
+  "telegramSharedBot": "Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.",
+  "telegramOwnBotCreate": "In Telegram, write /newbot to @BotFather and copy the token it gives you.",
+  "telegramOwnBotAdd": "Add the new bot to the group that gets the notifications. In a private chat, write /start to it.",
+  "telegramOwnBotToken": "Edit the channel, replace the token with the one of the new bot, then link your account here."
 }

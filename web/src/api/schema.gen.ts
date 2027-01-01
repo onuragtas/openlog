@@ -1641,7 +1641,7 @@ export interface paths {
         };
         /** @description Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404. */
         get: operations["getSecurityReviewSettings"];
-        /** @description Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
+        /** @description Signed-in admins only, on a device after a step-up. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
         put: operations["updateSecurityReviewSettings"];
         post?: never;
         delete?: never;
@@ -1659,7 +1659,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
+        /** @description Signed-in admins only, on a device after a step-up. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
         post: operations["testSecurityReviewSettings"];
         delete?: never;
         options?: never;
@@ -1746,7 +1746,7 @@ export interface paths {
         /** @description Facts that people wrote down for reviews, newest first. An older server answers 404. */
         get: operations["listSecurityReviewNotes"];
         put?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.create. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.create. */
         post: operations["createSecurityReviewNote"];
         delete?: never;
         options?: never;
@@ -1762,10 +1762,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.update. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.update. */
         put: operations["updateSecurityReviewNote"];
         post?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.delete. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.delete. */
         delete: operations["deleteSecurityReviewNote"];
         options?: never;
         head?: never;
@@ -2153,7 +2153,7 @@ export interface paths {
         /** @description Addresses blocked at the organization's firewalls (blocking.md). A block that has ended and is still at a firewall is among the active ones. Admin or higher. */
         get: operations["listSecurityBlocks"];
         put?: never;
-        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create. */
+        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin only. In a browser with the password and the code of two-factor sign-in, and an account without a password needs a sign-in of the last 10 minutes; on a device after a step-up, which stands for both. Audit event security.block.create. */
         post: operations["createSecurityBlock"];
         delete?: never;
         options?: never;
@@ -2170,7 +2170,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only. */
+        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins only, on a device after a step-up. */
         post: operations["checkSecurityBlock"];
         delete?: never;
         options?: never;
@@ -2207,7 +2207,7 @@ export interface paths {
         /** @description Where addresses can be blocked, and the addresses that never are. Admin or higher. */
         get: operations["listSecurityFirewalls"];
         put?: never;
-        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create. */
+        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins only, on a device after a step-up. Audit event security.firewall.create. */
         post: operations["createSecurityFirewall"];
         delete?: never;
         options?: never;
@@ -2223,7 +2223,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update. */
+        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins only, on a device after a step-up. Audit event security.block.protected.update. */
         put: operations["setSecurityProtectedAddresses"];
         post?: never;
         delete?: never;
@@ -2242,10 +2242,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update. */
+        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.update. */
         put: operations["updateSecurityFirewall"];
         post?: never;
-        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete. */
+        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.delete. */
         delete: operations["deleteSecurityFirewall"];
         options?: never;
         head?: never;
@@ -2263,7 +2263,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only. */
+        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins only, on a device after a step-up. */
         post: operations["checkSecurityFirewall"];
         delete?: never;
         options?: never;
@@ -2282,9 +2282,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create. */
+        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.create. */
         post: operations["createSecurityFirewallToken"];
-        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke. */
+        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.revoke. */
         delete: operations["revokeSecurityFirewallToken"];
         options?: never;
         head?: never;
@@ -2320,7 +2320,7 @@ export interface paths {
         /** @description Custom checks: queries that hosts run on databases of the organization, and watches over database logs, with their newest result (custom-checks.md). Admin or higher. Missing from older servers. */
         get: operations["listSecurityChecks"];
         put?: never;
-        /** @description Creates a check, switched on. Signed-in admins only. Audit event security.check.create. */
+        /** @description Creates a check, switched on. Signed-in admins only, on a device after a step-up. Audit event security.check.create. */
         post: operations["createSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2371,7 +2371,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only. Audit event security.check.test, with the query. */
+        /** @description Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only, on a device after a step-up. Audit event security.check.test, with the query. */
         post: operations["testSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2409,10 +2409,10 @@ export interface paths {
         };
         /** @description A check with its versions and the history of its results. Admin or higher. */
         get: operations["getSecurityCheck"];
-        /** @description Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only. Audit event security.check.update. */
+        /** @description Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only, on a device after a step-up. Audit event security.check.update. */
         put: operations["updateSecurityCheck"];
         post?: never;
-        /** @description Deletes the check, its versions and its history; its findings stay. Signed-in admins only. Audit event security.check.delete. */
+        /** @description Deletes the check, its versions and its history; its findings stay. Signed-in admins only, on a device after a step-up. Audit event security.check.delete. */
         delete: operations["deleteSecurityCheck"];
         options?: never;
         head?: never;
@@ -2429,7 +2429,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin. Audit events security.check.enable, .disable. */
+        /** @description Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin, on a device after a step-up. Audit events security.check.enable, .disable. */
         put: operations["setSecurityCheckEnabled"];
         post?: never;
         delete?: never;
@@ -2449,7 +2449,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Makes an old version the newest one. Signed-in admins only. Audit event security.check.restore. */
+        /** @description Makes an old version the newest one. Signed-in admins only, on a device after a step-up. Audit event security.check.restore. */
         post: operations["restoreSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2646,7 +2646,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only. Audit event security.scanner.options.update. */
+        /** @description Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only, on a device after a step-up. Audit event security.scanner.options.update. */
         put: operations["updateSecurityScannerOptions"];
         post?: never;
         delete?: never;
@@ -2664,7 +2664,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only. Audit event security.scanner.code.create. */
+        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.create. */
         post: operations["createSecurityScannerCode"];
         delete?: never;
         options?: never;
@@ -2684,7 +2684,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Makes an unused code worthless. Signed-in admins only. Audit event security.scanner.code.delete. */
+        /** @description Makes an unused code worthless. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.delete. */
         delete: operations["deleteSecurityScannerCode"];
         options?: never;
         head?: never;
@@ -2703,7 +2703,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only. Audit events security.scanner.remove, api_key.revoke. */
+        /** @description Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only, on a device after a step-up. Audit events security.scanner.remove, api_key.revoke. */
         delete: operations["removeSecurityScanner"];
         options?: never;
         head?: never;
@@ -2879,7 +2879,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only. Admin or higher. */
+        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only, on a device after a step-up. Admin or higher. */
         post: operations["createSecurityTelegramCode"];
         delete?: never;
         options?: never;
@@ -6799,7 +6799,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Organizations of the installation (superadmin) */
+        /** Organizations of the installation (superadmin; on a device after a step-up) */
         get: operations["listOperatorOrgs"];
         put?: never;
         post?: never;
@@ -6878,7 +6878,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Let the organization scan although the installation is open to others (audit org.scanner.allow) */
+        /** Let the organization scan although the installation is open to others (superadmin, on a device after a step-up; audit org.scanner.allow) */
         post: operations["allowOrgScanner"];
         delete?: never;
         options?: never;
@@ -20624,7 +20624,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         checks: components["schemas"]["SecurityCheck"][];
-                        /** @description This caller may write checks; it takes a signed-in browser session */
+                        /** @description This caller may write checks; a device session after a step-up */
                         can_manage: boolean;
                     };
                 };

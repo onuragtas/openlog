@@ -125,7 +125,7 @@ Shapes in [openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/c
 | `POST /security/checks/tests`, `GET /tests/{test_id}` | `security.checks.manage`; only who asked can read the rows |
 | `PUT /security/checks/{id}/enabled` | off: `security.write`. On: `security.checks.manage` |
 
-`security.checks.manage` is for admins and owners in a browser session, like `security.scanner.manage`: no API key and no phone. So Terraform cannot create a check; to keep checks in version control, define them in the file on the host (§2).
+`security.checks.manage` is for signed-in admins and owners, on a device after a [step-up](api.md#step-up-on-a-device) (D-181), and for no API key. So Terraform cannot create a check; to keep checks in version control, define them in the file on the host (§2).
 
 - A `PUT` names the version that was edited; another one is refused with `409`. 50 versions are kept, and an old one can be restored.
 - Checks from a file have ids that start with `host.` and are changed there. They can be switched off here, which stops the findings and not the query. One that leaves the file goes silent and is deleted here by a person.
@@ -137,7 +137,7 @@ Audit log: `security.check.create`, `.update`, `.restore`, `.enable`, `.disable`
 ## 8. What a stolen administrator account can read
 
 Whoever controls an administrator's session in openlog, or openlog itself, can write any `SELECT` and read its result with "Test now": **everything that the database account of an entry with `sql_from_openlog: true` may read**,
-seven rows of eight columns at a time. That needs a browser session, and every test is in the audit log with its query. They cannot write, run a second statement, use another account or database, raise the limits above, or
+seven rows of eight columns at a time. That needs a browser session, or a device and the password, and every test is in the audit log with its query. They cannot write, run a second statement, use another account or database, raise the limits above, or
 reach a database whose entry does not allow it. Against somebody who controls openlog itself, the audit log is no protection.
 
 So: give the account `SELECT` on the columns the checks need and on nothing else. Where even that is too much, leave `sql_from_openlog` off and keep the definitions in the file, or set `values: none`.

@@ -3500,8 +3500,8 @@ paths:
       tags: [security]
       operationId: createSecurityBlock
       description: >-
-        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin only, in a browser with the password and the
-        code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create.
+        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin only. In a browser with the password and the
+        code of two-factor sign-in, and an account without a password needs a sign-in of the last 10 minutes; on a device after a step-up, which stands for both. Audit event security.block.create.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockInput" } } }
@@ -4414,7 +4414,7 @@ paths:
       operationId: createSecurityTelegramCode
       description: >-
         A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and
-        replaces an earlier one. Signed-in people only. Admin or higher.
+        replaces an earlier one. Signed-in people only, on a device after a step-up. Admin or higher.
       requestBody:
         required: true
         content:
@@ -10684,7 +10684,7 @@ paths:
     get:
       tags: [operator]
       operationId: listOperatorOrgs
-      summary: Organizations of the installation (superadmin)
+      summary: Organizations of the installation (superadmin; on a device after a step-up)
       parameters:
         - { name: q, in: query, description: Name, tenant id, organization id or member e-mail substring, schema: { type: string } }
         - { name: plan, in: query, description: Effective plan id, schema: { type: string } }
@@ -10771,7 +10771,7 @@ paths:
     post:
       tags: [operator]
       operationId: allowOrgScanner
-      summary: Let the organization scan although the installation is open to others (audit org.scanner.allow)
+      summary: Let the organization scan although the installation is open to others (superadmin, on a device after a step-up; audit org.scanner.allow)
       requestBody:
         required: true
         content:

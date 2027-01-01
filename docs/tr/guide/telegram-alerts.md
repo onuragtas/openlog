@@ -77,7 +77,7 @@ Varsayılan olarak kapalıdır. Açıkken bir yönetici bulguyu sohbetten üstle
 
 1. Yalnızca openlog'a ait bir bot kullan. Telegram bir botun mesajlarını tek programa verir; okuyan ikinci program onları openlog'un elinden alır.
 2. **Alarmlar → Kanallar** altında kanalı düzenle ve **Güvenlik bulgularının altında düğmeler**'i aç.
-3. **Güvenlik → Ayarlar → Telegram düğmeleri**'ni aç ve **Telegram hesabımı bağla**'ya bas. Gösterdiği `/link …` satırını bota özel sohbette ya da kanalın sohbetinde gönder. 10 dakika içinde, bir kez kullanılır. Her yönetici bunu web konsolunda oturum
+3. **Güvenlik → Ayarlar → Telegram düğmeleri**'ni aç ve **Telegram hesabımı bağla**'ya bas; web konsolunda ya da önce parolanı soran mobil uygulamada. Gösterdiği `/link …` satırını bota özel sohbette ya da kanalın sohbetinde gönder. 10 dakika içinde, bir kez kullanılır. Her yönetici bunu web konsolunda oturum
    açarak kendisi için yapar.
 
 Grupta bot, yönetici olmadan `/status` gibi komutları ve kendi mesajlarına verilen yanıtları görür; gizlilik modu açık olduğu sürece (varsayılan budur) orada yazılan başka bir şeyi görmez. openlog yalnızca komutlara bakar. Birden çok bot olan grupta `/status@botun` yaz.

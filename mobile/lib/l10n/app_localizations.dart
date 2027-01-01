@@ -18542,7 +18542,7 @@ abstract class L {
   /// No description provided for @dmarcUpload.
   ///
   /// In en, this message translates to:
-  /// **'Report file'**
+  /// **'Upload a report'**
   String get dmarcUpload;
 
   /// No description provided for @dmarcFileTooLarge.
@@ -18586,6 +18586,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'At least 3 characters. The organization sees it in its audit log.'**
   String get scannerPermissionReasonHint;
+
+  /// No description provided for @telegramSharedBot.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.'**
+  String get telegramSharedBot;
+
+  /// No description provided for @telegramOwnBotCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'In Telegram, write /newbot to @BotFather and copy the token it gives you.'**
+  String get telegramOwnBotCreate;
+
+  /// No description provided for @telegramOwnBotAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the new bot to the group that gets the notifications. In a private chat, write /start to it.'**
+  String get telegramOwnBotAdd;
+
+  /// No description provided for @telegramOwnBotToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the channel, replace the token with the one of the new bot, then link your account here.'**
+  String get telegramOwnBotToken;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

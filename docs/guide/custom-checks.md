@@ -210,7 +210,7 @@ It never counts as clean. After two failures in a row, or when nothing arrives f
 
 - A query shows that something is wrong, not who did it, and a clever intruder can write rows that satisfy it. Together with a watch it is much harder.
 - A database superuser can hide what they do in their own session. Their connection is still reported.
-- Switching a check off is possible on the phone. Writing one needs a browser.
+- Writing a check and trying it also works in the mobile app, which asks for your password first. Switching one off needs no password.
 - Tested with PostgreSQL 17 and MariaDB 11.4. Not tested with managed services such as RDS, where the log reaches you in another way.
 
 The details are in the [contract](/contracts/custom-checks).
