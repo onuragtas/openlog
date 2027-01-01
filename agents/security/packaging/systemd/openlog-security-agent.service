@@ -71,6 +71,7 @@ MemoryMax=200M
 CPUQuota=20%
 TasksMax=64
 Nice=10
+IOSchedulingClass=idle
 
 [Install]
 WantedBy=multi-user.target

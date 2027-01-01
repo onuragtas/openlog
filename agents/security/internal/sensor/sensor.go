@@ -15,6 +15,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/onuragtas/openlog/agents/security/internal/config"
@@ -49,6 +50,8 @@ const (
 	statusRetry = 15 * time.Second
 	// startGrace: reading everything for the first time costs more than keeping up.
 	startGrace = 2 * time.Minute
+	// scanGrace is the same for the first walk over every file system, which limits itself (files.firstShare).
+	scanGrace = time.Hour
 )
 
 // Sensor is a running sensor.
@@ -62,6 +65,8 @@ type Sensor struct {
 	suid    *files.Collector // has its own state and its own loop: its walk can take minutes
 	db      *pkgdb.DB
 	started time.Time
+	// scanned: the first walk for setuid programs is over.
+	scanned atomic.Bool
 
 	identityMu sync.Mutex
 	hostID     string
@@ -294,6 +299,7 @@ func (s *Sensor) fileLoop(ctx context.Context) {
 func (s *Sensor) suidLoop(ctx context.Context) {
 	for {
 		s.pass(ctx, s.suid, []string{sensorevent.CategorySUID})
+		s.scanned.Store(true)
 		if !sleep(ctx, suidEvery) {
 			return
 		}
@@ -661,6 +667,12 @@ func (s *Sensor) shedLevel() int {
 	return s.level
 }
 
+// starting reports whether the sensor is still reading the host for the first time.
+func (s *Sensor) starting(now time.Time) bool {
+	up := now.Sub(s.started)
+	return up < startGrace || !s.scanned.Load() && up < scanGrace
+}
+
 func (s *Sensor) budgetLoop(ctx context.Context) {
 	b := budget{cpuLimit: s.cfg.CPUPercent, memLimit: s.cfg.MemoryBytes}
 	last, at := cpuTime(), time.Now()
@@ -673,7 +685,7 @@ func (s *Sensor) budgetLoop(ctx context.Context) {
 			debug.FreeOSMemory()
 			rss = residentBytes()
 		}
-		level, reason := b.step(percent, rss, now, now.Sub(s.started) < startGrace)
+		level, reason := b.step(percent, rss, now, s.starting(now))
 		s.stMu.Lock()
 		changed := level != s.level
 		s.level, s.levelReason, s.cpu, s.rss = level, reason, b.average(), rss

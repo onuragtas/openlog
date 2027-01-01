@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/onuragtas/openlog/agents/security/internal/config"
 	"github.com/onuragtas/openlog/agents/security/internal/kernel"
@@ -62,7 +63,15 @@ func run() int {
 func test(cfg config.Config) int {
 	code := 0
 	fmt.Printf("endpoint:    %s\n", cfg.Endpoint)
-	if id, fingerprint, err := sensor.Identity(cfg); err != nil {
+	id, fingerprint, err := sensor.Identity(cfg)
+	for range 20 { // right after an installation the infra agent is still starting
+		if err == nil {
+			break
+		}
+		time.Sleep(time.Second)
+		id, fingerprint, err = sensor.Identity(cfg)
+	}
+	if err != nil {
 		fmt.Printf("host key:    %v\n", err)
 		code = 1
 	} else {

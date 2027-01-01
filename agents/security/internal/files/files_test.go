@@ -2,10 +2,12 @@ package files
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
@@ -128,5 +130,47 @@ func TestParseMounts(t *testing.T) {
 	m := parseMounts("22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw\n30 22 0:25 / /my\\040tmp rw,nosuid,nodev - tmpfs tmpfs rw\nbroken\n")
 	if len(m) != 2 || m[0].fstype != "ext4" || m[0].nosuid || m[1].point != "/my tmp" || !m[1].nosuid {
 		t.Fatalf("%+v", m)
+	}
+}
+
+// After the first walk, which has to be complete for the baseline, a walk over everything is spread over passes: its cost per pass does not
+// grow with the number of files, and it still gets to the end.
+func TestSUIDDeepWalkIsSpread(t *testing.T) {
+	root := t.TempDir()
+	for i := range 2000 {
+		d := filepath.Join(root, "data", fmt.Sprint(i%20), fmt.Sprint(i))
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(d, "f"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dev, ok := device(root)
+	if !ok {
+		t.Fatal("no device")
+	}
+	c := &Collector{Root: root}
+	c.suid.found, c.suid.devs = map[string]bool{}, map[uint64]bool{}
+	c.suid.deep = []deepDir{{"/", dev}}
+	target := filepath.Join(root, "data", "0", "0", "f")
+	if err := os.Chmod(target, 0o755|os.ModeSetuid); err != nil {
+		t.Fatal(err)
+	}
+	c.deepWalk(t.Context(), time.Nanosecond)
+	if len(c.suid.deep) == 0 {
+		t.Fatal("one turn walked everything")
+	}
+	turns := 1
+	for ; len(c.suid.deep) > 0 && turns < 10_000; turns++ {
+		c.deepWalk(t.Context(), time.Nanosecond)
+	}
+	if turns < 2 || !c.suid.found["/data/0/0/f"] {
+		t.Fatalf("%d turns, found %v", turns, c.suid.found)
+	}
+	// Another file system below is left to its own walk.
+	c.suid.deep = []deepDir{{"/", dev + 1}}
+	if c.deepWalk(t.Context(), time.Hour); len(c.suid.deep) != 0 {
+		t.Fatal("crossed into another file system")
 	}
 }
