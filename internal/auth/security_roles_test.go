@@ -57,6 +57,14 @@ func TestTheScannersKey(t *testing.T) {
 	if Authorize(&Principal{Kind: KindAPIKey, OrgID: "o", TenantID: "t", Role: RoleAdmin}, ActManageScanner) == nil {
 		t.Error("an API key can add targets")
 	}
+	for _, kind := range []Kind{KindAPIKey, KindDevice} {
+		if Authorize(&Principal{Kind: kind, OrgID: "o", TenantID: "t", Role: RoleAdmin}, ActManageChecks) == nil {
+			t.Errorf("a %s can send SQL to a database", kind)
+		}
+	}
+	if Authorize(&Principal{Kind: KindSession, UserID: "u", OrgID: "o", TenantID: "t", Role: RoleAdmin}, ActManageChecks) != nil {
+		t.Error("an admin in a browser cannot write custom checks")
+	}
 }
 
 // The key of an AI tool reads what a viewer key reads and the findings. Every other action is refused, those added later included.

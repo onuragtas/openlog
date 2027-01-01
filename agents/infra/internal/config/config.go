@@ -59,8 +59,9 @@ type Config struct {
 	Containers        Containers         `yaml:"containers"`
 	Logs              LogsConfig         `yaml:"logs"`
 	Integrations      IntegrationsConfig `yaml:"integrations"`
-	Prometheus        PrometheusConfig   `yaml:"prometheus"` // prometheus.go
-	SQLChecks         []SQLCheck         `yaml:"sql_checks"` // sqlchecks.go
+	Prometheus        PrometheusConfig   `yaml:"prometheus"`    // prometheus.go
+	SQLChecks         []SQLCheck         `yaml:"sql_checks"`    // sqlchecks.go
+	CustomChecks      CustomChecks       `yaml:"custom_checks"` // customchecks.go
 	Update            UpdateConfig       `yaml:"update"`
 	Release           ReleaseConfig      `yaml:"release"`
 	PHPForwarder      PHPForwarder       `yaml:"php_forwarder"`
@@ -465,6 +466,7 @@ func (c *Config) Validate(requireExport bool) error {
 	errs = append(errs, c.Integrations.validate()...)
 	errs = append(errs, c.Prometheus.validate()...)
 	errs = append(errs, validateSQLChecks(c.SQLChecks)...)
+	errs = append(errs, c.CustomChecks.validate()...)
 	errs = append(errs, c.PHPForwarder.validate()...)
 	errs = append(errs, c.PHPAgent.validate()...)
 	errs = append(errs, c.JavaAgent.validate()...)

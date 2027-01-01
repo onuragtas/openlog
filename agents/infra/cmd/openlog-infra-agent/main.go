@@ -20,6 +20,7 @@ import (
 
 	"github.com/onuragtas/openlog/agents/infra/internal/agent"
 	"github.com/onuragtas/openlog/agents/infra/internal/config"
+	"github.com/onuragtas/openlog/agents/infra/internal/customcheck"
 	"github.com/onuragtas/openlog/agents/infra/internal/phpaccess"
 	"github.com/onuragtas/openlog/agents/infra/internal/release"
 	"github.com/onuragtas/openlog/agents/infra/internal/update"
@@ -230,6 +231,10 @@ func run() int {
 	wg.Go(func() { java.Run(ctx) })
 	wg.Go(func() { prof.Run(ctx) })
 	wg.Go(func() { sec.Run(ctx) })
+	checks := customcheck.New(customcheck.Options{Config: &cfg.CustomChecks, Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey,
+		UserAgent: update.AgentName + "/" + ver, AgentVersion: ver, HostID: a.HostID(), HostName: a.HostName(), StateDir: cfg.StateDir,
+		Identity: a.Identity(), Log: log.With("component", "custom_checks")})
+	wg.Go(func() { checks.Run(ctx) })
 
 	if err := a.Run(ctx); err != nil {
 		log.Error("agent failed", "error", err)

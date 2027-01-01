@@ -442,6 +442,7 @@ func (c *Config) Warnings() []string {
 	out = append(out, c.platformWarnings(runtime.GOOS)...)
 	out = append(out, c.Prometheus.warnings()...)
 	out = append(out, sqlCheckWarnings(c.SQLChecks)...)
+	out = append(out, c.CustomChecks.warnings()...)
 	for _, id := range IntegrationIDs {
 		ic := c.Integrations.Integration(id)
 		if ic.Password.IsLiteral() {

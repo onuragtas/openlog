@@ -384,3 +384,71 @@ export async function deleteSecurityOutboundRule(id: string): Promise<void> {
 export async function setSecurityOutboundAlerts(enabled: boolean): Promise<void> {
   expectOk(await api.PUT("/api/v1/security/outbound/alerts", { body: { enabled } }));
 }
+
+// ---- Custom checks (docs/contracts/custom-checks.md, D-175) ----
+
+export type SecurityCheck = S["SecurityCheck"];
+export type SecurityCheckDetail = S["SecurityCheckDetail"];
+export type SecurityCheckDefinition = S["SecurityCheckDefinition"];
+export type SecurityCheckQuery = S["SecurityCheckQuery"];
+export type SecurityCheckWatch = S["SecurityCheckWatch"];
+export type SecurityCheckState = S["SecurityCheckState"];
+export type SecurityCheckHost = S["SecurityCheckHost"];
+export type SecurityCheckTemplate = S["SecurityCheckTemplate"];
+export type SecurityCheckTest = S["SecurityCheckTest"];
+
+export const securityChecksQuery = () =>
+  queryOptions({
+    queryKey: ["security", "checks", "list"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/checks", { signal })),
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export const securityCheckQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["security", "checks", "one", id],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/checks/{id}", { params: { path: { id } }, signal })),
+  });
+
+export const securityCheckHostsQuery = () =>
+  queryOptions({
+    queryKey: ["security", "checks", "hosts"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/checks/hosts", { signal })).hosts,
+  });
+
+export const securityCheckTemplatesQuery = () =>
+  queryOptions({
+    queryKey: ["security", "checks", "templates"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/checks/templates", { signal })).templates,
+    staleTime: Infinity,
+  });
+
+export async function createSecurityCheck(id: string, definition: SecurityCheckDefinition): Promise<SecurityCheckDetail> {
+  return unwrap(await api.POST("/api/v1/security/checks", { body: { id, definition } }));
+}
+
+export async function updateSecurityCheck(id: string, version: number, definition: SecurityCheckDefinition): Promise<SecurityCheckDetail> {
+  return unwrap(await api.PUT("/api/v1/security/checks/{id}", { params: { path: { id } }, body: { version, definition } }));
+}
+
+export async function restoreSecurityCheck(id: string, version: number): Promise<SecurityCheckDetail> {
+  return unwrap(await api.POST("/api/v1/security/checks/{id}/restore", { params: { path: { id } }, body: { version } }));
+}
+
+export async function enableSecurityCheck(id: string, enabled: boolean): Promise<void> {
+  expectOk(await api.PUT("/api/v1/security/checks/{id}/enabled", { params: { path: { id } }, body: { enabled } }));
+}
+
+export async function deleteSecurityCheck(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/checks/{id}", { params: { path: { id } } }));
+}
+
+/** Asks the host to run the query once, and waits for its answer. */
+export async function testSecurityCheck(hostId: string, query: SecurityCheckQuery, pollMs = 1500): Promise<SecurityCheckTest> {
+  let test = unwrap(await api.POST("/api/v1/security/checks/tests", { body: { host_id: hostId, query } }));
+  while (test.status === "queued" || test.status === "running") {
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+    test = unwrap(await api.GET("/api/v1/security/checks/tests/{test_id}", { params: { path: { test_id: test.id } } }));
+  }
+  return test;
+}

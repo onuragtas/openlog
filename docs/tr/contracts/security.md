@@ -11,7 +11,7 @@ Yalnızca PostgreSQL auth modunda çalışır.
 
 | Parça | Anlamı |
 |---|---|
-| `source` | `rules` (log kuralları, §4), `openlog` (taramanın kendisi hakkında, §7) veya bir tarayıcının adı |
+| `source` | `rules` (log kuralları, §4), `openlog` (taramanın kendisi hakkında, §7), `openlog-checks` (organizasyonun bir sorgusu, [custom-checks.md](custom-checks.md)) veya bir tarayıcının adı |
 | `rule_id` | kural ya da tarayıcının o kontrole verdiği id |
 | `kind` | `event`: oldu. `state`: düzeltilene kadar böyle |
 | `severity` | `critical`, `high`, `medium`, `low`, `info` |
@@ -65,6 +65,7 @@ için hedef yoktur.
 | `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
 | `security.review.manage` | AI ile incelemenin ayarları, anahtarı ve notları ([security-review.md](/tr/contracts/security-review)); inceleme istemek `security.write`'tır | oturum açmış admin, owner |
 | `security.block` | bir adresin güvenlik duvarında engellenmesini onaylamak, güvenlik duvarı tanımlamak ([blocking.md](/tr/contracts/blocking)) | admin, owner; yalnız tarayıcıda |
+| `security.checks.manage` | özel kontrol yazmak ve sorgusunu denemek ([custom-checks.md](custom-checks.md) §7) | tarayıcı oturumundaki admin ve owner |
 | `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları; elindeki tarama için `scanner` rolü |
 
 Bulgular bir organizasyonun zayıf yerlerini söyler; bu yüzden member ve viewer görmez. Yetkiler `internal/auth/roles.go` içindeki matrisin satırlarıdır;
@@ -77,7 +78,7 @@ araçlarda ([`openlog-mcp`](/tr/operations/mcp) gibi) bunu kullan: bulgu metnini
 
 Audit log: `security.finding.view` (ayrıntının her okunuşu), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
-`security.results.ingest`.
+`security.results.ingest`. Özel kontrollerinkiler [custom-checks.md](custom-checks.md) §7'dedir.
 
 ## 4. Kurallar {#_4-rules}
 
@@ -110,7 +111,7 @@ openlog:
 |---|---|
 | `id` | `a-z0-9._-`, en çok 100. `openlog.` ayrılmıştır. Sonradan değişemez |
 | `level` | `critical`, `high`, `medium`, `low`, `informational` |
-| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` ve `syslog` (herhangi bir program) ya da bir programın adı. Bunun yerine `category` verilebilir: `process_creation`, `network_connection`, `file_event`; [güvenlik sensörünün](security-sensor.md) olayları üzerindedir, §6 |
+| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` ve `syslog` (herhangi bir program) ya da bir programın adı. Bunun yerine `category` verilebilir: `process_creation`, `network_connection`, `file_event`; [güvenlik sensörünün](security-sensor.md) olayları üzerindedir, §6. `database_activity` izlenen bir veritabanının logu üzerindedir ([custom-checks.md](custom-checks.md) §5) |
 | alanlar | `message`, `program`, `pid`, `unit`, `command`, `source`, `file.path`, `host.name`, `syslog.host` ve `openlog.extract`'in buldukları |
 | modifier | `contains`, `startswith`, `endswith`, `re` (RE2), `re\|i`, `all`. `re` dışında büyük/küçük harf fark etmez. `*` ve `?` joker karakterleri yok |
 | `condition` | `and`, `or`, `not`, parantez, `1 of x*`, `all of x*`, `1 of them`, `all of them`. `timeframe` ve toplama yok; `correlate`'e bak |
@@ -161,7 +162,7 @@ log ya da host istemez ve dakikada bir değerlendirilirler. Konu hesaptır (`acc
 | `openlog.signin-code-failures` doğru parola ve yanlış ikinci adım, saatte 5 kez | high |
 | `openlog.signin-many-accounts` bir adresten bir saatte organizasyonun 5 hesabı için başarısız giriş | medium |
 
-Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır.
+Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır; veritabanları ve özel kontroller hakkındakiler (`openlog.database-*`, `openlog.check-*`) [custom-checks.md](custom-checks.md) §5 ve §6'dadır.
 
 ## 5. Değerlendirme {#_5-evaluation}
 
@@ -189,7 +190,7 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Ciddi olanlar:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending` ve `openlog.host-exploited-package` durumları, açıldıklarında ya da yeniden açıldıklarında; ayrıca bir saldırıyı (§14) high ya da
+- **Ciddi olanlar:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, özel kontrol ve veritabanı denetimi durumları, açıldıklarında ya da yeniden açıldıklarında; ayrıca bir saldırıyı (§14) high ya da
   critical yapan daha hafif bir olay. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son mesaj bunu söyler.
 - **Host ve dakika başına tek mesaj.** Critical bulgu hemen gider. High bulgu, aynı host'un diğer bulgularını en çok bir dakika bekler ve hepsi tek mesajda gelir; critical bulgu bekleyenleri de yanına alır. Telegram, Slack, Teams ve e-posta
   bulguları birlikte alır. Webhook, PagerDuty ve Opsgenie bulgu başına bir mesaj alır, çünkü alıcıları bulgu bazında sayar. O dakika içinde üstlenilen ya da kapatılan bulgu gönderilmez.
@@ -357,7 +358,7 @@ Kabul edilen riskler `accepted` içinde sayılır ve maddeyi açık yapmaz. Her 
 
 | Kontrol | Ne zaman izler |
 |---|---|
-| `rule:<id>`, her yerleşik kural için bir tane (§4) | kural açık, kurallar son bir saatte hatasız çalışmış ve son 24 saatte sistem logu gelmiş |
+| `rule:<id>`, her yerleşik kural için bir tane (§4) | kural açık, kurallar son bir saatte hatasız çalışmış ve son 24 saatte sistem logu gelmiş; `openlog.database-*` için log yerine: bir veritabanı izlemesi açık, `openlog.check-*` için: bir özel kontrol açık |
 | `system_logs` | son 24 saatte bir host sistem logunu göndermiş |
 | `host_inventory` | son 24 saatte bir host envanter göndermiş |
 | `host_vulnerabilities`, `app_libraries` | duyurular son 7 günde eşitlenmiş; envanteri olan bir host ya da kütüphane listesi olan, çalışan bir servis var |

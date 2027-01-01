@@ -11,6 +11,7 @@ import { AddressSettings } from "@/components/security/AddressSettings";
 import { AttackDetail, AttacksList } from "@/components/security/Attacks";
 import { ComplianceView } from "@/components/security/ComplianceView";
 import { BlocksList } from "@/components/security/BlocksList";
+import { CustomChecks } from "@/components/security/CustomChecks";
 import { ExceptionsList } from "@/components/security/ExceptionsList";
 import { FindingDetail } from "@/components/security/FindingDetail";
 import { FirewallSettings } from "@/components/security/FirewallSettings";
@@ -42,6 +43,7 @@ const TABS = [
   { to: "/security/sensors", label: "security.tabs.sensors" },
   { to: "/security/outbound", label: "security.tabs.outbound" },
   { to: "/security/rules", label: "security.tabs.rules" },
+  { to: "/security/checks", label: "security.tabs.checks" },
   { to: "/security/scanner", label: "security.tabs.scanner" },
   { to: "/security/compliance", label: "security.tabs.compliance" },
   { to: "/security/settings", label: "security.tabs.settings" },
@@ -216,6 +218,10 @@ export function SecuritySettingsPage() {
       <TelegramLinks />
     </div>
   );
+}
+
+export function SecurityChecksPage() {
+  return <CustomChecks />;
 }
 
 export function SecurityScannerPage() {

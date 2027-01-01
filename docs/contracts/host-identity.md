@@ -26,7 +26,7 @@ Shared implementation of the wire format, used by the agent and by ingest: Go pa
 
 ## 2. The signature
 
-One header on `POST /v1/metrics`, `/v1/logs`, `/v1/traces` and `/v1/openlog/agent/sync`:
+One header on `POST /v1/metrics`, `/v1/logs`, `/v1/traces`, `/v1/openlog/agent/sync` and `/v1/openlog/agent/checks` ([custom-checks.md](custom-checks.md) §4):
 
 ```
 Openlog-Host-Identity: v1.<host id>.<public key>.<unix ms>.<nonce>.<signature>

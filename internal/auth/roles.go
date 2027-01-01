@@ -172,6 +172,9 @@ const (
 	ActBlockAddress Action = "security.block"
 	// ActLinkTelegram is linking the caller's own Telegram account, which can then acknowledge findings (alerting.md §5.3). A key has none.
 	ActLinkTelegram Action = "security.telegram.link"
+	// ActManageChecks is writing custom checks and trying their queries (custom-checks.md §7). Signed-in people only: the query runs on a
+	// database of the organization, and who tries it sees rows. Switching a check off is ActWriteSecurity.
+	ActManageChecks Action = "security.checks.manage"
 	// ActRunScans is what openlog-scanner itself does. No person and no other key can, not even an admin's: taking a scan opens the time in
 	// which its connections are not reported.
 	ActRunScans Action = "security.scanner.run"
@@ -243,6 +246,7 @@ var matrix = map[Action]Permission{
 	ActManageReviews:  {Min: RoleAdmin, UserOnly: true},
 	ActBlockAddress:   {Min: RoleAdmin, UserOnly: true},
 	ActLinkTelegram:   {Min: RoleAdmin, UserOnly: true},
+	ActManageChecks:   {Min: RoleAdmin, UserOnly: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.

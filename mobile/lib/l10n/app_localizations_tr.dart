@@ -7247,6 +7247,102 @@ class LTr extends L {
   String get securityRuleSignIn => 'openlog girişi';
 
   @override
+  String get securityTabChecks => 'Özel kontroller';
+
+  @override
+  String get securityRuleDatabase => 'izlenen veritabanının logu';
+
+  @override
+  String get securityRuleChecks => 'özel kontrollerin kendisi';
+
+  @override
+  String get securityChecksHint =>
+      'Kendi veriniz hakkında kendi kurallarınız. Web\'de yazılır ve denenir; buradan birini kapatabilirsiniz.';
+
+  @override
+  String get securityChecksEmpty => 'Henüz özel kontrol yok.';
+
+  @override
+  String get securityCheckOk => 'Temiz';
+
+  @override
+  String get securityCheckViolated => 'Bir şey buldu';
+
+  @override
+  String get securityCheckError => 'Çalışmıyor';
+
+  @override
+  String get securityCheckSilent => 'Sustu';
+
+  @override
+  String get securityCheckWaiting => 'Henüz sonuç yok';
+
+  @override
+  String get securityCheckWatch => 'Veritabanı izlemesi';
+
+  @override
+  String get securityCheckOnHost => 'Sunucuda tanımlı';
+
+  @override
+  String securityCheckRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satır',
+      one: '$count satır',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityCheckMoreRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satırdan fazla',
+      one: '$count satırdan fazla',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityCheckLastRun(String at) {
+    return 'Son çalışma: $at';
+  }
+
+  @override
+  String securityCheckLastLine(String at) {
+    return 'Veritabanı logunun son satırı: $at';
+  }
+
+  @override
+  String get securityCheckHistory => 'Sonuçlar';
+
+  @override
+  String get securityCheckNoHistory => 'Henüz çalışmadı.';
+
+  @override
+  String securityCheckRuns(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count çalışma',
+      one: '$count çalışma',
+    );
+    return '$_temp0, $from – $to';
+  }
+
+  @override
+  String get securityCheckOffTitle => 'Bu kontrol kapatılsın mı?';
+
+  @override
+  String get securityCheckOffBody =>
+      'Bir şey bulacağı zaman kimseye haber verilmez. Yalnız web\'den yeniden açılabilir.';
+
+  @override
+  String get securityCheckOffConfirm => 'Kapat';
+
+  @override
   String get securityRuleHost => 'sunucunun kendisi';
 
   @override

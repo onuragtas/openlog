@@ -60,9 +60,16 @@ func pgError(err error) error {
 }
 
 func countPostgreSQL(ctx context.Context, c *config.SQLCheck, password string) (int64, error) {
+	var n int64
+	err := withPostgreSQL(ctx, c, password, func(tx pgx.Tx) error { return tx.QueryRow(ctx, countStatement(c)).Scan(&n) })
+	return n, err
+}
+
+// withPostgreSQL runs fn in a read-only transaction as the role of the check, after making sure that the role can do no more than read.
+func withPostgreSQL(ctx context.Context, c *config.SQLCheck, password string, fn func(tx pgx.Tx) error) error {
 	cfg, err := pgx.ParseConfig("sslmode=prefer connect_timeout=" + strconv.Itoa(int(connectTimeout.Seconds())))
 	if err != nil {
-		return 0, failed("configuration")
+		return failed("configuration")
 	}
 	if sock, ok := strings.CutPrefix(c.Endpoint, "unix:"); ok { // .../.s.PGSQL.5432
 		cfg.Host = path.Dir(sock)
@@ -74,7 +81,7 @@ func countPostgreSQL(ctx context.Context, c *config.SQLCheck, password string) (
 		host, port, _ := net.SplitHostPort(c.Endpoint)
 		p, err := strconv.ParseUint(port, 10, 16)
 		if err != nil {
-			return 0, failed("configuration")
+			return failed("configuration")
 		}
 		cfg.Host, cfg.Port = host, uint16(p)
 		for _, fb := range cfg.Fallbacks {
@@ -82,7 +89,7 @@ func countPostgreSQL(ctx context.Context, c *config.SQLCheck, password string) (
 		}
 		tc, err := tlsConfig(c.TLS, host)
 		if err != nil {
-			return 0, err
+			return err
 		}
 		if tc != nil {
 			cfg.TLSConfig, cfg.Fallbacks = tc, nil
@@ -94,7 +101,7 @@ func countPostgreSQL(ctx context.Context, c *config.SQLCheck, password string) (
 	cfg.DefaultQueryExecMode = pgx.QueryExecModeExec
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
-		return 0, pgError(err)
+		return pgError(err)
 	}
 	defer func() {
 		cctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -103,7 +110,7 @@ func countPostgreSQL(ctx context.Context, c *config.SQLCheck, password string) (
 	}()
 	tx, err := conn.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return 0, pgError(err)
+		return pgError(err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	ms := strconv.FormatInt(c.EffectiveTimeout().Milliseconds(), 10)
@@ -115,22 +122,21 @@ func countPostgreSQL(ctx context.Context, c *config.SQLCheck, password string) (
 			coalesce(bool_or(pg_has_role(session_user, oid, 'MEMBER')) FILTER (WHERE rolname IN
 				('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files', 'pg_signal_backend')), false)
 		FROM pg_roles`).Scan(&super, &member); err != nil {
-		return 0, pgError(err)
+		return pgError(err)
 	}
 	if super {
-		return 0, failed("superuser_refused")
+		return failed("superuser_refused")
 	}
 	if member {
-		return 0, failed("privileged_role_refused")
+		return failed("privileged_role_refused")
 	}
 	if _, err := tx.Exec(ctx, "SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $1, true)", ms); err != nil {
-		return 0, pgError(err)
+		return pgError(err)
 	}
-	var n int64
-	if err := tx.QueryRow(ctx, countStatement(c)).Scan(&n); err != nil {
-		return 0, pgError(err)
+	if err := fn(tx); err != nil {
+		return pgError(err)
 	}
-	return n, nil
+	return nil
 }
 
 func mysqlError(err error) error {
@@ -146,6 +152,13 @@ func mysqlError(err error) error {
 }
 
 func countMySQL(ctx context.Context, c *config.SQLCheck, password string) (int64, error) {
+	var n int64
+	err := withMySQL(ctx, c, password, func(conn *sql.Conn) error { return conn.QueryRowContext(ctx, countStatement(c)).Scan(&n) })
+	return n, err
+}
+
+// withMySQL is withPostgreSQL for MySQL and MariaDB.
+func withMySQL(ctx context.Context, c *config.SQLCheck, password string, fn func(conn *sql.Conn) error) error {
 	cfg := driver.NewConfig()
 	cfg.User, cfg.Passwd, cfg.DBName = c.Username, password, c.Database
 	limit := connectTimeout + c.EffectiveTimeout()
@@ -160,7 +173,7 @@ func countMySQL(ctx context.Context, c *config.SQLCheck, password string) (int64
 		host, _, _ := net.SplitHostPort(c.Endpoint)
 		tc, err := tlsConfig(c.TLS, host)
 		if err != nil {
-			return 0, err
+			return err
 		}
 		if tc != nil {
 			cfg.TLS = tc
@@ -168,14 +181,14 @@ func countMySQL(ctx context.Context, c *config.SQLCheck, password string) (int64
 	}
 	connector, err := driver.NewConnector(cfg)
 	if err != nil {
-		return 0, failed("configuration")
+		return failed("configuration")
 	}
 	db := sql.OpenDB(connector)
 	defer db.Close()
 	db.SetMaxOpenConns(1)
 	conn, err := db.Conn(ctx)
 	if err != nil {
-		return 0, mysqlError(err)
+		return mysqlError(err)
 	}
 	defer conn.Close()
 	// MySQL counts milliseconds, MariaDB seconds under another name; one of the two has to be accepted, or a slow query would run on
@@ -183,7 +196,7 @@ func countMySQL(ctx context.Context, c *config.SQLCheck, password string) (int64
 	ms := c.EffectiveTimeout().Milliseconds()
 	if _, err := conn.ExecContext(ctx, "SET SESSION max_execution_time = "+strconv.FormatInt(ms, 10)); err != nil {
 		if _, err := conn.ExecContext(ctx, "SET SESSION max_statement_time = "+strconv.FormatFloat(float64(ms)/1000, 'f', 3, 64)); err != nil {
-			return 0, mysqlError(err)
+			return mysqlError(err)
 		}
 	}
 	// As for a PostgreSQL superuser: functions that reach files, replication or other sessions need one of these.
@@ -192,18 +205,17 @@ func countMySQL(ctx context.Context, c *config.SQLCheck, password string) (int64
 		WHERE grantee = concat('\'', substring_index(current_user(), '@', greatest(1, length(current_user()) - length(replace(current_user(), '@', '')))), '\'@\'', substring_index(current_user(), '@', -1), '\'')
 			AND privilege_type IN ('SUPER', 'FILE', 'SHUTDOWN', 'SYSTEM_VARIABLES_ADMIN', 'CONNECTION_ADMIN', 'GROUP_REPLICATION_ADMIN',
 				'REPLICATION_SLAVE_ADMIN', 'REPLICATION SLAVE ADMIN', 'CONNECTION ADMIN')`).Scan(&privileged); err != nil {
-		return 0, mysqlError(err)
+		return mysqlError(err)
 	}
 	if privileged > 0 {
-		return 0, failed("superuser_refused")
+		return failed("superuser_refused")
 	}
 	if _, err := conn.ExecContext(ctx, "START TRANSACTION READ ONLY"); err != nil {
-		return 0, mysqlError(err)
+		return mysqlError(err)
 	}
 	defer func() { _, _ = conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK") }()
-	var n int64
-	if err := conn.QueryRowContext(ctx, countStatement(c)).Scan(&n); err != nil {
-		return 0, mysqlError(err)
+	if err := fn(conn); err != nil {
+		return mysqlError(err)
 	}
-	return n, nil
+	return nil
 }

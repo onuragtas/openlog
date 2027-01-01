@@ -1,0 +1,25 @@
+# A template of a custom check (docs/contracts/custom-checks.md §8). The tables are those of an invented shop; the person who uses it puts
+# in their own. `example` is not served: agents/infra/internal/sqlcheck/templates_test.go runs the query on real databases with it.
+id: wallet-balance
+name: {en: Balance does not match its transactions, tr: Bakiye işlemlerinin toplamını tutmuyor}
+description:
+  en: The balance of a wallet is the sum of its transactions. A row that differs was written around the application, or a transaction is missing.
+  tr: Bir cüzdanın bakiyesi işlemlerinin toplamıdır. Tutmayan bir satır ya uygulamanın etrafından yazılmıştır ya da bir işlem eksiktir.
+severity: critical
+kind: rows
+columns: [{name: id}, {name: balance}, {name: total}]
+interval_seconds: 300
+sql:
+  postgresql: &sql |-
+    SELECT w.id, w.balance, coalesce(t.total, 0) AS total
+    FROM wallet w
+    LEFT JOIN (SELECT wallet_id, sum(amount) AS total FROM wallet_transaction GROUP BY wallet_id) t ON t.wallet_id = w.id
+    WHERE w.balance <> coalesce(t.total, 0)
+  mysql: *sql
+example:
+  setup:
+    - CREATE TABLE wallet (id int, balance decimal(12,2))
+    - CREATE TABLE wallet_transaction (id int, wallet_id int, kind varchar(20), amount decimal(12,2), created_at timestamp)
+    - INSERT INTO wallet VALUES (1, 30), (2, 500), (3, 0)
+    - INSERT INTO wallet_transaction VALUES (1, 1, 'topup', 50, now()), (2, 1, 'purchase', -20, now()), (3, 2, 'topup', 100, now())
+  reported: ['2']

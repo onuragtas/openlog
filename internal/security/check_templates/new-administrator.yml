@@ -1,0 +1,20 @@
+id: new-administrator
+name: {en: New administrator, tr: Yeni yönetici}
+description:
+  en: Somebody got the role of an administrator. Every one is reported once, so that a person can say whether it was meant.
+  tr: Birine yönetici rolü verildi. Her biri bir kez bildirilir; bilerek yapılıp yapılmadığını bir insan söyler.
+severity: high
+kind: events
+columns: [{name: id}, {name: role_changed_at}]
+interval_seconds: 300
+sql:
+  postgresql: &sql |-
+    SELECT id, role_changed_at
+    FROM app_user
+    WHERE role = 'admin' AND role_changed_at > '{since}'
+  mysql: *sql
+example:
+  setup:
+    - CREATE TABLE app_user (id int, role varchar(20), role_changed_at timestamp NULL, created_at timestamp NULL)
+    - INSERT INTO app_user VALUES (1, 'admin', '2020-01-01 00:00:00', '2020-01-01 00:00:00'), (2, 'admin', now(), now()), (3, 'customer', now(), now())
+  reported: ['2']

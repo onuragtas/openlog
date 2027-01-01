@@ -1,6 +1,7 @@
-// Security, as one section with eight tabs: the findings, the risks somebody
+// Security, as one section with nine tabs: the findings, the risks somebody
 // accepted, the security sensors, the outbound allowlist, the rules, the scans,
-// the controls of CIS and ISO 27001 and the addresses blocked at the firewall.
+// the controls of CIS and ISO 27001, the addresses blocked at the firewall and
+// the organization's own checks.
 //
 // Writing rules and settings stays on the web. What is here is the daily part:
 // seeing what was found, taking it, closing it.
@@ -21,6 +22,7 @@ import 'list_scaffold.dart';
 import 'scanner_status.dart';
 import 'security_blocks_body.dart';
 import 'security_attacks_screen.dart';
+import 'security_checks_body.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
 import 'security_outbound_body.dart';
@@ -56,7 +58,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 8, vsync: this)
+    _tabs = TabController(length: 9, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -111,6 +113,10 @@ class _SecuritySectionState extends State<SecuritySection>
               key: const Key('security-tab-blocks'),
               text: l.securityTabBlocks,
             ),
+            Tab(
+              key: const Key('security-tab-checks'),
+              text: l.securityTabChecks,
+            ),
           ],
         ),
         Expanded(
@@ -148,6 +154,11 @@ class _SecuritySectionState extends State<SecuritySection>
                 session: session,
                 sections: sections,
                 active: on(7),
+              ),
+              SecurityChecksBody(
+                session: session,
+                sections: sections,
+                active: on(8),
               ),
             ],
           ),

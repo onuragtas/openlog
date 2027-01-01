@@ -69,6 +69,7 @@ const SecurityBlocksPage = lazyRouteComponent(() => import("@/routes/security"),
 const SecuritySensorsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySensorsPage");
 const SecurityOutboundPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityOutboundPage");
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
+const SecurityChecksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityChecksPage");
 const SecurityScannerPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityScannerPage");
 const SecurityCompliancePage = lazyRouteComponent(() => import("@/routes/security"), "SecurityCompliancePage");
 const FindingSettingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySettingsPage");
@@ -865,6 +866,7 @@ const securitySensorsRoute = createRoute({
 });
 const securityOutboundRoute = createRoute({ getParentRoute: () => securityRoute, path: "/outbound", component: SecurityOutboundPage });
 const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, path: "/rules", component: SecurityRulesPage });
+const securityChecksRoute = createRoute({ getParentRoute: () => securityRoute, path: "/checks", component: SecurityChecksPage });
 const securityScannerRoute = createRoute({ getParentRoute: () => securityRoute, path: "/scanner", component: SecurityScannerPage });
 const securityComplianceRoute = createRoute({ getParentRoute: () => securityRoute, path: "/compliance", component: SecurityCompliancePage });
 const securitySettingsRoute = createRoute({ getParentRoute: () => securityRoute, path: "/settings", component: FindingSettingsPage });
@@ -1312,6 +1314,7 @@ export const routeTree = rootRoute.addChildren([
       securitySensorsRoute,
       securityOutboundRoute,
       securityRulesRoute,
+      securityChecksRoute,
       securityScannerRoute,
       securityComplianceRoute,
       securitySettingsRoute,

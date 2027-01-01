@@ -133,6 +133,16 @@ var checkTitles = map[string]Text{
 	rulePrefix + "signin-failures":            {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
 	rulePrefix + "signin-after-failures":      {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
 	rulePrefix + "signin-code-failures":       {"Wrong second factor for openlog", "openlog girişinde yanlış ikinci adım"},
+	rulePrefix + "database-write":             {"Sensitive database table written by somebody else", "Hassas veritabanı tablosuna başkası yazdı"},
+	rulePrefix + "database-change":            {"Database schema or privileges changed", "Veritabanı şeması ya da yetkileri değişti"},
+	rulePrefix + "database-client":            {"Unexpected database client", "Beklenmeyen veritabanı istemcisi"},
+	rulePrefix + "database-decoy":             {"Database decoy touched", "Veritabanındaki yeme dokunuldu"},
+	rulePrefix + "database-audit-changed":     {"Audit settings of a database changed", "Veritabanının denetim ayarı değişti"},
+	rulePrefix + "database-audit-off":         {"Database audit is off", "Veritabanı denetimi kapalı"},
+	rulePrefix + "database-audit-setup":       {"Database watch is not complete", "Veritabanı izlemesi eksik"},
+	rulePrefix + "database-audit-silent":      {"Database log went silent", "Veritabanı logu sustu"},
+	rulePrefix + "check-failed":               {"Custom check does not run", "Özel kontrol çalışmıyor"},
+	rulePrefix + "check-silent":               {"Custom check went silent", "Özel kontrol sustu"},
 	rulePrefix + "signin-many-accounts":       {"One address tries many openlog accounts", "Tek adresten çok sayıda openlog hesabı deneniyor"},
 }
 
@@ -158,13 +168,15 @@ var frameworks = []struct {
 	{"cis-v8", "CIS Controls v8", 153, []controlSpec{
 		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, []string{CheckInventory}},
 		{"2.1", Text{"Know the installed software", "Kurulu yazılımı bil"}, []string{CheckInventory}},
+		{"3.14", Text{"Log access to sensitive data", "Hassas veriye erişimi logla"}, rules("database-write", "database-decoy", "database-audit-off", "database-audit-setup")},
 		{"5.1", Text{"Know every account", "Her hesabı bil"}, rules("account-created")},
 		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-privilege-gain")},
 		{"6.4", Text{"Remote access needs more than a password", "Uzaktan erişim paroladan fazlasını ister"}, rules("ssh-password-login")},
 		{"7.5", Text{"Scan internal systems for vulnerabilities", "İç sistemlerde açık tara"}, []string{CheckHostVulns, CheckScanNetwork, CheckScanImage}},
 		{"7.6", Text{"Scan what the internet can reach", "İnternetten erişilebileni tara"}, []string{CheckScanWeb}},
 		{"7.7", Text{"Fix the vulnerabilities that were found", "Bulunan açıkları kapat"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package")...)},
-		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
+		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
+			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"8.9", Text{"Logs are kept in one place", "Loglar tek yerde toplanıyor"}, []string{CheckSystemLogs}},
 		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
 		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file")},
@@ -177,13 +189,15 @@ var frameworks = []struct {
 		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("account-created", "account-root-id", "host-key-pending", "host-identity-mismatch")},
 		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
-		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain")},
+		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain", "database-change")},
 		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-password-login", "signin-failures", "signin-after-failures", "signin-code-failures", "signin-many-accounts")},
 		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload")},
 		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package")...)},
 		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload")...)},
-		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
-		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key")},
+		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
+			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
+		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
+			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup")},
 		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, []string{CheckInventory}},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
 		{"A.8.29", Text{"Test security before a release", "Güvenliği yayından önce test et"}, []string{CheckScanCode}},
@@ -282,6 +296,12 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		FROM security_sensors WHERE org_id = $1 AND last_contact_at > $2`, orgID, now.Add(-sensorSilentAfter)).Scan(&files, &processes, &connections, &sensor, &keys); err != nil {
 		return nil, 0, err
 	}
+	// Database rules watch while a database watch is on, and what custom checks say about themselves while there is one.
+	var watches, checks bool
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce(bool_or(type = 'database_watch'), false), count(*) > 0 FROM security_checks
+		WHERE org_id = $1 AND enabled`, orgID).Scan(&watches, &checks); err != nil {
+		return nil, 0, err
+	}
 	hasData := func(r RuleView) bool {
 		name, category := strings.TrimPrefix(r.ID, "openlog."), ""
 		if r.Rule != nil {
@@ -290,6 +310,10 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		switch {
 		case category == CategorySignIn:
 			return true // openlog counts its own sign-ins
+		case strings.HasPrefix(name, "database-"):
+			return watches
+		case category == CategoryCheckState:
+			return checks
 		case category == CategoryFile:
 			return files
 		case category == CategoryProcess:

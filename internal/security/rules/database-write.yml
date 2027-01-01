@@ -1,0 +1,25 @@
+title: Sensitive table written by somebody else
+id: openlog.database-write
+status: stable
+description: >-
+  A row of a table on the list of a database watch was added, changed or deleted, and not by an account and client the watch expects. The application writes
+  these tables itself; anybody else goes around every check it makes.
+level: critical
+tags: [attack.impact, attack.t1565.001]
+logsource: {product: linux, category: database_activity}
+detection:
+  selection: {Operation: write, Sensitive: 'true', Allowed: 'false'}
+  decoy: {Decoy: table}
+  condition: selection and not decoy
+falsepositives:
+  - Somebody who corrects data by hand, or a new server of the application. Add the account and client to the watch.
+openlog:
+  finding: 'Write to {Table} by {Role} from {Client}'
+  item: '{Watch}: {Role}@{Client} {Table}'
+  remediation: >-
+    Ask who it was. If nobody knows, lock the account, end its sessions, keep the log of the database and compare the newest rows of the table with what the
+    application recorded about them.
+  tests:
+    - {expect: match, event: {Operation: write, Command: UPDATE, Sensitive: 'true', Allowed: 'false', Role: postgres, Client: local, Table: public.payout, Watch: shop}}
+    - {expect: clean, event: {Operation: write, Command: INSERT, Sensitive: 'true', Allowed: 'true', Role: shop_app, Client: 192.0.2.10, Table: public.payout, Watch: shop}}
+    - {expect: clean, event: {Operation: write, Command: INSERT, Sensitive: 'false', Allowed: 'false', Role: report, Client: 192.0.2.11, Table: public.page_view, Watch: shop}}

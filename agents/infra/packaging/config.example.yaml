@@ -242,6 +242,19 @@ sql_checks: []                   # business rules as queries that must return no
   #   max_rows: 1000              # counting stops here
   #   query: SELECT o.id FROM orders o LEFT JOIN payments p ON p.order_id = o.id WHERE o.paid AND p.id IS NULL
 
+custom_checks:                   # checks that end in a security finding and name the rows (docs/guide/custom-checks.md)
+  databases: []                  # nothing runs without one
+  # - name: shop                  # what a check calls it
+  #   engine: postgresql          # or mysql (also MariaDB)
+  #   endpoint: 127.0.0.1:5432    # or unix:/var/run/postgresql/.s.PGSQL.5432
+  #   database: shop
+  #   username: openlog_check     # a role of its own with SELECT on what the checks need; a superuser is refused
+  #   password: file:/etc/openlog-infra-agent/check.password   # or env:NAME
+  #   sql_from_openlog: false     # true: queries written in openlog may run here, so its administrators can read what this role may read
+  #   values: shown               # what may leave the host of the columns a check names: shown, masked (last 4 characters) or none (only the number of rows)
+  #   max_timeout: 30s
+  definitions: ""                # absolute path of a file with checks of this host; their SQL is not sent
+
 php_forwarder:                   # receives spans from the openlog PHP extension (docs/contracts/php-agent.md §6)
   # enabled: unset = on while discovery finds PHP (php-fpm, Apache mod_php, a php CLI binary); true/false wins
   socket: /run/openlog-infra-agent/php.sock   # unix datagram socket (systemd RuntimeDirectory); "" = UDP only

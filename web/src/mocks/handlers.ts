@@ -26,6 +26,7 @@ import { blockingHandlers } from "./blocking";
 import { securityHandlers } from "./security";
 import { securityReviewHandlers } from "./security-review";
 import { securityAttackHandlers } from "./security-attacks";
+import { securityCheckHandlers } from "./security-checks";
 import { securitySensorHandlers } from "./security-sensor";
 import { syntheticHandlers } from "./synthetics";
 import { usageHandlers } from "./usage";
@@ -356,6 +357,7 @@ export const handlers = [
   ...securityReviewHandlers,
   ...blockingHandlers, // mocks/blocking.ts: addresses blocked at the firewall (D-178)
   ...securityAttackHandlers, // mocks/security-attacks.ts: attacks, addresses and Telegram accounts (D-174)
+  ...securityCheckHandlers, // mocks/security-checks.ts: custom checks (D-175)
   ...securityHandlers, // mocks/security.ts: security findings, exceptions, rules and scans (D-161)
   ...securitySensorHandlers, // mocks/security-sensor.ts: sensors, events and the outbound allowlist (D-163)
   ...vulnerabilityHandlers, // mocks/vulnerabilities.ts: vulnerable packages per host (D-142)

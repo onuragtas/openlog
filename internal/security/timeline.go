@@ -176,7 +176,7 @@ func ParseLogin(r LogRecord) (Login, bool) {
 // Logins reads the logins of one host in [from, to), the newest first, from at most limit log lines. more reports that there were
 // more lines than that.
 func Logins(ctx context.Context, sc *query.Scope, hostID string, from, to time.Time, limit int) (out []Login, more bool, err error) {
-	q := selectRecords(sc)
+	q := selectRecords(sc, systemLogSources)
 	whereTime(q, from, to)
 	whereKeywords(q, loginKeywords)
 	q.Where("host_id = {host_id:String}").Param("host_id", hostID).OrderBy("ts DESC").Limit(limit + 1)

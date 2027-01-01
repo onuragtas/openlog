@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/onuragtas/openlog/internal/alert/secrets"
 	"github.com/onuragtas/openlog/internal/api"
+	"github.com/onuragtas/openlog/internal/checksync"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/fleet"
 	"github.com/onuragtas/openlog/internal/fleet/catalog"
@@ -17,6 +19,7 @@ import (
 	"github.com/onuragtas/openlog/internal/ingest"
 	"github.com/onuragtas/openlog/internal/intsettings"
 	"github.com/onuragtas/openlog/internal/release"
+	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/tenant"
 )
 
@@ -73,7 +76,17 @@ func startFleetIngest(ctx context.Context, cfg config.Config, pool *pgxpool.Pool
 		PollInterval: cfg.Fleet.SyncInterval, RolloutPollInterval: cfg.Fleet.RolloutSyncInterval, ServeMirror: cfg.Fleet.ReleaseServeMirror, MirrorBaseURL: cfg.Fleet.ReleaseMirrorBaseURL,
 		Keys: keys, Identity: identity, Registerer: reg, Log: log,
 	})
-	svc.SetHTTPRoutes(syncSvc.Register)
+	routes := []func(*http.ServeMux){syncSvc.Register}
+	if pool != nil && identity != nil {
+		// Findings are written here directly and not by way of Kafka, so that a slow pipeline is not a silent check.
+		store := security.NewStore(pool, cfg.Alert.PublicURL)
+		routes = append(routes, checksync.New(res, identity, store, reg, log.With("job", "custom-checks")).Register)
+	}
+	svc.SetHTTPRoutes(func(mux *http.ServeMux) {
+		for _, register := range routes {
+			register(mux)
+		}
+	})
 	return func() { <-done }
 }
 

@@ -18,11 +18,15 @@ const (
 	attrUnit       = "openlog.systemd.unit"
 	attrCommand    = "process.command"
 	attrPID        = "process.pid"
+	attrContainer  = "container.name"
 )
 
 // systemLogSources are where the operating system writes its own log. Containers and applications are not in it: what they print is
 // not evidence about the host, whatever it looks like.
 var systemLogSources = []string{"journald", "file"}
+
+// logSourceContainer is read for a database watch that names the container, and for nothing else.
+const logSourceContainer = "container"
 
 // LogRecord is one row of the log store.
 type LogRecord struct {

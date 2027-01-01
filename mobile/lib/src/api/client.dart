@@ -3526,6 +3526,27 @@ class OpenlogClient {
     body: {'enabled': enabled},
   );
 
+  /// Custom checks with their last result. They are written on the web, where a
+  /// query can be tried first.
+  Future<SecurityCheckPage> securityChecks() async =>
+      SecurityCheckPage.fromJson(await _send('GET', '/api/v1/security/checks'));
+
+  Future<SecurityCheckDetail> securityCheck(String id) async =>
+      SecurityCheckDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/checks/${Uri.encodeComponent(id)}',
+        ),
+      );
+
+  /// Switches a check off. Switching it on again takes a browser session: it
+  /// sends the query to the host.
+  Future<void> setSecurityCheckEnabled(String id, bool enabled) => _send(
+    'PUT',
+    '/api/v1/security/checks/${Uri.encodeComponent(id)}/enabled',
+    body: {'enabled': enabled},
+  );
+
   /// Who is in the organization.
   Future<MemberPage> members() async =>
       MemberPage.fromJson(await _send('GET', '/api/v1/members'));

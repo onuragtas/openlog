@@ -1,0 +1,21 @@
+title: Custom check does not run
+id: openlog.check-failed
+status: stable
+description: >-
+  The query of a custom check ended with an error, took too long or was refused. Its last result says nothing about today.
+level: high
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: check_state}
+detection:
+  selection: {State: check_failed}
+  condition: selection
+falsepositives:
+  - The database was being restarted.
+openlog:
+  finding: 'Custom check does not run: {Name} ({Reason})'
+  item: '{Check}'
+  remediation: >-
+    The reason is a code of the database or of the agent; the guide lists them. Correct the query, the rights of the account or the configuration of the host. The finding closes with the next run that works.
+  tests:
+    - {expect: match, event: {State: check_failed, Name: shop}}
+    - {expect: clean, event: {State: check_silent, Name: shop}}

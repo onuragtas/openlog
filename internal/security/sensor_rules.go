@@ -17,6 +17,10 @@ const (
 	CategoryHostState = "host_state"
 	// CategorySignIn is what happens at the sign-in of openlog itself (signin.go). Built-in rules only.
 	CategorySignIn = "sign_in"
+	// CategoryDatabase is what the log of a watched database says (database_watch.go).
+	CategoryDatabase = "database_activity"
+	// CategoryCheckState are conditions of custom checks and database watches (check_states.go). Built-in rules only.
+	CategoryCheckState = "check_state"
 )
 
 // Changes of a file (field Change).
@@ -59,11 +63,14 @@ var sensorFields = map[string]map[string]bool{
 	CategoryFile:      {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true},
 	CategoryHostState: {"State": true, "Reason": true, "Detail": true},
 	CategorySignIn:    {"State": true, "Source": true},
+	CategoryDatabase: {"Operation": true, "Command": true, "Role": true, "Client": true, "Database": true, "Table": true, "Object": true, "Engine": true,
+		"Watch": true, "Sensitive": true, "Decoy": true, "Allowed": true},
+	CategoryCheckState: {"State": true, "Check": true, "Name": true, "Database": true, "Reason": true, "Detail": true},
 }
 
 func (r *Rule) checkCategory(y *ruleYAML) error {
 	if _, ok := sensorFields[r.Category]; !ok {
-		return invalid("logsource.category", "must be %s, %s or %s", CategoryProcess, CategoryConnection, CategoryFile)
+		return invalid("logsource.category", "must be %s, %s, %s or %s", CategoryProcess, CategoryConnection, CategoryFile, CategoryDatabase)
 	}
 	switch {
 	case y.LogSource.Service != "":

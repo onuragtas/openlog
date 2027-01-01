@@ -289,7 +289,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
           )}
           {f.item && <Fact label={t("security.detail.item")}>{f.item}</Fact>}
           <Fact label={t("security.findings.kind")}>{t(`security.kind.${f.kind}`)}</Fact>
-          <Fact label={t("security.findings.source")}>{f.source === "rules" ? t("security.findings.sourceRules") : f.source}</Fact>
+          <Fact label={t("security.findings.source")}>{f.source === "rules" ? t("security.findings.sourceRules") : f.source === "openlog-checks" ? t("security.tabs.checks") : f.source}</Fact>
           <Fact label={t("security.detail.rule")}>
             <span className="font-mono text-xs">{f.rule_id}</span>
           </Fact>

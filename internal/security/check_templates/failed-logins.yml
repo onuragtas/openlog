@@ -1,0 +1,25 @@
+id: failed-logins
+name: {en: Many failed logins, tr: Çok sayıda başarısız giriş}
+description:
+  en: Logins failed far more often than usual in the last 15 minutes. Somebody is trying passwords, or a release broke the login.
+  tr: Son 15 dakikada girişler her zamankinden çok daha sık başarısız oldu. Ya biri parola deniyor ya da bir sürüm girişi bozdu.
+severity: high
+kind: number
+operator: '>'
+threshold: 100
+columns: [{name: failures}]
+interval_seconds: 300
+sql:
+  postgresql: |-
+    SELECT count(*) AS failures
+    FROM login_attempt
+    WHERE NOT success AND created_at > now() - interval '15 minutes'
+  mysql: |-
+    SELECT count(*) AS failures
+    FROM login_attempt
+    WHERE NOT success AND created_at > now() - interval 15 minute
+example:
+  setup:
+    - CREATE TABLE login_attempt (id int, success boolean, created_at timestamp)
+    - INSERT INTO login_attempt VALUES (1, false, now()), (2, true, now()), (3, false, '2020-01-01 00:00:00')
+  reported: ['1']

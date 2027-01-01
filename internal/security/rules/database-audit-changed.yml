@@ -1,0 +1,20 @@
+title: Audit settings of a database changed
+id: openlog.database-audit-changed
+status: stable
+description: A setting that decides what the database writes to its audit log was changed. Switching the log off is the first step of somebody who wants to work unseen.
+level: critical
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: database_activity}
+detection:
+  selection: {Operation: settings}
+  condition: selection
+falsepositives:
+  - An administrator who sets up or extends the audit.
+openlog:
+  finding: 'Audit setting of a database changed: {Command}'
+  item: '{Watch}: {Command}'
+  remediation: Read the setting in the database and its configuration files, put it back, and find out who changed it. What happened in between is not in the log.
+  tests:
+    - {expect: match, event: {Operation: settings, Command: pgaudit.log = none, Watch: shop}}
+    - {expect: match, event: {Operation: settings, Command: server_audit_logging, Watch: shop}}
+    - {expect: clean, event: {Operation: schema, Command: CREATE TABLE, Allowed: 'true', Watch: shop}}

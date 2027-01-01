@@ -483,6 +483,9 @@ Her sunucuda admin ve owner için bir **Güvenlik** sekmesi vardır: sensör ols
 Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, cron işi, servis ve setuid programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
 izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.
 
+**[Özel kontroller](/tr/guide/custom-checks)** kendi veriniz hakkındaki kurallardır: bir sunucunun kendi veritabanında çalıştırdığı salt okunur bir sorgu (örneğin işlemlerinin toplamını tutmayan bakiye) ya da hassas bir tabloya
+kimin yazdığını, yetki değiştirdiğini ya da yeme dokunduğunu bildiren bir izleme. openlog'da yazılan bir sorgunun orada çalışıp çalışmayacağına sunucunun sahibi karar verir.
+
 ## Alerts {#alerts}
 
 ![Incident'lar](../images/alerts-incidents.png)

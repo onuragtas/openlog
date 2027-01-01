@@ -1,0 +1,24 @@
+title: Database schema or privileges changed
+id: openlog.database-change
+status: stable
+description: >-
+  A table, trigger or other object was created, changed or dropped, or a right or an account was, and not by an account and client the watch expects. With a new
+  right or without a trigger, what follows can look like the application's own work.
+level: critical
+tags: [attack.persistence, attack.privilege_escalation, attack.t1098]
+logsource: {product: linux, category: database_activity}
+detection:
+  selection:
+    Operation: [schema, privilege]
+    Allowed: 'false'
+  condition: selection
+falsepositives:
+  - An administrator at work, or migrations that run under another account than the application. Add that account and client to the watch.
+openlog:
+  finding: 'Database changed by {Role} from {Client}: {Command}'
+  item: '{Watch}: {Role}@{Client} {Command}'
+  remediation: Find out who changed it and why. List the rights, accounts and triggers of the database and take back what nobody can explain.
+  tests:
+    - {expect: match, event: {Operation: privilege, Command: ALTER ROLE, Allowed: 'false', Role: postgres, Client: local, Watch: shop}}
+    - {expect: match, event: {Operation: schema, Command: DROP TRIGGER, Allowed: 'false', Role: shop_app, Client: 192.0.2.99, Watch: shop}}
+    - {expect: clean, event: {Operation: schema, Command: ALTER TABLE, Allowed: 'true', Role: shop_app, Client: 192.0.2.10, Watch: shop}}
