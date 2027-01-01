@@ -191,8 +191,9 @@ func ParseRule(src []byte) (*Rule, error) {
 	if r.Severity = levels[strings.ToLower(y.Level)]; r.Severity == "" {
 		return nil, invalid("level", "must be critical, high, medium, low or informational")
 	}
-	// Only built-in rules are not about a host: on openlog's own sign-in (signin.go) and on DMARC reports (dmarc.go).
-	if p := y.LogSource.Product; p != "" && p != "linux" && !(p == "openlog" && (y.LogSource.Category == CategorySignIn || y.LogSource.Category == CategoryDMARC)) {
+	// Only built-in rules are not about a host: on openlog's own sign-in (signin.go), on its installation (installation.go) and on DMARC reports (dmarc.go).
+	if p := y.LogSource.Product; p != "" && p != "linux" && !(p == "openlog" && (y.LogSource.Category == CategorySignIn || y.LogSource.Category == CategoryDMARC ||
+		y.LogSource.Category == CategoryInstallation)) {
 		return nil, invalid("logsource.product", "only linux is supported")
 	}
 	if r.Category = y.LogSource.Category; r.Category != "" {

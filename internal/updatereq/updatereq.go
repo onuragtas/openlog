@@ -23,6 +23,8 @@ const (
 	ActionApply = "apply"
 	// ActionBackup makes a PostgreSQL backup now (internal/backup).
 	ActionBackup = "backup"
+	// ActionRestoreTest makes one and restores it into a throw-away database (D-188).
+	ActionRestoreTest = "restore_test"
 )
 
 // Request states.
@@ -102,7 +104,7 @@ type Queue interface {
 	Enqueue(ctx context.Context, r *Request, minGap time.Duration) error
 	// Latest returns the newest check or update request (nil when there is none).
 	Latest(ctx context.Context) (*Request, error)
-	// LatestBackup returns the newest backup request (nil when there is none).
+	// LatestBackup returns the newest request for a backup or a restore test (nil when there is none).
 	LatestBackup(ctx context.Context) (*Request, error)
 	// Heartbeat returns the polling updater's heartbeat (nil when none was written).
 	Heartbeat(ctx context.Context) (*Heartbeat, error)
@@ -186,7 +188,7 @@ func (m *MemQueue) latest(backup bool) *Request {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for i := len(m.reqs) - 1; i >= 0; i-- {
-		if (m.reqs[i].Action == ActionBackup) == backup {
+		if (m.reqs[i].Action == ActionBackup || m.reqs[i].Action == ActionRestoreTest) == backup {
 			c := *m.reqs[i]
 			return &c
 		}

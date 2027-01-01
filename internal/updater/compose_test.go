@@ -266,6 +266,14 @@ func (f *fakeDocker) Exec(_ context.Context, _ string, cmd []string, w io.Writer
 	return 0, "", nil
 }
 
+func (f *fakeDocker) PutFile(context.Context, string, string, string, int64, io.Reader) error {
+	return nil
+}
+
+func (f *fakeDocker) RemoveContainerAndVolumes(ctx context.Context, id string) error {
+	return f.RemoveContainer(ctx, id)
+}
+
 const (
 	img090 = "reg.test/openlog@sha256:090"
 	img091 = "reg.test/openlog@sha256:091"

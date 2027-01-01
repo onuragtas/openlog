@@ -1,0 +1,21 @@
+title: Encrypted backup of openlog that does not protect
+id: openlog.installation-backup-exposed
+status: stable
+description: >-
+  The backups of openlog are encrypted, and something makes that worthless or the backup useless. Either the private key lies on the server, where whoever takes the backups takes it
+  too, or the settings of the server could not be added to the backup.
+level: medium
+tags: [attack.credential_access, attack.t1552.004]
+logsource: {product: openlog, category: installation}
+detection:
+  selection: {State: backup_exposed}
+  condition: selection
+falsepositives:
+  - A restore that is going on. Delete the key file when it is done.
+openlog:
+  finding: 'The encryption of the openlog backups does not help as it is'
+  remediation: >-
+    The evidence names the file or the reason. Move a private key to a password manager and delete it from the server.
+  tests:
+    - {expect: match, event: {State: backup_exposed}}
+    - {expect: clean, event: {State: restore_failed}}

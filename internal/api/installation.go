@@ -15,6 +15,7 @@ import (
 	"github.com/onuragtas/openlog/internal/backup"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/heartbeat"
+	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/serversettings"
 	"github.com/onuragtas/openlog/internal/sysnotice"
 	"github.com/onuragtas/openlog/internal/updater"
@@ -27,6 +28,8 @@ import (
 //	PATCH /api/v1/installation/settings         change some of them
 //	POST  /api/v1/installation/heartbeat/test   request the heartbeat address now
 //	POST  /api/v1/installation/backup/run       ask openlog-updater for a backup now
+//	POST  /api/v1/installation/backup/test      ask it for a backup that is restored as a test
+//	POST  /api/v1/installation/backup/key       make a key pair; nothing keeps the private key
 //
 // They follow the rule of "Update now" (updateAllowed), because they decide about the same server: an admin of an installation without
 // sign-up, else a superadmin. Here more than one organization takes a superadmin too: a backup holds the data of all of them, and who
@@ -114,6 +117,8 @@ func (s *Server) installationRoutes(mux *http.ServeMux) {
 	route("PATCH /api/v1/installation/settings", true, s.patchInstallation)
 	route("POST /api/v1/installation/heartbeat/test", true, s.testHeartbeat)
 	route("POST /api/v1/installation/backup/run", true, s.runBackup)
+	route("POST /api/v1/installation/backup/test", true, s.testBackup)
+	route("POST /api/v1/installation/backup/key", true, s.newBackupKey)
 }
 
 var errInstallationShared = &apiError{http.StatusForbidden, "permission_denied",
@@ -189,6 +194,34 @@ type installationBackupJSON struct {
 	CopyError         string                   `json:"copy_error"`
 	Warning           string                   `json:"warning"`
 	LastRequest       *installationRequestJSON `json:"last_request"`
+
+	// Recipients are the public keys; empty = backups are not encrypted.
+	Recipients []string `json:"recipients"`
+	// CanEncrypt: the openlog-updater that runs knows encryption.
+	CanEncrypt bool `json:"can_encrypt"`
+	// Encrypted is the last backup.
+	Encrypted         bool                    `json:"encrypted"`
+	EncryptionWarning string                  `json:"encryption_warning"`
+	RestoreTest       installationRestoreJSON `json:"restore_test"`
+	SecurityLogs      installationExportJSON  `json:"security_logs"`
+}
+
+type installationRestoreJSON struct {
+	Enabled       bool    `json:"enabled"`
+	LastSuccessAt *string `json:"last_success_at"`
+	LastAttemptAt *string `json:"last_attempt_at"`
+	File          string  `json:"file"`
+	Tables        int     `json:"tables"`
+	Rows          int64   `json:"rows"`
+	Seconds       int64   `json:"seconds"`
+	Error         string  `json:"error"`
+	Warning       string  `json:"warning"`
+}
+
+type installationExportJSON struct {
+	Enabled       bool    `json:"enabled"`
+	LastSuccessAt *string `json:"last_success_at"`
+	Error         string  `json:"error"`
 }
 
 type installationSignupJSON struct {
@@ -267,7 +300,12 @@ func (s *Server) installationBackup(ctx context.Context, st serversettings.Store
 	d := s.installation
 	b := serversettings.BackupOf(d.Env.Backup, st, d.Keys)
 	out := installationBackupJSON{Enabled: b.Enabled, At: b.At, KeepDays: b.KeepDays,
-		Sources: map[string]string{"enabled": b.EnabledSource, "at": b.AtSource, "keep_days": b.KeepDaysSource, "s3": b.S3Source}}
+		Sources: map[string]string{"enabled": b.EnabledSource, "at": b.AtSource, "keep_days": b.KeepDaysSource, "s3": b.S3Source,
+			"recipients": b.RecipientsSource, "restore_test": b.RestoreTestSource, "security_logs": b.SecurityLogsSource},
+		Recipients: b.Recipients, RestoreTest: installationRestoreJSON{Enabled: b.RestoreTest}, SecurityLogs: installationExportJSON{Enabled: b.SecurityLogs}}
+	if out.Recipients == nil {
+		out.Recipients = []string{}
+	}
 	if b.S3.URL != "" {
 		out.S3 = &installationS3JSON{URL: b.S3.URL, Region: b.S3.Region, AccessKeyID: b.S3.AccessKeyID,
 			SecretSet: b.S3.SecretAccessKey != "" || b.S3Err != nil}
@@ -285,6 +323,16 @@ func (s *Server) installationBackup(ctx context.Context, st serversettings.Store
 	if found {
 		out.LastSuccessAt, out.LastFile, out.SizeBytes, out.Error = optTime(bs.LastSuccessAt), bs.LastFile, bs.SizeBytes, bs.Error
 		out.CopyLastSuccessAt, out.CopyError, out.Warning = optTime(bs.CopyLastSuccessAt), bs.CopyError, bs.Stale(s.now())
+		out.CanEncrypt, out.Encrypted, out.EncryptionWarning = bs.CanEncrypt, bs.Encrypted, bs.EncryptionProblem()
+		t := &out.RestoreTest
+		t.LastSuccessAt, t.LastAttemptAt, t.File, t.Tables, t.Rows, t.Seconds = optTime(bs.TestLastSuccessAt), optTime(bs.TestLastAttemptAt), bs.TestFile, bs.TestTables, bs.TestRows, bs.TestSeconds
+		t.Error, t.Warning = bs.TestError, bs.RestoreProblem(s.now())
+	}
+	var ex security.ExportState
+	if found, err := d.State(ctx, security.ExportStateKey, &ex); err != nil {
+		return out, err
+	} else if found {
+		out.SecurityLogs.LastSuccessAt, out.SecurityLogs.Error = optTime(ex.LastSuccessAt), ex.Error
 	}
 	req, err := d.Backups.LatestBackup(ctx)
 	if err != nil {
@@ -352,6 +400,10 @@ type installationPatch struct {
 		KeepDays *int    `json:"keep_days"`
 		// S3: absent = unchanged, null = no copy.
 		S3 json.RawMessage `json:"s3"`
+		// Recipients: [] = no encryption.
+		Recipients   *[]string `json:"recipients"`
+		RestoreTest  *bool     `json:"restore_test"`
+		SecurityLogs *bool     `json:"security_logs"`
 	} `json:"backup"`
 	// SignupOpen closes and reopens sign-up.
 	SignupOpen *bool `json:"signup_open"`
@@ -488,6 +540,11 @@ func (s *Server) applyInstallationPatch(ctx context.Context, p *auth.Principal, 
 			}
 		}
 	}
+	if b := in.Backup; b != nil {
+		if err := s.applyBackupProtection(ctx, b.Recipients, b.RestoreTest, b.SecurityLogs, st, changed); err != nil {
+			return nil, err
+		}
+	}
 	if u := in.Updater; u != nil {
 		cur := s.installationUpdater(ctx, *st)
 		if cur == nil {
@@ -522,6 +579,48 @@ func (s *Server) applyInstallationPatch(ctx context.Context, p *auth.Principal, 
 		return nil, badRequest("nothing to change")
 	}
 	return changed, nil
+}
+
+// applyBackupProtection changes encryption, the restore test and the copy of the security logs.
+func (s *Server) applyBackupProtection(ctx context.Context, recipients *[]string, test, logs *bool, st *serversettings.Stored, changed map[string]any) error {
+	env := s.installation.Env.Backup
+	if recipients != nil {
+		if len(env.Recipients) > 0 {
+			return fixedByEnvironment("OPENLOG_BACKUP_RECIPIENTS")
+		}
+		keys := config.SplitBackupRecipients(strings.Join(*recipients, " "))
+		if err := config.ValidateBackupRecipients(keys); err != nil {
+			return badRequest("backup.recipients: %v", err)
+		}
+		if len(keys) > 0 {
+			// An older updater does not know the setting and would go on writing unencrypted backups while the console says otherwise.
+			var bs backup.State
+			if found, err := s.installation.State(ctx, backup.StateKey, &bs); err != nil {
+				return err
+			} else if found && !bs.CanEncrypt {
+				return &apiError{http.StatusConflict, "failed_precondition", "the openlog-updater that runs is older than this server and cannot encrypt backups; update it first"}
+			}
+		}
+		// Who can read the backups: the former keys are in the entry too.
+		changed["backup_recipients"], changed["backup_recipients_before"] = keys, st.BackupRecipients
+		st.BackupRecipients = keys
+	}
+	if test != nil {
+		if env.RestoreTest != nil {
+			return fixedByEnvironment("OPENLOG_BACKUP_RESTORE_TEST")
+		}
+		st.BackupRestoreTest, changed["backup_restore_test"] = test, *test
+	}
+	if logs != nil {
+		if env.SecurityLogs != nil {
+			return fixedByEnvironment("OPENLOG_BACKUP_SECURITY_LOGS")
+		}
+		if *logs && env.S3.URL == "" && st.BackupS3 == nil {
+			return badRequest("backup.security_logs: set the S3 target first")
+		}
+		st.BackupSecurityLogs, changed["backup_security_logs"] = logs, *logs
+	}
+	return nil
 }
 
 // ---- actions ----
@@ -560,6 +659,26 @@ func (s *Server) testHeartbeat(w http.ResponseWriter, r *http.Request, p *auth.P
 }
 
 func (s *Server) runBackup(w http.ResponseWriter, r *http.Request, p *auth.Principal, superadmin bool) error {
+	return s.requestBackup(w, r, p, superadmin, updatereq.ActionBackup, "installation.backup_requested")
+}
+
+func (s *Server) testBackup(w http.ResponseWriter, r *http.Request, p *auth.Principal, superadmin bool) error {
+	return s.requestBackup(w, r, p, superadmin, updatereq.ActionRestoreTest, "installation.restore_test_requested")
+}
+
+// newBackupKey makes a key pair. It changes nothing: the public key is set with the settings, once the person has put the private one away.
+func (s *Server) newBackupKey(w http.ResponseWriter, r *http.Request, p *auth.Principal, superadmin bool) error {
+	private, public, err := backup.NewKey()
+	if err != nil {
+		return err
+	}
+	s.accounts.Audit(r.Context(), p, s.accounts.Meta(r), "installation.backup_key_created", "installation", "backup", updateAuditDetails(map[string]any{"public_key": public}, superadmin))
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]string{"public_key": public, "private_key": private, "key_file": backup.KeyFile(private, public, s.now())})
+	return nil
+}
+
+func (s *Server) requestBackup(w http.ResponseWriter, r *http.Request, p *auth.Principal, superadmin bool, action, audit string) error {
 	q := s.installation.Backups
 	hb, err := q.Heartbeat(r.Context())
 	if err != nil {
@@ -571,11 +690,11 @@ func (s *Server) runBackup(w http.ResponseWriter, r *http.Request, p *auth.Princ
 	if hb.Engine != "compose" {
 		return &apiError{http.StatusConflict, "failed_precondition", "backups are made on Docker Compose installations only"}
 	}
-	req := updatereq.Request{Action: updatereq.ActionBackup, OrgID: p.OrgID, RequestedBy: p.UserID, RequestedByEmail: p.Email}
+	req := updatereq.Request{Action: action, OrgID: p.OrgID, RequestedBy: p.UserID, RequestedByEmail: p.Email}
 	if err := q.Enqueue(r.Context(), &req, updatereq.MinGap); err != nil {
 		return err
 	}
-	s.accounts.Audit(r.Context(), p, s.accounts.Meta(r), "installation.backup_requested", "update_request", req.ID, updateAuditDetails(nil, superadmin))
+	s.accounts.Audit(r.Context(), p, s.accounts.Meta(r), audit, "update_request", req.ID, updateAuditDetails(nil, superadmin))
 	writeJSON(w, http.StatusAccepted, &installationRequestJSON{State: req.State, Message: req.Message, RequestedAt: formatTime(req.RequestedAt)})
 	return nil
 }
