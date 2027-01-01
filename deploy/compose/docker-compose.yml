@@ -677,7 +677,7 @@ services:
       # auto: install-server.sh installations (.bundle-version) only; on: every Compose installation; off: only the
       # notice updater_outdated.
       OPENLOG_UPDATER_SELF_UPDATE: ${OPENLOG_UPDATER_SELF_UPDATE:-auto}
-      # After an update, openlog images older than the previous version are removed.
+      # After an update, openlog and scanner images older than the previous version are removed.
       OPENLOG_UPDATER_IMAGE_CLEANUP: ${OPENLOG_UPDATER_IMAGE_CLEANUP:-true}
       # Scheduled PostgreSQL backups (docs/operations/server-health.md). The key decrypts the S3 secret set in the console.
       OPENLOG_BACKUP_ENABLED: ${OPENLOG_BACKUP_ENABLED:-}

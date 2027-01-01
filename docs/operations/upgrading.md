@@ -137,8 +137,8 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATER_COMPOSE_DIR` | directory of `OPENLOG_UPDATER_ENV_FILE` (`/compose`) | the compose project directory as mounted in the updater |
 | `OPENLOG_UPDATER_COMPOSE_SYNC` | `auto` | `auto`: install-server.sh installations get the verified compose files of each installed version ([below](#compose-files)); `off`: compose files are never changed |
 | `OPENLOG_UPDATER_SELF_UPDATE` | `auto` | after a successful update the updater replaces its own container with the installed image ([below](#updater-self-update)): `auto` install-server.sh installations (`.bundle-version`), `on` every Compose installation, `off` never (the notice `updater_outdated*` remains) |
-| `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | after an update, remove openlog images older than the previous version |
-| `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | pull the manifest digest from a mirror repository |
+| `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | after an update, remove openlog and scanner images older than the previous version |
+| `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | pull the manifest digest from a mirror repository; the scanner's from the same name with `-scanner` |
 | `OPENLOG_UPDATER_COMPOSE_PROJECT` | detected from the updater container | |
 
 Each run: read the version the stack reports (`/readyz`), verify the index, pick the newest release of
@@ -151,9 +151,12 @@ mode, inside the maintenance window:
 4. **migrate** — a one-off container of the new image runs `openlog-migrate` with the network and the (refreshed, [below](#settings-from-env)) environment of the running `openlog` container. Only expand (and eligible contract) migrations run, so the running release keeps working even if this fails.
 5. **recreate** — for each service container: stop it (its stop timeout), rename it to `<name>-pre-update`, create a new container with the same config, labels, mounts, port bindings, restart policy, networks and aliases, the image replaced and the environment refreshed from `.env` and the compose files, start it. The step detail lists the refreshed variable names (never values).
 6. **health** — every health URL must answer 200 with the target version before `OPENLOG_UPDATER_HEALTH_TIMEOUT`; a container that exits without a restart policy fails immediately.
-7. **success** (step `followers`, when there is something to do) — recreate `openlog-reviewer` with the new image; one that does not start gets its old container back and does not undo the update. Then (step `cleanup`) remove the `-pre-update` containers, install the staged compose bundle, rewrite `OPENLOG_IMAGE` in `.env`, remove the images of the same repository that are older than the previous version, unused and have no other name (about 300 MB each; one that cannot be removed is a line in the step), then (step `contract-migrate`) run `openlog-migrate` again for contract migrations that were waiting for the old containers.
+7. **success** (step `followers`, when there is something to do) — recreate `openlog-reviewer` with the new image, and a running `openlog-scanner` with the scanner image of the same release, by the digest in the signed manifest (`OPENLOG_SCANNER_IMAGE` in `.env` follows); one that does not start gets its old container back and does not undo the update. A container with an image of your own is left alone. Then (step `cleanup`) remove the `-pre-update` containers, install the staged compose bundle, rewrite `OPENLOG_IMAGE` in `.env`, remove the images of the same repository that are older than the previous version, unused and have no other name (about 300 MB each; one that cannot be removed is a line in the step), then (step `contract-migrate`) run `openlog-migrate` again for contract migrations that were waiting for the old containers.
 8. **failure after step 4** — remove the new containers, rename and start the previous ones, wait until they report the previous version: state `rolled_back` (or `rollback_failed`). The staged compose bundle is deleted; the compose files were never touched. The version is recorded in `failed_versions` and not retried; a newer release is.
 9. **self-update** (only after success, once the result and a UI request are recorded; never after a failure or rollback) — an updater older than the installed release replaces its own container with that release's image ([Updater self-update](#updater-self-update)). A failure here does not change the result of the update.
+
+When openlog is already up to date but the scanner is older (the updater that installed the release did not know it, or its image could not be pulled), the next check in `auto` mode, inside the maintenance window, updates the scanner alone (audit `updater.scanner_updated`).
+An image that did not start is not tried again before the next release or a restart of the updater.
 
 The status is kept in `/backups/updater-status.json` and in PostgreSQL (shown as `updater` in
 `GET /api/v1/version`); events go to the audit log (`updater.update_started`, `…_succeeded`,
@@ -343,7 +346,7 @@ supported (public images or a mirror reachable without auth).
 files of install-server.sh installations, and — since 0.1.26, with `OPENLOG_UPDATER_SELF_UPDATE` — the `openlog-updater`
 container itself ([Updater self-update](#updater-self-update)).
 
-**Not updated automatically:** `bootstrap`, `loadgen`, `openlog-renderer`, `openlog-scanner`, third-party images (Kafka, ClickHouse,
+**Not updated automatically:** `bootstrap`, `loadgen`, `openlog-renderer`, an `openlog-scanner` on another machine, third-party images (Kafka, ClickHouse,
 PostgreSQL), the updater container with `OPENLOG_UPDATER_SELF_UPDATE=off` (or `auto` outside install-server.sh
 installations: notice `updater_outdated`), and updater containers older than 0.1.26 (run install-server.sh or
 `docker compose --profile updater up -d openlog-updater` once).

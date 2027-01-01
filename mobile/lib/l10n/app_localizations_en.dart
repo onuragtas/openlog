@@ -12089,7 +12089,7 @@ class LEn extends L {
 
   @override
   String get scannerInstallUpdate =>
-      'openlog\'s updates do not include the scanner. This brings it to the version of openlog on the same machine:';
+      'When openlog updates itself, a scanner on the same machine is updated with it. This does it by hand; on another machine add --api-url and openlog\'s address:';
 
   @override
   String get scannerInstallAddOpenvas => 'And this adds OpenVAS to it:';

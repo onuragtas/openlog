@@ -29,8 +29,11 @@ Creating another code makes an unused one worthless.
 **On another machine** choose that in the console, and the command gets `--api-url https://apm.resoft.org`. It needs Docker there and writes to `/opt/openlog-scanner`. Use this when your hosts are not reachable from openlog's machine. The
 scanner needs no other connection to openlog. Give it an `https://` address: its key and the GitHub token cross the network.
 
-**Run it again** whenever you like: a scanner that is set up stays as it is, and the code is not used. To bring the scanner to the version of openlog after an update, run it with `--scanner` instead of a code;
-openlog's own updates do not include it. On another machine add `--api-url` again.
+**Run it again** whenever you like: a scanner that is set up stays as it is, and the code is not used. To update the scanner by hand, run it with `--scanner` instead of a code.
+
+**Updates.** When openlog updates itself (`openlog-updater`), a scanner of the same Compose installation is brought to the same release. A scanner that is older than the running openlog catches up at the next check when `OPENLOG_UPDATER_MODE` is `auto`, inside the
+maintenance window; with `notify` it waits for the next update. A scan that is running is interrupted. When the new scanner does not start, the old one comes back and openlog's update still counts. A scanner that is stopped or has an image of your own is left alone, and so are the OpenVAS containers.
+Nothing updates a scanner on another machine: run the command there with `--scanner` and `--api-url`.
 
 ### Settings
 

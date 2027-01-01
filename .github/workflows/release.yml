@@ -163,6 +163,9 @@ jobs:
             licenses: AGPL-3.0-only
           - target: scanner
             licenses: AGPL-3.0-only AND Apache-2.0 AND MIT
+    # One output per target: the jobs of a matrix share their outputs, and an empty one does not replace a set one.
+    outputs:
+      scanner_digest: ${{ steps.digest.outputs.scanner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-qemu-action@1f40c72289eff860ee54a304f1438e3cff362e0a # v4.3.0
@@ -172,7 +175,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+      - id: build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
           context: .
           target: ${{ matrix.target }}
@@ -191,6 +195,12 @@ jobs:
             VERSION=${{ needs.prepare.outputs.version }}
             COMMIT=${{ needs.prepare.outputs.commit }}
             DATE=${{ needs.prepare.outputs.date }}
+      - id: digest
+        name: digest for the signed manifest
+        env:
+          TARGET: ${{ matrix.target }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "$TARGET=$DIGEST" >> "$GITHUB_OUTPUT"
 
   # Backend binaries with the embedded web UI. Apart from `release` because it runs npm packages, which have no business on the
   # runner that holds the signing key, and because it can run next to the other builds.
@@ -887,6 +897,7 @@ jobs:
           OPENLOG_RELEASE_SIGNING_KEY_2: ${{ secrets.OPENLOG_RELEASE_SIGNING_KEY_2 }}
           OPENLOG_RELEASE_PUBLIC_KEYS: ${{ vars.OPENLOG_RELEASE_PUBLIC_KEYS }}
           RELEASE_IMAGE: ${{ env.IMAGE }}@${{ needs.image.outputs.digest }}
+          RELEASE_SCANNER_IMAGE: ${{ env.IMAGE }}-scanner@${{ needs.extra-images.outputs.scanner_digest }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
           DATE: ${{ needs.prepare.outputs.date }}
         run: |

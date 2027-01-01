@@ -5610,7 +5610,7 @@ export const tr: Messages = {
         noCommand: "{{url}} adresi için komut üretilemiyor. Adımlar operasyon kılavuzunda.",
         connected: "{{name}} bağlandı. Şimdi aşağıda taramayı açın ve hedef ekleyin.",
         maintain: "Tarayıcıyı güncelle ya da OpenVAS ekle",
-        update: "openlog güncellemeleri tarayıcıyı kapsamaz. Bu komut onu aynı makinedeki openlog'un sürümüne getirir:",
+        update: "openlog kendini güncellerken aynı makinedeki tarayıcıyı da günceller. Bu komut bunu elle yapar; başka bir makinede --api-url ile openlog'un adresini ekleyin:",
         addOpenvas: "Bu da ona OpenVAS ekler:",
       },
       options: {

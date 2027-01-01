@@ -12019,7 +12019,7 @@ class LTr extends L {
 
   @override
   String get scannerInstallUpdate =>
-      'openlog güncellemeleri tarayıcıyı kapsamaz. Bu komut onu aynı makinedeki openlog\'un sürümüne getirir:';
+      'openlog kendini güncellerken aynı makinedeki tarayıcıyı da günceller. Bu komut bunu elle yapar; başka bir makinede --api-url ile openlog\'un adresini ekleyin:';
 
   @override
   String get scannerInstallAddOpenvas => 'Bu da ona OpenVAS ekler:';

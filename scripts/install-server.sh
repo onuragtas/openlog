@@ -566,6 +566,15 @@ scanner_image() {
 	esac
 }
 
+# image_repo IMAGE prints the repository of an image, without tag and digest. openlog's updater writes the scanner's image with its digest.
+image_repo() {
+	ir=${1%%@*}
+	case ${ir##*/} in
+	*:*) printf '%s' "${ir%:*}" ;;
+	*) printf '%s' "$ir" ;;
+	esac
+}
+
 # check_openvas_memory MB stops before anything was changed when the machine is too small for OpenVAS.
 check_openvas_memory() {
 	[ "$openvas" = 1 ] && [ -r /proc/meminfo ] || return 0
@@ -606,7 +615,7 @@ join_scanner_network() {
 start_scanner() {
 	image=$(env_get OPENLOG_SCANNER_IMAGE)
 	want=$1
-	if [ -z "$image" ] || [ "${image%:*}" = "${want%:*}" ]; then
+	if [ -z "$image" ] || [ "$(image_repo "$image")" = "$(image_repo "$want")" ]; then
 		image=$want
 		env_set OPENLOG_SCANNER_IMAGE "$image"
 	fi

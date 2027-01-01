@@ -84,6 +84,51 @@ type SelfUpdater interface {
 	Handover(ctx context.Context, h SelfUpdateHooks) (proceed bool, err error)
 }
 
+// CatchUpper is implemented by engines that bring other containers of the installation to the running release (Compose: the scanner).
+type CatchUpper interface {
+	// CatchUp returns what it updated ("" = nothing was behind). manifest fetches the signed manifest of the running release.
+	CatchUp(ctx context.Context, manifest func(context.Context) (*lib.Manifest, error)) (string, error)
+}
+
+// catchUp runs when openlog itself is up to date. Its failure is not one of openlog's update: it is logged, and the next check tries again.
+func (r *Runner) catchUp(ctx context.Context, idx *lib.Index, cur lib.Version) {
+	c, ok := r.Engine.(CatchUpper)
+	if !ok || r.Cfg.Mode != ModeAuto || !InWindow(r.Cfg.MaintenanceWindows, r.now()) {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	r.staying(ctx, func() {
+		updated, err := c.CatchUp(ctx, func(ctx context.Context) (*lib.Manifest, error) { return r.manifestOf(ctx, idx, cur) })
+		if updated != "" {
+			r.Log.Info("brought to the running release", "version", cur.String(), "updated", updated)
+			r.audit(ctx, "updater.scanner_updated", map[string]any{"to": cur.String(), "updated": updated})
+		}
+		if err != nil {
+			r.Log.Warn("cannot bring the scanner to the running release", "version", cur.String(), "err", err)
+		}
+	})
+}
+
+// manifestOf fetches the signed manifest of release v; nil when the index does not list it (a build of one's own).
+func (r *Runner) manifestOf(ctx context.Context, idx *lib.Index, v lib.Version) (*lib.Manifest, error) {
+	for _, entries := range idx.Channels {
+		for _, e := range entries {
+			if ev, err := lib.ParseVersion(e.Version); err != nil || lib.Compare(ev, v) != 0 {
+				continue
+			}
+			m, err := r.Source.Manifest(ctx, e.ManifestURL)
+			if err != nil {
+				return nil, err
+			}
+			if lib.Compare(m.ParsedVersion(), v) != 0 {
+				return nil, fmt.Errorf("%s: manifest is version %s", v, m.Version)
+			}
+			return m, nil
+		}
+	}
+	return nil, nil
+}
+
 func (r *Runner) selfVersion() string {
 	if r.SelfVersion != "" {
 		return r.SelfVersion
@@ -488,6 +533,7 @@ func (r *Runner) run(ctx context.Context, req *updatereq.Request) (Status, error
 		if apply {
 			return st, reject(updatemsg.RequestNotInstallable, updatemsg.Params{"version": req.TargetVersion, "reason": reason})
 		}
+		r.catchUp(ctx, idx, curV)
 		return st, nil
 	}
 	st.TargetVersion, st.NotesURL = target.Version.String(), target.Manifest.NotesURL

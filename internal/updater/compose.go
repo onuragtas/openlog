@@ -65,6 +65,9 @@ type ComposeEngine struct {
 	Exit func(code int)
 	// BackupKeys are the public keys a backup is encrypted for; nil or none = not encrypted.
 	BackupKeys func(ctx context.Context) ([]string, error)
+
+	// failedScanner is the scanner image that did not start (scanner.go).
+	failedScanner string
 }
 
 // Name implements Engine.
@@ -380,9 +383,10 @@ func (e *ComposeEngine) Apply(ctx context.Context, t *Target, st *Status, save f
 		return applyErr
 	}
 
-	if followers := e.followers(ctx, previousImages); len(followers) > 0 {
+	followers, scanner := e.followers(ctx, previousImages), e.scannerUpdate(ctx, e.scanners(ctx), t.Manifest)
+	if len(followers) > 0 || scanner != nil {
 		// openlog is updated and healthy; a helper that does not start must not undo that.
-		_ = step("followers", func() (string, error) { return e.recreateFollowers(ctx, followers, t.Image, envFor) })
+		_ = step("followers", func() (string, error) { return e.updateFollowers(ctx, followers, scanner, t.Image, envFor) })
 	}
 	_ = step("cleanup", func() (string, error) {
 		var errs []error

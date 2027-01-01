@@ -159,10 +159,10 @@ Ardından `release.yml`:
 3. `image` – `linux/amd64,linux/arm64` için sürüm + derlenmiş anahtarlarla derler, `ghcr.io/onuragtas/openlog:<v>` push eder (stable
    için `:latest` de), digest'i çıktı verir. Paralel olarak `php-agent-artifacts` PHP ajanı artifact'lerini ve `java-agent-jar`
    Java ajanı jar'ını derler (bkz. [Java ajanı jar'ı](#java-agent-jar)); ikisi de workflow artifact'i olarak `release`'e verilir.
-   `extra-images` renderer ve scanner image'larını, `backend-archives` web arayüzünü ve backend arşivlerini derler (`release`'den
+   `extra-images` renderer ve scanner image'larını (scanner'ın digest'i imzalı manifest'e girer), `backend-archives` web arayüzünü ve backend arşivlerini derler (`release`'den
    ayrı, böylece npm paketleri imza anahtarının bulunduğu makinede hiç çalışmaz).
 4. `release` – GitHub API ile `manifest.json`'u olan önceki sürümleri toplar,
-   `make release-local VERSION=<v> RELEASE_SKIP_BACKEND=1 RELEASE_IMAGE=ghcr.io/onuragtas/openlog@<digest> …`
+   `make release-local VERSION=<v> RELEASE_SKIP_BACKEND=1 RELEASE_IMAGE=ghcr.io/onuragtas/openlog@<digest> RELEASE_SCANNER_IMAGE=ghcr.io/onuragtas/openlog-scanner@<digest> …`
    (derleme → imza → `verify --check-artifacts` → tüm sürümler üzerinden index → imza → doğrulama), amd64 deb/rpm'i container'larda
    kurar, GitHub release'i taslak olarak oluşturur, her şeyi yükler ve yayınlar (stable: *latest* olarak işaretlenir; beta:
    pre-release). Beta için `index.json(.sig)` en son stable sürüme de yeniden yüklenir, çünkü
@@ -467,7 +467,7 @@ Notlar:
   **Bozuk imza** (reddedilmelidir): imzaladıktan sonra `manifest.json` içinde bir byte değiştir.
 - İşe yarar değişkenler: `RELEASE_ARCHES=amd64` (daha hızlı), `HELM=/path/to/helm` (helm yoksa chart'lar sürümü sabitlenmiş `HELM_IMAGE` container'ında
   paketlenir; yalnızca Docker da yoksa uyarıyla atlanır), `NFPM=nfpm` (Docker yerine yerel nfpm), `RELEASE_CHANNEL`,
-  `RELEASE_COMPAT`, `RELEASE_IMAGE`, `RELEASE_INDEX_ARGS="--entry 0.8.0=https://…/manifest.json"`.
+  `RELEASE_COMPAT`, `RELEASE_IMAGE`, `RELEASE_SCANNER_IMAGE`, `RELEASE_INDEX_ARGS="--entry 0.8.0=https://…/manifest.json"`.
 - `make web` daha önce çalışmadıysa backend tarball'ları yer tutucu arayüzü gömer.
 - Kontroller: `make package-test VERSION=0.9.0` (debian:12'de deb, rockylinux/rockylinux:9'da rpm, Docker host'unun mimarisi),
   `packaging/test/install.sh dist 0.9.0 0.10.0-beta.1` (debian:12, ubuntu:24.04, rockylinux/rockylinux:9, alpine üzerinde install.sh; index URL'leri için
