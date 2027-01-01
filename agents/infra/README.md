@@ -320,6 +320,13 @@ rows each returned as `openlog.check.violations`. Row contents, statements and c
 file, not from openlog. The guide with the roles to create and the alerts to set up is
 [Alerts on business rules](https://github.com/onuragtas/openlog/blob/master/docs/guide/business-rules.md).
 
+## Custom checks
+
+`custom_checks` lets this host run checks that end in a security finding and name the rows. It is off without a database here. `sql_from_openlog: true` on a database lets queries written in openlog run on it; without it,
+only the checks of the file `definitions` run, and their SQL is not sent. A query is one statement in a read-only transaction with a timeout, and only the columns a check names leave the host, masked here. The agent also looks
+whether the audit log of a watched database is still on. Requests are signed, and openlog answers only to an approved host. The guide is
+[Checks on your own data](https://github.com/onuragtas/openlog/blob/master/docs/guide/custom-checks.md).
+
 ## Logs
 
 Logs are sent as plain OTLP LogRecords (never inventory events). See `semantic-conventions.md` §4 for fields and attributes.

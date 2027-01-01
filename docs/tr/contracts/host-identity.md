@@ -26,7 +26,7 @@ Agent'ın da ingest'in de kullandığı ortak biçim kodu: Go paketi
 
 ## 2. İmza {#_2-the-signature}
 
-`POST /v1/metrics`, `/v1/logs`, `/v1/traces` ve `/v1/openlog/agent/sync` isteklerinde tek bir header:
+`POST /v1/metrics`, `/v1/logs`, `/v1/traces`, `/v1/openlog/agent/sync` ve `/v1/openlog/agent/checks` ([custom-checks.md](custom-checks.md) §4) isteklerinde tek bir header:
 
 ```
 Openlog-Host-Identity: v1.<host id>.<public key>.<unix ms>.<nonce>.<signature>

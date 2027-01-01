@@ -3,7 +3,8 @@
 Some of the worst failures look healthy: no error, no slow request, and money that does not add up. Describe what must always be true, and let
 openlog tell you when it is not.
 
-There are two ways. Prefer the first: it needs no access to a database.
+There are two ways here. Prefer the first: it needs no access to a database. A third one, [checks on your own data](/guide/custom-checks), opens a security finding that names the rows, and
+also says who writes to a database.
 
 | | The application reports it | A query checks it |
 |---|---|---|
@@ -93,7 +94,7 @@ A number, the name of the check and the name of the database. Nothing else:
 
 - The database counts the rows. Their contents reach neither openlog nor the agent.
 - Statement, user and password are read from `config.yaml` on that host. They are not sent to openlog and cannot be set from openlog, so whoever takes over openlog
-  cannot run SQL on your databases.
+  cannot run SQL on your databases. ([Custom checks](/guide/custom-checks) can be written in openlog, but only where the configuration of the host allows it.)
 - A database error is reported as its code, because its text can quote a value of your data.
 
 ## Limits
@@ -101,5 +102,5 @@ A number, the name of the check and the name of the database. Nothing else:
 - The query runs in a read-only transaction, with a statement and lock timeout, over one connection that is closed afterwards. At most two checks run at a time.
 - A read-only transaction refuses to change data. It does not stop a function that acts outside the database, so the grants of the role are what really limits a check.
 - A query that reads a large table costs the database that much work every interval. Try it with `EXPLAIN` first, or run the check on a replica.
-- The alert says how many rows broke the rule and not which. Run the query yourself to see them.
+- The alert says how many rows broke the rule and not which. Run the query yourself to see them, or use a [custom check](/guide/custom-checks).
 - Tested with PostgreSQL 16, MySQL 8.4 and MariaDB 11.4.

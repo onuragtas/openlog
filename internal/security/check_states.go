@@ -73,6 +73,7 @@ var checkErrors = map[string]Text{
 	"sqlstate_42P01":          {"One of the tables does not exist.", "Tablolardan biri yok."},
 	"sqlstate_42703":          {"One of the columns does not exist.", "Kolonlardan biri yok."},
 	"sqlstate_42601":          {"The query is not one valid SELECT.", "Sorgu tek ve geçerli bir SELECT değil."},
+	"sqlstate_0A000":          {"The database does not allow this inside a check. Write one plain SELECT.", "Veritabanı buna bir kontrolün içinde izin vermiyor. Tek ve sade bir SELECT yazın."},
 	"sqlstate_25006":          {"The query tried to write. Checks can only read.", "Sorgu yazmaya çalıştı. Kontroller yalnız okuyabilir."},
 	"sqlstate_57014":          {"The query took longer than its time limit.", "Sorgu süre sınırını aştı."},
 	"sqlstate_28P01":          {"The database refused the account or its password.", "Veritabanı hesabı ya da parolayı reddetti."},

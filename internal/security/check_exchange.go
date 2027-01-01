@@ -20,6 +20,9 @@ const (
 	// pollRemote is how often a host asks that runs queries from openlog: somebody may be waiting for a test. pollHost is for the others.
 	pollRemote = 15
 	pollHost   = 60
+	// pollTesting is for a host on which somebody tried a query within testingFor: the next try is seconds away.
+	pollTesting = 5
+	testingFor  = 10 * time.Minute
 )
 
 // ExchangeChecks takes what a host sent about its custom checks and answers with what it should run. The caller has proven that the
@@ -128,7 +131,18 @@ func (s *Store) ExchangeChecks(ctx context.Context, tenantID string, in *customc
 		}
 		return c, json.Unmarshal(raw, &c.Query)
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	var testing bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM security_check_tests WHERE org_id = $1 AND host_id = $2 AND created_at > $3)`,
+		orgID, in.HostID, now.Add(-testingFor)).Scan(&testing); err != nil {
+		return nil, err
+	}
+	if testing {
+		out.PollSeconds = pollTesting
+	}
+	return out, nil
 }
 
 // hostChecks returns the switched-on checks of one host by id.

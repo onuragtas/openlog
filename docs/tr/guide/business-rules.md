@@ -3,7 +3,8 @@
 En kötü arızaların bir kısmı sağlıklı görünür: hata yoktur, yavaş istek yoktur ama para tutmaz. Her zaman doğru olması gerekeni tanımla, doğru olmadığında
 openlog haber versin.
 
-İki yol var. Önce ilkini düşün, çünkü veritabanına erişim istemez.
+Burada iki yol var. Önce ilkini düşün, çünkü veritabanına erişim istemez. Üçüncüsü, [kendi verinizde kontroller](/tr/guide/custom-checks), satırların adını veren bir güvenlik bulgusu açar ve
+veritabanına kimin yazdığını da söyler.
 
 | | Uygulama bildirir | Sorgu kontrol eder |
 |---|---|---|
@@ -93,7 +94,7 @@ Bir sayı, kontrolün adı ve veritabanının adı. Başka hiçbir şey:
 
 - Satırları veritabanı sayar. İçerikleri ne openlog'a ne de agent'a ulaşır.
 - Sorgu, kullanıcı ve parola o host'taki `config.yaml`'dan okunur. openlog'a gönderilmez ve openlog'dan ayarlanamaz; böylece openlog'u ele geçiren biri
-  veritabanlarında SQL çalıştıramaz.
+  veritabanlarında SQL çalıştıramaz. ([Özel kontroller](/tr/guide/custom-checks) openlog'da yazılabilir, ama yalnız host'un ayarının izin verdiği yerde.)
 - Veritabanı hatası kodu olarak bildirilir, çünkü metni verinden bir değeri içerebilir.
 
 ## Sınırlar {#limits}
@@ -101,5 +102,5 @@ Bir sayı, kontrolün adı ve veritabanının adı. Başka hiçbir şey:
 - Sorgu salt okunur bir transaction'da, sorgu ve kilit zaman aşımıyla, sonunda kapatılan tek bir bağlantıda çalışır. Aynı anda en çok iki kontrol çalışır.
 - Salt okunur transaction veriyi değiştirmeyi reddeder. Veritabanının dışında iş yapan bir fonksiyonu durdurmaz; kontrolü asıl sınırlayan rolün yetkileridir.
 - Büyük bir tabloyu okuyan sorgu, her aralıkta veritabanına o kadar iş çıkarır. Önce `EXPLAIN` ile dene ya da kontrolü bir replikada çalıştır.
-- Alarm kuralı kaç satırın bozduğunu söyler, hangilerinin bozduğunu söylemez. Görmek için sorguyu kendin çalıştır.
+- Alarm kuralı kaç satırın bozduğunu söyler, hangilerinin bozduğunu söylemez. Görmek için sorguyu kendin çalıştır ya da bir [özel kontrol](/tr/guide/custom-checks) kullan.
 - PostgreSQL 16, MySQL 8.4 ve MariaDB 11.4 ile test edildi.

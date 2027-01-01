@@ -83,6 +83,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | Güvenlik bulguları, istisnalar, kurallar ve ayarlar; okuma ve yazma (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` yalnızca okur) |
 | Tarayıcı sonucu gönderme (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (`findings_writer` da; `scanner` yalnızca elindeki taramanın) |
 | Neyin taranacağını seçme (`/security/scanner/settings`, `/options`, `/targets`), tarayıcı kurma ve kaldırma (`/codes`, `/scanners`) | | | ✓ | ✓ | |
+| Özel kontrol yazmak, sorgusunu denemek, açmak (`/security/checks`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), dashboard okuma (özel olanlar: yalnızca oluşturan), dışa aktarma | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Dashboard oluşturma, içe aktarma ve çoğaltma; **kendi** dashboard'larını değiştirme/silme | | ✓ | ✓ | ✓ | ✓ |
@@ -2132,6 +2133,9 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | taramalar; durdurma; taramanın yol açtığı ve bildirilmeyen log satırları |
 | `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | yalnızca `openlog-scanner`: iş alma, haber verme |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | yalnızca `openlog-scanner`: kodu anahtarla değiştirme (oturumsuz, adres başına sınırlı); ayarları |
+| `GET /security/checks` · `GET …/{id}` · `GET …/hosts` · `GET …/templates` | son sonuçlarıyla özel kontroller; sürümleri ve geçmişiyle biri; veritabanı sunan host'lar; başlangıç sorguları ([custom-checks.md](custom-checks.md)) |
+| `POST /security/checks` · `PUT`, `DELETE …/{id}` · `POST …/{id}/restore` · `PUT …/{id}/enabled` | kontrol yazmak; eski sürüme dönmek; açıp kapatmak |
+| `POST /security/checks/tests` · `GET …/tests/{test_id}` | bir sorguyu bir host'ta bir kez, bulgu açmadan çalıştırmak |
 | `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
 | `POST /security/results` · `POST /security/results/sarif` | tarayıcı sonuçları |
 

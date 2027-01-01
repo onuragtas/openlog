@@ -11,7 +11,7 @@ This file is binding for the tables `security_*` (`migrations/postgres/0112_secu
 
 | Part | Meaning |
 |---|---|
-| `source` | `rules` (log rules, §4), `openlog` (about a scan itself, §7) or the name of a scanner |
+| `source` | `rules` (log rules, §4), `openlog` (about a scan itself, §7), `openlog-checks` (a query of the organization, [custom-checks.md](custom-checks.md)) or the name of a scanner |
 | `rule_id` | the rule, or the scanner's own id of the check |
 | `kind` | `event`: it happened. `state`: it is so until it is fixed |
 | `severity` | `critical`, `high`, `medium`, `low`, `info` |
@@ -63,6 +63,7 @@ Resolved findings are deleted after 400 days.
 |---|---|---|
 | `security.read` | findings, exceptions, rules, scans, settings | admin, owner, and API keys with the role `security_reader` |
 | `security.write` | acknowledge, resolve, reopen, assign, note, accept, rules, settings | admin, owner |
+| `security.checks.manage` | writing custom checks and trying their queries ([custom-checks.md](custom-checks.md) §7) | admin, owner, in a browser session |
 | `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer`; the role `scanner` for the scan it holds |
 
 Findings say where an organization is weak, so members and viewers do not see them. The permissions are rows of the matrix in
@@ -75,7 +76,7 @@ findings, such as [`openlog-mcp`](../operations/mcp.md): an attacker chooses par
 
 Audit log: `security.finding.view` (every read of the details), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
-`security.results.ingest`.
+`security.results.ingest`. Those of custom checks are in [custom-checks.md](custom-checks.md) §7.
 
 ## 4. Rules
 
@@ -108,7 +109,7 @@ openlog:
 |---|---|
 | `id` | `a-z0-9._-`, at most 100. `openlog.` is reserved. It cannot change later |
 | `level` | `critical`, `high`, `medium`, `low`, `informational` |
-| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` and `syslog` (any program), or a program's name. Or a `category` instead: `process_creation`, `network_connection`, `file_event`, over the events of the [security sensor](security-sensor.md) §6 |
+| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` and `syslog` (any program), or a program's name. Or a `category` instead: `process_creation`, `network_connection`, `file_event`, over the events of the [security sensor](security-sensor.md) §6, or `database_activity`, over the log of a watched database ([custom-checks.md](custom-checks.md) §5) |
 | fields | `message`, `program`, `pid`, `unit`, `command`, `source`, `file.path`, `host.name`, `syslog.host`, and what `openlog.extract` finds |
 | modifiers | `contains`, `startswith`, `endswith`, `re` (RE2), `re\|i`, `all`. Comparison ignores case, except `re`. No `*` and `?` wildcards |
 | `condition` | `and`, `or`, `not`, parentheses, `1 of x*`, `all of x*`, `1 of them`, `all of them`. No `timeframe` and no aggregation; see `correlate` |
@@ -157,7 +158,7 @@ need no log and no host, and are evaluated every minute. The subject is the acco
 | `openlog.signin-code-failures` right password and wrong second factor, 5 times in an hour | high |
 | `openlog.signin-many-accounts` failed sign-ins for 5 accounts of the organization from one address in an hour | medium |
 
-The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`) are in [security-sensor.md](security-sensor.md) §6.
+The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`) are in [security-sensor.md](security-sensor.md) §6, those about databases and custom checks (`openlog.database-*`, `openlog.check-*`) in [custom-checks.md](custom-checks.md) §5 and §6.
 
 ## 5. Evaluation
 
@@ -187,7 +188,7 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending` and `openlog.host-exploited-package`, when they open or reopen. At most 30 per organization and hour; the rest waits for the
+- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, of custom checks and of database audits, when they open or reopen. At most 30 per organization and hour; the rest waits for the
   digest, and the last message says so.
 - **Daily digest:** everything else that opened, at `digest_hour` in `digest_timezone` (default 08:00 UTC). It is sent only when there is something
   new, and not to PagerDuty or Opsgenie.
@@ -341,7 +342,7 @@ Accepted risks are counted in `accepted` and do not open a control. Each control
 
 | Check | Watches while |
 |---|---|
-| `rule:<id>`, one per built-in rule (§4) | it is switched on, the rules ran without an error in the last hour, and a system log arrived in the last 24 hours |
+| `rule:<id>`, one per built-in rule (§4) | it is switched on, the rules ran without an error in the last hour, and a system log arrived in the last 24 hours; for `openlog.database-*` instead of the log: a database watch is switched on, and for `openlog.check-*`: a custom check is |
 | `system_logs` | a host sent its system log in the last 24 hours |
 | `host_inventory` | a host sent an inventory in the last 24 hours |
 | `host_vulnerabilities`, `app_libraries` | the advisories were synced in the last 7 days, and there is a host with an inventory or a running service with a library list |

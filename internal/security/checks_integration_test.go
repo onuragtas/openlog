@@ -297,7 +297,7 @@ func TestTestNow(t *testing.T) {
 	x, err := e.s.TestCheck(e.ctx, e.org, checkHost, q, e.actor)
 	e.must(err)
 	out := e.host(customcheck.Request{})
-	if len(out.Tests) != 1 || out.Tests[0].ID != x.ID || out.Tests[0].SQL != q.SQL {
+	if len(out.Tests) != 1 || out.Tests[0].ID != x.ID || out.Tests[0].SQL != q.SQL || out.PollSeconds != pollTesting {
 		t.Fatalf("%+v", out.Tests)
 	}
 	if out = e.host(customcheck.Request{}); len(out.Tests) != 0 {

@@ -109,7 +109,7 @@ func (s *Service) handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !res.Secrets() {
-		s.fail(w, http.StatusForbidden, "host_not_approved", "an administrator has to approve this host in openlog (Fleet > host > identity) before it gets custom checks")
+		s.fail(w, http.StatusForbidden, "host_not_approved", "an administrator has to approve this host in openlog (the host's Overview tab, Host identity) before it gets custom checks")
 		return
 	}
 	out, err := s.store.ExchangeChecks(r.Context(), tenantID, &in)

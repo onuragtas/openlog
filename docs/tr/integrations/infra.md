@@ -315,6 +315,12 @@ korur (`http_requests_total`), histogram ve summary'ler OTLP histogram ve summar
 birinin kaç satır döndürdüğünü `openlog.check.violations` olarak bildirir. Satır içerikleri, sorgular ve kimlik bilgileri host'tan çıkmaz; kontrol yalnızca bu dosyada
 tanımlanabilir, openlog'dan tanımlanamaz. Oluşturulacak roller ve kurulacak alarmlar [İş kuralı alarmları](/tr/guide/business-rules) rehberindedir.
 
+## Özel kontroller {#custom-checks}
+
+`custom_checks`, bu host'un sonu güvenlik bulgusu olan ve satırların adını veren kontrolleri çalıştırmasını sağlar. Burada bir veritabanı yoksa kapalıdır. Bir veritabanındaki `sql_from_openlog: true`, openlog'da yazılan sorguların orada
+çalışmasına izin verir; yoksa yalnız `definitions` dosyasındaki kontroller çalışır ve SQL'leri gönderilmez. Sorgu, zaman aşımı olan salt okunur bir transaction'da tek deyimdir; host'tan yalnız kontrolün adını verdiği kolonlar, burada
+maskelenerek çıkar. Agent ayrıca izlenen bir veritabanının denetim logunun hâlâ açık olduğuna bakar. İstekler imzalıdır ve openlog yalnız onaylı host'a cevap verir. Rehber: [Kendi verinizde kontroller](/tr/guide/custom-checks).
+
 ## Loglar {#logs}
 
 Loglar düz OTLP LogRecord olarak gönderilir (asla envanter event'i olarak değil). Alanlar ve attribute'lar için bkz. `semantic-conventions.md` §4.
