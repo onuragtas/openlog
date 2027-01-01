@@ -130,6 +130,8 @@ processors are idle, because a container at its own limit looks like pressure.
 | GitHub | `github.…` | repository and key, webhook, person or file |
 | Domain | `domain.…` | record, selector or issuer |
 
+Trivy's results for packages with kernel headers (`linux-libc-dev`, `linux-headers-*`) are left out: they name vulnerabilities of a kernel, and a container runs on the kernel of its host.
+
 So a feed update that renames a check or changes its severity updates the finding.
 
 ### 4.3 What each scan does

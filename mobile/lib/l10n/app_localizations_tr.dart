@@ -11682,7 +11682,7 @@ class LTr extends L {
 
   @override
   String reviewSettingsLimitHint(int count) {
-    return 'Son 24 saatte $count tane kullanıldı. Bir inceleme birkaç yüz bin token okuyabilir.';
+    return 'Son 24 saatte $count tane kullanıldı. Kendiliğinden yapılanlar en çok dörtte üçünü kullanır. Bir inceleme birkaç yüz bin token okuyabilir.';
   }
 
   @override

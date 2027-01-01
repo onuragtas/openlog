@@ -11752,7 +11752,7 @@ class LEn extends L {
 
   @override
   String reviewSettingsLimitHint(int count) {
-    return '$count used in the last 24 hours. One review can read a few hundred thousand tokens.';
+    return '$count used in the last 24 hours. Automatic reviews use at most three quarters of it. One review can read a few hundred thousand tokens.';
   }
 
   @override

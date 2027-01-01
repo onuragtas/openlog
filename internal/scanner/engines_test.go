@@ -30,6 +30,7 @@ func TestTrivyFindings(t *testing.T) {
 			{"VulnerabilityID":"CVE-1","PkgName":"libssl3","InstalledVersion":"3.0.11-1","FixedVersion":"3.0.13-1","Severity":"HIGH","Title":"bad","PrimaryURL":"https://avd.aquasec.com/nvd/cve-1"},
 			{"VulnerabilityID":"CVE-2","PkgName":"libc6","InstalledVersion":"2.36","Severity":"HIGH","Status":"affected"},
 			{"VulnerabilityID":"CVE-3","PkgName":"zlib1g","InstalledVersion":"1.2","Severity":"CRITICAL","Status":"will_not_fix"},
+			{"VulnerabilityID":"CVE-6","PkgName":"linux-libc-dev","InstalledVersion":"4.19","FixedVersion":"4.20","Severity":"CRITICAL"},
 			{"VulnerabilityID":"CVE-4","PkgName":"x","InstalledVersion":"1","FixedVersion":"2","Severity":"UNKNOWN"}]},
 		{"Target":"app/package-lock.json","Class":"lang-pkgs","Type":"npm","Vulnerabilities":[{"VulnerabilityID":"CVE-5","PkgName":"lodash","InstalledVersion":"4.17.0","FixedVersion":"4.17.21","Severity":"MEDIUM"}]},
 		{"Target":"Node.js","Class":"lang-pkgs","Type":"node-pkg","Vulnerabilities":[{"VulnerabilityID":"CVE-5","PkgName":"lodash","PkgPath":"srv/node_modules/lodash/package.json","InstalledVersion":"4.17.0","FixedVersion":"4.17.21","Severity":"MEDIUM"}]}]}`

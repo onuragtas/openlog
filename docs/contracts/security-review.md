@@ -35,7 +35,7 @@ Settings belong to the organization and are off by default. `provider` says who 
   `OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS=true` (not applied to the operator's own address).
 - **Consent.** Switching on needs agreement to a text about what is sent, with its version (`ReviewConsentVersion`; 2 since questions came, §10). When more is sent than the text says, the version goes up
   and reviews stop until somebody agrees again.
-- **Daily limit:** reviews and questions in the last 24 hours, 20 by default, at most 500. A review that failed before anything was sent does not count.
+- **Daily limit:** reviews and questions in the last 24 hours, 20 by default, at most 500. A review that failed before anything was sent does not count. Automatic reviews stop at three quarters of it, so that a person can still ask.
 - **Test:** one short request without any data of the organization, at most every ten seconds.
 
 Models: Claude Opus 5.6 (default), Claude Opus 5.5, Claude Sonnet 5.6 and Claude Haiku 5.5. Opus 5.6 needs an account that keeps requests for 30 days; one with zero data

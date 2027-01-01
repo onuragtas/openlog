@@ -4486,7 +4486,7 @@ export const en = {
         model: "Model",
         modelHint: "Claude Opus 5.6 keeps requests for 30 days at Anthropic. An account with zero data retention uses Claude Opus 5.5.",
         limit: "Reviews and questions in 24 hours, at most",
-        limitHint: "{{count}} used in the last 24 hours. One review can read a few hundred thousand tokens.",
+        limitHint: "{{count}} used in the last 24 hours. Automatic reviews use at most three quarters of it. One review can read a few hundred thousand tokens.",
         language: "Language of the answers",
         save: "Save review settings",
         saved: "Saved.",

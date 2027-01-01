@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"os/exec"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -93,6 +94,10 @@ func (t *Trivy) Scan(ctx context.Context, j *Job, report func(string, int)) ([]s
 	return trivyFindings(out.Bytes())
 }
 
+// kernelHeaders are packages with the kernel's interface for compilers. They carry the version of a kernel, and so its vulnerabilities, but a
+// container runs on the kernel of its host: nothing of them can be attacked, and there are hundreds.
+var kernelHeaders = regexp.MustCompile(`^(?:linux-libc-dev|linux-headers(?:-.+)?|linux-kbuild-.+|kernel-headers)$`)
+
 func trivyFindings(data []byte) ([]security.ResultsFinding, error) {
 	var r trivyReport
 	if err := json.Unmarshal(data, &r); err != nil {
@@ -106,6 +111,9 @@ func trivyFindings(data []byte) ([]security.ResultsFinding, error) {
 	var list []security.ResultsFinding
 	for _, res := range r.Results {
 		for _, v := range res.Vulnerabilities {
+			if res.Class == "os-pkgs" && kernelHeaders.MatchString(v.PkgName) {
+				continue
+			}
 			sev := strings.ToLower(v.Severity)
 			if !security.ValidSeverity(sev) {
 				sev = security.SeverityLow // UNKNOWN

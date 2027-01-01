@@ -19897,7 +19897,7 @@ abstract class L {
   /// No description provided for @reviewSettingsLimitHint.
   ///
   /// In en, this message translates to:
-  /// **'{count} used in the last 24 hours. One review can read a few hundred thousand tokens.'**
+  /// **'{count} used in the last 24 hours. Automatic reviews use at most three quarters of it. One review can read a few hundred thousand tokens.'**
   String reviewSettingsLimitHint(int count);
 
   /// No description provided for @reviewSettingsLanguage.

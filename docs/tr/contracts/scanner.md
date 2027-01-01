@@ -129,6 +129,8 @@ dayanan bir container da baskı gibi görünür.
 | GitHub | `github.…` | repo ve anahtar, webhook, kişi ya da dosya |
 | Alan adı | `domain.…` | kayıt, selector ya da sertifikayı veren |
 
+Trivy'nin çekirdek başlık paketleri (`linux-libc-dev`, `linux-headers-*`) için bulduğu sonuçlar alınmaz: bunlar bir çekirdeğin açıklarıdır, container ise host'un çekirdeğiyle çalışır.
+
 Bu yüzden bir testin adını ya da önemini değiştiren besleme güncellemesi bulguyu günceller, yenisini açmaz.
 
 ### 4.3 Her tarama ne yapar {#_4-3-what-each-scan-does}

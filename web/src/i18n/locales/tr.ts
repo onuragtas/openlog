@@ -4487,7 +4487,7 @@ export const tr: Messages = {
         model: "Model",
         modelHint: "Claude Opus 5.6 istekleri Anthropic'te 30 gün saklar. Veri saklamayan (zero data retention) bir hesap Claude Opus 5.5 kullanır.",
         limit: "24 saatte en çok inceleme ve soru",
-        limitHint: "Son 24 saatte {{count}} tane kullanıldı. Bir inceleme birkaç yüz bin token okuyabilir.",
+        limitHint: "Son 24 saatte {{count}} tane kullanıldı. Kendiliğinden yapılanlar en çok dörtte üçünü kullanır. Bir inceleme birkaç yüz bin token okuyabilir.",
         language: "Cevapların dili",
         save: "İnceleme ayarlarını kaydet",
         saved: "Kaydedildi.",

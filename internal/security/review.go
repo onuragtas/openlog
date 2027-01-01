@@ -562,7 +562,8 @@ func (s *Store) queueReviews(ctx context.Context, tx pgx.Tx, orgID string, opene
 	if err != nil {
 		return err
 	}
-	ids = ids[:min(len(ids), max(0, set.DailyLimit-used))]
+	// A quarter stays for people: after an eventful day somebody has to be able to ask.
+	ids = ids[:min(len(ids), max(0, set.DailyLimit-set.DailyLimit/4-used))]
 	_, err = tx.Exec(ctx, `INSERT INTO security_reviews (org_id, finding_id, automatic, requested_at, not_before, model, language, provider)
 		SELECT $1, id, true, $3, $4, $5, $6, $7 FROM unnest($2::uuid[]) AS id ON CONFLICT DO NOTHING`, orgID, ids, now, now.Add(automaticReviewDelay), set.jobModel(), set.Language, set.Provider)
 	return err

@@ -35,7 +35,7 @@ Ayarlar organizasyonundur ve varsayılan olarak kapalıdır. İncelemeyi kimin y
   (operatörün kendi adresine uygulanmaz).
 - **Onay.** Açmak için ne gönderildiğini anlatan metni, sürümüyle birlikte kabul etmek gerekir (`ReviewConsentVersion`; sorular geldiğinden beri 2, §10). Metnin söylediğinden fazlası gönderilecekse sürüm artar
   ve biri yeniden onaylayana kadar incelemeler durur.
-- **Günlük sınır:** son 24 saatteki incelemeler ve sorular; varsayılan 20, en çok 500. Bir şey gönderilmeden başarısız olan inceleme sayılmaz.
+- **Günlük sınır:** son 24 saatteki incelemeler ve sorular; varsayılan 20, en çok 500. Bir şey gönderilmeden başarısız olan inceleme sayılmaz. Otomatik incelemeler sınırın dörtte üçünde durur ki bir kişi yine de sorabilsin.
 - **Test:** organizasyonun hiçbir verisini içermeyen kısa bir istek; en çok on saniyede bir.
 
 Modeller: Claude Opus 5.6 (varsayılan), Claude Opus 5.5, Claude Sonnet 5.6 ve Claude Haiku 5.5. Opus 5.6, istekleri 30 gün saklayan bir hesap ister; veri saklamayan (zero data

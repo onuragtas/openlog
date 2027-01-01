@@ -5539,7 +5539,7 @@
   "reviewSettingsModel": "Model",
   "reviewSettingsModelHint": "Claude Opus 5.6 istekleri Anthropic'te 30 gün saklar. Veri saklamayan (zero data retention) bir hesap Claude Opus 5.5 kullanır.",
   "reviewSettingsLimit": "24 saatte en çok inceleme ve soru",
-  "reviewSettingsLimitHint": "Son 24 saatte {count} tane kullanıldı. Bir inceleme birkaç yüz bin token okuyabilir.",
+  "reviewSettingsLimitHint": "Son 24 saatte {count} tane kullanıldı. Kendiliğinden yapılanlar en çok dörtte üçünü kullanır. Bir inceleme birkaç yüz bin token okuyabilir.",
   "reviewSettingsLanguage": "Cevapların dili",
   "reviewSettingsSave": "İnceleme ayarlarını kaydet",
   "reviewSettingsSaved": "Kaydedildi.",
