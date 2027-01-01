@@ -60,6 +60,8 @@ class Config:
     disabled_instrumentations: List[str] = field(default_factory=list)
     instrumentation_config: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     http_ignore_paths: List[str] = field(default_factory=list)
+    #: names and versions of the installed packages, once per start, to find known vulnerabilities
+    report_packages: bool = True
     shutdown_on_signal: bool = True
 
 
@@ -257,6 +259,7 @@ def load_config(env: Optional[Mapping[str, str]] = None, **options: Any) -> Tupl
     if g:
         c.resource_attributes.update(parse_kv(g[0]))
     bool_var("runtime_metrics", "OPENLOG_RUNTIME_METRICS")
+    bool_var("report_packages", "OPENLOG_REPORT_PACKAGES")
     dur_var("metric_interval", "OPENLOG_METRIC_EXPORT_INTERVAL")
     dur_var("shutdown_timeout", "OPENLOG_SHUTDOWN_TIMEOUT")
     bool_var("sampling_rv", "OPENLOG_SAMPLING_RV")
