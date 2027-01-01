@@ -17,7 +17,7 @@ const TEXTS: Record<string, Record<string, RuleText>> = { tr };
 
 /** Values that are words of openlog's own, and not of the host. */
 const WORDS: Record<string, Record<string, string>> = {
-  tr: { added: "eklendi", modified: "değişti", removed: "silindi" },
+  tr: { added: "eklendi", modified: "değişti", removed: "silindi", "many at once": "bir seferde çok sayıda", "a service": "bir servis" },
 };
 
 export const ruleText = (ruleId: string, lang: string): RuleText | undefined => TEXTS[lang]?.[ruleId];

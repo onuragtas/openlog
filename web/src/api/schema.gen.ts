@@ -2853,6 +2853,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/exposure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which ports of the own public addresses the internet reaches, and the settings of that (security.md §16). Missing from older servers (404). Admin or higher. */
+        get: operations["getSecurityExposure"];
+        /** @description Audit event security.exposure.settings.update. Admin or higher. */
+        put: operations["updateSecurityExposure"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/telegram": {
         parameters: {
             query?: never;
@@ -2919,6 +2937,25 @@ export interface paths {
         put?: never;
         /** @description What a discovery found in the network of the scan (discovery.md §3), before its results end it. An address outside that network refuses the whole request. Only the API key that took the scan. */
         post: operations["sendDiscoveredMachines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/jobs/{id}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Lists that a scan read, such as the keys of a GitHub account or the name servers of a domain, before its results end it (scanner.md §4.4). openlog compares them with those of the scan before; the first list of a kind and group is the baseline. Only the API key that took the scan. Missing from older servers (404). */
+        post: operations["sendSecurityScanFacts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7567,7 +7604,7 @@ export interface components {
             history: components["schemas"]["SecurityHistoryEntry"][];
             /** @description Addresses on the internet that the finding names, which a person can block. Missing from older servers */
             blockable_addresses?: string[];
-            /** @description What was known when it opened (security.md §12): process, command_line, parent, process_chain, pid, parent_pid, directory, user, target_user, login_user, login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256. Others may be added. Missing from older servers */
+            /** @description What was known when it opened (security.md §12): process, command_line, parent, process_chain, pid, parent_pid, directory, user, target_user, login_user, login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256, known_exploited. Others may be added. Missing from older servers */
             context?: {
                 [key: string]: string;
             };
@@ -7948,6 +7985,48 @@ export interface components {
             /** @description Absent: unchanged. Empty: removed */
             abuseipdb_key?: string;
         };
+        SecurityExposure: {
+            /** @description Ask the index about the addresses of this organization */
+            enabled: boolean;
+            /** @description false: switched off for the whole server (OPENLOG_SECURITY_EXPOSURE_URL or OPENLOG_SECURITY_ADDRESS_LOOKUPS) */
+            allowed: boolean;
+            /** @description The index that is asked */
+            index_url: string;
+            /** @description Public addresses that no host reports */
+            addresses: string[];
+            /** @description Ports that are meant to be open */
+            allowed_ports: number[];
+            results: components["schemas"]["SecurityExposedAddress"][];
+        };
+        SecurityExposedAddress: {
+            address: string;
+            /** @description Empty for an address that a person entered */
+            host_id: string;
+            name: string;
+            /** @description host or manual */
+            source: string;
+            /** Format: date-time */
+            asked_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the index last answered
+             */
+            answered_at: string | null;
+            /** @description false: the index has nothing about the address, so it saw no open port */
+            known: boolean;
+            ports: number[];
+            /** @description Guessed from the versions that services show */
+            cves: string[];
+            /** @description cdn: the ports are those of a CDN, and nothing is concluded */
+            tags: string[];
+            /** @description Why the last request failed, empty when it did not */
+            error: string;
+        };
+        SecurityExposureInput: {
+            enabled: boolean;
+            addresses?: string[];
+            allowed_ports?: number[];
+        };
         SecurityTelegram: {
             channels: {
                 /** Format: uuid */
@@ -8263,7 +8342,7 @@ export interface components {
                 enrolled?: boolean;
                 /** @description Its key no longer works, so it can only be removed. Missing from older servers */
                 key_revoked?: boolean;
-                /** @description The settings it has from its environment, which win over those of the console: api_key, scans, nuclei_rate, ct_url, github_api_url, github_token. The values of secrets are empty. Missing from older servers */
+                /** @description The settings it has from its environment, which win over those of the console: api_key, scans, nuclei_rate, ct_url, nuclei_templates_url, github_api_url, github_token. The values of secrets are empty. Missing from older servers */
                 environment?: {
                     [key: string]: string;
                 };
@@ -8291,6 +8370,8 @@ export interface components {
         SecurityScannerOptionsInput: {
             /** @description Requests per second of Nuclei; 0 = the default */
             nuclei_rate?: number;
+            /** @description Scanners fetch newer signed templates by themselves. Absent = true */
+            nuclei_updates?: boolean;
             /** @description Scans that are not handed out */
             disabled_scans?: components["schemas"]["SecurityScanName"][];
             /** @description Certificate log search, https; off = certificates are not looked at, empty = the default */
@@ -8303,6 +8384,8 @@ export interface components {
         /** @description What scanners take from the console. Missing from older servers */
         SecurityScannerOptions: {
             nuclei_rate: number;
+            /** @description Missing from older servers */
+            nuclei_updates?: boolean;
             disabled_scans: components["schemas"]["SecurityScanName"][];
             ct_url: string;
             /** @description False: OPENLOG_SECRETS_KEY is not set, so no token can be stored */
@@ -8323,6 +8406,8 @@ export interface components {
             /** @description The scanner's name; empty for a key that a person created */
             instance: string;
             nuclei_rate: number;
+            /** @description Missing from older servers */
+            nuclei_updates?: boolean;
             ct_url: string;
             github: {
                 api_url: string;
@@ -8589,6 +8674,8 @@ export interface components {
             environment?: {
                 [key: string]: string;
             };
+            /** @description What this version of the scanner knows: facts, light, not_judged (scanner.md §4.5) */
+            features?: string[];
         };
         SecurityScanClaimed: {
             /** @description Changes with the settings of GET /security/scanner/config. Missing from older servers */
@@ -8617,6 +8704,10 @@ export interface components {
                 deadline_at: string;
                 /** @description Addresses of a network that have an agent and are left alone. Missing from older servers */
                 exclude?: string[];
+                /** @description What this openlog knows. Missing from older servers */
+                features?: string[];
+                /** @description A person asked for this scan. Missing from older servers */
+                requested?: boolean;
             } | null;
         };
         SecurityCompliance: {
@@ -9209,6 +9300,8 @@ export interface components {
                 error?: string;
                 /** @description How soon the next run is expected; past it a finding says that the scan stopped */
                 next_within_seconds?: number;
+                /** @description Ids of rules this run could not look at; a complete run leaves their findings as they are. Ignored by older servers */
+                not_judged?: string[];
             };
             findings?: {
                 rule_id: string;
@@ -21592,6 +21685,55 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getSecurityExposure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings and the last answers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityExposure"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityExposure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityExposureInput"];
+            };
+        };
+        responses: {
+            /** @description Settings and the last answers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityExposure"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getSecurityTelegram: {
         parameters: {
             query?: never;
@@ -21697,6 +21839,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    sendSecurityScanFacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lists: {
+                        /** @description access_key, signing_key, email, app, member, collaborator, repository, deploy_key, webhook, workflow, clone_spike; name_servers, mail_servers, certificate_name, lookalike */
+                        kind: string;
+                        /** @description What the list belongs to, such as a repository */
+                        group?: string;
+                        /** @description There is nothing else, so what is missing is gone */
+                        complete?: boolean;
+                        facts: {
+                            /** @description Stays the same while the thing does */
+                            key: string;
+                            name?: string;
+                            /** @description What can change about it */
+                            value?: string;
+                            /** @description Explain a change and are not compared */
+                            attributes?: {
+                                [key: string]: string;
+                            };
+                        }[];
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Findings that were opened */
+                        opened?: number;
+                    };
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -8587,6 +8587,76 @@ class LTr extends L {
   String get securityScanGithub => 'GitHub denetimi';
 
   @override
+  String get exposureTitle => 'İnternetten erişilen portlar';
+
+  @override
+  String exposureHint(String url) {
+    return 'openlog, hostlarınızın her public adresini günde bir kez herkese açık bir dizine ($url) sorar. Yalnız adres gönderilir; openlog kendisi hiçbir yere bağlanmaz.';
+  }
+
+  @override
+  String get exposureNone =>
+      'Hiçbir hostunuz henüz public adres bildirmedi. Router arkasındaki hostlar yalnız özel adreslerini bilir; public adresi aşağıya girin.';
+
+  @override
+  String get exposureEntered => 'Elle girildi';
+
+  @override
+  String get exposureNotYet => 'Henüz sorulmadı';
+
+  @override
+  String get exposureClosed => 'Açık port görülmedi';
+
+  @override
+  String get exposureCdn => 'CDN arkasında: portlar CDN\'in';
+
+  @override
+  String exposureAnswered(String time) {
+    return 'Cevap tarihi: $time';
+  }
+
+  @override
+  String get exposureSettings => 'Ayarlar';
+
+  @override
+  String get exposureEnabled => 'Hostlarımın public adreslerini sor';
+
+  @override
+  String get exposureNotAllowed =>
+      'Bu sunucuda kapatılmış (OPENLOG_SECURITY_EXPOSURE_URL ya da OPENLOG_SECURITY_ADDRESS_LOOKUPS).';
+
+  @override
+  String get exposureAllowedPorts => 'İzinli portlar';
+
+  @override
+  String get exposureAllowedPortsHint =>
+      'Bilerek açık olan portlar. Açık olan diğer her port bulgudur.';
+
+  @override
+  String get exposureBadPorts =>
+      '1 ile 65535 arasında portlar girin, virgülle ayırın.';
+
+  @override
+  String get exposureAddresses => 'Diğer public adresler';
+
+  @override
+  String get exposureAddressesHint =>
+      'Sunucularınızın önündeki router\'ın adresi gibi. Yalnız size ait olanlar.';
+
+  @override
+  String get exposureSave => 'Kaydet';
+
+  @override
+  String get exposureSaved => 'Kaydedildi.';
+
+  @override
+  String get exposureNotSaved => 'Kaydedilemedi. Yeniden deneyin.';
+
+  @override
+  String get securityScannerTemplatesOff =>
+      'Yeni Nuclei şablonları indirilmiyor.';
+
+  @override
   String get securityScannerOthers => 'Tarayıcı ve kapsam başına son çalışma';
 
   @override
@@ -8702,6 +8772,9 @@ class LTr extends L {
 
   @override
   String get contextParent => 'Başlatan';
+
+  @override
+  String get contextKnownExploited => 'Saldırılarda kullanılıyor (CISA KEV)';
 
   @override
   String get contextChain => 'Program ve üst süreçleri';

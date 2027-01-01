@@ -112,9 +112,19 @@ func TestAttacksAddressesAndTelegramOverHTTP(t *testing.T) {
 	want(owner, "GET", "/api/v1/security/attacks?status=nothing", nil, 400)
 	want(owner, "GET", "/api/v1/security/attacks/x", nil, 404)
 	want(owner, "POST", "/api/v1/security/attacks/"+uuid.NewString()+"/status", map[string]any{"status": "resolved"}, 404)
-	for _, p := range []string{"attacks", "addresses", "telegram"} {
+	for _, p := range []string{"attacks", "addresses", "telegram", "exposure"} {
 		want(viewer, "GET", "/api/v1/security/"+p, nil, 403)
 	}
+
+	if body := want(owner, "GET", "/api/v1/security/exposure", nil, 200); !strings.Contains(body, `"enabled":true`) || !strings.Contains(body, `"allowed":false`) || !strings.Contains(body, `"allowed_ports":[22,80,443]`) {
+		t.Fatal(body) // on for everybody, and this server has no index
+	}
+	if body := want(owner, "PUT", "/api/v1/security/exposure", map[string]any{"enabled": true, "addresses": []string{"8.8.8.8"}, "allowed_ports": []int{443}}, 200); !strings.Contains(body, `"addresses":["8.8.8.8"],"allowed":false,"allowed_ports":[443]`) {
+		t.Fatal(body)
+	}
+	want(owner, "PUT", "/api/v1/security/exposure", map[string]any{"enabled": true, "addresses": []string{"192.168.1.1"}}, 400)
+	want(owner, "PUT", "/api/v1/security/exposure", map[string]any{}, 400)
+	want(viewer, "PUT", "/api/v1/security/exposure", map[string]any{"enabled": false}, 403)
 
 	// The key goes in and never comes out.
 	key := strings.Repeat("a1", 40)

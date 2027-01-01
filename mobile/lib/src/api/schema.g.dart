@@ -14269,6 +14269,68 @@ class SecurityCompliance {
   final DateTime evaluatedAt;
 }
 
+/// `SecurityExposure` of the openlog API contract.
+class SecurityExposure {
+  const SecurityExposure({
+    required this.enabled,
+    required this.allowed,
+    required this.indexUrl,
+    required this.addresses,
+    required this.allowedPorts,
+    required this.results,
+  });
+
+  factory SecurityExposure.fromJson(
+    Object? json, [
+    String path = 'SecurityExposure',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityExposure(
+      enabled: _req(m, 'enabled', path, _bool),
+      allowed: _req(m, 'allowed', path, _bool),
+      indexUrl: _req(m, 'index_url', path, _str),
+      addresses: _req(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      allowedPorts: _req(
+        m,
+        'allowed_ports',
+        path,
+        (v, p) => _list<int>(v, p, _int),
+      ),
+      results: _req(
+        m,
+        'results',
+        path,
+        (v, p) => _list<SecurityExposedAddress>(
+          v,
+          p,
+          (v, p) => SecurityExposedAddress.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    'allowed': allowed,
+    'index_url': indexUrl,
+    'addresses': addresses,
+    'allowed_ports': allowedPorts,
+    'results': [for (final e in results) e.toJson()],
+  };
+
+  final bool enabled;
+  final bool allowed;
+  final String indexUrl;
+  final List<String> addresses;
+  final List<int> allowedPorts;
+  final List<SecurityExposedAddress> results;
+}
+
 /// `SecurityAttackList` of the openlog API contract.
 class SecurityAttackList {
   const SecurityAttackList({
@@ -23293,6 +23355,7 @@ class SecurityScanSettings {
 class SecurityScannerOptions {
   const SecurityScannerOptions({
     required this.nucleiRate,
+    this.nucleiUpdates,
     required this.disabledScans,
     required this.ctUrl,
     required this.secretsConfigured,
@@ -23306,6 +23369,7 @@ class SecurityScannerOptions {
     final m = _obj(json, path);
     return SecurityScannerOptions(
       nucleiRate: _req(m, 'nuclei_rate', path, _int),
+      nucleiUpdates: _opt(m, 'nuclei_updates', path, _bool),
       disabledScans: _req(
         m,
         'disabled_scans',
@@ -23325,6 +23389,7 @@ class SecurityScannerOptions {
 
   Map<String, Object?> toJson() => {
     'nuclei_rate': nucleiRate,
+    'nuclei_updates': ?nucleiUpdates,
     'disabled_scans': [for (final e in disabledScans) e.wire],
     'ct_url': ctUrl,
     'secrets_configured': secretsConfigured,
@@ -23332,6 +23397,7 @@ class SecurityScannerOptions {
   };
 
   final int nucleiRate;
+  final bool? nucleiUpdates;
   final List<SecurityScanName> disabledScans;
   final String ctUrl;
   final bool secretsConfigured;
@@ -23595,6 +23661,70 @@ class ComplianceFramework {
   final String name;
   final int total;
   final List<ComplianceControl> controls;
+}
+
+/// `SecurityExposedAddress` of the openlog API contract.
+class SecurityExposedAddress {
+  const SecurityExposedAddress({
+    required this.address,
+    required this.hostId,
+    required this.name,
+    required this.source,
+    this.askedAt,
+    this.answeredAt,
+    required this.known,
+    required this.ports,
+    required this.cves,
+    required this.tags,
+    required this.error,
+  });
+
+  factory SecurityExposedAddress.fromJson(
+    Object? json, [
+    String path = 'SecurityExposedAddress',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityExposedAddress(
+      address: _req(m, 'address', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      name: _req(m, 'name', path, _str),
+      source: _req(m, 'source', path, _str),
+      askedAt: _opt(m, 'asked_at', path, _time),
+      answeredAt: _opt(m, 'answered_at', path, _time),
+      known: _req(m, 'known', path, _bool),
+      ports: _req(m, 'ports', path, (v, p) => _list<int>(v, p, _int)),
+      cves: _req(m, 'cves', path, (v, p) => _list<String>(v, p, _str)),
+      tags: _req(m, 'tags', path, (v, p) => _list<String>(v, p, _str)),
+      error: _req(m, 'error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'address': address,
+    'host_id': hostId,
+    'name': name,
+    'source': source,
+    if (askedAt != null) 'asked_at': askedAt!.toUtc().toIso8601String(),
+    if (answeredAt != null)
+      'answered_at': answeredAt!.toUtc().toIso8601String(),
+    'known': known,
+    'ports': ports,
+    'cves': cves,
+    'tags': tags,
+    'error': error,
+  };
+
+  final String address;
+  final String hostId;
+  final String name;
+  final String source;
+  final DateTime? askedAt;
+  final DateTime? answeredAt;
+  final bool known;
+  final List<int> ports;
+  final List<String> cves;
+  final List<String> tags;
+  final String error;
 }
 
 /// `SecurityAttack` of the openlog API contract.

@@ -163,13 +163,14 @@ describe("scanner", () => {
     await user.type(token, "github_pat_0123456789abcdef");
     await user.click(within(form).getByRole("button", { name: "Save" }));
     await within(form).findByTestId("token-stored");
-    expect(sent[0]).toEqual({ disabled_scans: [], nuclei_rate: 30, ct_url: "https://crt.sh", github_api_url: "https://api.github.com", github_token: "github_pat_0123456789abcdef" });
+    expect(sent[0]).toEqual({ disabled_scans: [], nuclei_rate: 30, nuclei_updates: true, ct_url: "https://crt.sh", github_api_url: "https://api.github.com", github_token: "github_pat_0123456789abcdef" });
     expect(token).toHaveValue("");
     await user.click(within(form).getByLabelText(/Web exposure/));
+    await user.click(within(form).getByLabelText(/Fetch newer Nuclei templates/));
     await user.click(within(form).getByLabelText("Look for certificates of the domains"));
     await user.click(within(form).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent[1]).toEqual({ disabled_scans: ["nuclei"], nuclei_rate: 30, ct_url: "off", github_api_url: "https://api.github.com" });
+    expect(sent[1]).toEqual({ disabled_scans: ["nuclei"], nuclei_rate: 30, nuclei_updates: false, ct_url: "off", github_api_url: "https://api.github.com" });
     // Another address needs the token again.
     const url = within(form).getByLabelText("GitHub API");
     await user.clear(url);

@@ -4394,6 +4394,38 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/security/exposure:
+    get:
+      tags: [security]
+      operationId: getSecurityExposure
+      description: Which ports of the own public addresses the internet reaches, and the settings of that (security.md §16). Missing from older servers (404). Admin or higher.
+      responses:
+        "200":
+          description: Settings and the last answers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityExposure" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [security]
+      operationId: updateSecurityExposure
+      description: Audit event security.exposure.settings.update. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityExposureInput" }
+      responses:
+        "200":
+          description: Settings and the last answers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityExposure" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/security/telegram:
     get:
       tags: [security]
@@ -4480,6 +4512,56 @@ paths:
           content:
             application/json:
               schema: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/jobs/{id}/facts:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: sendSecurityScanFacts
+      description: >-
+        Lists that a scan read, such as the keys of a GitHub account or the name servers of a domain, before its results end it (scanner.md §4.4). openlog compares them with those
+        of the scan before; the first list of a kind and group is the baseline. Only the API key that took the scan. Missing from older servers (404).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lists]
+              properties:
+                lists:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [kind, facts]
+                    properties:
+                      kind: { type: string, description: "access_key, signing_key, email, app, member, collaborator, repository, deploy_key, webhook, workflow, clone_spike; name_servers, mail_servers, certificate_name, lookalike" }
+                      group: { type: string, description: "What the list belongs to, such as a repository" }
+                      complete: { type: boolean, description: "There is nothing else, so what is missing is gone" }
+                      facts:
+                        type: array
+                        maxItems: 20000
+                        items:
+                          type: object
+                          required: [key]
+                          properties:
+                            key: { type: string, description: Stays the same while the thing does }
+                            name: { type: string }
+                            value: { type: string, description: What can change about it }
+                            attributes: { type: object, additionalProperties: { type: string }, description: Explain a change and are not compared }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { type: object, properties: { opened: { type: integer, description: Findings that were opened } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -12108,6 +12190,38 @@ components:
       properties:
         lookups: { type: boolean }
         abuseipdb_key: { type: string, description: "Absent: unchanged. Empty: removed" }
+    SecurityExposure:
+      type: object
+      required: [enabled, allowed, index_url, addresses, allowed_ports, results]
+      properties:
+        enabled: { type: boolean, description: Ask the index about the addresses of this organization }
+        allowed: { type: boolean, description: "false: switched off for the whole server (OPENLOG_SECURITY_EXPOSURE_URL or OPENLOG_SECURITY_ADDRESS_LOOKUPS)" }
+        index_url: { type: string, description: The index that is asked }
+        addresses: { type: array, items: { type: string }, description: Public addresses that no host reports }
+        allowed_ports: { type: array, items: { type: integer }, description: Ports that are meant to be open }
+        results: { type: array, items: { $ref: "#/components/schemas/SecurityExposedAddress" } }
+    SecurityExposedAddress:
+      type: object
+      required: [address, host_id, name, source, asked_at, answered_at, known, ports, cves, tags, error]
+      properties:
+        address: { type: string }
+        host_id: { type: string, description: Empty for an address that a person entered }
+        name: { type: string }
+        source: { type: string, description: host or manual }
+        asked_at: { type: [string, "null"], format: date-time }
+        answered_at: { type: [string, "null"], format: date-time, description: When the index last answered }
+        known: { type: boolean, description: "false: the index has nothing about the address, so it saw no open port" }
+        ports: { type: array, items: { type: integer } }
+        cves: { type: array, items: { type: string }, description: Guessed from the versions that services show }
+        tags: { type: array, items: { type: string }, description: "cdn: the ports are those of a CDN, and nothing is concluded" }
+        error: { type: string, description: "Why the last request failed, empty when it did not" }
+    SecurityExposureInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+        addresses: { type: array, maxItems: 50, items: { type: string } }
+        allowed_ports: { type: array, maxItems: 100, items: { type: integer, minimum: 1, maximum: 65535 } }
     SecurityTelegram:
       type: object
       required: [channels, links]
@@ -12390,7 +12504,7 @@ components:
                 type: object
                 additionalProperties: { type: string }
                 description: >-
-                  The settings it has from its environment, which win over those of the console: api_key, scans, nuclei_rate, ct_url, github_api_url, github_token. The values
+                  The settings it has from its environment, which win over those of the console: api_key, scans, nuclei_rate, ct_url, nuclei_templates_url, github_api_url, github_token. The values
                   of secrets are empty. Missing from older servers
               instance: { type: string }
               version: { type: string }
@@ -12409,6 +12523,7 @@ components:
       type: object
       properties:
         nuclei_rate: { type: integer, minimum: 0, maximum: 500, description: Requests per second of Nuclei; 0 = the default }
+        nuclei_updates: { type: boolean, description: "Scanners fetch newer signed templates by themselves. Absent = true" }
         disabled_scans: { type: array, items: { $ref: "#/components/schemas/SecurityScanName" }, description: Scans that are not handed out }
         ct_url: { type: string, description: "Certificate log search, https; off = certificates are not looked at, empty = the default" }
         github_api_url: { type: string, description: "https address of the GitHub API; empty = api.github.com" }
@@ -12419,6 +12534,7 @@ components:
       required: [nuclei_rate, disabled_scans, ct_url, github, secrets_configured]
       properties:
         nuclei_rate: { type: integer }
+        nuclei_updates: { type: boolean, description: Missing from older servers }
         disabled_scans: { type: array, items: { $ref: "#/components/schemas/SecurityScanName" } }
         ct_url: { type: string }
         secrets_configured: { type: boolean, description: "False: OPENLOG_SECRETS_KEY is not set, so no token can be stored" }
@@ -12439,6 +12555,7 @@ components:
         organization: { type: string }
         instance: { type: string, description: The scanner's name; empty for a key that a person created }
         nuclei_rate: { type: integer }
+        nuclei_updates: { type: boolean, description: Missing from older servers }
         ct_url: { type: string }
         github:
           type: object
@@ -12679,6 +12796,7 @@ components:
         paused: { type: boolean, description: Only report the state; do not take work }
         engines: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/SecurityScanEngine" } }
         environment: { type: object, additionalProperties: { type: string }, description: Settings it has from its environment; secrets without their value }
+        features: { type: array, items: { type: string }, description: "What this version of the scanner knows: facts, light, not_judged (scanner.md §4.5)" }
     SecurityScanClaimed:
       type: object
       required: [job, reason]
@@ -12703,6 +12821,8 @@ components:
                 started_at: { type: string, format: date-time }
                 deadline_at: { type: string, format: date-time }
                 exclude: { type: array, items: { type: string }, description: Addresses of a network that have an agent and are left alone. Missing from older servers }
+                features: { type: array, items: { type: string }, description: What this openlog knows. Missing from older servers }
+                requested: { type: boolean, description: A person asked for this scan. Missing from older servers }
             - { type: "null" }
     SecurityCompliance:
       type: object
@@ -13230,6 +13350,7 @@ components:
             finished_at: { type: string, format: date-time }
             error: { type: string }
             next_within_seconds: { type: integer, minimum: 0, description: "How soon the next run is expected; past it a finding says that the scan stopped" }
+            not_judged: { type: array, maxItems: 200, items: { type: string }, description: "Ids of rules this run could not look at; a complete run leaves their findings as they are. Ignored by older servers" }
         findings:
           type: array
           maxItems: 5000

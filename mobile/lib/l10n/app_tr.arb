@@ -4670,6 +4670,40 @@
   "securityScanDomain": "E-posta ve sertifika kayıtları",
   "securityScanTrivy": "Image paketleri (Trivy)",
   "securityScanGithub": "GitHub denetimi",
+  "exposureTitle": "İnternetten erişilen portlar",
+  "exposureHint": "openlog, hostlarınızın her public adresini günde bir kez herkese açık bir dizine ({url}) sorar. Yalnız adres gönderilir; openlog kendisi hiçbir yere bağlanmaz.",
+  "@exposureHint": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "exposureNone": "Hiçbir hostunuz henüz public adres bildirmedi. Router arkasındaki hostlar yalnız özel adreslerini bilir; public adresi aşağıya girin.",
+  "exposureEntered": "Elle girildi",
+  "exposureNotYet": "Henüz sorulmadı",
+  "exposureClosed": "Açık port görülmedi",
+  "exposureCdn": "CDN arkasında: portlar CDN'in",
+  "exposureAnswered": "Cevap tarihi: {time}",
+  "@exposureAnswered": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "exposureSettings": "Ayarlar",
+  "exposureEnabled": "Hostlarımın public adreslerini sor",
+  "exposureNotAllowed": "Bu sunucuda kapatılmış (OPENLOG_SECURITY_EXPOSURE_URL ya da OPENLOG_SECURITY_ADDRESS_LOOKUPS).",
+  "exposureAllowedPorts": "İzinli portlar",
+  "exposureAllowedPortsHint": "Bilerek açık olan portlar. Açık olan diğer her port bulgudur.",
+  "exposureBadPorts": "1 ile 65535 arasında portlar girin, virgülle ayırın.",
+  "exposureAddresses": "Diğer public adresler",
+  "exposureAddressesHint": "Sunucularınızın önündeki router'ın adresi gibi. Yalnız size ait olanlar.",
+  "exposureSave": "Kaydet",
+  "exposureSaved": "Kaydedildi.",
+  "exposureNotSaved": "Kaydedilemedi. Yeniden deneyin.",
+  "securityScannerTemplatesOff": "Yeni Nuclei şablonları indirilmiyor.",
   "securityScannerOthers": "Tarayıcı ve kapsam başına son çalışma",
   "roleSecurityReader": "Güvenlik okuyucu",
   "roleSecurityReaderHint": "Viewer'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez.",

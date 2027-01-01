@@ -187,7 +187,7 @@ function seed(): MockSecurity {
       consent_version: 0, consent_email: "", consent_at: null,
     },
     scanOptions: {
-      nuclei_rate: 30, disabled_scans: [], ct_url: "https://crt.sh", secrets_configured: true,
+      nuclei_rate: 30, nuclei_updates: true, disabled_scans: [], ct_url: "https://crt.sh", secrets_configured: true,
       github: { api_url: "https://api.github.com", token_set: false, token_set_at: null, token_set_by_email: "", token_unreadable: false },
     },
     scanCode: null,
@@ -440,7 +440,7 @@ export const securityHandlers = [
     const old = db.scanOptions.github;
     if (b.github_token === undefined && old.token_set && url !== old.api_url) return fail("invalid_argument", `github_token: the stored token is for ${old.api_url} only`);
     const token = b.github_token === undefined ? old : { ...old, token_set: b.github_token !== "", token_set_at: b.github_token ? formatTs(Date.now()) : null, token_set_by_email: b.github_token ? mockUser().email : "" };
-    db.scanOptions = { ...db.scanOptions, nuclei_rate: b.nuclei_rate || 30, disabled_scans: b.disabled_scans ?? [], ct_url: b.ct_url || "https://crt.sh", github: { ...token, api_url: url } };
+    db.scanOptions = { ...db.scanOptions, nuclei_rate: b.nuclei_rate || 30, nuclei_updates: b.nuclei_updates ?? true, disabled_scans: b.disabled_scans ?? [], ct_url: b.ct_url || "https://crt.sh", github: { ...token, api_url: url } };
     return HttpResponse.json(db.scanOptions);
   })),
   http.get(`${API}/scanner/candidates`, admin(() =>

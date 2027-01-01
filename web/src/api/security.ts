@@ -36,6 +36,9 @@ export type SecurityOutboundRule = SecurityOutbound["rules"][number];
 export type SecurityOutboundProposal = SecurityOutbound["proposals"][number];
 export type SecurityAddress = S["SecurityAddress"];
 export type SecurityAddressSettings = S["SecurityAddressSettings"];
+export type SecurityExposure = S["SecurityExposure"];
+export type SecurityExposureInput = S["SecurityExposureInput"];
+export type SecurityExposedAddress = S["SecurityExposedAddress"];
 export type SecurityAddressSettingsInput = S["SecurityAddressSettingsInput"];
 export type SecurityAttack = S["SecurityAttack"];
 export type SecurityAttackDetail = S["SecurityAttackDetail"];
@@ -137,6 +140,16 @@ export const securityAddressSettingsQuery = () =>
 
 export async function updateSecurityAddressSettings(input: SecurityAddressSettingsInput): Promise<SecurityAddressSettings> {
   return unwrap(await api.PUT("/api/v1/security/addresses", { body: input }));
+}
+
+export const securityExposureQuery = () =>
+  queryOptions({
+    queryKey: ["security", "exposure"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/exposure", { signal })),
+  });
+
+export async function updateSecurityExposure(input: SecurityExposureInput): Promise<SecurityExposure> {
+  return unwrap(await api.PUT("/api/v1/security/exposure", { body: input }));
 }
 
 /** While a code waits to be used, the answer is looked at often. */

@@ -190,6 +190,8 @@ class ScannerStatus extends StatelessWidget {
           l.securityScannerScansOff(off.map((x) => scanLabel(l, x)).join(', ')),
           style: style,
         ),
+      if (s.options?.nucleiUpdates == false)
+        Text(l.securityScannerTemplatesOff, style: style),
       if (github != null && github.tokenUnreadable)
         Text(
           l.securityScannerTokenUnreadable,

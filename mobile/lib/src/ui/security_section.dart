@@ -22,6 +22,7 @@ import 'list_paging.dart';
 import 'list_scaffold.dart';
 import 'scanner_status.dart';
 import 'security_dmarc_body.dart';
+import 'security_exposure_screen.dart';
 import 'security_blocks_body.dart';
 import 'security_attacks_screen.dart';
 import 'security_checks_body.dart';
@@ -1304,6 +1305,20 @@ class _ScansBodyState extends SecurityTabState<_ScansBody> {
           ScannerStatus(
             controller: widget.sections.securityScanner,
             baseUrl: widget.session.baseUrl ?? '',
+          ),
+          ListTile(
+            key: const Key('security-exposure'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.exposureTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SecurityExposureScreen(
+                  client: widget.session.client!,
+                  baseUrl: widget.session.baseUrl ?? '',
+                ),
+              ),
+            ),
           ),
           Text(
             l.securityScannerOthers,

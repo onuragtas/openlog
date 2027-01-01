@@ -8610,6 +8610,76 @@ class LEn extends L {
   String get securityScanGithub => 'GitHub audit';
 
   @override
+  String get exposureTitle => 'Ports that the internet reaches';
+
+  @override
+  String exposureHint(String url) {
+    return 'openlog asks a public index ($url) once a day about each public address of your hosts. Only the address is sent, and openlog itself connects to nothing.';
+  }
+
+  @override
+  String get exposureNone =>
+      'None of your hosts has reported a public address yet. Hosts behind a router only know their private one; enter the public one below.';
+
+  @override
+  String get exposureEntered => 'Entered by hand';
+
+  @override
+  String get exposureNotYet => 'Not asked yet';
+
+  @override
+  String get exposureClosed => 'No open port seen';
+
+  @override
+  String get exposureCdn => 'Behind a CDN: the ports are the CDN\'s';
+
+  @override
+  String exposureAnswered(String time) {
+    return 'Answer of $time';
+  }
+
+  @override
+  String get exposureSettings => 'Settings';
+
+  @override
+  String get exposureEnabled => 'Ask about the public addresses of my hosts';
+
+  @override
+  String get exposureNotAllowed =>
+      'Switched off for this server (OPENLOG_SECURITY_EXPOSURE_URL or OPENLOG_SECURITY_ADDRESS_LOOKUPS).';
+
+  @override
+  String get exposureAllowedPorts => 'Allowed ports';
+
+  @override
+  String get exposureAllowedPortsHint =>
+      'Ports that are meant to be open. Every other open port is a finding.';
+
+  @override
+  String get exposureBadPorts =>
+      'Enter ports between 1 and 65535, separated by commas.';
+
+  @override
+  String get exposureAddresses => 'Further public addresses';
+
+  @override
+  String get exposureAddressesHint =>
+      'Such as that of a router in front of your servers. Only your own.';
+
+  @override
+  String get exposureSave => 'Save';
+
+  @override
+  String get exposureSaved => 'Saved.';
+
+  @override
+  String get exposureNotSaved => 'This could not be saved. Try again.';
+
+  @override
+  String get securityScannerTemplatesOff =>
+      'Newer Nuclei templates are not fetched.';
+
+  @override
   String get securityScannerOthers => 'Latest run per scanner and scope';
 
   @override
@@ -8723,6 +8793,9 @@ class LEn extends L {
 
   @override
   String get contextParent => 'Started by';
+
+  @override
+  String get contextKnownExploited => 'Used in attacks (CISA KEV)';
 
   @override
   String get contextChain => 'Program and its parents';
