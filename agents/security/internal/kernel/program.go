@@ -1,8 +1,8 @@
-// Package kernel tells which programs a host starts and which connections it opens, from two small eBPF programs
+// Package kernel tells which programs a host starts and which connections it opens, from a few small eBPF programs
 // (docs/contracts/security-sensor.md §5).
 //
 // Why eBPF and not the audit system: audit has one rule set and one reader per machine. Loading rules of our own would change what an auditd that is
-// already there records, and it would change the cost of every system call. These programs attach to two tracepoints, and whatever audit does goes on
+// already there records, and it would change the cost of every system call. These programs attach to tracepoints, and whatever audit does goes on
 // as before.
 //
 // The programs are written instruction by instruction, like the profiler's (D-148), so that the repository needs no clang. They read kernel structures
@@ -12,9 +12,11 @@
 package kernel
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"net/netip"
 
 	"github.com/cilium/ebpf"
 	"github.com/cilium/ebpf/asm"
@@ -22,11 +24,15 @@ import (
 )
 
 const (
-	mapEvents = "ol_sec_events"
-	mapLost   = "ol_sec_lost"
+	mapEvents  = "ol_sec_events"
+	mapLost    = "ol_sec_lost"
+	mapInbound = "ol_sec_inbound"
+	mapGuarded = "ol_sec_guarded"
 
 	kindExec    = 1
 	kindConnect = 2
+	kindOpen    = 3
+	kindModule  = 4
 
 	sizeInterp = 256
 	sizeArgs   = 1024
@@ -38,12 +44,20 @@ const (
 	offComm   = 56
 	sizeConn  = 72
 
+	offModuleComm = 40
+	offModuleName = 56
+	sizeModName   = 56 // MODULE_NAME_LEN on 64 bits
+	sizeModule    = offModuleName + sizeModName
+
 	// ringBytes holds about 3000 programs started at once.
 	ringBytes = 4 << 20
 
-	tcpSynSent = 2
-	tcpClose   = 7
-	afINET6    = 10
+	tcpEstablished = 1
+	tcpSynSent     = 2
+	tcpSynRecv     = 3
+	tcpClose       = 7
+	afINET         = 2
+	afINET6        = 10
 )
 
 // Offsets are where the running kernel keeps what the programs read.
@@ -57,6 +71,11 @@ type Offsets struct {
 	PidNumbers, UpidNs, NsInum, TaskLeader          uint32
 	BprmInterp                                      uint32
 	SockFamily, SockDport, SockDaddr, SockDaddr6    uint32
+	SockNum, SockNet, NetNsInum                     uint32
+	InodeIno, InodeSb, SbDev                        uint32
+	ModName, ModTaints                              uint32
+	// HasModules is false for a kernel that loads none.
+	HasModules bool
 }
 
 // FindOffsets reads the offsets from a kernel's type description.
@@ -95,10 +114,20 @@ func FindOffsets(spec *btf.Spec) (Offsets, error) {
 	get(&o.SockDport, "sock_common", "skc_dport")
 	get(&o.SockDaddr, "sock_common", "skc_daddr")
 	get(&o.SockDaddr6, "sock_common", "skc_v6_daddr")
+	get(&o.SockNum, "sock_common", "skc_num")
+	get(&o.SockNet, "sock_common", "skc_net")
+	get(&o.InodeIno, "inode", "i_ino")
+	get(&o.InodeSb, "inode", "i_sb")
+	get(&o.SbDev, "super_block", "s_dev")
 	var outer, inner uint32
 	get(&outer, "pid_namespace", "ns")
 	get(&inner, "ns_common", "inum")
 	o.NsInum = outer + inner
+	get(&outer, "net", "ns")
+	o.NetNsInum = outer + inner
+	name, err1 := offsetOf(spec, "module", "name")
+	taints, err2 := offsetOf(spec, "module", "taints")
+	o.ModName, o.ModTaints, o.HasModules = name, taints, err1 == nil && err2 == nil
 	var upid *btf.Struct
 	if err := spec.TypeByName("upid", &upid); err != nil || upid.Size != upidSize {
 		errs = append(errs, errors.New("struct upid has an unexpected size"))
@@ -383,7 +412,211 @@ func connectProgram(o Offsets, ns Namespace) *ebpf.ProgramSpec {
 		finish())}
 }
 
+// stack places of inboundProgram and openProgram, below those above.
+const (
+	slotInode = -24
+	slotCount = -24
+	slotKey   = -48
+	// Of the key of ol_sec_inbound: the address, the network namespace, the port and the family.
+	inboundKeySize = 24
+	maxInbound     = 8192
+	maxGuarded     = 256
+)
+
+// inboundSpec counts accepted connections by who made them. They are not events of their own: a busy server accepts thousands a second. When there are more addresses
+// than places, those that were not seen for the longest time go.
+func inboundSpec() *ebpf.MapSpec {
+	return &ebpf.MapSpec{Name: mapInbound, Type: ebpf.LRUHash, KeySize: inboundKeySize, ValueSize: 8, MaxEntries: maxInbound}
+}
+
+// guardedSpec holds the inode numbers of the files of which every opening is an event.
+func guardedSpec() *ebpf.MapSpec {
+	return &ebpf.MapSpec{Name: mapGuarded, Type: ebpf.Hash, KeySize: 8, ValueSize: 4, MaxEntries: maxGuarded}
+}
+
+// readStack copies size bytes at src+off to a place on the stack.
+func readStack(to int32, size int32, src asm.Register, off uint32) asm.Instructions {
+	return asm.Instructions{
+		asm.Mov.Reg(asm.R3, src), asm.Add.Imm(asm.R3, int32(off)),
+		asm.Mov.Reg(asm.R1, asm.RFP), asm.Add.Imm(asm.R1, to),
+		asm.Mov.Imm(asm.R2, size),
+		asm.FnProbeReadKernel.Call(),
+	}
+}
+
+// inboundProgram runs on the same tracepoint as connectProgram and counts connections that were accepted: inet_sock_set_state(sk, SYN_RECV, ESTABLISHED). The current
+// process has nothing to do with it then, so who listens is looked up later. Nothing but the addresses is read.
+func inboundProgram(o Offsets) *ebpf.ProgramSpec {
+	return &ebpf.ProgramSpec{Name: "ol_sec_inbound", Type: ebpf.RawTracepoint, License: "GPL", Instructions: join(
+		asm.Instructions{
+			asm.Mov.Reg(asm.R6, asm.R1),
+			asm.LoadMem(asm.R1, asm.R6, 8, asm.DWord),
+			asm.LoadMem(asm.R2, asm.R6, 16, asm.DWord),
+			asm.JNE.Imm32(asm.R1, tcpSynRecv, "out"),
+			asm.JNE.Imm32(asm.R2, tcpEstablished, "out"),
+			asm.LoadMem(asm.R9, asm.R6, 0, asm.DWord),
+			asm.Mov.Imm(asm.R1, 0),
+			asm.StoreMem(asm.RFP, slotKey, asm.R1, asm.DWord),
+			asm.StoreMem(asm.RFP, slotKey+8, asm.R1, asm.DWord),
+			asm.StoreMem(asm.RFP, slotKey+16, asm.R1, asm.DWord),
+		},
+		readStack(slotKey+22, 2, asm.R9, o.SockFamily),
+		readStack(slotKey+20, 2, asm.R9, o.SockNum),
+		asm.Instructions{
+			asm.LoadMem(asm.R1, asm.RFP, slotKey+22, asm.Half),
+			asm.JEq.Imm(asm.R1, afINET6, "six"),
+		},
+		readStack(slotKey, 4, asm.R9, o.SockDaddr),
+		asm.Instructions{
+			// The host itself and the largest private network are not worth a place.
+			asm.LoadMem(asm.R1, asm.RFP, slotKey, asm.Byte),
+			asm.JEq.Imm(asm.R1, 127, "out"),
+			asm.JEq.Imm(asm.R1, 10, "out"),
+			asm.Ja.Label("namespace"),
+			asm.Mov.Imm(asm.R0, 0).WithSymbol("six"),
+		},
+		readStack(slotKey, 16, asm.R9, o.SockDaddr6),
+		asm.Instructions{asm.Mov.Imm(asm.R0, 0).WithSymbol("namespace")},
+		readPointer(asm.R8, asm.R9, o.SockNet),
+		readStack(slotKey+16, 4, asm.R8, o.NetNsInum),
+		asm.Instructions{
+			asm.LoadMapPtr(asm.R1, 0).WithReference(mapInbound),
+			asm.Mov.Reg(asm.R2, asm.RFP), asm.Add.Imm(asm.R2, slotKey),
+			asm.FnMapLookupElem.Call(),
+			asm.JEq.Imm(asm.R0, 0, "first"),
+			asm.Mov.Imm(asm.R1, 1),
+			asm.AddAtomic.Mem(asm.R0, asm.R1, asm.DWord, 0),
+			asm.Ja.Label("out"),
+			asm.Mov.Imm(asm.R1, 1).WithSymbol("first"),
+			asm.StoreMem(asm.RFP, slotCount, asm.R1, asm.DWord),
+			asm.LoadMapPtr(asm.R1, 0).WithReference(mapInbound),
+			asm.Mov.Reg(asm.R2, asm.RFP), asm.Add.Imm(asm.R2, slotKey),
+			asm.Mov.Reg(asm.R3, asm.RFP), asm.Add.Imm(asm.R3, slotCount),
+			asm.Mov.Imm(asm.R4, 0),
+			asm.FnMapUpdateElem.Call(),
+			asm.Mov.Imm(asm.R0, 0).WithSymbol("out"),
+			asm.Return(),
+		})}
+}
+
+// openProgram runs whenever a file is opened (security_file_open) and reports the files in ol_sec_guarded. It is loaded only when the host names some, because it costs
+// every opening a look into that map.
+func openProgram(o Offsets, ns Namespace) *ebpf.ProgramSpec {
+	return &ebpf.ProgramSpec{Name: "ol_sec_open", Type: ebpf.Tracing, AttachType: ebpf.AttachTraceFEntry, AttachTo: "security_file_open", License: "GPL", Instructions: join(
+		asm.Instructions{asm.LoadMem(asm.R9, asm.R1, 0, asm.DWord)},
+		readPointer(asm.R9, asm.R9, o.FileInode),
+		readPointer(asm.R8, asm.R9, o.InodeIno),
+		asm.Instructions{
+			asm.StoreMem(asm.RFP, slotInode, asm.R8, asm.DWord),
+			asm.LoadMapPtr(asm.R1, 0).WithReference(mapGuarded),
+			asm.Mov.Reg(asm.R2, asm.RFP), asm.Add.Imm(asm.R2, slotInode),
+			asm.FnMapLookupElem.Call(),
+			asm.JEq.Imm(asm.R0, 0, "out"),
+		},
+		reserve(kindOpen, sizeConn, sizeConn),
+		asm.Instructions{asm.StoreMem(asm.R7, 16, asm.R8, asm.DWord)},
+		readPointer(asm.R9, asm.R9, o.InodeSb),
+		readKernel(24, 4, asm.R9, o.SbDev),
+		who(o, ns),
+		asm.Instructions{
+			asm.Mov.Reg(asm.R1, asm.R7), asm.Add.Imm(asm.R1, offComm),
+			asm.Mov.Imm(asm.R2, 16),
+			asm.FnGetCurrentComm.Call(),
+		},
+		finish())}
+}
+
+// who writes the user and the namespace of the current process.
+func who(o Offsets, ns Namespace) asm.Instructions {
+	return join(
+		asm.Instructions{
+			asm.FnGetCurrentUidGid.Call(),
+			asm.StoreMem(asm.R7, 8, asm.R0, asm.Word),
+			asm.FnGetCurrentTask.Call(),
+			asm.Mov.Reg(asm.R8, asm.R0),
+		},
+		readPointer(asm.R9, asm.R8, o.TaskPid),
+		readKernel(offLevel, 4, asm.R9, o.PidLevel),
+		ownNamespace(o, ns))
+}
+
+// moduleProgram runs when a kernel module has been put in place and before it does anything: module_load(mod). Modules that are part of the kernel and signed are left out.
+func moduleProgram(o Offsets) *ebpf.ProgramSpec {
+	return &ebpf.ProgramSpec{Name: "ol_sec_module", Type: ebpf.RawTracepoint, License: "GPL", Instructions: join(
+		asm.Instructions{asm.LoadMem(asm.R6, asm.R1, 0, asm.DWord)},
+		readPointer(asm.R8, asm.R6, o.ModTaints),
+		asm.Instructions{
+			asm.Mov.Reg(asm.R1, asm.R8),
+			asm.And.Imm(asm.R1, TaintOutOfTree|TaintUnsigned),
+			asm.JEq.Imm(asm.R1, 0, "out"),
+		},
+		reserve(kindModule, sizeModule, sizeModule),
+		asm.Instructions{
+			asm.StoreMem(asm.R7, 16, asm.R8, asm.DWord),
+			asm.FnGetCurrentUidGid.Call(),
+			asm.StoreMem(asm.R7, 8, asm.R0, asm.Word),
+			asm.Mov.Reg(asm.R1, asm.R7), asm.Add.Imm(asm.R1, offModuleName),
+			asm.Mov.Imm(asm.R2, sizeModName),
+			asm.Mov.Reg(asm.R3, asm.R6), asm.Add.Imm(asm.R3, int32(o.ModName)),
+			asm.FnProbeReadKernelStr.Call(),
+			asm.Mov.Reg(asm.R1, asm.R7), asm.Add.Imm(asm.R1, offModuleComm),
+			asm.Mov.Imm(asm.R2, 16),
+			asm.FnGetCurrentComm.Call(),
+		},
+		finish())}
+}
+
+// What a module does to the trust in the kernel.
+const (
+	TaintOutOfTree = 1 << 12 // O
+	TaintUnsigned  = 1 << 13 // E
+)
+
 // ---- records ----
+
+// Opened is a guarded file that was opened.
+type Opened struct {
+	PID, UID, Level uint32
+	Inode           uint64
+	Dev             uint32 // as the kernel writes it: 12 bits major, 20 bits minor
+	Comm            string
+}
+
+// Module is a module from outside the kernel that was loaded.
+type Module struct {
+	PID, UID uint32
+	Taints   uint64
+	Name     string
+	Comm     string
+}
+
+// Accepted are the connections one address made to one port.
+type Accepted struct {
+	IP    netip.Addr
+	NetNs uint32
+	Port  uint16
+	Count uint64
+}
+
+func decodeAccepted(key []byte, count uint64) (Accepted, bool) {
+	a := Accepted{NetNs: binary.LittleEndian.Uint32(key[16:]), Port: binary.LittleEndian.Uint16(key[20:]), Count: count}
+	switch binary.LittleEndian.Uint16(key[22:]) {
+	case afINET:
+		a.IP = netip.AddrFrom4([4]byte(key[:4]))
+	case afINET6:
+		a.IP = netip.AddrFrom16([16]byte(key[:16])).Unmap()
+	default:
+		return a, false
+	}
+	return a, true
+}
+
+func cString(b []byte) string {
+	if i := bytes.IndexByte(b, 0); i >= 0 {
+		b = b[:i]
+	}
+	return string(b)
+}
 
 // Exec is a program that was started, as the kernel saw it.
 type Exec struct {
@@ -407,7 +640,7 @@ type Connect struct {
 
 var errShort = errors.New("kernel: short record")
 
-// decode reads one record of the ring: *Exec or *Connect.
+// decode reads one record of the ring: *Exec, *Connect, *Opened or *Module.
 func decode(b []byte) (any, error) {
 	if len(b) < sizeConn {
 		return nil, errShort
@@ -440,15 +673,16 @@ func decode(b []byte) (any, error) {
 	case kindConnect:
 		c := &Connect{PID: u32(4), UID: u32(8), Level: u32(offLevel), Family: binary.LittleEndian.Uint16(b[16:]), Port: binary.BigEndian.Uint16(b[18:])}
 		copy(c.Addr[:], b[40:56])
-		comm := b[offComm : offComm+16]
-		for i, ch := range comm {
-			if ch == 0 {
-				comm = comm[:i]
-				break
-			}
-		}
-		c.Comm = string(comm)
+		c.Comm = cString(b[offComm : offComm+16])
 		return c, nil
+	case kindOpen:
+		return &Opened{PID: u32(4), UID: u32(8), Level: u32(offLevel), Inode: binary.LittleEndian.Uint64(b[16:]), Dev: u32(24), Comm: cString(b[offComm : offComm+16])}, nil
+	case kindModule:
+		if len(b) < sizeModule {
+			return nil, errShort
+		}
+		return &Module{PID: u32(4), UID: u32(8), Taints: binary.LittleEndian.Uint64(b[16:]), Comm: cString(b[offModuleComm : offModuleComm+16]),
+			Name: cString(b[offModuleName : offModuleName+sizeModName])}, nil
 	}
 	return nil, fmt.Errorf("kernel: unknown record %d", u32(0))
 }

@@ -23,11 +23,17 @@ const (
 	CheckServices      = "services"
 	CheckReboot        = "reboot"
 	CheckDecoys        = "decoys"
+	CheckOpenServices  = "open_services"
+	CheckContainers    = "containers"
+	CheckAccounts      = "accounts"
+	CheckPreload       = "preload"
+	CheckHardening     = "hardening"
+	CheckGuarded       = "guarded"
 )
 
 // Checks lists them.
 var Checks = []string{CheckDatabases, CheckSSH, CheckSudo, CheckSecrets, CheckPackages, CheckKernel, CheckContainerCode, CheckWebshells, CheckBackups, CheckServices,
-	CheckReboot, CheckDecoys}
+	CheckReboot, CheckDecoys, CheckOpenServices, CheckContainers, CheckAccounts, CheckPreload, CheckHardening, CheckGuarded}
 
 // States an item can report.
 const (
@@ -53,7 +59,44 @@ const (
 	StateDecoyMissing      = "decoy_missing"
 	// StateDecoyRead is made by the server from a KindDecoy event.
 	StateDecoyRead = "decoy_read"
+
+	// StateDatabaseReachable: other machines can reach it, and it asks for a password.
+	StateDatabaseReachable = "database_reachable"
+	// StateServiceControl: a service gives anybody who can reach it control of the host or its secrets. StateServiceOpen: it tells them about it.
+	StateServiceControl = "service_control"
+	StateServiceOpen    = "service_open"
+	// StateContainerEscape: who breaks into the container has the host. Reason says why, as one of the Escape words.
+	StateContainerEscape = "container_escape"
+	// StateContainerWide: the container shares a part of the host with less than that.
+	StateContainerWide     = "container_wide"
+	StateAccountRoot       = "account_uid0"
+	StateAccountNoPassword = "account_no_password"
+	StatePreloadFile       = "preload_file"
+	StatePAMExec           = "pam_exec"
+	StatePreloadEnv        = "preload_env"
+	StateBackupLocal       = "backup_local_only"
+	// StateHardening is one item for the whole host; Posture.Controls says which.
+	StateHardening = "hardening"
 )
+
+// States of a Notice.
+const (
+	StateGuardedRead  = "guarded_read"
+	StateLogShrunk    = "log_shrunk"
+	StateModuleLoaded = "module_loaded"
+)
+
+// KindNotice is something that happened and that the sensor itself could judge. Nothing makes it undone.
+const KindNotice = "notice"
+
+// Notice is such an event.
+type Notice struct {
+	Check  string `json:"check"`
+	State  string `json:"state"`
+	Object string `json:"object"`
+	Reason string `json:"reason,omitempty"`
+	Detail string `json:"detail,omitempty"`
+}
 
 // Limits of one result.
 const (
@@ -70,6 +113,16 @@ type Posture struct {
 	// Notes are for people: what was seen and is not reported, and what could not be judged.
 	Notes []string      `json:"notes,omitempty"`
 	Items []PostureItem `json:"items,omitempty"`
+	// Controls are the settings CheckHardening compared, passed ones included.
+	Controls []HardeningControl `json:"controls,omitempty"`
+}
+
+// HardeningControl is one setting. The server has the texts.
+type HardeningControl struct {
+	ID string `json:"id"`
+	OK bool   `json:"ok"`
+	// Value is what was found, such as "0" or "mode 644".
+	Value string `json:"value,omitempty"`
 }
 
 // PostureItem is one thing that is wrong. State, Object and Reason identify it and hold nothing that changes while it stays wrong.

@@ -86,7 +86,7 @@ func test(cfg config.Config) int {
 	} else {
 		fmt.Printf("host key:    %s of host %s\n", fingerprint, id)
 	}
-	if src, err := kernel.Open(cfg.Processes, cfg.Connections); err != nil {
+	if src, err := kernel.Open(kernel.Options{Processes: cfg.Processes, Connections: cfg.Connections}); err != nil {
 		fmt.Printf("processes:   not watched: %v\n", err)
 	} else {
 		src.Close()

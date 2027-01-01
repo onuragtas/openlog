@@ -37,6 +37,9 @@ func (d *DB) Listed(ctx context.Context, paths []string) (map[string]bool, error
 				scan(filepath.Join(info, e.Name()), func(l []byte) { see(string(l)) })
 			}
 		}
+		for _, m := range d.diversions() { // a file of a package under another name
+			see(m.to)
+		}
 	case d.exists("/var/lib/rpm") || d.exists("/usr/lib/sysimage/rpm"):
 		ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		defer cancel()

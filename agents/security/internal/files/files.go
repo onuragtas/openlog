@@ -56,14 +56,25 @@ var sources = map[string][]source{
 		{"/usr/local/lib/systemd/system", true}, {"/etc/systemd/system-generators", true}, {"/usr/lib/systemd/system-generators", true},
 		{"/usr/local/lib/systemd/system-generators", true}},
 	sensorevent.CategoryPreload: {{"/etc/ld.so.preload", false}, {"/etc/ld.so.conf", false}, {"/etc/ld.so.conf.d", true}},
+	// What a shell runs for everybody who logs in, and what the boot and the greeting run as root. Of the files in home directories only root's: people change theirs.
+	sensorevent.CategoryProfile: {{"/etc/profile", false}, {"/etc/profile.d", true}, {"/etc/bash.bashrc", false}, {"/etc/bashrc", false}, {"/etc/bash.bash_logout", false},
+		{"/etc/zsh", true}, {"/etc/zshenv", false}, {"/etc/zshrc", false}, {"/etc/csh.cshrc", false}, {"/etc/csh.login", false}, {"/etc/environment", false}, {"/etc/rc.local", false},
+		{"/etc/rc.d/rc.local", false}, {"/etc/init.d", true}, {"/etc/update-motd.d", true}, {"/root/.bashrc", false}, {"/root/.bash_profile", false}, {"/root/.bash_login", false},
+		{"/root/.profile", false}, {"/root/.bash_logout", false}, {"/root/.zshrc", false}, {"/root/.zshenv", false}},
 }
 
 // Collector reads the files below Root.
 type Collector struct {
 	// Root is "" on a host; tests use a directory.
 	Root string
+	// Watched are the files and directories of CategoryWatched.
+	Watched []string
+	// Packages says which programs belong to one (programs.go); nil = nobody does.
+	Packages Ownership
 	// suid remembers what the walk found (suid.go).
-	suid suidState
+	suid     suidState
+	programs programState
+	hashes   map[string]hashedFile
 }
 
 func (c *Collector) abs(p string) string { return filepath.Join(c.Root+"/", p) }
@@ -71,6 +82,8 @@ func (c *Collector) abs(p string) string { return filepath.Join(c.Root+"/", p) }
 // Result is what one category looks like now.
 type Result struct {
 	Files []sensorevent.File
+	// Skip: this is not the time to look, or there is nothing to look at on this host. Nothing is then known.
+	Skip bool
 	// Err says what could not be read. Files is then not everything, and a missing file is not known to be gone.
 	Err error
 }
@@ -81,9 +94,23 @@ func (c *Collector) Collect(ctx context.Context, category string) Result {
 	if category == sensorevent.CategorySUID {
 		return c.collectSUID(ctx, n)
 	}
+	if category == sensorevent.CategoryPrograms {
+		return c.collectPrograms(ctx, n)
+	}
+	if category == sensorevent.CategoryWatched && len(c.Watched) == 0 {
+		return Result{Skip: true}
+	}
 	r := &reader{c: c, category: category, names: n, seen: map[string]bool{}}
 	if category == sensorevent.CategoryAuthorizedKeys {
 		r.authorizedKeys()
+	} else if category == sensorevent.CategoryAccounts {
+		r.accounts()
+	} else if category == sensorevent.CategoryWatched {
+		r.ctx = ctx
+		for _, p := range c.Watched {
+			r.read(p, true, 0)
+		}
+		c.forget()
 	} else {
 		for _, s := range sources[category] {
 			r.read(s.path, s.deep, 0)
@@ -105,6 +132,8 @@ type reader struct {
 	files    []sensorevent.File
 	errs     []error
 	over     bool
+	// ctx is set when files may be large: they are then hashed at a slow pace, and again only when they changed.
+	ctx context.Context
 }
 
 func (r *reader) fail(err error) {
@@ -187,6 +216,10 @@ func (r *reader) add(p string, fi fs.FileInfo) {
 		return
 	}
 	full := r.c.abs(p)
+	hashFile := hashFile
+	if r.ctx != nil {
+		hashFile = func(string) (string, error) { return r.c.hashOnce(r.ctx, p) }
+	}
 	var err error
 	if f.Type == "symlink" {
 		f.Target, _ = os.Readlink(full)
@@ -503,6 +536,13 @@ func (c *Collector) WatchDirs() []string {
 			} else {
 				add(path.Dir(s.path))
 			}
+		}
+	}
+	for _, p := range c.Watched {
+		if fi, err := os.Stat(c.abs(p)); err == nil && fi.IsDir() {
+			walk(p, 0)
+		} else {
+			add(path.Dir(p))
 		}
 	}
 	for _, h := range c.names().homes {
