@@ -870,4 +870,32 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Alarmlar, Kanallar altında bir kanal oluşturun, örneğin Telegram ya da e-posta, ve Güvenlik, Ayarlar altında seçin. Bulgu birkaç dakika sonra kendiliğinden kapanır.',
   },
+  'openlog.installation-backup-untested': {
+    'title': 'openlog\'un kendi yedeğinin çalıştığı bilinmiyor',
+    'finding_en': 'The backup of openlog could not be proven to work',
+    'finding': 'openlog yedeğinin çalıştığı kanıtlanamadı',
+    'description':
+        'openlog haftada bir en yeni yedeğini, sonra silinen bir veritabanına geri yükler ve satırları karşılaştırır. Son deneme başarısız oldu ya da iki haftadan uzun süredir deneme yapılmadı. Geri yüklenemeyen yedek, yedek değildir.',
+    'remediation':
+        'Nedeni kanıtta ya da Ayarlar, Sunucu, Yedekler altında okuyun. Eksik olan boş alansa yer açın, sonra orada "Geri yüklemeyi şimdi dene" düğmesine basın. Bir deneme başarılı olunca bulgu kendiliğinden kapanır.',
+  },
+  'openlog.installation-backup-exposed': {
+    'title': 'Korumayan şifreli openlog yedeği',
+    'finding_en':
+        'The encryption of the openlog backups does not help as it is',
+    'finding': 'openlog yedeklerinin şifrelenmesi bu haliyle işe yaramıyor',
+    'description':
+        'openlog\'un yedekleri şifreli, ama bir şey bunu anlamsız ya da yedeği kullanılmaz kılıyor. Ya özel anahtar sunucuda duruyor ve yedekleri alan onu da alır, ya da sunucunun ayarları yedeğe eklenemedi.',
+    'remediation':
+        'Kanıtta dosyanın adı ya da neden yazar. Özel anahtarı bir parola yöneticisine taşıyın ve sunucudan silin.',
+  },
+  'openlog.build-reports-stopped': {
+    'title': 'CI artık derleme bildirmiyor',
+    'finding_en': 'No build has been reported for 30 days',
+    'finding': '30 gündür hiçbir derleme bildirilmedi',
+    'description':
+        'Sunuculardaki programların CI\'ınızdan gelmesi gerekiyor ve CI 30 gündür derleme bildirmedi. Yeni programlar bu durumda yabancı olanlardan ayırt edilemez, açık bulgular da kapanmaz.',
+    'remediation':
+        'Derlemeleri bildiren adımın pipeline\'larda hâlâ çalışıp çalışmadığına ve API anahtarının geçerli olup olmadığına bakın. Bulgu sonraki derlemeyle kapanır.',
+  },
 };

@@ -48,6 +48,11 @@ func TestWhatWeakensTheProtection(t *testing.T) {
 		"origin of programs":               {action: "security.origin.settings.update", details: d("state", "preview"), before: d("state", "on"), want: ProtectionOriginOff},
 		"identity lowered":                 {action: "host_identity.mode", details: d("from", "enforce", "to", "observe"), want: ProtectionIdentity},
 		"identity raised":                  {action: "host_identity.mode", details: d("from", "observe", "to", "enforce")},
+		"own backups off":                  {action: "installation_settings.update", details: d("backup_enabled", false), want: ProtectionBackupOff, cannotBeUndon: true},
+		"restore test off":                 {action: "installation_settings.update", details: d("backup_restore_test", false), want: ProtectionBackupTestOff, cannotBeUndon: true},
+		"backup key replaced":              {action: "installation_settings.update", details: d("backup_recipients", []any{"b"}, "backup_recipients_before", []any{"a"}), want: ProtectionBackupKey, cannotBeUndon: true},
+		"first backup key":                 {action: "installation_settings.update", details: d("backup_recipients", []any{"b"}, "backup_recipients_before", nil)},
+		"another time for the backup":      {action: "installation_settings.update", details: d("backup_at", "04:00")},
 		"sensor removed":                   {action: "security.sensor.forget", details: d("name", "web-1"), want: ProtectionSensor, cannotBeUndon: true},
 	} {
 		e := auditEntry{action: tc.action, target: "t", details: tc.details}

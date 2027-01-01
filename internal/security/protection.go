@@ -48,6 +48,9 @@ const (
 	ProtectionCheckDeleted   = "check_deleted"
 	ProtectionIdentity       = "identity_mode"
 	ProtectionTwoFactor      = "two_factor_off"
+	ProtectionBackupOff      = "backup_off"
+	ProtectionBackupTestOff  = "backup_test_off"
+	ProtectionBackupKey      = "backup_key_changed"
 )
 
 // protectionActions are the events of the audit log that can weaken something.
@@ -55,7 +58,7 @@ var protectionActions = []string{"security.rule.disable", "security.rule.delete"
 	"alert.routing_rule.create", "alert.routing_rule.update", "alert.routing_rule.delete", "alert.routing_rule.reorder", "alert.mute.create", "alert.mute.update", "security.learning.end",
 	"security.rule.strict", "security.exception.pattern.create", "security.outbound.alerts", "security.sensor.forget", "security.sensor.reset_baseline", "security.scanner.settings.update",
 	"security.scanner.remove", "security.scanner.target.update", "security.scanner.target.delete", "security.firewall.update", "security.firewall.delete",
-	"security.review.settings.update", "security.origin.settings.update", "security.check.disable", "security.check.delete", "host_identity.mode", "org.two_factor_requirement"}
+	"security.review.settings.update", "security.origin.settings.update", "security.check.disable", "security.check.delete", "host_identity.mode", "org.two_factor_requirement", "installation_settings.update"}
 
 // ProtectionChange is a change that weakened the protection.
 type ProtectionChange struct {
@@ -237,6 +240,19 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 		if e.is("required", false) {
 			return one(ProtectionTwoFactor, "", nil)
 		}
+	case "installation_settings.update": // the entry has only what was changed, and it belongs to the operator's organization
+		var out []weakened
+		if e.is("backup_enabled", false) {
+			out = append(out, weakened{ProtectionBackupOff, "", "", nil})
+		}
+		if e.is("backup_restore_test", false) {
+			out = append(out, weakened{ProtectionBackupTestOff, "", "", nil})
+		}
+		// The first key is no loss. Another one, or none any more, decides who can read the copies from now on.
+		if old, _ := e.details["backup_recipients_before"].([]any); len(old) > 0 {
+			out = append(out, weakened{ProtectionBackupKey, "", "", nil})
+		}
+		return out
 	}
 	return nil
 }
@@ -605,7 +621,9 @@ var protectionTexts = map[string]string{
 	ProtectionBaseline: "The files of a host count as normal from now on: %s", ProtectionScannerOff: "Scans switched off", ProtectionScannerRemoved: "Scanner removed: %s",
 	ProtectionTargetOff: "No longer scanned: %s", ProtectionFirewall: "Firewall switched off or removed for blocking: %s", ProtectionReviewOff: "Reviews with AI switched off",
 	ProtectionOriginOff: "The origin of programs is not checked any more", ProtectionCheckOff: "Custom check switched off: %s", ProtectionCheckDeleted: "Custom check deleted: %s",
-	ProtectionIdentity: "Host identity lowered to %s", ProtectionTwoFactor: "Two-factor sign-in is not required any more"}
+	ProtectionIdentity: "Host identity lowered to %s", ProtectionTwoFactor: "Two-factor sign-in is not required any more",
+	ProtectionBackupOff: "openlog's own backups switched off", ProtectionBackupTestOff: "Restore test of openlog's own backups switched off",
+	ProtectionBackupKey: "Encryption key of openlog's own backups changed or removed"}
 
 func protectionText(l notify.Lang, c *ProtectionChange) string {
 	t := l.T(protectionTexts[c.Kind])

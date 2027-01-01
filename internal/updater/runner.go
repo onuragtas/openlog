@@ -184,7 +184,7 @@ func (r *Runner) Loop(ctx context.Context) error {
 			}
 		}
 		if r.Backup != nil {
-			r.Backup.Tick(ctx)
+			r.staying(ctx, func() { r.Backup.Tick(ctx) })
 		}
 		if !r.now().Before(next) {
 			next = r.now().Add(r.afterRun(ctx, r.RunOnce(ctx)))
@@ -271,14 +271,40 @@ func (r *Runner) requestPoll() time.Duration {
 	return 10 * time.Second
 }
 
+// staying runs fn, which can take long, and tells the console meanwhile that the updater is there.
+func (r *Runner) staying(ctx context.Context, fn func()) {
+	done := make(chan struct{})
+	if r.Requests != nil {
+		go func() {
+			t := time.NewTicker(updatereq.HeartbeatEvery)
+			defer t.Stop()
+			for {
+				select {
+				case <-done:
+					return
+				case <-ctx.Done():
+					return
+				case <-t.C:
+					_ = r.putHeartbeat(ctx, time.Now().UTC())
+				}
+			}
+		}()
+	}
+	fn()
+	close(done)
+}
+
+func (r *Runner) putHeartbeat(ctx context.Context, now time.Time) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return r.Requests.PutHeartbeat(ctx, updatereq.Heartbeat{Engine: r.Engine.Name(), Mode: r.Cfg.Mode, PollSeconds: int(r.requestPoll() / time.Second), PolledAt: now})
+}
+
 // pollRequest refreshes the heartbeat (at most every updatereq.HeartbeatEvery), claims one pending
 // request and handles it. handled is false when there was none (or PostgreSQL is unavailable).
 func (r *Runner) pollRequest(ctx context.Context) (handled bool, err error) {
 	if now := r.now(); now.Sub(r.lastHeartbeat) >= updatereq.HeartbeatEvery {
-		hctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		herr := r.Requests.PutHeartbeat(hctx, updatereq.Heartbeat{Engine: r.Engine.Name(), Mode: r.Cfg.Mode,
-			PollSeconds: int(r.requestPoll() / time.Second), PolledAt: now})
-		cancel()
+		herr := r.putHeartbeat(ctx, now)
 		if herr == nil {
 			r.lastHeartbeat = now
 		} else {
@@ -341,7 +367,13 @@ func (r *Runner) HandleRequest(ctx context.Context, req *updatereq.Request) erro
 			err = rejectf("backups are made on Docker Compose installations only")
 			break
 		}
-		st.Message, err = r.Backup.RunNow(ctx)
+		r.staying(ctx, func() { st.Message, err = r.Backup.RunNow(ctx) })
+	case updatereq.ActionRestoreTest:
+		if r.Backup == nil {
+			err = rejectf("backups are made on Docker Compose installations only")
+			break
+		}
+		r.staying(ctx, func() { st.Message, err = r.Backup.TestNow(ctx) })
 	case updatereq.ActionCheck:
 		st, err = r.run(ctx, nil)
 	case updatereq.ActionApply:
@@ -355,7 +387,7 @@ func (r *Runner) HandleRequest(ctx context.Context, req *updatereq.Request) erro
 	}
 	if err != nil {
 		state, msg = updatereq.StateFailed, err.Error()
-		if req.Action != updatereq.ActionBackup && st.Message != "" && !errors.As(err, new(*RejectedError)) {
+		if req.Action != updatereq.ActionBackup && req.Action != updatereq.ActionRestoreTest && st.Message != "" && !errors.As(err, new(*RejectedError)) {
 			msg = st.Message + ": " + err.Error()
 		}
 	}

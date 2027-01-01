@@ -86,7 +86,7 @@ Operatörler için: istekler api pod'larından çıkar. Kendi gateway'inden gön
    ```
 
    Komut, kurulu değilse Claude Code'u kurar, sonra onun kendi oturum açma adımını başlatır. Gösterdiği adresi herhangi bir cihazın tarayıcısında aç, orada oturum aç ve kodu terminale yapıştır.
-4. Birkaç saniye sonra sayfada **Hazır** yazar. **İnceleyiciyi test et**'e bas: araç üzerinden kısa bir cümle gönderir, organizasyonunla ilgili hiçbir şey göndermez.
+4. Birkaç saniye sonra sayfada, tarayıcıda da mobil uygulamada da, **Hazır** yazar. **İnceleyiciyi test et**'e bas: araç üzerinden kısa bir cümle gönderir, organizasyonunla ilgili hiçbir şey göndermez.
 
 Token başına ödenen bir Claude Console hesabıyla oturum açmak için komuta `--console` ekle.
 
@@ -127,7 +127,7 @@ Saldırganların yazmış olabileceği log satırlarını okur, bu yüzden kapal
 ### Birden fazla organizasyon {#several-organizations}
 
 İnceleyici, sunucuda oturum açan kişinin hesabıyla çalışır. Kimsenin bulguları yanlışlıkla başkasının hesabıyla incelenmesin diye, bir organizasyon onu ancak kimsenin kaydolamadığı bir kurulumdaki tek organizasyonsa
-seçebilir. Diğer durumda bir operatör, [operatör konsolunda](/tr/operations/saas) her organizasyona ayrı izin verir.
+seçebilir. Diğer durumda bir operatör, [operatör konsolunda](/tr/operations/saas) ya da mobil uygulamada **Güvenlik → Ayarlar** altında her organizasyona ayrı izin verir.
 
 ### Kubernetes'te ya da başka bir makinede {#on-kubernetes-or-on-another-machine}
 

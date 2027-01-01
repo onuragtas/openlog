@@ -11242,6 +11242,40 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /api/v1/installation/backup/test:
+    post:
+      tags: [installation]
+      operationId: testInstallationBackup
+      summary: Ask openlog-updater for a backup that is restored into a throw-away database at once (once per 30 s; audit installation.restore_test_requested). The result is backup.last_request and backup.restore_test of the settings
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallationBackupRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "failed_precondition: no openlog-updater that makes backups runs"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/installation/backup/key:
+    post:
+      tags: [installation]
+      operationId: createInstallationBackupKey
+      summary: Make a key pair for the backups (audit installation.backup_key_created). Nothing is stored and no setting changes; the private key is in this answer and nowhere else
+      responses:
+        "200":
+          description: The key pair
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallationBackupKey" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/admin/orgs/{org}/plan:
     parameters:
       - { name: org, in: path, required: true, description: Organization id or tenant id, schema: { type: string } }
@@ -12358,6 +12392,7 @@ components:
         id: { type: string, format: uuid }
         source: { type: string, description: "rules (log rules), openlog (about a scan itself) or the name of a scanner" }
         rule_id: { type: string }
+        max_exception_days: { type: integer, description: "How long its risk may be accepted for: 90, or 7 when it says that openlog does not see something. Missing from older servers (90)" }
         kind: { type: string, enum: [event, state], description: "event: it happened, a person closes it. state: a complete run that no longer sees it closes it" }
         severity: { $ref: "#/components/schemas/SecuritySeverity" }
         title: { type: string }
@@ -12927,7 +12962,7 @@ components:
           description: >-
             rule_off, rule_deleted, rule_lowered, channel_removed, channel_changed, threshold_raised, digest_off, decoys_removed, log_keep_shortened, mute, learning_ended, strict_off,
             exception_wide, outbound_off, sensor_removed, baseline_reset, scanner_off, scanner_removed, scan_target_off, firewall_off, review_off, origin_off, check_off,
-            check_deleted, identity_mode or two_factor_off. Others may be added
+            check_deleted, identity_mode, two_factor_off, backup_off, backup_test_off or backup_key_changed. Others may be added
         target: { type: string, description: Id of what was changed }
         name: { type: string, description: "Its name, or the new value: the severity of threshold_raised, the days of log_keep_shortened, the mode of identity_mode" }
         actor_email: { type: string, description: Empty when openlog or an API key did it }
@@ -13737,7 +13772,7 @@ components:
       type: object
       required: [id, name, total, controls]
       properties:
-        id: { type: string, description: cis-v8 or iso-27001-2022 }
+        id: { type: string, description: "cis-v8, iso-27001-2022 or kvkk" }
         name: { type: string }
         total: { type: integer, description: How many controls the document has. openlog watches nothing of those that are not listed }
         controls: { type: array, items: { $ref: "#/components/schemas/ComplianceControl" } }
@@ -14639,6 +14674,47 @@ components:
           oneOf:
             - $ref: "#/components/schemas/InstallationBackupRequest"
             - { type: "null" }
+        recipients:
+          type: array
+          items: { type: string }
+          description: Public keys the backups are encrypted for; empty = not encrypted. Missing from older servers
+        can_encrypt: { type: boolean, description: The openlog-updater that runs can encrypt. Missing from older servers }
+        encrypted: { type: boolean, description: The last backup is encrypted. Missing from older servers }
+        encryption_warning: { type: string, description: "The private key lies on the server, or the settings of the server are not in the backup; empty when all is well. Missing from older servers" }
+        restore_test: { $ref: "#/components/schemas/InstallationRestoreTest" }
+        security_logs: { $ref: "#/components/schemas/InstallationSecurityLogs" }
+
+    InstallationRestoreTest:
+      type: object
+      description: The weekly restore of the newest backup into a throw-away database. Missing from older servers
+      required: [enabled, last_success_at, last_attempt_at, file, tables, rows, seconds, error, warning]
+      properties:
+        enabled: { type: boolean }
+        last_success_at: { type: [string, "null"], format: date-time }
+        last_attempt_at: { type: [string, "null"], format: date-time }
+        file: { type: string, description: The backup that was tried last }
+        tables: { type: integer, description: Tables of the last good test }
+        rows: { type: integer }
+        seconds: { type: integer }
+        error: { type: string, description: Why the last test failed or was not made }
+        warning: { type: string, description: The last test failed or the last good one is older than 15 days; empty otherwise }
+
+    InstallationSecurityLogs:
+      type: object
+      description: The copy of the security-relevant logs in the S3 target of the backups. Missing from older servers
+      required: [enabled, last_success_at, error]
+      properties:
+        enabled: { type: boolean }
+        last_success_at: { type: [string, "null"], format: date-time }
+        error: { type: string }
+
+    InstallationBackupKey:
+      type: object
+      required: [public_key, private_key, key_file]
+      properties:
+        public_key: { type: string, description: "Begins with age1; goes into backup.recipients" }
+        private_key: { type: string, description: "Begins with AGE-SECRET-KEY-; not stored anywhere" }
+        key_file: { type: string, description: Both as a key file of age }
 
     InstallationBackupTarget:
       type: object
@@ -14657,6 +14733,9 @@ components:
         at: { $ref: "#/components/schemas/InstallationSettingSource" }
         keep_days: { $ref: "#/components/schemas/InstallationSettingSource" }
         s3: { $ref: "#/components/schemas/InstallationSettingSource" }
+        recipients: { $ref: "#/components/schemas/InstallationSettingSource" }
+        restore_test: { $ref: "#/components/schemas/InstallationSettingSource" }
+        security_logs: { $ref: "#/components/schemas/InstallationSettingSource" }
 
     InstallationBackupRequest:
       type: object
@@ -14712,6 +14791,9 @@ components:
                     access_key_id: { type: string }
                     secret_access_key: { type: string, description: "Write-only. May be left out while address and access key stay the same" }
                 - { type: "null" }
+            recipients: { type: array, maxItems: 5, items: { type: string }, description: "Public keys of age; empty = no encryption. 409 while the openlog-updater that runs cannot encrypt" }
+            restore_test: { type: boolean }
+            security_logs: { type: boolean, description: Needs an S3 target }
         updater:
           type: object
           properties:
@@ -14961,7 +15043,7 @@ components:
       properties:
         operator: { type: boolean, description: False for a device session, which has no operator console }
         saas_mode: { type: boolean }
-        scanner_permission: { type: boolean, description: "The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers." }
+        scanner_permission: { type: boolean, description: "The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers." }
 
     OperatorReason:
       type: object
@@ -15002,6 +15084,7 @@ components:
         last_ingest_at: { type: string, format: date-time, nullable: true, description: Latest license key use }
         open_flags: { type: integer }
         scanner_allowed: { type: boolean, description: The organization may use openlog-scanner although the installation is open to others. Missing from older servers. }
+        reviewer_allowed: { type: boolean, description: The organization may use the installation's openlog-reviewer. Missing from older servers }
 
     OperatorOrgList:
       type: object

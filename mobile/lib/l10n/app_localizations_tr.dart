@@ -3680,6 +3680,23 @@ class LTr extends L {
   }
 
   @override
+  String get installationBackupEncrypted => 'Yedekler şifreli.';
+
+  @override
+  String get installationBackupPlain =>
+      'Yedekler şifreli değil ve .env içlerinde yok.';
+
+  @override
+  String installationRestoreTest(String when) {
+    return 'Son geri yükleme denemesi: $when';
+  }
+
+  @override
+  String installationSecurityLogs(String when) {
+    return 'Güvenlik loglarının son kopyası: $when';
+  }
+
+  @override
   String get installationBackupOff => 'Günlük yedekler kapalı.';
 
   @override
@@ -7089,6 +7106,9 @@ class LTr extends L {
   String get reviewToolOpenlogActivity => 'openlog\'un kendi yaptıkları';
 
   @override
+  String get reviewToolAllowedHere => 'Host\'ta izin verilenler';
+
+  @override
   String reviewUsed(int used, int limit) {
     return 'Son 24 saatte $limit incelemeden $used tanesi kullanıldı';
   }
@@ -8949,6 +8969,18 @@ class LTr extends L {
   @override
   String get protectionKindsTwoFactorOff =>
       'İki adımlı giriş artık zorunlu değil';
+
+  @override
+  String get protectionKindsBackupOff =>
+      'openlog\'un kendi yedekleri kapatıldı';
+
+  @override
+  String get protectionKindsBackupTestOff =>
+      'openlog yedeklerinin geri yükleme denemesi kapatıldı';
+
+  @override
+  String get protectionKindsBackupKeyChanged =>
+      'openlog yedeklerinin şifreleme anahtarı değişti ya da kaldırıldı';
 
   @override
   String get securityLogIntro =>
@@ -11331,7 +11363,7 @@ class LTr extends L {
 
   @override
   String get reviewSettingsDescription =>
-      'Anthropic\'in modeli Claude bir bulguya bakıp saldırı olup olmadığını, nedenini ve ne yapılacağını söyleyebilir. Organizasyonunun API anahtarını kullanır. Kapalıyken hiçbir şey gönderilmez.';
+      'Claude gibi bir AI, bir bulguya bakıp saldırı olup olmadığını, nedenini ve ne yapılacağını söyleyebilir. Kapalıyken hiçbir şey gönderilmez.';
 
   @override
   String get reviewSettingsEnabled => 'AI ile incelemeye izin ver';
@@ -11448,6 +11480,122 @@ class LTr extends L {
   @override
   String get reviewConsentAgree =>
       'Bunu anladım ve organizasyonum adına bu veriyi Anthropic\'e göndermeye yetkiliyim.';
+
+  @override
+  String get reviewSettingsProvider => 'İncelemeyi kim yapar';
+
+  @override
+  String get reviewSettingsProviderApi =>
+      'openlog, bir Anthropic API anahtarıyla';
+
+  @override
+  String get reviewSettingsProviderApiHint =>
+      'Bu openlog\'u başkaları da kullanıyorsa doğru seçim budur. Ücreti organizasyonunun anahtarı öder.';
+
+  @override
+  String get reviewSettingsProviderOwn => 'Kendi makinendeki bir inceleyici';
+
+  @override
+  String get reviewSettingsProviderOwnHint =>
+      'openlog\'un yanında çalışan openlog-reviewer, sunucunun operatörünün oturum açtığı bir aracı başlatır; örneğin Claude Code. openlog\'a anahtar gerekmez. Kendi kullanımın içindir ve aracın sağlayıcısıyla kendi sözleşmene tabidir.';
+
+  @override
+  String get ownReviewerNotSetUp =>
+      'Bu openlog, inceleyiciyle birlikte gelmeden önce kurulmuş. Kurulum betiğini sunucuda yeniden çalıştır: container\'ı ekler, verilerini ve ayarlarını korur.';
+
+  @override
+  String get ownReviewerNotConnected =>
+      'İnceleyici bağlı değil, yani container\'ı çalışmıyor. Sunucuda container\'a bak ya da kurulum betiğini yeniden çalıştır:';
+
+  @override
+  String get ownReviewerInstallerHint =>
+      'openlog /opt/openlog-server içinde değilse --dir seçeneğiyle. Kubernetes\'te chart\'ın values dosyasında reviewer.enabled değerini aç.';
+
+  @override
+  String get ownReviewerNotAllowed =>
+      'İnceleyici, bu openlog\'un operatörünün hesabıyla çalışır. Birden fazla organizasyon olduğu ya da herkes kaydolabildiği için operatör, operatör konsolunda her organizasyona ayrı izin verir.';
+
+  @override
+  String get ownReviewerCommand => 'Sunucuda çalıştırılacak komut';
+
+  @override
+  String get ownReviewerNotInstalled => 'kurulu değil';
+
+  @override
+  String get ownReviewerSignedIn => 'Oturum açık';
+
+  @override
+  String get ownReviewerYes => 'evet';
+
+  @override
+  String get ownReviewerNo => 'hayır';
+
+  @override
+  String get ownReviewerLastJob => 'Son inceleme';
+
+  @override
+  String get ownReviewerNever => 'henüz yok';
+
+  @override
+  String get ownReviewerIdle =>
+      'Bu seçimi kaydedene kadar hiçbir şey yapmaz. Sonra Claude Code\'u Anthropic\'ten indirir (yaklaşık 300 MB); openlog onu içermez.';
+
+  @override
+  String get ownReviewerSignIn =>
+      'Sunucudaki bir terminalde Claude Code\'da oturum aç:';
+
+  @override
+  String get ownReviewerSignInHint =>
+      'Komut, kurulu değilse Claude Code\'u kurar ve onun kendi oturum açma adımını başlatır. Bu, Anthropic ile senin aranda: openlog yazdıklarını hiçbir zaman görmez ve saklamaz, yalnızca oturum açık mı bilir. Sayfa kendiliğinden yenilenir.';
+
+  @override
+  String get ownReviewerNoCommand =>
+      'İnceleyicinin container\'ında openlog-reviewer sign-in çalıştır.';
+
+  @override
+  String get ownReviewerTest => 'İnceleyiciyi test et';
+
+  @override
+  String get ownReviewerTesting => 'Test sürüyor…';
+
+  @override
+  String get ownReviewerTestHint =>
+      'Test, araç üzerinden kısa bir cümle gönderir. Organizasyonunla ilgili hiçbir şey göndermez.';
+
+  @override
+  String get reviewOwnConsentTitle => 'Kendi inceleyicine ne gider';
+
+  @override
+  String get reviewOwnConsentWhat =>
+      'Her incelemede: bulgu ve kanıtları ile aracın çevresinde sorduğu veriler. Bunlar log satırları, komut satırları, kullanıcı adları, adresler, bağlantılar, host\'taki değişiklikler, bir adresin diğer host\'larda nerede geçtiği, önceki kararlar ve notlarındır.';
+
+  @override
+  String get reviewOwnConsentQuestions =>
+      'Telegram\'dan gelen sorular açıksa: sorulan soru, ondan önceki cevaplar ve organizasyonun herhangi bir host\'u ya da bulgusu hakkında aynı türden veriler. Cevap sohbete yazılır, sohbetteki herkes okuyabilir.';
+
+  @override
+  String get reviewOwnConsentMasking =>
+      'Parolalar, token\'lar, anahtarlar, kart numaraları, banka hesapları ve e-posta adresleri önce maskelenir. Sıradan bir kelimeye benzeyen gizli değer tanınamaz.';
+
+  @override
+  String get reviewOwnConsentWhere =>
+      'Veri bu sunucudaki openlog-reviewer\'a, oradan da aracın kullandığı servise gider; Claude Code\'da bu Anthropic\'tir. Orada, araçta oturum açan kişinin sözleşmesine göre işlenir.';
+
+  @override
+  String get reviewOwnConsentUse =>
+      'Kendi kullanımın içindir ve aracın sağlayıcısının şartlarına uyman gerekir. Bu openlog\'u başkaları da kullanıyorsa API anahtarını seç.';
+
+  @override
+  String get reviewOwnConsentOpinion =>
+      'Karar bir görüştür ve yanlış olabilir. Hiçbir bulguyu kapatmaz, kabul etmez, değiştirmez.';
+
+  @override
+  String get reviewOwnConsentTerms =>
+      'Anthropic\'in Claude Code\'da oturum açma ve şartlar sayfası';
+
+  @override
+  String get reviewOwnConsentAgree =>
+      'Bunu anladım ve organizasyonum adına bu veriyi oraya göndermeye yetkiliyim.';
 
   @override
   String reviewConsentGiven(String email) {
@@ -11983,6 +12131,16 @@ class LTr extends L {
   String get operatorActionsDenyScanner => 'Tarama iznini kaldır';
 
   @override
+  String get operatorActionsAllowReviewer => 'İnceleyiciye izin ver';
+
+  @override
+  String get operatorActionsAllowReviewerHint =>
+      'Organizasyon, bulgularını bu kurulumun openlog-reviewer\'ına inceletebilir; o da sunucuda sizin oturum açtığınız hesapla çalışır. Yalnızca kendi organizasyonlarınıza izin verin: başkaları için doğru seçim kendi API anahtarlarıdır.';
+
+  @override
+  String get operatorActionsDenyReviewer => 'İnceleyici iznini kaldır';
+
+  @override
   String get stepUpTitle => 'Siz olduğunuzu doğrulayın';
 
   @override
@@ -12121,11 +12279,12 @@ class LTr extends L {
   String get dmarcFileTooLarge => 'Dosya 16 MB\'den büyük.';
 
   @override
-  String get scannerPermissionTitle => 'Kimler tarama yapabilir';
+  String get scannerPermissionTitle =>
+      'Tarayıcıyı ve inceleyiciyi kimler kullanabilir';
 
   @override
   String get scannerPermissionHint =>
-      'İşletmeci için: bu kurulumdaki hangi organizasyonlar tarayıcıyı kullanabilir.';
+      'İşletmeci için: bu kurulumdaki hangi organizasyonlar tarayıcıyı ve inceleyiciyi kullanabilir.';
 
   @override
   String get scannerPermissionSearch => 'Organizasyon ara';
@@ -12135,6 +12294,9 @@ class LTr extends L {
 
   @override
   String get scannerPermissionAllowed => 'Tarama izni var';
+
+  @override
+  String get scannerPermissionReviewerAllowed => 'İnceleyici izni var';
 
   @override
   String get scannerPermissionReasonHint =>

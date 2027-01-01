@@ -2253,6 +2253,24 @@
       }
     }
   },
+  "installationBackupEncrypted": "The backups are encrypted.",
+  "installationBackupPlain": "The backups are not encrypted, and .env is not in them.",
+  "installationRestoreTest": "Last restore test: {when}",
+  "@installationRestoreTest": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationSecurityLogs": "Last copy of the security logs: {when}",
+  "@installationSecurityLogs": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "installationBackupOff": "Daily backups are off.",
   "installationBackupNone": "No openlog-updater that makes backups is running.",
   "installationNotices": "Told about problems of openlog: {name}",
@@ -4031,6 +4049,7 @@
   "reviewToolSeenElsewhere": "Seen on other hosts",
   "reviewToolEarlierDecisions": "Earlier decisions",
   "reviewToolOpenlogActivity": "What openlog itself did",
+  "reviewToolAllowedHere": "What is allowed on the host",
   "reviewUsed": "{used} of {limit} reviews used in the last 24 hours",
   "@reviewUsed": {
     "placeholders": {
@@ -4934,6 +4953,9 @@
   "protectionKindsCheckDeleted": "Custom check deleted",
   "protectionKindsIdentityMode": "Host identity lowered",
   "protectionKindsTwoFactorOff": "Two-factor sign-in is not required any more",
+  "protectionKindsBackupOff": "openlog's own backups switched off",
+  "protectionKindsBackupTestOff": "Restore test of openlog's own backups switched off",
+  "protectionKindsBackupKeyChanged": "Encryption key of openlog's own backups changed or removed",
   "securityLogIntro": "Log lines about logins, sudo and accounts. They are kept longer than other logs, because a break-in is often noticed weeks later.",
   "securityLogKeep": "{count, plural, =1{Kept for {count} day; change that under Settings.} other{Kept for {count} days; change that under Settings.}}",
   "@securityLogKeep": {"placeholders": {"count": {"type": "int"}}},
@@ -5722,7 +5744,7 @@
   "addressSettingsEntries": "{count, plural, one{{n} entry} other{{n} entries}}",
   "@addressSettingsEntries": {"placeholders": {"count": {"type": "int"}, "n": {"type": "String"}}},
   "reviewSettingsTitle": "Review with AI",
-  "reviewSettingsDescription": "Claude by Anthropic can look at a finding and say whether it is an attack, why, and what to do. It uses the API key of your organization, and nothing is sent while this is off.",
+  "reviewSettingsDescription": "An AI such as Claude can look at a finding and say whether it is an attack, why, and what to do. Nothing is sent while this is off.",
   "reviewSettingsEnabled": "Allow reviews with AI",
   "reviewSettingsAutomatic": "Review critical and high events by themselves",
   "reviewSettingsAutomaticHint": "The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.",
@@ -5757,6 +5779,38 @@
   "reviewConsentOpinion": "The verdict is an opinion and can be wrong. It never closes, accepts or changes a finding.",
   "reviewConsentGateway": "The operator of this openlog sends the requests through an address of their own.",
   "reviewConsentAgree": "I understand this and may send this data to Anthropic for my organization.",
+  "reviewSettingsProvider": "Who makes the reviews",
+  "reviewSettingsProviderApi": "openlog, with an Anthropic API key",
+  "reviewSettingsProviderApiHint": "The right choice when other people use this openlog. Your organization's key pays.",
+  "reviewSettingsProviderOwn": "A reviewer on your own machine",
+  "reviewSettingsProviderOwnHint": "openlog-reviewer, which runs next to openlog, starts a tool that the operator of this server signed in to, such as Claude Code. openlog needs no key. For your own use, under your own agreement with the provider of the tool.",
+  "ownReviewerNotSetUp": "This openlog was installed before it came with a reviewer. Run the installer again on the server: it adds the container and keeps your data and settings.",
+  "ownReviewerNotConnected": "The reviewer is not connected, so its container does not run. Look at it on the server, or run the installer again:",
+  "ownReviewerInstallerHint": "With the option --dir when openlog is not in /opt/openlog-server. On Kubernetes, set reviewer.enabled in the values of the chart.",
+  "ownReviewerNotAllowed": "The reviewer works with an account of the operator of this openlog. Because there are several organizations, or anybody can sign up, the operator allows it for each organization in the operator console.",
+  "ownReviewerCommand": "Command for the server",
+  "ownReviewerNotInstalled": "not installed",
+  "ownReviewerSignedIn": "Signed in",
+  "ownReviewerYes": "yes",
+  "ownReviewerNo": "no",
+  "ownReviewerLastJob": "Last review",
+  "ownReviewerNever": "none yet",
+  "ownReviewerIdle": "It does nothing until you save this choice. Then it gets Claude Code from Anthropic (about 300 MB); openlog does not contain it.",
+  "ownReviewerSignIn": "Sign in to Claude Code in a terminal on the server:",
+  "ownReviewerSignInHint": "The command installs Claude Code when it is missing and starts its own sign-in. That is between you and Anthropic: openlog never sees or stores what you enter and only learns whether somebody is signed in. This page updates by itself.",
+  "ownReviewerNoCommand": "Run openlog-reviewer sign-in in the container of the reviewer.",
+  "ownReviewerTest": "Test the reviewer",
+  "ownReviewerTesting": "The test runs…",
+  "ownReviewerTestHint": "The test sends one short sentence through the tool and nothing about your organization.",
+  "reviewOwnConsentTitle": "What your own reviewer gets",
+  "reviewOwnConsentWhat": "For each review: the finding with its evidence, and what the tool asks for around it: log lines, command lines, user names, addresses, connections and changes of the host, where an address appears on other hosts, earlier decisions and your notes.",
+  "reviewOwnConsentQuestions": "When questions from Telegram are switched on: what people ask, the answers before it, and the same kinds of data about any host and finding of the organization. The answer is written into the chat, where everybody in it can read it.",
+  "reviewOwnConsentMasking": "Passwords, tokens, keys, card numbers, bank accounts and e-mail addresses are masked first. A secret that looks like an ordinary word cannot be recognised.",
+  "reviewOwnConsentWhere": "It goes to openlog-reviewer on this server, and from there to whatever service the tool uses: Anthropic with Claude Code. There it is handled under the agreement of whoever signed in to the tool.",
+  "reviewOwnConsentUse": "It is for your own use, and you have to follow the terms of the tool's provider. When other people use this openlog, choose the API key.",
+  "reviewOwnConsentOpinion": "The verdict is an opinion and can be wrong. It never closes, accepts or changes a finding.",
+  "reviewOwnConsentTerms": "Anthropic's page about sign-ins and terms of Claude Code",
+  "reviewOwnConsentAgree": "I understand this and may send this data there for my organization.",
   "reviewConsentGiven": "Agreed by {email},",
   "@reviewConsentGiven": {"placeholders": {"email": {"type": "String"}}},
   "reviewNotesTitle": "Notes for reviews",
@@ -5924,6 +5978,9 @@
   "operatorActionsAllowScanner": "Allow scanning",
   "operatorActionsAllowScannerHint": "The organization's admins can then install a scanner and choose what it scans. Allow it only to organizations you trust: run a scanner in your network only for your own.",
   "operatorActionsDenyScanner": "Stop allowing scanning",
+  "operatorActionsAllowReviewer": "Allow the reviewer",
+  "operatorActionsAllowReviewerHint": "The organization can then have its findings reviewed by the openlog-reviewer of this installation, which works with the account that you signed in to on the server. Allow it only for your own organizations: for others an API key of theirs is the right choice.",
+  "operatorActionsDenyReviewer": "Stop allowing the reviewer",
   "stepUpTitle": "Confirm that it is you",
   "stepUpBody": "This change needs your password again. After that it works for 10 minutes, on this device and in this organization only.",
   "stepUpCodeHint": "From your authenticator app, or a recovery code. A code works once.",
@@ -5967,11 +6024,12 @@
   "checksColumnLeaves": "Leaves the host as",
   "dmarcUpload": "Upload a report",
   "dmarcFileTooLarge": "The file is larger than 16 MB.",
-  "scannerPermissionTitle": "Who may scan",
-  "scannerPermissionHint": "For the operator: which organizations of this installation may use the scanner.",
+  "scannerPermissionTitle": "Who may use the scanner and the reviewer",
+  "scannerPermissionHint": "For the operator: which organizations of this installation may use the scanner and the reviewer.",
   "scannerPermissionSearch": "Search organizations",
   "scannerPermissionEmpty": "No organization matches.",
   "scannerPermissionAllowed": "May scan",
+  "scannerPermissionReviewerAllowed": "May use the reviewer",
   "scannerPermissionReasonHint": "At least 3 characters. The organization sees it in its audit log.",
   "telegramSharedBot": "Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.",
   "telegramOwnBotCreate": "In Telegram, write /newbot to @BotFather and copy the token it gives you.",

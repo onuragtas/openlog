@@ -69,10 +69,21 @@ func (p *ExceptionPattern) normalize(now time.Time) error {
 		return invalid("expires_at", "is required; there are no permanent exceptions")
 	}
 	p.ExpiresAt = p.ExpiresAt.UTC().Truncate(time.Microsecond)
-	if !p.ExpiresAt.After(now) || p.ExpiresAt.After(now.Add(MaxExceptionDuration)) {
-		return invalid("expires_at", "must be in the future and at most 90 days away")
+	limit := maxPatternException(p.RuleID)
+	if !p.ExpiresAt.After(now) || p.ExpiresAt.After(now.Add(limit)) {
+		return invalid("expires_at", "must be in the future and at most %d days away", int(limit.Hours()/24))
 	}
 	return nil
+}
+
+// maxPatternException is MaxExceptionOf for a pattern: "openlog.sensor-*" also holds rules that say openlog sees less.
+func maxPatternException(rule string) time.Duration {
+	for blind := range blindness {
+		if wildcard(rule, blind) {
+			return MaxBlindExceptionDuration
+		}
+	}
+	return MaxExceptionDuration
 }
 
 const patternMatch = ` f.org_id = $1 AND f.rule_id LIKE $2 AND f.item LIKE $3 AND ($4 = '' OR f.subject_type = 'host' AND f.subject_id = $4)`

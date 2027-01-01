@@ -123,6 +123,9 @@ String protectionKind(L l, String id) => switch (id) {
   'check_deleted' => l.protectionKindsCheckDeleted,
   'identity_mode' => l.protectionKindsIdentityMode,
   'two_factor_off' => l.protectionKindsTwoFactorOff,
+  'backup_off' => l.protectionKindsBackupOff,
+  'backup_test_off' => l.protectionKindsBackupTestOff,
+  'backup_key_changed' => l.protectionKindsBackupKeyChanged,
   _ => id,
 };
 

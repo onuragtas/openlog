@@ -26,7 +26,7 @@ const (
 )
 
 // builtinCategories are evaluated by the built-in rules only.
-var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture}
+var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation}
 
 // Changes of a file (field Change).
 const (
@@ -77,9 +77,10 @@ var sensorFields = map[string]map[string]bool{
 	CategorySignIn:    {"State": true, "Source": true},
 	CategoryDatabase: {"Operation": true, "Command": true, "Role": true, "Client": true, "Database": true, "Table": true, "Object": true, "Engine": true,
 		"Watch": true, "Sensitive": true, "Decoy": true, "Allowed": true},
-	CategoryCheckState: {"State": true, "Check": true, "Name": true, "Database": true, "Reason": true, "Detail": true},
-	CategoryDMARC:      {"State": true, "Source": true, "Policy": true},
-	CategoryOrigin:     {"State": true, "Kind": true, "Program": true},
+	CategoryCheckState:   {"State": true, "Check": true, "Name": true, "Database": true, "Reason": true, "Detail": true},
+	CategoryDMARC:        {"State": true, "Source": true, "Policy": true},
+	CategoryInstallation: {"State": true},
+	CategoryOrigin:       {"State": true, "Kind": true, "Program": true},
 }
 
 func (r *Rule) checkCategory(y *ruleYAML) error {

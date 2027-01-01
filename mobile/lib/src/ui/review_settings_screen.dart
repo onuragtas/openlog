@@ -1,7 +1,11 @@
 // Reviews with AI: whether, with which key and how often, and the notes they
 // are given (docs/contracts/security-review.md §2 and §6, D-173). Nothing is
 // sent before a person has agreed to the text about what is sent; a newer text
-// asks again. The key goes in and never comes out.
+// asks again. The key goes in and never comes out. Who makes the reviews is a
+// choice: openlog with the organization's API key, or the installation's
+// reviewer with a tool of its operator (§11, D-184). Each has a text of its own.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -12,10 +16,16 @@ import '../security_setup.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
 import 'form_parts.dart';
+import 'own_reviewer.dart';
 import 'security_labels.dart';
 import 'security_review_section.dart' show reviewError;
 import 'severity.dart';
 import 'step_up_sheet.dart';
+
+/// Anthropic's page about sign-ins and terms of Claude Code.
+final _claudeTerms = Uri.parse(
+  'https://code.claude.com/docs/en/legal-and-compliance',
+);
 
 const _languages = [('en', 'English'), ('tr', 'Türkçe')];
 
@@ -25,10 +35,16 @@ class ReviewSettingsScreen extends StatefulWidget {
     required this.session,
     required this.client,
     required this.controller,
+    this.poll = const Duration(seconds: 3),
+    this.openLink = openInBrowser,
   });
 
   final SessionController session;
   final OpenlogClient client;
+
+  /// How often to look while somebody is at the server.
+  final Duration poll;
+  final Future<bool> Function(Uri uri) openLink;
 
   /// The section's, so that what it says elsewhere follows a change here.
   final SecurityReviewSettingsController controller;
@@ -38,10 +54,25 @@ class ReviewSettingsScreen extends StatefulWidget {
 }
 
 class _ReviewSettingsScreenState extends State<ReviewSettingsScreen> {
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_lookAgain);
     widget.controller.refresh();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_lookAgain);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _lookAgain() {
+    if (!widget.controller.waiting || (_timer?.isActive ?? false)) return;
+    _timer = Timer(widget.poll, widget.controller.refresh);
   }
 
   @override
@@ -59,11 +90,14 @@ class _ReviewSettingsScreenState extends State<ReviewSettingsScreen> {
         const SizedBox(height: 12),
         StepUpNote(session: widget.session),
         _SettingsForm(
-          key: ValueKey('${s.apiKeySet}-${s.consentVersion}'),
+          key: ValueKey(
+            '${s.apiKeySet}-${s.consentVersion}-${s.own?.consentVersion}-${s.provider}',
+          ),
           session: widget.session,
           client: widget.client,
           settings: s,
           onSaved: widget.controller.refresh,
+          openLink: widget.openLink,
         ),
       ],
     ),
@@ -77,12 +111,14 @@ class _SettingsForm extends StatefulWidget {
     required this.client,
     required this.settings,
     required this.onSaved,
+    required this.openLink,
   });
 
   final SessionController session;
   final OpenlogClient client;
   final SecurityReviewSettings settings;
   final Future<void> Function() onSaved;
+  final Future<bool> Function(Uri uri) openLink;
 
   @override
   State<_SettingsForm> createState() => _SettingsFormState();
@@ -95,7 +131,18 @@ class _SettingsFormState extends State<_SettingsForm>
   bool get wantKeepAlive => true;
 
   SecurityReviewSettings get _s => widget.settings;
-  late final _agreedBefore = _s.consentVersion >= _s.requiredConsentVersion;
+
+  /// An older server has only the API key.
+  String get _savedProvider => _s.provider ?? 'api';
+  late String _provider = _savedProvider;
+
+  /// The reviewer while it is the choice, else null.
+  SecurityOwnReviewer? get _own => _provider == 'own' ? _s.own : null;
+
+  bool get _agreedBefore => switch (_own) {
+    final own? => own.consentVersion >= own.requiredConsentVersion,
+    null => _s.consentVersion >= _s.requiredConsentVersion,
+  };
   late bool _enabled = _s.enabled && _agreedBefore;
   late bool _automatic = _s.automatic;
   late bool _questions = _s.questions ?? false;
@@ -116,20 +163,31 @@ class _SettingsFormState extends State<_SettingsForm>
   }
 
   bool get _needsConsent => _enabled && !_agreedBefore;
-  bool get _hasKey => (_s.apiKeySet && !_remove) || _key.text.trim().isNotEmpty;
+  bool get _canRun => switch (_own) {
+    final own? => own.setUp && own.available,
+    null => (_s.apiKeySet && !_remove) || _key.text.trim().isNotEmpty,
+  };
 
   bool get _ready {
     final limit = int.tryParse(_limit.text.trim()) ?? 0;
     return canStepUp(widget.session) &&
         limit >= 1 &&
         limit <= 500 &&
-        !(_enabled && !_hasKey) &&
+        !(_enabled && !_canRun) &&
         !(_needsConsent && !_agree);
   }
 
   void _change(VoidCallback what) => setState(() {
     what();
     _saved = false;
+  });
+
+  void _choose(String provider) => _change(() {
+    _provider = provider;
+    _agree = false; // it was about the other text
+    _key.clear();
+    _remove = false;
+    _test = null;
   });
 
   Future<void> _save() async {
@@ -152,9 +210,11 @@ class _SettingsFormState extends State<_SettingsForm>
         'model': _model,
         'language': _language,
         'daily_limit': int.parse(_limit.text.trim()),
+        if (_s.provider != null) 'provider': _provider,
         if (_remove) 'api_key': '' else if (key.isNotEmpty) 'api_key': key,
         if (_needsConsent && _agree)
-          'consent_version': _s.requiredConsentVersion,
+          'consent_version':
+              _own?.requiredConsentVersion ?? _s.requiredConsentVersion,
       }),
     );
     if (r == null) return;
@@ -180,7 +240,8 @@ class _SettingsFormState extends State<_SettingsForm>
     final muted = mutedText(context);
     final red = TextStyle(color: theme.colorScheme.error);
     final keyAt = _s.apiKeySetAt;
-    final consentAt = _s.consentAt;
+    final own = _own;
+    final consentAt = own == null ? _s.consentAt : own.consentAt;
     final test = _test;
     Widget toggle(
       String key,
@@ -200,6 +261,50 @@ class _SettingsFormState extends State<_SettingsForm>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_s.own != null)
+          RadioGroup<String>(
+            groupValue: _provider,
+            onChanged: (v) {
+              if (v != null && v != _provider) _choose(v);
+            },
+            child: Column(
+              key: const Key('review-provider'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l.reviewSettingsProvider,
+                  style: theme.textTheme.titleSmall,
+                ),
+                for (final (value, title, hint) in [
+                  (
+                    'api',
+                    l.reviewSettingsProviderApi,
+                    l.reviewSettingsProviderApiHint,
+                  ),
+                  (
+                    'own',
+                    l.reviewSettingsProviderOwn,
+                    l.reviewSettingsProviderOwnHint,
+                  ),
+                ])
+                  RadioListTile<String>(
+                    key: Key('review-provider-$value'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(title),
+                    subtitle: Text(hint),
+                    value: value,
+                  ),
+              ],
+            ),
+          ),
+        if (own != null)
+          OwnReviewer(
+            session: widget.session,
+            client: widget.client,
+            own: own,
+            saved: _savedProvider == 'own' && _s.active,
+            onTested: widget.onSaved,
+          ),
         toggle('review-enabled', l.reviewSettingsEnabled, null, _enabled, (v) {
           _enabled = v;
           if (v) _remove = false;
@@ -216,25 +321,51 @@ class _SettingsFormState extends State<_SettingsForm>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l.reviewConsentTitle, style: theme.textTheme.titleSmall),
-                for (final p in [
-                  l.reviewConsentWhat,
-                  l.reviewConsentQuestions,
-                  l.reviewConsentMasking,
-                  l.reviewConsentWhere,
-                  l.reviewConsentCost,
-                  l.reviewConsentOpinion,
-                  if (_s.gateway) l.reviewConsentGateway,
-                ])
+                Text(
+                  own == null ? l.reviewConsentTitle : l.reviewOwnConsentTitle,
+                  style: theme.textTheme.titleSmall,
+                ),
+                for (final p
+                    in own != null
+                        ? [
+                            l.reviewOwnConsentWhat,
+                            l.reviewOwnConsentQuestions,
+                            l.reviewOwnConsentMasking,
+                            l.reviewOwnConsentWhere,
+                            l.reviewOwnConsentUse,
+                            l.reviewOwnConsentOpinion,
+                          ]
+                        : [
+                            l.reviewConsentWhat,
+                            l.reviewConsentQuestions,
+                            l.reviewConsentMasking,
+                            l.reviewConsentWhere,
+                            l.reviewConsentCost,
+                            l.reviewConsentOpinion,
+                            if (_s.gateway) l.reviewConsentGateway,
+                          ])
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text('• $p'),
+                  ),
+                if (own != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: const Key('review-terms'),
+                      onPressed: () => widget.openLink(_claudeTerms),
+                      child: Text(l.reviewOwnConsentTerms),
+                    ),
                   ),
                 CheckboxListTile(
                   key: const Key('review-agree'),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(l.reviewConsentAgree),
+                  title: Text(
+                    own == null
+                        ? l.reviewConsentAgree
+                        : l.reviewOwnConsentAgree,
+                  ),
                   value: _agree,
                   onChanged: (v) => _change(() => _agree = v ?? false),
                 ),
@@ -243,7 +374,7 @@ class _SettingsFormState extends State<_SettingsForm>
           ),
         if (_agreedBefore && consentAt != null)
           Text(
-            '${l.reviewConsentGiven(_s.consentEmail)} '
+            '${l.reviewConsentGiven(own?.consentEmail ?? _s.consentEmail)} '
             '${securityMoment(consentAt)}',
             style: muted,
           ),
@@ -263,52 +394,54 @@ class _SettingsFormState extends State<_SettingsForm>
             (v) => _questions = v,
           ),
         const SizedBox(height: 12),
-        SecretField(
-          key: const Key('review-key'),
-          controller: _key,
-          label: l.reviewSettingsKey,
-          helper: l.reviewSettingsKeyHint,
-          hint: _s.apiKeySet ? l.reviewSettingsKeyStored : 'sk-ant-…',
-          enabled: !_remove && _s.secretsConfigured,
-          onChanged: (_) => _change(() {}),
-        ),
-        if (!_s.secretsConfigured)
-          Text(l.reviewSettingsNoSecretsKey, style: red),
-        if (_s.apiKeyUnreadable)
-          Text(l.reviewSettingsKeyUnreadable, style: red),
-        if (_s.apiKeySet) ...[
-          const SizedBox(height: 4),
-          Text(
-            [
-              l.reviewSettingsKeySetBy(_s.apiKeySetByEmail),
-              if (keyAt != null) securityMoment(keyAt),
-            ].join(' '),
-            style: muted,
+        if (own == null) ...[
+          SecretField(
+            key: const Key('review-key'),
+            controller: _key,
+            label: l.reviewSettingsKey,
+            helper: l.reviewSettingsKeyHint,
+            hint: _s.apiKeySet ? l.reviewSettingsKeyStored : 'sk-ant-…',
+            enabled: !_remove && _s.secretsConfigured,
+            onChanged: (_) => _change(() {}),
           ),
-          CheckboxListTile(
-            key: const Key('review-key-remove'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(l.reviewSettingsKeyRemove),
-            value: _remove,
-            onChanged: (v) => _change(() {
-              _remove = v ?? false;
-              if (_remove) {
-                _enabled = false;
-                _key.clear();
-              }
-            }),
+          if (!_s.secretsConfigured)
+            Text(l.reviewSettingsNoSecretsKey, style: red),
+          if (_s.apiKeyUnreadable)
+            Text(l.reviewSettingsKeyUnreadable, style: red),
+          if (_s.apiKeySet) ...[
+            const SizedBox(height: 4),
+            Text(
+              [
+                l.reviewSettingsKeySetBy(_s.apiKeySetByEmail),
+                if (keyAt != null) securityMoment(keyAt),
+              ].join(' '),
+              style: muted,
+            ),
+            CheckboxListTile(
+              key: const Key('review-key-remove'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l.reviewSettingsKeyRemove),
+              value: _remove,
+              onChanged: (v) => _change(() {
+                _remove = v ?? false;
+                if (_remove) {
+                  _enabled = false;
+                  _key.clear();
+                }
+              }),
+            ),
+          ],
+          const SizedBox(height: 14),
+          ChoiceField<String>(
+            label: l.reviewSettingsModel,
+            helper: l.reviewSettingsModelHint,
+            value: _model,
+            options: [for (final m in _s.models) (m.id, m.name)],
+            onChanged: (v) => _change(() => _model = v),
           ),
+          const SizedBox(height: 14),
         ],
-        const SizedBox(height: 14),
-        ChoiceField<String>(
-          label: l.reviewSettingsModel,
-          helper: l.reviewSettingsModelHint,
-          value: _model,
-          options: [for (final m in _s.models) (m.id, m.name)],
-          onChanged: (v) => _change(() => _model = v),
-        ),
-        const SizedBox(height: 14),
         LabelledField(
           key: const Key('review-limit'),
           controller: _limit,
@@ -332,24 +465,25 @@ class _SettingsFormState extends State<_SettingsForm>
           busy: busy,
           onAction: _ready ? _save : null,
           between: [
-            OutlinedButton(
-              key: const Key('review-test'),
-              onPressed:
-                  busy ||
-                      !canStepUp(widget.session) ||
-                      !_s.apiKeySet ||
-                      _remove ||
-                      _key.text.isNotEmpty
-                  ? null
-                  : _try,
-              child: Text(l.reviewSettingsTest),
-            ),
+            if (own == null)
+              OutlinedButton(
+                key: const Key('review-test'),
+                onPressed:
+                    busy ||
+                        !canStepUp(widget.session) ||
+                        !_s.apiKeySet ||
+                        _remove ||
+                        _key.text.isNotEmpty
+                    ? null
+                    : _try,
+                child: Text(l.reviewSettingsTest),
+              ),
           ],
         ),
         const SizedBox(height: 8),
         if (_saved) Text(l.reviewSettingsSaved),
-        Text(l.reviewSettingsTestHint, style: muted),
-        if (test != null)
+        if (own == null) Text(l.reviewSettingsTestHint, style: muted),
+        if (own == null && test != null)
           Padding(
             key: const Key('review-test-result'),
             padding: const EdgeInsets.only(top: 8),

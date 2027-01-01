@@ -164,16 +164,16 @@ func TestProgramsSilenceClosesNothing(t *testing.T) {
 	e.sensorTick(time.Minute)
 	e.wantOpen()
 
-	// The CI sends nothing for a month. What is not known is still said, and nothing closes.
+	// The CI sends nothing for a month. That is said once. What is not known is still said, and nothing closes.
 	e.advance(buildsSilent)
 	e.programs("h1", prog("/opt/shop/api", sum("c"), "shop.service"))
 	e.sensorTick(time.Minute)
 	e.advance(originGrace)
 	e.sensorTick(time.Minute)
-	e.wantOpen("program-changed//opt/shop/api")
+	e.wantOpen("build-reports-stopped/", "program-changed//opt/shop/api")
 	e.programs("h1", prog("/opt/shop/api", sum("b"), "shop.service"))
 	e.sensorTick(time.Minute)
-	e.wantOpen("program-changed//opt/shop/api")
+	e.wantOpen("build-reports-stopped/", "program-changed//opt/shop/api")
 	if o, err = e.s.OriginOverview(e.ctx, e.org); err != nil || !o.BuildsSilent {
 		t.Fatalf("%+v %v", o, err)
 	}

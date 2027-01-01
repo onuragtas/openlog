@@ -295,6 +295,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
       )}
       {accepting && can.accept && (
         <AcceptRiskForm
+          maxDays={f.max_exception_days}
           findingId={f.id}
           members={members.data ?? []}
           onCancel={() => setAccepting(false)}

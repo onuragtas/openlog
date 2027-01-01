@@ -37,7 +37,7 @@ Denemenin ötesinde bir kullanım için `8080` ve `4318`'in önüne Caddy, nginx
 
 ::: tip Güvenmeden önce
 openlog durduğunu size söyleyemez. **Ayarlar → Sunucu** altında [heartbeat](/tr/operations/server-health) ayarlayın, yedeklerin sunucu dışındaki kopyasını açın ve
-`/opt/openlog-server/.env` dosyasının bir kopyasını saklayın.
+[yedekleri şifreleyin](/tr/operations/server-health#encryption): `/opt/openlog-server/.env` ancak o zaman içlerinde olur. Şifrelemiyorsanız o dosyanın bir kopyasını kendiniz saklayın.
 :::
 
 ## 3. Bir makineyi izle

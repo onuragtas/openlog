@@ -3705,6 +3705,17 @@ class OpenlogClient {
     body: {'reason': reason},
   );
 
+  /// Lets an organization use the reviewer of the installation, or no longer.
+  Future<void> setOrgReviewerAllowed(
+    String orgId, {
+    required bool allowed,
+    required String reason,
+  }) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/${allowed ? 'allow-reviewer' : 'deny-reviewer'}',
+    body: {'reason': reason},
+  );
+
   /// Which controls of CIS and ISO 27001 something watches.
   Future<SecurityCompliance> securityCompliance() async =>
       SecurityCompliance.fromJson(

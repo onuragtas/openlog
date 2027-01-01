@@ -130,7 +130,7 @@ var techniqueNames = map[string]string{
 	"T1195.002": "Supply Chain Compromise: Compromise Software Supply Chain", "T1200": "Hardware Additions", "T1205": "Traffic Signaling", "T1489": "Service Stop", "T1490": "Inhibit System Recovery",
 	"T1496": "Resource Hijacking", "T1505.003": "Server Software Component: Web Shell", "T1525": "Implant Internal Image", "T1543.002": "Create or Modify System Process: Systemd Service",
 	"T1547.006": "Boot or Logon Autostart Execution: Kernel Modules and Extensions", "T1548.001": "Abuse Elevation Control Mechanism: Setuid and Setgid",
-	"T1548.003": "Abuse Elevation Control Mechanism: Sudo and Sudo Caching", "T1552": "Unsecured Credentials", "T1552.001": "Unsecured Credentials: Credentials In Files",
+	"T1548.003": "Abuse Elevation Control Mechanism: Sudo and Sudo Caching", "T1552": "Unsecured Credentials", "T1552.001": "Unsecured Credentials: Credentials In Files", "T1552.004": "Unsecured Credentials: Private Keys",
 	"T1554": "Compromise Host Software Binary", "T1556": "Modify Authentication Process", "T1556.003": "Modify Authentication Process: Pluggable Authentication Modules",
 	"T1562.001": "Impair Defenses: Disable or Modify Tools", "T1562.004": "Impair Defenses: Disable or Modify System Firewall", "T1562.006": "Impair Defenses: Indicator Blocking",
 	"T1562.012": "Impair Defenses: Disable or Modify Linux Audit System", "T1565.001": "Data Manipulation: Stored Data Manipulation", "T1565.002": "Data Manipulation: Transmitted Data Manipulation",

@@ -1,0 +1,24 @@
+title: openlog's own backup is not known to work
+id: openlog.installation-backup-untested
+status: stable
+description: >-
+  Once a week openlog restores its newest backup into a database that is thrown away afterwards, and compares the rows. The last time that failed, or it
+  has not been done for more than two weeks. A backup nobody could restore is none.
+level: high
+tags: [attack.impact, attack.t1490]
+logsource: {product: openlog, category: installation}
+detection:
+  selection:
+    State: [restore_failed, restore_untested]
+  condition: selection
+falsepositives:
+  - The disk has too little free space for the copy, so no test is made. The evidence says so.
+openlog:
+  finding: 'The backup of openlog could not be proven to work'
+  remediation: >-
+    Read the reason in the evidence, or under Settings, Server, Backups. Free some space if that is what is missing, then press "Test a restore now" there. The finding closes by
+    itself when a test succeeds.
+  tests:
+    - {expect: match, event: {State: restore_failed}}
+    - {expect: match, event: {State: restore_untested}}
+    - {expect: clean, event: {State: backup_exposed}}

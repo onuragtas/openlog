@@ -166,7 +166,7 @@ func TestStepUpOfADevice(t *testing.T) {
 
 	// Its time is over.
 	e.elevate(phone)
-	if _, err := e.pool.Exec(t.Context(), `UPDATE device_elevations SET expires_at = now() WHERE session_id = $1`, in.SessionID); err != nil {
+	if _, err := e.pool.Exec(t.Context(), `UPDATE device_elevations SET expires_at = now() - interval '1 minute' WHERE session_id = $1`, in.SessionID); err != nil {
 		t.Fatal(err)
 	}
 	e.refused("expired", phone)
@@ -252,15 +252,16 @@ func TestScannerPermissionFromAPhone(t *testing.T) {
 	e.call(stranger, "POST", "/api/v1/operator/orgs/"+e.bOrg+"/allow-scanner", map[string]any{"reason": "for myself"}, 403)
 
 	e.elevate(phone)
-	allowed := func() bool {
+	orgB := func() operator.OrgSummary {
 		for _, o := range read[struct{ Organizations []operator.OrgSummary }](e.setupEnv, e.call(phone, "GET", "/api/v1/operator/orgs?limit=200", nil, 200)).Organizations {
 			if o.OrgID == e.bOrg {
-				return o.ScannerAllowed
+				return o
 			}
 		}
 		t.Fatal("the organization is not in the list")
-		return false
+		return operator.OrgSummary{}
 	}
+	allowed := func() bool { return orgB().ScannerAllowed }
 	if allowed() {
 		t.Fatal("allowed already")
 	}
@@ -270,6 +271,15 @@ func TestScannerPermissionFromAPhone(t *testing.T) {
 	}
 	e.call(phone, "POST", "/api/v1/operator/orgs/"+e.bOrg+"/deny-scanner", map[string]any{"reason": "asked for it"}, 200)
 	if allowed() {
+		t.Fatal("still allowed")
+	}
+	// The reviewer is a permission of its own, and the list says it too.
+	e.call(phone, "POST", "/api/v1/operator/orgs/"+e.bOrg+"/allow-reviewer", map[string]any{"reason": "asked for it"}, 200)
+	if o := orgB(); !o.ReviewerAllowed || o.ScannerAllowed {
+		t.Fatalf("%+v", o)
+	}
+	e.call(phone, "POST", "/api/v1/operator/orgs/"+e.bOrg+"/deny-reviewer", map[string]any{"reason": "asked for it"}, 200)
+	if orgB().ReviewerAllowed {
 		t.Fatal("still allowed")
 	}
 	var device string

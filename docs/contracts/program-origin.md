@@ -78,7 +78,7 @@ A finding closes by itself when a program from a build runs in its place, or a b
 - the CI has sent nothing for 30 days,
 - the program only stopped running; after 7 days it no longer counts.
 
-The page says so when a host or the CI is silent. New findings still open while the CI is silent.
+The page says so when a host or the CI is silent, and while findings are on, a CI that is silent for 30 days is one low finding (`openlog.build-reports-stopped`). New findings still open while the CI is silent.
 
 ## 6. API
 
@@ -96,4 +96,6 @@ Permissions are those of [findings](security.md#3-permissions); `POST /security/
 `agents/security/test/run.sh programs IMAGE` repeats it in containers with systemd, the sensor in the sandbox of its unit, and a real backend. Last run on 2027-01-01 on Debian 12 and Rocky Linux 9 (arm64):
 a program of the CI is recognized, one that was copied by hand is a finding, one of a package is not reported, a service on Python is named as not checked, and replacing the CI's program is a critical finding. The shell commands of the steps in the guide were run against that backend.
 
-**Not tested:** the steps inside GitHub Actions, GitLab CI and Jenkins themselves; a real containerd or CRI-O (their answers are simulated in unit tests); amd64.
+`packaging/test/report-jenkins-builds.sh` checks the script for all of Jenkins against a directory laid out like the one of Jenkins and a server that records what it gets.
+
+**Not tested:** the script on a real Jenkins; the steps inside GitHub Actions, GitLab CI and Jenkins themselves; a real containerd or CRI-O (their answers are simulated in unit tests); amd64.

@@ -8,6 +8,7 @@ Four GitHub Actions workflows. Only `ci.yml` decides whether a commit is release
 | `.github/workflows/long-tests.yml` | push to master (not docs-only), nightly 02:17 UTC, manual | no | the long Docker suites below |
 | `.github/workflows/vulnerability-scan.yml` | Mondays 04:43 UTC, manual | no | `scripts/vuln-scan.sh go` (govulncheck in every Go module, fails on a vulnerability the code reaches) and `scripts/vuln-scan.sh npm` (`npm audit --omit=dev` of the web console, the docs site and the browser and Node.js agents, fails from severity high on) |
 | `.github/workflows/release.yml` | started by `release-tag` for a new tag, or manually | — | builds, signs and publishes the release ([releasing.md](releasing.md)) |
+| `.github/workflows/retry-runners.yml` | when `ci` or `release` ends without success | no | When GitHub had no machine for a job (usually macOS: cancelled after 15 minutes), runs the missing jobs again after five minutes, up to five attempts. A job that failed for another reason is not run again |
 
 ## long-tests.yml
 

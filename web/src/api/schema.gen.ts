@@ -7166,6 +7166,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/installation/backup/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask openlog-updater for a backup that is restored into a throw-away database at once (once per 30 s; audit installation.restore_test_requested). The result is backup.last_request and backup.restore_test of the settings */
+        post: operations["testInstallationBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installation/backup/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a key pair for the backups (audit installation.backup_key_created). Nothing is stored and no setting changes; the private key is in this answer and nowhere else */
+        post: operations["createInstallationBackupKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orgs/{org}/plan": {
         parameters: {
             query?: never;
@@ -7911,6 +7945,8 @@ export interface components {
             /** @description rules (log rules), openlog (about a scan itself) or the name of a scanner */
             source: string;
             rule_id: string;
+            /** @description How long its risk may be accepted for: 90, or 7 when it says that openlog does not see something. Missing from older servers (90) */
+            max_exception_days?: number;
             /**
              * @description event: it happened, a person closes it. state: a complete run that no longer sees it closes it
              * @enum {string}
@@ -9451,7 +9487,7 @@ export interface components {
             evaluated_at: string;
         };
         ComplianceFramework: {
-            /** @description cis-v8 or iso-27001-2022 */
+            /** @description cis-v8, iso-27001-2022 or kvkk */
             id: string;
             name: string;
             /** @description How many controls the document has. openlog watches nothing of those that are not listed */
@@ -10403,6 +10439,49 @@ export interface components {
             warning: string;
             /** @description The last backup somebody asked for */
             last_request: components["schemas"]["InstallationBackupRequest"] | null;
+            /** @description Public keys the backups are encrypted for; empty = not encrypted. Missing from older servers */
+            recipients?: string[];
+            /** @description The openlog-updater that runs can encrypt. Missing from older servers */
+            can_encrypt?: boolean;
+            /** @description The last backup is encrypted. Missing from older servers */
+            encrypted?: boolean;
+            /** @description The private key lies on the server, or the settings of the server are not in the backup; empty when all is well. Missing from older servers */
+            encryption_warning?: string;
+            restore_test?: components["schemas"]["InstallationRestoreTest"];
+            security_logs?: components["schemas"]["InstallationSecurityLogs"];
+        };
+        /** @description The weekly restore of the newest backup into a throw-away database. Missing from older servers */
+        InstallationRestoreTest: {
+            enabled: boolean;
+            /** Format: date-time */
+            last_success_at: string | null;
+            /** Format: date-time */
+            last_attempt_at: string | null;
+            /** @description The backup that was tried last */
+            file: string;
+            /** @description Tables of the last good test */
+            tables: number;
+            rows: number;
+            seconds: number;
+            /** @description Why the last test failed or was not made */
+            error: string;
+            /** @description The last test failed or the last good one is older than 15 days; empty otherwise */
+            warning: string;
+        };
+        /** @description The copy of the security-relevant logs in the S3 target of the backups. Missing from older servers */
+        InstallationSecurityLogs: {
+            enabled: boolean;
+            /** Format: date-time */
+            last_success_at: string | null;
+            error: string;
+        };
+        InstallationBackupKey: {
+            /** @description Begins with age1; goes into backup.recipients */
+            public_key: string;
+            /** @description Begins with AGE-SECRET-KEY-; not stored anywhere */
+            private_key: string;
+            /** @description Both as a key file of age */
+            key_file: string;
         };
         InstallationBackupTarget: {
             url: string;
@@ -10416,6 +10495,9 @@ export interface components {
             at: components["schemas"]["InstallationSettingSource"];
             keep_days: components["schemas"]["InstallationSettingSource"];
             s3: components["schemas"]["InstallationSettingSource"];
+            recipients?: components["schemas"]["InstallationSettingSource"];
+            restore_test?: components["schemas"]["InstallationSettingSource"];
+            security_logs?: components["schemas"]["InstallationSettingSource"];
         };
         InstallationBackupRequest: {
             /** @enum {string} */
@@ -10465,6 +10547,11 @@ export interface components {
                     /** @description Write-only. May be left out while address and access key stay the same */
                     secret_access_key?: string;
                 } | null;
+                /** @description Public keys of age; empty = no encryption. 409 while the openlog-updater that runs cannot encrypt */
+                recipients?: string[];
+                restore_test?: boolean;
+                /** @description Needs an S3 target */
+                security_logs?: boolean;
             };
             updater?: {
                 /** @description Empty = default */
@@ -10675,7 +10762,7 @@ export interface components {
             /** @description False for a device session */
             operator: boolean;
             saas_mode: boolean;
-            /** @description The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers. */
+            /** @description The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers. */
             scanner_permission?: boolean;
         };
         OperatorReason: {
@@ -10724,6 +10811,8 @@ export interface components {
             open_flags: number;
             /** @description The organization may use openlog-scanner although the installation is open to others. Missing from older servers. */
             scanner_allowed?: boolean;
+            /** @description The organization may use the installation's openlog-reviewer. Missing from older servers */
+            reviewer_allowed?: boolean;
         };
         OperatorOrgList: {
             organizations: components["schemas"]["OperatorOrg"][];
@@ -31719,6 +31808,60 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    testInstallationBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationBackupRequest"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description failed_precondition: no openlog-updater that makes backups runs */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createInstallationBackupKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The key pair */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationBackupKey"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getOrgPlan: {

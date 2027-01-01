@@ -33,6 +33,24 @@ func TestSecurityToolsOnlyReadAndMarkForeignText(t *testing.T) {
 		{"host_changes", func(s *Service) (json.RawMessage, error) {
 			return s.hostChanges(ctx, callerCreds, hostChangesArgs{HostID: "h/1", Category: "user", Relevance: true})
 		}, "/api/v1/hosts/h%2F1/changes", map[string]string{"category": "user", "sort": "relevance"}},
+		{"list_attacks", func(s *Service) (json.RawMessage, error) {
+			return s.listAttacks(ctx, callerCreds, listAttacksArgs{HostID: "h1"})
+		}, "/api/v1/security/attacks", map[string]string{"status": "open,acknowledged", "host_id": "h1", "limit": "50"}},
+		{"get_attack", func(s *Service) (json.RawMessage, error) {
+			return s.getAttack(ctx, callerCreds, getAttackArgs{ID: "a/b"})
+		}, "/api/v1/security/attacks/a%2Fb", nil},
+		{"list_allowed logins", func(s *Service) (json.RawMessage, error) {
+			return s.listAllowed(ctx, callerCreds, listAllowedArgs{What: "logins"})
+		}, "/api/v1/security/expected", map[string]string{"limit": "50"}},
+		{"list_allowed connections", func(s *Service) (json.RawMessage, error) {
+			return s.listAllowed(ctx, callerCreds, listAllowedArgs{What: "connections"})
+		}, "/api/v1/security/outbound", nil},
+		{"list_allowed exceptions", func(s *Service) (json.RawMessage, error) {
+			return s.listAllowed(ctx, callerCreds, listAllowedArgs{What: "exceptions", Limit: 5})
+		}, "/api/v1/security/exceptions", map[string]string{"limit": "5"}},
+		{"program_origin", func(s *Service) (json.RawMessage, error) {
+			return s.programOrigin(ctx, callerCreds, programOriginArgs{HostID: "h1", Verdict: "unknown"})
+		}, "/api/v1/security/origin/programs", map[string]string{"host_id": "h1", "verdict": "unknown"}},
 		{"list_vulnerabilities", func(s *Service) (json.RawMessage, error) {
 			return s.listVulnerabilities(ctx, callerCreds, listVulnerabilitiesArgs{Severity: "high"})
 		}, "/api/v1/vulnerabilities", map[string]string{"severity": "high"}},
@@ -84,6 +102,8 @@ func TestSecurityToolArguments(t *testing.T) {
 	ctx := context.Background()
 	for name, call := range map[string]func() (json.RawMessage, error){
 		"get_finding":      func() (json.RawMessage, error) { return s.getFinding(ctx, callerCreds, getFindingArgs{ID: " "}) },
+		"get_attack":       func() (json.RawMessage, error) { return s.getAttack(ctx, callerCreds, getAttackArgs{}) },
+		"list_allowed":     func() (json.RawMessage, error) { return s.listAllowed(ctx, callerCreds, listAllowedArgs{What: "x"}) },
 		"finding_timeline": func() (json.RawMessage, error) { return s.findingTimeline(ctx, callerCreds, findingTimelineArgs{}) },
 		"host_changes":     func() (json.RawMessage, error) { return s.hostChanges(ctx, callerCreds, hostChangesArgs{}) },
 		"list_vulnerabilities": func() (json.RawMessage, error) {

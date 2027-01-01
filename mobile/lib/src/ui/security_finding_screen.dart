@@ -129,6 +129,7 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       builder: (_) => _AcceptSheet(
         members: members,
         myUserId: widget.session.me?.user?.id ?? '',
+        maxDays: _c.value?.maxExceptionDays ?? maxExceptionDays,
       ),
     );
     if (input == null) return;
@@ -806,10 +807,17 @@ typedef _Acceptance = ({String reason, String ownerUserId, DateTime expiresAt});
 
 /// Accepting a risk: why, whose it is, and until when. All three are needed.
 class _AcceptSheet extends StatefulWidget {
-  const _AcceptSheet({required this.members, required this.myUserId});
+  const _AcceptSheet({
+    required this.members,
+    required this.myUserId,
+    required this.maxDays,
+  });
 
   final List<Member> members;
   final String myUserId;
+
+  /// Less than usual for a finding that says openlog does not see something.
+  final int maxDays;
 
   @override
   State<_AcceptSheet> createState() => _AcceptSheetState();
@@ -835,8 +843,12 @@ class _AcceptSheetState extends State<_AcceptSheet> {
     final now = DateTime.now();
     final days = _days;
     final date = _date;
-    if (days != null) return exceptionExpiry(now, days);
-    return date == null ? null : exceptionExpiryOn(now, date);
+    if (days != null) {
+      return exceptionExpiry(now, days, maxDays: widget.maxDays);
+    }
+    return date == null
+        ? null
+        : exceptionExpiryOn(now, date, maxDays: widget.maxDays);
   }
 
   Future<void> _pickDate() async {
@@ -845,7 +857,7 @@ class _AcceptSheetState extends State<_AcceptSheet> {
       context: context,
       initialDate: _date ?? now.add(const Duration(days: 7)),
       firstDate: now,
-      lastDate: now.add(const Duration(days: maxExceptionDays)),
+      lastDate: now.add(Duration(days: widget.maxDays)),
     );
     if (date == null || !mounted) return;
     setState(() {
@@ -915,7 +927,9 @@ class _AcceptSheetState extends State<_AcceptSheet> {
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final d in exceptionPresets)
+              for (final d in exceptionPresets.where(
+                (d) => d <= widget.maxDays,
+              ))
                 ChoiceChip(
                   key: Key('accept-days-$d'),
                   label: Text(l.securityDays(d)),

@@ -164,9 +164,9 @@ func (s *Store) Import(ctx context.Context, orgID string, f *ImportFile, dry, no
 		}
 		return nil
 	}
-	latest := now.Add(MaxExceptionDuration)
 	for i, x := range f.Exceptions {
 		err := func() error {
+			latest := now.Add(maxPatternException(strings.TrimSpace(x.RuleID)))
 			id, err := host(x.Host)
 			if err != nil {
 				return err

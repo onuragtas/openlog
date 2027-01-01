@@ -382,7 +382,7 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 	// diskspace.go: how full the ClickHouse disks are. Table TTLs bound the age of the data, never its size.
 	usageTasks = append(usageTasks, startDiskSpace(cfg, pgPool, conn, srv, adm.Registry(), log)...)
 	// server.go: settings of the installation in the console, heartbeat, notices about openlog itself, audit log retention (D-168)
-	serverTasks, err := startServerSettings(cfg, pgPool, svc, srv, adm, log)
+	serverTasks, err := startServerSettings(cfg, pgPool, db, svc, srv, adm, log)
 	if err != nil {
 		return err
 	}

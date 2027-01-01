@@ -112,6 +112,9 @@ var questionTools = func() []tool {
 			maps.Copy(p, hostProperties)
 			t.properties, t.required = p, []string{"host_id"}
 			out = append(out, t)
+		case toolAllowed:
+			t.properties, t.required = map[string]any{"host_id": hostProperties["host_id"]}, []string{"host_id"}
+			out = append(out, t)
 		case "seen_elsewhere":
 			p := maps.Clone(t.properties)
 			p["from"] = str("Start, RFC 3339 in UTC, at most 14 days before to. Default: 7 days ago.")
@@ -203,9 +206,9 @@ func checkAnswer(ctx context.Context, text string, c *Case, steps []security.Rev
 
 var toolNames = map[string]map[string]string{
 	"en": {toolHosts: "hosts", toolFindings: "findings", toolFinding: "a finding", toolLogins: "logins", toolTimeline: "timeline", "search_logs": "logs", "sensor_events": "programs and connections",
-		"host_changes": "changes", "seen_elsewhere": "all hosts", "openlog_activity": "openlog's own activity", "on": "%s on %s", "of": "%s for %s"},
+		"host_changes": "changes", "seen_elsewhere": "all hosts", "openlog_activity": "openlog's own activity", toolAllowed: "what is allowed", "on": "%s on %s", "of": "%s for %s"},
 	"tr": {toolHosts: "host listesi", toolFindings: "bulgular", toolFinding: "bir bulgu", toolLogins: "girişler", toolTimeline: "zaman çizelgesi", "search_logs": "loglar", "sensor_events": "programlar ve bağlantılar",
-		"host_changes": "değişiklikler", "seen_elsewhere": "bütün host'lar", "openlog_activity": "openlog'un kendi işleri", "on": "%[2]s: %[1]s", "of": "%s (%s)"},
+		"host_changes": "değişiklikler", "seen_elsewhere": "bütün host'lar", "openlog_activity": "openlog'un kendi işleri", toolAllowed: "izin verilenler", "on": "%[2]s: %[1]s", "of": "%s (%s)"},
 }
 
 // sources names the checks that the facts rest on, for somebody who cannot open them from a chat.

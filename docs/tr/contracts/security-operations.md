@@ -79,6 +79,7 @@ tek tıkla geri alınabildiği **Güvenlik → Kapsam** sayfasına bağlanır.
 | bir güvenlik sensörü kaldırıldı, temeli sıfırlandı | hayır |
 | taramalar kapatıldı, bir hedef kapatıldı ya da silindi, bir tarayıcı kaldırıldı | ilk ikisi |
 | engelleme için bir güvenlik duvarı kapatıldı ya da kaldırıldı | hayır |
+| openlog'un kendi yedekleri ya da geri yükleme denemesi kapatıldı, şifreleme anahtarı değişti ya da kaldırıldı (operatörün organizasyonuna bildirilir) | hayır |
 | AI incelemesi, program kaynağı denetimi ya da bir özel kontrol kapatıldı | evet; silinen kontrol hayır |
 | sunucu kimliği `enforce`'tan `observe` ya da `off`'a indirildi; iki adımlı giriş artık zorunlu değil | sunucu kimliği |
 
@@ -102,7 +103,7 @@ bir metnin yerine geçer.
  "reason": "Mağaza PDF faturalarını böyle üretiyor", "owner_user_id": "…", "expires_at": "2027-03-01T00:00:00Z"}
 ```
 
-- Her istisna gibi gerekçesi, sahibi ve en çok 90 gün sonra bir bitişi vardır. Aynı kural, sunucu ve konuyla yazılan yenisi eskisinin yerine geçer.
+- Her istisna gibi gerekçesi, sahibi ve en çok 90 gün sonra bir bitişi vardır. openlog'un daha az gördüğünü söyleyen kurallarda (susan sensör gibi) en çok 7 gündür. Aynı kural, sunucu ve konuyla yazılan yenisi eskisinin yerine geçer.
 - Kapsadığı açık bulgular hemen kabul edilir. Sonradan açılan bulgu açıldığı anda kabul edilir ve kimseye bildirilmez. İkisi de istisnayı gösterir.
 - Süresi bitince ya da biri bitirince kapsadıkları yeniden açılır ve yeni bir şey gibi bildirilir.
 - `POST /security/exception-patterns/preview` kaç açık bulguyu kabul edeceğini söyler. Konsol bunu kaydetmeden önce gösterir.
@@ -229,7 +230,7 @@ ATT&CK®, The MITRE Corporation'ın tescilli markasıdır.
 
 | Liste | Ne olur |
 |---|---|
-| `exceptions` | desenli istisna (§6); sahibi içe aktaran kişidir. Bitişi olmayan ya da daha geç olan 90 gün sonra biter |
+| `exceptions` | desenli istisna (§6); sahibi içe aktaran kişidir. Bitişi olmayan ya da daha geç olan, izin verilen en uzun sürenin (§6) sonunda biter |
 | `expected` | beklenen girişler (`ssh_login`) ve sudo kullanımları (`sudo`) ([security.md](security.md) §4.1) |
 | `outbound`, `ports` | izinli bağlantılar (§8) ve beklenen portlar (§7). Bağlantılarla ilgili açık bulgular, biri kapatana kadar açık kalır |
 | `decoy_users` | yem hesaplara eklenir (§1) |

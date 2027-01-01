@@ -6589,6 +6589,30 @@ abstract class L {
   /// **'Last copy to S3: {when}'**
   String installationBackupCopy(String when);
 
+  /// No description provided for @installationBackupEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'The backups are encrypted.'**
+  String get installationBackupEncrypted;
+
+  /// No description provided for @installationBackupPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'The backups are not encrypted, and .env is not in them.'**
+  String get installationBackupPlain;
+
+  /// No description provided for @installationRestoreTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last restore test: {when}'**
+  String installationRestoreTest(String when);
+
+  /// No description provided for @installationSecurityLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy of the security logs: {when}'**
+  String installationSecurityLogs(String when);
+
   /// No description provided for @installationBackupOff.
   ///
   /// In en, this message translates to:
@@ -12619,6 +12643,12 @@ abstract class L {
   /// **'What openlog itself did'**
   String get reviewToolOpenlogActivity;
 
+  /// No description provided for @reviewToolAllowedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'What is allowed on the host'**
+  String get reviewToolAllowedHere;
+
   /// No description provided for @reviewUsed.
   ///
   /// In en, this message translates to:
@@ -15552,6 +15582,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Two-factor sign-in is not required any more'**
   String get protectionKindsTwoFactorOff;
+
+  /// No description provided for @protectionKindsBackupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog\'s own backups switched off'**
+  String get protectionKindsBackupOff;
+
+  /// No description provided for @protectionKindsBackupTestOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore test of openlog\'s own backups switched off'**
+  String get protectionKindsBackupTestOff;
+
+  /// No description provided for @protectionKindsBackupKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption key of openlog\'s own backups changed or removed'**
+  String get protectionKindsBackupKeyChanged;
 
   /// No description provided for @securityLogIntro.
   ///
@@ -19321,7 +19369,7 @@ abstract class L {
   /// No description provided for @reviewSettingsDescription.
   ///
   /// In en, this message translates to:
-  /// **'Claude by Anthropic can look at a finding and say whether it is an attack, why, and what to do. It uses the API key of your organization, and nothing is sent while this is off.'**
+  /// **'An AI such as Claude can look at a finding and say whether it is an attack, why, and what to do. Nothing is sent while this is off.'**
   String get reviewSettingsDescription;
 
   /// No description provided for @reviewSettingsEnabled.
@@ -19509,6 +19557,198 @@ abstract class L {
   /// In en, this message translates to:
   /// **'I understand this and may send this data to Anthropic for my organization.'**
   String get reviewConsentAgree;
+
+  /// No description provided for @reviewSettingsProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Who makes the reviews'**
+  String get reviewSettingsProvider;
+
+  /// No description provided for @reviewSettingsProviderApi.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog, with an Anthropic API key'**
+  String get reviewSettingsProviderApi;
+
+  /// No description provided for @reviewSettingsProviderApiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The right choice when other people use this openlog. Your organization\'s key pays.'**
+  String get reviewSettingsProviderApiHint;
+
+  /// No description provided for @reviewSettingsProviderOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'A reviewer on your own machine'**
+  String get reviewSettingsProviderOwn;
+
+  /// No description provided for @reviewSettingsProviderOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog-reviewer, which runs next to openlog, starts a tool that the operator of this server signed in to, such as Claude Code. openlog needs no key. For your own use, under your own agreement with the provider of the tool.'**
+  String get reviewSettingsProviderOwnHint;
+
+  /// No description provided for @ownReviewerNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'This openlog was installed before it came with a reviewer. Run the installer again on the server: it adds the container and keeps your data and settings.'**
+  String get ownReviewerNotSetUp;
+
+  /// No description provided for @ownReviewerNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'The reviewer is not connected, so its container does not run. Look at it on the server, or run the installer again:'**
+  String get ownReviewerNotConnected;
+
+  /// No description provided for @ownReviewerInstallerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With the option --dir when openlog is not in /opt/openlog-server. On Kubernetes, set reviewer.enabled in the values of the chart.'**
+  String get ownReviewerInstallerHint;
+
+  /// No description provided for @ownReviewerNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'The reviewer works with an account of the operator of this openlog. Because there are several organizations, or anybody can sign up, the operator allows it for each organization in the operator console.'**
+  String get ownReviewerNotAllowed;
+
+  /// No description provided for @ownReviewerCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command for the server'**
+  String get ownReviewerCommand;
+
+  /// No description provided for @ownReviewerNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'not installed'**
+  String get ownReviewerNotInstalled;
+
+  /// No description provided for @ownReviewerSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get ownReviewerSignedIn;
+
+  /// No description provided for @ownReviewerYes.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get ownReviewerYes;
+
+  /// No description provided for @ownReviewerNo.
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get ownReviewerNo;
+
+  /// No description provided for @ownReviewerLastJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Last review'**
+  String get ownReviewerLastJob;
+
+  /// No description provided for @ownReviewerNever.
+  ///
+  /// In en, this message translates to:
+  /// **'none yet'**
+  String get ownReviewerNever;
+
+  /// No description provided for @ownReviewerIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'It does nothing until you save this choice. Then it gets Claude Code from Anthropic (about 300 MB); openlog does not contain it.'**
+  String get ownReviewerIdle;
+
+  /// No description provided for @ownReviewerSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Claude Code in a terminal on the server:'**
+  String get ownReviewerSignIn;
+
+  /// No description provided for @ownReviewerSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The command installs Claude Code when it is missing and starts its own sign-in. That is between you and Anthropic: openlog never sees or stores what you enter and only learns whether somebody is signed in. This page updates by itself.'**
+  String get ownReviewerSignInHint;
+
+  /// No description provided for @ownReviewerNoCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Run openlog-reviewer sign-in in the container of the reviewer.'**
+  String get ownReviewerNoCommand;
+
+  /// No description provided for @ownReviewerTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the reviewer'**
+  String get ownReviewerTest;
+
+  /// No description provided for @ownReviewerTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'The test runs…'**
+  String get ownReviewerTesting;
+
+  /// No description provided for @ownReviewerTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The test sends one short sentence through the tool and nothing about your organization.'**
+  String get ownReviewerTestHint;
+
+  /// No description provided for @reviewOwnConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What your own reviewer gets'**
+  String get reviewOwnConsentTitle;
+
+  /// No description provided for @reviewOwnConsentWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'For each review: the finding with its evidence, and what the tool asks for around it: log lines, command lines, user names, addresses, connections and changes of the host, where an address appears on other hosts, earlier decisions and your notes.'**
+  String get reviewOwnConsentWhat;
+
+  /// No description provided for @reviewOwnConsentQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'When questions from Telegram are switched on: what people ask, the answers before it, and the same kinds of data about any host and finding of the organization. The answer is written into the chat, where everybody in it can read it.'**
+  String get reviewOwnConsentQuestions;
+
+  /// No description provided for @reviewOwnConsentMasking.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords, tokens, keys, card numbers, bank accounts and e-mail addresses are masked first. A secret that looks like an ordinary word cannot be recognised.'**
+  String get reviewOwnConsentMasking;
+
+  /// No description provided for @reviewOwnConsentWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to openlog-reviewer on this server, and from there to whatever service the tool uses: Anthropic with Claude Code. There it is handled under the agreement of whoever signed in to the tool.'**
+  String get reviewOwnConsentWhere;
+
+  /// No description provided for @reviewOwnConsentUse.
+  ///
+  /// In en, this message translates to:
+  /// **'It is for your own use, and you have to follow the terms of the tool\'s provider. When other people use this openlog, choose the API key.'**
+  String get reviewOwnConsentUse;
+
+  /// No description provided for @reviewOwnConsentOpinion.
+  ///
+  /// In en, this message translates to:
+  /// **'The verdict is an opinion and can be wrong. It never closes, accepts or changes a finding.'**
+  String get reviewOwnConsentOpinion;
+
+  /// No description provided for @reviewOwnConsentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic\'s page about sign-ins and terms of Claude Code'**
+  String get reviewOwnConsentTerms;
+
+  /// No description provided for @reviewOwnConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand this and may send this data there for my organization.'**
+  String get reviewOwnConsentAgree;
 
   /// No description provided for @reviewConsentGiven.
   ///
@@ -20428,6 +20668,24 @@ abstract class L {
   /// **'Stop allowing scanning'**
   String get operatorActionsDenyScanner;
 
+  /// No description provided for @operatorActionsAllowReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the reviewer'**
+  String get operatorActionsAllowReviewer;
+
+  /// No description provided for @operatorActionsAllowReviewerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The organization can then have its findings reviewed by the openlog-reviewer of this installation, which works with the account that you signed in to on the server. Allow it only for your own organizations: for others an API key of theirs is the right choice.'**
+  String get operatorActionsAllowReviewerHint;
+
+  /// No description provided for @operatorActionsDenyReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop allowing the reviewer'**
+  String get operatorActionsDenyReviewer;
+
   /// No description provided for @stepUpTitle.
   ///
   /// In en, this message translates to:
@@ -20659,13 +20917,13 @@ abstract class L {
   /// No description provided for @scannerPermissionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Who may scan'**
+  /// **'Who may use the scanner and the reviewer'**
   String get scannerPermissionTitle;
 
   /// No description provided for @scannerPermissionHint.
   ///
   /// In en, this message translates to:
-  /// **'For the operator: which organizations of this installation may use the scanner.'**
+  /// **'For the operator: which organizations of this installation may use the scanner and the reviewer.'**
   String get scannerPermissionHint;
 
   /// No description provided for @scannerPermissionSearch.
@@ -20685,6 +20943,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'May scan'**
   String get scannerPermissionAllowed;
+
+  /// No description provided for @scannerPermissionReviewerAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'May use the reviewer'**
+  String get scannerPermissionReviewerAllowed;
 
   /// No description provided for @scannerPermissionReasonHint.
   ///

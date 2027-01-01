@@ -80,6 +80,7 @@ links to **Security → Coverage**, where one click undoes it.
 | a security sensor is removed, its baseline is reset | no |
 | scans are switched off, a target is switched off or deleted, a scanner is removed | the first two |
 | a firewall for blocking is switched off or removed | no |
+| openlog's own backups or their restore test are switched off, or their encryption key is replaced or removed (told to the operator's organization) | no |
 | reviews with AI, the check of program origins, or a custom check are switched off | yes; a deleted check not |
 | host identity goes from `enforce` to `observe` or `off`; two-factor sign-in is not required any more | host identity |
 
@@ -103,7 +104,7 @@ An exception accepts one finding. The same expected thing on ten hosts is one de
  "reason": "The shop makes its PDF invoices this way", "owner_user_id": "…", "expires_at": "2027-03-01T00:00:00Z"}
 ```
 
-- It has a reason, an owner and an end, at most 90 days away, like every exception. Another one with the same rule, host and item takes its place.
+- It has a reason, an owner and an end, at most 90 days away, like every exception. For rules that say openlog sees less, such as a silent sensor, it is at most 7 days. Another one with the same rule, host and item takes its place.
 - What it covers and is open is accepted at once. A finding that opens later is accepted when it opens, and nobody is told. Both show the exception.
 - When it ends, or somebody ends it, what it covered is open again and is told like something new.
 - `POST /security/exception-patterns/preview` says how many open findings it would accept. The console shows that before it saves.
@@ -230,7 +231,7 @@ ATT&CK® is a registered trademark of The MITRE Corporation.
 
 | List | Becomes |
 |---|---|
-| `exceptions` | exceptions by pattern (§6), owned by the person who imports. Without an end, or with a later one, they end after 90 days |
+| `exceptions` | exceptions by pattern (§6), owned by the person who imports. Without an end, or with a later one, they end after the longest time allowed (§6) |
 | `expected` | expected logins (`ssh_login`) and uses of sudo (`sudo`) ([security.md](security.md) §4.1) |
 | `outbound`, `ports` | allowed connections (§8) and expected ports (§7). Open findings about connections stay open until somebody closes them |
 | `decoy_users` | added to the decoy accounts (§1) |

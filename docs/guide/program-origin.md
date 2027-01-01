@@ -57,6 +57,17 @@ stage('Tell openlog what was built') {
 }
 ```
 
+### One job for all of Jenkins
+
+If many pipelines would have to change, run [`report-jenkins-builds.sh`](https://github.com/onuragtas/openlog/blob/master/scripts/report-jenkins-builds.sh) on the Jenkins controller instead. It reads the **archived artifacts** of the last 50 successful builds of every job and sends their hashes; openlog gets no access to Jenkins. A job that archives nothing (`archiveArtifacts`) is not covered, and neither are container images.
+
+```sh
+# crontab of the user jenkins; the file holds OPENLOG_BUILD_KEY=... and only that user can read it
+*/5 * * * * . /var/lib/jenkins/.openlog-build-key && export OPENLOG_BUILD_KEY && sh /usr/local/bin/report-jenkins-builds.sh --url https://apm.resoft.org
+```
+
+`--dry-run` shows what it would send. A build is sent once. Whoever can change the archive on the controller can make a program look right, as with every CI.
+
 ### Container images
 
 Replace the line that begins with `list=` by these two, and run the step after `docker push` on the same machine. `IMAGE` is the name with its tag.

@@ -57,6 +57,17 @@ stage('Tell openlog what was built') {
 }
 ```
 
+### Bütün Jenkins için tek iş {#one-job-for-all-of-jenkins}
+
+Çok sayıda pipeline'ın değişmesi gerekecekse bunun yerine Jenkins controller'ında [`report-jenkins-builds.sh`](https://github.com/onuragtas/openlog/blob/master/scripts/report-jenkins-builds.sh) çalıştırın. Her job'ın son 50 başarılı derlemesinin **arşivlenmiş artifact'larını** okur ve hash'lerini gönderir; openlog Jenkins'e erişmez. Hiçbir şey arşivlemeyen job (`archiveArtifacts`) kapsanmaz, container image'ları da kapsanmaz.
+
+```sh
+# jenkins kullanıcısının crontab'ı; dosyada OPENLOG_BUILD_KEY=... vardır ve onu yalnızca o kullanıcı okuyabilir
+*/5 * * * * . /var/lib/jenkins/.openlog-build-key && export OPENLOG_BUILD_KEY && sh /usr/local/bin/report-jenkins-builds.sh --url https://apm.resoft.org
+```
+
+`--dry-run` ne göndereceğini gösterir. Her derleme bir kez gönderilir. Controller'daki arşivi değiştirebilen biri, her CI'da olduğu gibi, bir programı doğru gösterebilir.
+
 ### Container image'ları {#container-images}
 
 `list=` ile başlayan satırın yerine şu ikisini yazın ve adımı `docker push`'tan sonra aynı makinede çalıştırın. `IMAGE`, etiketiyle birlikte image adıdır.

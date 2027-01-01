@@ -505,9 +505,12 @@ Heartbeat ve yedek ayarları konsolda da vardır (**Ayarlar → Sunucu**). Ayarl
 | `OPENLOG_BACKUP_ENABLED` | `true` | `openlog-updater`'ın günlük PostgreSQL yedeği (yalnızca Compose) |
 | `OPENLOG_BACKUP_AT` | `02:30` | UTC saat, `HH:MM` |
 | `OPENLOG_BACKUP_KEEP_DAYS` | `7` | `daily-*.dump` dosyalarının saklandığı gün sayısı, 1–365; en yenisi her zaman kalır |
+| `OPENLOG_BACKUP_RECIPIENTS` | `` | Yedeklerin şifrelendiği [age](https://age-encryption.org) açık anahtarları (`age1…`, en çok 5, virgülle ayrılır). Boşsa şifrelenmez. Özel anahtar reddedilir |
+| `OPENLOG_BACKUP_RESTORE_TEST` | `true` | En yeni yedeği haftada bir, sonra silinen bir veritabanına geri yükler ve satırları karşılaştırır |
 | `OPENLOG_BACKUP_S3_URL` | `` | Her yedeğin kopyası için ön ekiyle bucket adresi, `/` ile biter. Ayarlanınca aşağıdaki üç değişkenle birlikte kullanılır |
 | `OPENLOG_BACKUP_S3_REGION` | `us-east-1` | |
 | `OPENLOG_BACKUP_S3_ACCESS_KEY_ID`, `OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY` | `` | İkisi de boş: AWS kimlik bilgisi zinciri |
+| `OPENLOG_BACKUP_SECURITY_LOGS` | `false` | Güvenlikle ilgili logları, sensör olaylarını, bulguları ve denetim kaydını 15 dakikada bir aynı S3 hedefine kopyalar; aynı anahtarlarla şifrelenir |
 | `OPENLOG_AUDIT_RETENTION_DAYS` | `0` | Bu kadar günden eski denetim kayıtları günde bir kez silinir; `0` hepsini saklar |
 
 ## Yalnızca Compose değişkenleri {#compose-only-variables}
