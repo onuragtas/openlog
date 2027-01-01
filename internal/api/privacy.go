@@ -156,8 +156,12 @@ func requireOwner(p *auth.Principal) error {
 }
 
 // reauthenticate confirms a destructive operation: the current password and, with two-factor sign-in, a code, or for users without a
-// password a session created within reauthWindow. Wrong passwords count toward a per-user limit.
+// password a session created within reauthWindow. Wrong passwords count toward a per-user limit. An elevated device session has just given
+// them (elevation.go); the action decides whether a device gets here at all.
 func (s *Server) reauthenticate(ctx context.Context, r *http.Request, p *auth.Principal, password, code string) error {
+	if p.Elevated() {
+		return nil
+	}
 	st := s.accounts.Store()
 	now := s.now()
 	u, err := st.GetUser(ctx, p.UserID)

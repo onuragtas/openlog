@@ -12,7 +12,8 @@ import (
 	"github.com/onuragtas/openlog/internal/auth"
 )
 
-// Sign-in protection and two-factor sign-in (migrations/postgres/0122_sign_in_protection.sql, internal/auth/signin.go and twofactor.go).
+// Sign-in protection and two-factor sign-in (migrations/postgres/0122_sign_in_protection.sql, internal/auth/signin.go and twofactor.go), and the
+// step-up of a device session (0152_device_elevation.sql, elevation.go).
 
 // errBlocked ends the transaction of TakeAttempt without counting anything.
 var errBlocked = errors.New("blocked")
@@ -284,6 +285,37 @@ func (s *Store) FinishPendingSignIn(ctx context.Context, id string, at time.Time
 		return auth.ErrNotFound
 	}
 	return affected(s.pool.Exec(ctx, `UPDATE pending_sign_ins SET used_at = $2 WHERE id = $1 AND used_at IS NULL`, id, at))
+}
+
+// SetElevation implements auth.Store.
+func (s *Store) SetElevation(ctx context.Context, e auth.Elevation) error {
+	if !validID(e.SessionID) || !validID(e.OrgID) {
+		return auth.ErrNotFound
+	}
+	return affected(s.pool.Exec(ctx, `INSERT INTO device_elevations (session_id, org_id, credential, created_at, expires_at)
+		SELECT id, $2, $3, $4, $5 FROM sessions WHERE id = $1 AND kind = 'device' AND revoked_at IS NULL
+		ON CONFLICT (session_id) DO UPDATE SET org_id = EXCLUDED.org_id, credential = EXCLUDED.credential, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at`,
+		e.SessionID, e.OrgID, e.Credential, e.CreatedAt, e.ExpiresAt))
+}
+
+// GetElevation implements auth.Store.
+func (s *Store) GetElevation(ctx context.Context, sessionID, orgID string, now time.Time) (auth.Elevation, error) {
+	e := auth.Elevation{SessionID: sessionID, OrgID: orgID}
+	if !validID(sessionID) || !validID(orgID) {
+		return e, auth.ErrNotFound
+	}
+	err := s.pool.QueryRow(ctx, `SELECT credential, created_at, expires_at FROM device_elevations WHERE session_id = $1 AND org_id = $2 AND expires_at > $3`,
+		sessionID, orgID, now).Scan(&e.Credential, &e.CreatedAt, &e.ExpiresAt)
+	return e, mapErr(err)
+}
+
+// DeleteElevation implements auth.Store.
+func (s *Store) DeleteElevation(ctx context.Context, sessionID string) error {
+	if !validID(sessionID) {
+		return nil
+	}
+	_, err := s.pool.Exec(ctx, `DELETE FROM device_elevations WHERE session_id = $1`, sessionID)
+	return mapErr(err)
 }
 
 // RotateTwoFactorSecrets re-encrypts the secrets with the current key; reseal does it for one user.

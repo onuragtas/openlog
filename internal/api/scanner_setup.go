@@ -22,10 +22,10 @@ const (
 )
 
 func (s *Server) scannerSetupRoutes(mux *http.ServeMux, route func(string, auth.Action, accountFunc), only func(accountFunc) accountFunc) {
-	route("POST /api/v1/security/scanner/codes", auth.ActManageScanner, only(s.createScannerCode))
-	route("DELETE /api/v1/security/scanner/codes/{id}", auth.ActManageScanner, only(s.deleteScannerCode))
-	route("DELETE /api/v1/security/scanner/scanners/{id}", auth.ActManageScanner, only(s.removeScanner))
-	route("PUT /api/v1/security/scanner/options", auth.ActManageScanner, only(s.updateScannerOptions))
+	route("POST /api/v1/security/scanner/codes", auth.ActSetUpScanner, only(s.createScannerCode))
+	route("DELETE /api/v1/security/scanner/codes/{id}", auth.ActSetUpScanner, only(s.deleteScannerCode))
+	route("DELETE /api/v1/security/scanner/scanners/{id}", auth.ActSetUpScanner, only(s.removeScanner))
+	route("PUT /api/v1/security/scanner/options", auth.ActSetUpScanner, only(s.updateScannerOptions))
 	if s.publicShares == nil { // its limiter is the one for requests without a login (dashboard_public.go)
 		s.publicShares = newShareLimiter(defaultShareLimits)
 	}

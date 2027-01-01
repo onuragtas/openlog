@@ -1,17 +1,22 @@
 // The Checks tab: what the organization defined about its own data, with the
-// last result. Writing a check and trying its query stay on the web, which the
-// server asks a browser session for. What a check found comes from somebody's
-// database and is only shown as text.
+// last result. A check is written in check_form_screen.dart. What a check found
+// comes from somebody's database and is only shown as text.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../roles.dart';
 import '../security_checks.dart';
+import 'check_form_screen.dart';
 import 'detail_scaffold.dart';
+import 'firewalls_screen.dart' show openGuide;
+import 'form_parts.dart' show Changes;
+import 'failure_text.dart';
 import 'security_labels.dart';
 import 'security_section.dart';
 import 'severity.dart';
+import 'step_up_sheet.dart';
+import 'theme.dart';
 
 (String, SeverityLevel) checkStatusLabel(L l, String status) =>
     switch (status) {
@@ -47,6 +52,9 @@ class SecurityChecksBody extends SecurityTabBody {
 class _SecurityChecksBodyState extends SecurityTabState<SecurityChecksBody> {
   SecurityChecksController get _c => widget.sections.securityChecks;
 
+  /// The step-up is what the server asks of a phone for the rest.
+  bool get _may => (_c.value?.canManage ?? false) && canStepUp(widget.session);
+
   @override
   void loadIfNeeded() {
     if (!_c.loaded && !_c.loadingFirst) _c.refresh();
@@ -60,7 +68,29 @@ class _SecurityChecksBodyState extends SecurityTabState<SecurityChecksBody> {
       body: '${c.definition.name}\n\n${l.securityCheckOffBody}',
       action: l.securityCheckOffConfirm,
     );
-    if (sure) await _c.switchOff(c.id);
+    if (sure) await _c.setEnabled(c.id, enabled: false);
+  }
+
+  Future<void> _delete(SecurityCheck c) async {
+    final l = L.of(context);
+    final sure = await confirmSecurity(
+      context,
+      title: l.checksDeleteTitle,
+      body: '${c.definition.name}\n\n${l.checksDeleteBody}',
+      action: l.reviewNotesDelete,
+    );
+    if (sure) await _c.delete(c.id);
+  }
+
+  Future<void> _edit({required bool watch, SecurityCheck? check}) async {
+    final saved = await editSecurityCheck(
+      context,
+      widget.session,
+      widget.sections.client,
+      watch: watch,
+      check: check,
+    );
+    if (saved && mounted) await _c.refresh();
   }
 
   void _open(SecurityCheck c) => Navigator.of(context).push(
@@ -69,6 +99,8 @@ class _SecurityChecksBodyState extends SecurityTabState<SecurityChecksBody> {
         controller: SecurityCheckController(widget.sections.client, c.id),
         name: c.definition.name,
         baseUrl: widget.session.baseUrl ?? '',
+        mayRestore: canStepUp(widget.session),
+        onChanged: _c.refresh,
       ),
     ),
   );
@@ -85,9 +117,37 @@ class _SecurityChecksBodyState extends SecurityTabState<SecurityChecksBody> {
         controller: _c,
         baseUrl: widget.session.baseUrl ?? '',
         builder: (context, v) => [
-          Text(l.securityChecksHint, style: muted),
-          const SizedBox(height: 12),
-          if (v.checks.isEmpty) Text(l.securityChecksEmpty),
+          Text(l.checksIntro, style: muted),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => openGuide(context, 'guide/custom-checks'),
+              child: Text(l.checksGuide),
+            ),
+          ),
+          StepUpNote(session: widget.session),
+          if (_may)
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  key: const Key('check-new-query'),
+                  onPressed: () => _edit(watch: false),
+                  child: Text(l.checksNewQuery),
+                ),
+                OutlinedButton(
+                  key: const Key('check-new-watch'),
+                  onPressed: () => _edit(watch: true),
+                  child: Text(l.checksNewWatch),
+                ),
+              ],
+            ),
+          const SizedBox(height: 8),
+          if (v.checks.isEmpty) ...[
+            Text(l.securityChecksEmpty),
+            const SizedBox(height: 4),
+            Text(l.checksEmptyHint, style: muted),
+          ],
           for (final c in v.checks) _card(context, l, c),
         ],
       ),
@@ -153,15 +213,44 @@ class _SecurityChecksBodyState extends SecurityTabState<SecurityChecksBody> {
                     style: muted,
                   ),
                 ),
-              if (c.enabled && mayWrite)
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(
-                    key: Key('security-check-off-${c.id}'),
-                    onPressed: _c.changing == null ? () => _switchOff(c) : null,
-                    child: Text(l.securityCheckOffConfirm),
-                  ),
-                ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  if (_may && c.origin == 'console')
+                    TextButton(
+                      key: Key('security-check-edit-${c.id}'),
+                      onPressed: _c.changing == null
+                          ? () => _edit(
+                              watch: c.type == 'database_watch',
+                              check: c,
+                            )
+                          : null,
+                      child: Text(l.reviewNotesEdit),
+                    ),
+                  if (_may)
+                    TextButton(
+                      key: Key('security-check-delete-${c.id}'),
+                      onPressed: _c.changing == null ? () => _delete(c) : null,
+                      child: Text(l.reviewNotesDelete),
+                    ),
+                  if (c.enabled && mayWrite)
+                    TextButton(
+                      key: Key('security-check-off-${c.id}'),
+                      onPressed: _c.changing == null
+                          ? () => _switchOff(c)
+                          : null,
+                      child: Text(l.securityCheckOffConfirm),
+                    ),
+                  if (!c.enabled && _may)
+                    TextButton(
+                      key: Key('security-check-on-${c.id}'),
+                      onPressed: _c.changing == null
+                          ? () => _c.setEnabled(c.id, enabled: true)
+                          : null,
+                      child: Text(l.checksSwitchOn),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -196,17 +285,40 @@ class SecurityCheckScreen extends StatefulWidget {
     required this.controller,
     required this.name,
     required this.baseUrl,
+    this.mayRestore = false,
+    this.onChanged,
   });
 
   final SecurityCheckController controller;
   final String name;
   final String baseUrl;
 
+  /// An old version can be made the newest one.
+  final bool mayRestore;
+  final VoidCallback? onChanged;
+
   @override
   State<SecurityCheckScreen> createState() => _SecurityCheckScreenState();
 }
 
-class _SecurityCheckScreenState extends State<SecurityCheckScreen> {
+class _SecurityCheckScreenState extends State<SecurityCheckScreen>
+    with Changes<SecurityCheckScreen> {
+  Future<void> _restore(int version) async {
+    final l = L.of(context);
+    if (!await confirmSecurity(
+      context,
+      title: l.checksVersion('$version'),
+      body: l.checksConfirmRestore,
+      action: l.checksRestore,
+    )) {
+      return;
+    }
+    final r = await run(() => widget.controller.restore(version));
+    if (r == null) return;
+    widget.onChanged?.call();
+    await widget.controller.refresh();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -236,47 +348,15 @@ class _SecurityCheckScreenState extends State<SecurityCheckScreen> {
     final l = L.of(context);
     final theme = Theme.of(context);
     final state = c.state;
-    final (status, level) = checkStatusLabel(l, state.status);
     final d = c.definition;
-    final ran = state.status != 'waiting' && state.error.isEmpty;
     return [
       if ((d.description ?? '').isNotEmpty) Text(d.description!),
       const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Tag(label: status, level: level),
-          if (ran && c.type == 'query')
-            Text(_outcome(l, '', state.value, state.rowCount, state.truncated)),
-        ],
+      CheckResultView(
+        state: state,
+        columns: d.query?.columns ?? const [],
+        counts: c.type == 'query',
       ),
-      if (state.error.isNotEmpty) _CheckError(state: state),
-      for (final p in state.problems)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            [
-              if ((p.subject ?? '').isNotEmpty) '${p.subject}:',
-              localCheckText(p.text, l.localeName) ?? p.code,
-            ].join(' '),
-          ),
-        ),
-      for (final (i, row) in checkRows(c).indexed)
-        Card(
-          key: Key('check-row-$i'),
-          margin: const EdgeInsets.symmetric(vertical: 4),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (name, value) in row)
-                  KeyValue(name: name, value: value),
-              ],
-            ),
-          ),
-        ),
       if (state.lastLineAt != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -285,6 +365,7 @@ class _SecurityCheckScreenState extends State<SecurityCheckScreen> {
             style: theme.textTheme.bodySmall,
           ),
         ),
+      _Definition(d),
       if ((d.remediation ?? '').isNotEmpty)
         DetailSection(
           title: l.securityRemediation,
@@ -320,6 +401,150 @@ class _SecurityCheckScreenState extends State<SecurityCheckScreen> {
             ),
         ],
       ),
+      DetailSection(
+        title: l.checksVersions,
+        children: [
+          FailureBanner(failure: failure, baseUrl: widget.baseUrl),
+          for (final v in c.versions)
+            ExpansionTile(
+              key: Key('check-version-${v.version}'),
+              tilePadding: EdgeInsets.zero,
+              title: Text(l.checksVersion('${v.version}')),
+              subtitle: Text(
+                [
+                  securityMoment(v.createdAt),
+                  if (v.createdByEmail.isNotEmpty) v.createdByEmail,
+                  if (v.restoredFrom case final from?)
+                    l.checksRestoredFrom('$from'),
+                ].join(' · '),
+              ),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Definition(v.definition),
+                if (widget.mayRestore &&
+                    c.origin == 'console' &&
+                    v.version != c.version)
+                  TextButton(
+                    key: Key('check-restore-${v.version}'),
+                    onPressed: busy ? null : () => _restore(v.version),
+                    child: Text(l.checksRestore),
+                  ),
+              ],
+            ),
+        ],
+      ),
     ];
+  }
+}
+
+/// What a run said: how many rows, which of them, or why it did not run.
+class CheckResultView extends StatelessWidget {
+  const CheckResultView({
+    super.key,
+    required this.state,
+    required this.columns,
+    this.counts = true,
+  });
+
+  final SecurityCheckState state;
+  final List<SecurityCheckColumn> columns;
+
+  /// A watch has no rows to count.
+  final bool counts;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final (status, level) = checkStatusLabel(l, state.status);
+    final ran = state.status != 'waiting' && state.error.isEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Tag(label: status, level: level),
+            if (ran && counts)
+              Text(
+                _outcome(l, '', state.value, state.rowCount, state.truncated),
+              ),
+          ],
+        ),
+        if (state.error.isNotEmpty) _CheckError(state: state),
+        for (final p in state.problems)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              [
+                if ((p.subject ?? '').isNotEmpty) '${p.subject}:',
+                localCheckText(p.text, l.localeName) ?? p.code,
+              ].join(' '),
+            ),
+          ),
+        for (final (i, row) in resultRows(state, columns).indexed)
+          Card(
+            key: Key('check-row-$i'),
+            margin: const EdgeInsets.symmetric(vertical: 4),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (name, value) in row)
+                    KeyValue(name: name, value: value),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The text of a definition, to read one version next to another.
+class _Definition extends StatelessWidget {
+  const _Definition(this.d);
+
+  final SecurityCheckDefinition d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final w = d.watch;
+    final q = d.query;
+    final facts = [
+      if (w != null) ...[
+        (l.checksWatchTables, (w.tables ?? const []).join('\n')),
+        (l.checksWatchWriters, (w.writers ?? const []).join('\n')),
+        (l.checksWatchClients, (w.clients ?? const []).join('\n')),
+        (l.checksWatchDecoyRoles, (w.decoyRoles ?? const []).join('\n')),
+        (l.checksWatchDecoyTables, decoyTablesText(w.decoyTables)),
+      ],
+      if (q != null) ...[
+        (l.checksFormSql, q.sql.isEmpty ? l.checksSqlOnHost : q.sql),
+        (
+          l.checksFormColumns,
+          [
+            for (final c in q.columns)
+              (c.mask ?? '').isEmpty ? c.name : '${c.name} (${c.mask})',
+          ].join(', '),
+        ),
+      ],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, value) in facts)
+          if (value.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(label, style: Theme.of(context).textTheme.labelMedium),
+            SelectableText(
+              value,
+              style: mono(Theme.of(context).textTheme.bodySmall),
+            ),
+          ],
+      ],
+    );
   }
 }

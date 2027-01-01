@@ -30,6 +30,12 @@ func denyError(err error) *apiError {
 // behaviour (what a viewer may edit) rather than rejecting the request.
 func allowed(p *auth.Principal, a auth.Action) bool { return auth.Authorize(p, a) == nil }
 
+// allowedWithStepUp is allowed for what a console offers: also true for a device session that only has to prove again who holds it.
+func allowedWithStepUp(p *auth.Principal, a auth.Action) bool {
+	err := auth.Authorize(p, a)
+	return err == nil || errors.Is(err, auth.ErrStepUpRequired)
+}
+
 // isUser reports whether the request was made by a signed-in person rather than
 // an API key, for the operator surfaces that exist only for people.
 func isUser(p *auth.Principal) bool { return auth.Allow(p, auth.Permission{UserOnly: true}) == nil }

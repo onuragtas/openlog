@@ -18,6 +18,14 @@ From then on the web console and the mobile app ask for a code after the passwor
 affected. Changing your password, making new recovery codes and turning it off again all need the password and a code. Setting it up
 works in a browser only, not in the mobile app.
 
+## Sensitive changes in the mobile app
+
+The app asks for your password again, and for a code if you use two-factor sign-in, before a change that would do harm in the wrong hands: blocking an address, setting up firewalls, the scanner or reviews with AI, writing custom checks, linking
+Telegram. After that it does not ask for ten minutes, on that phone and in that organization only. **Close them now** under **Settings → Security** ends it earlier.
+
+Managing members and keys, and changing how your account is protected, stay in the browser. So does everything here if you have no password because you use single sign-on. Lost the phone? End its session under
+**Settings → Security** in the web console, or change your password: both end it at once.
+
 **Lost the phone?** Sign in with a recovery code, turn two-factor sign-in off and set it up again. Without recovery codes an admin can reset it under
 **Settings → Members** (for an owner: another owner). If you are in more than one organization, or nobody else can help, the operator of the server resets it:
 

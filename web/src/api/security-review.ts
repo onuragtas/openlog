@@ -67,7 +67,7 @@ export async function testSecurityReviewSettings(): Promise<SecurityReviewTest> 
 export const securityQuestionsQuery = (page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: ["security", "questions", page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/questions", { params: { query: page }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/questions", { params: { query: { limit: page.limit, offset: page.offset } }, signal })),
     placeholderData: keepPreviousData,
     retry: false,
     refetchInterval: (q) => (reviewIsRunning(q.state.data?.questions[0]) ? REVIEW_POLL_MS : false),

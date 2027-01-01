@@ -50,6 +50,10 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  # Picks the DMARC report to upload, through the system's own file dialog, so
+  # the app needs no permission and sees only the file that was picked. From
+  # the Flutter team, BSD-3-Clause.
+  file_selector: ^1.1.0
 
 dev_dependencies:
   # tool/gen_api.dart reads docs/contracts/openapi.yaml.

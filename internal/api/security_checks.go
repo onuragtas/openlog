@@ -150,7 +150,7 @@ func (s *Server) listChecks(w http.ResponseWriter, r *http.Request, p *auth.Prin
 	for i := range list {
 		out = append(out, checkResponse(&list[i]))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"checks": out, "can_manage": allowed(p, auth.ActManageChecks)})
+	writeJSON(w, http.StatusOK, map[string]any{"checks": out, "can_manage": allowedWithStepUp(p, auth.ActManageChecks)})
 	return nil
 }
 

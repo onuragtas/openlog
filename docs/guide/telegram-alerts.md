@@ -78,7 +78,7 @@ Off by default. With them, an administrator can acknowledge a finding from the c
 
 1. Use a bot for openlog alone. Telegram gives a bot's messages to one program, so a second one reading them takes them away from openlog.
 2. Edit the channel under **Alerts → Channels** and switch on **Buttons under security findings**.
-3. Open **Security → Settings → Telegram buttons** and press **Link my Telegram account**. Send the line it shows, `/link …`, to the bot, in a private chat or in the channel's chat. It works once, within 10 minutes. Every administrator does this for
+3. Open **Security → Settings → Telegram buttons** and press **Link my Telegram account**, in the web console or in the mobile app, which asks for your password first. Send the line it shows, `/link …`, to the bot, in a private chat or in the channel's chat. It works once, within 10 minutes. Every administrator does this for
    themselves, signed in to the web console.
 
 In a group, the bot sees commands such as `/status` without being an administrator, and replies to its own messages, but nothing else people write there, as long as its privacy mode is on. That is the default. openlog acts on commands only. In a group with several bots, write `/status@your_bot`.

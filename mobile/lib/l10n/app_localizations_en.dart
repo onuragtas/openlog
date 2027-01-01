@@ -6360,7 +6360,7 @@ class LEn extends L {
 
   @override
   String get securityBlocksHint =>
-      'Addresses blocked at your firewall. Here you can end a block; approving one needs the web console and your password.';
+      'Addresses blocked at your firewall. Blocking one and renewing a block ask for your password.';
 
   @override
   String get securityBlocksActive => 'Active';
@@ -6399,7 +6399,7 @@ class LEn extends L {
 
   @override
   String get securityUnblockBody =>
-      'The firewall lets the address through again. Blocking it again needs the web console.';
+      'The firewall lets the address through again.';
 
   @override
   String get securityBlockExpired => 'Time was over';
@@ -7134,7 +7134,8 @@ class LEn extends L {
   }
 
   @override
-  String get reviewStateWeb => 'Reviews and their notes are set up on the web.';
+  String get reviewStateWeb =>
+      'Reviews and their notes are set up under Settings.';
 
   @override
   String get reviewStateQuestions => 'Questions from Telegram are answered.';
@@ -7338,10 +7339,6 @@ class LEn extends L {
   String get securityRuleChecks => 'custom checks themselves';
 
   @override
-  String get securityChecksHint =>
-      'Rules of your own about your own data. They are written and tried on the web; here you can switch one off.';
-
-  @override
   String get securityChecksEmpty => 'There is no custom check yet.';
 
   @override
@@ -7419,7 +7416,7 @@ class LEn extends L {
 
   @override
   String get securityCheckOffBody =>
-      'Nobody is told any more when it would find something. It can only be switched on again on the web.';
+      'Nobody is told any more when it would find something.';
 
   @override
   String get securityCheckOffConfirm => 'Switch off';
@@ -8206,7 +8203,8 @@ class LEn extends L {
   }
 
   @override
-  String get dmarcUploadHint => 'Report files can be uploaded on the web.';
+  String get dmarcUploadHint =>
+      'XML, gzip, zip or a saved e-mail, up to 16 MB.';
 
   @override
   String get originStepHint =>
@@ -8561,7 +8559,7 @@ class LEn extends L {
 
   @override
   String get expectedIntro =>
-      'These are never reported as new or unexpected. Every other rule still looks at them. Lists of logins are imported on the web.';
+      'These are never reported as new or unexpected. Every other rule still looks at them.';
 
   @override
   String get expectedEmpty => 'No entries.';
@@ -8726,7 +8724,7 @@ class LEn extends L {
 
   @override
   String get securityScannerNone =>
-      'No scanner yet. Set one up in the web console.';
+      'No scanner yet. Set one up under Settings.';
 
   @override
   String get securityScannerStarting => 'Starting';
@@ -8736,7 +8734,7 @@ class LEn extends L {
 
   @override
   String get securityScannerRevokedHint =>
-      'It can no longer ask for work. Remove it in the web console.';
+      'It can no longer ask for work. Remove it under Settings.';
 
   @override
   String securityScannerPending(String time) {
@@ -8755,7 +8753,7 @@ class LEn extends L {
 
   @override
   String get securityScannerTokenUnreadable =>
-      'openlog can no longer read the stored GitHub token. Enter it again in the web console.';
+      'openlog can no longer read the stored GitHub token. Enter it again under Settings.';
 
   @override
   String securityScannerEnvironment(String names) {
@@ -9926,4 +9924,1360 @@ class LEn extends L {
 
   @override
   String get machineOpenHost => 'Open the host';
+
+  @override
+  String get blockingTitle => 'Block an address';
+
+  @override
+  String get blockingBlockAddress => 'Block address';
+
+  @override
+  String get blockingBlock => 'Block';
+
+  @override
+  String get blockingRenew => 'Renew';
+
+  @override
+  String get blockingIntro =>
+      'A block takes effect at your firewall, never on a host. It ends by itself.';
+
+  @override
+  String get blockingAddress => 'Address';
+
+  @override
+  String get blockingDuration => 'For';
+
+  @override
+  String get blockingWhere => 'Firewalls';
+
+  @override
+  String get blockingKindsFeed => 'Fetched list';
+
+  @override
+  String get blockingKindsPfsense => 'pfSense';
+
+  @override
+  String get blockingKindsCloudflare => 'Cloudflare';
+
+  @override
+  String get blockingFeedWaits =>
+      'A fetched list: the block starts, and ends, when the firewall fetches the list the next time.';
+
+  @override
+  String get blockingCode => 'Two-factor code';
+
+  @override
+  String get blockingNoFirewall =>
+      'No firewall is set up, so nothing can be blocked.';
+
+  @override
+  String get blockingSetUp => 'Set one up';
+
+  @override
+  String get blockingRefusedInvalid => 'This is not an IP address.';
+
+  @override
+  String get blockingRefusedRange =>
+      'Only a single address can be blocked, not a range or a list.';
+
+  @override
+  String get blockingRefusedPrivate =>
+      'This is a private address. A block is for addresses on the internet.';
+
+  @override
+  String get blockingRefusedReserved =>
+      'This address is reserved for special use.';
+
+  @override
+  String get blockingRefusedProxy =>
+      'This address belongs to a proxy that many visitors share. Blocking it would shut out all of them.';
+
+  @override
+  String get blockingRefusedDns =>
+      'This is a public DNS server. Blocking it breaks name resolution.';
+
+  @override
+  String get blockingRefusedOwnHost =>
+      'This address belongs to one of your hosts.';
+
+  @override
+  String get blockingRefusedOwnDomain =>
+      'One of your domains points to this address.';
+
+  @override
+  String get blockingRefusedOpenlog => 'This is an address of openlog itself.';
+
+  @override
+  String get blockingRefusedScanner => 'This is the address of your scanner.';
+
+  @override
+  String get blockingRefusedFirewall =>
+      'This is the address of the firewall itself.';
+
+  @override
+  String get blockingRefusedYourself =>
+      'You are connected from this address and would lock yourself out.';
+
+  @override
+  String get blockingRefusedProtected =>
+      'This address is in your list of protected addresses.';
+
+  @override
+  String blockingHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '$count hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String blockingDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get firewallsTitle => 'Firewalls';
+
+  @override
+  String get firewallsDescription =>
+      'Where you can block an address from a finding. openlog blocks nothing by itself and changes only the one list you name here.';
+
+  @override
+  String get firewallsNone => 'None yet. Blocking is off.';
+
+  @override
+  String get firewallsAddKindFeed => 'Add a list to fetch';
+
+  @override
+  String get firewallsAddKindPfsense => 'Add pfSense';
+
+  @override
+  String get firewallsAddKindCloudflare => 'Add Cloudflare';
+
+  @override
+  String get firewallsAboutFeed =>
+      'openlog offers the blocked addresses at a secret address, one per line, and your firewall fetches them. openlog gets no access to the firewall. Works with pfBlockerNG, OPNsense, nftables scripts and others.';
+
+  @override
+  String get firewallsAboutPfsense =>
+      'openlog changes the addresses of one alias through the REST API package (version 2). Create the alias and its block rule on pfSense first.';
+
+  @override
+  String get firewallsAboutCloudflare =>
+      'For sites behind Cloudflare, where your own firewall does not see the real address of a visitor. openlog changes one IP list of your account. Create the list and the rule that uses it first.';
+
+  @override
+  String get firewallsGuide =>
+      'Read the guide first, so that you do not lock yourself out.';
+
+  @override
+  String get firewallsName => 'Name';
+
+  @override
+  String get firewallsUrl => 'Address of pfSense';
+
+  @override
+  String get firewallsAlias => 'Alias';
+
+  @override
+  String get firewallsAliasHint => 'Type Host(s). Entries made by hand stay.';
+
+  @override
+  String get firewallsCa => 'CA certificate (optional)';
+
+  @override
+  String get firewallsCaHint =>
+      'PEM. Needed when the firewall has a certificate of its own.';
+
+  @override
+  String get firewallsKey => 'API key';
+
+  @override
+  String get firewallsToken => 'API token';
+
+  @override
+  String get firewallsKeyHintPfsense =>
+      'Of a user that may only read and change aliases and apply.';
+
+  @override
+  String get firewallsKeyHintCloudflare =>
+      'Permission: Account Filter Lists, Edit. Nothing else.';
+
+  @override
+  String get firewallsKeyStored => 'Stored. Leave empty to keep it.';
+
+  @override
+  String get firewallsKeyUnreadable =>
+      'The stored key cannot be read any more (OPENLOG_SECRETS_KEY was changed). Enter it again.';
+
+  @override
+  String get firewallsAccount => 'Account ID';
+
+  @override
+  String get firewallsList => 'List';
+
+  @override
+  String get firewallsListHint => 'An IP list. Entries made by hand stay.';
+
+  @override
+  String get firewallsFetchMinutes => 'Fetched every (minutes)';
+
+  @override
+  String get firewallsFetchMinutesHint =>
+      'As set at the firewall. openlog warns when it takes longer.';
+
+  @override
+  String get firewallsEnabled => 'On';
+
+  @override
+  String get firewallsEnabledHint =>
+      'Switching it off takes its blocked addresses out.';
+
+  @override
+  String get firewallsSave => 'Save';
+
+  @override
+  String get firewallsEdit => 'Edit';
+
+  @override
+  String get firewallsOff => 'Off';
+
+  @override
+  String get firewallsFailing => 'Cannot be updated';
+
+  @override
+  String firewallsLastFetch(String address) {
+    return 'Last fetched by $address';
+  }
+
+  @override
+  String get firewallsNeverFetched => 'Never fetched yet.';
+
+  @override
+  String get firewallsNextFetch => 'A block starts and ends at the next fetch.';
+
+  @override
+  String get firewallsNoAddress =>
+      'The list has no address, so no firewall can fetch it.';
+
+  @override
+  String get firewallsLastOk => 'Last up to date';
+
+  @override
+  String firewallsCounts(String active, String removing) {
+    return '$active blocked, $removing being unblocked';
+  }
+
+  @override
+  String get firewallsNewAddress => 'New address';
+
+  @override
+  String get firewallsConfirmNewAddress => 'Replace: the old one stops working';
+
+  @override
+  String get firewallsRevoke => 'Revoke address';
+
+  @override
+  String get firewallsConfirmRevoke =>
+      'Revoke: the firewall may keep its last list';
+
+  @override
+  String get firewallsCheck => 'Test connection';
+
+  @override
+  String get firewallsCheckOk => 'The firewall answers and the list is there.';
+
+  @override
+  String get firewallsRemove => 'Remove';
+
+  @override
+  String get firewallsConfirmRemoveInUse =>
+      'Remove, and leave addresses blocked there';
+
+  @override
+  String firewallsLeftBehind(String name) {
+    return '$name was removed. Take these addresses out at the firewall yourself:';
+  }
+
+  @override
+  String get firewallsFeedOnce =>
+      'Give this address to your firewall. It is shown only now, and whoever has it can read the list.';
+
+  @override
+  String get firewallsFeedOptions =>
+      'Add ?family=4 or ?family=6 for one kind of address, and ?empty=placeholder if your firewall ignores an empty file.';
+
+  @override
+  String get firewallsProtected => 'Protected addresses';
+
+  @override
+  String get firewallsProtectedHint =>
+      'Never blocked, whoever asks: your offices, VPN, monitoring and partners. Addresses of your hosts, domains, openlog, the firewalls and of big proxies are protected anyway.';
+
+  @override
+  String get firewallsProtectedLabel => 'Addresses and ranges, one per line';
+
+  @override
+  String get telegramTitle => 'Telegram buttons';
+
+  @override
+  String get telegramHint =>
+      'People who link their Telegram account can acknowledge findings from the chat, and ask with /status and /findings. openlog never does anything on a host from there.';
+
+  @override
+  String get telegramNoChannels =>
+      'No Telegram channel has buttons. Switch them on in the channel first.';
+
+  @override
+  String get telegramListening => 'Reading the bot';
+
+  @override
+  String get telegramNotListening => 'Not reading the bot';
+
+  @override
+  String get telegramYou => 'You';
+
+  @override
+  String get telegramNotAllowed => 'May not change findings';
+
+  @override
+  String get telegramUnlink => 'Unlink';
+
+  @override
+  String get telegramConfirmUnlink => 'Unlink this account';
+
+  @override
+  String get telegramChannel => 'Channel';
+
+  @override
+  String get telegramLink => 'Link my Telegram account';
+
+  @override
+  String get telegramLinkAgain => 'Link another account of mine';
+
+  @override
+  String telegramSend(String bot) {
+    return 'Send this to $bot, in a private chat or in the channel\'s chat:';
+  }
+
+  @override
+  String get telegramTheBot => 'the bot';
+
+  @override
+  String get telegramUntil => 'It works once, until';
+
+  @override
+  String get telegramLinked => 'Your Telegram account is linked.';
+
+  @override
+  String telegramIgnored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count messages or button presses were ignored: wrong chat, or nobody who is linked.',
+      one:
+          '$count message or button press was ignored: wrong chat, or nobody who is linked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addressSettingsSave => 'Save';
+
+  @override
+  String get addressSettingsTitle => 'Addresses in findings';
+
+  @override
+  String get addressSettingsHint =>
+      'openlog says whose a public address is. Only the address is sent, never a private one, and never anything about your hosts.';
+
+  @override
+  String get addressSettingsLookups =>
+      'Look up public addresses in the DNS: their name, network and country';
+
+  @override
+  String get addressSettingsNotAllowed =>
+      'Lookups are switched off for this server (OPENLOG_SECURITY_ADDRESS_LOOKUPS).';
+
+  @override
+  String get addressSettingsKey => 'AbuseIPDB key (optional)';
+
+  @override
+  String get addressSettingsKeyHint =>
+      'With a key, openlog also asks AbuseIPDB for reports about the address, at most 800 times a day.';
+
+  @override
+  String get addressSettingsKeyStored =>
+      'Stored. Enter a new one to replace it';
+
+  @override
+  String get addressSettingsKeyRemove => 'Remove the stored key';
+
+  @override
+  String addressSettingsKeySetBy(String email) {
+    return 'Set by $email';
+  }
+
+  @override
+  String get addressSettingsKeyUnreadable =>
+      'The stored key cannot be read, because OPENLOG_SECRETS_KEY has changed. Enter it again.';
+
+  @override
+  String get addressSettingsNoSecretsKey =>
+      'A key can only be stored encrypted. Set OPENLOG_SECRETS_KEY on the server first.';
+
+  @override
+  String get addressSettingsLists => 'Lists of bad addresses';
+
+  @override
+  String get addressSettingsListsHint =>
+      'The server downloads these lists and compares addresses itself. A login from a listed address, or a connection to one, is a finding.';
+
+  @override
+  String get addressSettingsListOff => 'Off';
+
+  @override
+  String get addressSettingsNotSynced => 'not downloaded yet';
+
+  @override
+  String addressSettingsListError(String error) {
+    return 'The last download failed, the stored list stays in use: $error';
+  }
+
+  @override
+  String addressSettingsUsedToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests today',
+      one: '$count request today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String addressSettingsEntries(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n entries',
+      one: '$n entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewSettingsTitle => 'Review with AI';
+
+  @override
+  String get reviewSettingsDescription =>
+      'Claude by Anthropic can look at a finding and say whether it is an attack, why, and what to do. It uses the API key of your organization, and nothing is sent while this is off.';
+
+  @override
+  String get reviewSettingsEnabled => 'Allow reviews with AI';
+
+  @override
+  String get reviewSettingsAutomatic =>
+      'Review critical and high events by themselves';
+
+  @override
+  String get reviewSettingsAutomaticHint =>
+      'The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.';
+
+  @override
+  String get reviewSettingsQuestions => 'Answer questions from Telegram';
+
+  @override
+  String get reviewSettingsQuestionsHint =>
+      'People who linked their Telegram account can ask in the chat of a channel with buttons: /ask who logged in to web-1 last night? One question at a time. Questions count towards the limit below.';
+
+  @override
+  String get reviewSettingsKey => 'Anthropic API key';
+
+  @override
+  String get reviewSettingsKeyHint =>
+      'An ordinary API key from the Claude Console. It is stored encrypted and never shown again.';
+
+  @override
+  String get reviewSettingsKeyStored => 'Stored. Enter a new one to replace it';
+
+  @override
+  String reviewSettingsKeySetBy(String email) {
+    return 'Entered by $email,';
+  }
+
+  @override
+  String get reviewSettingsKeyRemove => 'Remove the key and switch reviews off';
+
+  @override
+  String get reviewSettingsKeyUnreadable =>
+      'The stored key cannot be read, because OPENLOG_SECRETS_KEY has changed. Enter it again.';
+
+  @override
+  String get reviewSettingsNoSecretsKey =>
+      'The key can only be stored encrypted. Set OPENLOG_SECRETS_KEY on the server first.';
+
+  @override
+  String get reviewSettingsModel => 'Model';
+
+  @override
+  String get reviewSettingsModelHint =>
+      'Claude Opus 5.6 keeps requests for 30 days at Anthropic. An account with zero data retention uses Claude Opus 5.5.';
+
+  @override
+  String get reviewSettingsLimit =>
+      'Reviews and questions in 24 hours, at most';
+
+  @override
+  String reviewSettingsLimitHint(int count) {
+    return '$count used in the last 24 hours. One review can read a few hundred thousand tokens.';
+  }
+
+  @override
+  String get reviewSettingsLanguage => 'Language of the answers';
+
+  @override
+  String get reviewSettingsSave => 'Save review settings';
+
+  @override
+  String get reviewSettingsSaved => 'Saved.';
+
+  @override
+  String get reviewSettingsTest => 'Test the connection';
+
+  @override
+  String get reviewSettingsTestHint =>
+      'The test sends one short sentence with the stored key and nothing about your organization.';
+
+  @override
+  String reviewSettingsTestOk(String model, String seconds) {
+    return 'It works: $model answered in $seconds seconds.';
+  }
+
+  @override
+  String get reviewConsentTitle => 'What is sent to Anthropic';
+
+  @override
+  String get reviewConsentWhat =>
+      'For each review: the finding with its evidence, and what Claude asks for around it: log lines, command lines, user names, addresses, connections and changes of the host, where an address appears on other hosts, earlier decisions and your notes.';
+
+  @override
+  String get reviewConsentQuestions =>
+      'When questions from Telegram are switched on: what people ask, the answers before it, and the same kinds of data about any host and finding of the organization. The answer is written into the chat, where everybody in it can read it.';
+
+  @override
+  String get reviewConsentMasking =>
+      'Passwords, tokens, keys, card numbers, bank accounts and e-mail addresses are masked first. A secret that looks like an ordinary word cannot be recognised.';
+
+  @override
+  String get reviewConsentWhere =>
+      'It goes to api.anthropic.com and is handled under your own agreement with Anthropic, including how long it is kept.';
+
+  @override
+  String get reviewConsentCost =>
+      'Your Anthropic account pays for it. The limit below bounds the number of reviews, not their price.';
+
+  @override
+  String get reviewConsentOpinion =>
+      'The verdict is an opinion and can be wrong. It never closes, accepts or changes a finding.';
+
+  @override
+  String get reviewConsentGateway =>
+      'The operator of this openlog sends the requests through an address of their own.';
+
+  @override
+  String get reviewConsentAgree =>
+      'I understand this and may send this data to Anthropic for my organization.';
+
+  @override
+  String reviewConsentGiven(String email) {
+    return 'Agreed by $email,';
+  }
+
+  @override
+  String get reviewNotesTitle => 'Notes for reviews';
+
+  @override
+  String get reviewNotesDescription =>
+      'Facts that a review is given as known, such as \"the rsync at 03:00 is the backup job\". Claude can suggest one, but only a person adds it.';
+
+  @override
+  String get reviewNotesEmpty => 'No note yet.';
+
+  @override
+  String get reviewNotesAdd => 'Add a note';
+
+  @override
+  String get reviewNotesEdit => 'Edit';
+
+  @override
+  String get reviewNotesDelete => 'Delete';
+
+  @override
+  String get reviewNotesConfirmDelete => 'Delete the note';
+
+  @override
+  String get reviewNotesSave => 'Save note';
+
+  @override
+  String get reviewNotesText => 'Fact';
+
+  @override
+  String get reviewNotesTextHint =>
+      'One or two sentences. Do not write passwords: the note is sent to Anthropic.';
+
+  @override
+  String get reviewNotesScope => 'About';
+
+  @override
+  String get reviewNotesScopesOrganization => 'Everything';
+
+  @override
+  String get reviewNotesScopesHost => 'A host';
+
+  @override
+  String get reviewNotesScopesRule => 'A rule';
+
+  @override
+  String get reviewNotesScopesAddress => 'An address';
+
+  @override
+  String get reviewNotesValuesHost => 'Host id';
+
+  @override
+  String get reviewNotesValuesRule => 'Rule id';
+
+  @override
+  String get reviewNotesValuesAddress => 'Address or network';
+
+  @override
+  String get reviewNotesSuggested => 'Suggested by a review';
+
+  @override
+  String get scannerInstallStart => 'Set up a scanner';
+
+  @override
+  String get scannerInstallAnother => 'Set up another scanner';
+
+  @override
+  String scannerInstallPending(String email) {
+    return 'A code of $email is waiting for its scanner. It was shown once; a new one replaces it. Valid until';
+  }
+
+  @override
+  String get scannerInstallDrop => 'Discard the code';
+
+  @override
+  String get scannerInstallWhere => 'Where should it run?';
+
+  @override
+  String get scannerInstallHere => 'On the machine that runs openlog.';
+
+  @override
+  String get scannerInstallHereHint =>
+      'For an installation made with install-server.sh.';
+
+  @override
+  String get scannerInstallElsewhere => 'On another machine with Docker.';
+
+  @override
+  String get scannerInstallElsewhereHint =>
+      'Choose this when openlog\'s machine cannot reach your hosts, or to keep the load away from it.';
+
+  @override
+  String get scannerInstallOpenvas =>
+      'Also scan network services with OpenVAS.';
+
+  @override
+  String get scannerInstallOpenvasHint =>
+      'Greenbone\'s engine runs beside the scanner; about 5 GB are downloaded.';
+
+  @override
+  String get scannerInstallMemoryHere =>
+      'Plan at least 16 GB of memory and an SSD when openlog runs on the same machine. The command checks the memory first and changes nothing when it is too little.';
+
+  @override
+  String get scannerInstallMemoryElsewhere =>
+      'Plan at least 8 GB of memory. The command checks it first and changes nothing when it is too little.';
+
+  @override
+  String scannerInstallPlainHttp(String url) {
+    return '$url is not HTTPS. The scanner\'s key and the GitHub token would cross the network unencrypted.';
+  }
+
+  @override
+  String get scannerInstallRun =>
+      'Run this on the machine, as root. It changes nothing but the scanner and can be run again.';
+
+  @override
+  String get scannerInstallOnce => 'The code works once, until';
+
+  @override
+  String get scannerInstallDir =>
+      'If openlog is not in /opt/openlog-server, add --dir and its directory.';
+
+  @override
+  String get scannerInstallWaiting => 'Waiting for the scanner…';
+
+  @override
+  String get scannerInstallGone =>
+      'This code can no longer be used: it expired, or another one replaced it.';
+
+  @override
+  String get scannerInstallAgain => 'Create a new code';
+
+  @override
+  String scannerInstallNoCommand(String url) {
+    return 'No command can be made for the address $url. The operations guide has the steps.';
+  }
+
+  @override
+  String get scannerInstallMaintain => 'Update the scanner or add OpenVAS';
+
+  @override
+  String get scannerInstallUpdate =>
+      'openlog\'s updates do not include the scanner. This brings it to the version of openlog on the same machine:';
+
+  @override
+  String get scannerInstallAddOpenvas => 'And this adds OpenVAS to it:';
+
+  @override
+  String get scannerOptionsTitle => 'What the scanner does';
+
+  @override
+  String get scannerOptionsDescription =>
+      'For all scanners of the organization. What a scanner\'s environment sets wins over this page.';
+
+  @override
+  String get scannerOptionsNoEngine =>
+      'No scanner has this engine; the command above adds it.';
+
+  @override
+  String get scannerOptionsRate => 'Requests per second (Nuclei, networks)';
+
+  @override
+  String get scannerOptionsRateHint =>
+      '1 to 500. Fewer are gentler to your servers and take longer.';
+
+  @override
+  String get scannerOptionsCt => 'Certificate log search';
+
+  @override
+  String get scannerOptionsCtHint => 'It learns the names of your domains.';
+
+  @override
+  String get scannerOptionsCertificates =>
+      'Look for certificates of the domains';
+
+  @override
+  String get scannerOptionsToken => 'GitHub token';
+
+  @override
+  String get scannerOptionsTokenHint =>
+      'Fine-grained and read-only. Stored encrypted, given only to scanners that were set up here, and not shown again.';
+
+  @override
+  String get scannerOptionsTokenStored => 'Stored. Enter another to replace it';
+
+  @override
+  String scannerOptionsTokenSetBy(String email) {
+    return 'Stored by $email,';
+  }
+
+  @override
+  String get scannerOptionsTokenRemove => 'Remove the stored token';
+
+  @override
+  String get scannerOptionsTokenUnreadable =>
+      'openlog can no longer read the stored token because OPENLOG_SECRETS_KEY changed. Enter it again.';
+
+  @override
+  String scannerOptionsTokenMoved(String url) {
+    return 'The stored token is for $url only. Enter the token for the new address, or remove it.';
+  }
+
+  @override
+  String get scannerOptionsNoSecretsKey =>
+      'Set OPENLOG_SECRETS_KEY to store a token.';
+
+  @override
+  String get scannerOptionsGithubUrl => 'GitHub API';
+
+  @override
+  String get scannerOptionsGithubUrlHint =>
+      'Change it for a GitHub Enterprise Server: https://<host>/api/v3';
+
+  @override
+  String scannerOptionsEnvironment(String name) {
+    return '$name has this from its environment.';
+  }
+
+  @override
+  String scannerOptionsEnvironmentValue(String name, String value) {
+    return '$name has this from its environment: $value';
+  }
+
+  @override
+  String get scannerOptionsSave => 'Save';
+
+  @override
+  String get scannerOptionsSaved =>
+      'Saved. Scanners take it over within a minute.';
+
+  @override
+  String get scannerStatusTitle => 'Scanner';
+
+  @override
+  String get scannerStatusDescription =>
+      'openlog-scanner is a container of its own that asks openlog for work. It is off until you set it up; openlog itself starts nothing.';
+
+  @override
+  String get scannerStatusNone => 'No scanner yet.';
+
+  @override
+  String get scannerStatusRevoked => 'Key revoked';
+
+  @override
+  String get scannerStatusRevokedHint =>
+      'It can no longer ask for work. Remove it, and set it up again with a new code if you need it.';
+
+  @override
+  String get scannerStatusOwnKey =>
+      'Uses an API key that somebody created, so it does not get the GitHub token below.';
+
+  @override
+  String get scannerStatusRemove => 'Remove';
+
+  @override
+  String get checksIntro =>
+      'Rules of your own about your own data: a query that a host runs on its database, or a watch over who uses a database. openlog never changes a database. What a query may read is decided in the configuration of the host and by the rights of its database account.';
+
+  @override
+  String get checksGuide => 'How to set it up';
+
+  @override
+  String get checksNewQuery => 'New query';
+
+  @override
+  String get checksNewWatch => 'New database watch';
+
+  @override
+  String get checksEmptyHint =>
+      'Start from a template, such as a balance that does not match its transactions. First let a host offer a database: custom_checks in the configuration of the infra agent.';
+
+  @override
+  String get checksSqlOnHost =>
+      'The query is in a file on the host and is not sent to openlog.';
+
+  @override
+  String get checksVersions => 'Versions';
+
+  @override
+  String checksVersion(String n) {
+    return 'Version $n';
+  }
+
+  @override
+  String checksRestoredFrom(String n) {
+    return 'restored from version $n';
+  }
+
+  @override
+  String get checksRestore => 'Restore';
+
+  @override
+  String get checksConfirmRestore => 'Make this the newest version';
+
+  @override
+  String get checksKindsRows => 'Rows that should not exist';
+
+  @override
+  String get checksKindsNumber => 'A number against a limit';
+
+  @override
+  String get checksKindsEvents => 'New events';
+
+  @override
+  String get checksKindHintsRows =>
+      'Every row the query returns is a problem. The finding closes when the query returns nothing again.';
+
+  @override
+  String get checksKindHintsNumber =>
+      'The query returns one row, and its first column is compared with the limit. The finding closes when the number is fine again.';
+
+  @override
+  String checksKindHintsEvents(String since) {
+    return 'Every row is something that happened and is reported once. Limit the query to new rows with $since, such as created_at > \'$since\' (UTC).';
+  }
+
+  @override
+  String get checksColumnHintsRows =>
+      'Only these columns leave the host, as evidence. Without any, only the number of rows does.';
+
+  @override
+  String get checksColumnHintsNumber =>
+      'The first column is the number. Only these columns leave the host.';
+
+  @override
+  String get checksColumnHintsEvents =>
+      'The first column identifies the row, such as its id. Only these columns leave the host.';
+
+  @override
+  String get checksMasksNone => 'Show';
+
+  @override
+  String get checksMasksPartial => 'Last four characters';
+
+  @override
+  String get checksMasksHash => 'Hash';
+
+  @override
+  String get checksTestRun => 'Test now';
+
+  @override
+  String get checksTestRunning => 'The host is running it…';
+
+  @override
+  String get checksTestTitle => 'Result of the test';
+
+  @override
+  String get checksTestHint =>
+      'No finding is opened. Who tested which query is in the audit log.';
+
+  @override
+  String get checksTestExpired =>
+      'The host did not answer. Is its infra agent running?';
+
+  @override
+  String get checksFormName => 'Name';
+
+  @override
+  String get checksFormNameHint => 'It becomes the title of the findings.';
+
+  @override
+  String get checksFormId => 'Id';
+
+  @override
+  String get checksFormIdHint => 'Cannot be changed later.';
+
+  @override
+  String get checksFormTemplate => 'Start from a template';
+
+  @override
+  String get checksFormTemplateHint =>
+      'The tables are those of an invented shop. Put in your own.';
+
+  @override
+  String get checksFormNoTemplate => 'No template';
+
+  @override
+  String get checksFormDatabase => 'Database';
+
+  @override
+  String get checksFormDatabaseHint =>
+      'The databases that hosts offer in their own configuration.';
+
+  @override
+  String get checksFormNoHosts =>
+      'No host offers a database yet. Add custom_checks to the configuration of an infra agent, and approve the host in openlog.';
+
+  @override
+  String checksFormNotAllowed(String name) {
+    return '$name (the host does not allow queries from openlog)';
+  }
+
+  @override
+  String get checksFormKind => 'Kind';
+
+  @override
+  String get checksFormSql => 'Query';
+
+  @override
+  String get checksFormSqlHint =>
+      'One SELECT. It runs in a read-only transaction with a time limit, as the account the host chose.';
+
+  @override
+  String get checksFormColumns => 'Columns';
+
+  @override
+  String checksFormColumnName(String n) {
+    return 'Column $n';
+  }
+
+  @override
+  String checksFormRemoveColumn(String n) {
+    return 'Remove column $n';
+  }
+
+  @override
+  String get checksFormAddColumn => 'Add a column';
+
+  @override
+  String get checksFormAllowedRows => 'Accepted rows';
+
+  @override
+  String get checksFormAllowedRowsHint => 'Known rows that are no problem.';
+
+  @override
+  String get checksFormOperator => 'Comparison';
+
+  @override
+  String get checksFormThreshold => 'Report when the number is';
+
+  @override
+  String get checksFormInterval => 'Every (minutes)';
+
+  @override
+  String get checksFormTimeout => 'Time limit (seconds)';
+
+  @override
+  String get checksFormRemediationHint => 'Shown with the finding.';
+
+  @override
+  String get checksFormCreate => 'Create';
+
+  @override
+  String get checksFormSave => 'Save';
+
+  @override
+  String get checksWatchIntro =>
+      'Reads the audit log of the database, which has to reach openlog. Writes to sensitive tables by anybody else, changes of the schema or of rights, unexpected clients and any touch of a decoy are reported at once. The guide has the settings to copy.';
+
+  @override
+  String get checksWatchHost => 'Host';
+
+  @override
+  String get checksWatchEngine => 'Database';
+
+  @override
+  String get checksWatchDatabase => 'Name of the database';
+
+  @override
+  String get checksWatchDatabaseHint => 'As its log writes it.';
+
+  @override
+  String get checksWatchContainer => 'Container';
+
+  @override
+  String get checksWatchContainerHint =>
+      'Only when the database logs to the output of a container.';
+
+  @override
+  String get checksWatchInspect => 'Look at the audit settings';
+
+  @override
+  String get checksWatchInspectHint =>
+      'The agent checks every five minutes that the audit is still on, through this entry of custom_checks.';
+
+  @override
+  String get checksWatchNoInspect => 'No';
+
+  @override
+  String get checksWatchQuiet => 'Report silence after (minutes)';
+
+  @override
+  String get checksWatchQuietHint => '0 = never.';
+
+  @override
+  String get checksWatchTables => 'Sensitive tables';
+
+  @override
+  String get checksWatchTablesHint =>
+      'One per line, with or without the schema.';
+
+  @override
+  String get checksWatchWriters => 'Who may write';
+
+  @override
+  String get checksWatchWritersHint =>
+      'role@client, one per line. They may also change the schema. The client is an address, a network, local or *.';
+
+  @override
+  String get checksWatchClients => 'Who may only connect';
+
+  @override
+  String get checksWatchClientsHint =>
+      'role@client, such as backups and the account of the checks.';
+
+  @override
+  String get checksWatchDecoyRoles => 'Decoy accounts';
+
+  @override
+  String get checksWatchDecoyRolesHint =>
+      'Accounts that exist only as bait and have no rights.';
+
+  @override
+  String get checksWatchDecoyTables => 'Decoy tables';
+
+  @override
+  String get checksWatchDecoyTablesHint =>
+      'A table per line, followed by who is expected to read it.';
+
+  @override
+  String get operatorActionsAllowScanner => 'Allow scanning';
+
+  @override
+  String get operatorActionsAllowScannerHint =>
+      'The organization\'s admins can then install a scanner and choose what it scans. Allow it only to organizations you trust: run a scanner in your network only for your own.';
+
+  @override
+  String get operatorActionsDenyScanner => 'Stop allowing scanning';
+
+  @override
+  String get stepUpTitle => 'Confirm that it is you';
+
+  @override
+  String get stepUpBody =>
+      'This change needs your password again. After that it works for 10 minutes, on this device and in this organization only.';
+
+  @override
+  String get stepUpCodeHint =>
+      'From your authenticator app, or a recovery code. A code works once.';
+
+  @override
+  String get stepUpConfirm => 'Confirm';
+
+  @override
+  String get stepUpWrongPassword => 'That is not your password.';
+
+  @override
+  String get stepUpNeedsCode =>
+      'Your account has two-factor sign-in. Enter a code as well.';
+
+  @override
+  String get stepUpTooMany =>
+      'Too many wrong tries. Wait a while, or use the web console.';
+
+  @override
+  String get stepUpCancelled => 'Not confirmed, so nothing was changed.';
+
+  @override
+  String get stepUpOlderServer =>
+      'This server does not let the app make these changes yet. Update openlog, or use the web console.';
+
+  @override
+  String get stepUpNoPassword =>
+      'Your account has no password, because you sign in with single sign-on. The app cannot confirm that it is you, so make these changes in the web console.';
+
+  @override
+  String stepUpActive(String time) {
+    return 'Sensitive changes are open on this device until $time.';
+  }
+
+  @override
+  String get stepUpEnd => 'Close them now';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get setupSaved => 'Saved.';
+
+  @override
+  String get securityRequired => 'Required.';
+
+  @override
+  String get securityTabSettings => 'Settings';
+
+  @override
+  String get securitySettingsHint =>
+      'What is set up once. Most changes ask for your password.';
+
+  @override
+  String firewallsRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get firewallsRemoveBody =>
+      'openlog can no longer block addresses there.';
+
+  @override
+  String get firewallsUnprotectTitle => 'These can then be blocked. Save?';
+
+  @override
+  String get reviewSettingsKeyRemoveBody =>
+      'No finding is reviewed any more, and the key has to be entered again to go on.';
+
+  @override
+  String get scannerUnavailable =>
+      'Scanning is not switched on for this organization. This installation is open to others, so its operator allows it per organization: Operator, the organization, Allow scanning.';
+
+  @override
+  String scannerConnected(String name) {
+    return '$name is connected. Now switch scanning on and add targets in the web console.';
+  }
+
+  @override
+  String scannerLoopback(String url) {
+    return 'The app uses $url, which another machine cannot reach. Connect the app to the address that it can, and create the code there.';
+  }
+
+  @override
+  String scannerStatusRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get scannerStatusRemoveBody =>
+      'Its key is revoked, and a scan it is running ends. To use it again, set it up with a new code.';
+
+  @override
+  String get scannerOptionsTokenRemoveBody =>
+      'GitHub is no longer scanned until a token is entered again.';
+
+  @override
+  String get addressSettingsKeyRemoveBody =>
+      'AbuseIPDB is no longer asked until a key is entered again.';
+
+  @override
+  String get telegramOpen => 'Open the chat';
+
+  @override
+  String get checksDeleteTitle => 'Delete this check?';
+
+  @override
+  String get checksDeleteBody =>
+      'Its versions and results are deleted. Its findings stay.';
+
+  @override
+  String get checksSwitchOn => 'Switch on';
+
+  @override
+  String get checksColumnLeaves => 'Leaves the host as';
+
+  @override
+  String get dmarcUpload => 'Upload a report';
+
+  @override
+  String get dmarcFileTooLarge => 'The file is larger than 16 MB.';
+
+  @override
+  String get scannerPermissionTitle => 'Who may scan';
+
+  @override
+  String get scannerPermissionHint =>
+      'For the operator: which organizations of this installation may use the scanner.';
+
+  @override
+  String get scannerPermissionSearch => 'Search organizations';
+
+  @override
+  String get scannerPermissionEmpty => 'No organization matches.';
+
+  @override
+  String get scannerPermissionAllowed => 'May scan';
+
+  @override
+  String get scannerPermissionReasonHint =>
+      'At least 3 characters. The organization sees it in its audit log.';
+
+  @override
+  String get telegramSharedBot =>
+      'Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.';
+
+  @override
+  String get telegramOwnBotCreate =>
+      'In Telegram, write /newbot to @BotFather and copy the token it gives you.';
+
+  @override
+  String get telegramOwnBotAdd =>
+      'Add the new bot to the group that gets the notifications. In a private chat, write /start to it.';
+
+  @override
+  String get telegramOwnBotToken =>
+      'Edit the channel, replace the token with the one of the new bot, then link your account here.';
+
+  @override
+  String get expectedImport => 'Import logins';
+
+  @override
+  String get expectedImportTooLarge => 'The file is larger than 256 KB.';
+
+  @override
+  String get expectedImportLines => 'Lines of user, network and host';
+
+  @override
+  String get expectedImportLinesHint =>
+      'Separated by commas, semicolons, tabs or spaces. * is any. A host is named by its name or id. # begins a comment.';
+
+  @override
+  String get expectedImportFile => 'Or choose a file';
+
+  @override
+  String get expectedImportCheck => 'Check the lines';
+
+  @override
+  String get expectedImportSave => 'Save them';
+
+  @override
+  String expectedImportLine(String line) {
+    return 'Line $line';
+  }
+
+  @override
+  String get expectedImportEmpty => 'There is no line to import.';
+
+  @override
+  String expectedImportErrors(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines cannot be used. Nothing was saved.',
+      one: '$count line cannot be used. Nothing was saved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expectedImportPreview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries will be saved:',
+      one: '$count entry will be saved:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifyTitle => 'Sent at once';
+
+  @override
+  String get notifyHint =>
+      'How severe an event has to be to be sent within a minute. What is milder waits for the daily digest. A state, such as a setting a scan found, waits for the digest unless it has just become dangerous.';
+
+  @override
+  String get notifyFrom => 'Send at once';
+
+  @override
+  String get notifyCritical => 'Critical only';
+
+  @override
+  String get notifyHigh => 'Critical and high';
+
+  @override
+  String get notifyMedium => 'Critical, high and medium';
+
+  @override
+  String get notifyLow => 'Everything except info';
 }

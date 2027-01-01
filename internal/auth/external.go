@@ -177,7 +177,7 @@ func (s *Service) NewPrincipal(ctx context.Context, res LoginResult) (*Principal
 		CSRFToken: res.Session.CSRFToken, SessionCreatedAt: res.Session.CreatedAt, AuthMethod: res.Session.AuthMethod,
 		EmailVerified: res.User.EmailVerifiedAt != nil, Language: res.User.Preference()}
 	if res.Session.Kind == SessionDevice {
-		p.Kind, p.CSRFToken = KindDevice, ""
+		p.Kind, p.CSRFToken, p.DeviceName = KindDevice, "", res.Session.DeviceName
 	}
 	return p, s.selectSessionOrg(ctx, p, res.Session, res.User, "", s.now())
 }

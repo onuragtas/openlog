@@ -73,6 +73,23 @@ String? failureText(
       return l.dashboardsForbidden;
     case 'sectionForbidden':
       return l.sectionForbidden;
+    case 'stepUpCancelled':
+      return l.stepUpCancelled;
+    case 'stepUpWrongPassword':
+      return l.stepUpWrongPassword;
+    case 'stepUpWrongCode':
+      return l.signInCodeWrong;
+    case 'stepUpNeedsCode':
+      return l.stepUpNeedsCode;
+    case 'stepUpTooMany':
+      return l.stepUpTooMany;
+    case 'stepUpOlderServer':
+      return l.stepUpOlderServer;
+    case 'serverOlder':
+      return l.serverNotOffered;
+    case 'refused':
+      // The server says which field it does not take, and why.
+      return failure.detail;
     case 'securityConflict':
       return l.securityConflict;
     case 'securityNotChanged':

@@ -369,6 +369,9 @@ var authStatus = map[auth.Code]int{
 	auth.CodeTwoFactorRequired:     http.StatusUnauthorized,
 	auth.CodeTwoFactorCodeRequired: http.StatusForbidden,
 	auth.CodeTwoFactorCodeWrong:    http.StatusUnauthorized,
+	// step_up.go
+	auth.CodeStepUpRequired: http.StatusForbidden,
+	auth.CodeWrongPassword:  http.StatusForbidden,
 }
 
 func (s *Server) toAPIError(err error) *apiError {

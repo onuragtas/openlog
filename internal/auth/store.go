@@ -427,6 +427,15 @@ type Store interface {
 	TakePendingSignIn(ctx context.Context, tokenHash []byte, max int, now time.Time) (PendingSignIn, error)
 	// FinishPendingSignIn uses it up; ErrNotFound when somebody else did.
 	FinishPendingSignIn(ctx context.Context, id string, at time.Time) error
+
+	// Step-up of a device session (elevation.go).
+
+	// SetElevation stores e in place of an earlier one of the session. ErrNotFound unless it is the session of a device and not revoked.
+	SetElevation(ctx context.Context, e Elevation) error
+	// GetElevation returns the elevation of a session in an organization that has not ended at now; ErrNotFound otherwise.
+	GetElevation(ctx context.Context, sessionID, orgID string, now time.Time) (Elevation, error)
+	// DeleteElevation ends it; nil when there is none.
+	DeleteElevation(ctx context.Context, sessionID string) error
 }
 
 // MaxSignInOrigins and MaxFailureSources bound what a store keeps per user (and hour).

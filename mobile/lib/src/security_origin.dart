@@ -86,6 +86,9 @@ abstract class _Changing<T> extends DetailController<T> {
   }
 }
 
+/// The largest report the server takes (dmarc.MaxFile).
+const maxDmarcFile = 16 << 20;
+
 class SecurityDmarcController extends _Changing<SecurityDmarc> {
   SecurityDmarcController(this._client);
 
@@ -105,6 +108,16 @@ class SecurityDmarcController extends _Changing<SecurityDmarc> {
     requested = done;
     notifyListeners();
     return done;
+  }
+
+  /// Sends a report that somebody saved, and answers with what was in it.
+  Future<SecurityDmarcResult?> upload(List<int> file) async {
+    SecurityDmarcResult? result;
+    final done = await act(() async {
+      result = await _client.uploadSecurityDmarcReport(file);
+    });
+    if (done) await refresh();
+    return done ? result : null;
   }
 
   /// An empty [host] removes the mailbox, and an empty [password] keeps the

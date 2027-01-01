@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"time"
 )
@@ -17,7 +18,8 @@ const (
 	// KindDevice is a signed-in person holding the session as a bearer token instead of a cookie: the mobile
 	// console (docs/plan/11-mobile-console.md §3.2). It carries a real user and their membership role, so it
 	// reads what that person may read -- but Allow refuses it every UserOnly action, which is what keeps a
-	// stolen phone from managing members, keys, the fleet or backend updates.
+	// stolen phone from managing members, keys, the fleet or backend updates. Those with Permission.StepUp it may
+	// do for a few minutes after the person has given their password again (elevation.go).
 	KindDevice Kind = "device"
 )
 
@@ -42,7 +44,11 @@ type Principal struct {
 	// SessionCreatedAt and AuthMethod are those of the session (Session.AuthMethod).
 	SessionCreatedAt time.Time
 	AuthMethod       string
-	APIKeyID         string
+	// DeviceName is the label of the session of a device, ElevatedUntil the end of its elevation in this organization (elevation.go);
+	// zero = none. Both are empty for everybody else.
+	DeviceName    string
+	ElevatedUntil time.Time
+	APIKeyID      string
 	// APIKeyName is the name of the authenticating API key (key principals only); it names the
 	// actor of the audit events the key writes.
 	APIKeyName string
@@ -66,6 +72,12 @@ func (p *Principal) IsUser() bool {
 	return p != nil && (p.Kind == KindSession || p.Kind == KindDevice)
 }
 
+// Elevated reports whether the holder of this device session has just proved again who they are. It was read for this request, so it has not
+// expired.
+func (p *Principal) Elevated() bool {
+	return p != nil && p.Kind == KindDevice && !p.ElevatedUntil.IsZero()
+}
+
 // HasOrg reports whether the principal acts inside an organization.
 func (p *Principal) HasOrg() bool { return p != nil && p.OrgID != "" && p.TenantID != "" }
 
@@ -79,6 +91,22 @@ type Actor struct {
 	IP         string
 	APIKeyID   string // authenticating API key; "" for users
 	APIKeyName string // the key's name when the change was made
+	// Device is the name of the device session the change came from, "" for a browser and a key; Elevated: after a step-up (D-181).
+	Device   string
+	Elevated bool
+}
+
+// WithDevice adds to the details of an audit event which device a change came from and whether it was elevated. It leaves details as it is.
+func WithDevice(details map[string]any, device string, elevated bool) map[string]any {
+	if device == "" {
+		return details
+	}
+	out := map[string]any{"device_name": device}
+	if elevated {
+		out["elevated"] = true
+	}
+	maps.Copy(out, details)
+	return out
 }
 
 // ActorOf describes p as the actor of an audit event.
@@ -86,7 +114,7 @@ func ActorOf(p *Principal, ip string) Actor {
 	if p == nil {
 		return Actor{IP: ip}
 	}
-	return Actor{UserID: p.UserID, Email: p.Email, IP: ip, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName}
+	return Actor{UserID: p.UserID, Email: p.Email, IP: ip, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName, Device: p.DeviceName, Elevated: p.Elevated()}
 }
 
 // Authenticator authenticates an HTTP request.

@@ -71,4 +71,4 @@ Aynı kullanıcı, adres ya da hedef kullanıcı ve host için günde bir bulgu 
 
 Kurallar öğrenirken özet ve bir kanalın deneme mesajı hangilerinin, ne zamana kadar öğrendiğini söyler.
 
-Mobil konsol, içe aktarma ve bu ayar dışında bunların hepsini gösterir; o ikisi web'dedir.
+İçe aktarma ve bu ayar dahil hepsi mobil konsolda da yapılır.

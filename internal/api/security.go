@@ -108,7 +108,8 @@ func securityError(err error) error {
 }
 
 func (s *Server) securityActor(r *http.Request, p *auth.Principal) security.Actor {
-	return security.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName}
+	return security.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName,
+		Device: p.DeviceName, Elevated: p.Elevated()}
 }
 
 // ---- response shapes ----
