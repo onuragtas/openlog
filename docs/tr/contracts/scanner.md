@@ -1,0 +1,174 @@
+# Sözleşme: Güvenlik tarayıcısı (D-162) {#contract-security-scanner-d-162}
+
+`openlog-scanner`; host'lara, alan adlarına, container image'larına ve GitHub hesaplarına bakan, bulduğunu openlog'a
+[güvenlik bulgusu](/tr/contracts/security) olarak gönderen isteğe bağlı bir container'dır. Neyin, ne zaman ve ne kadar süreyle taranacağına openlog karar verir; tarayıcı sırası gelen taramayı ister.
+
+Bu dosya; `security_scan_*` ve `security_scanners` tabloları (`migrations/postgres/0114_security_scanner.sql`), `internal/scanner` ve `internal/scantarget` paketleri,
+`cmd/openlog-scanner` komutu ve `/api/v1/security/scanner/*` API'si için bağlayıcıdır. Nasıl kurulacağı
+[operations/scanner.md](/tr/operations/scanner) sayfasındadır.
+
+## 1. Parçalar ve güven {#_1-parts-and-trust}
+
+| Parça | Sahip olduğu | Sahip olmadığı |
+|---|---|---|
+| openlog (api, alert) | hedefler, zamanlama, onay, işler, bulgular | |
+| `openlog-scanner` | `scanner` rolünde API anahtarı, isteğe bağlı salt okunur GitHub token'ı | port, veritabanı, Kafka, Docker soketi, host'lara giriş |
+| `openvasd` (isteğe bağlı, Greenbone'un image'ı) | yalnızca tarayıcının ulaştığı bir API | openlog'un anahtarları |
+
+**`scanner` rolü** yalnızca API anahtarları içindir. Sırası gelen taramayı alabilir, elinde tutabilir ve tam olarak o taramanın sonucunu gönderebilir. Yetkisi artırılmış bir `findings_writer` değildir; iki nedeni var:
+bir build makinesinin anahtarı neyin tarandığını öğrenememeli ve §6'daki zaman penceresini açamamalı, tarayıcının anahtarı da başka araçların bulgularını kapatamamalıdır.
+Başka hiç kimse tarama alamaz; admin rolündeki anahtar da.
+
+Tarayıcı, düşman olabilecek makinelerin cevaplarını okur; bu yüzden openlog ona gereğinden fazla inanmaz. Tarayıcı adı, kapsam, başlangıç zamanı ve her bulgunun konusu istekten değil işten gelir.
+`openlog-` ile başlayan adlar yalnızca openlog'un verdiği bir tarama için kullanılabilir. Ele geçirilmiş bir tarayıcı, elindeki tek hedef hakkında yalan söyleyebilir; başka hiçbir şey hakkında söyleyemez.
+
+Başlattığı programlar (Trivy, Nuclei) onun ortam değişkenleri olmadan çalışır ve bunları `/proc` üzerinden okuyamaz.
+
+## 2. Onay ve ayarlar {#_2-consent-and-settings}
+
+Oturum açmış bir admin açıp şu metni onaylayana kadar tarama kapalıdır; metni konsol gösterir:
+
+> Testler hedefte komut çalıştırabilir. Bir açığı kanıtlamak için test onu kullanır, örneğin `id` programını çalıştırır. Testler çoğu saldırıya
+> benzeyen binlerce istek gönderir ve bütün portlara bağlanır. Zayıf ya da eski bir servis yavaşlayabilir veya durabilir. Servisi durdurmayı amaçlayan testler ve parola
+> denemeleri kapalıdır. Hedefteki loglar ve başka güvenlik araçları taramayı gösterir.
+
+Kimin, ne zaman ve metnin hangi sürümünü onayladığı saklanır ve audit log'a yazılır. Metin daha fazlasını söylemeye başladığında sürümü (`security.ConsentVersion`) artar
+ve biri yeniden onaylayana kadar tarama durur.
+
+| Ayar | Varsayılan | Anlamı |
+|---|---|---|
+| `window` | her gün 01:00–06:00 UTC | taramalar bunun içinde başlar ve biter; başlangıca eşit ya da ondan önceki bitiş ertesi gündür; aynı başlangıç ve bitiş bütün gün demektir |
+| `max_minutes` | 120 | bir taramanın sürebileceği en uzun süre |
+| `min_qod` | 70 | tespit kalitesi bunun altındaki OpenVAS sonuçları atılır (§4.3) |
+| `source_addresses` | yok | host'ların tarayıcıyı gördüğü adresler (§6), en çok 4 tekil adres |
+
+SaaS modunda (`OPENLOG_SAAS_MODE=true`) ve herkese açık kayıtta (`OPENLOG_SIGNUP_ENABLED=true`) **kullanılamaz**: orada bir organizasyonun admin'i, tarayıcının bulunduğu ağın işletmecisi
+değildir. `GET /security/scanner` o zaman `available: false`, diğer her şey `409` döner.
+
+## 3. Hedefler {#_3-targets}
+
+Yalnızca bir admin'in eklediği taranır, en çok 100 hedef. Her biri eklenirken **ve her verilişinde yeniden** kontrol edilir.
+
+| Tür | Taramalar | Ne zaman izin var |
+|---|---|---|
+| `host` | `openvas` | bu adresi host son 24 saatin envanterinde kendisi bildirdiyse, başka hiçbir host bildirmediyse ve adres özel (private) ise |
+| `domain` | `nuclei`, `domain` | kanıt bulunduysa ve adın çözüldüğü her adres genel (public) ise |
+| `image` | `trivy` | tam bir referanssa; registry'si genel ya da özel olabilir |
+| `github` | `github` | bir hesap ya da repo; neyin görülebileceği token'a bağlıdır |
+
+- **Adresler izin listesidir** (`internal/scantarget`). Host'un adresi `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` ya da `fc00::/7` içindedir; alan adınınki genel unicast'tir. Her zaman reddedilenler:
+  aralıklar, loopback, link-local, multicast, bulut metadata servisleri (`fd00:ec2::254` gibi izinli aralıkların içindekiler de), paylaşılan aralıklar ve dokümantasyon aralıkları,
+  içinde IPv4 adresi taşıyan IPv6 adresleri. Bridge ve tünellerin adresleri (`docker0`, `cni0`…) önerilmez, çünkü her host'ta vardır.
+- **Genel adresi olan host**, host hedefi değildir. Onun için bir alan adı kanıtla.
+- **Alan adı OpenVAS ile taranmaz**: adresi çoğu zaman bir CDN'e ya da barındırma şirketine aittir; adı kanıtlamak adresi kanıtlamaz.
+- **Alan adı kanıtı**: `_openlog-scan.<alan adı>` TXT kaydı ya da `https://<alan adı>/.well-known/openlog-scan.txt` (veya `http://`) sayfası tam olarak
+  `openlog-scan=<token>` içerir. Her taramadan önce aranır; kaybolan kanıt izni geri alır. Her ad ayrı bir hedeftir, public suffix'ler reddedilir.
+- **DNS rebinding**: tarayıcı adı bir kez daha çözer, adresleri kontrol eder ve bütün taramayı bu adreslere bağlar. Nuclei ve Trivy yalnızca tarayıcının kendi proxy'si üzerinden bağlanabilir;
+  proxy, yönlendirmeler dahil başka her adı ve adresi reddeder.
+
+Kontrolden geçemeyen hedef başarısız bir çalışmadır, yani bir bulgudur. Eski bulguları olduğu gibi kalır.
+
+## 4. Taramalar {#_4-scans}
+
+### 4.1 Bir taramanın yaşamı {#_4-1-life-of-a-scan}
+
+1. Tarayıcı yaklaşık dakikada bir, yapabildiği taramalarla iş ister (`POST /security/scanner/claim`).
+2. openlog, pencere en az 5 dakika daha açıksa önce bir kişinin istediğini, yoksa en uzun bekleyeni seçer. Bir organizasyonda aynı anda tek tarama çalışır.
+3. Tarayıcı 30 saniyede bir haber verir. Cevap durmasını söyleyebilir: pencere ya da süre sınırı doldu, biri taramayı durdurdu, hedef ya da tarama
+   kapatıldı.
+4. Sonuçlar, çalışma kimliği olarak işin kimliğiyle `POST /security/results` üzerinden gider ([security.md](/tr/contracts/security) §7).
+5. 2 dakika susan tarayıcı taramayı kaybetmiştir ve çalışma başarısızdır.
+
+| Çalışma | ne zaman | sonraki |
+|---|---|---|
+| `complete` | tarama kesintisiz sonuna kadar gitti. Yalnızca bu, bulgu kapatır | hedefin aralığı kadar sonra |
+| `partial` | durduruldu ya da her şeyi görmedi; buldukları saklanır | ertesi gece |
+| `failed` | hiçbir sonuç çıkarılamaz: hedef kapalı, kontrolünden geçemedi, tarayıcı öldü | ertesi gece |
+
+Başarı gibi görünüp öyle olmayanlar `partial` ya da `failed` sayılır: cevap vermeyi bırakan hedef, hiç açık portu olmayan host, zaman aşımına uğrayan OpenVAS testi, tarayıcıyı geri çeviren
+SSH sunucusu, token'da olmayan GitHub yetkisi, hata veren DNS sunucusu, Trivy'nin hiçbir paketini tanımadığı image.
+
+**Baskı.** Tarayıcı makinenin bekleme bilgisini (pressure stall information) okur ve makine bellek, disk ya da işlemci beklerken başlamaz. 15 saniye içinde sınırın üstünde üç ölçüm
+süren taramayı durdurur. Bu bilgi (`/proc/pressure`) yoksa, aksi söylenmedikçe taramaz. İşlemci baskısı yalnızca işlemcilerin %15'inden azı boştayken sayılır, çünkü kendi sınırına
+dayanan bir container da baskı gibi görünür.
+
+### 4.2 Bulguların kimliği {#_4-2-identity-of-findings}
+
+`source`, `openlog-<tarama>`'dır; konu hedeftir. Sorun aynı kalırken değişen hiçbir şey kimliğin parçası değildir:
+
+| Tarama | `rule_id` | `item` |
+|---|---|---|
+| OpenVAS | testin kimliği (OID) | port ve protokol |
+| Nuclei | şablonun kimliği | şema, port ve eşleştirici; yol değil |
+| Trivy | CVE | paket, kütüphanelerde yeri de; sürüm değil |
+| GitHub | `github.…` | repo ve anahtar, webhook, kişi ya da dosya |
+| Alan adı | `domain.…` | kayıt, selector ya da sertifikayı veren |
+
+Bu yüzden bir testin adını ya da önemini değiştiren besleme güncellemesi bulguyu günceller, yenisini açmaz.
+
+### 4.3 Her tarama ne yapar {#_4-3-what-each-scan-does}
+
+| Tarama | Ne | Dışarıda kalan |
+|---|---|---|
+| OpenVAS | `openvasd` ile bütün TCP portlarında yaklaşık 26 000 ağ servisi testi, `safe_checks` açık. Önem, beslemenin CVSS vektörlerinden | servis durdurma, parola denemesi, varsayılan hesaplar, oturum isteyen testler (paketleri openlog kendisi karşılaştırır); `min_qod` altındaki sonuçlar |
+| Nuclei | 443 ve 80 portlarında HTTP şablonları, yalnızca imzalı olanlar | servis durdurma, fuzzing, parola denemesi, varsayılan girişler, dışarıda sunucu isteyen şablonlar; info önemindeki sonuçlar |
+| Trivy | image'daki paketlerin bilinen açıkları; registry'den oturum açmadan okunur | kritik olmadıkça düzeltmesi henüz olmayanlar |
+| GitHub | branch koruması ve ruleset'ler, workflow yetkileri, izinli action'lar, deploy key'ler, webhook'lar, dışarıdan katılımcılar, son değişikliği birleştirilmiş bir pull request'ten gelmeyen workflow'lar, imzasız sürümler; organizasyonda ayrıca iki adımlı doğrulama ve temel yetki | fork'lar ve arşivlenmiş repolar |
+| Alan adı | SPF, DMARC, DKIM ve genel sertifika kayıtlarındaki geçerli sertifikaları verenler | ne yaygın ne de verilmiş DKIM selector'ları: listelenemezler |
+
+**Tespit kalitesi** bir testin ne kadar emin olduğudur: açığı kullanan test 100, sürüm numarasından tahmin eden 30. Dağıtımlar açıkları sürüm numarasını değiştirmeden kapatır; bu yüzden tahminlerin
+çoğu yanlıştır ve 70 bunları gizler.
+
+**Sertifikalar.** Beklenen otorite verilmemişse her otorite düşük önemde bir bulgudur. Bir alan adının otoriteleri girildikten sonra başka birinin sertifikası yüksek önemdedir.
+
+**GitHub token'ı** yazamamalıdır. Yazan bir kapsamı olan klasik token reddedilir. GitHub, ince ayarlı (fine-grained) bir token'ın neler yapabildiğini söylemez; orası sana kalır.
+
+**Sentetik izleme** bunun parçası değildir: sertifikanın geçerli olup olmadığını ve adın çözülüp çözülmediğini onun `tls` ve `dns` kontrolleri her dakika izler.
+
+## 5. Lisanslar {#_5-licences}
+
+Trivy Apache-2.0, Nuclei ve şablonları MIT'tir; tarayıcının image'ında lisanslarıyla birlikte bulunurlar. OpenVAS Greenbone'undur: motor ve testler GPL-2.0, besleme veritabanı
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). openlog onunla HTTP üzerinden konuşur; Greenbone'un image'larını ya da beslemesini ne paketler ne aynalar: resmi olanları sen çekersin.
+
+ODbL, veritabanından üretilen bir şeyin gösterildiği her yerde bir bildirim ister. API bunu `openlog-openvas` kaynaklı her bulguyla `notice` olarak gönderir; istemci göstermek zorundadır.
+
+## 6. Tarayıcının kendi trafiği {#_6-the-scanner-s-own-traffic}
+
+Tarama, host'un logunda başarısız girişler ve yarım bağlantılar bırakır; log kuralları da bunları bildirirdi. openlog böyle bir satırı ancak şunların **hepsi** doğruysa dışarıda bırakır:
+
+1. host o anda (± 1 dakika) openlog'un verdiği bir taramayla taranıyordu;
+2. bağlantı, bir admin'in tarama başlamadan **önce** girdiği bir `source_addresses` adresinden geldi. Tarayıcı kendi adresini söyleyemez;
+3. satır, sshd'nin hiç oturum açamamış bir ziyaretçi hakkında yazdıklarından biri. Başarısız giriş yalnızca var olmayan bir hesap ve OpenVAS'ın kullandığı ad (`OpenVASVT…`) için sayılır;
+4. tarama payını doldurmadı: 20 giriş ve 500 satır.
+
+**Başarılı bir giriş her zaman bildirilir**, kimden gelirse gelsin, çünkü tarayıcının hiçbir yerde hesabı yoktur. Var olan bir hesaba yapılan denemeler ve sınırların ötesindeki her şey de bildirilir. Tarayıcının makinesini
+ele geçiren biri, yarım bağlantılardan ve hiçbir yere çıkmayan bir adla yapılan girişlerden fazlasını kazanmaz.
+
+Dışarıda bırakılan satırlar taramayla birlikte saklanır (`security_scan_suppressed`) ve orada gösterilir. Girişten önceki başarısızlıkları arayan kurallar da tarayıcınınkileri saymaz.
+`source_addresses` yoksa hiçbir şey dışarıda bırakılmaz.
+
+`security.Store.ScannerWindows` aynı pencereleri bağlantı bulgusu üreten diğer kaynaklara verir. Onlar 1. ve 2. koşulu uygulamak, 3. ve 4.'ye kendi gördükleri için karar vermek zorundadır.
+
+## 7. API {#_7-api}
+
+| Yetki | Ne | Kim |
+|---|---|---|
+| `security.read` | durum, hedefler, çalışmalar, dışarıda bırakılan satırlar | admin, owner |
+| `security.write` | taramayı durdurma | admin, owner |
+| `security.scanner.manage` | onay, ayarlar, hedefler, kanıt, şimdi tara | tarayıcı (browser) oturumundaki admin ve owner; API anahtarı ve telefon değil |
+| `security.scanner.run` | tarama alma, haber verme | `scanner` rolündeki API anahtarları |
+
+Endpoint'ler [api.md](/tr/contracts/api) "Güvenlik bulguları" bölümünde ve `openapi.yaml`'dadır. Audit log: `security.scanner.consent`, `.settings.update`, `.target.create`, `.update`, `.verify`, `.run`, `.delete`,
+`security.scanner.job.start`, `.cancel`.
+
+## 8. Saklama {#_8-storage}
+
+| Tablo | İçeriği |
+|---|---|
+| `security_scan_settings` | ayarlar ve onay |
+| `security_scan_targets`, `security_scan_checks` | hedefler ve her taramalarının ne zaman sırada olduğu |
+| `security_scan_jobs` | taramalar (90 gün); benzersiz bir index aynı anda tek çalışmaya izin verir |
+| `security_scan_suppressed` | dışarıda bırakılan satırlar (§6), taramalarıyla |
+| `security_scanners` | son bir haftada iş isteyen tarayıcılar |
+
+Ayarlar ve hedefler organizasyonun veri dışa aktarımındadır; alan adını kanıtlayan token'lar değildir.

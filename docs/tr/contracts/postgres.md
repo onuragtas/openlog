@@ -475,6 +475,11 @@ Bulgular, geçmişleri ve istisnaları, dış tarayıcı çalışmaları, log ku
 kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `0113`, outbox'a `finding` ve `security_digest` türlerini, API anahtarlarına
 `findings_writer` rolünü ekler.
 
+## Güvenlik tarayıcısı (`0114_security_scanner`) {#security-scanner-0114-security-scanner}
+
+`openlog-scanner`'ın neye bakabileceği, takvimi, taramaları ve bunların yol açtığı log satırları; [scanner.md](/tr/contracts/scanner) §8'de listelenir. İki kural
+tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizasyonun aynı anda en çok bir süren taraması olur (kısmi unique index). `scanner` API anahtarı rolünü ekler.
+
 ## Job izleme (`0096_job_monitors`) {#job-monitoring-0096-job-monitors}
 
 `job_monitors` tanımdır (ad, takvim türü, cron ifadesi ve saat dilimi veya raporlama

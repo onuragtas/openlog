@@ -659,6 +659,34 @@ much the leader does at once.
 | `OPENLOG_CLOUD_CONNECTION_MAX_CONCURRENT` | `2` | api | Concurrent polls of one connection (1–`OPENLOG_CLOUD_TENANT_MAX_CONCURRENT`), so a connection covering many regions does not burst requests at one cloud account and trip its rate limits |
 | `OPENLOG_CLOUD_REQUEST_TIMEOUT` | `30s` | api | Bound for one provider HTTP request (1s–5m) |
 
+## openlog-scanner (D-162)
+
+Read by the optional scanner only ([operations/scanner.md](../operations/scanner.md)); openlog itself has no setting for it. It needs no Kafka, ClickHouse or PostgreSQL.
+
+| Variable | Default | Description |
+|---|---|---|
+| `OPENLOG_SCANNER_API_URL` | `` | Required. Address of the openlog API without `/api/v1`, e.g. `http://openlog:8080` |
+| `OPENLOG_SCANNER_API_KEY` / `OPENLOG_SCANNER_API_KEY_FILE` | `` | Required. API key with the role `scanner`, or a file that holds it |
+| `OPENLOG_SCANNER_INSTANCE` | host name | Name of this scanner in the console |
+| `OPENLOG_SCANNER_SCANS` | `` | Comma-separated subset of `trivy`, `nuclei`, `openvas`, `github`, `domain`; empty = everything that is set up |
+| `OPENLOG_SCANNER_POLL_SECONDS` | `60` | How often it asks for work (5–3600) |
+| `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Requests per second of Nuclei (1–500) |
+| `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Certificate log search; `off` = certificates are not looked at |
+| `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | Read-only token for GitHub audits; empty = none |
+| `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | API of GitHub, or of a GitHub Enterprise Server (`https://<host>/api/v3`) |
+| `OPENLOG_SCANNER_OPENVAS_URL` | `` | Address of `openvasd`, e.g. `http://openvasd:3000`; empty = no network scans |
+| `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | The engine's `API_KEY` |
+| `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Directory with the feed's `vt-metadata.json`, read-only |
+| `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Percent of time in which something waited for a processor, above which nothing is scanned (1–100) |
+| `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | The same for everything waiting for memory |
+| `OPENLOG_SCANNER_MAX_IO_PRESSURE` | `30` | The same for everything waiting for disks |
+| `OPENLOG_SCANNER_PRESSURE_REQUIRED` | `true` | `false` scans although the kernel does not tell the pressure |
+| `OPENLOG_SCANNER_WORK_DIR` / `OPENLOG_SCANNER_CACHE_DIR` | `/tmp` / `/var/cache/openlog-scanner` | Temporary files, and Trivy's database (about 2 GB) |
+| `OPENLOG_SCANNER_TRIVY_PATH` / `OPENLOG_SCANNER_NUCLEI_PATH` / `OPENLOG_SCANNER_NUCLEI_TEMPLATES` | set in the image | The programs; empty = that scan is not offered |
+| `OPENLOG_SCANNER_ALIVE_FILE` | `/tmp/openlog-scanner-alive` | Touched while it works; `openlog-scanner -healthcheck` reads it |
+
+Compose also reads `OPENLOG_SCANNER_IMAGE`, `OPENLOG_SCANNER_CPUS`, `OPENLOG_SCANNER_MEMORY`, `OPENLOG_OPENVAS_CPUS`, `OPENLOG_OPENVAS_FEED_IMAGE`, `OPENLOG_OPENVAS_NOTUS_IMAGE` and `OPENLOG_OPENVAS_STORAGE_KEY` (the engine keeps running scans encrypted with it).
+
 ## Report chart images (`openlog-renderer`, api, allinone; D-097)
 
 Optional PNG widget images in scheduled report e-mails ([operations/reports.md](../operations/reports.md)). Without

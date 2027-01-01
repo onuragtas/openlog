@@ -488,6 +488,10 @@ suspicious commands. Results of your own scanners come in over the API, as SARIF
 accepting a risk always has an end date. Severe events reach your alert channels at once, the rest once a day. Admins and owners only. The hosts must send
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
 
+`openlog-scanner`, an optional container, scans your hosts (OpenVAS), domains (Nuclei, SPF, DKIM, DMARC, certificate logs), container images (Trivy) and GitHub accounts on a
+schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. See
+[Security scanner](operations/scanner.md).
+
 ## Alerts
 
 ![Incidents](images/alerts-incidents.png)

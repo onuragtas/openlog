@@ -336,7 +336,7 @@ image'lar veya kimlik doğrulamasız erişilebilen bir mirror).
 install-server.sh kurulumlarının compose dosyaları ve, 0.1.26'dan beri `OPENLOG_UPDATER_SELF_UPDATE` ile, `openlog-updater`
 container'ının kendisi ([Updater'ın kendini güncellemesi](#updater-self-update)).
 
-**Otomatik güncellenmeyenler:** `bootstrap`, `loadgen`, `openlog-renderer`, üçüncü parti image'lar (Kafka, ClickHouse,
+**Otomatik güncellenmeyenler:** `bootstrap`, `loadgen`, `openlog-renderer`, `openlog-scanner`, üçüncü parti image'lar (Kafka, ClickHouse,
 PostgreSQL), `OPENLOG_UPDATER_SELF_UPDATE=off` iken updater container'ı (veya install-server.sh kurulumları dışında `auto`:
 `updater_outdated` bildirimi) ve 0.1.26'dan eski updater container'ları (install-server.sh'ı veya
 `docker compose --profile updater up -d openlog-updater` komutunu bir kez çalıştır).

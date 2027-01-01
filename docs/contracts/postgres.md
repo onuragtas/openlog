@@ -477,6 +477,11 @@ listed in [security.md](security.md) §8 and explained in the migration. `securi
 CHECK constraints keep an accepted finding from having no end date. `0113` adds the outbox kinds `finding` and `security_digest`, and the API key role
 `findings_writer`.
 
+## Security scanner (`0114_security_scanner`)
+
+What `openlog-scanner` may look at, its schedule, its scans and the log lines they caused; listed in [scanner.md](scanner.md) §8. Two rules are in the
+tables: scanning cannot be on without a recorded consent, and an organization has at most one running scan (partial unique index). Adds the API key role `scanner`.
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

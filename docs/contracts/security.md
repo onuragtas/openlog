@@ -61,12 +61,12 @@ Resolved findings are deleted after 400 days.
 |---|---|---|
 | `security.read` | findings, exceptions, rules, scans, settings | admin, owner |
 | `security.write` | acknowledge, resolve, reopen, assign, note, accept, rules, settings | admin, owner |
-| `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer` |
+| `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer`; the role `scanner` for the scan it holds |
 
 Findings say where an organization is weak, so members and viewers do not see them. The permissions are rows of the matrix in
 `internal/auth/roles.go`; there is no way to give them to a single member yet.
 
-`findings_writer` is a role for API keys only. Such a key can send results and do nothing else, not even read; use it for scanners.
+`findings_writer` is a role for API keys only. Such a key can send results and do nothing else, not even read; use it for scanners of your own. openlog's own scanner has its own role and permissions ([scanner.md](scanner.md) §1).
 
 Audit log: `security.finding.view` (every read of the details), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
@@ -149,6 +149,8 @@ told to (`logs.journald.enabled` or `logs.files`, both off by default); **withou
 another program's name (`logger -t sshd`) is recognized in the journal and not in a file. A host that receives the logs of others over syslog is
 reported as the host itself.
 
+What openlog's own scanner causes in a host's log during a scan is left out under narrow conditions and kept with the scan ([scanner.md](scanner.md) §6).
+
 `openlog-alert` evaluates every organization once a minute, in two streams (built-in and own rules), each leased to one pod
 (`security_rule_streams`). Nothing is missed and nothing counted twice:
 
@@ -204,7 +206,7 @@ curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&
 
 | Field of `run` | Meaning |
 |---|---|
-| `scanner` | the tool, `a-z0-9._-`; the `source` of its findings. `rules` and `openlog` are reserved |
+| `scanner` | the tool, `a-z0-9._-`; the `source` of its findings. `rules`, `openlog` and names that begin with `openlog-` are reserved |
 | `id` | the scanner's own id of this execution. Sending a finished run again changes nothing (`duplicate: true`) |
 | `scope` | 1–100 names of what was looked at. Every finding is in one of them |
 | `status` | `complete`: everything in the scope was looked at. `partial`: some of it. `failed`: nothing can be concluded |
@@ -221,6 +223,8 @@ A run that is `partial` or `failed`, that never sends its last request (6 hours)
 **SARIF.** Identity is rule, file and fingerprint, never the line; results of one rule in one file without a fingerprint are one finding that lists its
 lines. Severity comes from `security-severity` (9, 7, 4), else from `level`. Suppressed, passed and absent results are left out. A
 file that says that its tool failed, or that has no `results`, is recorded as `partial` whatever `status` says.
+
+[openlog-scanner](scanner.md) uses the same format for its own scans.
 
 ### 7.1 For code inside openlog
 

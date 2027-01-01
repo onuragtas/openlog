@@ -73,7 +73,8 @@ means the operation needs a signed-in user whatever the key's role.
 | Delete any error group comment | | | ✓ | ✓ | ✓ |
 | Create, change and delete service level objectives (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
 | Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ |
-| Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`) |
+| Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`; `scanner` for the scan it holds) |
+| Choose what is scanned (`/security/scanner/settings`, `/targets`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), read dashboards (private ones: creator only), export | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create, import and duplicate dashboards; change/delete **own** dashboards | | ✓ | ✓ | ✓ | ✓ |
@@ -350,14 +351,14 @@ Admin or owner. `204`, or `404` when the organization has no such file. Audit `s
 
 ### `GET /api/v1/api-keys`
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` is what the key may do (`viewer`, `member`, `admin` or `findings_writer`; [Roles](#roles), D-133). `scope` is derived from it
+`role` is what the key may do (`viewer`, `member`, `admin`, `findings_writer` or `scanner`; [Roles](#roles), D-133). `scope` is derived from it
 and kept for older clients: `read` for a viewer key, `write` for a member or admin key.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}`
 `201 {"api_key": {…}, "key": "ola_…"}` — **shown once**. `expires_at` (optional) must be in the future.
 `role` is `viewer` (the default when it is absent, so older clients keep creating read-only keys), `member`,
-`admin` or `findings_writer` (sends scanner results and does nothing else, [security.md](security.md) §3); anything else →
-`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer"). A key above
+`admin`, `findings_writer` (sends scanner results and does nothing else, [security.md](security.md) §3) or `scanner` (for `openlog-scanner` only, [scanner.md](scanner.md) §1); anything else →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner"). A key above
 `viewer` needs an admin or owner, and nobody creates a key more capable than their own role
 (`403 permission_denied`). Audit `api_key.create` carries `details.role`.
 
@@ -2087,6 +2088,11 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest |
 | `GET /security/scans` | latest run per scanner and scope |
+| `GET /security/scanner` · `PUT …/settings` | state of the scanner; settings and consent |
+| `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | targets, proof of a domain, scan now |
+| `GET /security/scanner/candidates` | hosts with their addresses, and images that containers run |
+| `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | scans; stop one; log lines it caused that were not reported |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | `openlog-scanner` only: take work, report |
 | `POST /security/results` · `POST /security/results/sarif` | results of a scanner |
 
 ## Vulnerabilities

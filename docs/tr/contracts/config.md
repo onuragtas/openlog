@@ -658,6 +658,34 @@ iş yaptığını sınırlar.
 | `OPENLOG_CLOUD_CONNECTION_MAX_CONCURRENT` | `2` | api | Bir bağlantının eşzamanlı yoklaması (1–`OPENLOG_CLOUD_TENANT_MAX_CONCURRENT`), böylece çok region kapsayan bir bağlantı tek bulut hesabına ani istek yağdırıp rate limit'lerini tetiklemez |
 | `OPENLOG_CLOUD_REQUEST_TIMEOUT` | `30s` | api | Tek bir sağlayıcı HTTP isteğinin sınırı (1s–5m) |
 
+## openlog-scanner (D-162) {#openlog-scanner-d-162}
+
+Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operations/scanner)); openlog'un kendisinde bunun için ayar yoktur. Kafka, ClickHouse veya PostgreSQL gerektirmez.
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `OPENLOG_SCANNER_API_URL` | `` | Zorunlu. openlog API'sinin adresi, `/api/v1` olmadan, ör. `http://openlog:8080` |
+| `OPENLOG_SCANNER_API_KEY` / `OPENLOG_SCANNER_API_KEY_FILE` | `` | Zorunlu. `scanner` rolünde API anahtarı ya da onu içeren dosya |
+| `OPENLOG_SCANNER_INSTANCE` | host adı | Bu tarayıcının konsoldaki adı |
+| `OPENLOG_SCANNER_SCANS` | `` | `trivy`, `nuclei`, `openvas`, `github`, `domain` içinden virgülle ayrılmış seçim; boş = kurulu olanların hepsi |
+| `OPENLOG_SCANNER_POLL_SECONDS` | `60` | Ne sıklıkta iş istediği (5–3600) |
+| `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Nuclei'nin saniyedeki istek sayısı (1–500) |
+| `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Sertifika kayıtlarında arama; `off` = sertifikalara bakılmaz |
+| `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | GitHub denetimi için salt okunur token; boş = denetim yok |
+| `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | GitHub'ın ya da bir GitHub Enterprise Server'ın API'si (`https://<host>/api/v3`) |
+| `OPENLOG_SCANNER_OPENVAS_URL` | `` | `openvasd`'nin adresi, ör. `http://openvasd:3000`; boş = ağ taraması yok |
+| `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | Motorun `API_KEY` değeri |
+| `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Beslemenin `vt-metadata.json` dosyasının bulunduğu dizin, salt okunur |
+| `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Üstünde tarama yapılmayan işlemci bekleme yüzdesi (1–100) |
+| `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | Aynısı, her şeyin bellek beklediği süre için |
+| `OPENLOG_SCANNER_MAX_IO_PRESSURE` | `30` | Aynısı, her şeyin disk beklediği süre için |
+| `OPENLOG_SCANNER_PRESSURE_REQUIRED` | `true` | `false`, çekirdek baskı bilgisini vermese de tarar |
+| `OPENLOG_SCANNER_WORK_DIR` / `OPENLOG_SCANNER_CACHE_DIR` | `/tmp` / `/var/cache/openlog-scanner` | Geçici dosyalar ve Trivy'nin veritabanı (yaklaşık 2 GB) |
+| `OPENLOG_SCANNER_TRIVY_PATH` / `OPENLOG_SCANNER_NUCLEI_PATH` / `OPENLOG_SCANNER_NUCLEI_TEMPLATES` | image'da tanımlı | Programlar; boş = o tarama sunulmaz |
+| `OPENLOG_SCANNER_ALIVE_FILE` | `/tmp/openlog-scanner-alive` | Çalıştıkça güncellenir; `openlog-scanner -healthcheck` bunu okur |
+
+Compose ayrıca şunları okur: `OPENLOG_SCANNER_IMAGE`, `OPENLOG_SCANNER_CPUS`, `OPENLOG_SCANNER_MEMORY`, `OPENLOG_OPENVAS_CPUS`, `OPENLOG_OPENVAS_FEED_IMAGE`, `OPENLOG_OPENVAS_NOTUS_IMAGE` ve `OPENLOG_OPENVAS_STORAGE_KEY` (motor süren taramaları bununla şifreli tutar).
+
 ## Rapor grafik görselleri (`openlog-renderer`, api, allinone; D-097) {#report-chart-images-openlog-renderer-api-allinone-d-097}
 
 Zamanlanmış rapor e-postalarında isteğe bağlı PNG widget görselleri ([operations/reports.md](/tr/operations/reports)).

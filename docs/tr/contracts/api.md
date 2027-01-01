@@ -70,7 +70,8 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | Herhangi bir hata grubu yorumunu silme | | | ✓ | ✓ | ✓ |
 | Service level objective oluşturma, değiştirme ve silme (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
 | Güvenlik bulguları, istisnalar, kurallar ve ayarlar; okuma ve yazma (`/security/*`) | | | ✓ | ✓ | ✓ |
-| Tarayıcı sonucu gönderme (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (`findings_writer` da) |
+| Tarayıcı sonucu gönderme (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (`findings_writer` da; `scanner` yalnızca elindeki taramanın) |
+| Neyin taranacağını seçme (`/security/scanner/settings`, `/targets`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), dashboard okuma (özel olanlar: yalnızca oluşturan), dışa aktarma | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Dashboard oluşturma, içe aktarma ve çoğaltma; **kendi** dashboard'larını değiştirme/silme | | ✓ | ✓ | ✓ | ✓ |
@@ -339,14 +340,14 @@ Admin veya owner. `204` veya organizasyonda böyle bir dosya yoksa `404`. Audit:
 
 ### `GET /api/v1/api-keys` {#get-api-v1-api-keys}
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` anahtarın neler yapabileceğidir (`viewer`, `member`, `admin` veya `findings_writer`; [Roller](#roles), D-133). `scope` bundan türetilir
+`role` anahtarın neler yapabileceğidir (`viewer`, `member`, `admin`, `findings_writer` veya `scanner`; [Roller](#roles), D-133). `scope` bundan türetilir
 ve eski istemciler için tutulur: viewer anahtarı için `read`, member veya admin anahtarı için `write`.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}` {#post-api-v1-api-keys-name-role-expires-at}
 `201 {"api_key": {…}, "key": "ola_…"}`: **bir kez gösterilir**. `expires_at` (isteğe bağlı) gelecekte olmalıdır.
 `role`, `viewer` (yoksa varsayılan budur, böylece eski istemciler salt okunur anahtar oluşturmaya devam eder), `member`,
-`admin` veya `findings_writer` (tarayıcı sonucu gönderir, başka bir şey yapamaz; [security.md](/tr/contracts/security) §3) olur; başka her şey →
-`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer"). `viewer` üstündeki anahtar
+`admin`, `findings_writer` (tarayıcı sonucu gönderir, başka bir şey yapamaz; [security.md](/tr/contracts/security) §3) veya `scanner` (yalnızca `openlog-scanner` için, [scanner.md](/tr/contracts/scanner) §1) olur; başka her şey →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner"). `viewer` üstündeki anahtar
 admin veya owner ister ve kimse kendi rolünden daha yetenekli bir anahtar oluşturamaz
 (`403 permission_denied`). `api_key.create` audit kaydı `details.role` taşır.
 
@@ -2045,6 +2046,11 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
 | `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
+| `GET /security/scanner` · `PUT …/settings` | tarayıcının durumu; ayarlar ve onay |
+| `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | hedefler, alan adı kanıtı, şimdi tara |
+| `GET /security/scanner/candidates` | adresleriyle host'lar ve container'ların çalıştırdığı image'lar |
+| `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | taramalar; durdurma; taramanın yol açtığı ve bildirilmeyen log satırları |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | yalnızca `openlog-scanner`: iş alma, haber verme |
 | `POST /security/results` · `POST /security/results/sarif` | tarayıcı sonuçları |
 
 ## Güvenlik açıkları {#vulnerabilities}

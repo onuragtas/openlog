@@ -448,6 +448,10 @@ risk kabulünün her zaman bir bitiş tarihi olur. Ciddi olaylar alarm kanallar�
 journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
 [Güvenlik bulguları](/tr/contracts/security).
 
+İsteğe bağlı bir container olan `openlog-scanner`; host'larını (OpenVAS), alan adlarını (Nuclei, SPF, DKIM, DMARC, sertifika kayıtları), container image'larını (Trivy) ve GitHub hesaplarını bir takvime göre,
+her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar. Varsayılan olarak kapalıdır ve onay ister, çünkü testler taradıkları şeyde komut çalıştırabilir. Bkz.
+[Güvenlik tarayıcısı](/tr/operations/scanner).
+
 ## Alerts {#alerts}
 
 ![Incident'lar](../images/alerts-incidents.png)
