@@ -193,6 +193,10 @@ func (m *Manager) loadInstall(ctx context.Context) {
 func (m *Manager) Startup() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.st.Phase == StateDownloading {
+		m.abandonLocked() // the agent was killed while it downloaded
+		return
+	}
 	if m.st.Phase != StateRestarting {
 		return
 	}
@@ -207,6 +211,13 @@ func (m *Manager) Startup() {
 		return
 	}
 	m.finishLocked(st)
+}
+
+// abandonLocked forgets an installation that ended with the agent. Nothing is wrong with the version, so it starts again at once.
+func (m *Manager) abandonLocked() {
+	m.st = State{}
+	m.setLocked("", "")
+	m.cleanup()
 }
 
 func (m *Manager) cleanup() {
@@ -487,6 +498,12 @@ func (m *Manager) install(ctx context.Context, e effective, installed string) {
 	m.mu.Unlock()
 	m.log.Info(m.o.Component.Title+" installation started", "operation", op, "version", e.target, "installed", installed)
 	if err := m.stage(ctx, e, installed); err != nil {
+		if ctx.Err() != nil {
+			m.mu.Lock()
+			m.abandonLocked()
+			m.mu.Unlock()
+			return
+		}
 		m.mu.Lock()
 		m.setLocked(StateFailed, err.Error())
 		m.mu.Unlock()
