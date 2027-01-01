@@ -160,7 +160,7 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
 
       {language !== undefined && (
         <Section title={t("security.settings.language")} description={t("security.settings.languageHint")}>
-          <Field id={`${id}-language`} label={t("security.settings.language")} className="sm:w-80">
+          <Field id={`${id}-language`} label={t("security.settings.languageLabel")} className="sm:w-80">
             <NativeSelect id={`${id}-language`} value={language} onChange={(e) => setLanguage(e.target.value as typeof language)}>
               <option value="">{t("security.settings.languageOrg")}</option>
               <option value="en">English</option>

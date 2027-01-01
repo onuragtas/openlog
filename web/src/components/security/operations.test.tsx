@@ -92,7 +92,7 @@ it("marks a new port as expected on every host", async () => {
   const { user } = await open(`/security/findings/${mockPortFinding()}`);
   await user.click(await screen.findByRole("button", { name: "This is expected" }, LONG));
   await user.click(screen.getByRole("radio", { name: "On every host" }));
-  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(screen.getByRole("button", { name: "Mark as expected" }));
   await waitFor(() => expect(mockOperations().allowed).toEqual([{ id: MOCK_FINDING_IDS.sudo, every_host: true, note: "" }]));
 });
 
@@ -104,7 +104,7 @@ it("lists the known ports, and expects a learned one", async () => {
   const form = within(screen.getByTestId("port-form"));
   expect(form.getByLabelText("Port")).toHaveValue(443);
   await user.selectOptions(form.getByLabelText("Host"), "All hosts");
-  await user.click(form.getByRole("button", { name: "Save" }));
+  await user.click(form.getByRole("button", { name: "Mark as expected" }));
   await waitFor(() => expect(mockOperations().ports[0]).toMatchObject({ host_id: "", port: 443, state: "expected" }));
   await user.click(within(screen.getAllByTestId("known-port")[0]!).getByRole("button", { name: "Remove" }));
   expect(screen.getByRole("button", { name: "Remove; hosts that learned it keep it" })).toBeVisible();
@@ -127,7 +127,7 @@ it("saves the new settings, and leaves out what an older server does not know", 
   const { user } = await open("/security/settings");
   const form = within(await screen.findByTestId("security-settings", {}, LONG));
   await user.click(form.getByLabelText("Send it also when nothing is new"));
-  await user.selectOptions(form.getByLabelText("Language of the messages"), "tr");
+  await user.selectOptions(form.getByLabelText("Language"), "tr");
   await user.type(form.getByLabelText("Account names"), "svc-old, svc-archive");
   await user.clear(form.getByLabelText("Days"));
   await user.type(form.getByLabelText("Days"), "120");

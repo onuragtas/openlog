@@ -5698,6 +5698,7 @@ export const tr: Messages = {
       digestDaily: "Yeni bir şey yokken de gönder",
       digestDailyHint: "O zaman özetin gelmediği gün, openlog'da ya da kanalda bir sorun olduğunu gösterir.",
       language: "Mesajların dili",
+      languageLabel: "Dil",
       languageHint: "Güvenlik mesajlarının ve Telegram botunun cevaplarının dili. Kanalın ayrı bir dili olabilir; onu kanalda seçin.",
       languageOrg: "Organizasyonun dili",
       decoys: "Yem SSH hesapları",

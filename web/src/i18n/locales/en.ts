@@ -5697,6 +5697,7 @@ export const en = {
       digestDaily: "Send it also when nothing is new",
       digestDailyHint: "Then a day without the digest tells you that something is wrong with openlog or the channel.",
       language: "Language of the messages",
+      languageLabel: "Language",
       languageHint: "Of security messages and the answers of the Telegram bot. A channel can have its own; set that in the channel.",
       languageOrg: "As the organization",
       decoys: "Decoy SSH accounts",
