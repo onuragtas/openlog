@@ -197,6 +197,8 @@ type findingDetailJSON struct {
 	History             []securityHistoryJSON  `json:"history"`
 	// Blockable are the addresses on the internet that the finding names; the console offers to block them.
 	Blockable []string `json:"blockable_addresses"`
+	// AllowKind: it is about something that can be marked as expected with POST .../allow.
+	AllowKind string `json:"allow_kind"`
 	// Context is what was known when it opened, Addresses what is known about the addresses in it now.
 	Context   map[string]string `json:"context"`
 	Addresses []addressJSON     `json:"addresses"`
@@ -231,7 +233,7 @@ func findingDetailResponse(f *security.Finding) findingDetailJSON {
 	out := findingDetailJSON{findingJSON: findingResponse(f), Description: f.Description, Remediation: f.Remediation, References: f.References,
 		Scope: f.Scope, HostVerified: f.HostVerified, ReopenCount: f.ReopenCount, AcknowledgedAt: optTime(f.AcknowledgedAt),
 		AcknowledgedByEmail: f.AcknowledgedBy, ResolvedAt: optTime(f.ResolvedAt), ResolvedByEmail: f.ResolvedByEmail, ResolveReason: f.ResolveReason,
-		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}, Context: f.Context, Addresses: []addressJSON{}, Blockable: f.BlockableAddresses()}
+		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}, Context: f.Context, Addresses: []addressJSON{}, Blockable: f.BlockableAddresses(), AllowKind: f.AllowKind()}
 	for _, e := range f.Evidence {
 		attrs := e.Attributes
 		if attrs == nil {

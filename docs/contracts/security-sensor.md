@@ -131,12 +131,13 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-privilege-gain` root without sudo, su or setuid | T1068 | critical |
 | `openlog.sensor-temp-program` program in `/tmp`, `/dev/shm` | T1059, T1036.005 | medium |
 | `openlog.sensor-shell-connection` a shell itself connects to the internet | T1059.004, T1095 | critical |
-| `openlog.sensor-outbound` not on the allowlist | T1071, T1041 | high |
+| `openlog.sensor-outbound` not on the allowlist and not learned | T1071, T1041 | high |
 | `openlog.sensor-listed-connection` connection to a server that controls malware, or to a criminal network | T1071 | critical |
 | `openlog.sensor-silent` | T1562.001 | high, sent at once |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | medium |
-| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium, medium, high (sent at once) |
+| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium (high and at once for a host without a sensor that is known for a week), medium, high (sent at once) |
 | `openlog.host-no-system-log` the sensor reports and no system log arrives ([security-operations.md](security-operations.md) §2) | T1562.006 | high, sent at once |
+| `openlog.host-new-port` a program listens where other machines can reach it ([security-operations.md](security-operations.md) §7) | T1571 | high, sent at once |
 | `openlog.machine-new` a machine without an agent on a known network, off until switched on ([discovery.md](discovery.md) §5) | T1200 | medium |
 
 More than 50 unexplained changes of one category in one report are 50 findings and one that says how many there were.
@@ -144,9 +145,9 @@ More than 50 unexplained changes of one category in one report are 50 findings a
 **Silence.** Ingest writes down directly in PostgreSQL when it heard from a sensor and since when it has been listening (`ingest_liveness`), so a slow pipeline is not mistaken for a silent host. A sensor is silent after 3.5 minutes, a host that signs after
 15 minutes, if an ingest process was listening all that time. The finding closes by itself when it reports again. Somebody with root can stop the sensor; they cannot keep that secret.
 
-**Outbound allowlist.** For 7 days after the sensor first reported connections, a host's destinations are only collected. Then they are **proposed**; nothing is allowed until an administrator says so. Shells, interpreters (Python, PHP, Node.js, Java…) and download tools (curl, wget, nc,
+**Outbound allowlist.** For 7 days after the sensor first reported connections, a host's destinations are only collected. Then they count as allowed and are shown for review ([security-operations.md](security-operations.md) §8); with `learned_counts: false` they are only proposed, and nothing is allowed until an administrator says so. Shells, interpreters (Python, PHP, Node.js, Java…) and download tools (curl, wget, nc,
 ssh…) connect to whatever they are told to: they are listed for a decision one by one and never proposed. Internal addresses (RFC 1918, 100.64.0.0/10, link-local, ULA) are one destination, `internal`, and never a finding of this rule. A program with more than 5 addresses on one port is
-proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only after alerts were switched on, and only for hosts that have learned.
+proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only for hosts that have learned.
 
 ## 7. API
 

@@ -130,12 +130,13 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-privilege-gain` sudo, su ya da setuid olmadan root | T1068 | kritik |
 | `openlog.sensor-temp-program` `/tmp`, `/dev/shm` içinden program | T1059, T1036.005 | orta |
 | `openlog.sensor-shell-connection` shell'in kendisi internete bağlanıyor | T1059.004, T1095 | kritik |
-| `openlog.sensor-outbound` izin listesinde yok | T1071, T1041 | yüksek |
+| `openlog.sensor-outbound` izin listesinde yok ve öğrenilmemiş | T1071, T1041 | yüksek |
 | `openlog.sensor-listed-connection` zararlı yazılım yöneten bir sunucuya ya da suç ağına bağlantı | T1071 | kritik |
 | `openlog.sensor-silent` | T1562.001 | yüksek, hemen gönderilir |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | orta |
-| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta, orta, yüksek (hemen gönderilir) |
+| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta (sensörü olmayan ve bir haftadır tanınan sunucuda yüksek ve hemen), orta, yüksek (hemen gönderilir) |
 | `openlog.host-no-system-log` sensör bildiriyor ama sistem logu gelmiyor ([security-operations.md](security-operations.md) §2) | T1562.006 | yüksek, hemen bildirilir |
+| `openlog.host-new-port` bir program başka makinelerin erişebildiği yerde dinliyor ([security-operations.md](security-operations.md) §7) | T1571 | yüksek, hemen bildirilir |
 | `openlog.machine-new` bilinen bir ağda agent'ı olmayan makine; açılana kadar kapalı ([discovery.md](/tr/contracts/discovery) §5) | T1200 | orta |
 
 Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bulgu ve kaç tane olduğunu söyleyen bir bulgu açılır.
@@ -143,9 +144,9 @@ Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bu
 **Susma.** Ingest, sensörden ne zaman haber aldığını ve ne zamandır dinlediğini (`ingest_liveness`) doğrudan PostgreSQL'e yazar; böylece yavaş bir hat susan host sanılmaz. Sensör 3,5 dakika, imzalayan host
 15 dakika sonra, bu süre boyunca bir ingest dinliyorsa susmuş sayılır. Yeniden haber gelince bulgu kendiliğinden kapanır. Root olan biri sensörü durdurabilir; bunu gizleyemez.
 
-**Dış bağlantı izin listesi.** Sensör bağlantıları ilk bildirdikten sonra 7 gün boyunca host'un hedefleri yalnız toplanır. Sonra **önerilir**; yönetici söylemeden hiçbirine izin verilmez. Shell'ler, yorumlayıcılar (Python, PHP, Node.js, Java…) ve indirme araçları (curl, wget, nc,
+**Dış bağlantı izin listesi.** Sensör bağlantıları ilk bildirdikten sonra 7 gün boyunca host'un hedefleri yalnız toplanır. Sonra izinli sayılır ve gözden geçirilmek üzere gösterilir ([security-operations.md](security-operations.md) §8); `learned_counts: false` ile yalnız önerilir ve yönetici söylemeden hiçbirine izin verilmez. Shell'ler, yorumlayıcılar (Python, PHP, Node.js, Java…) ve indirme araçları (curl, wget, nc,
 ssh…) kendilerine ne söylenirse oraya bağlanır: tek tek karar için listelenir, hiçbir zaman önerilmez. İç adresler (RFC 1918, 100.64.0.0/10, link-local, ULA) tek hedeftir, `internal`, ve bu kuralın bulgusu olmaz. Bir portta 5'ten fazla adrese giden program
-o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `openlog.sensor-outbound` yalnız alarmlar açıldıktan sonra ve yalnız öğrenmesi biten host'larda ateşlenir.
+o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `openlog.sensor-outbound` yalnız öğrenmesi biten host'larda ateşlenir.
 
 ## 7. API {#_7-api}
 

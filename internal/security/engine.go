@@ -71,6 +71,8 @@ type EngineOptions struct {
 	OS OSReader
 	// SystemLogs reads which hosts send their system log; nil = one that does not raises no finding (system_log.go).
 	SystemLogs SystemLogReader
+	// Ports reads the listening ports of the hosts; nil = a new one raises no finding (ports.go).
+	Ports PortReader
 	// Machines reads what hosts say about their networks; nil = nobody looks for machines without an agent (machines.go).
 	Machines MachineReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
@@ -93,6 +95,10 @@ type Engine struct {
 	osAt    map[string]time.Time // organization -> when its operating systems were
 	// systemLogAt is when it was last looked at whose system log arrives.
 	systemLogAt map[string]time.Time
+	// learned is what was connected to while learning (outbound_learned.go).
+	learned map[string]*learnedOutbound
+	// portsAt is when its listening ports were.
+	portsAt map[string]time.Time
 	// originAt and imagesAt are when the origin of what it runs was last judged, and its containers were last read (origin.go).
 	originAt, imagesAt map[string]time.Time
 
@@ -120,7 +126,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{}, portsAt: map[string]time.Time{}, learned: map[string]*learnedOutbound{},
 		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
@@ -1068,6 +1074,9 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_questions WHERE asked_at < $1 AND status IN ('done', 'failed')`, reviewStepsKept},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
+		{`DELETE FROM security_ports WHERE state <> 'expected' AND last_seen < $1`, portKeep},
+		{`DELETE FROM security_port_hosts WHERE snapshot_at < $1`, portKeep},
+		{`DELETE FROM security_protection_changes WHERE at < $1`, 400 * 24 * time.Hour},
 		{`DELETE FROM network_machines WHERE last_seen_at < $1`, machineKeep},
 		{`DELETE FROM network_observers WHERE last_at < $1`, machineKeep},
 		{`DELETE FROM security_dmarc_reports WHERE end_at < $1`, dmarcKeep},

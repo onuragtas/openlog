@@ -63,3 +63,35 @@ CREATE UNIQUE INDEX IF NOT EXISTS security_exception_patterns_active ON security
 -- The pattern that made an exception; NULL = a person, for this finding.
 ALTER TABLE security_exceptions ADD COLUMN IF NOT EXISTS pattern_id uuid REFERENCES security_exception_patterns (id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS security_exceptions_pattern_idx ON security_exceptions (pattern_id) WHERE pattern_id IS NOT NULL AND ended_at IS NULL;
+
+-- Listening ports that other machines can reach (§7). host_id '' = expected on every host. program is the executable without its version numbers, or "image:<repository>" of
+-- the container that publishes the port. port 0 stands for every port above 32767, which programs choose anew at each start.
+CREATE TABLE IF NOT EXISTS security_ports (
+    org_id     uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+    host_id    text NOT NULL CHECK (length(host_id) <= 256),
+    protocol   text NOT NULL CHECK (protocol IN ('tcp', 'udp')),
+    port       integer NOT NULL CHECK (port BETWEEN 0 AND 65535),
+    program    text NOT NULL CHECK (length(program) <= 600),
+    state      text NOT NULL CHECK (state IN ('learned', 'reported', 'expected')),
+    first_seen timestamptz NOT NULL,
+    last_seen  timestamptz NOT NULL,
+    decided_by uuid REFERENCES users (id) ON DELETE SET NULL,
+    note       text NOT NULL DEFAULT '',
+    PRIMARY KEY (org_id, host_id, protocol, port, program)
+);
+CREATE INDEX IF NOT EXISTS security_ports_prune_idx ON security_ports (last_seen);
+-- Until when a host's ports are learned, and the snapshot that was looked at last.
+CREATE TABLE IF NOT EXISTS security_port_hosts (
+    org_id         uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+    host_id        text NOT NULL,
+    learning_until timestamptz NOT NULL,
+    snapshot_at    timestamptz NOT NULL,
+    PRIMARY KEY (org_id, host_id)
+);
+
+-- The list of outbound connections starts by itself (§8): what a host connected to while it was learned counts as allowed. false = a person decided, with outbound_alerts as
+-- it always was. Who had decided before this version keeps their decision. outbound_started_at is when this version first looked at the organization: what was seen until
+-- then is known too, so that an update reports nothing old.
+ALTER TABLE security_settings ADD COLUMN IF NOT EXISTS outbound_learned boolean NOT NULL DEFAULT true;
+ALTER TABLE security_settings ADD COLUMN IF NOT EXISTS outbound_started_at timestamptz;
+UPDATE security_settings s SET outbound_learned = false WHERE EXISTS (SELECT 1 FROM audit_log a WHERE a.org_id = s.org_id AND a.action = 'security.outbound.alerts');

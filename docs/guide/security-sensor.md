@@ -45,8 +45,7 @@ Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our
 ## The first week
 
 - **Right away:** changes of SSH keys, sudo, PAM, cron, services and setuid programs, suspicious commands, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
-- **After 7 days:** under **Security → Outbound connections** you find what your programs connected to. Allow what is right. Shells, interpreters and tools like `curl` are listed apart, because they connect to whatever they are told to.
-- **Then** switch on "Alert on connections outside the allowlist". From then on a new destination is a finding.
+- **After 7 days:** a connection to somewhere new and a new listening port are findings, by themselves. What the host did in its first week counts as normal. **This is expected** in a finding allows it for this host or for all. Under **Security → Outbound connections** you can review what was learned and reject what is not right.
 
 ## How the host is set up
 

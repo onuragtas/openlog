@@ -53,6 +53,7 @@ const (
 	StateOSExtended       = "os_extended"
 	StateMachineNew       = "machine_new"
 	StateNoSystemLog      = "no_system_log"
+	StateNewPort          = "new_port"
 )
 
 // What happens at the sign-in (field State).

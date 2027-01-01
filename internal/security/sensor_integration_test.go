@@ -277,7 +277,7 @@ func TestOutboundIsLearnedProposedAndOnlyThenReported(t *testing.T) {
 	conn("/opt/app/server", "192.168.3.4", 5432)
 	conn("/opt/app/server", "127.0.0.1", 6379)
 	conn("/usr/bin/curl", "203.0.113.8", 443)
-	e.must(e.s.SetOutboundAlerts(e.ctx, e.org, true, e.actor))
+	e.must(e.s.SetOutboundAlerts(e.ctx, e.org, true, false, e.actor))
 	e.sensorTick(10 * time.Second)
 	o, err := e.s.Outbound(e.ctx, e.org)
 	e.must(err)

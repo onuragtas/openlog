@@ -81,7 +81,7 @@ const ruleTextsTr = <String, Map<String, String>>{
     'finding_en': 'Host stopped reporting',
     'finding': 'Sunucu veri göndermeyi bıraktı',
     'description':
-        'Gönderdiğini imzalayan bir sunucu, openlog dinlerken 15 dakikadır hiçbir şey göndermedi. Açık bulguları olduğu gibi kalır: düzeldiği bilinen bir şey yok.',
+        'Gönderdiğini imzalayan bir sunucu, openlog dinlerken 15 dakikadır hiçbir şey göndermedi. Açık bulguları olduğu gibi kalır: düzeldiği bilinen bir şey yok. openlog\'un en az bir haftadır tanıdığı, güvenlik sensörü olmayan bir sunucu yüksek önemle ve hemen bildirilir, çünkü gittiğini başka hiçbir şey söylemez.',
     'remediation':
         'Sunucunun açık olduğunu ve infra agent\'ının çalıştığını kontrol edin. Sunucu yeniden veri gönderince bulgu kendiliğinden kapanır.',
   },
@@ -339,9 +339,9 @@ const ruleTextsTr = <String, Map<String, String>>{
     'finding_en': '{Image} connected to {Destination}:{DestinationPort}',
     'finding': '{Image}, {Destination}:{DestinationPort} adresine bağlandı',
     'description':
-        'Bir program, kendi ağınızın dışında ve giden bağlantı izin listesinin kapsamadığı bir adrese bağlandı. Yalnızca liste için uyarılar açıksa ve sunucu 7 gündür izleniyorsa bildirilir.',
+        'Bir program, kendi ağınızın dışında, giden bağlantı izin listesinin kapsamadığı ve openlog sunucuyu öğrenirken (ilk 7 gün) bağlanmadığı bir adrese bağlandı. Bir programın bir günde 5\'ten çok yeni adresi olursa kalanlar için tek bulgu açılır.',
     'remediation':
-        'Adresin ne olduğunu ve programın onunla neden konuştuğunu öğrenin. Doğruysa giden bağlantılar sayfasında izin verin.',
+        'Adresin ne olduğunu ve programın onunla neden konuştuğunu öğrenin. Doğruysa bulguda beklenen olarak işaretleyin ya da giden bağlantılar sayfasında izin verin.',
   },
   'openlog.sensor-pam': {
     'title': 'Giriş yapılandırması (PAM) değişti',
@@ -849,5 +849,14 @@ const ruleTextsTr = <String, Map<String, String>>{
         'Infra agent journal\'ı son bir güne ait bir kayda kadar okumuştu ve o kayıt artık journal\'da yok. journald önce en eski kayıtları siler; demek ki biri dosyaları sildi ya da değiştirdi. Daha önce gönderilenler openlog\'dadır.',
     'remediation':
         'Zamanı sunucudaki girişlerle ve komutlarla karşılaştırın. Journal\'ı kimse bilerek boşaltmadıysa sunucuyu ele geçirilmiş sayın ve openlog\'un önceki saatlerde aldıklarına bakın.',
+  },
+  'openlog.host-new-port': {
+    'title': 'Yeni dinleyen port',
+    'finding_en': 'New listening port: {Detail}',
+    'finding': 'Yeni dinleyen port: {Detail}',
+    'description':
+        'Bu sunucudaki bir program, başka makinelerin erişebildiği bir portu dinliyor ve openlog sunucuyu öğrenirken (ilk 7 gün) bunu yapmıyordu. Container\'ın dışarı açtığı portlar da sayılır; Docker onları ufw kurallarını atlayarak açar. Loopback adresindeki portlar dışarıda bırakılır.',
+    'remediation':
+        'Hangi program olduğunu ve kimin başlattığını öğrenin. Doğruysa beklenen olarak işaretleyin. Yalnız bu sunucuya lazımsa 127.0.0.1\'i dinletin; erişilmesi gerekiyorsa kimlerin bağlanabileceğini güvenlik duvarında sınırlayın. Orada kimse dinlemeyince bulgu kendiliğinden kapanır.',
   },
 };

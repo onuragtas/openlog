@@ -172,6 +172,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 		Vulns:      security.ClickHouseVulns{DB: db},
 		OS:         security.ClickHouseOS{DB: db},
 		SystemLogs: security.ClickHouseLogs{DB: db},
+		Ports:      security.ClickHousePorts{DB: db},
 		Machines:   security.ClickHouseMachines{DB: db},
 		Images:     security.ClickHouseImages{DB: db},
 		Instance:   instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),

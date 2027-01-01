@@ -4,6 +4,7 @@ package security
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -159,4 +160,195 @@ func TestAProtectionThatStandsStillIsNoticed(t *testing.T) {
 	// One that failed and is tried again later is no standstill.
 	e.exec(`UPDATE alert_notifications SET next_attempt_at = $1`, e.clock().Add(time.Hour))
 	stalled("")
+}
+
+// inventory stores a complete snapshot with these items: category, key, data.
+func (e *engineEnv) inventory(host string, items ...[3]string) {
+	e.Helper()
+	at, id := e.clock(), uuid.NewString()
+	b, err := e.conn.PrepareBatch(e.ctx, "INSERT INTO openlog.inventory_items_local (tenant_id, host_id, snapshot_id, snapshot_time, category, item_key, data)")
+	e.must(err)
+	for _, x := range append(items, [3]string{"os", "os", `{"id":"debian"}`}) {
+		e.must(b.Append(e.tenant, host, id, at, x[0], x[1], x[2]))
+	}
+	e.must(b.Send())
+	e.must(e.conn.Exec(e.ctx, `INSERT INTO openlog.inventory_snapshots_local (tenant_id, host_id, snapshot_id, snapshot_time, item_count) VALUES ($1, $2, $3, fromUnixTimestamp64Milli(`+
+		fmt.Sprint(at.UnixMilli())+`), $4)`, e.tenant, host, id, uint32(len(items)+1)))
+}
+
+func listens(port int, exe string) [3]string {
+	return [3]string{"listening_port", fmt.Sprintf("tcp:0.0.0.0:%d", port), fmt.Sprintf(`{"protocol":"tcp","address":"0.0.0.0","port":%d,"process_exe":%q}`, port, exe)}
+}
+
+func TestANewListeningPort(t *testing.T) {
+	e := newSensorEnv(t)
+	e.en = NewEngine(e.s, ClickHouseLogs{DB: e.db}, EngineOptions{Instance: uuid.NewString(), Log: quiet(), Now: e.clock, Ports: ClickHousePorts{DB: e.db}})
+	channel := e.channel("telegram")
+	e.useChannels(channel)
+	const rule = "openlog.host-new-port"
+	known := func(host string, since time.Duration) {
+		e.exec(`INSERT INTO agent_hosts (org_id, host_id, host_name, first_seen_at, last_sync_at) VALUES ($1, $2, $2, $3, $4)`, e.org, host, e.clock().Add(-since), e.clock())
+	}
+	known("h1", 30*24*time.Hour)
+	known("h2", 24*time.Hour)
+	ssh, web := listens(22, "/usr/sbin/sshd"), listens(80, "/usr/sbin/nginx")
+	e.inventory("h1", ssh, web)
+	e.inventory("h2", ssh)
+	e.sensorTick(time.Minute)
+	e.want(rule)
+	// Both open another one: the new host still learns, the other is known for a month.
+	back := listens(8080, "/usr/bin/python3.12")
+	e.advance(time.Minute)
+	e.inventory("h1", ssh, web, back)
+	e.inventory("h2", ssh, back)
+	e.sensorTick(time.Minute)
+	e.want(rule, "h1 tcp 8080 by /usr/bin/python3.12 x1")
+	e.advance(2 * time.Minute)
+	e.tell()
+	if n := e.sent(alert.KindFinding); n != 1 {
+		t.Fatalf("%d messages", n)
+	}
+	// It is closed and opened again: the finding follows, and nobody is told a second time.
+	e.inventory("h1", ssh, web)
+	e.sensorTick(time.Minute)
+	if f := e.list1(rule, "tcp 8080 by /usr/bin/python3.12"); f.Status != StatusResolved {
+		t.Fatalf("closed, and the finding is %s", f.Status)
+	}
+	e.advance(time.Minute)
+	e.inventory("h1", ssh, web, back)
+	e.sensorTick(time.Minute)
+	f := e.list1(rule, "tcp 8080 by /usr/bin/python3.12")
+	if f.Status != StatusOpen {
+		t.Fatalf("open again, and the finding is %s", f.Status)
+	}
+	e.advance(2 * time.Minute)
+	e.tell()
+	if n := e.sent(alert.KindFinding); n != 1 {
+		t.Fatalf("%d messages after a restart", n)
+	}
+	// Expected on every host: this finding closes, and another host does not open one.
+	n, err := e.s.AllowFinding(e.ctx, e.org, f.ID, true, "debug server", e.actor)
+	e.must(err)
+	if n != 1 || e.list1(rule, "tcp 8080 by /usr/bin/python3.12").Status != StatusResolved {
+		t.Fatalf("%d closed", n)
+	}
+	known("h3", 30*24*time.Hour)
+	e.inventory("h3", ssh)
+	e.sensorTick(time.Minute)
+	e.advance(time.Minute)
+	e.inventory("h3", ssh, back, listens(4444, "/tmp/x"))
+	e.sensorTick(time.Minute)
+	e.want(rule, "h1 tcp 8080 by /usr/bin/python3.12 x2", "h3 tcp 4444 by /tmp/x x1")
+}
+
+func TestTheOutboundListStartsByItself(t *testing.T) {
+	e := newSensorEnv(t)
+	channel := e.channel("telegram")
+	e.useChannels(channel)
+	const rule = "openlog.sensor-outbound"
+	conn := func(program, ip string, port uint16) {
+		e.Helper()
+		e.send("h1", sensorevent.KindConnection, sensorevent.Connection{Program: program, RemoteIP: ip, RemotePort: port, Count: 1})
+	}
+	e.send("h1", sensorevent.KindStatus, sensorevent.Status{Files: true, Processes: true, Connections: true})
+	conn("/srv/app/releases/20270101/server", "203.0.113.7", 443)
+	conn("/usr/bin/bash", "203.0.113.9", 4444)
+	for i := range 7 { // a program that talks to a service with many addresses
+		conn("/usr/bin/node", fmt.Sprintf("198.51.100.%d", i+1), 443)
+	}
+	e.sensorTick(10 * time.Second)
+	e.sensorTick(8 * 24 * time.Hour)
+	o, err := e.s.Outbound(e.ctx, e.org)
+	e.must(err)
+	if !o.Alerts || !o.Learned || o.LearnedHosts != 1 || len(o.Proposals) == 0 {
+		t.Fatalf("not started, or nothing to review: %+v", o)
+	}
+	e.want(rule)
+	conn("/srv/app/releases/20270109/server", "203.0.113.7", 443) // the next release of the same program
+	conn("/srv/app/releases/20270109/server", "203.0.200.1", 443) // a neighbour of what is known
+	conn("/usr/bin/node", "192.0.2.77", 443)
+	conn("/srv/app/releases/20270109/server", "192.0.2.66", 443)
+	conn("/usr/bin/bash", "203.0.113.9", 4444) // a shell teaches nothing
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 /srv/app/releases/20270109/server to 192.0.2.66:443 x1", "h1 /usr/bin/bash to 203.0.113.9:4444 x1")
+
+	// A new program with fifty addresses is five findings and one for the rest.
+	for i := range 50 {
+		conn("/opt/new/crawler", fmt.Sprintf("192.0.%d.1", 100+i), 443)
+	}
+	e.sensorTick(10 * time.Second)
+	crawler := 0
+	for _, x := range e.items(rule) {
+		if strings.Contains(x, "crawler") {
+			crawler++
+		}
+	}
+	if crawler != maxSingleDestinations+1 {
+		t.Fatalf("%d findings about one program: %q", crawler, e.items(rule))
+	}
+	// Marking the one for the rest as expected closes all of them, and the program is quiet.
+	f := e.list1(rule, "/opt/new/crawler to many addresses:443")
+	if f.AllowKind() != AllowOutbound {
+		t.Fatalf("%+v", f)
+	}
+	n, err := e.s.AllowFinding(e.ctx, e.org, f.ID, false, "", e.actor)
+	e.must(err)
+	if n != maxSingleDestinations+1 {
+		t.Fatalf("%d closed", n)
+	}
+	conn("/opt/new/crawler", "192.0.99.1", 443)
+	// What was learned can be rejected in the review; then it is a finding like any other.
+	e.must(e.s.DecideOutbound(e.ctx, e.org, []OutboundRule{{Program: "/usr/bin/node", Destination: DestinationAny, Port: 443, Decision: OutboundReject}}, e.actor))
+	conn("/usr/bin/node", "198.51.100.1", 443)
+	e.sensorTick(10 * time.Second)
+	if f := e.list1(rule, "/opt/new/crawler to many addresses:443"); f.Status != StatusResolved {
+		t.Fatalf("expected, and %s again", f.Status)
+	}
+	e.list1(rule, "/usr/bin/node to 198.51.100.1:443")
+}
+
+// An installation that updates has seen connections for months. None of them becomes a finding on that day.
+func TestAnUpdateReportsNoOldConnections(t *testing.T) {
+	e := newSensorEnv(t)
+	e.send("h1", sensorevent.KindStatus, sensorevent.Status{Files: true, Processes: true, Connections: true})
+	e.sensorTick(10 * time.Second)
+	e.exec(`UPDATE security_sensors SET learning_since = $2 WHERE org_id = $1`, e.org, e.clock().Add(-60*24*time.Hour))
+	e.exec(`UPDATE security_settings SET outbound_started_at = NULL WHERE org_id = $1`, e.org)
+	e.exec(`INSERT INTO security_outbound_seen (org_id, host_id, program, destination, port, tool, first_seen, last_seen) VALUES ($1, 'h1', '/opt/app/server', '203.0.113.7', 443, '', $2, $2)`,
+		e.org, e.clock().Add(-20*24*time.Hour)) // after the learning, when nobody had switched the alerts on
+	e.en = e.newEngine()
+	e.sensorTick(10 * time.Second)
+	e.send("h1", sensorevent.KindConnection, sensorevent.Connection{Program: "/opt/app/server", RemoteIP: "203.0.113.7", RemotePort: 443, Count: 1})
+	e.sensorTick(10 * time.Second)
+	e.want("openlog.sensor-outbound")
+	e.send("h1", sensorevent.KindConnection, sensorevent.Connection{Program: "/opt/app/server", RemoteIP: "192.0.2.5", RemotePort: 443, Count: 1})
+	e.sensorTick(10 * time.Second)
+	e.want("openlog.sensor-outbound", "h1 /opt/app/server to 192.0.2.5:443 x1")
+}
+
+func TestASilentServerWithoutASensorIsUrgent(t *testing.T) {
+	e := newSensorEnv(t)
+	e.exec(`UPDATE ingest_liveness SET since = $1`, e.clock().Add(-24*time.Hour))
+	e.contact("sensor")
+	for host, age := range map[string]time.Duration{"old": 30 * 24 * time.Hour, "new": 24 * time.Hour, "sensor": 30 * 24 * time.Hour} {
+		e.exec(`INSERT INTO host_identities (org_id, host_id, public_key, enrolled_at, last_verified_at) VALUES ($1, $2, decode(md5($2) || md5($2), 'hex'), $3, $4)`, e.org, host, e.clock().Add(-age), e.clock())
+	}
+	e.advance(16 * time.Minute)
+	e.exec(`UPDATE ingest_liveness SET last_at = $1`, e.clock())
+	e.run()
+	got := map[string]string{}
+	rows, err := e.s.pool.Query(e.ctx, `SELECT subject_id, severity FROM security_findings WHERE org_id = $1 AND rule_id = $2`, e.org, RuleHostSilent)
+	e.must(err)
+	for rows.Next() {
+		var host, severity string
+		e.must(rows.Scan(&host, &severity))
+		got[host] = severity
+	}
+	e.must(rows.Err())
+	if want := map[string]string{"old": SeverityHigh, "new": SeverityMedium, "sensor": SeverityMedium}; !maps.Equal(got, want) {
+		t.Fatalf("%v, want %v", got, want)
+	}
+	if n := e.count(`SELECT count(*) FROM security_notices WHERE org_id = $1 AND bundle = 'host:old'`, e.org); n != 1 {
+		t.Fatal("nobody is told at once")
+	}
 }

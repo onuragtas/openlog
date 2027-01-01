@@ -14,6 +14,7 @@ func (s *Server) operationRoutes(route func(pattern string, act auth.Action, h a
 	route("POST /api/v1/security/exception-patterns", auth.ActWriteSecurity, s.createExceptionPattern)
 	route("POST /api/v1/security/exception-patterns/preview", auth.ActReadSecurity, s.previewExceptionPattern)
 	route("DELETE /api/v1/security/exception-patterns/{id}", auth.ActWriteSecurity, s.endExceptionPattern)
+	route("POST /api/v1/security/findings/{id}/allow", auth.ActWriteSecurity, s.allowFinding)
 	route("GET /api/v1/security/protection/changes", auth.ActReadSecurity, s.listProtectionChanges)
 	route("POST /api/v1/security/protection/changes/{id}/undo", auth.ActWriteSecurity, s.undoProtectionChange)
 }
@@ -173,5 +174,22 @@ func (s *Server) undoProtectionChange(w http.ResponseWriter, r *http.Request, p 
 		return err
 	}
 	writeJSON(w, http.StatusOK, protectionResponse(c))
+	return nil
+}
+
+// allowFinding marks a new port or connection as expected (security.AllowFinding).
+func (s *Server) allowFinding(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	var in struct {
+		EveryHost bool   `json:"every_host"`
+		Note      string `json:"note"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		return err
+	}
+	n, err := s.security.AllowFinding(r.Context(), p.OrgID, r.PathValue("id"), in.EveryHost, in.Note, s.securityActor(r, p))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"closed": n})
 	return nil
 }

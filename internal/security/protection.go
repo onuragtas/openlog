@@ -180,7 +180,7 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 		}
 	case "security.outbound.alerts":
 		if e.is("enabled", false) {
-			return one(ProtectionOutboundOff, "", map[string]any{})
+			return one(ProtectionOutboundOff, "", map[string]any{"learned": was("learned", true)})
 		}
 	case "security.sensor.forget":
 		return one(ProtectionSensor, orDefault(e.text("name"), e.target), nil)
@@ -231,7 +231,7 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 
 // comparedActions need the entry before them to be judged; those with a target the one about the same target.
 var comparedActions = []string{"security.rule.update", "security.settings.update", "security.scanner.settings.update", "security.scanner.target.update", "security.firewall.update",
-	"security.review.settings.update", "security.origin.settings.update"}
+	"security.review.settings.update", "security.origin.settings.update", "security.outbound.alerts"}
 
 // routingActions can take a channel away from the security messages.
 var routingActions = []string{"security.settings.update", "alert.channel.update", "alert.channel.delete", "alert.routing_rule.create", "alert.routing_rule.update",
@@ -719,7 +719,7 @@ func (s *Store) undo(ctx context.Context, orgID, kind, target string, undo map[s
 	case ProtectionException:
 		return s.EndPattern(ctx, orgID, target, a)
 	case ProtectionOutboundOff:
-		return s.SetOutboundAlerts(ctx, orgID, true, a)
+		return s.SetOutboundAlerts(ctx, orgID, true, undo["learned"] != false, a)
 	case ProtectionScannerOff:
 		return change(`UPDATE security_scan_settings SET enabled = true, updated_at = now() WHERE org_id = $1`, "security.scanner.settings.update", "security_scanner", map[string]any{"enabled": true}, orgID)
 	case ProtectionTargetOff:

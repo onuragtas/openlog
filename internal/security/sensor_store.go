@@ -458,24 +458,40 @@ type outboundPolicy struct {
 	alerts   bool
 	rules    map[string][]OutboundRule // by program
 	learning map[string]time.Time      // host -> end of its learning
+	// learnedCounts: what was seen while learning is allowed (outbound_learned.go). learned and fresh are loaded by the engine.
+	learnedCounts bool
+	learned       *learnedOutbound
+	fresh         map[outboundKey]map[string]bool
 }
 
-// allowed is "true" or "false", or "" when nobody asked: alerts are off, the host is still learning, or the address is not outside.
-func (p *outboundPolicy) allowed(host, program, scope, addr string, port int, now time.Time) string {
+// allowed is "true" or "false", or "" when nobody asked: alerts are off, the host was still learning at that time, or the address is not outside.
+func (p *outboundPolicy) allowed(host, program, scope, addr string, port int, at time.Time) string {
 	until, ok := p.learning[host]
-	if !p.alerts || !ok || now.Before(until) || scope != ScopeExternal {
+	if p.learned != nil && ok {
+		until = p.learned.cutoff[host]
+	}
+	if !p.alerts || !ok || at.Before(until) || scope != ScopeExternal {
 		return ""
 	}
-	ip, _ := netip.ParseAddr(addr)
-	return yes(slices.ContainsFunc(p.rules[program], func(r OutboundRule) bool {
-		return r.Decision == OutboundAllow && r.covers(host, program, scope, ip.Unmap().WithZone(""), port)
-	}))
+	parsed, _ := netip.ParseAddr(addr)
+	ip := parsed.Unmap().WithZone("")
+	decided := func(decision string) bool {
+		return slices.ContainsFunc(p.rules[program], func(r OutboundRule) bool { return r.Decision == decision && r.covers(host, program, scope, ip, port) })
+	}
+	switch {
+	case decided(OutboundAllow):
+		return "true"
+	case p.learned == nil || decided(OutboundReject):
+		return "false"
+	}
+	_, dest := destination(addr)
+	return yes(p.learned.covers(host, program, dest, port))
 }
 
 func (s *Store) outboundPolicy(ctx context.Context, orgID string) (*outboundPolicy, error) {
 	p := &outboundPolicy{rules: map[string][]OutboundRule{}, learning: map[string]time.Time{}}
 	var err error
-	if p.alerts, err = s.outboundAlerts(ctx, orgID); err != nil {
+	if p.alerts, p.learnedCounts, err = s.outboundAlerts(ctx, orgID); err != nil {
 		return nil, err
 	}
 	rows, err := s.pool.Query(ctx, `SELECT host_id, learning_since FROM security_sensors WHERE org_id = $1 AND learning_since IS NOT NULL`, orgID)
@@ -504,9 +520,12 @@ func (s *Store) outboundPolicy(ctx context.Context, orgID string) (*outboundPoli
 	return p, err
 }
 
-func (s *Store) outboundAlerts(ctx context.Context, orgID string) (on bool, err error) {
-	err = s.pool.QueryRow(ctx, `SELECT coalesce((SELECT outbound_alerts FROM security_settings WHERE org_id = $1), false)`, orgID).Scan(&on)
-	return on, err
+func (s *Store) outboundAlerts(ctx context.Context, orgID string) (on, learned bool, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT outbound_alerts OR outbound_learned, outbound_learned FROM security_settings WHERE org_id = $1`, orgID).Scan(&on, &learned)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, true, nil
+	}
+	return on, learned, err
 }
 
 func (s *Store) outboundRules(ctx context.Context, orgID string) ([]OutboundRule, error) {
@@ -537,11 +556,13 @@ type OutboundProposal struct {
 
 // Outbound is everything the allowlist screen shows.
 type Outbound struct {
-	Alerts    bool
+	Alerts bool
+	// Learned: what was seen while learning is allowed until somebody rejects it. Proposals are then those connections, for review.
+	Learned   bool
 	Rules     []OutboundRule
 	Proposals []OutboundProposal
 	// Learning counts hosts that are still learning; what they connected to is not proposed yet.
-	Learning, Learned int
+	Learning, LearnedHosts int
 }
 
 // maxSingleDestinations: a program that talks to more addresses on a port talks to a service with changing ones, and is proposed for any.
@@ -553,7 +574,7 @@ func (s *Store) Outbound(ctx context.Context, orgID string) (*Outbound, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &Outbound{Alerts: policy.alerts, Rules: []OutboundRule{}, Proposals: []OutboundProposal{}}
+	out := &Outbound{Alerts: policy.alerts, Learned: policy.learnedCounts, Rules: []OutboundRule{}, Proposals: []OutboundProposal{}}
 	if rules, err := s.outboundRules(ctx, orgID); err != nil {
 		return nil, err
 	} else if rules != nil {
@@ -568,7 +589,7 @@ func (s *Store) Outbound(ctx context.Context, orgID string) (*Outbound, error) {
 			learned = append(learned, h)
 		}
 	}
-	out.Learned = len(learned)
+	out.LearnedHosts = len(learned)
 	rows, err := s.pool.Query(ctx, `SELECT host_id, program, destination, port, tool, first_seen, last_seen FROM security_outbound_seen
 		WHERE org_id = $1 AND host_id = ANY($2) ORDER BY program, port, destination, host_id LIMIT 20000`, orgID, learned)
 	if err != nil {
@@ -743,18 +764,6 @@ func (s *Store) DeleteOutbound(ctx context.Context, orgID, id string, a Actor) e
 		}
 		b := &pgx.Batch{}
 		audit(b, orgID, a, "security.outbound.delete", "outbound_rule", r.Program, map[string]any{"host_id": r.HostID, "destination": r.Destination, "port": r.Port})
-		return tx.SendBatch(ctx, b).Close()
-	})
-}
-
-// SetOutboundAlerts says whether a connection outside the allowlist is a finding.
-func (s *Store) SetOutboundAlerts(ctx context.Context, orgID string, on bool, a Actor) error {
-	return s.inTx(ctx, func(tx pgx.Tx) error {
-		b := &pgx.Batch{}
-		b.Queue(`INSERT INTO security_settings (org_id, outbound_alerts, updated_by, updated_at) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (org_id) DO UPDATE SET outbound_alerts = EXCLUDED.outbound_alerts, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
-			orgID, on, nullID(a.UserID), s.clock())
-		audit(b, orgID, a, "security.outbound.alerts", "organization", orgID, map[string]any{"enabled": on})
 		return tx.SendBatch(ctx, b).Close()
 	})
 }
