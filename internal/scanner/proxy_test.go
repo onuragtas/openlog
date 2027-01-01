@@ -144,7 +144,7 @@ func TestClosingTheProxyEndsItsTunnels(t *testing.T) {
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
 	_, _ = io.WriteString(c, "CONNECT a.example.com:"+port+" HTTP/1.1\r\nHost: a.example.com:"+port+"\r\n\r\n")
 	buf := make([]byte, 100)
-	if n, err := c.Read(buf); err != nil || !strings.Contains(string(buf[:n]), " 200 ") {
+	if n, err := c.Read(buf); err != nil || !strings.Contains(string(buf[:n]), " 200 ") || !strings.Contains(string(buf[:n]), "\r\nContent-Length: 0\r\n") {
 		t.Fatalf("%q %v", buf[:n], err)
 	}
 	p.Close()

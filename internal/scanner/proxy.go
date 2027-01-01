@@ -139,7 +139,9 @@ func (p *Proxy) tunnel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer p.track(in, out)()
-	if _, err := io.WriteString(in, "HTTP/1.1 200 Connection established\r\n\r\n"); err != nil {
+	// The length has no place in this answer. Without it, Nuclei's client for raw requests waits for a body until the target gives up, and
+	// reports that it found nothing.
+	if _, err := io.WriteString(in, "HTTP/1.1 200 Connection established\r\nContent-Length: 0\r\n\r\n"); err != nil {
 		return
 	}
 	done := make(chan struct{}, 2)

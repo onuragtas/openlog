@@ -30,7 +30,7 @@ import { translateOptional } from "@/i18n/dynamic";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { allowedActions, subjectText } from "@/lib/security";
 import { AcceptRiskForm } from "./AcceptRiskForm";
-import { DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge } from "./parts";
+import { DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
 
 export interface FindingDetailProps {
   id: string;
@@ -293,6 +293,8 @@ function FindingView({ finding: f, onOpenHost }: { finding: SecurityFindingDetai
           </ol>
         )}
       </Section>
+
+      <SourceNotice notice={f.notice} />
 
       {f.references.length > 0 && (
         <Section title={t("security.detail.references")}>

@@ -9,10 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { translateOptional } from "@/i18n/dynamic";
-
-function scanVariant(status: string): "success" | "warning" | "destructive" | "muted" {
-  return status === "complete" ? "success" : status === "partial" ? "warning" : status === "failed" ? "destructive" : "muted";
-}
+import { scanVariant } from "@/lib/security";
 
 export function ScansTable() {
   const { t } = useTranslation();

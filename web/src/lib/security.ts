@@ -147,3 +147,30 @@ openlog:
     - {os: debian, expect: match, program: sshd, message: 'Accepted publickey for backup from 192.0.2.10 port 50022 ssh2'}
     - {os: debian, expect: clean, program: sshd, message: 'Accepted publickey for alice from 192.0.2.10 port 50022 ssh2'}
 `;
+
+// ---- openlog-scanner (docs/contracts/scanner.md, D-162) ----
+
+export const SCAN_KINDS = ["host", "domain", "image", "github"] as const;
+
+/** The server sends at most 100 runs at once. */
+export const SCAN_JOB_PAGE_SIZES = [20, 50, 100] as const;
+
+/** Colour of how a run ended. Only a complete one is good news: the others leave findings as they were. */
+export function scanVariant(status: string): "success" | "warning" | "destructive" | "muted" {
+  return status === "complete" ? "success" : status === "partial" ? "warning" : status === "failed" ? "destructive" : "muted";
+}
+
+/** A scanner asks for work every minute, or reports every half minute while it scans; after ten minutes of silence it is away. */
+export const SCANNER_AWAY_MS = 10 * 60_000;
+
+export function scannerIsAway(lastSeenAt: string, now = Date.now()): boolean {
+  return now - Date.parse(lastSeenAt) > SCANNER_AWAY_MS;
+}
+
+/** Reads a field that holds several values, separated by commas. */
+export function splitList(text: string): string[] {
+  return text
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => x !== "");
+}

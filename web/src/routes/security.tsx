@@ -12,6 +12,7 @@ import { FindingDetail } from "@/components/security/FindingDetail";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
 import { RulesManager } from "@/components/security/RulesManager";
+import { ScannerPanel } from "@/components/security/ScannerPanel";
 import { ScansTable } from "@/components/security/ScansTable";
 import { EmptyState, LoadingState } from "@/components/StateViews";
 import type { FindingsSearch } from "@/lib/security";
@@ -24,6 +25,7 @@ const TABS = [
   { to: "/security/findings", label: "security.tabs.findings" },
   { to: "/security/exceptions", label: "security.tabs.exceptions" },
   { to: "/security/rules", label: "security.tabs.rules" },
+  { to: "/security/scanner", label: "security.tabs.scanner" },
   { to: "/security/settings", label: "security.tabs.settings" },
 ] as const;
 
@@ -112,4 +114,8 @@ export function SecurityRulesPage() {
 
 export function SecuritySettingsPage() {
   return <FindingSettings />;
+}
+
+export function SecurityScannerPage() {
+  return <ScannerPanel />;
 }
