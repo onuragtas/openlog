@@ -148,7 +148,7 @@ Yeni, isteğe bağlı bileşen: `openlog-security-agent` (`agents/security`). Ay
 
 ### Faz 8 — Sunucunun sağlamlığı, inceleme ve özel kontroller
 
-Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-178.
+Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-179.
 
 - **Sağlamlık (D-172):** sensör yalnız değişikliği değil, güvensiz durumu da bildirir: parolasız veritabanı, zayıf SSH ve sudo ayarı, değişmiş
   sistem dosyası, webshell, çalışmayan yedek, desteği bitmiş işletim sistemi, okunmaması gereken yem dosya. Düzelince kendi kapanır.
@@ -160,6 +160,9 @@ Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-178.
 - **DMARC ve program kökeni (D-176):** alan adı adına kimin e-posta gönderdiği; production'da çalışan programın CI'dan çıkıp çıkmadığı.
 - **Adres engelleme (D-178):** bir kişi onaylayınca adres, güvenlik duvarındaki tek bir listeye süreli eklenir. openlog sunucuda işlem yapmaz, duvarın
   kurallarına dokunmaz; onaysız engel yoktur.
+- **Keşif (D-179):** agent'ların zaten gördüğü komşu adreslerden ve bağlantılardan, agent'ı olmayan makineler bulunur; ağ taranmaz. İsteyen,
+  onay verip tarayıcıya kendi özel ağını da yoklatabilir. Her makine "agent kur", "kurulamaz" ya da "bizim değil" olarak işaretlenir; ağa yeni
+  giren makine bulgu olabilir.
 - **Telegram'dan soru (D-177):** hesabını bağlamış kullanıcı AI incelemesine serbest soru sorar; aynı salt okunur araçlar ve günlük sınır.
 
 **Kabul:** temiz bir Ubuntu/Debian kurulumu sağlamlık bulgusu açmaz; özel kontrol sorgusu veritabanına yazamaz; log'a gizlenmiş bir talimat AI
