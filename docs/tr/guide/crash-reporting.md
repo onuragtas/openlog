@@ -3,7 +3,7 @@
 Mobil uygulamanda neyin, hangi sürümde çöktüğünü ve kaç oturumu etkilediğini gör. [iOS](/tr/integrations/ios),
 [Android](/tr/integrations/android) ve [Flutter](/tr/integrations/flutter) SDK'ları üzerinde çalışır.
 
-Sonuçlar uygulama bazında **Browser** altında görünür: **Crashes** sekmesi neyin çöktüğünü listeler, **Releases** sekmesi her sürümün
+Sonuçlar uygulama bazında **Web (RUM)** altında görünür: **Crashes** sekmesi neyin çöktüğünü listeler, **Releases** sekmesi her sürümün
 crash-free oranını gösterir. Bir crash aynı zamanda normal bir hatadır, bu yüzden atama ve çözme işlemleri APM hata kutusunda yapılır.
 
 Yakalama **varsayılan olarak kapalıdır**, çünkü sürecine genel bir işleyici kurar. Önceden kurulu bir işleyici çalışmaya devam

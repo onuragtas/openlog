@@ -2770,7 +2770,7 @@ abstract class L {
   /// No description provided for @navRum.
   ///
   /// In en, this message translates to:
-  /// **'Browser'**
+  /// **'Web (RUM)'**
   String get navRum;
 
   /// No description provided for @rumEmpty.
@@ -12022,7 +12022,7 @@ abstract class L {
   /// No description provided for @securityTabOutbound.
   ///
   /// In en, this message translates to:
-  /// **'Outbound'**
+  /// **'Outbound connections'**
   String get securityTabOutbound;
 
   /// No description provided for @hostTabSecurity.

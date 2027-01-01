@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
 import '../session.dart';
@@ -153,6 +154,10 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
   }
 
   List<Widget> _body(BuildContext context, L l, SecurityFindingDetail f) {
+    // Only what a rule of openlog found: a scanner can call its rules what it
+    // likes.
+    String? own(String key) =>
+        f.source == 'rules' ? ruleText(f.ruleId, key, l.localeName) : null;
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -162,7 +167,10 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
     final isHost = f.subject.type == 'host' && f.subject.id.isNotEmpty;
 
     return [
-      SelectableText(f.title, style: theme.textTheme.titleLarge),
+      SelectableText(
+        findingTitle(f.title, l.localeName, ruleId: f.ruleId),
+        style: theme.textTheme.titleLarge,
+      ),
       const SizedBox(height: 8),
       Wrap(
         spacing: 6,
@@ -313,12 +321,12 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       if (f.description.isNotEmpty)
         DetailSection(
           title: l.securityDescription,
-          children: [SelectableText(f.description)],
+          children: [SelectableText(own('description') ?? f.description)],
         ),
       if (f.remediation.isNotEmpty)
         DetailSection(
           title: l.securityRemediation,
-          children: [SelectableText(f.remediation)],
+          children: [SelectableText(own('remediation') ?? f.remediation)],
         ),
       if (f.notice != null && f.notice!.isNotEmpty)
         Padding(

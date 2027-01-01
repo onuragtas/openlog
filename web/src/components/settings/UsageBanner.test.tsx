@@ -25,7 +25,7 @@ describe("UsageBanner", () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     renderBanner();
     // Mock default organization: users 3 of 3 (exceeded), ingest 85 %.
-    expect(await screen.findByText("Users is over your plan's limit (100%).")).toBeInTheDocument();
+    expect(await screen.findByText("Plan limit exceeded: Users (100%).")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View usage" })).toHaveAttribute("href", "/settings/usage");
   });
 

@@ -75,7 +75,7 @@ test("fleet: policy change starts a rollout that progresses; pause, resume, roll
   await page.getByRole("heading", { name: "Fleet", exact: true }).scrollIntoViewIfNeeded();
   await shot(page, "fleet-dark");
   await page.getByLabel("Language").selectOption("tr");
-  await expect(page.getByRole("heading", { name: "Filo", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Agent'lar", exact: true })).toBeVisible();
   await shot(page, "fleet-tr", false);
 });
 

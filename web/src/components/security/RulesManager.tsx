@@ -28,6 +28,7 @@ import { translateOptional } from "@/i18n/dynamic";
 import { formatNumber } from "@/lib/format";
 import { RULE_STARTER } from "@/lib/security";
 import { attackTechniques } from "@/lib/security-sensor";
+import { translatedRule } from "@/lib/rule-text";
 import { OutsideText, ReferenceList, SecuritySeverityBadge } from "./parts";
 
 const MAX_RULE_LENGTH = 65_536;
@@ -186,7 +187,7 @@ export function RulesManager() {
   if (q.isPending) return <LoadingState />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   // Own rules first: they are the ones a person comes here to change.
-  const rules = [...q.data.rules].sort((a, b) => Number(a.builtin) - Number(b.builtin) || a.title.localeCompare(b.title, locale));
+  const rules = q.data.rules.map((r) => translatedRule(r, locale)).sort((a, b) => Number(a.builtin) - Number(b.builtin) || a.title.localeCompare(b.title, locale));
 
   return (
     <div className="flex flex-col gap-4">

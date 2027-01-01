@@ -200,7 +200,7 @@ void main() {
         locale: 'tr',
       );
       expect(
-        find.text("Henüz hiçbir host'ta güvenlik sensörü çalışmıyor."),
+        find.text("Henüz hiçbir sunucuda güvenlik sensörü çalışmıyor."),
         findsOneWidget,
       );
       await tap(tester, 'sensor-docs');

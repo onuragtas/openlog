@@ -56,7 +56,7 @@ try { Save(); }
 catch (Exception e) { OpenLog.RecordError(e); }
 ```
 
-Küçük ve sabit bir event adı kümesi kullan, değişen şeyleri parametrelere koy. Sonuçlar konsolda **Browser** altında, oyununun **Analytics** ve
+Küçük ve sabit bir event adı kümesi kullan, değişen şeyleri parametrelere koy. Sonuçlar konsolda **Web (RUM)** altında, oyununun **Analytics** ve
 **Crashes** sekmelerinde görünür. [Ürün analitiğine](/tr/guide/product-analytics) bak.
 
 ## Seçenekler {#options}

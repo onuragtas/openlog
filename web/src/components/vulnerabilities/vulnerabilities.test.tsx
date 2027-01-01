@@ -166,7 +166,7 @@ describe("Vulnerabilities", () => {
     renderWithClient(<VulnerabilitiesList onOpen={vi.fn()} />);
     const list = await screen.findByTestId("vulnerabilities-list");
     expect(within(list).getAllByText("Kritik").length).toBeGreaterThan(0);
-    expect(within(list).getByText("Duyuru")).toBeInTheDocument();
+    expect(within(list).getByText("Güvenlik duyurusu")).toBeInTheDocument();
   });
 });
 

@@ -767,7 +767,7 @@
       }
     }
   },
-  "navRum": "Browser",
+  "navRum": "Web (RUM)",
   "rumEmpty": "No browser application has reported in the window.",
   "rumViews": "Page views",
   "rumSessions": "Sessions",
@@ -3892,7 +3892,7 @@
   "deliveryKindFinding": "security finding",
   "deliveryKindDigest": "security digest",
   "securityTabSensors": "Sensors",
-  "securityTabOutbound": "Outbound",
+  "securityTabOutbound": "Outbound connections",
   "hostTabSecurity": "Security",
   "securityOnlySubject": "Only findings on {subject}",
   "@securityOnlySubject": {

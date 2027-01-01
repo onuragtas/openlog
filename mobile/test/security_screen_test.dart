@@ -301,6 +301,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests, hasLength(1));
 
+    await tester.ensureVisible(
+      find.byKey(const Key('security-tab-exceptions')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('security-tab-exceptions')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('exception-e1')), findsOneWidget);
@@ -312,12 +316,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.where((r) => r.method == 'DELETE'), hasLength(1));
 
+    await tester.ensureVisible(find.byKey(const Key('security-tab-rules')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('security-tab-rules')));
     await tester.pumpAndSettle();
     expect(find.text('Root signed in'), findsOneWidget);
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('not evaluated yet'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('security-tab-scans')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('security-tab-scans')));
     await tester.pumpAndSettle();
     expect(find.text('hosts/a'), findsOneWidget);

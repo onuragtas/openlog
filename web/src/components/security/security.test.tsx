@@ -215,7 +215,7 @@ describe("one finding", () => {
 
   it("is read once, because every read is an audit event", async () => {
     const { client, user } = await open("/security/findings");
-    const title = await screen.findByRole("button", { name: /^SSH password login after repeated failures/ });
+    const title = await screen.findByRole("link", { name: /^SSH password login after repeated failures/ });
     await user.hover(title);
     await new Promise((r) => setTimeout(r, 100));
     expect(mockFindingViews()).toEqual([]);

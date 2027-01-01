@@ -7,7 +7,7 @@ covers the same ground, on your own server.
 It runs on top of the [browser](/integrations/browser), [iOS](/integrations/ios), [Android](/integrations/android) and
 [Flutter](/integrations/flutter) and [Unity](/integrations/unity) SDKs, so there is nothing else to install.
 
-Results appear per application, in the **Analytics** tab under **Browser**.
+Results appear per application, in the **Analytics** tab under **Web (RUM)**.
 
 ::: tip Which endpoint?
 These examples use the hosted service, `https://apm.resoft.org`. If you run openlog yourself, use your own server instead.

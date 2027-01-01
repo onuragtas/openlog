@@ -61,6 +61,8 @@ Future<void> showScans(WidgetTester tester, Sections sections) async {
   // On a phone the tab bar has to be pushed aside first.
   await tester.ensureVisible(find.byKey(const Key('security-tab-scans')));
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const Key('security-tab-scans')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('security-tab-scans')));
   await tester.pumpAndSettle();
 }

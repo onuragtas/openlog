@@ -126,7 +126,8 @@ okumak zorunda kalırdı.
 Bir organizasyonun 100 kendi kuralı olabilir. Öğrenilen ya da bir kez bildirilen değer bilinir kalır: oradan sonraki girişler açık bulguyu günceller, kapalı olanı
 yeniden açmaz. Kuralı açmak öğrenmeyi yeniden başlatır.
 
-**Yerleşik kurallar** (`internal/security/rules`); her birinin Debian, Ubuntu ve RHEL örnekleri vardır:
+**Yerleşik kurallar** (`internal/security/rules`); her birinin Debian, Ubuntu ve RHEL örnekleri vardır. Kurallar, bulgular ve bildirimler İngilizcedir; konsollar
+openlog'un kendi yazdığı metinleri kural id'siyle Türkçe de gösterir (`web/src/i18n/rules.tr.json`):
 
 | Kural | Önem |
 |---|---|

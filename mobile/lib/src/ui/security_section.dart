@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
+import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
 import '../security_sensor.dart';
@@ -615,7 +616,7 @@ class _FindingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      f.title,
+                      findingTitle(f.title, l.localeName, ruleId: f.ruleId),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
@@ -951,7 +952,9 @@ class _ExceptionsBodyState extends SecurityTabState<_ExceptionsBody> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              e.findingTitle ?? l.securityFinding,
+              e.findingTitle == null
+                  ? l.securityFinding
+                  : findingTitle(e.findingTitle!, l.localeName),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleSmall,
@@ -1089,7 +1092,11 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(r.title, style: theme.textTheme.titleSmall),
+            Text(
+              (r.builtin ? ruleText(r.id, 'title', l.localeName) : null) ??
+                  r.title,
+              style: theme.textTheme.titleSmall,
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,

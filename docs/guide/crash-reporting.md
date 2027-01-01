@@ -3,7 +3,7 @@
 See what crashed your mobile application, on which version, and how many sessions it hit. It runs on the
 [iOS](/integrations/ios), [Android](/integrations/android) and [Flutter](/integrations/flutter) SDKs.
 
-Results appear per application under **Browser**: the **Crashes** tab lists what crashed, and the **Releases** tab shows the
+Results appear per application under **Web (RUM)**: the **Crashes** tab lists what crashed, and the **Releases** tab shows the
 crash-free rate of each version. A crash is also an ordinary error, so assigning and resolving it happens in the APM error
 inbox.
 

@@ -7,7 +7,7 @@ konuları kapsar, üstelik kendi sunucunda çalışır.
 [Tarayıcı](/tr/integrations/browser), [iOS](/tr/integrations/ios), [Android](/tr/integrations/android) ve
 [Flutter](/tr/integrations/flutter) ve [Unity](/tr/integrations/unity) SDK'ları üzerinde çalışır, başka bir şey kurman gerekmez.
 
-Sonuçlar uygulama bazında, **Browser** altındaki **Analytics** sekmesinde görünür.
+Sonuçlar uygulama bazında, **Web (RUM)** altındaki **Analytics** sekmesinde görünür.
 
 ::: tip Hangi adres?
 Örnekler barındırılan servisi kullanır: `https://apm.resoft.org`. openlog'u kendin çalıştırıyorsan kendi sunucunun adresini yaz.

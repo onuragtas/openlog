@@ -1467,7 +1467,7 @@ class LEn extends L {
   }
 
   @override
-  String get navRum => 'Browser';
+  String get navRum => 'Web (RUM)';
 
   @override
   String get rumEmpty => 'No browser application has reported in the window.';
@@ -6752,7 +6752,7 @@ class LEn extends L {
   String get securityTabSensors => 'Sensors';
 
   @override
-  String get securityTabOutbound => 'Outbound';
+  String get securityTabOutbound => 'Outbound connections';
 
   @override
   String get hostTabSecurity => 'Security';

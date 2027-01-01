@@ -1,0 +1,73 @@
+// The built-in security rules in the reader's language: a port of
+// `web/src/lib/rule-text.ts`, tested with the same values. Rules and findings
+// come from the server in English; what openlog wrote itself is translated by
+// the id of the rule, and everything else stays as it came.
+import 'rule_texts.g.dart';
+
+const _texts = {'tr': ruleTextsTr};
+
+/// Values that are words of openlog's own, and not of the host.
+const _words = {
+  'tr': {'added': 'eklendi', 'modified': 'değişti', 'removed': 'silindi'},
+};
+
+final _placeholder = RegExp(r'\{(\w+)\}');
+
+/// One text of a rule (`title`, `description`, `remediation`), or null without
+/// a translation.
+String? ruleText(String ruleId, String key, String lang) =>
+    _texts[lang]?[ruleId]?[key];
+
+RegExp _patternOf(String sentence) {
+  final out = StringBuffer('^');
+  var at = 0;
+  for (final m in _placeholder.allMatches(sentence)) {
+    out
+      ..write(RegExp.escape(sentence.substring(at, m.start)))
+      ..write(r'([\s\S]*)');
+    at = m.end;
+  }
+  out
+    ..write(RegExp.escape(sentence.substring(at)))
+    ..write(r'$');
+  return RegExp(out.toString());
+}
+
+/// Where only the title is known, as in the list of exceptions, the rule is
+/// the one whose sentence has the most in common with it.
+String? _ruleOfTitle(String title, String lang) {
+  String? best;
+  var most = -1;
+  for (final e in (_texts[lang] ?? const {}).entries) {
+    final sentence = e.value['finding_en']!;
+    final literal = sentence.replaceAll(_placeholder, '').length;
+    if (literal > most && _patternOf(sentence).hasMatch(title)) {
+      best = e.key;
+      most = literal;
+    }
+  }
+  return best;
+}
+
+/// The title of a finding: what the rule filled in is taken out of the English
+/// sentence and put into the translated one.
+String findingTitle(String title, String lang, {String? ruleId}) {
+  final id = ruleId ?? _ruleOfTitle(title, lang);
+  final text = id == null ? null : _texts[lang]?[id];
+  if (text == null) return title;
+  final sentence = text['finding_en']!;
+  final match = _patternOf(sentence).firstMatch(title);
+  // Reworded since, or cut because it was too long.
+  if (match == null) return title;
+  final values = <String, String>{};
+  var i = 1;
+  for (final m in _placeholder.allMatches(sentence)) {
+    values[m.group(1)!] = match.group(i++)!;
+  }
+  return text['finding']!.replaceAllMapped(_placeholder, (m) {
+    final name = m.group(1)!;
+    final value = values[name] ?? '';
+    final word = name == 'Change' ? _words[lang] : null;
+    return word?[value] ?? value;
+  });
+}

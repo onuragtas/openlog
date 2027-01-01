@@ -14,12 +14,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { translateOptional } from "@/i18n/dynamic";
 import { useListState } from "@/lib/list";
 import { SECURITY_PAGE_SIZES, subjectText } from "@/lib/security";
+import { openInApp } from "@/lib/links";
+import { findingTitle } from "@/lib/rule-text";
 import { OutsideText, SecuritySeverityBadge } from "./parts";
 
 export type ExceptionState = "active" | "ended";
 
 export function ExceptionsList({ state, onState, onOpen }: { state: ExceptionState; onState: (s: ExceptionState) => void; onOpen: (findingId: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? "en";
   const queryClient = useQueryClient();
   // One list each: the page of the running exceptions says nothing about the ended ones.
   const active = useListState<"expires">("expires", "asc", 50, "SecurityExceptions");
@@ -76,9 +79,9 @@ export function ExceptionsList({ state, onState, onOpen }: { state: ExceptionSta
                   {q.data.exceptions.map((x) => (
                     <TableRow key={x.id} data-testid="exception-row">
                       <TableCell className="max-w-80 min-w-48">
-                        <button type="button" className="line-clamp-2 text-left font-medium [overflow-wrap:anywhere] hover:underline" onClick={() => onOpen(x.finding_id)}>
-                          {x.finding_title || x.finding_id}
-                        </button>
+                        <a href={`/security/findings/${encodeURIComponent(x.finding_id)}`} className="line-clamp-2 font-medium [overflow-wrap:anywhere] hover:underline" onClick={(e) => openInApp(e, () => onOpen(x.finding_id))}>
+                          {x.finding_title ? findingTitle({ title: x.finding_title }, locale) : x.finding_id}
+                        </a>
                         {x.subject && <p className="truncate text-xs text-muted-foreground">{subjectText(x.subject)}</p>}
                       </TableCell>
                       <TableCell className="max-md:w-auto">{x.finding_severity && <SecuritySeverityBadge severity={x.finding_severity} />}</TableCell>

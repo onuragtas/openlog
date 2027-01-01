@@ -56,7 +56,7 @@ try { Save(); }
 catch (Exception e) { OpenLog.RecordError(e); }
 ```
 
-Use a small, fixed set of event names, and put what varies into parameters. Results are in the console, under **Browser**, in the
+Use a small, fixed set of event names, and put what varies into parameters. Results are in the console, under **Web (RUM)**, in the
 **Analytics** and **Crashes** tabs of your game. See [Product analytics](../../docs/guide/product-analytics.md).
 
 ## Options

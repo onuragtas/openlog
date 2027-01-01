@@ -7,7 +7,7 @@
 
 ## 1. Kurulum (Docker Compose) {#_1-install-docker-compose}
 
-1. Konsolda **Ayarlar → API anahtarları**'nı aç ve **Tarayıcı** rolünde bir anahtar oluştur.
+1. Konsolda **Ayarlar → API anahtarları**'nı aç ve **Zafiyet tarayıcı** rolünde bir anahtar oluştur.
 2. Anahtarı `.env`'e koy ve container'ı başlat:
 
    ```sh

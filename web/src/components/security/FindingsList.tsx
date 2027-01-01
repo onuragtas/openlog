@@ -15,7 +15,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/format";
+import { openInApp } from "@/lib/links";
 import { useListState } from "@/lib/list";
+import { findingTitle } from "@/lib/rule-text";
 import { FINDING_KINDS, findingsFilter, SECURITY_PAGE_SIZES, SECURITY_SEVERITIES, STATUS_FILTERS, subjectText, type FindingKind, type FindingsSearch, type StatusFilter } from "@/lib/security";
 import { DeploymentLabel, DueText, FindingStatusBadge, SecuritySeverityBadge, SourceNotice } from "./parts";
 
@@ -266,11 +268,12 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
                 </TableHeader>
                 <TableBody>
                   {findings.map((f) => (
-                    <TableRow key={f.id} data-testid="finding-row" data-state={picked.has(f.id) ? "selected" : undefined}>
-                      <TableCell className="max-md:w-auto">
+                    <TableRow key={f.id} className="cursor-pointer" onClick={(e) => openInApp(e, () => onOpen(f.id))} data-testid="finding-row" data-state={picked.has(f.id) ? "selected" : undefined}>
+                      {/* Picking a row is not opening it. */}
+                      <TableCell className="max-md:w-auto" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
-                          aria-label={t("security.bulk.select", { title: f.title })}
+                          aria-label={t("security.bulk.select", { title: findingTitle(f, locale) })}
                           checked={picked.has(f.id)}
                           onChange={(e) => {
                             const next = new Set(picked);
@@ -281,9 +284,10 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
                         />
                       </TableCell>
                       <TableCell className="max-w-96 min-w-48 max-md:min-w-0 max-md:flex-1">
-                        <button type="button" className="line-clamp-2 text-left font-medium [overflow-wrap:anywhere] hover:underline" onClick={() => onOpen(f.id)}>
-                          {f.title}
-                        </button>
+                        {/* A real address, so it opens in a new tab and can be copied. */}
+                        <a href={`/security/findings/${encodeURIComponent(f.id)}`} className="line-clamp-2 font-medium [overflow-wrap:anywhere] hover:underline" onClick={(e) => openInApp(e, () => onOpen(f.id))}>
+                          {findingTitle(f, locale)}
+                        </a>
                         {f.item && <p className="truncate text-xs text-muted-foreground">{f.item}</p>}
                       </TableCell>
                       <TableCell className="max-md:w-auto">
