@@ -2230,7 +2230,7 @@ same, and one that names no flaw, such as a new time zone database, always. A pa
 PostgreSQL, Docker) is compared with the distribution's fixes, and not with what the distribution says it has not fixed in its own build.
 
 #### Whether there is a fix
-`fix_state` says why `fixed_in` is or is not set. `fixed_in` is only ever a version that this host's repositories can offer.
+`fix_state` says why `fixed_in` is or is not set. `fixed_in` is a version published for the host's release that needs no subscription the host lacks.
 
 | `fix_state` | Meaning |
 |---|---|
@@ -2238,6 +2238,21 @@ PostgreSQL, Docker) is compared with the distribution's fixes, and not with what
 | `subscription` | the fix is for subscribers only: `subscription` is `Ubuntu Pro` (ESM) or `SUSE LTSS`, `subscription_fix` the version. A host with an ESM package installed has Ubuntu Pro, and gets `available` |
 | `wont_fix` | Debian calls it `unimportant` (then the severity is `low`) or the release has reached its end of life |
 | `none` | no fix is published. Ubuntu also decides not to fix some flaws, but the feed does not carry that, so it is not claimed here |
+
+#### When an update changes nothing
+A published fix is not always one that the host can install: "install the fixed version" then does nothing, however often it is run (D-182). `blocked` says why, and
+`offered` is the newest version the host's repositories have.
+
+| `blocked` | Meaning | How openlog knows |
+|---|---|---|
+| `dropped` | the distribution builds the newer source without this package, as Ubuntu 24.04 did with `libglapi-mesa` when mesa went from 24.2.8 to 25.2.8. The old one stays until it is removed | the package lists of the host: the distribution's own repositories have packages of the newer source for the same architecture, and not this one |
+| `held` | `apt-mark hold`. `apt-get install` asks before it changes the package, and `apt-get upgrade` skips it | dpkg's status |
+| `not_offered` | the repositories did not have the fix when the host last read their lists: the security repository is missing, the mirror is behind, or the lists are old | the package lists |
+| `others_fixed` | another package of the source has the fix on this host. Either this one is no longer built, or the last update left it out, and only the repositories can tell which | the installed packages. Used where the agent does not report the package lists |
+
+The infra agent reads apt's package lists (`/var/lib/apt/lists`) in the background, only when they changed and at most once an hour. It runs nothing and asks no repository. Lists that
+apt keeps compressed, as in Docker's images, are not read, and neither are those of dnf, zypper and apk. Pins (`/etc/apt/preferences`) are not evaluated. An
+older agent and an older server leave all of this out, and nothing else changes.
 
 #### Coverage
 An empty list is good news only for a host that could be checked. Every match run says how far that was, and both consoles show it.
@@ -2291,6 +2306,7 @@ them, so a row is **one package to update on some hosts**. The kernel is **one r
 | `action` | When | `commands` |
 |---|---|---|
 | `update` | there is a fixed version | the package manager of the release, with the installed packages by name |
+| `remove` | every affected package is one that the distribution no longer builds (`dropped`). `packages` names them, `dropped_in` is the version that is built without them, and `version_to` is empty | a simulation that shows what would go, and the removal |
 | `reboot` | the newest installed kernel has none of the host's fixable flaws and is not the one running | `sudo reboot` |
 | `update_reboot` | the running kernel has a fix that is not installed | the update, and the reboot on its own line |
 | `remove_kernel` | only installed kernels that do not run have the flaws | |
@@ -2304,8 +2320,19 @@ openlog never runs `commands`; they are for copying. Package names come from the
 reports one kernel version only, so a reboot that is missing there reads `update_reboot`, and the kernel has to be matched once after an upgrade of openlog
 before `reboot` appears anywhere.
 
+**Removing** takes along what depends on the package, so the first command only lists it (`apt-get -s remove`), and a person stops when something they need is there.
+`sudo apt-get autoremove` also removes such a package when it was installed for another one and nothing needs it any more.
+
+`notes` say why an update may change nothing and what to do then, each with its own `commands`. Those of a `blocked` reason carry the `packages` and the number of
+`hosts` it was seen on; a package that is `dropped` is left out of the update's command. Without one of `not_offered` and `others_fixed` there is one piece of general
+advice with `hosts: 0`: `check` shows what the repositories have, and `kept_back` explains what apt means when it leaves the kernel out. Ubuntu hands updates out step by
+step (phasing); that holds back `apt-get upgrade`, and not the command of `update`, which names the packages.
+
+An app shows an `action` it does not know by the package and the commands, and leaves out a note with a `reason` it does not know. Apps older than `remove` call it
+an update, above the right commands.
+
 `coverage` is the one below. Nobody may read an empty `work` as "nothing to do" while it counts hosts that are not covered. The row of an id also answers its
-`hosts` (at most 500, each with the version it needs and the `evidence`) and its `vulnerabilities` (the first 100). `404` once nothing in it is open. `limit`
+`hosts` (at most 500, each with the version it needs, what `blocked` it and the `evidence`) and its `vulnerabilities` (the first 100). `404` once nothing in it is open. `limit`
 50 in the consoles, default and maximum 500. An older server answers `404` to both, and the consoles then show the list of CVEs.
 
 ### `GET /api/v1/vulnerabilities?severity=&host_id=&q=&sort=&dir=&limit=&offset=`

@@ -9229,6 +9229,92 @@ class LEn extends L {
   }
 
   @override
+  String vulnActionRemove(String packages) {
+    return 'Remove $packages';
+  }
+
+  @override
+  String vulnExplainRemove(
+    String package,
+    String to,
+    String packages,
+    String from,
+  ) {
+    return 'The distribution builds $package $to without $packages, so the installed $from never gets an update. The first command only shows what would go. Stop when something you need is in its list, otherwise run the second.';
+  }
+
+  @override
+  String vulnNoteHeld(String packages) {
+    return '$packages: on hold. apt asks before it changes a held package, and an ordinary upgrade skips it. Find out why somebody put it on hold before you say yes.';
+  }
+
+  @override
+  String vulnNoteNotOffered(String packages) {
+    return '$packages: the repositories did not have the fix when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.';
+  }
+
+  @override
+  String vulnNoteNotOfferedVersion(String packages, String version) {
+    return '$packages: the repositories had only $version when the host last read them. If the command finds nothing newer, the security repository is missing there or its mirror is behind.';
+  }
+
+  @override
+  String vulnNoteOthersFixed(String packages, String package) {
+    return '$packages: other packages of $package already have the fix. Either the last update left this one out, and the command above brings it, or the distribution no longer builds it. Run the first command below: when it shows no newer version, remove the package. The second only shows what would go. Stop when something you need is in its list.';
+  }
+
+  @override
+  String vulnNoteDropped(String packages) {
+    return '$packages: the distribution no longer builds it, so the command above leaves it out. The first command below only shows what would go. Stop when something you need is in its list, otherwise run the second.';
+  }
+
+  @override
+  String get vulnNoteCheck =>
+      'If nothing is upgraded, this shows what the host\'s repositories have. No newer version: the fix has not reached them, or the distribution no longer builds the package. A newer one: the package is on hold or pinned.';
+
+  @override
+  String get vulnNoteKeptBack =>
+      'If apt leaves the kernel out: “kept back” mostly means a package on hold, and this lists those. “Deferred due to phasing” means that Ubuntu hands the update out step by step, and it comes by itself within days.';
+
+  @override
+  String get vulnBlockedHeld => 'On hold';
+
+  @override
+  String get vulnBlockedNotOffered => 'Not in the host\'s repositories';
+
+  @override
+  String vulnBlockedNotOfferedVersion(String version) {
+    return 'The host\'s repositories only have $version';
+  }
+
+  @override
+  String get vulnBlockedOthersFixed => 'Other packages of it have the fix';
+
+  @override
+  String get vulnBlockedDropped =>
+      'No longer built by the distribution: remove it';
+
+  @override
+  String vulnActionOther(String package) {
+    return '$package: see the commands';
+  }
+
+  @override
+  String get vulnExplainOther =>
+      'This version of the app does not know this kind of work yet. The commands come from the server; read what they do before you run them.';
+
+  @override
+  String vulnNoteHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'On $count hosts',
+      one: 'On $count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get vulnWorkNeverRuns =>
       'openlog only reads. Run the command on the host yourself.';
 

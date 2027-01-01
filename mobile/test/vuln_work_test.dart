@@ -165,6 +165,100 @@ void main() {
     expect(find.text('Remove old kernels'), findsOneWidget);
   });
 
+  testWidgets('what is no longer built is removed, and an update that may '
+      'change nothing says why', (tester) async {
+    final rows = {
+      'mesa': {
+        ...work('mesa', 'remove', 'mesa'),
+        'version_from': '24.2.8-1ubuntu1~24.04.1',
+        'version_to': '',
+        'dropped_in': '25.2.8-0ubuntu0.24.04.4',
+        'packages': ['libglapi-mesa'],
+        'notes': <Object>[],
+        'commands': [
+          'apt-get -s remove libglapi-mesa',
+          'sudo apt-get remove libglapi-mesa',
+        ],
+      },
+      'curl': {
+        ...work('curl', 'update', 'curl'),
+        'packages': ['curl'],
+        'notes': [
+          {
+            'reason': 'held',
+            'packages': ['curl'],
+            'hosts': 1,
+            'version': '',
+            'commands': <String>[],
+          },
+          {
+            'reason': 'check',
+            'packages': <String>[],
+            'hosts': 0,
+            'version': '',
+            'commands': ['apt-cache policy curl'],
+          },
+          {
+            'reason': 'from_a_newer_server',
+            'packages': <String>[],
+            'hosts': 2,
+            'version': '',
+            'commands': ['true'],
+          },
+        ],
+      },
+      // An action of a newer server is not called an update.
+      'new': work('new', 'replace', 'zlib'),
+    };
+    await open(
+      tester,
+      (u) => u.path.endsWith('/work')
+          ? (200, page(rows.values.toList()))
+          : (
+              200,
+              {
+                'work': rows[u.pathSegments.last],
+                'hosts': [
+                  {
+                    'host_id': 'h1',
+                    'host_name': 'db-1',
+                    'version': '1',
+                    'fixed_in': '',
+                    'vulnerabilities': 1,
+                    'running': 'unknown',
+                    'exposed': 'unknown',
+                    'evidence': '',
+                    'blocked': 'held',
+                  },
+                ],
+                'vulnerabilities': <Object>[],
+              },
+            ),
+    );
+    await tester.tap(find.text('Remove libglapi-mesa'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('builds mesa 25.2.8-0ubuntu0.24.04.4 without'),
+      findsOneWidget,
+    );
+    expect(find.text('apt-get -s remove libglapi-mesa'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Update curl'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('On 1 host · curl: on hold'), findsOneWidget);
+    expect(find.text('apt-cache policy curl'), findsOneWidget);
+    expect(find.text('true'), findsNothing);
+    expect(find.textContaining('On hold'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('zlib: see the commands'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('does not know this kind'), findsOneWidget);
+  });
+
   testWidgets('nothing to do is only said of hosts that were checked', (
     tester,
   ) async {

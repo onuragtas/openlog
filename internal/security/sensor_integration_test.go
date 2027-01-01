@@ -496,6 +496,24 @@ func TestExploitedPackages(t *testing.T) {
 	put("h1", "linux", "CVE-3", "yes", "no", "6.9", zero) // an old kernel that does not run
 	put("h1", "curl", "CVE-4", "no", "yes", "8.1", zero)
 	put("h2", "linux", "CVE-5", "yes", "yes", "6.9", zero)
+	// No longer built, although one of its flaws has no fix at all; and next to it a package that can be updated.
+	for _, f := range [][3]any{{"mesa", "available", map[string]string{"libglapi-mesa": "dropped"}}, {"mesa", "none", map[string]string{}},
+		{"half", "available", map[string]string{"half-old": "dropped"}}} {
+		pkgs := []string{"libglapi-mesa"}
+		if f[0] == "half" {
+			pkgs = []string{"half", "half-old"}
+		}
+		e.must(e.conn.Exec(e.ctx, `INSERT INTO openlog.host_vulnerabilities_local (tenant_id, host_id, vuln_id, package, packages, version, fixed_in, fix_state, fix_blocked, exploited, running, first_seen, last_seen, resolved_at)
+			VALUES (?, 'h3', ?, ?, ?, '1.0', if(? = 'available', '2.0', ''), ?, ?, 'yes', 'unknown', now(), now(), toDateTime(0))`, e.tenant, "CVE-"+f[1].(string), f[0], pkgs, f[1], f[1], f[2]))
+	}
+	got, err := ClickHouseVulns{DB: e.db}.ExploitedPackages(e.ctx, e.tenant, 100)
+	e.must(err)
+	for _, p := range got {
+		if (p.Package == "mesa") != (len(p.Dropped) == 1) || p.HostID == "h3" && p.FixedIn != "2.0" {
+			t.Errorf("%+v", p)
+		}
+	}
+	e.must(e.conn.Exec(e.ctx, `ALTER TABLE openlog.host_vulnerabilities_local DELETE WHERE tenant_id = ? AND host_id = 'h3' SETTINGS mutations_sync = 1`, e.tenant))
 	e.sensorTick(10 * time.Second)
 	e.want(rule, "h1 openssl x1", "h2 linux x1")
 	l, _, err := e.s.List(e.ctx, e.org, Filter{RuleID: rule})

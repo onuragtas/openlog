@@ -40,7 +40,7 @@ describe("Vulnerability work", () => {
     const rows = await screen.findAllByTestId("work-row");
     expect(rows[0]).toHaveTextContent(/Exploited.*Reboot.*web-1.*6\.8\.0-51-generic.*312 CVEs/);
     expect(rows[3]).toHaveTextContent(/Update the kernel and reboot/);
-    expect(screen.getByTestId("work-count")).toHaveTextContent("5 things to do now");
+    expect(screen.getByTestId("work-count")).toHaveTextContent("6 things to do now");
     // Hosts nobody could check stay in view, whatever else the list says.
     expect(screen.getByTestId("vuln-coverage-summary")).toBeInTheDocument();
 
@@ -53,6 +53,22 @@ describe("Vulnerability work", () => {
 
     await user.click(screen.getByRole("button", { name: /Old kernels\s*980/ }));
     expect(await screen.findByText("Remove old kernels")).toBeInTheDocument();
+  });
+
+  it("removes what the distribution no longer builds, and says why an update may change nothing", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const view = renderWithClient(<VulnerabilityWork {...workProps} open="w-mesa" />);
+    const detail = await screen.findByTestId("work-detail");
+    expect(screen.getByText("Remove libglapi-mesa")).toBeInTheDocument();
+    expect(detail).toHaveTextContent("builds mesa 25.2.8-0ubuntu0.24.04.4 without libglapi-mesa, so the installed 24.2.8-1ubuntu1~24.04.1 never gets an update");
+    expect(within(detail).getAllByTestId("work-command").map((c) => c.textContent)).toEqual(["apt-get -s remove libglapi-mesa", "sudo apt-get remove libglapi-mesa"]);
+    expect(within(detail).queryByTestId("work-note")).not.toBeInTheDocument();
+    view.unmount();
+
+    renderWithClient(<VulnerabilityWork {...workProps} open="w-curl" />);
+    const notes = await screen.findAllByTestId("work-note");
+    expect(notes[0]).toHaveTextContent(/On 1 host · curl: on hold/);
+    expect(notes[1]).toHaveTextContent(/^If nothing is upgraded.*apt-cache policy curl libcurl4t64/);
   });
 
   it("does not say that nothing is to do when hosts were not checked or the feed was never read", async () => {
@@ -190,12 +206,19 @@ describe("coverage and fixes", () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     const f = { host_id: "h1", host_name: "h1", vuln_id: "UBUNTU-CVE-1", cve: "CVE-1", severity: "high", score: 7, ecosystem: "Ubuntu:22.04", package: "openssl", packages: ["libssl3", "openssl"], version: "3.0-1", fixed_in: "", fix_state: "subscription", subscription: "Ubuntu Pro", subscription_fix: "3.0-1+esm1", summary: "", first_seen: "", last_seen: "" };
     serve({ findings: [f, { ...f, vuln_id: "UBUNTU-CVE-2", cve: "CVE-2", fix_state: "wont_fix" }], coverage: coverage("covered", "") });
-    renderWithClient(<HostVulnerabilities hostId="h1" />);
+    const view = renderWithClient(<HostVulnerabilities hostId="h1" />);
     const table = await screen.findByTestId("host-vulnerabilities");
     expect(within(table).getByText("Fixed in 3.0-1+esm1 for Ubuntu Pro subscribers only")).toBeInTheDocument();
     expect(within(table).getByText("The distribution will not fix it")).toBeInTheDocument();
     expect(within(table).getAllByText("libssl3, openssl")).toHaveLength(2);
     expect(table).not.toHaveTextContent("→ 3.0-1+esm1");
+    serve({ findings: [{ ...f, fix_state: "available", fixed_in: "3.0-2", blocked: "dropped", offered: "3.0-2" }, { ...f, vuln_id: "UBUNTU-CVE-2", fix_state: "available", fixed_in: "3.0-3", blocked: "not_offered", offered: "3.0-2" }], coverage: coverage("covered", "") });
+    view.unmount();
+    renderWithClient(<HostVulnerabilities hostId="h1" />);
+    const second = await screen.findByTestId("host-vulnerabilities");
+    expect(within(second).getByText("No longer built by the distribution: remove it")).toBeInTheDocument();
+    expect(second).not.toHaveTextContent("→ 3.0-2");
+    expect(within(second).getByText("The host's repositories only have 3.0-2")).toBeInTheDocument();
     expect(screen.queryByTestId("vuln-coverage")).not.toBeInTheDocument();
   });
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/onuragtas/openlog/internal/api/query"
+	"github.com/onuragtas/openlog/internal/vuln"
 )
 
 // vulnEvery is how often the exploited packages are read: the matcher concludes something new about once an hour.
@@ -22,6 +23,8 @@ type ExploitedPackage struct {
 	CVEs             []string
 	// FixedIn is a version this host can install that fixes at least one of them, "" without one.
 	FixedIn string
+	// Dropped are the installed packages when the distribution builds none of them any more, and so no update will come.
+	Dropped []string
 	// Kernel: the running kernel, which an update alone does not replace.
 	Kernel bool
 }
@@ -42,7 +45,9 @@ func (c ClickHouseVulns) ExploitedPackages(ctx context.Context, tenantID string,
 		return nil, err
 	}
 	rows, err := sc.Query(ctx, sc.From(query.HostVulnerabilities).Final().Columns("host_id AS hid", "max(host_name) AS hname", "package AS pkg", "max(version) AS ver",
-		"arraySort(groupUniqArray(if(cve != '', cve, vuln_id))) AS ids", "maxIf(fixed_in, fix_state IN ('available', '')) AS fix").
+		"arraySort(groupUniqArray(if(cve != '', cve, vuln_id))) AS ids", "maxIf(fixed_in, fix_state IN ('available', '')) AS fix",
+		"arraySort(groupUniqArrayArrayIf(packages, fix_state = 'available')) AS pkgs",
+		"toUInt8(minIf(arrayAll(p -> fix_blocked[p] = '"+vuln.BlockedDropped+"', packages), fix_state = 'available')) AS gone").
 		Where("resolved_at = toDateTime(0) AND exploited = 'yes' AND running != 'no'").GroupBy("hid", "pkg").OrderBy("hid", "pkg").Limit(limit))
 	if err != nil {
 		return nil, err
@@ -51,8 +56,13 @@ func (c ClickHouseVulns) ExploitedPackages(ctx context.Context, tenantID string,
 	var out []ExploitedPackage
 	for rows.Next() {
 		var p ExploitedPackage
-		if err := rows.Scan(&p.HostID, &p.HostName, &p.Package, &p.Version, &p.CVEs, &p.FixedIn); err != nil {
+		var packages []string
+		var gone uint8
+		if err := rows.Scan(&p.HostID, &p.HostName, &p.Package, &p.Version, &p.CVEs, &p.FixedIn, &packages, &gone); err != nil {
 			return nil, err
+		}
+		if gone == 1 && len(packages) > 0 {
+			p.Dropped = packages
 		}
 		p.Kernel = p.Package == "linux" || strings.HasPrefix(p.Package, "linux-") || p.Package == "kernel"
 		out = append(out, p)
@@ -71,6 +81,8 @@ func (p *ExploitedPackage) text() string {
 	switch {
 	case p.FixedIn == "":
 		return text + "The host's repositories have no update for it."
+	case len(p.Dropped) > 0:
+		return text + "No update will come: the distribution builds " + p.Package + " without " + strings.Join(p.Dropped, ", ") + " now. Remove it if nothing needs it."
 	case p.Kernel:
 		return text + "Update to " + p.FixedIn + " and reboot: the old kernel runs until then."
 	}

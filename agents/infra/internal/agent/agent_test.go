@@ -304,3 +304,48 @@ func TestOnceScrapesPrometheusTargets(t *testing.T) {
 		}
 	}
 }
+
+// Reading apt's package lists takes longer than a round may, so the first snapshot goes out without them, and another as soon as they were
+// read instead of an hour later.
+func TestPackageListsSendASnapshot(t *testing.T) {
+	fs := hostfstest.Build(t, testfixtures.ServiceHost())
+	dir := filepath.Join(fs.Root(), "var/lib/apt/lists")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "archive.example.com_dists_stable_main_binary-amd64_Packages"), []byte("Package: none\nVersion: 1\nArchitecture: amd64\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	in := &ingest{requests: map[string]int{}}
+	srv := httptest.NewServer(in)
+	defer srv.Close()
+	a, err := New(testConfig(t, fs.Root(), srv.URL), "test", quiet(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshots := func() (n int, compared bool) {
+		in.mu.Lock()
+		defer in.mu.Unlock()
+		for _, r := range in.logs {
+			if r.Attributes[0].Value.GetStringValue() == "openlog.inventory.snapshot" {
+				n++
+			}
+			compared = compared || strings.Contains(r.Body.GetStringValue(), `"package_lists":true`)
+		}
+		return n, compared
+	}
+	a.Tick(t.Context())
+	if n, compared := snapshots(); n != 1 || compared {
+		t.Fatalf("%d snapshots, compared %v", n, compared)
+	}
+	for deadline := time.Now().Add(10 * time.Second); a.inv.PackageListsRead() == 0; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the lists were not read")
+		}
+	}
+	a.Tick(t.Context())
+	a.Tick(t.Context())
+	if n, compared := snapshots(); n != 2 || !compared {
+		t.Errorf("%d snapshots, compared %v", n, compared)
+	}
+}

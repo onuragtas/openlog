@@ -38,9 +38,22 @@ String vulnWorkTitle(L l, VulnWork w) => switch (w.action) {
     w.subscription,
   ),
   VulnWorkAction.noFix => l.vulnActionNoFix(w.package),
-  // An action of a newer server: updating is what most of them come down to.
-  _ => l.vulnActionUpdate(w.package),
+  VulnWorkAction.update => l.vulnActionUpdate(w.package),
+  VulnWorkAction.remove => l.vulnActionRemove(_packages(w)),
+  // An action of a newer server. Calling it an update could be the opposite
+  // of what its commands do.
+  VulnWorkAction.unknown => l.vulnActionOther(w.package),
 };
+
+/// The packages a row is about; an older server does not name them.
+String _packages(VulnWork w) => shortList(
+  w.packages == null || w.packages!.isEmpty ? [w.package] : w.packages!,
+);
+
+/// The first three of [names] and how many more there are.
+String shortList(List<String> names) =>
+    names.take(3).join(', ') +
+    (names.length > 3 ? ' +${names.length - 3}' : '');
 
 String _explain(L l, VulnWork w) {
   final from = w.versionFrom.isEmpty ? '–' : w.versionFrom;
@@ -55,8 +68,106 @@ String _explain(L l, VulnWork w) {
       w.package,
     ),
     VulnWorkAction.noFix => l.vulnExplainNoFix(w.package),
-    _ => l.vulnExplainUpdate(to),
+    VulnWorkAction.update => l.vulnExplainUpdate(to),
+    VulnWorkAction.remove => l.vulnExplainRemove(
+      w.package,
+      (w.droppedIn ?? '').isEmpty ? '–' : w.droppedIn!,
+      _packages(w),
+      from,
+    ),
+    VulnWorkAction.unknown => l.vulnExplainOther,
   };
+}
+
+/// Why the commands may change nothing, null for a reason this build has never
+/// heard of.
+String? _note(L l, VulnWorkNote n, String package) {
+  final packages = shortList(n.packages);
+  return switch (n.reason) {
+    VulnBlocked.held => l.vulnNoteHeld(packages),
+    VulnBlocked.notOffered =>
+      n.version.isEmpty
+          ? l.vulnNoteNotOffered(packages)
+          : l.vulnNoteNotOfferedVersion(packages, n.version),
+    VulnBlocked.othersFixed => l.vulnNoteOthersFixed(packages, package),
+    VulnBlocked.dropped => l.vulnNoteDropped(packages),
+    VulnBlocked.check => l.vulnNoteCheck,
+    VulnBlocked.keptBack => l.vulnNoteKeptBack,
+    VulnBlocked.empty || VulnBlocked.unknown => null,
+  };
+}
+
+/// A command with a button to copy it.
+class _Command extends StatelessWidget {
+  const _Command(this.command);
+
+  final String command;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(Radii.md),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: SelectableText(
+                command,
+                style: mono(theme.textTheme.bodySmall),
+              ),
+            ),
+            IconButton(
+              tooltip: L.of(context).vulnWorkCopy,
+              icon: const Icon(Icons.copy, size: 18),
+              onPressed: () => copyToClipboard(context, command),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A note beside the commands. What was seen on a host stands out from general
+/// advice.
+class _WorkNote extends StatelessWidget {
+  const _WorkNote({required this.note, required this.package});
+
+  final VulnWorkNote note;
+  final String package;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final text = _note(l, note, package);
+    if (text == null) return const SizedBox.shrink();
+    final seen = note.hosts > 0;
+    return Padding(
+      key: Key('vuln-note-${note.reason.wire}'),
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            seen ? '${l.vulnNoteHosts(note.hosts)} · $text' : text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: seen
+                  ? severityTextColor(context, SeverityLevel.warning)
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          for (final command in note.commands) _Command(command),
+        ],
+      ),
+    );
+  }
 }
 
 (String, SeverityLevel) _reason(L l, VulnWorkReason r) => switch (r) {
@@ -472,37 +583,14 @@ class _VulnWorkScreenState extends State<VulnWorkScreen> {
         title: vulnWorkTitle(l, widget.work),
         builder: (context, d) => [
           Text(_explain(l, d.work)),
-          for (final command in d.work.commands)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(Radii.md),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SelectableText(
-                        command,
-                        style: mono(theme.textTheme.bodySmall),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l.vulnWorkCopy,
-                      icon: const Icon(Icons.copy, size: 18),
-                      onPressed: () => copyToClipboard(context, command),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          for (final command in d.work.commands) _Command(command),
           if (d.work.commands.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(l.vulnWorkNeverRuns, style: muted),
             ),
+          for (final n in d.work.notes ?? const <VulnWorkNote>[])
+            _WorkNote(note: n, package: d.work.package),
           DetailSection(
             title: l.vulnCoverageHosts(d.work.hosts),
             children: [
@@ -516,6 +604,8 @@ class _VulnWorkScreenState extends State<VulnWorkScreen> {
                       h.fixedIn.isEmpty
                           ? h.version
                           : '${h.version} → ${h.fixedIn}',
+                      if (d.work.action != VulnWorkAction.remove)
+                        ?blockedNote(l, h.blocked, null),
                       if (h.evidence.isNotEmpty) h.evidence,
                     ].join('\n'),
                   ),

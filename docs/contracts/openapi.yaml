@@ -16080,10 +16080,11 @@ components:
         id: { type: string }
         action:
           type: string
-          enum: [update, reboot, update_reboot, remove_kernel, subscription, no_fix]
+          enum: [update, remove, reboot, update_reboot, remove_kernel, subscription, no_fix]
           description: >-
             reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that
-            do not run have the flaws. subscription and no_fix are listed as work only when the flaw is exploited.
+            do not run have the flaws. remove: the distribution builds the newer version of the source without these packages, so no update
+            will come. A value a client does not know is to be shown by its package and commands. subscription and no_fix are listed as work only when the flaw is exploited.
         reason:
           type: string
           enum: [exploited, exposed, critical, high, medium, low, none]
@@ -16104,6 +16105,29 @@ components:
         exposed: { $ref: "#/components/schemas/VulnAnswer" }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         commands: { type: array, items: { type: string }, description: Shell commands to copy. openlog never runs them. }
+        packages: { type: array, items: { type: string }, description: "The installed packages the commands are about, at most 40. Missing from older servers." }
+        dropped_in: { type: string, description: "Of remove: the version of the source that is built without them, '' otherwise. Missing from older servers." }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/VulnWorkNote" }
+          description: Why the commands may change nothing, and what to do then. Missing from older servers.
+    VulnBlocked:
+      type: string
+      enum: [held, not_offered, others_fixed, dropped, check, kept_back, ""]
+      description: >-
+        Why an update changes nothing. held: the package is on hold. not_offered: the host's repositories did not have the fix when it last
+        read their lists. others_fixed: another package of the source has the fix on the host, so this one is either no longer built or was
+        left out. dropped: the distribution no longer builds it. check and kept_back are only in notes, and general advice. '' when nothing
+        is known to be in the way.
+    VulnWorkNote:
+      type: object
+      required: [reason, packages, hosts, version, commands]
+      properties:
+        reason: { $ref: "#/components/schemas/VulnBlocked" }
+        packages: { type: array, items: { type: string } }
+        hosts: { type: integer, format: int64, description: "Hosts it was seen on, 0 for general advice" }
+        version: { type: string, description: "Of not_offered: the newest version the repositories have, '' when it is the installed one or differs between hosts" }
+        commands: { type: array, items: { type: string }, description: Shell commands to copy }
     VulnWorkHost:
       type: object
       required: [host_id, host_name, version, fixed_in, vulnerabilities, running, exposed, evidence]
@@ -16116,6 +16140,7 @@ components:
         running: { $ref: "#/components/schemas/VulnAnswer" }
         exposed: { $ref: "#/components/schemas/VulnAnswer" }
         evidence: { type: string }
+        blocked: { $ref: "#/components/schemas/VulnBlocked", description: Missing from older servers }
     VulnWorkVulnerability:
       type: object
       required: [vuln_id, cve, severity, score, summary, hosts]
@@ -16173,7 +16198,7 @@ components:
         package: { type: string, description: "The source package, which is what the advisory names and one upgrade replaces" }
         packages: { type: array, items: { type: string }, description: The installed packages built from it that are affected. Older servers do not send it. }
         version: { type: string, description: The version the host has installed }
-        fixed_in: { type: string, description: "The version that resolves it and that this host can install, '' without one" }
+        fixed_in: { type: string, description: "The version that resolves it, as published for this host's release, '' without one. blocked says when the host cannot just install it" }
         fix_state:
           type: string
           enum: ["available", "subscription", "wont_fix", "none", ""]
@@ -16182,6 +16207,8 @@ components:
             the distribution says it will not fix it. none: none is published, and whether one will come is not known.
         subscription: { type: string, description: "What the fix needs (Ubuntu Pro, SUSE LTSS), '' otherwise" }
         subscription_fix: { type: string, description: "The version subscribers get, '' otherwise" }
+        blocked: { $ref: "#/components/schemas/VulnBlocked", description: Missing from older servers }
+        offered: { type: string, description: "With blocked: the newest version the host's repositories have, '' when that is not newer than the installed one. Missing from older servers." }
         summary: { type: string }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         last_seen: { $ref: "#/components/schemas/Timestamp" }

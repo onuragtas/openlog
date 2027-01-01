@@ -606,6 +606,7 @@ func (a *Agent) collectRound() {
 		if a.ctr != nil {
 			fp ^= a.ctr.Fingerprint() * 1099511628211
 		}
+		fp += a.inv.PackageListsRead()
 		due := a.lastInventory.IsZero() || now.Sub(a.lastInventory) >= a.cfg.InventoryInterval.D()
 		changed := !a.lastInventory.IsZero() && fp != a.fingerprint
 		statusChanged := false
