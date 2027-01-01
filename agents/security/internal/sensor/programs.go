@@ -58,6 +58,15 @@ func (s *Sensor) programLoop(ctx context.Context) {
 	}
 }
 
+// waitForRoom holds large files back while the sensor is busy with something else. Not forever: who keeps it busy must not be able to hide a file.
+func (s *Sensor) waitForRoom(ctx context.Context) {
+	for range 6 {
+		if s.roomFor(programsRoom) || !sleep(ctx, budgetTick) {
+			return
+		}
+	}
+}
+
 // roomFor reports whether the sensor gives up nothing and uses less than this part of its CPU budget, hashing included.
 func (s *Sensor) roomFor(part float64) bool {
 	s.stMu.Lock()

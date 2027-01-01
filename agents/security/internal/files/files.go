@@ -71,6 +71,8 @@ type Collector struct {
 	Watched []string
 	// Packages says which programs belong to one (programs.go); nil = nobody does.
 	Packages Ownership
+	// Room waits until hashing large files fits into the budget of the sensor; nil = it always does.
+	Room func(ctx context.Context)
 	// suid remembers what the walk found (suid.go).
 	suid     suidState
 	programs programState

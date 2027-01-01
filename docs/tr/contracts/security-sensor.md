@@ -319,7 +319,7 @@ sayılmaz. Güvenlik duvarı yapılandırmasından bulunur (ufw, firewalld, nfta
 
 ### Küçülen loglar {#logs-that-got-smaller}
 
-`wtmp`, `btmp`, `lastlog`, `auth.log`, `secure`, `syslog`, `messages`, `audit.log` ve root'un geçmişinin boyutu dakikada bir önceki bakışla karşılaştırılır. Rotasyon eski dosyayı başka yere alır ya da önce kopyalar; yani yanında kalanı tutan bir dosya vardır. Yoksa bulgudur. Geçmişte yalnız onda dokuzu kaybolan
+`wtmp`, `btmp`, `lastlog`, `auth.log`, `secure`, `syslog`, `messages`, `audit.log` ve root'un geçmişinin boyutu 30 saniyede bir önceki bakışla karşılaştırılır. Rotasyon eski dosyayı başka yere alır ya da önce kopyalar; yani yanında kalanı tutan bir dosya vardır. Yoksa bulgudur. Geçmişte yalnız onda dokuzu kaybolan
 sayılır, çünkü kabuk onu kendisi kısaltır.
 
 ### Yem dosyalar {#decoy-files}

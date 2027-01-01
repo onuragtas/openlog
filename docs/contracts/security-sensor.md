@@ -321,7 +321,7 @@ certificate. A setting that cannot be read on a host does not count. A firewall 
 
 ### Logs that got smaller
 
-Once a minute the sizes of `wtmp`, `btmp`, `lastlog`, `auth.log`, `secure`, `syslog`, `messages`, `audit.log` and root's history are compared with the look before. A rotation moves the old file away or copies it first, so there is a file next to it that has the rest. Without one it is a finding. Of the history only one that
+Every 30 seconds the sizes of `wtmp`, `btmp`, `lastlog`, `auth.log`, `secure`, `syslog`, `messages`, `audit.log` and root's history are compared with the look before. A rotation moves the old file away or copies it first, so there is a file next to it that has the rest. Without one it is a finding. Of the history only one that
 lost nine tenths counts, because the shell shortens it itself.
 
 ### Decoy files

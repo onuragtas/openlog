@@ -272,7 +272,7 @@ var trails = []string{"/var/log/wtmp", "/var/log/btmp", "/var/log/lastlog", "/va
 var historyFiles = []string{"/root/.bash_history", "/root/.zsh_history"}
 
 const (
-	trailsEvery = time.Minute
+	trailsEvery = 30 * time.Second
 	trailsSave  = 10 * time.Minute
 	minHistory  = 2048
 )

@@ -201,6 +201,9 @@ func (c *Collector) hashOnce(ctx context.Context, p string) (string, error) {
 		c.hashes[p] = h
 		return h.sum, nil
 	}
+	if c.Room != nil {
+		c.Room(ctx)
+	}
 	sum, err := pacedHash(ctx, f)
 	if err != nil {
 		return "", err

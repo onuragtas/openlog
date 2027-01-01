@@ -138,6 +138,7 @@ func New(cfg config.Config, version string, log *slog.Logger) (*Sensor, error) {
 	s.client = &send.Client{Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey, Key: s.hostKey, Version: version, HTTP: &http.Client{Timeout: cfg.Timeout,
 		// A redirect would carry the license key to another host.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	s.files.Room, s.programs.Room = s.waitForRoom, s.waitForRoom
 	s.load()
 	s.session = max(time.Now().UnixNano(), s.session+1)
 	s.hostName = hostName(s.hostName)
