@@ -1,6 +1,7 @@
 // openlog-scanner on the phone: whether it is there, what it may look at and
-// what it did last (docs/contracts/scanner.md, D-162). The web adds targets
-// and switches scanning on. What a scanner or a host wrote is drawn as text.
+// what it did last (docs/contracts/scanner.md, D-162, D-170). The web sets a
+// scanner up, adds targets and switches scanning on: the server wants a
+// browser session for that. What a scanner or a host wrote is drawn as text.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -109,6 +110,7 @@ class ScannerStatus extends StatelessWidget {
               : l.securityScannerOff,
           style: theme.textTheme.bodySmall,
         ),
+      ..._options(context, l, s),
       if (scanners.isEmpty) Text(l.securityScannerNone),
       for (final c in scanners)
         _card(context, Key('scanner-${c.instance}'), [
@@ -122,8 +124,15 @@ class ScannerStatus extends StatelessWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (scannerIsAway(c.lastSeenAt))
+              if (c.keyRevoked ?? false)
+                Tag(
+                  label: l.securityScannerRevoked,
+                  level: SeverityLevel.critical,
+                )
+              else if (scannerIsAway(c.lastSeenAt))
                 Tag(label: l.securityScannerAway, level: SeverityLevel.critical)
+              else if ((c.enrolled ?? false) && c.engines.isEmpty)
+                Tag(label: l.securityScannerStarting)
               else if (c.state.isNotEmpty)
                 Tag(
                   label: l.securityScannerPaused,
@@ -139,6 +148,21 @@ class ScannerStatus extends StatelessWidget {
           ),
           if (c.state.isNotEmpty)
             Text(c.state, style: theme.textTheme.bodySmall),
+          if (c.keyRevoked ?? false)
+            Text(
+              l.securityScannerRevokedHint,
+              style: theme.textTheme.bodySmall,
+            ),
+          if (c.environment?.isNotEmpty ?? false)
+            Text(
+              l.securityScannerEnvironment(
+                [
+                  for (final e in c.environment!.entries)
+                    e.value.isEmpty ? e.key : '${e.key} = ${e.value}',
+                ].join(', '),
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
           if (c.engines.any((e) => !e.ready))
             Text(
               l.securityScannerNotReady(
@@ -149,6 +173,34 @@ class ScannerStatus extends StatelessWidget {
               ),
             ),
         ]),
+    ];
+  }
+
+  /// What was chosen in the web console; nothing on an older server.
+  List<Widget> _options(BuildContext context, L l, SecurityScanner s) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall;
+    final github = s.options?.github;
+    final off = s.options?.disabledScans ?? const <SecurityScanName>[];
+    final pending = s.pendingCode;
+    return [
+      if (off.isNotEmpty)
+        Text(
+          l.securityScannerScansOff(off.map((x) => scanLabel(l, x)).join(', ')),
+          style: style,
+        ),
+      if (github != null && github.tokenUnreadable)
+        Text(
+          l.securityScannerTokenUnreadable,
+          style: style?.copyWith(color: theme.colorScheme.error),
+        )
+      else if (github != null && github.tokenSet)
+        Text(l.securityScannerToken(github.tokenSetByEmail), style: style),
+      if (pending != null)
+        Text(
+          l.securityScannerPending(securityMoment(pending.expiresAt)),
+          style: style,
+        ),
     ];
   }
 

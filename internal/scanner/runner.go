@@ -104,6 +104,7 @@ func (r *Runner) Run(ctx context.Context) error {
 		case err != nil && ctx.Err() == nil:
 			r.log.Warn("cannot ask openlog for work", "err", err)
 		case got.Job != nil:
+			r.configure(ctx, got.ConfigRevision) // what was changed a moment ago is meant for this scan too
 			r.run(ctx, got.Job)
 			last = ""
 			continue
