@@ -33,3 +33,7 @@ da716f3558ef68155fcfd2234c84c587f560a68e:web/src/components/dashboards/PrintDash
 79697eea4860b7df083d2ae28816b60d85b7a222:web/src/mocks/browserKeys.ts:generic-api-key:39
 b8e68948f1429e3c3419a580a81169cad3a9739d:web/src/mocks/browserKeys.ts:generic-api-key:96
 79697eea4860b7df083d2ae28816b60d85b7a222:web/src/mocks/browserKeys.ts:generic-api-key:97
+# The fingerprint of Anthropic's public release key, as its documentation prints it.
+1dbe67b4c9190af564f0c862a5fd1e3749b7c084:internal/reviewer/install.go:generic-api-key:32
+# A made-up token of a test.
+1dbe67b4c9190af564f0c862a5fd1e3749b7c084:internal/reviewer/reviewer_test.go:generic-api-key:49
