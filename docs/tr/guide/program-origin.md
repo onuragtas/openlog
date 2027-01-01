@@ -97,6 +97,6 @@ Deploy ettikten sonra bildiren pipeline'lar için bir program bulgu olmadan önc
 | Adım 400 ile hata veriyor | cevap hatalı artifact'i yazar; çoğu zaman `dist` içinde bir dizin vardır |
 | Her şey "hiçbir build'de yok" kalıyor | sunucudaki dosyanın `sha256sum` çıktısını CI'dakiyle karşılaştırın. Adımdan sonra imzalanıyor, küçültülüyor ya da paketleniyor mu? |
 | "digest bildirmiyor" | o sunucudaki infra agent'ı güncelleyin |
-| Bir program eksik | sensör 5 dakikada bir bakar ve büyük dosyaları yavaş okur; `journalctl -u openlog-security-agent` |
+| Bir program eksik | sensör 5 dakikada bir bakar ve saniyede yaklaşık 1 MB okur; büyük programları olan bir sunucunun ilk listesi çeyrek saat sürebilir; `journalctl -u openlog-security-agent` |
 
 Bütün ayrıntılar: [sözleşme](/tr/contracts/program-origin).

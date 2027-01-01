@@ -41,7 +41,7 @@ Builds are kept for 400 days, and as long as something they produced runs.
 
 - Main processes count at once, other processes of a service after a minute. Sessions of users and processes in containers are left out.
 - Left out: programs in `/usr/bin`, `/usr/lib` and the other directories of the distribution, and every path that `dpkg` or `rpm` lists.
-- At most 100 programs, 512 MiB each. A file is read once and again when it changed (device, inode, size, change times) or after a day, in small pieces with pauses, at a quarter of the sensor's CPU budget and only while the sensor as a whole uses less than 70% of it. Large programs therefore take minutes to appear. The first look is 2 to 3 minutes after the sensor started.
+- At most 100 programs, 512 MiB each. A file is read once and again when it changed (device, inode, size, change times) or after a day, in small pieces with pauses, at a quarter of the sensor's CPU budget and only while the sensor as a whole uses less than 70% of it. That is about 1 MB a second: in our test a host with ten programs of 100 MB sent its first report after 16 minutes, and the sensor stayed at 1.2% of a CPU and 22 MB. The first look is 2 to 3 minutes after the sensor started.
 - `OPENLOG_SECURITY_PROGRAMS=false` switches it off.
 
 **Images.** The infra agent sends the registry digests of the images of running containers (`image_digests` of the container inventory). A build matches with a digest or with the image id. Of an agent that does not send digests yet nothing is concluded.

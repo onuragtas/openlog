@@ -97,6 +97,6 @@ A program is given 15 minutes before it is a finding, for pipelines that report 
 | The step fails with 400 | the answer names the artifact that is wrong; often a directory is in `dist` |
 | Everything stays "in no build" | compare `sha256sum` of the file on the host with the one in the CI. Is it signed, stripped or packed after the step? |
 | "does not report digests" | update the infra agent on that host |
-| A program is missing | the sensor looks every 5 minutes and reads large files slowly; `journalctl -u openlog-security-agent` |
+| A program is missing | the sensor looks every 5 minutes and reads about 1 MB a second, so the first list of a host with large programs can take a quarter of an hour; `journalctl -u openlog-security-agent` |
 
 Everything in detail: [the contract](../contracts/program-origin.md).

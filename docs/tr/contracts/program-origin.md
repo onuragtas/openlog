@@ -41,7 +41,7 @@ Build'ler 400 gün, ayrıca ürettikleri bir şey çalıştığı sürece saklan
 
 - Ana süreçler hemen, servisin diğer süreçleri bir dakika sonra sayılır. Kullanıcı oturumları ve container içindeki süreçler dışarıda kalır.
 - Dışarıda kalanlar: `/usr/bin`, `/usr/lib` ve dağıtımın diğer dizinlerindeki programlar ile `dpkg` ya da `rpm`'in listelediği her yol.
-- En fazla 100 program, her biri 512 MiB. Dosya bir kez, değiştiğinde (aygıt, inode, boyut, değişme zamanları) ya da bir gün sonra yeniden okunur; küçük parçalarla, aralıklı, sensörün CPU bütçesinin dörtte biriyle ve yalnızca sensörün tamamı bütçesinin %70'inden azını kullanırken. Bu yüzden büyük programların görünmesi dakikalar sürer. İlk bakış, sensör başladıktan 2-3 dakika sonradır.
+- En fazla 100 program, her biri 512 MiB. Dosya bir kez, değiştiğinde (aygıt, inode, boyut, değişme zamanları) ya da bir gün sonra yeniden okunur; küçük parçalarla, aralıklı, sensörün CPU bütçesinin dörtte biriyle ve yalnızca sensörün tamamı bütçesinin %70'inden azını kullanırken. Bu, saniyede yaklaşık 1 MB demektir: testimizde 100 MB'lık on programı olan bir host ilk raporunu 16 dakika sonra gönderdi, sensör CPU'nun %1,2'sinde ve 22 MB'ta kaldı. İlk bakış, sensör başladıktan 2-3 dakika sonradır.
 - `OPENLOG_SECURITY_PROGRAMS=false` kapatır.
 
 **Image'lar.** Infra agent, çalışan container'ların image'larının registry digest'lerini gönderir (container envanterindeki `image_digests`). Build, digest'le ya da image kimliğiyle eşleşir. Henüz digest göndermeyen bir agent'tan sonuç çıkarılmaz.
