@@ -1,0 +1,26 @@
+title: New program in /usr/local
+id: openlog.sensor-program-local
+status: stable
+description: >-
+  A program appeared in /usr/local/bin or /usr/local/sbin, and no package owns it. Administrators install tools there, and so does somebody who wants
+  to come back.
+level: medium
+tags: [attack.persistence, attack.t1554]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: programs
+    Change: added
+    TargetFilename|startswith: /usr/local/
+  condition: selection
+falsepositives:
+  - Tools an administrator, npm or pip installs.
+openlog:
+  finding: 'New program: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: >-
+    Ask who installed it. Its hash is in the evidence and can be compared with that of the release.
+  tests:
+    - {expect: match, event: {FileCategory: programs, Change: added, TargetFilename: /usr/local/bin/tool}}
+    - {expect: clean, event: {FileCategory: programs, Change: modified, TargetFilename: /usr/local/bin/tool, Detail: content}}
+    - {expect: clean, event: {FileCategory: programs, Change: added, TargetFilename: /usr/bin/tool}}

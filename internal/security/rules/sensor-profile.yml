@@ -1,0 +1,25 @@
+title: Login or boot script changed
+id: openlog.sensor-profile
+status: stable
+description: >-
+  A file changed that the shell runs for everybody who logs in (/etc/profile.d, /etc/bash.bashrc, root's .bashrc), or that root runs at the start of
+  the host or before the greeting (rc.local, init.d, update-motd.d). No package explains the change.
+level: medium
+tags: [attack.persistence, attack.t1546.004, attack.t1037.004]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: profile
+    Change: [added, modified, many]
+  condition: selection
+falsepositives:
+  - Administrators who set up their shell, and installers that add themselves to PATH.
+openlog:
+  finding: 'Login or boot script {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: >-
+    Read the file on the host and ask who changed it.
+  tests:
+    - {expect: match, event: {FileCategory: profile, Change: added, TargetFilename: /etc/profile.d/x.sh}}
+    - {expect: match, event: {FileCategory: profile, Change: modified, TargetFilename: /root/.bashrc, Detail: content}}
+    - {expect: clean, event: {FileCategory: profile, Change: removed, TargetFilename: /etc/profile.d/x.sh}}

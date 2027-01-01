@@ -20,6 +20,8 @@ type Enricher struct {
 	Level uint32
 	// User maps a user id to its name.
 	User func(uid uint32) string
+	// Commands keeps the command lines of processes, for Opener.
+	Commands bool
 
 	procs map[uint32]*proc
 	order []uint32
@@ -27,7 +29,7 @@ type Enricher struct {
 
 // proc is what is remembered of a process.
 type proc struct {
-	exe string
+	exe, cmd string
 	// setuid: an earlier program of this process was setuid root. doas and sometimes sudo become the program they start, and that is how it is meant to be.
 	setuid bool
 }
@@ -95,6 +97,9 @@ func (e *Enricher) Process(x *Exec) sensorevent.Process {
 		out.Socket = e.onNetwork(x.PID)
 	}
 	p.exe, p.setuid = exe, p.setuid || setuid
+	if e.Commands {
+		p.cmd = out.CommandLine
+	}
 	return out
 }
 
@@ -127,6 +132,36 @@ func (e *Enricher) Connection(c *Connect) (sensorevent.Connection, bool) {
 	}
 	return sensorevent.Connection{PID: c.PID, Program: clip(exe), User: e.User(c.UID), RemoteIP: ip.String(), RemotePort: c.Port,
 		Container: c.Level > e.Level, Count: 1}, true
+}
+
+// Opener describes the process that opened a file. Its command line is what /proc has: a program that ran for a moment left only its path.
+func (e *Enricher) Opener(x *Opened) sensorevent.Process {
+	p := sensorevent.Process{PID: x.PID, UID: x.UID, EUID: x.UID, User: e.User(x.UID), Container: x.Level > e.Level, Count: 1}
+	p.Program = clip(e.Name(x.PID))
+	if k := e.procs[x.PID]; k != nil {
+		p.CommandLine = k.cmd
+	}
+	if p.Program == "" {
+		p.Program = x.Comm
+	}
+	if p.CommandLine == "" {
+		if b, err := os.ReadFile(e.path(x.PID, "cmdline")); err == nil {
+			cmd := strings.TrimSpace(strings.ReplaceAll(string(b), "\x00", " "))
+			p.CommandLine = mask.Truncate(mask.Cmdline(p.Program, strings.ToValidUTF8(cmd, "?")), sensorevent.MaxCommandLine)
+		}
+	}
+	return p
+}
+
+// Name is the path of the program a process runs, "" when it is not known.
+func (e *Enricher) Name(pid uint32) string {
+	if s := e.exe(pid); s != "" {
+		return s
+	}
+	if p := e.procs[pid]; p != nil {
+		return p.exe
+	}
+	return ""
 }
 
 // onNetwork reports whether standard input or output of the process is a TCP connection. sshd and others use sockets inside the host for the same purpose,

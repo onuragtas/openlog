@@ -15100,6 +15100,7 @@ class SecuritySensorDetailChecksItem {
     required this.error,
     required this.notes,
     required this.openFindings,
+    this.controls,
   });
 
   factory SecuritySensorDetailChecksItem.fromJson(
@@ -15114,6 +15115,16 @@ class SecuritySensorDetailChecksItem {
       error: _req(m, 'error', path, _str),
       notes: _req(m, 'notes', path, (v, p) => _list<String>(v, p, _str)),
       openFindings: _req(m, 'open_findings', path, _int),
+      controls: _opt(
+        m,
+        'controls',
+        path,
+        (v, p) => _list<SecurityHardeningControl>(
+          v,
+          p,
+          (v, p) => SecurityHardeningControl.fromJson(v, p),
+        ),
+      ),
     );
   }
 
@@ -15125,6 +15136,7 @@ class SecuritySensorDetailChecksItem {
     'error': error,
     'notes': notes,
     'open_findings': openFindings,
+    if (controls != null) 'controls': [for (final e in controls!) e.toJson()],
   };
 
   final String check;
@@ -15133,6 +15145,7 @@ class SecuritySensorDetailChecksItem {
   final String error;
   final List<String> notes;
   final int openFindings;
+  final List<SecurityHardeningControl>? controls;
 }
 
 /// `SecurityDmarc` of the openlog API contract.
@@ -15818,6 +15831,205 @@ class SecurityOutboundProposalsItem {
   final String tool;
   final DateTime firstSeenAt;
   final DateTime lastSeenAt;
+}
+
+/// `SecurityInbound` of the openlog API contract.
+class SecurityInbound {
+  const SecurityInbound({
+    required this.alertsEnabled,
+    required this.expected,
+    required this.seen,
+  });
+
+  factory SecurityInbound.fromJson(
+    Object? json, [
+    String path = 'SecurityInbound',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityInbound(
+      alertsEnabled: _req(m, 'alerts_enabled', path, _bool),
+      expected: _req(m, 'expected', path, (v, p) => _list<String>(v, p, _str)),
+      seen: _req(
+        m,
+        'seen',
+        path,
+        (v, p) => _list<SecurityInboundSeenItem>(
+          v,
+          p,
+          (v, p) => SecurityInboundSeenItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'alerts_enabled': alertsEnabled,
+    'expected': expected,
+    'seen': [for (final e in seen) e.toJson()],
+  };
+
+  final bool alertsEnabled;
+  final List<String> expected;
+  final List<SecurityInboundSeenItem> seen;
+}
+
+/// `SecurityInboundSeenItem` of the openlog API contract.
+class SecurityInboundSeenItem {
+  const SecurityInboundSeenItem({
+    required this.hostId,
+    required this.hostName,
+    required this.program,
+    required this.port,
+    required this.connections,
+    required this.unexpected,
+    required this.unexpectedCount,
+    required this.lastAt,
+  });
+
+  factory SecurityInboundSeenItem.fromJson(
+    Object? json, [
+    String path = 'SecurityInboundSeenItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityInboundSeenItem(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      program: _req(m, 'program', path, _str),
+      port: _req(m, 'port', path, _int),
+      connections: _req(m, 'connections', path, _int),
+      unexpected: _req(
+        m,
+        'unexpected',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      unexpectedCount: _req(m, 'unexpected_count', path, _int),
+      lastAt: _req(m, 'last_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'program': program,
+    'port': port,
+    'connections': connections,
+    'unexpected': unexpected,
+    'unexpected_count': unexpectedCount,
+    'last_at': lastAt.toUtc().toIso8601String(),
+  };
+
+  final String hostId;
+  final String hostName;
+  final String program;
+  final int port;
+  final int connections;
+  final List<String> unexpected;
+  final int unexpectedCount;
+  final DateTime lastAt;
+}
+
+/// `SecurityInboundSettings` of the openlog API contract.
+class SecurityInboundSettings {
+  const SecurityInboundSettings({
+    required this.alertsEnabled,
+    required this.expected,
+  });
+
+  factory SecurityInboundSettings.fromJson(
+    Object? json, [
+    String path = 'SecurityInboundSettings',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityInboundSettings(
+      alertsEnabled: _req(m, 'alerts_enabled', path, _bool),
+      expected: _req(m, 'expected', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'alerts_enabled': alertsEnabled,
+    'expected': expected,
+  };
+
+  final bool alertsEnabled;
+  final List<String> expected;
+}
+
+/// `SecurityHostEvidence` of the openlog API contract.
+class SecurityHostEvidence {
+  const SecurityHostEvidence({
+    required this.at,
+    required this.trigger,
+    this.program,
+    this.pid,
+    this.truncated,
+    required this.sections,
+  });
+
+  factory SecurityHostEvidence.fromJson(
+    Object? json, [
+    String path = 'SecurityHostEvidence',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityHostEvidence(
+      at: _req(m, 'at', path, _time),
+      trigger: _req(m, 'trigger', path, _str),
+      program: _opt(m, 'program', path, _str),
+      pid: _opt(m, 'pid', path, _int),
+      truncated: _opt(m, 'truncated', path, _bool),
+      sections: _req(
+        m,
+        'sections',
+        path,
+        (v, p) => _list<SecurityHostEvidenceSectionsItem>(
+          v,
+          p,
+          (v, p) => SecurityHostEvidenceSectionsItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'at': at.toUtc().toIso8601String(),
+    'trigger': trigger,
+    'program': ?program,
+    'pid': ?pid,
+    'truncated': ?truncated,
+    'sections': [for (final e in sections) e.toJson()],
+  };
+
+  final DateTime at;
+  final String trigger;
+  final String? program;
+  final int? pid;
+  final bool? truncated;
+  final List<SecurityHostEvidenceSectionsItem> sections;
+}
+
+/// `SecurityHostEvidenceSectionsItem` of the openlog API contract.
+class SecurityHostEvidenceSectionsItem {
+  const SecurityHostEvidenceSectionsItem({
+    required this.name,
+    required this.lines,
+  });
+
+  factory SecurityHostEvidenceSectionsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityHostEvidenceSectionsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityHostEvidenceSectionsItem(
+      name: _req(m, 'name', path, _str),
+      lines: _req(m, 'lines', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'name': name, 'lines': lines};
+
+  final String name;
+  final List<String> lines;
 }
 
 /// `SecurityLearning` of the openlog API contract.
@@ -25729,6 +25941,45 @@ class SecurityAttack {
   final int openFindingCount;
   final DateTime firstSeenAt;
   final DateTime lastSeenAt;
+}
+
+/// `SecurityHardeningControl` of the openlog API contract.
+class SecurityHardeningControl {
+  const SecurityHardeningControl({
+    required this.id,
+    required this.ok,
+    required this.value,
+    required this.title,
+    required this.fix,
+  });
+
+  factory SecurityHardeningControl.fromJson(
+    Object? json, [
+    String path = 'SecurityHardeningControl',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityHardeningControl(
+      id: _req(m, 'id', path, _str),
+      ok: _req(m, 'ok', path, _bool),
+      value: _req(m, 'value', path, _str),
+      title: _req(m, 'title', path, (v, p) => SecurityCheckText.fromJson(v, p)),
+      fix: _req(m, 'fix', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'ok': ok,
+    'value': value,
+    'title': title.toJson(),
+    'fix': fix,
+  };
+
+  final String id;
+  final bool ok;
+  final String value;
+  final SecurityCheckText title;
+  final String fix;
 }
 
 /// `SecurityDmarcMailbox` of the openlog API contract.

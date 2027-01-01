@@ -56,6 +56,16 @@ type sensorCheckJSON struct {
 	Error        string   `json:"error"`
 	Notes        []string `json:"notes"`
 	OpenFindings int      `json:"open_findings"`
+	// Controls are the settings of the check hardening; the score is how many of them are right.
+	Controls []hardeningControlJSON `json:"controls,omitempty"`
+}
+
+type hardeningControlJSON struct {
+	ID    string        `json:"id"`
+	OK    bool          `json:"ok"`
+	Value string        `json:"value"`
+	Title security.Text `json:"title"`
+	Fix   string        `json:"fix"`
 }
 
 type sensorDetailJSON struct {
@@ -104,8 +114,12 @@ func (s *Server) getSensor(w http.ResponseWriter, r *http.Request, p *auth.Princ
 	}
 	out := sensorDetailJSON{sensorJSON: sensorResponse(x), Categories: []sensorCategoryJSON{}, ChangedFiles: []sensorFileJSON{}, Checks: []sensorCheckJSON{}}
 	for _, c := range checks {
-		out.Checks = append(out.Checks, sensorCheckJSON{Check: c.Check, ReportedAt: formatTime(c.ReportedAt), CompletedAt: optTime(c.CompleteAt), Error: c.Error,
-			Notes: c.Notes, OpenFindings: c.Open})
+		x := sensorCheckJSON{Check: c.Check, ReportedAt: formatTime(c.ReportedAt), CompletedAt: optTime(c.CompleteAt), Error: c.Error, Notes: c.Notes, OpenFindings: c.Open}
+		for _, k := range c.Controls {
+			text := security.HardeningTextOf(k.ID)
+			x.Controls = append(x.Controls, hardeningControlJSON{ID: k.ID, OK: k.OK, Value: k.Value, Title: text.Title, Fix: text.Fix})
+		}
+		out.Checks = append(out.Checks, x)
 	}
 	for _, c := range cats {
 		out.Categories = append(out.Categories, sensorCategoryJSON{Category: c.Category, Files: c.Files, BaselineAt: formatTime(c.BaselineAt), LastAt: formatTime(c.LastAt)})

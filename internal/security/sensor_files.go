@@ -16,7 +16,8 @@ const maxChangesPerReport = 50
 type fileChange struct {
 	Path     string
 	Change   string
-	Detail   string // the fingerprint of a key; what differs otherwise
+	Detail   string // the fingerprint of a key; the group of a member; what differs otherwise
+	Account  string // of a change of the accounts
 	Old, New *sensorevent.File
 }
 
@@ -60,6 +61,10 @@ func diffFiles(known map[string]sensorevent.File, rep *sensorevent.Files) fileDi
 			for _, c := range diffKeys(&old, f, had) {
 				add(c)
 			}
+		case rep.Category == sensorevent.CategoryAccounts:
+			for _, c := range diffAccounts(&old, f, had) {
+				add(c)
+			}
 		case !had:
 			add(fileChange{Path: f.Path, Change: ChangeAdded, New: f})
 		default:
@@ -89,8 +94,8 @@ func diffFiles(known map[string]sensorevent.File, rep *sensorevent.Files) fileDi
 }
 
 func sameFile(a, b *sensorevent.File) bool {
-	return a.Type == b.Type && a.SHA256 == b.SHA256 && a.Mode == b.Mode && a.UID == b.UID && a.GID == b.GID && a.Target == b.Target &&
-		slices.Equal(a.Keys, b.Keys)
+	return a.Type == b.Type && a.SHA256 == b.SHA256 && a.Mode == b.Mode && a.UID == b.UID && a.GID == b.GID && a.Target == b.Target && a.Stamp == b.Stamp &&
+		slices.Equal(a.Keys, b.Keys) && sensorevent.SameGroups(a.Groups, b.Groups)
 }
 
 // diffKeys names every key that came, went or got other options, and then a change of the file itself.
@@ -130,7 +135,7 @@ func whatDiffers(a, b *sensorevent.File) string {
 	if a.Type != b.Type {
 		out = append(out, "type")
 	}
-	if a.SHA256 != b.SHA256 {
+	if a.SHA256 != b.SHA256 || a.Stamp != b.Stamp {
 		out = append(out, "content")
 	}
 	if a.Target != b.Target {
@@ -150,7 +155,12 @@ func (c *fileChange) fields(category string) map[string]string {
 	if f == nil {
 		f = c.Old
 	}
-	out := map[string]string{"TargetFilename": c.Path, "FileCategory": category, "Change": c.Change, "Detail": c.Detail}
+	out := map[string]string{"TargetFilename": c.Path, "FileCategory": category, "Change": c.Change, "Detail": c.Detail, "Account": c.Account}
+	if category == sensorevent.CategoryAccounts {
+		if out["Tool"] = "unknown"; c.New != nil && c.New.Writer != "" {
+			out["Tool"] = c.New.Writer
+		}
+	}
 	if f != nil {
 		out["Package"], out["Owner"], out["Mode"], out["User"] = f.Package, f.Owner, f.Mode, f.User
 	}
@@ -160,17 +170,21 @@ func (c *fileChange) fields(category string) map[string]string {
 // text describes the change for the evidence. There is no content in it because none is sent.
 func (c *fileChange) text() string {
 	switch c.Change {
-	case ChangeMany:
+	case ChangeMany, ChangeBaseline:
 		return c.Detail
+	case ChangeAccountShell:
+		return fmt.Sprintf("%s: the system account %s has a shell now%s", c.Path, c.Account, c.writer())
+	case ChangeAccountGroup:
+		return fmt.Sprintf("%s: %s is a member of %s now%s", c.Path, c.Account, c.Detail, c.writer())
 	case ChangeKeyAdded, ChangeKeyChanged, ChangeKeyRemoved:
 		what := map[string]string{ChangeKeyAdded: "key added", ChangeKeyChanged: "options of a key changed", ChangeKeyRemoved: "key removed"}[c.Change]
 		return fmt.Sprintf("%s: %s: %s%s", c.Path, what, c.Detail, keyInfo(c.New, c.Detail))
 	case ChangeRemoved:
 		return fmt.Sprintf("%s was removed; it was %s", c.Path, describeFile(c.Old))
 	case ChangeAdded:
-		return fmt.Sprintf("%s was added: %s", c.Path, describeFile(c.New))
+		return fmt.Sprintf("%s was added: %s%s", c.Path, describeFile(c.New), c.writer())
 	}
-	return fmt.Sprintf("%s changed (%s): %s, was %s", c.Path, c.Detail, describeFile(c.New), describeFile(c.Old))
+	return fmt.Sprintf("%s changed (%s): %s, was %s%s", c.Path, c.Detail, describeFile(c.New), describeFile(c.Old), c.writer())
 }
 
 func keyInfo(f *sensorevent.File, fingerprint string) string {

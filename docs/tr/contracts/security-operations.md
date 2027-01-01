@@ -76,6 +76,7 @@ tek tıkla geri alınabildiği **Güvenlik → Kapsam** sayfasına bağlanır.
 | bütün güvenlik mesajlarını bekleten bir susturma | evet, susturmayı siler |
 | bir kuralın tamamı için bütün sunucularda ya da birden çok kural için istisna (§6) | evet |
 | yeni giden bağlantılar artık bildirilmiyor (§8) | evet |
+| internetten gelen bağlantılar artık bildirilmiyor ([security-sensor.md](security-sensor.md) §6) | evet |
 | bir güvenlik sensörü kaldırıldı, temeli sıfırlandı | hayır |
 | taramalar kapatıldı, bir hedef kapatıldı ya da silindi, bir tarayıcı kaldırıldı | ilk ikisi |
 | engelleme için bir güvenlik duvarı kapatıldı ya da kaldırıldı | hayır |

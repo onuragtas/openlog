@@ -1176,4 +1176,227 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Makinenin ne olduğunu ve kimin değiştirdiğini bulun. Agent\'ı olmayan makineler sayfası bütün açık portlarını gösterir. Sizin bir sunucunuzsa agent kurun.',
   },
+  'openlog.sensor-account-file': {
+    'title': 'Hesaplar elle değiştirildi',
+    'finding_en': 'Accounts changed by hand: {TargetFilename}',
+    'finding': 'Hesaplar elle değiştirildi: {TargetFilename}',
+    'description':
+        '/etc/passwd, /etc/shadow, /etc/group ya da /etc/gshadow yazıldı ve hesap araçlarından (useradd, passwd, usermod...) hiçbiri çalışmıyordu. Hiçbir logda geçmeyen bir hesap böyle eklenir. /etc/shadow için yalnız değişikliğin zamanı bilinir; sensör onu okumaz.',
+    'remediation':
+        'Dosyayı önceki kopyasıyla (/etc/passwd-, /etc/shadow-) ve yedeğinizle karşılaştırın. Kimsenin tanımadığı hesapları arayın, o sırada neyin çalıştığına bakın. Kimse yapmadıysa sunucuyu ele geçirilmiş sayın.',
+  },
+  'openlog.sensor-account-group': {
+    'title': 'Yetkili gruba elle üye eklendi',
+    'finding_en': '{Account} is in the group {Detail} now',
+    'finding': '{Account} artık {Detail} grubunda',
+    'description':
+        'Birisi, üyeleri root olabilen bir grubun (sudo, wheel, admin, root, docker, lxd, disk, shadow) üyesi oldu ve bunu yapan bir hesap aracı görülmedi. usermod ya da gpasswd yaparsa openlog.privileged-group logdan bildirir.',
+    'remediation':
+        'Üyeyi kimin, neden eklediğini öğrenin. Geri almak için: gpasswd -d KULLANICI GRUP.',
+  },
+  'openlog.sensor-account-shell': {
+    'title': 'Sistem hesabına elle kabuk verildi',
+    'finding_en': 'The system account {Account} has a shell now',
+    'finding': '{Account} sistem hesabının artık kabuğu var',
+    'description':
+        'www-data ya da backup gibi bir servisin hesabının kabuğu yoktu, şimdi var; yani birisi onun adıyla çalışabilir. Bunu yapan bir hesap aracı görülmedi; usermod ya da chsh yaparsa openlog.account-shell logdan bildirir.',
+    'remediation':
+        'Kimin değiştirdiğini öğrenin. Geri almak için: usermod -s /usr/sbin/nologin HESAP. Sonra hesaba anahtar ya da parola verilmiş mi diye bakın.',
+  },
+  'openlog.sensor-profile': {
+    'title': 'Giriş ya da açılış betiği değişti',
+    'finding_en': 'Login or boot script {Change}: {TargetFilename}',
+    'finding': 'Giriş ya da açılış betiği değişti ({Change}): {TargetFilename}',
+    'description':
+        'Kabuğun giriş yapan herkes için çalıştırdığı (/etc/profile.d, /etc/bash.bashrc, root\'un .bashrc dosyası) ya da root\'un sunucu açılırken veya karşılama metninden önce çalıştırdığı (rc.local, init.d, update-motd.d) bir dosya değişti. Değişikliği bir paket açıklamıyor.',
+    'remediation': 'Dosyayı sunucuda okuyun ve kimin değiştirdiğini sorun.',
+  },
+  'openlog.sensor-watched-file': {
+    'title': 'İzlenen dosya değişti',
+    'finding_en': 'Watched file {Change}: {TargetFilename}',
+    'finding': 'İzlenen dosya değişti ({Change}): {TargetFilename}',
+    'description':
+        'Bu sunucudaki sensörün ayarında adı geçen (OPENLOG_SECURITY_WATCH) bir dosya değişti; oraya, kimse fark etmeden değişmesin diye yazılmıştı.',
+    'remediation':
+        'Kimin değiştirdiğini sorun. Değişmesi gerekiyorsa bulguyu kapatın.',
+  },
+  'openlog.sensor-program-system': {
+    'title': 'Sistem dizininde paketsiz program',
+    'finding_en': 'Program without a package: {TargetFilename}',
+    'finding': 'Paketsiz program: {TargetFilename}',
+    'description':
+        'Programları yalnız paket yöneticisinin koyduğu bir dizinde, hiçbir paketin olmayan bir program belirdi. Böyle bir yerdeki arka kapı sistemin parçası gibi görünür.',
+    'remediation':
+        'Kimin koyduğunu sorun. Sahibine, zamanına, kanıttaki hash\'ine ve onu neyin çalıştırdığına bakın. Kalması gereken program /usr/local/bin\'de ya da bir pakette durmalı.',
+  },
+  'openlog.sensor-program-local': {
+    'title': '/usr/local altında yeni program',
+    'finding_en': 'New program: {TargetFilename}',
+    'finding': 'Yeni program: {TargetFilename}',
+    'description':
+        '/usr/local/bin ya da /usr/local/sbin altında, hiçbir paketin olmayan bir program belirdi. Yöneticiler araçlarını oraya kurar; geri dönmek isteyen biri de öyle yapar.',
+    'remediation':
+        'Kimin kurduğunu sorun. Hash\'i kanıttadır ve sürümünkiyle karşılaştırılabilir.',
+  },
+  'openlog.sensor-program-baseline': {
+    'title': 'Önceden kalan paketsiz programlar',
+    'finding_en': 'Programs without a package, there before the sensor',
+    'finding': 'Sensörden önce var olan paketsiz programlar',
+    'description':
+        'Sensör program dizinlerine ilk kez baktığında bu programlar oradaydı ve hiçbir paketin değiller. Doğru olup olmadıklarını sensör bilemez. Listeye bir kez bakın; bundan sonra yalnız yenileri bildirilir.',
+    'remediation':
+        'Kanıttaki listeyi gözden geçirin. Hepsini tanıyorsanız bulguyu kabul edin ya da kapatın.',
+  },
+  'openlog.posture-service-control': {
+    'title': 'Servis herkese denetim veriyor',
+    'finding_en': '{Object} is open to the network without a password',
+    'finding': '{Object} ağa parolasız açık',
+    'description':
+        'Sunucuyu yöneten ya da sırlarını tutan bir servis başka makinelerden bağlantı kabul ediyor ve parola sormuyor: Docker API, kubelet, etcd, Consul, Jupyter, Kafka UI, Solr ya da CouchDB. Açık bir Docker API adresine ulaşan, sunucuda root olur. Sunucunun önündeki güvenlik duvarına bakılmaz.',
+    'remediation':
+        '127.0.0.1\'e bağlayın ya da kimlik doğrulamasını açın. Birisinin kullanmış olduğunu varsayın; tanımadığınız container, iş ve hesap arayın.',
+  },
+  'openlog.posture-service-open': {
+    'title': 'Servis herkese cevap veriyor',
+    'finding_en': '{Object} answers everybody on the network',
+    'finding': '{Object} ağdaki herkese cevap veriyor',
+    'description':
+        'Prometheus, Alertmanager, Grafana, Netdata, cAdvisor, InfluxDB ya da Ollama başka makinelerden bağlantı kabul ediyor ve parola sormuyor. Sunucuda neyin çalıştığını, çoğu zaman adresler ve komut satırlarıyla gösterir; Ollama ise isteyen herkes için çalışır. Sunucunun önündeki güvenlik duvarına bakılmaz.',
+    'remediation':
+        '127.0.0.1\'e bağlayın, parola soran bir proxy\'nin arkasına alın ya da anonim erişimi kapatın.',
+  },
+  'openlog.posture-database-reachable': {
+    'title': 'Veritabanı ağa açık',
+    'finding_en': '{Object} can be reached from the network',
+    'finding': '{Object} ağdan erişilebiliyor',
+    'description':
+        'Bir veritabanı başka makinelerden bağlantı kabul ediyor. Parola soruyor; yani adrese ulaşan parola deneyebilir ve veritabanındaki bir açık da ona açıktır. Başka sunuculara hizmet veren veritabanı erişilebilir olmak zorundadır; o zaman bulguyu kabul edin ve o sunucuları güvenlik duvarında adıyla yazın.',
+    'remediation':
+        'Yalnız bu sunucu kullanıyorsa 127.0.0.1\'e bağlayın ya da portu 127.0.0.1:PORT:PORT olarak yayınlayın. Yoksa güvenlik duvarında yalnız gereken sunuculara izin verin.',
+  },
+  'openlog.posture-container-escape': {
+    'title': 'Host\'a yol açan container',
+    'finding_en': 'Container {Object} leads to the host: {Reason}',
+    'finding': '{Object} container\'ı host\'a yol açıyor: {Reason}',
+    'description':
+        'Bu container\'daki programa giren, sunucunun tamamını ele geçirir: container privileged çalışıyor, Docker\'ın soketini görüyor, sunucunun yaşadığı bir dizine yazabiliyor ya da aynı kapıya çıkan bir yetkisi var. Nedeni bulguda yazar.',
+    'remediation':
+        'Programın ihtiyacı yoksa yetkiyi alın. Docker\'ı yöneten araçların ihtiyacı vardır; onları ağa açmayın ve soketin önüne yalnız okuma isteklerini geçiren bir proxy koyun.',
+  },
+  'openlog.posture-container-wide': {
+    'title': 'Sunucuyu paylaşan container',
+    'finding_en': 'Container {Object} shares the host: {Reason}',
+    'finding': '{Object} container\'ı sunucuyu paylaşıyor: {Reason}',
+    'description':
+        'Container sunucunun ağını kullanıyor, süreçlerini görüyor ya da parola ve anahtar bulunan dizinleri okuyabiliyor. Bu tek başına sunucuyu ele vermez, ama yolu kısaltır.',
+    'remediation':
+        'Ağı paylaşmak yerine port yayınlayın ve yalnız gereken dosyaları bağlayın.',
+  },
+  'openlog.posture-account-root': {
+    'title': 'İkinci root hesabı',
+    'finding_en': 'The account {Object} is root',
+    'finding': '{Object} hesabı root',
+    'description':
+        'root dışında bir hesabın kullanıcı kimliği 0. Onunla giren root olur ve yaptıkları çoğu araçta root adıyla görünür. Ne zaman açıldığına bakılmaz; sensör kurulmadan önce açılmış olsa da bildirilir.',
+    'remediation':
+        'Hesabı kimse tanımıyorsa sunucuyu ele geçirilmiş sayın. Yoksa kaldırın (userdel root\'un dosyalarını da siler: satırı vipw ile silin) ve kişiye sudo yetkili bir hesap verin.',
+  },
+  'openlog.posture-account-no-password': {
+    'title': 'Parolasız hesap',
+    'finding_en': 'The account {Object} has no password',
+    'finding': '{Object} hesabının parolası yok',
+    'description':
+        '/etc/passwd içindeki bir hesabın parola alanı boş; yani girişin izin verdiği yerde parola sorulmaz. Parolası /etc/shadow\'da boş olan hesap görülmez: sensör o dosyayı okumaz.',
+    'remediation':
+        'passwd -l HESAP ile kilitleyin ya da parola verin. Sonra kimin boşalttığını bulun.',
+  },
+  'openlog.posture-preload-file': {
+    'title': 'Her programda bir kütüphane',
+    'finding_en': '{Object} is loaded into every program',
+    'finding': '{Object} her programa yükleniyor',
+    'description':
+        '/etc/ld.so.preload bir kütüphane adı içeriyor; bu kütüphane başlayan her programa yüklenir. Rootkit\'ler dosya ve süreçleri böyle gizler. Dosya olağan bir sunucuda boştur ya da yoktur; bu yüzden ne zaman yazıldığına bakılmadan, sensör kurulmadan önce yazılmış olsa da bildirilir.',
+    'remediation':
+        'Kütüphanenin nereden geldiğini bilene kadar sunucuyu ele geçirilmiş sayın. Sunucudaki araçlar yalan söylüyor olabilir; diske dışarıdan bakın.',
+  },
+  'openlog.posture-pam-exec': {
+    'title': 'Her girişte çalışan program',
+    'finding_en': '{Object} runs a program at every sign-in',
+    'finding': '{Object} her girişte bir program çalıştırıyor',
+    'description':
+        'Oturum açma, hiçbir paketin kurmadığı bir programı pam_exec ya da pam_script ile başlatıyor. Böyle bir programa her parola verilebilir. Ne zaman kurulduğuna bakılmaz; sensörden önce kurulmuş olsa da bildirilir.',
+    'remediation':
+        'Satırı ve programı sunucuda okuyun. Kimse kurmadıysa orada yazılan her parolayı biliniyor sayın.',
+  },
+  'openlog.posture-preload-env': {
+    'title': 'Çalışan programa sokulan kütüphane',
+    'finding_en': '{Object} runs with {Reason} loaded into it',
+    'finding': '{Object}, içine {Reason} yüklenmiş olarak çalışıyor',
+    'description':
+        'Bir program LD_PRELOAD ile, hiçbir paketin kurmadığı ve image\'ının parçası olmayan bir kütüphaneyle çalışıyor. Kütüphane programın yaptığı her şeyi görür ve değiştirebilir. Bellek ayırıcıları ve test araçlarının yardımcıları dışarıda bırakılır.',
+    'remediation':
+        'Değişkeni kimin verdiğini bulun: servis birimi, başlatma betiği ya da programı başlatanın ortamı.',
+  },
+  'openlog.posture-backup-local': {
+    'title': 'Yedekler sunucuda kalıyor',
+    'finding_en': 'Backups never leave the host',
+    'finding': 'Yedekler sunucudan hiç çıkmıyor',
+    'description':
+        'Sunucu yedek alıyor, ama işlerde onları başka bir makineye kopyalayan bir şey yok. Bozulan bir disk, silinen bir sunucu ya da onu şifreleyen biri yedekleri de götürür.',
+    'remediation':
+        'Yedekleri başka bir yere, oraya yazabilen ama silemeyen bir anahtarla kopyalayın; örneğin restic, rclone ya da borg ile.',
+  },
+  'openlog.posture-hardening': {
+    'title': 'Sistemin koruması zayıflatılmış',
+    'finding_en': 'Protection of the system is weakened',
+    'finding': 'Sistemin koruması zayıflatılmış',
+    'description':
+        'Her dağıtımla açık gelen ayarlar kapatılmış: rastgele bellek adresleri, /etc/shadow ve başka dosyaların yetkileri ya da sshd\'nin kendiliğinden reddettikleri. Bunları birisi değiştirmiş; hangileri olduğu kanıtta yazar. Olağan bir kurulumun da uymadığı öneriler bulgu değildir, sunucunun puanındadır.',
+    'remediation':
+        'Sunucunun güvenlik sayfasını açın: ayarları ve her birinin nasıl düzeltileceğini listeler.',
+  },
+  'openlog.posture-guarded-read': {
+    'title': 'Gizli dosyayı başka bir program okudu',
+    'finding_en': '{Reason} read {Object}',
+    'finding': '{Reason}, {Object} dosyasını okudu',
+    'description':
+        'Bir program, yalnız sahibinin programının açması gereken bir dosyayı açtı. Hangi dosyalar ve programlar olduğu sunucudaki sensörün ayarında yazar (OPENLOG_SECURITY_GUARD). Örneğin master.key ve credentials.xml ile Jenkins\'teki bütün parolalar okunabilir.',
+    'remediation':
+        'Sürece, kullanıcısına ve sonra ne yaptığına bakın. Sizden biri yapmadıysa dosyanın koruduğu bütün sırları değiştirin.',
+  },
+  'openlog.sensor-log-shrunk': {
+    'title': 'Log kısaltıldı',
+    'finding_en': '{Object} was {Reason}',
+    'finding': '{Object} kısaltıldı ({Reason})',
+    'description':
+        'Girişlerin kaydı, bir sistem logu ya da root kabuğunun geçmişi içerik kaybetti ve bunu log rotasyonu yapmadı: yanında kalanı tutan bir dosya yok. Birisi ziyaretinin izini böyle siler.',
+    'remediation':
+        'openlog\'daki loglara bakın, önceki satırlar oradadır; o sırada kimin giriş yapmış olduğuna da bakın.',
+  },
+  'openlog.sensor-module-loaded': {
+    'title': 'Dışarıdan kernel modülü yüklendi',
+    'finding_en': 'Kernel module from outside was loaded: {Object}',
+    'finding': 'Dışarıdan kernel modülü yüklendi: {Object}',
+    'description':
+        'İmzasız ya da kernel\'in parçası olmayan bir kernel modülü yüklendi ve onu hiçbir paket kurmamış. Kernel bunu yüklendiği anda bildirir; modül kendini gizlese ya da hemen kaldırılsa bile.',
+    'remediation':
+        'Kimin yüklediğini bulun; program ve kullanıcı kanıttadır. Modülü kimse tanımıyorsa sunucuyu ele geçirilmiş sayın.',
+  },
+  'openlog.sensor-inbound': {
+    'title': 'İnternetten doğrudan bağlantı',
+    'finding_en': '{Image} is reached directly on port {Port}',
+    'finding': '{Image} programına {Port} portundan doğrudan ulaşılıyor',
+    'description':
+        'Bu sunucudaki bir programa, beklediğiniz adresler arasında olmayan adreslerden bağlanıldı; beklenenler örneğin önündeki proxy\'nin ya da CDN\'in adresleridir. Sunucunun kendi adresini bilen, proxy\'nin yaptığı bütün denetimin etrafından dolaşır. Yalnız Güvenlik, Ayarlar altında bildirim açıldıktan sonra bildirilir.',
+    'remediation':
+        'Sunucunun ya da sağlayıcının güvenlik duvarında yalnız proxy\'nin adreslerine izin verin. Servis herkese açık olacaksa beklenen adreslere onun portu için bir satır ekleyin.',
+  },
+  'openlog.host-os-ending': {
+    'title': 'Güvenlik güncellemeleri yakında bitiyor',
+    'finding_en': 'Security updates end soon: {Detail}',
+    'finding': 'Güvenlik güncellemeleri yakında bitiyor: {Detail}',
+    'description':
+        'Bu sunucuda çalışan sürümün ücretsiz güvenlik güncellemeleri 90 gün içinde bitiyor. Ondan sonra bulunan açıklar açık kalır.',
+    'remediation': 'Yeni bir sürüme geçişi ya da varsa aboneliği planlayın.',
+  },
 };

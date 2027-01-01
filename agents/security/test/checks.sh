@@ -4,7 +4,7 @@
 #   agents/security/test/checks.sh IMAGE    IMAGE: ubuntu:22.04, ubuntu:24.04, debian:12
 #
 # 1. An ordinary installation: OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB and Docker from the distribution, and official images the way their pages
-#    say, with a password or not published. Nothing may be reported, and every check has to run.
+#    say, with a password and on 127.0.0.1, or not published. Nothing may be reported, and every check has to run.
 # 2. Each thing that is wrong, one by one. Each has to be reported.
 # 3. All of it put right. Nothing may be left.
 #
@@ -18,7 +18,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 image=${1:?image}
 work=${OPENLOG_CHECKTEST_DIR:-${TMPDIR:-/tmp}/openlog-checktest}
 name=${OPENLOG_CHECKTEST_NAME:-olp-checks}-$(echo "$image" | tr ':/.' '---')
-images="redis:7.4-alpine postgres:16-alpine mariadb:11.4 mongo:8.0 nginx:alpine"
+images="redis:7.4-alpine postgres:16-alpine mariadb:11.4 mongo:8.0 nginx:alpine prom/prometheus:v3.1.0"
 mkdir -p "$work"
 arch=$(docker version --format '{{.Server.Arch}}')
 failed=0

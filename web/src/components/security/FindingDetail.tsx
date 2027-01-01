@@ -38,6 +38,7 @@ import { ExpectedForm } from "./ExpectedForm";
 import { PatternForm } from "./PatternForm";
 import { SystemLogHint } from "./SystemLogHint";
 import { FindingAddresses, FindingContext } from "./FindingContext";
+import { HostEvidence } from "./HostEvidence";
 import { FindingTimeline } from "./FindingTimeline";
 import { ReviewSection } from "./ReviewSection";
 import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
@@ -336,6 +337,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
 
       <FindingContext context={f.context} />
       <FindingAddresses addresses={f.addresses} onOpenHost={onOpenHost} />
+      {f.subject.type === "host" && f.source === "rules" && <HostEvidence findingId={f.id} />}
 
       <Section title={t("security.detail.about")}>
         {f.description && <OutsideText>{text?.description ?? f.description}</OutsideText>}

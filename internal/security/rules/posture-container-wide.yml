@@ -1,0 +1,22 @@
+title: Container shares parts of the host
+id: openlog.posture-container-wide
+status: stable
+description: >-
+  The container uses the network of the host, sees its processes, or can read directories with passwords and keys. That alone does not give the host
+  away, and makes the way there short.
+level: medium
+tags: [attack.discovery, attack.t1611]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: container_wide}
+  condition: selection
+falsepositives:
+  - Monitoring agents, which need this to do their work. Accept those you know.
+openlog:
+  finding: 'Container {Object} shares the host: {Reason}'
+  item: '{Object}: {Reason}'
+  remediation: >-
+    Publish ports instead of sharing the network, and mount only the files that are needed.
+  tests:
+    - {expect: match, event: {State: container_wide, Object: 'metrics', Reason: network}}
+    - {expect: clean, event: {State: container_escape, Object: 'shop', Reason: privileged}}

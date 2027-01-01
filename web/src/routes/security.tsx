@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
 import { AddressSettings } from "@/components/security/AddressSettings";
 import { ExposureSettings } from "@/components/security/ExposureSettings";
+import { InboundSettings } from "@/components/security/InboundSettings";
 import { AttackDetail, AttacksList } from "@/components/security/Attacks";
 import { ComplianceView } from "@/components/security/ComplianceView";
 import { DmarcDomainPage, DmarcPage } from "@/components/security/DmarcPage";
@@ -276,6 +277,7 @@ export function SecuritySettingsPage() {
       <Questions />
       <FirewallSettings />
       <ExposureSettings />
+      <InboundSettings />
       <AddressSettings />
       <TelegramLinks />
       <ImportSection />

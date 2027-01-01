@@ -1,0 +1,21 @@
+title: Security updates end soon
+id: openlog.host-os-ending
+status: stable
+description: >-
+  The free security updates of the release this host runs end within 90 days. Flaws that are found after that stay open.
+level: medium
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: os_ending}
+  condition: selection
+falsepositives:
+  - Hosts that are switched off before that day.
+openlog:
+  finding: 'Security updates end soon: {Detail}'
+  item: '{Detail}'
+  remediation: >-
+    Plan the upgrade to a newer release, or a subscription if there is one.
+  tests:
+    - {expect: match, event: {State: os_ending, Detail: 'ubuntu 22.04'}}
+    - {expect: clean, event: {State: os_unsupported, Detail: x}}

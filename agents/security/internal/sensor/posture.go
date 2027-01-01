@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/onuragtas/openlog/agents/security/internal/config"
 	"github.com/onuragtas/openlog/agents/security/internal/files"
 	"github.com/onuragtas/openlog/agents/security/internal/posture"
 	"github.com/onuragtas/openlog/agents/security/internal/queue"
@@ -46,7 +47,7 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 	defer runtime.UnlockOSThread()
 	share := maxCheckShare
 	h := s.checkedHost()
-	h.SelfRead = readsItself(ctx, s.cfg.Decoys)
+	h.SelfRead = readsItself(ctx, s.cfg.Decoys, s.cfg.Watched)
 	h.Pace = posture.Pacer(ctx, func() float64 {
 		s.stMu.Lock()
 		used := s.cpu
@@ -98,8 +99,17 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 			}
 			debug.FreeOSMemory()
 		}
-		if !sleep(ctx, checksTick) {
+		next := time.NewTimer(checksTick)
+		select {
+		case <-ctx.Done():
+			next.Stop()
 			return
+		case <-next.C:
+		case name := <-s.recheck:
+			next.Stop()
+			if t := state[name]; t != nil {
+				t.due = time.Time{}
+			}
 		}
 	}
 }
@@ -115,8 +125,21 @@ func checkShare(share, used, limit float64) float64 {
 	return min(max(share, minCheckShare), maxCheckShare)
 }
 
+func configured(cfg *config.Config) *posture.Host {
+	h := &posture.Host{Decoys: cfg.Decoys, BackupHours: cfg.BackupHours}
+	s := &Sensor{cfg: *cfg}
+	h.Guarded = func() []string {
+		var out []string
+		for _, g := range s.guardedFiles() {
+			out = append(out, g.path)
+		}
+		return out
+	}
+	return h
+}
+
 func (s *Sensor) checkedHost() *posture.Host {
-	h := &posture.Host{Decoys: s.cfg.Decoys}
+	h := configured(&s.cfg)
 	if b, err := os.ReadFile(s.checksFile()); err == nil {
 		_ = json.Unmarshal(b, &h.Memory)
 	}
@@ -124,8 +147,9 @@ func (s *Sensor) checkedHost() *posture.Host {
 }
 
 // Check runs every check once without sending anything, for -checks.
-func Check(ctx context.Context, decoys []string) []sensorevent.Posture {
-	h := &posture.Host{Decoys: decoys, SelfRead: readsItself(ctx, decoys)}
+func Check(ctx context.Context, cfg *config.Config) []sensorevent.Posture {
+	h := configured(cfg)
+	h.SelfRead = readsItself(ctx, cfg.Decoys, cfg.Watched)
 	var out []sensorevent.Posture
 	for _, c := range posture.Checks() {
 		p, ok := h.Run(ctx, c)
@@ -176,7 +200,7 @@ func (s *Sensor) decoyLoop(ctx context.Context) {
 	if len(s.cfg.Decoys) == 0 {
 		return
 	}
-	own := readsItself(ctx, s.cfg.Decoys)
+	own := readsItself(ctx, s.cfg.Decoys, s.cfg.Watched)
 	opened := make(chan string, 64)
 	go watchDecoys(ctx, slices.DeleteFunc(slices.Clone(s.cfg.Decoys), func(d string) bool { return slices.Contains(own, d) }), opened, s.log)
 	pending := map[string]uint32{}
@@ -187,6 +211,7 @@ func (s *Sensor) decoyLoop(ctx context.Context) {
 		told[p] = now
 		s.log.Warn("a decoy file was opened", "path", p)
 		s.enqueue([]send.Event{{Kind: sensorevent.KindDecoy, At: now, Body: sensorevent.Decoy{Path: p, Programs: s.recent.naming(p, now), Count: n}}}, queue.PriorityFiles)
+		s.takeEvidence("decoy_read", p, 0)
 	}
 	for {
 		select {
@@ -206,12 +231,12 @@ func (s *Sensor) decoyLoop(ctx context.Context) {
 }
 
 // readsItself returns the decoys the sensor itself opens all the time, because of where they are. They would report the sensor.
-func readsItself(ctx context.Context, decoys []string) []string {
+func readsItself(ctx context.Context, decoys, watched []string) []string {
 	if len(decoys) == 0 {
 		return nil
 	}
 	var out []string
-	c := &files.Collector{}
+	c := &files.Collector{Watched: watched}
 	for _, category := range sensorevent.Categories {
 		if category == sensorevent.CategorySUID {
 			continue

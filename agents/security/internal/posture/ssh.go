@@ -17,11 +17,25 @@ import (
 //
 // sshd lets passwords in when nobody says otherwise. That is how Debian and Ubuntu come and is a note; a file that says yes is somebody's decision and is reported.
 func (h *Host) ssh(_ context.Context, r *result) error {
+	c, err := h.sshd()
+	if err != nil {
+		return err
+	}
+	if c == nil {
+		r.note("no SSH server is installed")
+		return nil
+	}
+	c.judge(r)
+	return nil
+}
+
+// sshd reads the configuration of the SSH server; nil = there is none.
+func (h *Host) sshd() (*sshConfig, error) {
 	c := &sshConfig{h: h}
 	file := "/etc/ssh/sshd_config"
 	procs, err := h.procs()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	running := false
 	for i := range procs {
@@ -43,14 +57,12 @@ func (h *Host) ssh(_ context.Context, r *result) error {
 		break
 	}
 	if !running && !h.exists("/usr/sbin/sshd") {
-		r.note("no SSH server is installed")
-		return nil
+		return nil, nil
 	}
 	if err := c.file(file, nil, 0); err != nil && !(gone(err) && file == "/etc/ssh/sshd_config") {
-		return err
+		return nil, err
 	}
-	c.judge(r)
-	return nil
+	return c, nil
 }
 
 type sshLine struct {

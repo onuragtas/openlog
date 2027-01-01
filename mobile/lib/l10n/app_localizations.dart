@@ -13573,6 +13573,276 @@ abstract class L {
   /// **'Decoy files'**
   String get sensorCheckDecoysName;
 
+  /// No description provided for @hardeningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardening'**
+  String get hardeningTitle;
+
+  /// No description provided for @hardeningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings that make the host harder to break, after the CIS benchmarks. Most are advice. Only those that every distribution comes with are a finding when somebody switched them off.'**
+  String get hardeningHint;
+
+  /// No description provided for @hardeningScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{right} of {total} settings are right'**
+  String hardeningScore(int right, int total);
+
+  /// No description provided for @hardeningMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} setting to look at} other{{count} settings to look at}}'**
+  String hardeningMissing(int count);
+
+  /// No description provided for @hardeningRight.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} setting is right} other{{count} settings are right}}'**
+  String hardeningRight(int count);
+
+  /// No description provided for @sensorCheckOpenServicesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Services without a password'**
+  String get sensorCheckOpenServicesName;
+
+  /// No description provided for @sensorCheckContainersName.
+  ///
+  /// In en, this message translates to:
+  /// **'Containers with rights on the host'**
+  String get sensorCheckContainersName;
+
+  /// No description provided for @sensorCheckAccountsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Root accounts and missing passwords'**
+  String get sensorCheckAccountsName;
+
+  /// No description provided for @sensorCheckPreloadName.
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries and programs loaded into others'**
+  String get sensorCheckPreloadName;
+
+  /// No description provided for @sensorCheckGuardedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guarded files'**
+  String get sensorCheckGuardedName;
+
+  /// No description provided for @sensorCategoryAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and groups'**
+  String get sensorCategoryAccounts;
+
+  /// No description provided for @sensorCategoryProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Login and boot scripts'**
+  String get sensorCategoryProfile;
+
+  /// No description provided for @sensorCategoryWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Files you named'**
+  String get sensorCategoryWatched;
+
+  /// No description provided for @sensorCategoryPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs without a package'**
+  String get sensorCategoryPrograms;
+
+  /// No description provided for @securityRuleInbound.
+  ///
+  /// In en, this message translates to:
+  /// **'sensor, connections from the internet'**
+  String get securityRuleInbound;
+
+  /// No description provided for @evidenceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The host at that moment'**
+  String get evidenceTitle;
+
+  /// No description provided for @evidenceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Written down by the sensor when it saw something critical, before anybody could tidy up. Kept for 30 days. Secrets are masked; contents of files are not in it.'**
+  String get evidenceHint;
+
+  /// No description provided for @evidenceTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Something was left out to keep it small.'**
+  String get evidenceTruncated;
+
+  /// No description provided for @evidenceTriggerSocket.
+  ///
+  /// In en, this message translates to:
+  /// **'A shell on a network connection'**
+  String get evidenceTriggerSocket;
+
+  /// No description provided for @evidenceTriggerDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'A program without a file'**
+  String get evidenceTriggerDeleted;
+
+  /// No description provided for @evidenceTriggerGained.
+  ///
+  /// In en, this message translates to:
+  /// **'A process became root'**
+  String get evidenceTriggerGained;
+
+  /// No description provided for @evidenceTriggerWebShell.
+  ///
+  /// In en, this message translates to:
+  /// **'A web server started a shell'**
+  String get evidenceTriggerWebShell;
+
+  /// No description provided for @evidenceTriggerShell.
+  ///
+  /// In en, this message translates to:
+  /// **'A shell connected to the internet'**
+  String get evidenceTriggerShell;
+
+  /// No description provided for @evidenceTriggerCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'A suspicious command'**
+  String get evidenceTriggerCommand;
+
+  /// No description provided for @evidenceTriggerDecoy.
+  ///
+  /// In en, this message translates to:
+  /// **'A decoy file was opened'**
+  String get evidenceTriggerDecoy;
+
+  /// No description provided for @evidenceTriggerGuarded.
+  ///
+  /// In en, this message translates to:
+  /// **'A guarded file was opened'**
+  String get evidenceTriggerGuarded;
+
+  /// No description provided for @evidenceTriggerPreload.
+  ///
+  /// In en, this message translates to:
+  /// **'Library preloading changed'**
+  String get evidenceTriggerPreload;
+
+  /// No description provided for @evidenceTriggerPam.
+  ///
+  /// In en, this message translates to:
+  /// **'PAM changed'**
+  String get evidenceTriggerPam;
+
+  /// No description provided for @evidenceProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'The process'**
+  String get evidenceProcess;
+
+  /// No description provided for @evidenceTree.
+  ///
+  /// In en, this message translates to:
+  /// **'All processes'**
+  String get evidenceTree;
+
+  /// No description provided for @evidenceConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connections'**
+  String get evidenceConnections;
+
+  /// No description provided for @evidenceLogins.
+  ///
+  /// In en, this message translates to:
+  /// **'Last logins'**
+  String get evidenceLogins;
+
+  /// No description provided for @evidenceFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files changed in the last hour'**
+  String get evidenceFiles;
+
+  /// No description provided for @evidenceContainers.
+  ///
+  /// In en, this message translates to:
+  /// **'Containers'**
+  String get evidenceContainers;
+
+  /// No description provided for @inboundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections from the internet'**
+  String get inboundTitle;
+
+  /// No description provided for @inboundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For hosts that are meant to be reached through a proxy or CDN only. Say which addresses are expected, and openlog reports every other public address that connects to a host directly. Needs the security sensor.'**
+  String get inboundHint;
+
+  /// No description provided for @inboundAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Report connections from addresses that are not expected'**
+  String get inboundAlerts;
+
+  /// No description provided for @inboundExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected addresses'**
+  String get inboundExpected;
+
+  /// No description provided for @inboundExpectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One on each line: an address, a network or any, then a port and a host if it is only for them. Examples: the networks of your CDN; any 25; any 443 mail-1.'**
+  String get inboundExpectedHint;
+
+  /// No description provided for @inboundSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get inboundSave;
+
+  /// No description provided for @inboundSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get inboundSaved;
+
+  /// No description provided for @inboundSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'What connected in the last 24 hours'**
+  String get inboundSeen;
+
+  /// No description provided for @inboundNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No sensor has reported a connection from the internet.'**
+  String get inboundNone;
+
+  /// No description provided for @inboundAllExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'all expected'**
+  String get inboundAllExpected;
+
+  /// No description provided for @inboundAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} not expected: {list}} other{{count} not expected, among them {list}}}'**
+  String inboundAddresses(int count, String list);
+
   /// No description provided for @sensorCheckFindings.
   ///
   /// In en, this message translates to:
@@ -15061,6 +15331,18 @@ abstract class L {
   /// **'What a public index of open ports says about your addresses. Your addresses go to that index, so it is off until you switch it on.'**
   String get coverageAreasOutsideAbout;
 
+  /// No description provided for @coverageAreasInboundName.
+  ///
+  /// In en, this message translates to:
+  /// **'Who reaches hosts from the internet'**
+  String get coverageAreasInboundName;
+
+  /// No description provided for @coverageAreasInboundAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts behind a proxy or CDN: says when another public address connects directly. You say who is expected.'**
+  String get coverageAreasInboundAbout;
+
   /// No description provided for @coverageAreasDmarcName.
   ///
   /// In en, this message translates to:
@@ -15522,6 +15804,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'New outbound connections are not reported any more'**
   String get protectionKindsOutboundOff;
+
+  /// No description provided for @protectionKindsInboundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections from the internet are not reported any more'**
+  String get protectionKindsInboundOff;
 
   /// No description provided for @protectionKindsSensorRemoved.
   ///

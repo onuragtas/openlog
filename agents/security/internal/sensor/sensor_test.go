@@ -202,3 +202,41 @@ func TestBudget(t *testing.T) {
 		t.Fatal(l, b.reason)
 	}
 }
+
+func TestStarting(t *testing.T) {
+	s := &Sensor{started: time.Now()}
+	after := func(d time.Duration) bool { return s.starting(s.started.Add(d)) }
+	if !after(5*time.Minute) || after(2*time.Hour) {
+		t.Error("the first look is not over, and must be some day")
+	}
+	s.scanned.Store(true)
+	if !after(5 * time.Minute) {
+		t.Error("large programs are still being hashed")
+	}
+	s.hashed.Store(true)
+	if after(5*time.Minute) || !after(time.Minute) {
+		t.Error("everything was read")
+	}
+}
+
+// The first walk over every file system may cost 8%. It is over when it is over, and the minute after it is judged by itself.
+func TestBudgetAfterTheStart(t *testing.T) {
+	now := time.Now()
+	b := &budget{cpuLimit: 2, memLimit: 100 << 20}
+	for range 20 {
+		now = now.Add(budgetTick)
+		if l, _ := b.step(8, 0, now, true); l != 0 {
+			t.Fatal("judged while it starts")
+		}
+	}
+	for i := range 20 {
+		now = now.Add(budgetTick)
+		cpu := 1.2
+		if i == 0 { // the walk ended within this one
+			cpu = 7
+		}
+		if l, why := b.step(cpu, 0, now, false); l != 0 {
+			t.Fatal(i, why)
+		}
+	}
+}

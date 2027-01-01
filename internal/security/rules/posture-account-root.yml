@@ -1,0 +1,23 @@
+title: Second root account
+id: openlog.posture-account-root
+status: stable
+description: >-
+  An account other than root has the user id 0. Whoever signs in with it is root, and most tools show the name root for what it does. It is reported
+  whenever it was made, also before the sensor was installed.
+level: critical
+tags: [attack.persistence, attack.t1136.001]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: account_uid0}
+  condition: selection
+falsepositives:
+  - A second root account that is meant to be, for example with another shell.
+openlog:
+  finding: 'The account {Object} is root'
+  item: '{Object}'
+  remediation: >-
+    If nobody knows the account, treat the host as taken over. Otherwise remove it (userdel would remove root's files too: delete the line with vipw)
+    and give the person an account with sudo.
+  tests:
+    - {expect: match, event: {State: account_uid0, Object: 'toor'}}
+    - {expect: clean, event: {State: account_no_password, Object: x}}

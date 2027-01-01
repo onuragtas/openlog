@@ -442,6 +442,8 @@ class Sections {
       SecuritySensorsController(client);
   late final SecurityOutboundController securityOutbound =
       SecurityOutboundController(client);
+  late final SecurityInboundController securityInbound =
+      SecurityInboundController(client);
   late final SecurityLearningController securityLearning =
       SecurityLearningController(client);
 
@@ -744,6 +746,7 @@ class Sections {
     securitySensors,
     machines,
     securityOutbound,
+    securityInbound,
     securityLearning,
     securityCoverage,
     securityLog,

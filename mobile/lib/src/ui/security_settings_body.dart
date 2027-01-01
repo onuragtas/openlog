@@ -13,6 +13,7 @@ import 'security_import_screen.dart';
 import 'review_settings_screen.dart';
 import 'scanner_permission_screen.dart';
 import 'scanner_setup_screen.dart';
+import 'security_inbound_section.dart';
 import 'security_section.dart';
 import 'step_up_sheet.dart';
 import 'telegram_links_screen.dart';
@@ -133,6 +134,16 @@ class _SecuritySettingsBodyState
           () => ReviewNotesScreen(
             session: session,
             controller: ReviewNotesController(client),
+          ),
+        ),
+        entry(
+          'inbound',
+          Icons.login_outlined,
+          l.inboundTitle,
+          l.inboundHint,
+          () => InboundSettingsScreen(
+            session: session,
+            controller: sections.securityInbound,
           ),
         ),
         entry(

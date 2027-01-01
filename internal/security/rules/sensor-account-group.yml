@@ -1,0 +1,27 @@
+title: Member added to a privileged group by hand
+id: openlog.sensor-account-group
+status: stable
+description: >-
+  Somebody is a member of a group whose members can become root (sudo, wheel, admin, root, docker, lxd, disk, shadow), and no tool for accounts was
+  seen doing it. When usermod or gpasswd does it, openlog.privileged-group reports it from the log.
+level: high
+tags: [attack.persistence, attack.privilege_escalation, attack.t1098.007]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: accounts
+    Change: account_group
+    Tool: [none, unknown]
+  condition: selection
+falsepositives:
+  - Configuration management that writes /etc/group itself.
+  - A group that was changed while the sensor was being restarted.
+openlog:
+  finding: '{Account} is in the group {Detail} now'
+  item: '{Account} in {Detail}'
+  remediation: >-
+    Find out who added the member and why. To take it back: gpasswd -d USER GROUP.
+  tests:
+    - {expect: match, event: {FileCategory: accounts, Change: account_group, TargetFilename: /etc/group, Account: mallory, Detail: sudo, Tool: none}}
+    - {expect: match, event: {FileCategory: accounts, Change: account_group, TargetFilename: /etc/group, Account: mallory, Detail: docker, Tool: unknown}}
+    - {expect: clean, event: {FileCategory: accounts, Change: account_group, TargetFilename: /etc/group, Account: alice, Detail: sudo, Tool: usermod}}

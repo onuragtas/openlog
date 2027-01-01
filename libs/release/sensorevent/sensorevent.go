@@ -7,6 +7,7 @@ package sensorevent
 
 import (
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -36,10 +37,19 @@ const (
 	CategoryPreload        = "preload"
 	CategoryAuthorizedKeys = "authorized_keys"
 	CategorySUID           = "suid"
+	// CategoryAccounts are /etc/passwd and its companions: who exists, never a password or its hash.
+	CategoryAccounts = "accounts"
+	// CategoryProfile is what shells and the boot run for everybody: /etc/profile.d, rc.local...
+	CategoryProfile = "profile"
+	// CategoryWatched are the files the host's own configuration names (OPENLOG_SECURITY_WATCH).
+	CategoryWatched = "watched"
+	// CategoryPrograms are programs in the directories of programs that no package owns. Only those are reported, so an installed package is no change.
+	CategoryPrograms = "programs"
 )
 
 // Categories lists the file categories.
-var Categories = []string{CategorySSHD, CategoryPAM, CategorySudoers, CategoryCron, CategorySystemd, CategoryPreload, CategoryAuthorizedKeys, CategorySUID}
+var Categories = []string{CategorySSHD, CategoryPAM, CategorySudoers, CategoryCron, CategorySystemd, CategoryPreload, CategoryAuthorizedKeys, CategorySUID,
+	CategoryAccounts, CategoryProfile, CategoryWatched, CategoryPrograms}
 
 // Limits, enforced on both sides.
 const (
@@ -113,7 +123,45 @@ type File struct {
 	// Keys and User are set for authorized_keys.
 	Keys []AuthorizedKey `json:"keys,omitempty"`
 	User string          `json:"user,omitempty"`
+	// Accounts and Groups are set for /etc/passwd and /etc/group.
+	Accounts []Account `json:"accounts,omitempty"`
+	Groups   []Group   `json:"groups,omitempty"`
+	// Stamp stands for the content of a file the sensor does not read (/etc/shadow): it differs when the file was written.
+	Stamp string `json:"stamp,omitempty"`
+	// Writer is set for a change of the accounts: the tool for accounts that ran at that time, WriterNone when none did, "" when that is not known, as
+	// after a start of the sensor.
+	Writer string `json:"writer,omitempty"`
 }
+
+// WriterNone: no tool for accounts ran when the file changed.
+const WriterNone = "none"
+
+// MaxAccounts is how many accounts of /etc/passwd are reported.
+const MaxAccounts = 1000
+
+// Account is one line of /etc/passwd.
+type Account struct {
+	Name string `json:"name"`
+	UID  uint32 `json:"uid"`
+	// Login: the shell is one that lets somebody work, and not nologin or false.
+	Login bool `json:"login,omitempty"`
+	// NoPassword: the password field is empty, so anybody can sign in where that is allowed. What /etc/shadow says is not known.
+	NoPassword bool `json:"no_password,omitempty"`
+}
+
+// Group is a group whose members can become root, with those who have it as their main group.
+type Group struct {
+	Name    string   `json:"name"`
+	Members []string `json:"members,omitempty"`
+}
+
+// SameGroups reports whether the members are the same. They can differ while /etc/group does not: an account has its main group in /etc/passwd.
+func SameGroups(a, b []Group) bool {
+	return slices.EqualFunc(a, b, func(x, y Group) bool { return x.Name == y.Name && slices.Equal(x.Members, y.Members) })
+}
+
+// PrivilegedGroups are the ones a member of can become root.
+var PrivilegedGroups = []string{"sudo", "wheel", "admin", "root", "docker", "lxd", "disk", "shadow"}
 
 // AuthorizedKey is one line of an authorized_keys file. Neither the key nor its comment is sent.
 type AuthorizedKey struct {

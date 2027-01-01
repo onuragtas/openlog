@@ -18,17 +18,23 @@ import (
 // Source delivers what the kernel sees.
 type Source struct {
 	// Level is the depth of the PID namespace the sensor is in; a process below it is in a container.
-	Level  uint32
-	maps   *ebpf.Collection
-	links  []link.Link
-	reader *ringbuf.Reader
-	lost   *ebpf.Map
-	last   uint64
-	mu     sync.Mutex
+	Level uint32
+	// Missing says why a part that the sensor can do without is not there.
+	Missing map[string]error
+
+	maps             *ebpf.Collection
+	extra            []*ebpf.Collection
+	inbound, guarded *ebpf.Map
+	links            []link.Link
+	reader           *ringbuf.Reader
+	lost             *ebpf.Map
+	last             uint64
+	mu               sync.Mutex
 }
 
-// Open loads the programs and attaches them. The error says what this kernel lacks.
-func Open(processes, connections bool) (*Source, error) {
+// Open loads the programs and attaches them. The error says what this kernel lacks. What is less than processes and connections is left out when the kernel does not
+// have it, and Source.Missing says so.
+func Open(what Options) (*Source, error) {
 	spec, err := btf.LoadKernelSpec()
 	if err != nil {
 		return nil, fmt.Errorf("the kernel does not describe its types (BTF, /sys/kernel/btf/vmlinux): %w", err)
@@ -39,19 +45,19 @@ func Open(processes, connections bool) (*Source, error) {
 	}
 	_ = rlimit.RemoveMemlock() // kernels before 5.11 count maps against it; without the capability the load below says so
 	ns := ownLevel(o)
-	cs := &ebpf.CollectionSpec{Maps: map[string]*ebpf.MapSpec{mapEvents: eventsSpec(), mapLost: lostSpec()}, Programs: map[string]*ebpf.ProgramSpec{}}
-	points := map[string]string{}
-	if processes {
-		cs.Programs["exec"], points["exec"] = execProgram(o, ns), "sched_process_exec"
+	maps := map[string]*ebpf.MapSpec{mapEvents: eventsSpec(), mapLost: lostSpec()}
+	programs, points := map[string]*ebpf.ProgramSpec{}, map[string]string{}
+	if what.Processes {
+		programs["exec"], points["exec"] = execProgram(o, ns), "sched_process_exec"
 	}
-	if connections {
-		cs.Programs["connect"], points["connect"] = connectProgram(o, ns), "inet_sock_set_state"
+	if what.Connections {
+		programs["connect"], points["connect"] = connectProgram(o, ns), "inet_sock_set_state"
 	}
-	coll, err := ebpf.NewCollection(cs)
+	coll, err := ebpf.NewCollection(&ebpf.CollectionSpec{Maps: maps, Programs: programs})
 	if err != nil {
 		return nil, explain(err)
 	}
-	s := &Source{Level: ns.Level, maps: coll, lost: coll.Maps[mapLost]}
+	s := &Source{Level: ns.Level, maps: coll, lost: coll.Maps[mapLost], Missing: map[string]error{}}
 	for name, tp := range points {
 		l, err := link.AttachRawTracepoint(link.RawTracepointOptions{Name: tp, Program: coll.Programs[name]})
 		if err != nil {
@@ -64,7 +70,101 @@ func Open(processes, connections bool) (*Source, error) {
 		s.Close()
 		return nil, err
 	}
+	if what.Connections {
+		s.more(Inbound, inboundProgram(o), inboundSpec(), func(p *ebpf.Program) (link.Link, error) {
+			return link.AttachRawTracepoint(link.RawTracepointOptions{Name: "inet_sock_set_state", Program: p})
+		})
+	}
+	if what.Processes && o.HasModules {
+		s.more(Modules, moduleProgram(o), nil, func(p *ebpf.Program) (link.Link, error) {
+			return link.AttachRawTracepoint(link.RawTracepointOptions{Name: "module_load", Program: p})
+		})
+	}
+	if what.Guard {
+		s.more(Guard, openProgram(o, ns), guardedSpec(), func(p *ebpf.Program) (link.Link, error) {
+			return link.AttachTracing(link.TracingOptions{Program: p})
+		})
+	}
 	return s, nil
+}
+
+// more adds a program that the sensor can do without.
+func (s *Source) more(name string, p *ebpf.ProgramSpec, m *ebpf.MapSpec, attach func(*ebpf.Program) (link.Link, error)) {
+	cs := &ebpf.CollectionSpec{Maps: map[string]*ebpf.MapSpec{mapEvents: eventsSpec(), mapLost: lostSpec()}, Programs: map[string]*ebpf.ProgramSpec{name: p}}
+	if m != nil {
+		cs.Maps[m.Name] = m
+	}
+	coll, err := ebpf.NewCollectionWithOptions(cs, ebpf.CollectionOptions{MapReplacements: map[string]*ebpf.Map{mapEvents: s.maps.Maps[mapEvents], mapLost: s.lost}})
+	if err != nil {
+		s.Missing[name] = explain(err)
+		return
+	}
+	l, err := attach(coll.Programs[name])
+	if err != nil {
+		coll.Close()
+		s.Missing[name] = explain(err)
+		return
+	}
+	s.links, s.extra = append(s.links, l), append(s.extra, coll)
+	switch name {
+	case Inbound:
+		s.inbound = coll.Maps[mapInbound]
+	case Guard:
+		s.guarded = coll.Maps[mapGuarded]
+	}
+}
+
+// Guard makes the opening of the files with these inode numbers an event, and of no others.
+func (s *Source) Guard(inodes map[uint64]bool) error {
+	if s.guarded == nil {
+		return s.Missing[Guard]
+	}
+	var (
+		key  uint64
+		on   uint32
+		gone []uint64
+	)
+	for it := s.guarded.Iterate(); it.Next(&key, &on); {
+		if !inodes[key] {
+			gone = append(gone, key)
+		}
+	}
+	for _, k := range gone {
+		_ = s.guarded.Delete(k)
+	}
+	for k := range inodes {
+		if err := s.guarded.Put(k, uint32(1)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Accepted returns the connections that were accepted since the last call.
+func (s *Source) Accepted() []Accepted {
+	if s.inbound == nil {
+		return nil
+	}
+	var (
+		out   []Accepted
+		keys  [][inboundKeySize]byte
+		key   [inboundKeySize]byte
+		count uint64
+	)
+	for it := s.inbound.Iterate(); it.Next(&key, &count); {
+		keys = append(keys, key)
+	}
+	for _, k := range keys {
+		if s.inbound.LookupAndDelete(k, &count) != nil { // dropped since, or a kernel before 5.14
+			if s.inbound.Lookup(k, &count) != nil || s.inbound.Delete(k) != nil {
+				continue
+			}
+		}
+		if a, ok := decodeAccepted(k[:], count); ok {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // ownLevel finds the PID namespace of this process. Kernels before 5.10 cannot be asked; there it is taken for the first one, which it nearly always is.
@@ -95,7 +195,7 @@ func explain(err error) error {
 	return err
 }
 
-// Read returns the next record, *Exec or *Connect, or os.ErrDeadlineExceeded when nothing came for a while.
+// Read returns the next record (*Exec, *Connect, *Opened or *Module), or os.ErrDeadlineExceeded when nothing came for a while.
 func (s *Source) Read(wait time.Duration) (any, error) {
 	s.reader.SetDeadline(time.Now().Add(wait))
 	rec, err := s.reader.Read()
@@ -125,6 +225,9 @@ func (s *Source) Close() {
 	}
 	if s.reader != nil {
 		_ = s.reader.Close()
+	}
+	for _, c := range s.extra {
+		c.Close()
 	}
 	if s.maps != nil {
 		s.maps.Close()

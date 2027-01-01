@@ -1465,6 +1465,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/findings/{id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description What the host looked like when its sensor saw something critical around the times of this finding: processes, connections, logins and recently changed files (security-sensor.md §11). Empty for most findings. Kept for 30 days. A read that returns something is audited (security.finding.evidence). Admin or higher. Missing from older servers. */
+        get: operations["getSecurityFindingEvidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/findings/{id}/assignee": {
         parameters: {
             query?: never;
@@ -2157,6 +2176,24 @@ export interface paths {
         get?: never;
         /** @description Says whether a connection outside the allowlist is a finding. Hosts that are still learning are left out. Admin or higher; audit event security.outbound.alerts. */
         put: operations["setSecurityOutboundAlerts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who is expected to connect to hosts from the internet, and what connected in the last day (security-sensor.md §5). Admin or higher. Missing from older servers. */
+        get: operations["getSecurityInbound"];
+        /** @description Replaces the expected addresses and says whether a connection from any other public address is a finding. Admin or higher; audit event security.inbound.update. */
+        put: operations["setSecurityInbound"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8656,7 +8693,7 @@ export interface components {
             id: string;
             /** Format: date-time */
             at: string;
-            /** @description rule_off, rule_deleted, rule_lowered, channel_removed, channel_changed, threshold_raised, digest_off, decoys_removed, log_keep_shortened, mute, learning_ended, strict_off, exception_wide, outbound_off, sensor_removed, baseline_reset, scanner_off, scanner_removed, scan_target_off, firewall_off, review_off, origin_off, check_off, check_deleted, identity_mode, two_factor_off, backup_off, backup_test_off or backup_key_changed. Others may be added */
+            /** @description rule_off, rule_deleted, rule_lowered, channel_removed, channel_changed, threshold_raised, digest_off, decoys_removed, log_keep_shortened, mute, learning_ended, strict_off, exception_wide, outbound_off, inbound_off, sensor_removed, baseline_reset, scanner_off, scanner_removed, scan_target_off, firewall_off, review_off, origin_off, check_off, check_deleted, identity_mode, two_factor_off, backup_off, backup_test_off or backup_key_changed. Others may be added */
             kind: string;
             /** @description Id of what was changed */
             target: string;
@@ -9691,7 +9728,7 @@ export interface components {
         };
         SecuritySensorDetail: components["schemas"]["SecuritySensor"] & {
             categories: {
-                /** @description sshd, pam, sudoers, cron, systemd, preload, authorized_keys or suid */
+                /** @description sshd, pam, sudoers, cron, systemd, preload, authorized_keys, suid, accounts, profile, watched or programs */
                 category: string;
                 files: number;
                 /** Format: date-time */
@@ -9715,7 +9752,7 @@ export interface components {
             }[];
             /** @description The checks of how the host is set up (security-sensor.md §10). Empty while the sensor has sent none. Missing from older servers */
             checks?: {
-                /** @description databases, ssh, sudo, secrets, packages, kernel, container_code, webshells, backups, services, reboot or decoys */
+                /** @description databases, ssh, sudo, secrets, packages, kernel, container_code, webshells, backups, services, reboot, decoys, open_services, containers, accounts, preload, hardening or guarded */
                 check: string;
                 /** Format: date-time */
                 reported_at: string;
@@ -9729,6 +9766,55 @@ export interface components {
                 /** @description What was seen and is not reported. English */
                 notes: string[];
                 open_findings: number;
+                /** @description The settings the check hardening compared, those that are missing first. How many are right is the score of the host. Missing for other checks and from older servers */
+                controls?: components["schemas"]["SecurityHardeningControl"][];
+            }[];
+        };
+        SecurityHardeningControl: {
+            id: string;
+            ok: boolean;
+            /** @description What was found. English */
+            value: string;
+            title: components["schemas"]["SecurityCheckText"];
+            /** @description A command or a line of a configuration file; empty = not known */
+            fix: string;
+        };
+        SecurityHostEvidence: {
+            /** Format: date-time */
+            at: string;
+            /** @description Why the sensor took it: socket, deleted, gained, web_shell, shell_connection, command, decoy_read, guarded_read, preload or pam */
+            trigger: string;
+            program?: string;
+            pid?: number;
+            /** @description Something was left out to keep it small */
+            truncated?: boolean;
+            sections: {
+                /** @description process, tree, connections, logins, files or containers */
+                name: string;
+                /** @description Masked on the host. English */
+                lines: string[];
+            }[];
+        };
+        SecurityInboundSettings: {
+            alerts_enabled: boolean;
+            /** @description Entries ADDRESS [PORT] [HOST]: an address, a network or any, then a port, then the name or id of a host */
+            expected: string[];
+        };
+        SecurityInbound: components["schemas"]["SecurityInboundSettings"] & {
+            /** @description At most 200 programs and ports, those with the most unexpected addresses first */
+            seen: {
+                host_id: string;
+                host_name: string;
+                /** @description Empty = it had ended */
+                program: string;
+                port: number;
+                /** Format: int64 */
+                connections: number;
+                /** @description At most 10 of the addresses that no entry covers */
+                unexpected: string[];
+                unexpected_count: number;
+                /** Format: date-time */
+                last_at: string;
             }[];
         };
         SecurityEvent: {
@@ -19991,6 +20077,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getSecurityFindingEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The packages, the newest first, at most 5 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        packages: components["schemas"]["SecurityHostEvidence"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     assignSecurityFinding: {
         parameters: {
             query?: never;
@@ -21421,6 +21535,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityInbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings and connections */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityInbound"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    setSecurityInbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityInboundSettings"];
+            };
+        };
+        responses: {
+            /** @description The settings as they are now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityInboundSettings"];
+                };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];

@@ -36,6 +36,7 @@ const (
 	ProtectionStrictOff      = "strict_off"
 	ProtectionException      = "exception_wide"
 	ProtectionOutboundOff    = "outbound_off"
+	ProtectionInboundOff     = "inbound_off"
 	ProtectionSensor         = "sensor_removed"
 	ProtectionBaseline       = "baseline_reset"
 	ProtectionScannerOff     = "scanner_off"
@@ -56,7 +57,7 @@ const (
 // protectionActions are the events of the audit log that can weaken something.
 var protectionActions = []string{"security.rule.disable", "security.rule.delete", "security.rule.update", "security.settings.update", "alert.channel.update", "alert.channel.delete",
 	"alert.routing_rule.create", "alert.routing_rule.update", "alert.routing_rule.delete", "alert.routing_rule.reorder", "alert.mute.create", "alert.mute.update", "security.learning.end",
-	"security.rule.strict", "security.exception.pattern.create", "security.outbound.alerts", "security.sensor.forget", "security.sensor.reset_baseline", "security.scanner.settings.update",
+	"security.rule.strict", "security.exception.pattern.create", "security.outbound.alerts", "security.inbound.update", "security.sensor.forget", "security.sensor.reset_baseline", "security.scanner.settings.update",
 	"security.scanner.remove", "security.scanner.target.update", "security.scanner.target.delete", "security.firewall.update", "security.firewall.delete",
 	"security.review.settings.update", "security.origin.settings.update", "security.check.disable", "security.check.delete", "host_identity.mode", "org.two_factor_requirement", "installation_settings.update"}
 
@@ -197,6 +198,10 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 		if e.is("enabled", false) {
 			return one(ProtectionOutboundOff, "", map[string]any{"learned": was("learned", true)})
 		}
+	case "security.inbound.update": // off is how it starts
+		if e.is("alerts", false) && was("alerts", false) {
+			return one(ProtectionInboundOff, "", map[string]any{})
+		}
 	case "security.sensor.forget":
 		return one(ProtectionSensor, orDefault(e.text("name"), e.target), nil)
 	case "security.sensor.reset_baseline":
@@ -259,7 +264,7 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 
 // comparedActions need the entry before them to be judged; those with a target the one about the same target.
 var comparedActions = []string{"security.rule.update", "security.settings.update", "security.scanner.settings.update", "security.scanner.target.update", "security.firewall.update",
-	"security.review.settings.update", "security.origin.settings.update", "security.outbound.alerts"}
+	"security.review.settings.update", "security.origin.settings.update", "security.outbound.alerts", "security.inbound.update"}
 
 // routingActions can take a channel away from the security messages.
 var routingActions = []string{"security.settings.update", "alert.channel.update", "alert.channel.delete", "alert.routing_rule.create", "alert.routing_rule.update",
@@ -617,7 +622,7 @@ var protectionTexts = map[string]string{
 	ProtectionChannelsLess: "No security messages any more to the channel %s", ProtectionChannelChanged: "A channel sends to another place now: %s",
 	ProtectionThreshold: "Only findings from this severity on are sent at once: %s", ProtectionDigestOff: "Daily digest switched off", ProtectionDecoys: "Decoy SSH accounts removed: %s", ProtectionLogKeep: "The security log is kept for fewer days: %s",
 	ProtectionMute: "All alerts and security messages muted: %s", ProtectionLearning: "Learning ended early for the rule %s", ProtectionStrictOff: "Strict mode switched off: %s",
-	ProtectionException: "Exception for many findings at once: %s", ProtectionOutboundOff: "New outbound connections are not reported any more", ProtectionSensor: "Security sensor removed: %s",
+	ProtectionException: "Exception for many findings at once: %s", ProtectionOutboundOff: "New outbound connections are not reported any more", ProtectionInboundOff: "Connections from the internet are not reported any more", ProtectionSensor: "Security sensor removed: %s",
 	ProtectionBaseline: "The files of a host count as normal from now on: %s", ProtectionScannerOff: "Scans switched off", ProtectionScannerRemoved: "Scanner removed: %s",
 	ProtectionTargetOff: "No longer scanned: %s", ProtectionFirewall: "Firewall switched off or removed for blocking: %s", ProtectionReviewOff: "Reviews with AI switched off",
 	ProtectionOriginOff: "The origin of programs is not checked any more", ProtectionCheckOff: "Custom check switched off: %s", ProtectionCheckDeleted: "Custom check deleted: %s",
@@ -760,6 +765,14 @@ func (s *Store) undo(ctx context.Context, orgID, kind, target string, undo map[s
 		return s.EndPattern(ctx, orgID, target, a)
 	case ProtectionOutboundOff:
 		return s.SetOutboundAlerts(ctx, orgID, true, undo["learned"] != false, a)
+	case ProtectionInboundOff:
+		x, err := s.Inbound(ctx, orgID)
+		if err != nil {
+			return err
+		}
+		x.Alerts = true
+		_, err = s.SetInbound(ctx, orgID, x, a)
+		return err
 	case ProtectionScannerOff:
 		return change(`UPDATE security_scan_settings SET enabled = true, updated_at = now() WHERE org_id = $1`, "security.scanner.settings.update", "security_scanner", map[string]any{"enabled": true}, orgID)
 	case ProtectionTargetOff:

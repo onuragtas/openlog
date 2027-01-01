@@ -12,6 +12,7 @@ import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
 import '../security_review.dart';
+import '../security_sensor.dart';
 import '../session.dart';
 import 'block_form_screen.dart';
 import 'detail_scaffold.dart';
@@ -21,6 +22,7 @@ import 'pick_sheet.dart';
 import 'security_attacks_screen.dart';
 import 'exception_patterns_screen.dart';
 import 'known_ports_screen.dart';
+import 'security_evidence_section.dart';
 import 'security_labels.dart';
 import 'system_log_hint.dart';
 import 'security_learning_body.dart';
@@ -62,6 +64,11 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
   late final SecurityReviewsController _reviews = widget.sections
       .securityReviews(widget.id);
 
+  late final _evidence = HostEvidenceController(
+    widget.sections.client,
+    widget.id,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -80,6 +87,7 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
   void dispose() {
     _c.dispose();
     _reviews.dispose();
+    _evidence.dispose();
     super.dispose();
   }
 
@@ -422,6 +430,8 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
         ),
       ..._context(l, theme, muted, f.context ?? const {}),
       ..._addresses(l, theme, muted, f.addresses ?? const []),
+      if (isHost && f.source == 'rules')
+        HostEvidenceSection(controller: _evidence),
       if (f.description.isNotEmpty)
         DetailSection(
           title: l.securityDescription,

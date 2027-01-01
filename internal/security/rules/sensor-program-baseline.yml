@@ -1,0 +1,24 @@
+title: Programs without a package from before
+id: openlog.sensor-program-baseline
+status: stable
+description: >-
+  These programs were in the directories for programs when the sensor looked there for the first time, and no package owns them. The sensor cannot
+  know whether they are right. Look at the list once; from now on only new ones are reported.
+level: low
+tags: [attack.persistence, attack.t1554]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: programs
+    Change: baseline
+  condition: selection
+falsepositives:
+  - Tools that were installed by hand, such as docker-compose.
+openlog:
+  finding: 'Programs without a package, there before the sensor'
+  item: 'programs from before'
+  remediation: >-
+    Go through the list in the evidence. Accept or close the finding when you know all of them.
+  tests:
+    - {expect: match, event: {FileCategory: programs, Change: baseline, TargetFilename: '(programs)'}}
+    - {expect: clean, event: {FileCategory: programs, Change: added, TargetFilename: /usr/local/bin/tool}}

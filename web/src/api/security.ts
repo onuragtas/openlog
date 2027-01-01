@@ -394,6 +394,36 @@ export async function deleteSecurityOutboundRule(id: string): Promise<void> {
   expectOk(await api.DELETE("/api/v1/security/outbound/rules/{id}", { params: { path: { id } } }));
 }
 
+export type SecurityInbound = S["SecurityInbound"];
+export type SecurityInboundSettings = S["SecurityInboundSettings"];
+
+/** Who is expected to connect from the internet, and what connected in the last day. */
+export const securityInboundQuery = () =>
+  queryOptions({
+    queryKey: ["security", "inbound"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/inbound", { signal })),
+    refetchInterval: false,
+    meta: { autoRefresh: false },
+  });
+
+export async function updateSecurityInbound(input: SecurityInboundSettings): Promise<SecurityInboundSettings> {
+  return unwrap(await api.PUT("/api/v1/security/inbound", { body: input }));
+}
+
+/** What the sensor wrote down around the times of a finding. Audited like the finding, so it is read once per visit. An older server answers 404: nothing is shown. */
+export const securityEvidenceQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["security-evidence", id],
+    queryFn: async () => unwrap(await api.GET("/api/v1/security/findings/{id}/evidence", { params: { path: { id } } })),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { autoRefresh: false },
+  });
+
 export async function setSecurityOutboundAlerts(input: { enabled: boolean; learned_counts?: boolean }): Promise<void> {
   expectOk(await api.PUT("/api/v1/security/outbound/alerts", { body: input }));
 }

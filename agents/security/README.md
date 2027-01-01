@@ -1,7 +1,7 @@
 # openlog-security-agent
 
-Optional security sensor for Linux hosts. It reports to openlog when files that decide who can get in change (SSH keys, `sshd`, PAM, sudo, cron, systemd, preloaded libraries, setuid programs), which programs are started and which connections they open, and what is unsafe about
-how the host is set up (databases without a password, SSH, sudo, backups, web shells...). It also hashes the programs that systemd services run, so that openlog can tell whether they [come from your CI](../../docs/guide/program-origin.md). openlog compares with what it knew and opens findings.
+Optional security sensor for Linux hosts. It reports to openlog when files that decide who can get in change (SSH keys, `sshd`, PAM, sudo, cron, systemd, preloaded libraries, setuid programs, accounts, login scripts, programs without a package), which programs are started and which connections they open, and what is unsafe about
+how the host is set up (databases and services without a password, containers that lead to the host, SSH, sudo, backups, web shells...). At a critical moment it writes down what the host looks like. It also hashes the programs that systemd services run, so that openlog can tell whether they [come from your CI](../../docs/guide/program-origin.md). openlog compares with what it knew and opens findings.
 
 - Reads and never writes, listens on nothing, takes no commands.
 - Sends hashes, owners, modes and key fingerprints, never contents. Command lines are masked on the host.

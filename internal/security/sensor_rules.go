@@ -26,7 +26,7 @@ const (
 )
 
 // builtinCategories are evaluated by the built-in rules only.
-var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation, CategoryScanChange, CategoryExposure, CategoryImage}
+var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation, CategoryScanChange, CategoryExposure, CategoryImage, CategoryInbound}
 
 // Changes of a file (field Change).
 const (
@@ -38,6 +38,11 @@ const (
 	ChangeKeyRemoved = "key_removed"
 	// ChangeMany stands for the changes past maxChangesPerReport.
 	ChangeMany = "many"
+	// Changes of accounts (accounts.go): a system account got a shell, a privileged group got a member (Account, and the group in Detail).
+	ChangeAccountShell = "account_shell"
+	ChangeAccountGroup = "account_group"
+	// ChangeBaseline stands for the programs without a package that were there at the first look.
+	ChangeBaseline = "baseline"
 )
 
 // Host states (field State).
@@ -51,6 +56,7 @@ const (
 	StatePackageExploited = "package_exploited"
 	StateOSUnsupported    = "os_unsupported"
 	StateOSExtended       = "os_extended"
+	StateOSEnding         = "os_ending"
 	StateMachineNew       = "machine_new"
 	StateNoSystemLog      = "no_system_log"
 	StateNewPort          = "new_port"
@@ -71,9 +77,11 @@ var sensorFields = map[string]map[string]bool{
 		"Setuid": true, "SetuidKnown": true, "Deleted": true, "Socket": true, "Gained": true, "Container": true, "ProcessId": false},
 	CategoryConnection: {"Image": true, "User": true, "DestinationIp": true, "DestinationPort": true, "DestinationScope": true, "Destination": true,
 		"Tool": true, "Container": true, "Allowed": true, "Listed": true, "ProcessId": false},
-	CategoryFile:      {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true},
+	CategoryFile: {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true,
+		"Account": true, "Tool": true},
 	CategoryHostState: {"State": true, "Reason": true, "Detail": true},
 	CategoryPosture:   {"Check": true, "State": true, "Object": true, "Reason": true},
+	CategoryInbound:   {"Image": true, "Port": true, "Container": true},
 	CategorySignIn:    {"State": true, "Source": true},
 	CategoryDatabase: {"Operation": true, "Command": true, "Role": true, "Client": true, "Database": true, "Table": true, "Object": true, "Engine": true,
 		"Watch": true, "Sensitive": true, "Decoy": true, "Allowed": true},

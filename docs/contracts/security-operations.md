@@ -77,6 +77,7 @@ links to **Security → Coverage**, where one click undoes it.
 | a mute that holds back every security message | yes, it deletes the mute |
 | an exception for a whole rule on every host, or for several rules (§6) | yes |
 | new outbound connections are not reported any more (§8) | yes |
+| connections from the internet are not reported any more ([security-sensor.md](security-sensor.md) §6) | yes |
 | a security sensor is removed, its baseline is reset | no |
 | scans are switched off, a target is switched off or deleted, a scanner is removed | the first two |
 | a firewall for blocking is switched off or removed | no |

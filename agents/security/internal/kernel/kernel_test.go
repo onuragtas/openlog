@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/cilium/ebpf/asm"
@@ -35,6 +36,21 @@ func TestDecode(t *testing.T) {
 	if err != nil || v.(*Connect).Port != 443 || v.(*Connect).Comm != "curl" {
 		t.Fatalf("%+v, %v", v, err)
 	}
+	m := make([]byte, sizeModule)
+	binary.LittleEndian.PutUint32(m, kindModule)
+	binary.LittleEndian.PutUint64(m[16:], TaintUnsigned)
+	copy(m[offModuleComm:], "insmod")
+	copy(m[offModuleName:], "rootkit")
+	if v, err = decode(m); err != nil || *v.(*Module) != (Module{Taints: TaintUnsigned, Name: "rootkit", Comm: "insmod"}) {
+		t.Fatalf("%+v, %v", v, err)
+	}
+	key := make([]byte, inboundKeySize)
+	copy(key, []byte{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 203, 0, 113, 9}) // IPv4 on a socket for both
+	binary.LittleEndian.PutUint16(key[20:], 443)
+	binary.LittleEndian.PutUint16(key[22:], afINET6)
+	if a, ok := decodeAccepted(key, 3); !ok || a.IP.String() != "203.0.113.9" || a.Port != 443 || a.Count != 3 {
+		t.Fatalf("%+v", a)
+	}
 	for _, bad := range [][]byte{nil, c[:10], b[:sizeConn], make([]byte, sizeExec)} {
 		if _, err := decode(bad); err == nil {
 			t.Error("a broken record was read")
@@ -46,7 +62,9 @@ func TestDecode(t *testing.T) {
 func TestProgramsAssemble(t *testing.T) {
 	nested := Namespace{Level: 1, Inode: 1}
 	for name, p := range map[string]asm.Instructions{"exec": execProgram(Offsets{TaskLoginUID: -1}, Namespace{}).Instructions, "connect": connectProgram(Offsets{}, Namespace{}).Instructions,
-		"exec, nested": execProgram(Offsets{}, nested).Instructions, "connect, nested": connectProgram(Offsets{}, nested).Instructions} {
+		"exec, nested": execProgram(Offsets{}, nested).Instructions, "connect, nested": connectProgram(Offsets{}, nested).Instructions,
+		"inbound": inboundProgram(Offsets{}).Instructions, "open": openProgram(Offsets{}, Namespace{}).Instructions, "open, nested": openProgram(Offsets{}, nested).Instructions,
+		"module": moduleProgram(Offsets{}).Instructions} {
 		labels := map[string]bool{}
 		for _, i := range p {
 			if s := i.Symbol(); s != "" {
@@ -57,7 +75,7 @@ func TestProgramsAssemble(t *testing.T) {
 			}
 		}
 		for _, i := range p {
-			if r := i.Reference(); r != "" && !labels[r] && r != mapEvents && r != mapLost {
+			if r := i.Reference(); r != "" && !labels[r] && !strings.HasPrefix(r, "ol_sec_") {
 				t.Errorf("%s: jump to %s, which is nowhere", name, r)
 			}
 		}

@@ -43,6 +43,7 @@ const _areaTabs = {
   'scan_image': 'settings',
   'code_scans': 'scans',
   'outside': 'settings',
+  'inbound': 'settings',
   'dmarc': 'dmarc',
   'program_origin': 'origin',
   'review': 'settings',

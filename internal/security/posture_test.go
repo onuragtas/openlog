@@ -15,7 +15,8 @@ func TestOperatingSystemSupport(t *testing.T) {
 	}
 	for _, tc := range []struct{ id, version, on, want, release string }{
 		{"ubuntu", "22.04", "2027-01-01", "", ""}, {"ubuntu", "24.04", "2027-01-01", "", ""}, {"debian", "12", "2027-01-01", "", ""}, {"debian", "13", "2027-01-01", "", ""},
-		{"ubuntu", "22.04", "2027-06-01", "", ""}, // the last day counts
+		{"ubuntu", "22.04", "2027-03-02", "", ""}, {"ubuntu", "22.04", "2027-03-03", StateOSEnding, "ubuntu 22.04"}, // 90 days before
+		{"ubuntu", "22.04", "2027-06-01", StateOSEnding, "ubuntu 22.04"}, // the last day counts
 		{"ubuntu", "22.04", "2027-06-02", StateOSExtended, "ubuntu 22.04"},
 		{"ubuntu", "20.04", "2027-01-01", StateOSExtended, "ubuntu 20.04"}, {"ubuntu", "16.04", "2027-01-01", StateOSUnsupported, "ubuntu 16.04"},
 		{"ubuntu", "25.10", "2027-01-01", StateOSUnsupported, "ubuntu 25.10"}, {"debian", "10", "2027-01-01", StateOSExtended, "debian 10"},

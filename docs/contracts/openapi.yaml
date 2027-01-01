@@ -2554,6 +2554,31 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/security/findings/{id}/evidence:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityFindingEvidence
+      description: >-
+        What the host looked like when its sensor saw something critical around the times of this finding: processes, connections, logins and recently changed files
+        (security-sensor.md §11). Empty for most findings. Kept for 30 days. A read that returns something is audited (security.finding.evidence). Admin or higher.
+        Missing from older servers.
+      responses:
+        "200":
+          description: The packages, the newest first, at most 5
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [packages]
+                properties:
+                  packages: { type: array, items: { $ref: "#/components/schemas/SecurityHostEvidence" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/findings/{id}/assignee:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -3549,6 +3574,42 @@ paths:
                 learned_counts: { type: boolean, default: true, description: What was learned in the first days counts as allowed; false = only what a person allowed }
       responses:
         "204": { description: Saved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/inbound:
+    get:
+      tags: [security]
+      operationId: getSecurityInbound
+      description: >-
+        Who is expected to connect to hosts from the internet, and what connected in the last day (security-sensor.md §5). Admin or higher. Missing from older servers.
+      responses:
+        "200":
+          description: Settings and connections
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityInbound" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "504": { $ref: "#/components/responses/Timeout" }
+    put:
+      tags: [security]
+      operationId: setSecurityInbound
+      description: >-
+        Replaces the expected addresses and says whether a connection from any other public address is a finding. Admin or higher; audit event security.inbound.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityInboundSettings" }
+      responses:
+        "200":
+          description: The settings as they are now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityInboundSettings" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -13075,7 +13136,7 @@ components:
           type: string
           description: >-
             rule_off, rule_deleted, rule_lowered, channel_removed, channel_changed, threshold_raised, digest_off, decoys_removed, log_keep_shortened, mute, learning_ended, strict_off,
-            exception_wide, outbound_off, sensor_removed, baseline_reset, scanner_off, scanner_removed, scan_target_off, firewall_off, review_off, origin_off, check_off,
+            exception_wide, outbound_off, inbound_off, sensor_removed, baseline_reset, scanner_off, scanner_removed, scan_target_off, firewall_off, review_off, origin_off, check_off,
             check_deleted, identity_mode, two_factor_off, backup_off, backup_test_off or backup_key_changed. Others may be added
         target: { type: string, description: Id of what was changed }
         name: { type: string, description: "Its name, or the new value: the severity of threshold_raised, the days of log_keep_shortened, the mode of identity_mode" }
@@ -13980,7 +14041,7 @@ components:
                 type: object
                 required: [category, files, baseline_at, last_at]
                 properties:
-                  category: { type: string, description: "sshd, pam, sudoers, cron, systemd, preload, authorized_keys or suid" }
+                  category: { type: string, description: "sshd, pam, sudoers, cron, systemd, preload, authorized_keys, suid, accounts, profile, watched or programs" }
                   files: { type: integer }
                   baseline_at: { type: string, format: date-time }
                   last_at: { type: string, format: date-time }
@@ -14006,12 +14067,73 @@ components:
                 type: object
                 required: [check, reported_at, completed_at, error, notes, open_findings]
                 properties:
-                  check: { type: string, description: "databases, ssh, sudo, secrets, packages, kernel, container_code, webshells, backups, services, reboot or decoys" }
+                  check: { type: string, description: "databases, ssh, sudo, secrets, packages, kernel, container_code, webshells, backups, services, reboot, decoys, open_services, containers, accounts, preload, hardening or guarded" }
                   reported_at: { type: string, format: date-time }
                   completed_at: { type: string, format: date-time, nullable: true, description: When it last ran to its end; null = never }
                   error: { type: string, description: Why it did not run to its end this time; empty = it did }
                   notes: { type: array, items: { type: string }, description: What was seen and is not reported. English }
                   open_findings: { type: integer }
+                  controls:
+                    type: array
+                    description: The settings the check hardening compared, those that are missing first. How many are right is the score of the host. Missing for other checks and from older servers
+                    items: { $ref: "#/components/schemas/SecurityHardeningControl" }
+    SecurityHardeningControl:
+      type: object
+      required: [id, ok, value, title, fix]
+      properties:
+        id: { type: string }
+        ok: { type: boolean }
+        value: { type: string, description: What was found. English }
+        title: { $ref: "#/components/schemas/SecurityCheckText" }
+        fix: { type: string, description: A command or a line of a configuration file; empty = not known }
+    SecurityHostEvidence:
+      type: object
+      required: [at, trigger, sections]
+      properties:
+        at: { type: string, format: date-time }
+        trigger: { type: string, description: "Why the sensor took it: socket, deleted, gained, web_shell, shell_connection, command, decoy_read, guarded_read, preload or pam" }
+        program: { type: string }
+        pid: { type: integer }
+        truncated: { type: boolean, description: Something was left out to keep it small }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [name, lines]
+            properties:
+              name: { type: string, description: "process, tree, connections, logins, files or containers" }
+              lines: { type: array, items: { type: string }, description: Masked on the host. English }
+    SecurityInboundSettings:
+      type: object
+      required: [alerts_enabled, expected]
+      properties:
+        alerts_enabled: { type: boolean }
+        expected:
+          type: array
+          maxItems: 500
+          items: { type: string }
+          description: "Entries ADDRESS [PORT] [HOST]: an address, a network or any, then a port, then the name or id of a host"
+    SecurityInbound:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityInboundSettings" }
+        - type: object
+          required: [seen]
+          properties:
+            seen:
+              type: array
+              description: At most 200 programs and ports, those with the most unexpected addresses first
+              items:
+                type: object
+                required: [host_id, host_name, program, port, connections, unexpected, unexpected_count, last_at]
+                properties:
+                  host_id: { type: string }
+                  host_name: { type: string }
+                  program: { type: string, description: Empty = it had ended }
+                  port: { type: integer }
+                  connections: { type: integer, format: int64 }
+                  unexpected: { type: array, items: { type: string }, description: At most 10 of the addresses that no entry covers }
+                  unexpected_count: { type: integer }
+                  last_at: { type: string, format: date-time }
     SecurityEvent:
       type: object
       required: [id, at, host_id, kind, program, command_line, parent, user, login_user, remote_ip, remote_port, container, count]

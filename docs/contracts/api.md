@@ -2261,6 +2261,8 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/sensors` · `GET`, `DELETE /security/sensors/{host_id}` · `POST …/baseline` | hosts with the security sensor; one of them with its files; remove; take the next report as the new state ([security-sensor.md](security-sensor.md)) |
 | `GET /security/events?host_id=` | programs and connections of a host: `kind`, `q`, `from`, `to`, `limit` (50, max 200) |
 | `GET /security/outbound` · `POST /security/outbound/rules` · `DELETE …/rules/{id}` · `PUT /security/outbound/alerts` | outbound allowlist, its proposals, and whether a connection outside it is a finding |
+| `GET`, `PUT /security/inbound` | who is expected to connect to hosts from the internet (`{"alerts_enabled", "expected": ["ADDRESS [PORT] [HOST]"]}`), and what connected in the last 24 hours ([security-sensor.md](security-sensor.md) §6) |
+| `GET /security/findings/{id}/evidence` | what the host looked like at the times of a finding, as its sensor wrote it down ([security-sensor.md](security-sensor.md) §11) |
 | `GET /machines` | machines on the networks that have no agent ([discovery.md](discovery.md)): `state` (`new`, `install`, `cannot_install`, `not_ours`, `ignored`, or `closed`), `q`; `sort` (`last_seen` default, `first_seen`, `address`, `name`), `dir`, `limit` (50, max 200), `offset`. For everybody who reads telemetry |
 | `PUT /machines/state` · `PUT /machines/settings` | decide about up to 200 machines: `{"ids", "state", "reason"?, "until"?}`; whether a new one is a finding: `{"alert_new"}` |
 | `GET /machines/without-sensor` | Linux hosts that never had the security sensor |

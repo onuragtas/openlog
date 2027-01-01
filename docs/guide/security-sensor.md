@@ -33,30 +33,31 @@ earlier: `sudo openlog-infra-agent -configure -system-log on`, then `sudo system
 
 You install it once. From then on the infra agent updates it together with itself, and what a new version adds works without a further step. `security_agent.mode: manual` in `config.yaml` switches that off.
 
-**Install it on a host you trust.** The files, services and keys on the host at that moment are taken as the normal state and not reported. How the host is set up is reported from the start.
+**Install it on a host you trust.** The files, services and keys on the host at that moment are taken as the normal state and not reported. How the host is set up is reported from the start, and so are four things that are wrong whenever they were made: a second root account, a library in `/etc/ld.so.preload`, a program that PAM starts, and a library pushed into a running program. Programs that no package owns are listed once, in a finding of low severity: look through the list.
 
 ## What it does on the host
 
 It runs as its own user, reads and never writes, opens no port and takes no commands. It can read every file on the host, and it sends hashes, owners, modes and key fingerprints, never contents. Passwords in command lines are masked before they leave the host, as
 far as they look like one.
 
-Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our tests it used 1.5% and 30 MB. Those tests ran in containers on arm64; on amd64 and on older kernels it is built but not tested yet, so try it on one host first. Files are watched on every kernel; processes and connections need kernel 5.8 or newer.
+Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our tests it used 1.3% and 33 MB on a host with half a million files. Those tests ran in containers on arm64; on amd64 and on older kernels it is built but not tested yet, so try it on one host first. Files are watched on every kernel; processes and connections need kernel 5.8 or newer.
 
 ## The first week
 
-- **Right away:** changes of SSH keys, sudo, PAM, cron, services and setuid programs, suspicious commands, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
+- **Right away:** changes of SSH keys, sudo, PAM, cron, services, setuid programs, accounts and login scripts, new programs that no package owns, logs that lost content, suspicious commands, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
 - **After 7 days:** a connection to somewhere new and a new listening port are findings, by themselves. What the host did in its first week counts as normal. **This is expected** in a finding allows it for this host or for all. Under **Security → Outbound connections** you can review what was learned and reject what is not right.
 
 ## How the host is set up
 
 A minute after it starts, and then every hour (what has to read much: every 6 hours), the sensor checks databases without a password, SSH, `sudo`, secrets in program arguments, replaced system programs, kernel modules, code written into containers, web shells, backups, services that keep
-restarting and updates that wait for a restart. An ordinary Ubuntu or Debian reports nothing.
+restarting, updates that wait for a restart, services that answer everybody (the Docker API, Prometheus, Ollama…), containers that lead to the host, and accounts. An ordinary Ubuntu or Debian reports nothing.
 
 - What is wrong is a finding on the host's **Security** tab. It closes by itself after it was fixed, at the next check.
 - **Setup checks** on the same tab shows which checks ran, and why one did not. A check that did not run does not mean that all is well.
+- **Hardening** on the same tab is a score: how many of about 30 settings are right, and how to put the others right. Most are advice. They become a finding, one for the host, only when somebody switched off what the distribution comes with.
 - To see it on the host, without sending anything: `sudo openlog-security-agent -checks`.
 
-openlog also reports an operating system that gets no security updates any more. That needs only the infra agent.
+openlog also reports an operating system that gets no security updates any more, and one whose updates end within 90 days. That needs only the infra agent.
 
 ## Decoy files
 
@@ -68,6 +69,38 @@ sudo systemctl restart openlog-security-agent
 ```
 
 When somebody opens it, you get a critical finding within about a minute. Leave the file out of your backups and virus scanners, because they open it too. The list is on the host and not in the console: the sensor takes no instructions from openlog.
+
+## Files that matter on this host
+
+Three more settings in the same file. After a change, restart the sensor.
+
+```sh
+# Every change of these files and directories is a finding.
+OPENLOG_SECURITY_WATCH=/etc/hosts,/srv/shop/config.yml
+# Only these programs may open the file. "jenkins" stands for the files that open every password kept in Jenkins.
+OPENLOG_SECURITY_GUARD=jenkins,/srv/shop/key.pem=shop-api|restic
+# The newest backup may be this old.
+OPENLOG_SECURITY_BACKUP_HOURS=26
+```
+
+- Do not watch files that change with every release.
+- If a backup program reads the files of Jenkins, name it: `jenkins=restic`. Otherwise every backup is a critical finding.
+
+## Hosts behind a proxy
+
+A host behind a CDN or proxy should be reached by its addresses only. Under **Security → Settings → Connections from the internet** you see what connected to your hosts in the last 24 hours. Write down who is expected, one on each line, and switch the alerts on:
+
+```text
+203.0.113.0/24
+any 25
+any 443 mail-1
+```
+
+The first line is a network of the proxy. The second expects everybody on port 25, the third everybody on port 443 of the host `mail-1`. Any other public address that connects to a host is then a finding, one for each program and port.
+
+## Evidence
+
+When the sensor sees something critical, such as a shell connected to the network, it writes down at once what runs, who is connected, who signed in and which files changed in temporary and web directories. You find it on the page of the finding, under **The host at that moment**, for 30 days.
 
 Severe findings are sent to your alert channels at once, the rest in the daily digest ([how](../contracts/security.md)). You can look at what was learned and end the learning earlier under **Security → Learning** ([how](expected-logins.md)).
 

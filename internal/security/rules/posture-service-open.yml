@@ -1,0 +1,22 @@
+title: Service answers everybody
+id: openlog.posture-service-open
+status: stable
+description: >-
+  Prometheus, Alertmanager, Grafana, Netdata, cAdvisor, InfluxDB or Ollama accepts connections from other machines and asks for no password. It shows
+  what runs on the host, often with addresses and command lines, and Ollama works for whoever asks. A firewall in front of the host is not looked at.
+level: high
+tags: [attack.initial_access, attack.discovery, attack.t1190]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: service_open}
+  condition: selection
+falsepositives:
+  - A network in which everybody may see it. Accept the finding then.
+openlog:
+  finding: '{Object} answers everybody on the network'
+  item: '{Object}'
+  remediation: >-
+    Bind it to 127.0.0.1, put it behind a proxy that asks for a password, or switch off anonymous access.
+  tests:
+    - {expect: match, event: {State: service_open, Object: 'Netdata'}}
+    - {expect: clean, event: {State: service_control, Object: x}}

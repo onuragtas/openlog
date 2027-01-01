@@ -1,0 +1,22 @@
+title: Program runs at every sign-in
+id: openlog.posture-pam-exec
+status: stable
+description: >-
+  The sign-in starts a program through pam_exec or pam_script that no package installed. Such a program can be handed every password. It is reported
+  whenever it was set up, also before the sensor was installed.
+level: high
+tags: [attack.persistence, attack.credential_access, attack.t1556.003]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: pam_exec}
+  condition: selection
+falsepositives:
+  - Scripts that send a message at every login, or mount a home directory.
+openlog:
+  finding: '{Object} runs a program at every sign-in'
+  item: '{Object}: {Reason}'
+  remediation: >-
+    Read the line and the program on the host. If nobody set it up, treat every password that was typed there as known.
+  tests:
+    - {expect: match, event: {State: pam_exec, Object: /etc/pam.d/sshd, Reason: pam_exec}}
+    - {expect: clean, event: {State: preload_file, Object: x}}

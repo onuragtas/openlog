@@ -44,6 +44,7 @@ const (
 	AreaScanImage    = "scan_image"
 	AreaCodeScans    = "code_scans"
 	AreaOutside      = "outside"
+	AreaInbound      = "inbound"
 	AreaDMARC        = "dmarc"
 	AreaOrigin       = "program_origin"
 	AreaMachines     = "machines"
@@ -122,17 +123,18 @@ var techniqueTag = regexp.MustCompile(`^attack\.(t\d{4}(?:\.\d{3})?)$`)
 // techniqueNames are the names MITRE gives the techniques that built-in rules are about. ATT&CK is a registered trademark of The MITRE Corporation.
 var techniqueNames = map[string]string{
 	"T1005": "Data from Local System", "T1014": "Rootkit", "T1021.004": "Remote Services: SSH", "T1027": "Obfuscated Files or Information", "T1036": "Masquerading",
-	"T1036.005": "Masquerading: Match Legitimate Name or Location", "T1041": "Exfiltration Over C2 Channel", "T1053.003": "Scheduled Task/Job: Cron", "T1059": "Command and Scripting Interpreter",
+	"T1036.005": "Masquerading: Match Legitimate Name or Location", "T1037.004": "Boot or Logon Initialization Scripts: RC Scripts", "T1041": "Exfiltration Over C2 Channel", "T1053.003": "Scheduled Task/Job: Cron", "T1059": "Command and Scripting Interpreter",
 	"T1059.004": "Command and Scripting Interpreter: Unix Shell", "T1068": "Exploitation for Privilege Escalation", "T1070.002": "Indicator Removal: Clear Linux or Mac System Logs",
 	"T1070.003": "Indicator Removal: Clear Command History", "T1070.004": "Indicator Removal: File Deletion", "T1071": "Application Layer Protocol", "T1078": "Valid Accounts",
-	"T1090.003": "Proxy: Multi-hop Proxy", "T1095": "Non-Application Layer Protocol", "T1098": "Account Manipulation", "T1098.004": "Account Manipulation: SSH Authorized Keys",
+	"T1078.003": "Valid Accounts: Local Accounts", "T1090.003": "Proxy: Multi-hop Proxy", "T1095": "Non-Application Layer Protocol", "T1098": "Account Manipulation", "T1098.004": "Account Manipulation: SSH Authorized Keys",
 	"T1133": "External Remote Services", "T1136.003": "Create Account: Cloud Account", "T1213.003": "Data from Information Repositories: Code Repositories",
 	"T1485": "Data Destruction", "T1567": "Exfiltration Over Web Service", "T1567.001": "Exfiltration Over Web Service: Exfiltration to Code Repository",
 	"T1583.001": "Acquire Infrastructure: Domains", "T1584.001": "Compromise Infrastructure: Domains", "T1584.002": "Compromise Infrastructure: DNS Server",
 	"T1677": "Poisoned Pipeline Execution", "T1098.007": "Account Manipulation: Additional Local or Domain Groups", "T1105": "Ingress Tool Transfer", "T1110": "Brute Force", "T1110.001": "Brute Force: Password Guessing",
 	"T1110.003": "Brute Force: Password Spraying", "T1111": "Multi-Factor Authentication Interception", "T1136.001": "Create Account: Local Account", "T1190": "Exploit Public-Facing Application",
 	"T1195.002": "Supply Chain Compromise: Compromise Software Supply Chain", "T1200": "Hardware Additions", "T1205": "Traffic Signaling", "T1489": "Service Stop", "T1490": "Inhibit System Recovery",
-	"T1496": "Resource Hijacking", "T1505.003": "Server Software Component: Web Shell", "T1525": "Implant Internal Image", "T1543.002": "Create or Modify System Process: Systemd Service",
+	"T1496": "Resource Hijacking", "T1546.004": "Event Triggered Execution: Unix Shell Configuration Modification", "T1555": "Credentials from Password Stores",
+	"T1562": "Impair Defenses", "T1610": "Deploy Container", "T1611": "Escape to Host", "T1505.003": "Server Software Component: Web Shell", "T1525": "Implant Internal Image", "T1543.002": "Create or Modify System Process: Systemd Service",
 	"T1547.006": "Boot or Logon Autostart Execution: Kernel Modules and Extensions", "T1548.001": "Abuse Elevation Control Mechanism: Setuid and Setgid",
 	"T1548.003": "Abuse Elevation Control Mechanism: Sudo and Sudo Caching", "T1552": "Unsecured Credentials", "T1552.001": "Unsecured Credentials: Credentials In Files", "T1552.004": "Unsecured Credentials: Private Keys",
 	"T1554": "Compromise Host Software Binary", "T1556": "Modify Authentication Process", "T1556.003": "Modify Authentication Process: Pluggable Authentication Modules",
@@ -404,6 +406,11 @@ func (s *Store) coverageAreas(ctx context.Context, orgID string, in CoverageInpu
 		return err
 	}
 	plain(AreaOutside, outside.Enabled, CoverageWaiting, WhyNotSet, true)
+	inbound, err := s.Inbound(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	plain(AreaInbound, inbound.Alerts, CoverageWaiting, WhyNotSet, true)
 	plain(AreaDMARC, x.dmarc, CoverageWaiting, WhyNotSet, true)
 	plain(AreaOrigin, x.origin, CoverageWaiting, WhyNotSet, true)
 	discovery, err := s.Discovery(ctx, orgID)

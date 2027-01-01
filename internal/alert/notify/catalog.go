@@ -92,6 +92,7 @@ var turkish = map[string]string{
 	"Linked. You can now use the buttons under the security findings of %s, and the commands in its chat. Send /help there to see them.": "Bağlandı. Artık %s organizasyonunun güvenlik bulgularının altındaki düğmeleri ve sohbetindeki komutları kullanabilirsiniz. Görmek için orada /yardim yazın.",
 	"More than %d findings were sent in an hour. Further ones wait for the daily digest; see the findings page.":                         "Bir saatte %d'den çok bulgu gönderildi. Kalanlar günlük özeti bekler; bulgular sayfasına bakın.",
 	"New outbound connections are not reported any more":                                                                                 "Yeni giden bağlantılar artık bildirilmiyor",
+	"Connections from the internet are not reported any more":                                                                            "İnternetten gelen bağlantılar artık bildirilmiyor",
 	"New since the last digest: %s.":                                  "Son özetten beri yeni: %s.",
 	"No host reports its backups. The security sensor looks at them.": "Hiçbir sunucu yedeklerini bildirmiyor. Yedeklere güvenlik sensörü bakar.",
 	"No longer scanned: %s":                                           "Artık taranmıyor: %s",

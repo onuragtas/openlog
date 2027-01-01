@@ -1,0 +1,22 @@
+title: Library in every program
+id: openlog.posture-preload-file
+status: stable
+description: >-
+  /etc/ld.so.preload names a library, which is loaded into every program that starts. Rootkits hide files and processes that way. The file is empty or
+  missing on an ordinary host, so it is reported whenever it was written, also before the sensor was installed.
+level: critical
+tags: [attack.persistence, attack.defense_evasion, attack.t1574.006]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: preload_file}
+  condition: selection
+falsepositives:
+  - A few monitoring and sandboxing products use ld.so.preload on purpose.
+openlog:
+  finding: '{Object} is loaded into every program'
+  item: '{Object}'
+  remediation: >-
+    Treat the host as taken over until you know where the library comes from. Tools on the host may already lie; look at the disk from outside.
+  tests:
+    - {expect: match, event: {State: preload_file, Object: '/usr/local/lib/libhide.so'}}
+    - {expect: clean, event: {State: preload_env, Object: x}}

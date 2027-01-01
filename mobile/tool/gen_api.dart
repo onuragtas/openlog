@@ -144,6 +144,9 @@ const schemaTargets = <String>[
   'SecurityReviewList', // the reviews of a finding, and the notes they get
   'SecurityBlockList', // addresses blocked at the firewall
   'SecurityOutbound', // where programs may connect to, and what is proposed
+  'SecurityInbound', // who is expected to connect from the internet, and who did
+  'SecurityInboundSettings',
+  'SecurityHostEvidence', // a host at a critical moment, as its sensor saw it
   'SecurityLearning', // which rules learn, on which hosts and until when
   'SecurityCheckDetail', // one custom check with its results and versions
   'SecurityCheckHost', // what a check can be written for, and from

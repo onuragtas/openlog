@@ -37,6 +37,8 @@ func TestWhatWeakensTheProtection(t *testing.T) {
 		"a narrow exception":               {action: "security.exception.pattern.create", details: d("wide", false)},
 		"outbound alerts off":              {action: "security.outbound.alerts", details: d("enabled", false), want: ProtectionOutboundOff},
 		"outbound alerts on":               {action: "security.outbound.alerts", details: d("enabled", true)},
+		"inbound alerts never were on":     {action: "security.inbound.update", details: d("alerts", false)},
+		"inbound alerts off":               {action: "security.inbound.update", details: d("alerts", false), before: d("alerts", true), want: ProtectionInboundOff},
 		"learning ended":                   {action: "security.learning.end", details: d("rule_id", ""), want: ProtectionLearning, cannotBeUndon: true},
 		"strict mode on":                   {action: "security.rule.strict", details: d("strict", true)},
 		"strict mode off":                  {action: "security.rule.strict", details: d("strict", false), want: ProtectionStrictOff},

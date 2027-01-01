@@ -528,8 +528,8 @@ nothing watches says "Not monitored". "3 open" leads to the three.
 
 Every host has a **Security** tab for admins and owners: its open findings first, whether a sensor runs there or not, then the sensor or how to install it.
 
-An optional **[security sensor](guide/security-sensor.md)** for Linux sees what logs do not say: changed SSH keys, sudo rules, PAM, cron jobs, services and setuid programs, shells connected to the network, and connections outside an
-allowlist it learns and you approve. It reads only, sends hashes and never contents, and when it goes silent that is a finding too.
+An optional **[security sensor](guide/security-sensor.md)** for Linux sees what logs do not say: changed SSH keys, sudo rules, PAM, accounts, cron jobs, services and setuid programs, new programs that no package owns, shells connected to the network, and connections outside an
+allowlist it learns and you approve. It also measures how each host is set up, and writes down what a host looks like at a critical moment. It reads only, sends hashes and never contents, and when it goes silent that is a finding too.
 
 **[Custom checks](guide/custom-checks.md)** are rules about your own data: a read-only query that a host runs on its database, such as a balance that does not match its transactions, or a watch that reports who writes to a
 sensitive table, changes rights or touches a decoy. The owner of the host decides whether a query written in openlog may run there.

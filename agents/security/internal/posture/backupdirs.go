@@ -88,6 +88,12 @@ func (h *Host) backupDir(ctx context.Context, r *result, full, dir string, jobs 
 			}
 		}
 	}
+	if limit := time.Duration(h.BackupHours) * time.Hour; limit > 0 && len(runs) >= 3 { // one or two are somebody's archive
+		if age := h.now().Sub(runs[0]); age > limit {
+			r.add(sensorevent.StateBackupStale, dir, "", "the newest backup in %s is of %s, and the limit set on this host is %d hours", dir, runs[0].UTC().Format(time.DateTime), h.BackupHours)
+		}
+		return nil
+	}
 	if len(runs) < 5 {
 		return nil
 	}
@@ -139,11 +145,13 @@ func (h *Host) withoutBackup(r *result, jobs int) error {
 		// A program that makes them is running, or PostgreSQL hands its log to one or to another server.
 		if procs[i].comm == "postgres" && (strings.Contains(t, "archiver") || strings.Contains(t, "walreceiver") || strings.Contains(t, "walsender")) || backupWord.MatchString(path.Base(procs[i].args[0])) {
 			jobs++
+			h.offHost.away = true // where it goes cannot be told
 		}
 	}
 	for _, c := range byID {
 		if backupWord.MatchString(c.name) || backupWord.MatchString(c.image) {
 			jobs++
+			h.offHost.away = true
 		}
 	}
 	if jobs > 0 {

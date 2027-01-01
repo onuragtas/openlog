@@ -1,0 +1,33 @@
+title: Accounts changed by hand
+id: openlog.sensor-account-file
+status: stable
+description: >-
+  /etc/passwd, /etc/shadow, /etc/group or /etc/gshadow was written, and none of the tools for accounts (useradd, passwd, usermod...) was running. That
+  is how an account is added that no log mentions. Of /etc/shadow only the time of the change is known; the sensor does not read it.
+level: high
+tags: [attack.persistence, attack.t1136.001, attack.t1098]
+logsource: {product: linux, category: file_event}
+detection:
+  by_hand:
+    FileCategory: accounts
+    Change: [added, modified]
+    Tool: none
+  gone:
+    FileCategory: accounts
+    Change: removed
+  condition: by_hand or gone
+falsepositives:
+  - Configuration management that writes the files itself, and a person who edits them without vipw.
+  - A restore from a backup.
+openlog:
+  finding: 'Accounts changed by hand: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: >-
+    Compare the file with its copy from before (/etc/passwd-, /etc/shadow-) and with your backup. Look for accounts nobody knows, and at what ran at
+    that time. If nobody did it, treat the host as taken over.
+  tests:
+    - {expect: match, event: {FileCategory: accounts, Change: modified, TargetFilename: /etc/passwd, Tool: none, Detail: content}}
+    - {expect: match, event: {FileCategory: accounts, Change: modified, TargetFilename: /etc/shadow, Tool: none, Detail: content}}
+    - {expect: match, event: {FileCategory: accounts, Change: removed, TargetFilename: /etc/shadow}}
+    - {expect: clean, event: {FileCategory: accounts, Change: modified, TargetFilename: /etc/passwd, Tool: useradd, Detail: content}}
+    - {expect: clean, event: {FileCategory: accounts, Change: modified, TargetFilename: /etc/passwd, Tool: unknown, Detail: content}}

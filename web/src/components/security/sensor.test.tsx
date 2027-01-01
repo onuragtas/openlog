@@ -10,8 +10,8 @@ import { login } from "@/api/account";
 import { ThemeProvider } from "@/lib/theme";
 import { MOCK_EMAIL, MOCK_PASSWORD, setMockRole } from "@/mocks/account";
 import { HOST_IDS } from "@/mocks/fixtures";
-import { resetMockSecurity } from "@/mocks/security";
-import { mockBaselines, mockOutbound, resetMockSensors } from "@/mocks/security-sensor";
+import { MOCK_FINDING_IDS, resetMockSecurity } from "@/mocks/security";
+import { mockBaselines, mockInbound, mockOutbound, resetMockSensors } from "@/mocks/security-sensor";
 import { server } from "@/mocks/server";
 import { routeTree } from "@/router";
 
@@ -206,10 +206,22 @@ describe("the host page", () => {
     expect(packages).not.toHaveTextContent("Nothing found");
   });
 
+  it("sums up the hardening as one number, with what is missing and how to put it right", async () => {
+    await open(`/hosts/${HOST_IDS.web}?tab=security`);
+    const box = await screen.findByTestId("host-hardening", {}, { timeout: 10_000 });
+    expect(box).toHaveTextContent("75%");
+    expect(box).toHaveTextContent("3 of 4 settings are right");
+    const firewall = within(box).getByText("A firewall is set up on the host").closest("li")!;
+    expect(firewall).toHaveTextContent("none is set up <b>on the host</b>");
+    expect(firewall).toHaveTextContent("ufw allow ssh && ufw enable");
+    expect(within(box).getByText("The clock is kept right").closest("li")).not.toHaveTextContent("timedatectl");
+  });
+
   it("leaves the checks out on a server that does not know them", async () => {
     await open(`/hosts/${HOST_IDS.db}?tab=security`);
     await screen.findByTestId("host-sensor", {}, { timeout: 10_000 });
     expect(screen.queryByText("Setup checks")).toBeNull();
+    expect(screen.queryByTestId("host-hardening")).toBeNull();
   });
 
   it("shows the sensor, its files and events as text", async () => {
@@ -272,4 +284,47 @@ it("says what a rule reads and which technique it is about, when the server does
   expect(within(row).getByTestId("rule-facts")).toHaveTextContent("Reads: sensor, files");
   expect(within(row).getByText("T1098.004")).toBeInTheDocument();
   expect(within(rowOf("openlog.sudo-new-user")).queryByTestId("rule-facts")).toBeNull();
+});
+
+describe("connections from the internet", () => {
+  it("shows what connected, and stores who is expected", async () => {
+    const { user } = await open("/security/settings");
+    const form = await screen.findByTestId("inbound-settings", {}, { timeout: 10_000 });
+    expect(within(form).getByTestId("inbound-seen")).toHaveTextContent("2 addresses, among them 203.0.113.9, 2001:db8:1:2::/64");
+    const box = within(form).getByLabelText("Expected addresses");
+    expect(box).toHaveValue("198.51.100.0/24");
+    await user.click(within(form).getByRole("checkbox"));
+    await user.type(box, "{enter}example.com");
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await within(form).findByText(/is not an address, a network or any/);
+    await user.clear(box);
+    await user.type(box, "203.0.113.0/24 443{enter}{enter}any 25");
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockInbound()).toMatchObject({ alerts_enabled: true, expected: ["203.0.113.0/24 443", "any 25"] }));
+  });
+
+  it("is not there on a server that does not know it", async () => {
+    server.use(http.get("*/api/v1/security/inbound", () => HttpResponse.json({ error: { code: "not_found", message: "not found" } }, { status: 404 })));
+    await open("/security/settings");
+    await screen.findByTestId("address-settings", {}, { timeout: 10_000 });
+    expect(screen.queryByTestId("inbound-settings")).toBeNull();
+  });
+});
+
+describe("the evidence of a host", () => {
+  it("is shown with the finding, as text", async () => {
+    await open(`/security/findings/${MOCK_FINDING_IDS.login}`);
+    const box = await screen.findByTestId("host-evidence", {}, { timeout: 10_000 });
+    expect(box).toHaveTextContent("A shell on a network connection");
+    expect(box).toHaveTextContent("started by 50, user www-data: php-fpm");
+    expect(box).toHaveTextContent("bash (process 51) <img src=x>");
+    expect(box.querySelector("img")).toBeNull();
+    expect(box).toHaveTextContent("Something was left out");
+  });
+
+  it("takes no room when there is none", async () => {
+    await open(`/security/findings/${MOCK_FINDING_IDS.sudo}`);
+    await screen.findByText("alice as postgres", {}, { timeout: 10_000 });
+    expect(screen.queryByTestId("host-evidence")).toBeNull();
+  });
 });

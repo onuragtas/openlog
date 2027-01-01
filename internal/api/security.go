@@ -78,17 +78,18 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("PUT /api/v1/security/outbound/alerts", auth.ActWriteSecurity, s.setOutboundAlerts)
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
-	s.learningRoutes(route)     // security_learning.go (D-183)
-	s.checkRoutes(route)        // security_checks.go (D-175)
-	s.machineRoutes(route)      // machines.go (D-179)
-	s.scannerRoutes(mux, route) // scanner.go
-	s.dmarcRoutes(route)        // security_dmarc.go (D-176)
-	s.originRoutes(route)       // security_origin.go (D-176)
-	s.reviewRoutes(route)       // security_review.go
-	s.reviewerRoutes(mux)       // security_reviewer.go: the side of openlog-reviewer (D-184)
-	s.blockRoutes(mux, route)   // blocks.go
-	s.attackRoutes(route)       // security_attacks.go
-	s.operationRoutes(route)    // security_operations.go (D-185)
+	s.hostWatchRoutes(mux, route) // security_host.go (D-186)
+	s.learningRoutes(route)       // security_learning.go (D-183)
+	s.checkRoutes(route)          // security_checks.go (D-175)
+	s.machineRoutes(route)        // machines.go (D-179)
+	s.scannerRoutes(mux, route)   // scanner.go
+	s.dmarcRoutes(route)          // security_dmarc.go (D-176)
+	s.originRoutes(route)         // security_origin.go (D-176)
+	s.reviewRoutes(route)         // security_review.go
+	s.reviewerRoutes(mux)         // security_reviewer.go: the side of openlog-reviewer (D-184)
+	s.blockRoutes(mux, route)     // blocks.go
+	s.attackRoutes(route)         // security_attacks.go
+	s.operationRoutes(route)      // security_operations.go (D-185)
 }
 
 func securityError(err error) error {

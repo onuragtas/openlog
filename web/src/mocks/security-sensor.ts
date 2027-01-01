@@ -2,10 +2,10 @@
 // a sensor in every state, files, events and proposals, with the server's roles, checks and words. Some texts carry markup, because
 // that is what an attacker on a host would send.
 import { http, HttpResponse } from "msw";
-import type { SecurityEvent, SecurityOutbound, SecurityOutboundRuleInput, SecuritySensor, SecuritySensorDetail } from "@/api/security";
+import type { SecurityEvent, SecurityInbound, SecurityInboundSettings, SecurityOutbound, SecurityOutboundRuleInput, SecuritySensor, SecuritySensorDetail } from "@/api/security";
 import { mockUser } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
-import { admin, fail, json, noContent } from "./security";
+import { admin, fail, json, MOCK_FINDING_IDS, noContent } from "./security";
 
 const API = "*/api/v1/security";
 const DAY = 86_400_000;
@@ -15,6 +15,7 @@ interface Db {
   sensors: SecuritySensorDetail[];
   events: SecurityEvent[];
   outbound: SecurityOutbound;
+  inbound: SecurityInbound;
   /** Hosts whose next report becomes the baseline. */
   baselines: string[];
   seq: number;
@@ -54,6 +55,15 @@ function seed(): Db {
           { check: "databases", reported_at: ago(HOUR), completed_at: ago(HOUR), error: "", notes: [], open_findings: 2 },
           { check: "ssh", reported_at: ago(HOUR), completed_at: ago(HOUR), error: "", notes: ["sshd lets passwords in <b>by default</b>"], open_findings: 0 },
           { check: "packages", reported_at: ago(HOUR), completed_at: null, error: "there is no dpkg or rpm on this host to compare with", notes: [], open_findings: 0 },
+          {
+            check: "hardening", reported_at: ago(HOUR), completed_at: ago(HOUR), error: "", notes: [], open_findings: 0,
+            controls: [
+              { id: "firewall", ok: false, value: "none is set up <b>on the host</b>", title: { en: "A firewall is set up on the host", tr: "Sunucuda güvenlik duvarı kurulu" }, fix: "ufw allow ssh && ufw enable" },
+              { id: "aslr", ok: true, value: "2", title: { en: "Addresses in memory are random (ASLR)", tr: "Bellek adresleri rastgele (ASLR)" }, fix: "sysctl: kernel.randomize_va_space=2" },
+              { id: "perm_shadow", ok: true, value: "mode 640, owner 0", title: { en: "Only root can read /etc/shadow", tr: "/etc/shadow dosyasını yalnız root okuyabiliyor" }, fix: "chmod 640 /etc/shadow" },
+              { id: "time", ok: true, value: "chrony.service", title: { en: "The clock is kept right", tr: "Saat eşitleniyor" }, fix: "timedatectl set-ntp true" },
+            ],
+          },
         ],
       }),
       sensor({ host_id: HOST_IDS.worker, host_name: "worker-1", state: "silent", last_contact_at: ago(2 * HOUR), learning_until: formatTs(now + 3 * DAY) }),
@@ -78,6 +88,13 @@ function seed(): Db {
         proposal("/usr/bin/python3", { host_id: HOST_IDS.web, destination: "203.0.113.30", hosts: 1, tool: "interpreter" }),
       ],
     },
+    inbound: {
+      alerts_enabled: false, expected: ["198.51.100.0/24"],
+      seen: [
+        { host_id: HOST_IDS.web, host_name: "web-1.shop.internal", program: "/usr/sbin/nginx", port: 443, connections: 420, unexpected: ["203.0.113.9", "2001:db8:1:2::/64"], unexpected_count: 2, last_at: ago(HOUR) },
+        { host_id: HOST_IDS.db, host_name: "db-1.shop.internal", program: "", port: 22, connections: 3, unexpected: [], unexpected_count: 0, last_at: ago(HOUR) },
+      ],
+    },
     baselines: [],
     seq: 10,
   };
@@ -91,6 +108,9 @@ export function resetMockSensors(): void {
 }
 export function mockOutbound(): SecurityOutbound {
   return db.outbound;
+}
+export function mockInbound(): SecurityInbound {
+  return db.inbound;
 }
 export function mockBaselines(): readonly string[] {
   return db.baselines;
@@ -110,7 +130,31 @@ function refuse(r: SecurityOutboundRuleInput): Response | null {
 const same = (a: { host_id?: string; program: string; destination: string; port: number }, b: { host_id?: string; program: string; destination: string; port: number }) =>
   (a.host_id ?? "") === (b.host_id ?? "") && a.program === b.program && a.destination === b.destination && a.port === b.port;
 
+/** What the sensor wrote down about one finding; the others have nothing. */
+const evidence = (id: string) =>
+  id !== MOCK_FINDING_IDS.login
+    ? []
+    : [
+        {
+          at: formatTs(Date.now() - HOUR), trigger: "socket", program: "/usr/bin/bash", pid: 51, truncated: true,
+          sections: [
+            { name: "process", lines: ["process 51, user www-data, since 2027-01-01 10:00:00: bash -i", "started by 50, user www-data: php-fpm"] },
+            { name: "connections", lines: ["tcp connected 192.0.2.7:49153 with 203.0.113.9:4444 bash (process 51) <img src=x>"] },
+          ],
+        },
+      ];
+
 export const securitySensorHandlers = [
+  http.get(`${API}/findings/:id/evidence`, admin(({ params }) => HttpResponse.json({ packages: evidence(String(params.id)) }))),
+  http.get(`${API}/inbound`, admin(() => HttpResponse.json(db.inbound))),
+  http.put(`${API}/inbound`, admin(async ({ request }) => {
+    const input = await json<SecurityInboundSettings>(request);
+    const expected = input.expected ?? [];
+    const bad = expected.find((e) => !/^(any .+|[0-9a-f.:]+(\/\d+)?( .+)?)$/i.test(e.trim()));
+    if (bad !== undefined) return fail("invalid_argument", `expected: "${bad}" is not an address, a network or any`);
+    Object.assign(db.inbound, { alerts_enabled: input.alerts_enabled, expected: expected.map((e) => e.trim()) });
+    return HttpResponse.json({ alerts_enabled: db.inbound.alerts_enabled, expected: db.inbound.expected });
+  })),
   http.get(`${API}/sensors`, admin(({ request }) => {
     const p = new URL(request.url).searchParams;
     const text = (p.get("q") ?? "").trim().toLowerCase();

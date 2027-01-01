@@ -1,0 +1,24 @@
+title: Service gives control to everybody
+id: openlog.posture-service-control
+status: stable
+description: >-
+  A service that controls the host or keeps its secrets accepts connections from other machines and asks for no password: the Docker API, kubelet,
+  etcd, Consul, Jupyter, Kafka UI, Solr or CouchDB. Whoever reaches the address of an open Docker API is root on the host. A firewall in front of the
+  host is not looked at.
+level: critical
+tags: [attack.initial_access, attack.t1190, attack.t1610]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: service_control}
+  condition: selection
+falsepositives:
+  - A firewall outside the host that lets nobody reach the port.
+openlog:
+  finding: '{Object} is open to the network without a password'
+  item: '{Object}'
+  remediation: >-
+    Bind it to 127.0.0.1 or switch on its authentication. Assume that somebody has used it, and look for containers, jobs and accounts you do not
+    know.
+  tests:
+    - {expect: match, event: {State: service_control, Object: 'Docker API'}}
+    - {expect: clean, event: {State: service_open, Object: x}}

@@ -1,0 +1,22 @@
+title: Secret file read by another program
+id: openlog.posture-guarded-read
+status: stable
+description: >-
+  A program opened a file that only its owner's program should open. Which files and programs these are is written in the configuration of the sensor
+  on the host (OPENLOG_SECURITY_GUARD). With master.key and credentials.xml, for example, every password kept in Jenkins can be read.
+level: critical
+tags: [attack.credential_access, attack.t1552.001, attack.t1555]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: guarded_read}
+  condition: selection
+falsepositives:
+  - A backup of the directory. Name its program in the configuration, as in jenkins=restic.
+openlog:
+  finding: '{Reason} read {Object}'
+  item: '{Object} by {Reason}'
+  remediation: >-
+    Look at the process, its user and what it did next. If nobody on your side did it, replace every secret the file protects.
+  tests:
+    - {expect: match, event: {State: guarded_read, Object: /var/lib/jenkins/secrets/master.key, Reason: cat}}
+    - {expect: clean, event: {State: decoy_read, Object: x}}

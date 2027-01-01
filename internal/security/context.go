@@ -213,13 +213,13 @@ func eventLinks(category, host string, c map[string]string) []string {
 }
 
 // accessFiles are the files that decide who gets in.
-var accessFiles = []string{sensorevent.CategoryAuthorizedKeys, sensorevent.CategorySudoers, sensorevent.CategorySSHD, sensorevent.CategoryPAM}
+var accessFiles = []string{sensorevent.CategoryAuthorizedKeys, sensorevent.CategorySudoers, sensorevent.CategorySSHD, sensorevent.CategoryPAM, sensorevent.CategoryAccounts}
 
 func (r *Rule) phase(fields map[string]string) string {
 	switch r.Category {
 	case CategoryProcess:
 		return PhaseExecution
-	case CategoryConnection:
+	case CategoryConnection, CategoryInbound:
 		return PhaseNetwork
 	case CategorySignIn:
 		return PhaseAccess
