@@ -100,6 +100,24 @@ jobs:
         if: always()
         run: docker compose -p openlog-updtest down -v --remove-orphans || true
 
+  mixed-version:
+    name: two releases side by side (make mixed-version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      # Builds 0.9.0 and 0.9.1 from this commit; rollbacks rely on the older one working with the newer schema.
+      - run: make mixed-version
+      - name: container logs
+        if: failure()
+        run: docker compose -p openlog-mixedtest logs --no-color --tail 200 || true
+      - name: tear down
+        if: always()
+        run: docker compose -p openlog-mixedtest down -v --remove-orphans || true
+
   install-server-test:
     name: install-server.sh (docker:dind, published release)
     runs-on: ubuntu-24.04
@@ -163,7 +181,7 @@ jobs:
 
   report:
     name: report
-    needs: [go-integration, web-playwright, updater-acceptance, install-server-test, tls-e2e, tiered-e2e, sso-e2e]
+    needs: [go-integration, web-playwright, updater-acceptance, mixed-version, install-server-test, tls-e2e, tiered-e2e, sso-e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

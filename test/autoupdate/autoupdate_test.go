@@ -15,7 +15,13 @@
 //     data and queries still work;
 //
 //  4. 0.9.2 is published: its expand migration applies, the health check fails and the containers are rolled back
-//     to 0.9.1, which keeps serving and ingesting with the expanded schema; the status says why.
+//     to 0.9.1, which keeps serving and ingesting with the expanded schema; the status says why;
+//
+//  5. the backup made before the update is restored as docs/operations/upgrading.md §5 says: into an empty database, with the version
+//     it was made with, and then updated again; the rows are those of the time of the backup.
+//
+//     On the way: openlog images older than the previous version are removed and no others, and the scheduled backup is made and can
+//     be asked for.
 //
 //     make updater-acceptance   (go test -tags autoupdate -v -count=1 -timeout 40m ./test/autoupdate)
 //     UPDTEST_KEEP=1            keep the stack and registry afterwards
@@ -50,6 +56,9 @@ const (
 	apiKey   = "ola_updtest-api-key"
 	license  = "updtest-license-key"
 	nextBase = "openlog-updtest-next-base:0.9.2"
+	// oldImage has to be gone after the update, foreignImage must stay.
+	oldImage     = registry + ":0.8.0"
+	foreignImage = "localhost:25000/openlog-other:0.8.0"
 )
 
 type updaterStatus struct {
@@ -167,7 +176,7 @@ func TestComposeAutoUpdate(t *testing.T) {
 			return
 		}
 		_, _ = c.Run(context.Background(), "--profile", "updater", "down", "-v", "--remove-orphans")
-		rm := []string{"image", "rm", "-f", nextBase}
+		rm := []string{"image", "rm", "-f", nextBase, oldImage, foreignImage}
 		for _, v := range versions {
 			rm = append(rm, registry+":"+v)
 		}
@@ -186,6 +195,14 @@ func TestComposeAutoUpdate(t *testing.T) {
 		return err
 	})
 	if fromImage == "" {
+		// Left behind by an update long ago, and an image of somebody else that is just as old.
+		oldDir := t.TempDir()
+		_ = os.WriteFile(filepath.Join(oldDir, "Dockerfile"), []byte("FROM alpine:3.22\nARG WHAT\nRUN echo \"$WHAT\" > /what\n"), 0o644)
+		for _, ref := range []string{oldImage, foreignImage} {
+			if _, err := stack.Run(ctx, oldDir, nil, "docker", "build", "-q", "--build-arg", "WHAT="+ref+work, "-t", ref, "."); err != nil {
+				t.Fatal(err)
+			}
+		}
 		stack.BuildImage(ctx, t, stack.ImageSpec{Ref: registry + ":" + from, Version: from})
 	} else if _, err := stack.Run(ctx, "", nil, "docker", "tag", fromImage, registry+":"+from); err != nil {
 		t.Fatal(err)
@@ -279,6 +296,10 @@ func TestComposeAutoUpdate(t *testing.T) {
 	chBefore := c.ClickHouse(ctx, t, "SELECT toString(count()) || ' max ' || toString(max(version)) FROM openlog.schema_migrations")
 	t.Logf("%s serves %d hosts; telemetry rows %v; migrations postgres %s, clickhouse %s", from, len(hostsBefore), rowsBefore, pgBefore, chBefore)
 
+	// What the backup has to bring back.
+	c.PSQL(ctx, t, "INSERT INTO organizations (tenant_id, name) VALUES ('restore-probe', 'as it was before the update')")
+	stateBefore := accountState(ctx, t, c)
+
 	// 3. Publish 0.9.1 and start the updater in auto mode.
 	index(from, "0.9.1")
 	c.MustRun(ctx, t, "--profile", "updater", "up", "-d", "openlog-updater")
@@ -349,6 +370,18 @@ func TestComposeAutoUpdate(t *testing.T) {
 			t.Errorf("leftover handover containers: %s", out)
 		}
 	}
+	if fromImage == "" {
+		if !imageExists(ctx, foreignImage) || !imageExists(ctx, digests[from]) || !imageExists(ctx, digests["0.9.1"]) {
+			t.Error("the update removed an image it must keep")
+		}
+		if imageExists(ctx, oldImage) {
+			t.Errorf("%s is still there after the update", oldImage)
+		}
+	}
+	newUpdater := fromImage == "" || os.Getenv("UPDTEST_UPDATER") == "to"
+	if newUpdater {
+		assertScheduledBackup(ctx, t, c, backups, stateBefore)
+	}
 	rowsUpdated := telemetryRows(ctx, t, c)
 
 	// 4. Broken 0.9.2 (expand migration 9003 applied, never healthy) is rolled back to 0.9.1.
@@ -407,6 +440,116 @@ func TestComposeAutoUpdate(t *testing.T) {
 	if !strings.Contains(audit, "updater.update_succeeded:0.9.1") || !strings.Contains(audit, "updater.update_rolled_back:0.9.2") {
 		t.Errorf("audit log %q", audit)
 	}
+
+	// 5. Restore. Something changed since the backup, and the database has tables the old version does not know.
+	c.PSQL(ctx, t, "UPDATE organizations SET name = 'changed after the backup' WHERE tenant_id = 'restore-probe'")
+	dump, _ := filepath.Glob(filepath.Join(backups, "openlog-*-"+from+".dump"))
+	if len(dump) != 1 {
+		t.Fatalf("backup of %s: %v", from, dump)
+	}
+	c.MustRun(ctx, t, "--profile", "updater", "stop", "openlog", "openlog-updater")
+	restore(ctx, t, c, dump[0], "openlog")
+	if got := accountState(ctx, t, c); got != stateBefore {
+		t.Fatalf("restored rows differ\n got %s\nwant %s", got, stateBefore)
+	}
+	if got := c.PSQL(ctx, t, "SELECT count(*) || ' max ' || max(version) FROM schema_migrations"); got != pgBefore {
+		t.Errorf("restored schema %s, want %s", got, pgBefore)
+	}
+	// With the version the backup was made with (c.Env still names it), then forward again.
+	for _, v := range []string{from, "0.9.1"} {
+		c.Env = append(c.Env, "OPENLOG_IMAGE="+digests[v])
+		c.MustRun(ctx, t, "up", "-d", "--wait", "--wait-timeout", "400", "openlog")
+		if got := accountState(ctx, t, c); got != stateBefore {
+			t.Errorf("rows after starting %s on the restored database\n got %s\nwant %s", v, got, stateBefore)
+		}
+		stack.Eventually(t, time.Minute, 2*time.Second, v+" answers after the restore", func() error {
+			var got stack.Version
+			if _, err := api.Get(ctx, "/api/v1/version", &got); err != nil || !strings.HasPrefix(got.Version, v) {
+				return fmt.Errorf("version %q: %v", got.Version, err)
+			}
+			return nil
+		})
+	}
+	if got := c.PSQL(ctx, t, "SELECT count(*) FROM schema_migrations WHERE version = 9001"); got != "1" {
+		t.Errorf("the update after the restore did not apply migration 9001: %s", got)
+	}
+	assertQueries(ctx, t, api, "0.9.1")
+	t.Logf("restored %s, started %s on it and updated to 0.9.1 again", filepath.Base(dump[0]), from)
+}
+
+// accountState is a digest per table of what people would miss: nothing in these columns changes by itself.
+func accountState(ctx context.Context, t *testing.T, c *stack.Compose) string {
+	t.Helper()
+	return c.PSQL(ctx, t, `SELECT
+		(SELECT count(*) || ':' || md5(string_agg(concat_ws('|', id, tenant_id, name, created_at), ',' ORDER BY id)) FROM organizations) || ' ' ||
+		(SELECT count(*) || ':' || md5(string_agg(concat_ws('|', id, email, password_hash, created_at), ',' ORDER BY id)) FROM users) || ' ' ||
+		(SELECT count(*) || ':' || md5(string_agg(concat_ws('|', org_id, user_id, role), ',' ORDER BY org_id, user_id)) FROM memberships) || ' ' ||
+		(SELECT count(*) || ':' || md5(string_agg(concat_ws('|', id, org_id, name, created_at), ',' ORDER BY id)) FROM license_keys) || ' ' ||
+		(SELECT count(*) || ':' || md5(string_agg(concat_ws('|', id, org_id, name, created_at), ',' ORDER BY id)) FROM api_keys)`)
+}
+
+// restore follows docs/operations/upgrading.md §5: check the file, replace the database by an empty one, restore.
+func restore(ctx context.Context, t *testing.T, c *stack.Compose, dump, db string) {
+	t.Helper()
+	feed := func(args ...string) {
+		f, err := os.Open(dump)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		cmd := exec.CommandContext(ctx, "docker", c.Args(append([]string{"exec", "-T", "postgres", "pg_restore"}, args...)...)...)
+		cmd.Dir, cmd.Env, cmd.Stdin = c.Dir, append(os.Environ(), c.Env...), f
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("pg_restore %v: %v\n%s", args, err, out)
+		}
+	}
+	feed("--list")
+	c.MustRun(ctx, t, "exec", "-T", "postgres", "psql", "-U", "openlog", "-d", "postgres", "-v", "ON_ERROR_STOP=1",
+		"-c", "DROP DATABASE IF EXISTS "+db+" WITH (FORCE)", "-c", "CREATE DATABASE "+db+" OWNER openlog")
+	feed("-U", "openlog", "-d", db, "--exit-on-error")
+}
+
+func imageExists(ctx context.Context, ref string) bool {
+	_, err := stack.Run(ctx, "", nil, "docker", "image", "inspect", "--format", "{{.Id}}", ref)
+	return err == nil
+}
+
+// assertScheduledBackup: openlog-updater makes a backup on its own and another one on request, and it can be restored.
+func assertScheduledBackup(ctx context.Context, t *testing.T, c *stack.Compose, backups, want string) {
+	t.Helper()
+	daily := func() []string {
+		m, _ := filepath.Glob(filepath.Join(backups, "daily-*.dump"))
+		return m
+	}
+	stack.Eventually(t, 2*time.Minute, 2*time.Second, "scheduled backup", func() error {
+		if len(daily()) == 0 {
+			return fmt.Errorf("no daily-*.dump in %s", backups)
+		}
+		return nil
+	})
+	id := c.PSQL(ctx, t, "WITH r AS (INSERT INTO update_requests (action) VALUES ('backup') RETURNING id) SELECT id FROM r")
+	stack.Eventually(t, 2*time.Minute, 2*time.Second, "backup on request", func() error {
+		got := c.PSQL(ctx, t, "SELECT state || ' ' || message FROM update_requests WHERE id = '"+id+"'")
+		if !strings.HasPrefix(got, "done daily-") {
+			return fmt.Errorf("request: %s", got)
+		}
+		return nil
+	})
+	files := daily()
+	if len(files) < 2 {
+		t.Errorf("backups %v, want the scheduled and the requested one", files)
+	}
+	// Into a database of its own, beside the running one. The container made the file readable for its owner only.
+	restore(ctx, t, c, files[len(files)-1], "restore_probe")
+	got := c.MustRun(ctx, t, "exec", "-T", "postgres", "psql", "-U", "openlog", "-d", "restore_probe", "-tA", "-c", "SELECT count(*) FROM organizations")
+	if n, _, _ := strings.Cut(want, ":"); strings.TrimSpace(got) != n {
+		t.Errorf("restored scheduled backup has %s organizations, want %s", strings.TrimSpace(got), n)
+	}
+	c.MustRun(ctx, t, "exec", "-T", "postgres", "psql", "-U", "openlog", "-d", "postgres", "-c", "DROP DATABASE restore_probe")
+	if s := c.PSQL(ctx, t, "SELECT value->>'last_file' FROM system_state WHERE key = 'postgres_backup'"); s != filepath.Base(files[len(files)-1]) {
+		t.Errorf("status names %q, the newest backup is %s", s, files[len(files)-1])
+	}
+	t.Logf("scheduled backups: %d files", len(files))
 }
 
 // imageVersion returns the version a published image reports (openlog-allinone -version).

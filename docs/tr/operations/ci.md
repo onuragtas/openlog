@@ -18,7 +18,8 @@ başlatılan run'lar iptal edilmez.
 |---|---|---|---|
 | `go-integration` | `test/integration/run.sh shared`, `self`, `renderer` | Docker; aşağıya bak | 25–40 dk |
 | `web-playwright` | `npx playwright test` (`web/playwright.config.ts`: MSW mock'lu Vite dev sunucusu, backend yok) | Node 22, `npx playwright install` ile gelen Chromium (`package-lock.json` içindeki `@playwright/test` sürümü) | 5–10 dk |
-| `updater-acceptance` | `make updater-acceptance` (`test/autoupdate`: 0.9.0 → 0.9.1, bozuk 0.9.2 geri alınır, updater kendini günceller) | Docker; imajları, yerel registry'yi ve geçici imza anahtarını test, checkout edilen commit'ten kendisi üretir | 25–35 dk |
+| `updater-acceptance` | `make updater-acceptance` (`test/autoupdate`: 0.9.0 → 0.9.1, bozuk 0.9.2 geri alınır, updater kendini günceller, eski image'lar silinir, bir yedek geri yüklenir) | Docker; imajları, yerel registry'yi ve geçici imza anahtarını test, checkout edilen commit'ten kendisi üretir | 25–35 dk |
+| `mixed-version` | `make mixed-version` (`test/mixedversion`: N ve N+1 sürümleri aynı Kafka, ClickHouse ve PostgreSQL üzerinde; contract migration'lar N'in durmasını bekler) | Docker; iki image da checkout edilen commit'ten derlenir | 5–15 dk |
 | `install-server-test` | `sh packaging/test/install-server.sh` (docker:dind: 0.1.6 kurulur, yeniden çalıştırılır, en son stable release'e yükseltilir, sürüm düşürme reddedilir) | GitHub release'lerine ve ghcr.io'ya internet erişimi | 15–25 dk |
 | `tls-e2e` | `make tlstest` (compose `openlog-tlstest`; sertifikalar test tarafından `/tmp` altında üretilir) | Docker; `openlog:tlstest` imajını derler | 15–25 dk |
 | `tiered-e2e` | `make tieredtest` (compose `openlog-tiered`: MinIO + 2×2 ClickHouse) | Docker | 15–20 dk |
@@ -35,7 +36,7 @@ olarak yükler.
 
 | Aşama | Paketler | Bağımlılıklar |
 |---|---|---|
-| `shared` | `internal/deletion`, `dataexport`, `usage`, `quota`, `oql`, `api`, `dashboard`, `savedview`, `operator`, `updatereq` | `internal/usage/testdata/docker-compose.yml` dosyasından `openlog-inttest` compose projesi: PostgreSQL 16 (`127.0.0.1:27441`, paket başına bir veritabanı) ve `clickhouse` hostname'li, `deploy/compose/clickhouse/openlog-cluster.xml` kullanan ClickHouse 25.8 (`127.0.0.1:19010`, `ON CLUSTER` DDL için). Script `OPENLOG_TEST_POSTGRES_DSN` ve `OPENLOG_TEST_CLICKHOUSE_ADDR` değişkenlerini ayarlar |
+| `shared` | `internal/deletion`, `dataexport`, `usage`, `quota`, `oql`, `api`, `dashboard`, `savedview`, `operator`, `updatereq`, `synthetics`, `hostidentity`, `inventory`, `vuln`, `security`, `sysnotice`, `app` | `internal/usage/testdata/docker-compose.yml` dosyasından `openlog-inttest` compose projesi: PostgreSQL 16 (`127.0.0.1:27441`, paket başına bir veritabanı) ve `clickhouse` hostname'li, `deploy/compose/clickhouse/openlog-cluster.xml` kullanan ClickHouse 25.8 (`127.0.0.1:19010`, `ON CLUSTER` DDL için). Script `OPENLOG_TEST_POSTGRES_DSN` ve `OPENLOG_TEST_CLICKHOUSE_ADDR` değişkenlerini ayarlar |
 | `self` | `internal/store/postgres`, `alert`, `fleet`, `processor`, `apm` | her test kendi projesini başlatır ve kaldırır (`test/integration/*` altından `openlog-pgtest`, `-alerttest`, `-fleettest`, `testdata/shardtest` altından `openlog-shardtest` / `openlog-apmshard`) |
 | `renderer` | `internal/renderer/chrome` | `openlog-renderer:inttest` imajı (`docker build --target renderer`) |
 
