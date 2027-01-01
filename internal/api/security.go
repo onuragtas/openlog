@@ -66,7 +66,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("GET /api/v1/security/sensors/{host_id}", auth.ActReadSecurity, s.getSensor)
 	route("DELETE /api/v1/security/sensors/{host_id}", auth.ActWriteSecurity, s.forgetSensor)
 	route("POST /api/v1/security/sensors/{host_id}/baseline", auth.ActWriteSecurity, s.resetSensorBaseline)
-	route("GET /api/v1/security/events", auth.ActReadSecurity, s.listSensorEvents)
+	mux.Handle("GET /api/v1/security/events", s.wrap("GET /api/v1/security/events", s.listSensorEvents)) // reads ClickHouse; checks security.read itself
 	route("GET /api/v1/security/outbound", auth.ActReadSecurity, s.getOutbound)
 	route("POST /api/v1/security/outbound/rules", auth.ActWriteSecurity, s.decideOutbound)
 	route("DELETE /api/v1/security/outbound/rules/{id}", auth.ActWriteSecurity, s.deleteOutbound)

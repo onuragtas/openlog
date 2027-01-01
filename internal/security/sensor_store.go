@@ -152,7 +152,8 @@ func (s *Store) knownFiles(ctx context.Context, orgID string, r *SensorRow, rep 
 		orgID, r.HostID, rep.Category).Scan(&h.Session, &h.Seq, &seen)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return nil, rep.Complete, nil
+		// One that could not be read completely is a baseline too; what turns up later is then new, which it is to openlog.
+		return nil, rep.Complete || rep.Error != "", nil
 	case err != nil:
 		return nil, false, err
 	case h.Session == rep.Session && rep.Seq <= h.Seq, h.Session != rep.Session && !r.InsertedAt.After(seen):

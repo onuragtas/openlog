@@ -34,8 +34,8 @@ CREATE TABLE IF NOT EXISTS openlog.security_events_local ON CLUSTER '{cluster}'
     program      String CODEC(ZSTD(1)),
     command_line String CODEC(ZSTD(3)),
     user_name    LowCardinality(String),
-    remote_ip    String CODEC(ZSTD(1)),
-    remote_port  UInt16,
+    peer_ip      String CODEC(ZSTD(1)),
+    peer_port    UInt16,
     -- How many equal events the sensor folded into this one.
     count        UInt32,
     -- The whole event as JSON.

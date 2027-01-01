@@ -68,6 +68,8 @@ var OrgDocuments = []document{
 		WHERE e.org_id::text = $1 ORDER BY e.created_at, e.id`},
 	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
+	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
+	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.
 	{"sso.json", true, `SELECT jsonb_build_object(
 		'connections', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'protocol', c.protocol, 'name', c.name, 'enabled', c.enabled,

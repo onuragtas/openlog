@@ -16,7 +16,7 @@ detection:
 falsepositives:
   - Software installed without a package a moment ago.
 openlog:
-  finding: 'Unknown setuid program was run: {Image} by {User}'
+  finding: 'Unknown setuid program was run: {Image}'
   item: '{Image}'
   remediation: Find out where the program comes from. If nobody installed it on purpose, treat the host as taken over.
   tests:

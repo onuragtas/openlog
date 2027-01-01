@@ -133,7 +133,16 @@ type sensorEventJSON struct {
 }
 
 // listSensorEvents reads the programs a host started and the connections it opened, newest first.
-func (s *Server) listSensorEvents(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+func (s *Server) listSensorEvents(w http.ResponseWriter, r *http.Request, sc *query.Scope) error {
+	// wrap lets everybody in who may read telemetry, and these are command lines of other people's hosts.
+	p, _ := auth.PrincipalFrom(r.Context())
+	if p == nil {
+		return &apiError{http.StatusForbidden, "permission_denied", "not allowed"}
+	}
+	if ae := authorize(p, auth.ActReadSecurity); ae != nil {
+		return ae
+	}
+	w.Header().Set("Cache-Control", "no-store")
 	q := r.URL.Query()
 	host := q.Get("host_id")
 	if host == "" {
@@ -154,10 +163,6 @@ func (s *Server) listSensorEvents(w http.ResponseWriter, r *http.Request, p *aut
 	if err != nil {
 		return err
 	}
-	sc, err := s.db.Scope(p.TenantID)
-	if err != nil {
-		return err
-	}
 	sel := sc.From(query.SecurityEvents).Columns("toUnixTimestamp64Milli(timestamp) AS ts", "event_id AS eid", "kind AS k", "detail AS d").
 		Where("host_id = {host:String}").Param("host", host).Where("kind IN {kinds:Array(String)}").Param("kinds", kinds).
 		Where("timestamp >= fromUnixTimestamp64Milli({t_from:Int64}) AND timestamp < fromUnixTimestamp64Milli({t_to:Int64})").
@@ -166,7 +171,7 @@ func (s *Server) listSensorEvents(w http.ResponseWriter, r *http.Request, p *aut
 		if len(text) > 200 {
 			return badRequest("q: at most 200 bytes")
 		}
-		sel.Where("(positionCaseInsensitiveUTF8(command_line, {q:String}) > 0 OR positionCaseInsensitiveUTF8(program, {q:String}) > 0 OR user_name = {q:String} OR remote_ip = {q:String})").
+		sel.Where("(positionCaseInsensitiveUTF8(command_line, {q:String}) > 0 OR positionCaseInsensitiveUTF8(program, {q:String}) > 0 OR user_name = {q:String} OR peer_ip = {q:String})").
 			Param("q", text)
 	}
 	rows, err := sc.Query(r.Context(), sel.OrderBy("ts DESC", "eid").Limit(limit+1))

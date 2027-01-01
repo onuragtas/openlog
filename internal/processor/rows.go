@@ -66,7 +66,7 @@ var Columns = map[string][]string{
 		"blocking_session_ids", "application", "client_address"},
 	// 0107_security_sensor (security.go, D-163); inserted_at is the default of the table
 	TableSecurityEvents: {"tenant_id", "host_id", "host_name", "timestamp", "event_id", "kind", "program", "command_line",
-		"user_name", "remote_ip", "remote_port", "count", "detail"},
+		"user_name", "peer_ip", "peer_port", "count", "detail"},
 	TableDBQueryPlans: {"tenant_id", "captured_at", "instance", "fingerprint", "plan_hash", "db_system", "host_id", "db_name",
 		"query_text", "plan_format", "plan", "total_cost"},
 }
