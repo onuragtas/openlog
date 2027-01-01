@@ -92,8 +92,12 @@ func TestCompliance(t *testing.T) {
 			t.Errorf("%s: %+v, want %+v", id, c, want)
 		}
 	}
-	if r := got["A.8.7"].Checks[0].Reason; r != security.IdleDisabled {
-		t.Errorf("a rule that is off: %q", r)
+	off := false
+	for _, c := range got["A.8.7"].Checks {
+		off = off || c.ID == "rule:openlog.suspicious-command" && c.Reason == security.IdleDisabled
+	}
+	if !off {
+		t.Errorf("a rule that is off: %+v", got["A.8.7"].Checks)
 	}
 	if r := got["16.5"].Checks[0].Reason; r != security.IdleOutdated {
 		t.Errorf("advisories of a month ago: %q", r)

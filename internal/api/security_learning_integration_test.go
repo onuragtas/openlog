@@ -117,7 +117,7 @@ func TestLearningAPI(t *testing.T) {
 	settings["notify_severity"] = "info"
 	ok(owner, "PUT", base+"settings", settings, 400)
 	ok(owner, "POST", "/api/v1/alerts/channels/"+used+"/test", nil, 200)
-	if !strings.Contains(sender.last.Incident.Summary, "2 security rules still learn until ") {
+	if !strings.Contains(sender.last.Incident.Summary, "on up to 1 hosts: SSH login from a new source, Unexpected use of sudo.") {
 		t.Fatal(sender.last.Incident.Summary)
 	}
 	ok(owner, "POST", "/api/v1/alerts/channels/"+other+"/test", nil, 200)
