@@ -72,7 +72,7 @@ Only what an admin added is scanned, at most 100 targets. Each is checked when i
 |---|---|---|
 | `host` | `openvas` | the host itself reported this address in its inventory of the last 24 hours, no other host did, and it is a private one |
 | `domain` | `nuclei`, `domain` | the proof is found, and every address the name resolves to is public |
-| `image` | `trivy` | it is a complete reference; its registry may be public or private |
+| `image` | `trivy` | it is a complete reference, or the address of its page on hub.docker.com; its registry may be public or private |
 | `github` | `github` | an account or repository; what can be seen depends on the token |
 | `network` | `discovery` | a private IPv4 network of at most /22 in which a host of the organization reported an address in the last 24 hours ([discovery.md](discovery.md) §3) |
 

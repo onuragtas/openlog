@@ -71,7 +71,7 @@ Yalnızca bir admin'in eklediği taranır, en çok 100 hedef. Her biri eklenirke
 |---|---|---|
 | `host` | `openvas` | bu adresi host son 24 saatin envanterinde kendisi bildirdiyse, başka hiçbir host bildirmediyse ve adres özel (private) ise |
 | `domain` | `nuclei`, `domain` | kanıt bulunduysa ve adın çözüldüğü her adres genel (public) ise |
-| `image` | `trivy` | tam bir referanssa; registry'si genel ya da özel olabilir |
+| `image` | `trivy` | tam bir referanssa ya da hub.docker.com'daki sayfasının adresiyse; registry'si genel ya da özel olabilir |
 | `github` | `github` | bir hesap ya da repo; neyin görülebileceği token'a bağlıdır |
 | `network` | `discovery` | en çok /22 büyüklüğünde, organizasyonun bir host'unun son 24 saatte içinde bir adres bildirdiği özel IPv4 ağı ([discovery.md](/tr/contracts/discovery) §3) |
 
