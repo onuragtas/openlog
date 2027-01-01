@@ -20,6 +20,7 @@ import (
 	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/migrate"
+	"github.com/onuragtas/openlog/internal/operator"
 	"github.com/onuragtas/openlog/internal/scantarget"
 	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
@@ -276,4 +277,21 @@ func TestScannerEndToEnd(t *testing.T) {
 	ok(owner, "PUT", base+"/settings", settings, 409)
 	ok(owner, "POST", base+"/targets", map[string]any{"kind": "image", "ref": "nginx"}, 409)
 	ok(scanner, "POST", base+"/claim", claim, 409)
+
+	// Its operator can allow it to one organization, and end it.
+	op := operator.Store{Pool: pool}
+	for _, allowed := range []bool{true, false} {
+		l, err := op.SetScannerAllowed(ctx, tenant, allowed, "our own", operator.Actor{})
+		if err != nil || l.ScannerAllowed != allowed {
+			t.Fatalf("allow %v: %+v, %v", allowed, l, err)
+		}
+		if body := ok(owner, "GET", base, nil, 200); strings.Contains(body, `"available":true`) != allowed {
+			t.Fatal(body)
+		}
+		want := 409
+		if allowed {
+			want = 200
+		}
+		ok(owner, "GET", base+"/targets", nil, want)
+	}
 }

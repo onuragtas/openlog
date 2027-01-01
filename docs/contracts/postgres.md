@@ -755,7 +755,7 @@ PK `org_id`; no row = active, no trial, no support access. Suspension: `suspende
 (read by every ingest pod every `OPENLOG_QUOTA_REFRESH_INTERVAL` and every api pod every 15 s). Trial: `trial_plan_id`,
 `trial_started_at`, `trial_ends_at`, `trial_ended_at` (set by the leader when it assigns the fallback plan; partial index
 on running trials). Support access granted by an owner: `support_access_until`, `support_access_granted_by`,
-`support_access_granted_at`. `updated_at`.
+`support_access_granted_at`. `scanner_allowed` (0129): may use openlog-scanner although the installation is open to others. `updated_at`.
 
 ### `trial_notifications`
 PK `(org_id, trial_ends_at, days_left)`: claim of one trial e-mail per step (`days_left` 7/3/1, `0` = ended); released

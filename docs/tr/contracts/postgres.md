@@ -750,7 +750,7 @@ PK `org_id`; satır yok = aktif, trial yok, destek erişimi yok. Askıya alma: `
 (her ingest pod'u her `OPENLOG_QUOTA_REFRESH_INTERVAL` aralığında, her api pod'u 15 sn'de bir okur). Trial: `trial_plan_id`,
 `trial_started_at`, `trial_ends_at`, `trial_ended_at` (leader yedek planı atadığında ayarlar; çalışan trial'lar üzerinde kısmi
 index). Owner'ın verdiği destek erişimi: `support_access_until`, `support_access_granted_by`,
-`support_access_granted_at`. `updated_at`.
+`support_access_granted_at`. `scanner_allowed` (0129): kurulum başkalarına açık olsa da openlog-scanner kullanabilir. `updated_at`.
 
 ### `trial_notifications` {#trial-notifications}
 PK `(org_id, trial_ends_at, days_left)`: adım başına bir trial e-postasının üstlenilmesi (`days_left` 7/3/1, `0` = bitti); e-posta

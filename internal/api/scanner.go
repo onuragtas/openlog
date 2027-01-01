@@ -22,7 +22,7 @@ import (
 
 // scannerState configures the scanner endpoints.
 type scannerState struct {
-	// available: not in an installation whose organizations are not its operators.
+	// available: to every organization. Where they are not the operators of the installation, the operator allows it to single ones.
 	available bool
 	prover    *scantarget.Prover
 }
@@ -34,7 +34,15 @@ func (s *Server) SetScanner(available bool, prover *scantarget.Prover) {
 	s.srv.Handler = s.Handler()
 }
 
-var errScannerUnavailable = &apiError{http.StatusConflict, "failed_precondition", "scanning is not available in this installation: its organizations are not its operators"}
+var errScannerUnavailable = &apiError{http.StatusConflict, "failed_precondition", "scanning is not switched on for this organization: this installation is open to others, so its operator allows it per organization (Operator > organization > Allow scanning)"}
+
+// scannerAvailable reports whether an organization may scan (D-162, D-171).
+func (s *Server) scannerAvailable(ctx context.Context, orgID string) (bool, error) {
+	if s.scanner.available {
+		return true, nil
+	}
+	return s.security.ScannerAllowed(ctx, orgID)
+}
 
 func (s *Server) scannerRoutes(mux *http.ServeMux, route func(pattern string, act auth.Action, h accountFunc)) {
 	if s.scanner == nil {
@@ -42,7 +50,9 @@ func (s *Server) scannerRoutes(mux *http.ServeMux, route func(pattern string, ac
 	}
 	only := func(h accountFunc) accountFunc {
 		return func(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-			if !s.scanner.available {
+			if ok, err := s.scannerAvailable(r.Context(), p.OrgID); err != nil {
+				return err
+			} else if !ok {
 				return errScannerUnavailable
 			}
 			return h(w, r, p)
@@ -181,8 +191,12 @@ func scanJobResponse(j *security.ScanJob) scanJobJSON {
 // ---- settings and status ----
 
 func (s *Server) getScanner(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	resp := map[string]any{"available": s.scanner.available, "consent_version": security.ConsentVersion, "max_targets": security.MaxScanTargets}
-	if !s.scanner.available {
+	available, err := s.scannerAvailable(r.Context(), p.OrgID)
+	if err != nil {
+		return err
+	}
+	resp := map[string]any{"available": available, "consent_version": security.ConsentVersion, "max_targets": security.MaxScanTargets}
+	if !available {
 		writeJSON(w, http.StatusOK, resp)
 		return nil
 	}

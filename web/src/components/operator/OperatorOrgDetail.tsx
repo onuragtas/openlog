@@ -310,6 +310,14 @@ function Actions({ detail }: { detail: Detail }) {
         <ReasonAction label={t("operator.actions.resetNotifications")} onConfirm={act("reset-quota-notifications")} />
         <ReasonAction label={t("operator.actions.forceLogout")} destructive onConfirm={act("force-logout")} />
         <ReasonAction label={t("operator.actions.resendVerification")} onConfirm={act("resend-verification")} />
+        {detail.lifecycle.scanner_allowed !== undefined &&
+          (detail.lifecycle.scanner_allowed ? (
+            <ReasonAction label={t("operator.actions.denyScanner")} onConfirm={act("deny-scanner")} />
+          ) : (
+            <ReasonAction label={t("operator.actions.allowScanner")} onConfirm={act("allow-scanner")}>
+              <p className="text-xs text-muted-foreground">{t("operator.actions.allowScannerHint")}</p>
+            </ReasonAction>
+          ))}
         <ReasonAction
           label={t("operator.actions.support")}
           disabled={!supportAllowed}

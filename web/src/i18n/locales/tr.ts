@@ -2819,6 +2819,9 @@ export const tr: Messages = {
       confirm: "Onayla",
       suspend: "Askıya al",
       unsuspend: "Askıyı kaldır",
+      allowScanner: "Taramaya izin ver",
+      allowScannerHint: "Organizasyonun yöneticileri bir tarayıcı kurup neyi tarayacağını seçebilir. Yalnızca güvendiğiniz organizasyonlara izin verin; kendi ağınızda sadece kendi organizasyonunuz için tarayıcı çalıştırın.",
+      denyScanner: "Tarama iznini kaldır",
       trial: "Deneme başlat",
       extendTrial: "Denemeyi uzat",
       trialPlan: "Deneme planı",
@@ -4291,7 +4294,7 @@ export const tr: Messages = {
       neverEvaluated: "Henüz değerlendirilmedi",
     },
     scanner: {
-      unavailable: "Tarama bu kurulumda kullanılamıyor: organizasyonlar kurulumun işletmecisi değil.",
+      unavailable: "Bu organizasyon için tarama açık değil. Kurulum başkalarına da açık olduğu için izni operatörü organizasyon başına verir: Operatör, organizasyon, Taramaya izin ver.",
       kinds: { host: "Host", domain: "Alan adı", image: "Container image'ı", github: "GitHub hesabı" },
       scans: { openvas: "Ağ servisleri (OpenVAS)", nuclei: "Web yüzeyi (Nuclei)", domain: "E-posta ve sertifika kayıtları", trivy: "Image paketleri (Trivy)", github: "GitHub denetimi" },
       status: {

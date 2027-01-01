@@ -175,6 +175,7 @@ Her işlem onay ve neden ister; neden, müşterinin admin'lerinin okuyabildiği 
 | Suspend | `OPENLOG_QUOTA_REFRESH_INTERVAL` içinde ingest `403 org_suspended`; arayüz banner gösterir ve salt okunur olur (dashboard, alarm, fleet, entegrasyon ve ayarların oluşturma/düzenleme/silme işlemleri gizlenir veya açıklamayla devre dışı kalır; `403 org_suspended` dönen bir mutation durumu anında yeniden çeker); üyelerin değişiklikleri reddedilir (`403 org_suspended`) ama giriş yapabilir, sorgulayabilir ve verilerini export edip silebilirler |
 | Unsuspend | işlemi yapan api pod'unda hemen, diğerlerinde 15 saniye içinde normale döner |
 | Change plan / overrides | `PUT /api/v1/admin/orgs/{org}/plan` (§2) |
+| Taramaya izin ver / iznini kaldır | organizasyon [openlog-scanner](/tr/operations/scanner) kullanabilir; burada varsayılan kapalıdır |
 | Start / extend trial | §9 |
 | Reset quota notifications | geçerli dönemin %80/%100 e-postaları yeniden gönderilebilir (örneğin limit yükseltildikten sonra) |
 | Force logout | üyelerin her aktif oturumu iptal edilir (diğer organizasyonlarındakiler de); API key'ler çalışmaya devam eder, gerekirse organizasyon olarak iptal et |

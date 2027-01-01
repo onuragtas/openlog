@@ -2818,6 +2818,9 @@ export const en = {
       confirm: "Confirm",
       suspend: "Suspend",
       unsuspend: "Unsuspend",
+      allowScanner: "Allow scanning",
+      allowScannerHint: "The organization's admins can then install a scanner and choose what it scans. Allow it only to organizations you trust: run a scanner in your network only for your own.",
+      denyScanner: "Stop allowing scanning",
       trial: "Start trial",
       extendTrial: "Extend trial",
       trialPlan: "Trial plan",
@@ -4290,7 +4293,7 @@ export const en = {
       neverEvaluated: "Not evaluated yet",
     },
     scanner: {
-      unavailable: "Scanning is not available in this installation: its organizations are not its operators.",
+      unavailable: "Scanning is not switched on for this organization. This installation is open to others, so its operator allows it per organization: Operator, the organization, Allow scanning.",
       kinds: { host: "Host", domain: "Domain", image: "Container image", github: "GitHub account" },
       scans: { openvas: "Network services (OpenVAS)", nuclei: "Web exposure (Nuclei)", domain: "Mail and certificate records", trivy: "Image packages (Trivy)", github: "GitHub audit" },
       status: {

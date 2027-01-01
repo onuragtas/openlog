@@ -9160,6 +9160,50 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/operator/orgs/{org}/allow-scanner:
+    parameters:
+      - { name: org, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [operator]
+      operationId: allowOrgScanner
+      summary: Let the organization scan although the installation is open to others (audit org.scanner.allow)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorReason" }
+      responses:
+        "200":
+          description: Lifecycle state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgLifecycle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/operator/orgs/{org}/deny-scanner:
+    parameters:
+      - { name: org, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [operator]
+      operationId: denyOrgScanner
+      summary: End that (audit org.scanner.deny)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorReason" }
+      responses:
+        "200":
+          description: Lifecycle state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgLifecycle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/operator/orgs/{org}/trial:
     parameters:
       - { name: org, in: path, required: true, schema: { type: string } }
@@ -11250,6 +11294,7 @@ components:
         trial_ended_at: { type: string, format: date-time, nullable: true }
         support_access_until: { type: string, format: date-time, nullable: true }
         support_access_granted_at: { type: string, format: date-time, nullable: true }
+        scanner_allowed: { type: boolean, description: The organization may use openlog-scanner although the installation is open to others. Missing from older servers }
 
     SupportSession:
       type: object

@@ -24,6 +24,8 @@ type Lifecycle struct {
 	TrialEndedAt           *time.Time `json:"trial_ended_at"`
 	SupportAccessUntil     *time.Time `json:"support_access_until"`
 	SupportAccessGrantedAt *time.Time `json:"support_access_granted_at"`
+	// ScannerAllowed: the organization may use openlog-scanner although the installation is open to others.
+	ScannerAllowed bool `json:"scanner_allowed"`
 }
 
 // TrialActive reports whether a trial is running at now.
@@ -42,10 +44,11 @@ func (s Store) GetLifecycle(ctx context.Context, ref string) (Lifecycle, error) 
 	}
 	var l Lifecycle
 	err = s.Pool.QueryRow(ctx, `SELECT o.id::text, o.tenant_id, st.suspended_at, coalesce(st.suspend_reason, ''), coalesce(st.trial_plan_id, ''),
-		st.trial_started_at, st.trial_ends_at, st.trial_ended_at, st.support_access_until, st.support_access_granted_at
+		st.trial_started_at, st.trial_ends_at, st.trial_ended_at, st.support_access_until, st.support_access_granted_at,
+		coalesce(st.scanner_allowed, false)
 		FROM organizations o LEFT JOIN org_saas_state st ON st.org_id = o.id WHERE o.id = $1::uuid`, id).
 		Scan(&l.OrgID, &l.TenantID, &l.SuspendedAt, &l.SuspendReason, &l.TrialPlanID, &l.TrialStartedAt, &l.TrialEndsAt, &l.TrialEndedAt,
-			&l.SupportAccessUntil, &l.SupportAccessGrantedAt)
+			&l.SupportAccessUntil, &l.SupportAccessGrantedAt, &l.ScannerAllowed)
 	l.Suspended = l.SuspendedAt != nil
 	return l, err
 }
@@ -95,6 +98,32 @@ func (s Store) Unsuspend(ctx context.Context, ref, reason string, a Actor) (Life
 			return ErrInvalidState
 		}
 		return audit(ctx, tx, id, a, "org.unsuspend", "organization", id, map[string]any{"reason": reason})
+	})
+	if err != nil {
+		return Lifecycle{}, err
+	}
+	return s.GetLifecycle(ctx, id)
+}
+
+// SetScannerAllowed lets an organization use openlog-scanner, or ends it. Audit org.scanner.allow, org.scanner.deny.
+func (s Store) SetScannerAllowed(ctx context.Context, ref string, allowed bool, reason string, a Actor) (Lifecycle, error) {
+	id, err := s.resolveOrg(ctx, ref)
+	if err != nil {
+		return Lifecycle{}, err
+	}
+	action := "org.scanner.deny"
+	if allowed {
+		action = "org.scanner.allow"
+	}
+	err = s.inTx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, ensureState, id); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `UPDATE org_saas_state SET scanner_allowed = $2, updated_at = now() WHERE org_id = $1::uuid AND scanner_allowed <> $2`, id, allowed)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return audit(ctx, tx, id, a, action, "organization", id, map[string]any{"reason": reason})
 	})
 	if err != nil {
 		return Lifecycle{}, err

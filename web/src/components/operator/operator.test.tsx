@@ -60,6 +60,17 @@ describe("operator console", () => {
     expect(await screen.findByText("This page is only available to openlog operators.")).toBeInTheDocument();
   });
 
+  it("allows scanning to one organization and ends it", async () => {
+    const user = userEvent.setup();
+    renderWith(() => <OperatorOrgDetail orgId="default" />);
+    for (const [label, then] of [["Allow scanning", "Stop allowing scanning"], ["Stop allowing scanning", "Allow scanning"]]) {
+      await user.click(await screen.findByRole("button", { name: label }));
+      await user.type(screen.getByLabelText(/^Reason/), "our own servers");
+      await user.click(screen.getByRole("button", { name: "Confirm" }));
+      expect(await screen.findByRole("button", { name: then })).toBeInTheDocument();
+    }
+  });
+
   it("suspends an organization only with a reason", async () => {
     const user = userEvent.setup();
     let body: unknown;

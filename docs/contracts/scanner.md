@@ -59,8 +59,9 @@ and scanning stops until somebody agrees again.
   again is refused. Only `GET …/config` returns it, and only to a scanner of this organization that was enrolled (§9): a key that a person created may be anywhere. The scanner keeps it in memory, and does not use it when its own environment names another GitHub address.
 - A scanner asks for the settings when the `config_revision` in the answer to its claim has changed.
 
-**Not available** in SaaS mode (`OPENLOG_SAAS_MODE=true`) and with open sign-up (`OPENLOG_SIGNUP_ENABLED=true`): there the admin of an organization is not
-the operator of the network the scanner stands in. `GET /security/scanner` then answers `available: false`, everything else `409`.
+**Off by default in an installation that is open to others**: SaaS mode (`OPENLOG_SAAS_MODE=true`) or open sign-up (`OPENLOG_SIGNUP_ENABLED=true`). There the admin of an organization
+need not be the operator of the network the scanner stands in, so an operator (`OPENLOG_SUPERADMIN_EMAILS`) allows it to single organizations in the operator console ("Allow scanning", D-171).
+For all others `GET /security/scanner` answers `available: false` and everything else `409`. Ending the permission stops the organization's scanners at their next request.
 
 ## 3. Targets
 

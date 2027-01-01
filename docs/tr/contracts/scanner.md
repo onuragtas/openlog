@@ -58,8 +58,9 @@ ve biri yeniden onaylayana kadar tarama durur.
   reddedilir. Yalnızca `GET …/config` döndürür, o da yalnızca bu organizasyonun kodla kurulmuş (§9) bir tarayıcısına: bir insanın oluşturduğu anahtar her yerde olabilir. Tarayıcı onu bellekte tutar ve kendi ortamında başka bir GitHub adresi yazıyorsa kullanmaz.
 - Tarayıcı, iş isteğinin cevabındaki `config_revision` değiştiğinde ayarları ister.
 
-SaaS modunda (`OPENLOG_SAAS_MODE=true`) ve herkese açık kayıtta (`OPENLOG_SIGNUP_ENABLED=true`) **kullanılamaz**: orada bir organizasyonun admin'i, tarayıcının bulunduğu ağın işletmecisi
-değildir. `GET /security/scanner` o zaman `available: false`, diğer her şey `409` döner.
+Başkalarına açık bir kurulumda **varsayılan kapalıdır**: SaaS modu (`OPENLOG_SAAS_MODE=true`) ya da herkese açık kayıt (`OPENLOG_SIGNUP_ENABLED=true`). Orada bir organizasyonun admin'i,
+tarayıcının bulunduğu ağın işletmecisi olmayabilir; bu yüzden bir operatör (`OPENLOG_SUPERADMIN_EMAILS`) izni operatör konsolunda organizasyon başına verir ("Taramaya izin ver", D-171). Diğerleri için
+`GET /security/scanner` `available: false`, diğer her şey `409` döner. İzin kalkınca organizasyonun tarayıcıları bir sonraki isteklerinde durur.
 
 ## 3. Hedefler {#_3-targets}
 

@@ -176,6 +176,7 @@ customer's admins can read it:
 | Suspend | ingest `403 org_suspended` within `OPENLOG_QUOTA_REFRESH_INTERVAL`; the UI shows a banner and turns read-only (create/edit/delete actions of dashboards, alerts, fleet, integrations and settings are hidden or disabled with an explanation; a mutation answered `403 org_suspended` refetches the state at once); members' changes are refused (`403 org_suspended`) but they can sign in, query and export/delete their data |
 | Unsuspend | back to normal immediately on the api pod that handled it, within 15 s on the others |
 | Change plan / overrides | `PUT /api/v1/admin/orgs/{org}/plan` (§2) |
+| Allow / stop allowing scanning | the organization may use [openlog-scanner](scanner.md); off by default here |
 | Start / extend trial | §9 |
 | Reset quota notifications | the 80 %/100 % e-mails of the current period can be sent again (e.g. after raising a limit) |
 | Force logout | every active session of the members is revoked (their other organizations too); API keys keep working — revoke them as the organization if needed |

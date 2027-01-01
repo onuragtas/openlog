@@ -156,9 +156,6 @@ func (s *Server) updateScannerOptions(w http.ResponseWriter, r *http.Request, p 
 
 // enrollScanner exchanges a code for a key. The answer is the only place where the key ever stands.
 func (s *Server) enrollScanner(w http.ResponseWriter, r *http.Request) error {
-	if !s.scanner.available {
-		return errScannerUnavailable
-	}
 	lim, ip := s.publicShares.l, s.clientIP(r) // the limiter that all api pods share (D-096)
 	refused := ratelimit.NewKey(enrollPurpose, "refused:"+ip)
 	if lim.Exceeded(refused, enrollRefusalsPerIP) || !lim.Allow(r.Context(), ratelimit.NewKey(enrollPurpose, "ip:"+ip), enrollPerIP) {
@@ -171,6 +168,15 @@ func (s *Server) enrollScanner(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
+	}
+	if !s.scanner.available {
+		// A code is made only where scanning is allowed; that may have ended since.
+		if ok, err := s.security.ScannerCodeAllowed(r.Context(), in.Code); err != nil {
+			return err
+		} else if !ok {
+			lim.Allow(r.Context(), refused, enrollRefusalsPerIP)
+			return errScannerUnavailable
+		}
 	}
 	secret, prefix, hash, err := s.accounts.NewKeyMaterial()
 	if err != nil {

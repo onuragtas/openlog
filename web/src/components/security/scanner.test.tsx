@@ -156,7 +156,7 @@ describe("scanner", () => {
   it("is not offered where organizations are customers", async () => {
     setMockScannerAvailable(false);
     await open();
-    expect(await screen.findByText(/Scanning is not available/)).toBeInTheDocument();
+    expect(await screen.findByText(/Scanning is not switched on/)).toBeInTheDocument();
     expect(screen.queryByTestId("scanner-settings")).toBeNull();
   });
 });

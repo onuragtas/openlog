@@ -87,6 +87,19 @@ func (s *Store) CreateScannerCode(ctx context.Context, orgID, code string, a Act
 	return &x, err
 }
 
+// ScannerAllowed reports whether the operator lets this organization scan. It matters only in an installation that is open to others.
+func (s *Store) ScannerAllowed(ctx context.Context, orgID string) (ok bool, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM org_saas_state WHERE org_id = $1 AND scanner_allowed)`, orgID).Scan(&ok)
+	return ok, err
+}
+
+// ScannerCodeAllowed is ScannerAllowed for the organization of a code.
+func (s *Store) ScannerCodeAllowed(ctx context.Context, code string) (ok bool, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM security_scanner_enrollments e JOIN org_saas_state st ON st.org_id = e.org_id AND st.scanner_allowed
+		WHERE e.code_hash = $1)`, codeHash(code)).Scan(&ok)
+	return ok, err
+}
+
 // PendingScannerCode returns the code that can still be used, nil when there is none.
 func (s *Store) PendingScannerCode(ctx context.Context, orgID string) (*ScannerEnrollment, error) {
 	var x ScannerEnrollment
