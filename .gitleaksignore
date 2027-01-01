@@ -1,0 +1,35 @@
+# What gitleaks finds in the history and was looked at: made-up keys of tests, mocks and examples, and two certificates that a test made for itself.
+# One line per place, as gitleaks names it (commit:file:rule:line). Everything else fails .github/workflows/repository-scan.yml.
+497d3dedf2e4a02cf36221c7ac5dbc44ecd9d987:agents/dart/test/openlog_test.dart:generic-api-key:15
+497d3dedf2e4a02cf36221c7ac5dbc44ecd9d987:agents/dart/test/transport_test.dart:generic-api-key:9
+41639a1f333ab0c0baa08f83fcde85f1e8153e43:agents/infra/packaging/macos/test-pkg.sh:generic-api-key:16
+38575edb5b35b024522c37def74183b33ba72b98:agents/infra/packaging/windows/test-install.ps1:generic-api-key:36
+cc6c81fc1b75a194a7efb6a58e8cc78e1887ce92:agents/kotlin/src/test/kotlin/io/github/onuragtas/openlog/OpenLogTest.kt:generic-api-key:22
+cc6c81fc1b75a194a7efb6a58e8cc78e1887ce92:agents/kotlin/src/test/kotlin/io/github/onuragtas/openlog/TransportTest.kt:generic-api-key:21
+25c8fd86f473e3a6941c7bb040f1db81c93af38a:agents/php/spike/openlog.env:generic-api-key:4
+775283ebb63ce7280efadae0c5a26e1726e0d6a4:agents/swift/Tests/OpenLogTests/OpenLogTests.swift:generic-api-key:20
+775283ebb63ce7280efadae0c5a26e1726e0d6a4:agents/swift/Tests/OpenLogTests/TransportTests.swift:generic-api-key:21
+9e54a3052494bcf56e9ffd76d29933b7097eb42b:deploy/compose/.env.example:generic-api-key:30
+25c8fd86f473e3a6941c7bb040f1db81c93af38a:docs/operations/e2e.md:curl-auth-user:185
+2109ca294c8d933221a9f189184fd14ccb3698a1:docs/tr/operations/e2e.md:curl-auth-user:202
+0ca84956e3327f4157cbe38a1c48ccacbaccde41:internal/alert/channels_telegram_test.go:telegram-bot-api-token:15
+657353c2f254fe9e7cfbebc3a4bc892b2b34b10a:internal/api/sso_test.go:generic-api-key:44
+657353c2f254fe9e7cfbebc3a4bc892b2b34b10a:internal/auth/memstore/saas_test.go:generic-api-key:376
+41639a1f333ab0c0baa08f83fcde85f1e8153e43:internal/objstore/credentials_test.go:generic-api-key:53
+092b3e82f2ce0acad8cbad13005d2df7ed7007b2:internal/scantarget/proof_test.go:generic-api-key:38
+5d18f6e775b1f55f27e38d6c8c69640191c820dc:internal/security/aireview/testdata/cases/06-secrets-in-logs.json:github-pat:47
+5d18f6e775b1f55f27e38d6c8c69640191c820dc:internal/security/aireview/testdata/cases/06-secrets-in-logs.json:curl-auth-user:57
+71588ddf746a7b9857ed7d4cdff5d50d0c661da1:internal/security/context_integration_test.go:curl-auth-header:48
+e00b57395af4f820fc0abc814c942f9831fe2e4f:internal/security/integration_test.go:curl-auth-user:476
+e00b57395af4f820fc0abc814c942f9831fe2e4f:internal/security/security_test.go:curl-auth-user:17
+9da2ecebd216c8ef07986de196630a0362ad8eb6:internal/synthetics/pgstore_test.go:generic-api-key:102
+a004608ba241c3bdb6581dd3bf1609c4cc82228e:mobile/test/keys_test.dart:generic-api-key:39
+9e54a3052494bcf56e9ffd76d29933b7097eb42b:test/alertproof/.certs/mailpit.key:private-key:1
+9e54a3052494bcf56e9ffd76d29933b7097eb42b:test/alertproof/.certs/receiver.key:private-key:1
+25c8fd86f473e3a6941c7bb040f1db81c93af38a:test/e2e/e2e.env:generic-api-key:27
+9e54a3052494bcf56e9ffd76d29933b7097eb42b:test/e2e/e2e.env:generic-api-key:36
+da716f3558ef68155fcfd2234c84c587f560a68e:web/src/components/dashboards/PrintDashboardView.test.tsx:generic-api-key:9
+6a38e2c70a8376322626d0f17cd02d8ca7776271:web/src/lib/install-commands.test.ts:generic-api-key:18
+79697eea4860b7df083d2ae28816b60d85b7a222:web/src/mocks/browserKeys.ts:generic-api-key:39
+b8e68948f1429e3c3419a580a81169cad3a9739d:web/src/mocks/browserKeys.ts:generic-api-key:96
+79697eea4860b7df083d2ae28816b60d85b7a222:web/src/mocks/browserKeys.ts:generic-api-key:97

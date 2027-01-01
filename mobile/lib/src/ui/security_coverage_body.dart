@@ -42,6 +42,7 @@ const _areaTabs = {
   'scan_github': 'settings',
   'scan_image': 'settings',
   'code_scans': 'scans',
+  'outside': 'settings',
   'dmarc': 'dmarc',
   'program_origin': 'origin',
   'review': 'settings',

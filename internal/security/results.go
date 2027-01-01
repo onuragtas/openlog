@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +30,8 @@ type ResultsRun struct {
 	FinishedAt        time.Time `json:"finished_at"`
 	Error             string    `json:"error"`
 	NextWithinSeconds int64     `json:"next_within_seconds"`
+	// NotJudged are ids of rules this run could not look at. A complete run leaves their findings as they are.
+	NotJudged []string `json:"not_judged,omitempty"`
 }
 
 // ResultsFinding is one problem that exists now.
@@ -54,7 +57,7 @@ type ResultsEvidence struct {
 // ToRun converts the request to what the store takes.
 func (r Results) ToRun() Run {
 	out := Run{Scanner: r.Run.Scanner, Key: r.Run.ID, Scopes: r.Run.Scope, Status: r.Run.Status, More: r.Run.More, StartedAt: r.Run.StartedAt,
-		FinishedAt: r.Run.FinishedAt, Error: r.Run.Error, NextWithin: seconds(r.Run.NextWithinSeconds)}
+		FinishedAt: r.Run.FinishedAt, Error: r.Run.Error, NextWithin: seconds(r.Run.NextWithinSeconds), NotJudged: r.Run.NotJudged}
 	for _, f := range r.Findings {
 		o := Observation{RuleID: f.RuleID, Severity: strings.ToLower(f.Severity), Title: f.Title, Description: f.Description, Remediation: f.Remediation,
 			References: f.References, Subject: f.Subject, Item: f.Item, Scope: f.Scope}
@@ -290,7 +293,7 @@ func (r *sarifResult) observation(run *sarifRun, scope string) Observation {
 			uri = u
 		}
 	}
-	o := Observation{RuleID: orDefault(id, "unknown"), Severity: r.severity(rule), Scope: scope,
+	o := Observation{RuleID: orDefault(id, "unknown"), Severity: r.severity(rule, secretTools[strings.ToLower(run.Tool.Driver.Name)]), Scope: scope,
 		Title:       orDefault(rule.ShortDescription.Text, orDefault(rule.Name, orDefault(r.Message.Text, orDefault(id, "unknown")))),
 		Description: orDefault(rule.FullDescription.Text, rule.ShortDescription.Text), Remediation: rule.Help.Text,
 		Subject: subjectOfScope(scope), Item: uri}
@@ -314,6 +317,9 @@ func (r *sarifResult) observation(run *sarifRun, scope string) Observation {
 	return o
 }
 
+// notFingerprints are what gitleaks writes among the fingerprints besides the commit: who made it, when and with what words, which tell no secrets apart.
+var notFingerprints = []string{"author", "commitMessage", "date", "email"}
+
 // stableFingerprint picks one fingerprint, the same in every run of the tool.
 func stableFingerprint(sets ...map[string]string) string {
 	for _, m := range sets {
@@ -323,7 +329,7 @@ func stableFingerprint(sets ...map[string]string) string {
 		keys := sortedKeys(m)
 		// In a fixed order, so that a fingerprint a tool adds later does not take over from the one in use.
 		for _, k := range keys {
-			if m[k] != "" {
+			if m[k] != "" && !slices.Contains(notFingerprints, k) {
 				return m[k]
 			}
 		}
@@ -339,8 +345,11 @@ func subjectOfScope(scope string) Subject {
 	return Subject{Type: "target", ID: scope}
 }
 
-// severity uses the CVSS-like number of GitHub's convention where there is one, else the level.
-func (r *sarifResult) severity(rule *sarifRule) string {
+// secretTools look for secrets. Their results have no level, and a secret that is out is not a warning.
+var secretTools = map[string]string{"gitleaks": "error", "trufflehog": "error"}
+
+// severity uses the CVSS-like number of GitHub's convention where there is one, else the level; level is that of a result without one.
+func (r *sarifResult) severity(rule *sarifRule, level string) string {
 	if v, err := strconv.ParseFloat(strings.Trim(string(rule.Properties.SecuritySeverity), `" `), 64); err == nil && v > 0 {
 		switch {
 		case v >= 9:
@@ -352,7 +361,10 @@ func (r *sarifResult) severity(rule *sarifRule) string {
 		}
 		return SeverityLow
 	}
-	switch orDefault(r.Level, orDefault(rule.DefaultConfiguration.Level, "warning")) {
+	if level == "" {
+		level = "warning"
+	}
+	switch orDefault(r.Level, orDefault(rule.DefaultConfiguration.Level, level)) {
 	case "error":
 		return SeverityHigh
 	case "warning":

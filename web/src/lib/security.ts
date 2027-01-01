@@ -226,9 +226,25 @@ export function attackStatuses(s: AttackStatusFilter): string | undefined {
 
 /** What a finding can have in its context, in the order it is shown (docs/contracts/security.md §12). The phone shows the same order. */
 export const CONTEXT_KEYS = [
-  "command_line", "process", "process_chain", "parent", "user", "target_user", "login_user", "login_method", "login_address", "login_at", "login_other_addresses",
+  "known_exploited", "command_line", "process", "process_chain", "parent", "user", "target_user", "login_user", "login_method", "login_address", "login_at", "login_other_addresses",
   "remote_address", "remote_port", "container", "image", "systemd_unit", "file", "file_owner", "package", "sha256", "directory", "pid", "parent_pid",
 ] as const;
+
+/** Ports as a person writes them, "22, 443"; null when one of them is none. The phone reads them the same way. */
+export function parsePorts(text: string): number[] | null {
+  const out: number[] = [];
+  for (const part of text.split(/[\s,;]+/).filter(Boolean)) {
+    const n = Number(part);
+    if (!/^\d+$/.test(part) || n < 1 || n > 65535) return null;
+    if (!out.includes(n)) out.push(n);
+  }
+  return out.sort((a, b) => a - b);
+}
+
+/** The open ports of an address, those that are not meant to be open first. */
+export function exposedPorts(a: { ports: readonly number[] }, allowed: readonly number[]): { port: number; allowed: boolean }[] {
+  return [...a.ports].map((port) => ({ port, allowed: allowed.includes(port) })).sort((x, y) => Number(x.allowed) - Number(y.allowed) || x.port - y.port);
+}
 
 /** Who an address belongs to, in one line: its name, its network and where that is registered. */
 export function addressOwner(a: SecurityAddress): string {

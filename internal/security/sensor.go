@@ -205,6 +205,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 			vulns = errors.Join(vulns, err)
 		}
 	}
+	vulns = errors.Join(vulns, run.exploitedLibraries(ctx), run.containerImages(ctx), run.exposure(ctx)) // exploited.go, images.go, exposure.go
 	if e.o.Sensor == nil || !st.Sensors {
 		return errors.Join(vulns, run.programOrigin(ctx)) // containers need no sensor
 	}

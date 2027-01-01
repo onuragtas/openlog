@@ -153,6 +153,7 @@ func (s *Store) DeleteScanTarget(ctx context.Context, orgID, id string, a Actor)
 	b := &pgx.Batch{}
 	stopScans(b, orgID, t, "the target was removed")
 	b.Queue(`DELETE FROM security_scan_targets WHERE org_id = $1 AND id = $2`, orgID, t.ID)
+	b.Queue(`DELETE FROM security_scan_fact_sets WHERE org_id = $1 AND scope = $2`, orgID, t.scope()) // whoever adds it again begins with what is there then
 	audit(b, orgID, a, "security.scanner.target.delete", "security_scan_target", t.ID, map[string]any{"kind": t.Kind, "ref": t.Ref})
 	return s.inTx(ctx, func(tx pgx.Tx) error { return tx.SendBatch(ctx, b).Close() })
 }

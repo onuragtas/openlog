@@ -75,6 +75,10 @@ Karar makineye aittir ve adresi değişince kalır.
 
 ## 5. Yeni makinenin bulgu olması {#_5-new-machines-as-findings}
 
+Önceki bir keşfin bulduğu makinedeki **yeni port** da aynı anahtarla bildirilir (`openlog.machine-port-new`, orta, D-187): agent'ı olmayan makine bunu kendisi söyleyemez. Bir makineye ilk bakış onun temelidir.
+
+**Kapalı kalması gereken bir port ya da makine** için sonraki keşfi beklemek yerine dakikada bir bakmak daha iyidir: onun için TCP türünde bir sentetik kontrol ve `synthetics.check.success` metriğinde, o kontrolün `check.id` özelliğiyle, koşulu *0'ın üstünde* olan bir alarm kuralı oluşturun. Bir şey cevap verdiği anda çalar.
+
 Varsayılan kapalıdır. Açılınca (`PUT /machines/settings`) yerleşik kural `openlog.machine-new` (orta), o andan sonra ortaya çıkan makine için bulgu açar; ama onu görenlerden biri en az **7 gündür** bakıyorsa: sunucu ilk komşularından, tarayıcı o ağa ilk bakışından beri. 7 gün
 susan sunucu öğrenmeye baştan başlar. Bulgu bütün [güvenlik bulgularının](security.md) yolundan gider (orta: günlük özetle) ve biri karar verince ya da agent bildirince kapanır. Bunun için
 `OPENLOG_SECURITY_RULES_ENABLED` gerekir; liste için gerekmez.

@@ -1,0 +1,22 @@
+title: GitHub repository is gone
+id: openlog.github-repository-gone
+status: stable
+description: >-
+  A repository that the last scan saw is not in the list any more: it was deleted or moved to another account, or the token may no longer see it.
+level: high
+tags: [attack.impact, attack.t1485]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: repository_gone}
+  condition: selection
+falsepositives:
+  - The token was replaced by one that sees fewer repositories.
+openlog:
+  finding: 'The repository {Object} is gone'
+  item: '{Object}'
+  remediation: >-
+    Ask who removed it. GitHub can restore a deleted repository for 90 days: account settings > Deleted repositories. If the token was replaced, give the
+    new one access to the same repositories and resolve this finding.
+  tests:
+    - {expect: match, event: {State: 'repository_gone', Object: 'acme/shop', Where: 'acme'}}
+    - {expect: clean, event: {State: 'member_new', Object: 'x'}}

@@ -1,0 +1,25 @@
+title: Unexpected port open to the internet
+id: openlog.exposure-port
+status: stable
+description: >-
+  The internet reaches a port on one of your public addresses that is not among the allowed ones. openlog does not scan: it asks the public index of
+  Shodan once a day.
+references:
+  - https://internetdb.shodan.io
+level: medium
+tags: [attack.initial_access, attack.t1133]
+logsource: {product: openlog, category: exposure}
+detection:
+  selection: {State: other}
+  condition: selection
+falsepositives:
+  - The address was given to you a short while ago, and the index describes its last owner.
+openlog:
+  finding: 'The internet reaches port {Port} of {Address}'
+  item: '{Address} {Port}'
+  remediation: >-
+    Find out what listens there: the ports of the host in openlog name the program. Close it, or add the port to the allowed ones under Security >
+    Settings. The index is updated about once a week, so the finding can stay open for some days after the port was closed.
+  tests:
+    - {expect: match, event: {State: 'other', Address: '192.0.2.10', Service: 'a service', Port: '8080'}}
+    - {expect: clean, event: {State: 'sensitive', Address: '192.0.2.10', Port: '8080'}}

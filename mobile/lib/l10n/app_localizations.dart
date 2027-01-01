@@ -15049,6 +15049,18 @@ abstract class L {
   /// **'Results of scanners that run in your CI.'**
   String get coverageAreasCodeScansAbout;
 
+  /// No description provided for @coverageAreasOutsideName.
+  ///
+  /// In en, this message translates to:
+  /// **'Ports that the internet reaches'**
+  String get coverageAreasOutsideName;
+
+  /// No description provided for @coverageAreasOutsideAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What a public index of open ports says about your addresses. Your addresses go to that index, so it is off until you switch it on.'**
+  String get coverageAreasOutsideAbout;
+
   /// No description provided for @coverageAreasDmarcName.
   ///
   /// In en, this message translates to:
@@ -16969,6 +16981,126 @@ abstract class L {
   /// **'GitHub audit'**
   String get securityScanGithub;
 
+  /// No description provided for @exposureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ports that the internet reaches'**
+  String get exposureTitle;
+
+  /// No description provided for @exposureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog asks a public index ({url}) once a day about each public address of your hosts. Only the address is sent, and openlog itself connects to nothing.'**
+  String exposureHint(String url);
+
+  /// No description provided for @exposureNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your hosts has reported a public address yet. Hosts behind a router only know their private one; enter the public one below.'**
+  String get exposureNone;
+
+  /// No description provided for @exposureEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by hand'**
+  String get exposureEntered;
+
+  /// No description provided for @exposureNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not asked yet'**
+  String get exposureNotYet;
+
+  /// No description provided for @exposureClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'No open port seen'**
+  String get exposureClosed;
+
+  /// No description provided for @exposureCdn.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind a CDN: the ports are the CDN\'s'**
+  String get exposureCdn;
+
+  /// No description provided for @exposureAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer of {time}'**
+  String exposureAnswered(String time);
+
+  /// No description provided for @exposureSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get exposureSettings;
+
+  /// No description provided for @exposureEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about the public addresses of my hosts'**
+  String get exposureEnabled;
+
+  /// No description provided for @exposureNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off for this server (OPENLOG_SECURITY_EXPOSURE_URL or OPENLOG_SECURITY_ADDRESS_LOOKUPS).'**
+  String get exposureNotAllowed;
+
+  /// No description provided for @exposureAllowedPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed ports'**
+  String get exposureAllowedPorts;
+
+  /// No description provided for @exposureAllowedPortsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ports that are meant to be open. Every other open port is a finding.'**
+  String get exposureAllowedPortsHint;
+
+  /// No description provided for @exposureBadPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter ports between 1 and 65535, separated by commas.'**
+  String get exposureBadPorts;
+
+  /// No description provided for @exposureAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Further public addresses'**
+  String get exposureAddresses;
+
+  /// No description provided for @exposureAddressesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as that of a router in front of your servers. Only your own.'**
+  String get exposureAddressesHint;
+
+  /// No description provided for @exposureSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get exposureSave;
+
+  /// No description provided for @exposureSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get exposureSaved;
+
+  /// No description provided for @exposureNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be saved. Try again.'**
+  String get exposureNotSaved;
+
+  /// No description provided for @securityScannerTemplatesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer Nuclei templates are not fetched.'**
+  String get securityScannerTemplatesOff;
+
   /// No description provided for @securityScannerOthers.
   ///
   /// In en, this message translates to:
@@ -17178,6 +17310,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Started by'**
   String get contextParent;
+
+  /// No description provided for @contextKnownExploited.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in attacks (CISA KEV)'**
+  String get contextKnownExploited;
 
   /// No description provided for @contextChain.
   ///

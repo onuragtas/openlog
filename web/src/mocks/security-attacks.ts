@@ -1,6 +1,6 @@
 // The attack made of two findings of mocks/security.ts, what is looked up about addresses, and linked Telegram accounts (D-174).
 import { http, HttpResponse } from "msw";
-import type { SecurityAddressSettings, SecurityAddressSettingsInput, SecurityAttack, SecurityAttackDetail, SecurityTelegram } from "@/api/security";
+import type { SecurityAddressSettings, SecurityAddressSettingsInput, SecurityExposure, SecurityExposureInput, SecurityAttack, SecurityAttackDetail, SecurityTelegram } from "@/api/security";
 import { mockUser } from "./account";
 import { formatTs } from "./fixtures";
 import { admin, changeMockFindings, fail, json, MOCK_ATTACK_ID, mockFindings, noContent } from "./security";
@@ -10,6 +10,7 @@ const HOUR = 3_600_000;
 
 interface MockState {
   addresses: SecurityAddressSettings;
+  exposure: SecurityExposure;
   telegram: SecurityTelegram;
 }
 
@@ -26,6 +27,13 @@ function seed(): MockState {
         list("feodo", "abuse.ch Feodo Tracker", "c2", 5, "CC0"),
         list("spamhaus-drop", "Spamhaus DROP", "hijacked", 1700, "© The Spamhaus Project", { error: "HTTP 503 Service Unavailable" }),
         list("tor-exits", "Tor exits", "tor", 0, "Published by the Tor Project for this purpose", { enabled: false, synced_at: null }),
+      ],
+    },
+    exposure: {
+      enabled: true, allowed: true, index_url: "https://internetdb.shodan.io", addresses: [], allowed_ports: [22, 80, 443],
+      results: [
+        { address: "192.0.2.10", host_id: "host-web-1", name: "web-1", source: "host", asked_at: formatTs(now - HOUR), answered_at: formatTs(now - HOUR), known: true, ports: [22, 443, 5432], cves: [], tags: [], error: "" },
+        { address: "192.0.2.20", host_id: "host-db-1", name: "<b>db-1</b>", source: "host", asked_at: formatTs(now - HOUR), answered_at: null, known: false, ports: [], cves: [], tags: [], error: "the index answered 503" },
       ],
     },
     telegram: {
@@ -91,6 +99,13 @@ export const securityAttackHandlers = [
         : { key_set: b.abuseipdb_key !== "", key_set_at: b.abuseipdb_key ? formatTs(Date.now()) : null, key_set_by_email: b.abuseipdb_key ? mockUser().email : "", key_unreadable: false, used_today: 0, error: "" };
     state.addresses = { ...state.addresses, lookups: !!b.lookups, abuseipdb };
     return HttpResponse.json(state.addresses);
+  })),
+  http.get(`${API}/exposure`, admin(() => HttpResponse.json(state.exposure))),
+  http.put(`${API}/exposure`, admin(async ({ request }) => {
+    const b = await json<SecurityExposureInput>(request);
+    if (b.addresses?.some((a) => a.startsWith("10."))) return fail("invalid_argument", "addresses: \"10.0.0.1\" is not one public IP address");
+    state.exposure = { ...state.exposure, enabled: !!b.enabled, addresses: b.addresses ?? [], allowed_ports: b.allowed_ports ?? [] };
+    return HttpResponse.json(state.exposure);
   })),
   http.get(`${API}/telegram`, admin(() => HttpResponse.json(state.telegram))),
   http.post(`${API}/telegram/code`, admin(async ({ request }) => {

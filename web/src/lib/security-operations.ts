@@ -21,6 +21,7 @@ export const AREA_LINKS: Record<string, string> = {
   scan_github: "/security/scanner",
   scan_image: "/security/scanner",
   code_scans: "/security/rules",
+  outside: "/security/settings",
   dmarc: "/security/dmarc",
   program_origin: "/security/origin",
   machines: "/inventory/machines",

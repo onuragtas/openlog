@@ -475,6 +475,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Her organizasyonun güvenlik log kurallarını alarm değerlendiricisinde çalıştırır; organizasyon ve dakika başına bir ClickHouse sorgusu ([security.md](/tr/contracts/security) §5). `false` yalnızca kuralları durdurur: tarayıcı sonuçları, istisnalar ve günlük özet çalışmaya devam eder |
 | `OPENLOG_ANTHROPIC_BASE_URL` | `` | api: [bulguların AI ile incelenmesi](/tr/contracts/security-review) için operatörün Anthropic API'ye giden kendi gateway'i. Boş = `https://api.anthropic.com`. İnceleme kullanan her organizasyonun anahtarı ve verisi oradan geçer; ayar sayfası bunun ayarlı olduğunu söyler |
 | `OPENLOG_SECURITY_ADDRESS_LOOKUPS` | `true` | Güvenlik bulgularındaki genel adresler için DNS'e, anahtarı olan organizasyonlarda AbuseIPDB'ye de sorar ([security.md](/tr/contracts/security) §13). `false`, organizasyon ne seçmiş olursa olsun kimseye sormaz. Bunu ve aşağıdaki listeleri api de okur |
+| `OPENLOG_SECURITY_EXPOSURE_URL` | `https://internetdb.shodan.io` | Hostların her public adresi için günde bir kez sorulan açık port dizini ([security.md](security.md) §16). Yalnız adres gönderilir. Aynı cevabı veren başka bir dizin ya da `off`. `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false` bunu da kapatır |
 | `OPENLOG_SECURITY_LIST_FEODO_URL` | `https://feodotracker.abuse.ch/downloads/ipblocklist.txt` | Zararlı yazılım yöneten sunucuların listesi (abuse.ch Feodo Tracker, CC0), 6 saatte bir indirilir. Kendi aynanız ya da `off`. Dışarıya bir şey gönderilmez: karşılaştırma sunucuda yapılır |
 | `OPENLOG_SECURITY_LIST_DROP_URL` | `https://www.spamhaus.org/drop/drop_v4.json` | Spamhaus DROP, suçluların işlettiği ağlar, günde bir indirilir. Kendi aynanız ya da `off` |
 | `OPENLOG_SECURITY_LIST_DROP_V6_URL` | `https://www.spamhaus.org/drop/drop_v6.json` | Aynısının IPv6 listesi. Kendi aynanız ya da `off` |
@@ -727,6 +728,7 @@ Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operation
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | Ne sıklıkta iş istediği (5–3600) |
 | `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Nuclei'nin saniyedeki istek sayısı (1–500). Konsol |
 | `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Sertifika kayıtlarında arama; `off` = sertifikalara bakılmaz. Konsol |
+| `OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL` | `https://github.com/projectdiscovery/nuclei-templates` | Yeni imzalı şablonların günde bir kez alındığı yer ([scanner.md](/tr/contracts/scanner) §4.6). Aynı yolları olan bir ayna ya da `off`. Konsol (açık ya da kapalı) |
 | `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | GitHub denetimi için salt okunur token. Konsol; oradan yalnızca kodla kurulmuş tarayıcılara verilir |
 | `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | GitHub'ın ya da bir GitHub Enterprise Server'ın API'si (`https://<host>/api/v3`). Konsol. Konsoldaki token yalnızca girildiği adresle kullanılır |
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | `openvasd`'nin adresi, ör. `http://openvasd:3000`; boş = ağ taraması yok |

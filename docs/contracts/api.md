@@ -2241,6 +2241,7 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/scans` | latest run per scanner and scope |
 | `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | findings that belong to one attack: `status`, `host_id`; one of them with its findings and timeline; acknowledge, reopen or resolve all of them; [security.md](security.md) §14 |
 | `GET /security/addresses` · `PUT` | what is looked up about public addresses, the AbuseIPDB key (goes in and never comes out) and the public lists; [security.md](security.md) §13 |
+| `GET /security/exposure` · `PUT` | which ports of the own public addresses the internet reaches, and the settings of that; [security.md](security.md) §16 |
 | `GET /security/telegram` · `POST …/code` · `DELETE …/links/{user_id}` | channels with buttons and linked accounts; a code to link the caller's own (signed-in people only); unlink; [alerting.md](alerting.md) §5.3 |
 | `GET /security/scanner` · `PUT …/settings` | state of the scanner; settings and consent |
 | `PUT /security/scanner/options` | what scanners take from the console; the GitHub token goes in and never comes out |
@@ -2248,7 +2249,7 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | targets, proof of a domain, scan now |
 | `GET /security/scanner/candidates` | hosts with their addresses, images that containers run, and networks that hosts are in |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | scans; stop one; log lines it caused that were not reported |
-| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` | `openlog-scanner` only: take work, report, send the machines of a discovery |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` · `POST …/{id}/facts` | `openlog-scanner` only: take work, report, send the machines of a discovery and the lists of what it saw |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | `openlog-scanner` only: exchange a code for its key (no login, limited per address); its settings |
 | `GET /security/checks` · `GET …/{id}` · `GET …/hosts` · `GET …/templates` | custom checks with their last result; one with its versions and history; hosts that offer databases; queries to start from ([custom-checks.md](custom-checks.md)) |
 | `POST /security/checks` · `PUT`, `DELETE …/{id}` · `POST …/{id}/restore` · `PUT …/{id}/enabled` | write a check; go back to an old version; switch it on or off |

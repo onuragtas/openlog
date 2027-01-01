@@ -55,6 +55,7 @@ gider (paket veritabanı mtime'ı, systemd unit dizinleri, dinlenen port kümesi
 | `network_neighbor` | kernel'in zaten tanıdığı diğer makineler: komşu tablosu (netlink ya da `/proc/net/arp`), `/proc/net/{tcp,tcp6}` içindeki kurulu bağlantılar ve varsayılan ağ geçidi. Yalnız özel adresler; bulmak için hiçbir şey gönderilmez. `inventory.neighbors: false` kapatır ([sözleşme](/tr/contracts/discovery)) |
 | `mount` | `mountinfo` |
 | `container` | `containers.docker_socket` üzerinden Docker Engine API `GET /containers/json?all=1` (id, ad, imaj, imaj id, durum, sağlık, oluşturulma, başlama/bitiş, yeniden başlatma sayısı, çıkış kodu, değeri ≤ 256 bayt label'lar, portlar); containerd/CRI-O container'ları `containers.cri_sockets` üzerinden CRI `runtime.v1` API'si ile (`ListContainers`, `ContainerStatus`) (`runtime` `containerd`/`cri-o`, Kubernetes pod/namespace/container label'ları, yeniden başlatma sayısı annotation'ı, log yolu), Docker'ınkilerle birleştirilir |
+| `container_image` | çalışan Docker container'larının image'ının içindekiler: paketler (dpkg, apk, rpm), dağıtım ve sürümü, resmî image'ların `PG_VERSION` gibi sürüm değişkenleri ve programın derlendiği Go sürümü. Image başına bir kez `GET /containers/{id}/archive` ile okunur; container'da hiçbir şey çalıştırılmaz. openlog bunları güvenlik duyurularıyla eşler. `containers.images: false` kapatır |
 | `discovered_service` | discovery motoru (aşağıda); `command` ve kuralın `log_paths` değerini içerir |
 
 Secret'lar komut satırlarında ve `ExecStart` içinde maskelenir:
@@ -62,7 +63,7 @@ Secret'lar komut satırlarında ve `ExecStart` içinde maskelenir:
 - secret'a benzeyen anahtarlar için `TOKEN=***`; `file`, `path` veya `dir` ile biten anahtarlar hariç (`--keyfile=/etc/x.pem` okunur kalır)
 - `scheme://user:***@`
 - bitişik `-p***`, ama yalnızca MySQL/MariaDB istemcileri için (`mysql`, `mysqldump`, `mariadb*`, …), böylece `ssh -p22` ve `docker run -p 8080:80` okunur kalır
-Ortam değişkenleri ve dosya içerikleri asla toplanmaz (yapılandırdığın log dosyaları hariç, aşağıda).
+Ortam değişkenleri ve dosya içerikleri asla toplanmaz; yapılandırdığın log dosyaları (aşağıda) ve resmî container image'larının sürüm değişkenleri (yukarıda `container_image`) hariç.
 
 rpm: `/var/lib/rpm/rpmdb.sqlite` (veya `/usr/lib/sysimage/rpm/rpmdb.sqlite`), küçük, yerleşik, salt okunur bir SQLite okuyucuyla okunur
 (cgo yok, üçüncü parti kod yok; commit edilmiş WAL frame'leri dahil) ve rpm header blob'ları doğrudan ayrıştırılır. Bu RHEL/Rocky/Alma 9+,

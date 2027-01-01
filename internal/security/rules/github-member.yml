@@ -1,0 +1,22 @@
+title: New member of a GitHub organization
+id: openlog.github-member
+status: stable
+description: >-
+  Somebody became a member of the organization since the last scan. Members see its private repositories, as far as the base permission of the
+  organization allows.
+level: medium
+tags: [attack.persistence, attack.t1136.003]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: member_new}
+  condition: selection
+falsepositives:
+  - Somebody who just joined.
+openlog:
+  finding: 'New member of {Where} on GitHub: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Check that this person belongs to the organization, and which teams they are in.
+  tests:
+    - {expect: match, event: {State: 'member_new', Object: 'Eve', Where: 'acme'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

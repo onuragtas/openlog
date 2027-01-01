@@ -26,7 +26,7 @@ const (
 )
 
 // builtinCategories are evaluated by the built-in rules only.
-var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation}
+var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation, CategoryScanChange, CategoryExposure, CategoryImage}
 
 // Changes of a file (field Change).
 const (
@@ -80,6 +80,9 @@ var sensorFields = map[string]map[string]bool{
 	CategoryCheckState:   {"State": true, "Check": true, "Name": true, "Database": true, "Reason": true, "Detail": true},
 	CategoryDMARC:        {"State": true, "Source": true, "Policy": true},
 	CategoryInstallation: {"State": true},
+	CategoryScanChange:   {"State": true, "Object": true, "Where": true, "Value": true, "Before": true, "Stranger": true},
+	CategoryExposure:     {"State": true, "Port": true, "Service": true, "Address": true},
+	CategoryImage:        {"State": true, "Product": true, "Image": true},
 	CategoryOrigin:       {"State": true, "Kind": true, "Program": true},
 }
 

@@ -75,6 +75,10 @@ A decision belongs to the machine and stays when its address changes.
 
 ## 5. New machines as findings
 
+**A new port** on a machine that an earlier discovery found is reported under the same switch (`openlog.machine-port-new`, medium, D-187): a machine without an agent cannot say so itself. The first look at a machine is its baseline.
+
+**A port that must stay closed, or a machine that must stay off,** is better watched every minute than at the next discovery: create a synthetic check of the type TCP for it, and an alert rule on the metric `synthetics.check.success` with the attribute `check.id` of that check and the condition *above 0*. It fires as soon as something answers.
+
 Off by default. When it is switched on (`PUT /machines/settings`), the built-in rule `openlog.machine-new` (medium) opens a finding for a machine that turns up from then on, if somebody who sees it has been looking for at least **7 days**: a host since its first neighbours, the scanner since its first look at that network. A
 host that was silent for 7 days starts to learn again. The finding goes the way of all [security findings](security.md) (medium: with the daily digest), and closes when somebody decides or an agent reports. It needs
 `OPENLOG_SECURITY_RULES_ENABLED`; the list does not.

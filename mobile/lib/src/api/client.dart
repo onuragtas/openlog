@@ -3716,6 +3716,29 @@ class OpenlogClient {
     body: {'reason': reason},
   );
 
+  /// Which ports of the own public addresses the internet reaches, and the
+  /// settings of that.
+  Future<SecurityExposure> securityExposure() async =>
+      SecurityExposure.fromJson(
+        await _send('GET', '/api/v1/security/exposure'),
+      );
+
+  Future<SecurityExposure> updateSecurityExposure({
+    required bool enabled,
+    required List<String> addresses,
+    required List<int> allowedPorts,
+  }) async => SecurityExposure.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/security/exposure',
+      body: {
+        'enabled': enabled,
+        'addresses': addresses,
+        'allowed_ports': allowedPorts,
+      },
+    ),
+  );
+
   /// Which controls of CIS and ISO 27001 something watches.
   Future<SecurityCompliance> securityCompliance() async =>
       SecurityCompliance.fromJson(

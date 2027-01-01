@@ -176,6 +176,7 @@ var turkish = map[string]string{
 	"To go on, answer the message with the answer and begin with /ask again.": "Devam etmek için cevap mesajını yanıtlayın ve yine /sor ile başlayın.",
 	"Two-factor sign-in is not required any more":                             "İki adımlı giriş artık zorunlu değil",
 	"openlog's own backups switched off":                                      "openlog'un kendi yedekleri kapatıldı",
+	"Used in attacks":                                                         "Saldırılarda kullanılıyor",
 	"Restore test of openlog's own backups switched off":                      "openlog yedeklerinin geri yükleme denemesi kapatıldı",
 	"Encryption key of openlog's own backups changed or removed":              "openlog yedeklerinin şifreleme anahtarı değişti ya da kaldırıldı",
 	"Under a finding: Acknowledge":                                            "Bulgunun altında: Üstlen",

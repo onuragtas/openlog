@@ -1,0 +1,24 @@
+title: Program built with an old version of Go
+id: openlog.image-go-unsupported
+status: stable
+description: >-
+  The program in the image was built with a version of Go that has had no security updates for at least half a year. Flaws in Go's standard library,
+  such as in TLS and HTTP, are part of the program until it is built again.
+references:
+  - https://go.dev/doc/devel/release
+level: low
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: openlog, category: container_image}
+detection:
+  selection: {State: go_ended}
+  condition: selection
+falsepositives:
+  - Flaws in parts of the library that the program does not use.
+openlog:
+  finding: 'The program in the image {Image} was built with {Product}'
+  item: '{Product}'
+  remediation: >-
+    If it is your own program, build it with a supported version of Go. If not, use a newer version of the image.
+  tests:
+    - {expect: match, event: {State: 'go_ended', Image: 'postgres:16', Product: 'Go 1.21'}}
+    - {expect: clean, event: {State: 'packages_high', Image: 'postgres:16'}}

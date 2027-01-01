@@ -1,0 +1,19 @@
+title: Somebody got access to a GitHub repository
+id: openlog.github-collaborator
+status: stable
+description: >-
+  A person from outside was given access to the repository since the last scan, or may do more in it than before.
+level: high
+tags: [attack.persistence, attack.t1098]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: collaborator_new}
+  condition: selection
+openlog:
+  finding: '{Object} got access to {Where} on GitHub'
+  item: '{Where} {Object}'
+  remediation: >-
+    Ask the owner of the repository who invited them and why. If nobody knows, remove the access and treat the account that gave it as taken over.
+  tests:
+    - {expect: match, event: {State: 'collaborator_new', Object: 'Eve', Where: 'acme/shop', Value: 'write'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

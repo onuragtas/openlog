@@ -8,6 +8,7 @@ import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
 import { AddressSettings } from "@/components/security/AddressSettings";
+import { ExposureSettings } from "@/components/security/ExposureSettings";
 import { AttackDetail, AttacksList } from "@/components/security/Attacks";
 import { ComplianceView } from "@/components/security/ComplianceView";
 import { DmarcDomainPage, DmarcPage } from "@/components/security/DmarcPage";
@@ -274,6 +275,7 @@ export function SecuritySettingsPage() {
       <ReviewNotes />
       <Questions />
       <FirewallSettings />
+      <ExposureSettings />
       <AddressSettings />
       <TelegramLinks />
       <ImportSection />

@@ -4858,6 +4858,8 @@
   "coverageAreasScanImageAbout": "Known holes in the images you run.",
   "coverageAreasCodeScansName": "Code scans",
   "coverageAreasCodeScansAbout": "Results of scanners that run in your CI.",
+  "coverageAreasOutsideName": "Ports that the internet reaches",
+  "coverageAreasOutsideAbout": "What a public index of open ports says about your addresses. Your addresses go to that index, so it is off until you switch it on.",
   "coverageAreasDmarcName": "E-mail senders",
   "coverageAreasDmarcAbout": "Who sends e-mail in the name of your domains.",
   "coverageAreasProgramOriginName": "Program origin",
@@ -5259,6 +5261,40 @@
   "securityScanDomain": "Mail and certificate records",
   "securityScanTrivy": "Image packages (Trivy)",
   "securityScanGithub": "GitHub audit",
+  "exposureTitle": "Ports that the internet reaches",
+  "exposureHint": "openlog asks a public index ({url}) once a day about each public address of your hosts. Only the address is sent, and openlog itself connects to nothing.",
+  "@exposureHint": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "exposureNone": "None of your hosts has reported a public address yet. Hosts behind a router only know their private one; enter the public one below.",
+  "exposureEntered": "Entered by hand",
+  "exposureNotYet": "Not asked yet",
+  "exposureClosed": "No open port seen",
+  "exposureCdn": "Behind a CDN: the ports are the CDN's",
+  "exposureAnswered": "Answer of {time}",
+  "@exposureAnswered": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "exposureSettings": "Settings",
+  "exposureEnabled": "Ask about the public addresses of my hosts",
+  "exposureNotAllowed": "Switched off for this server (OPENLOG_SECURITY_EXPOSURE_URL or OPENLOG_SECURITY_ADDRESS_LOOKUPS).",
+  "exposureAllowedPorts": "Allowed ports",
+  "exposureAllowedPortsHint": "Ports that are meant to be open. Every other open port is a finding.",
+  "exposureBadPorts": "Enter ports between 1 and 65535, separated by commas.",
+  "exposureAddresses": "Further public addresses",
+  "exposureAddressesHint": "Such as that of a router in front of your servers. Only your own.",
+  "exposureSave": "Save",
+  "exposureSaved": "Saved.",
+  "exposureNotSaved": "This could not be saved. Try again.",
+  "securityScannerTemplatesOff": "Newer Nuclei templates are not fetched.",
   "securityScannerOthers": "Latest run per scanner and scope",
   "roleSecurityReader": "Security reader",
   "roleSecurityReaderHint": "Reads what a viewer reads and the security findings, and changes nothing.",
@@ -5305,6 +5341,7 @@
   "contextProcess": "Program",
   "contextCommand": "Command",
   "contextParent": "Started by",
+  "contextKnownExploited": "Used in attacks (CISA KEV)",
   "contextChain": "Program and its parents",
   "contextPid": "Process ID",
   "contextParentPid": "Parent process ID",

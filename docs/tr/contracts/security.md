@@ -208,6 +208,33 @@ istisnadan farklı olarak bitiş zorunlu değildir. Bitişten ya da bir kişi ka
 derecesiyle. Kullanıcı, kaynak ya da hedef kullanıcı, host ve gün (UTC) başına tek bulgu olur; günün sonraki olayları ona eklenir ve biri kapattıysa onu yeniden açmaz. Gün, `item`'ın parçasıdır; bu, §1'in tek istisnasıdır: yarınki giriş aynı
 sorun değil, başka bir olaydır. Öğrenme arka planda sürer, böylece katı kipi kapatmak sıfırdan başlatmaz.
 
+`scan_change` kategorisindekiler bir GitHub hesabında, alan adında ya da ağda son taramadan bu yana neyin yeni olduğunu söyler ([scanner.md](/tr/contracts/scanner) §4.4). Taramanın hedefi hakkında olaylardır:
+
+| Kural | Önem |
+|---|---|
+| `openlog.github-access-key` GitHub hesabında yeni SSH anahtarı | high |
+| `openlog.github-signing-key` commit imzalamak için yeni anahtar | high |
+| `openlog.github-email` GitHub hesabında yeni e-posta adresi | high |
+| `openlog.github-app` GitHub organizasyonunda yeni uygulama | high |
+| `openlog.github-member` GitHub organizasyonunda yeni üye | medium |
+| `openlog.github-collaborator` dışarıdan biri repoya erişim aldı ya da yetkisi arttı | high |
+| `openlog.github-deploy-key` yeni deploy key | high |
+| `openlog.github-webhook` yeni webhook ya da başka bir alıcı | high |
+| `openlog.github-repository-public` gizli bir repo herkese açıldı | critical |
+| `openlog.github-repository-new-public` yeni herkese açık repo | medium |
+| `openlog.github-repository-gone` repo silindi ya da taşındı | high |
+| `openlog.github-workflow-changed` workflow pull request olmadan değişti | medium |
+| `openlog.github-workflow-stranger` aynısı; bir bot, GitHub'ın tanımadığı biri ya da repoda yeni biri yaptı | high |
+| `openlog.github-clone-spike` gizli repo alışılmadık sıklıkta klonlandı | high |
+| `openlog.domain-name-servers` alan adının isim sunucuları değişti | high |
+| `openlog.domain-mail-servers` alan adının posta sunucuları değişti | high |
+| `openlog.domain-certificate-name` daha önce hiçbir sertifikada olmayan bir ada sertifika | medium |
+| `openlog.domain-lookalike-active` benzer bir alan adı e-posta almaya başladı | high |
+| `openlog.domain-lookalike-registered` benzer bir alan adı kaydedildi | medium |
+| `openlog.machine-port-new` agent'ı olmayan makinede yeni açık port ([discovery.md](/tr/contracts/discovery) §5) | medium |
+
+Container image'larının içindekiler ve internetten erişilenler (`container_image`, `exposure`) §15 ve §16'dadır.
+
 ## 5. Değerlendirme {#_5-evaluation}
 
 Kurallar işletim sisteminin loglarını okur: journald ve syslog'un yazdığı dosyalar (`auth.log`, `secure`, `syslog`, `messages`, `cron`…). Container'lar ve
@@ -260,7 +287,8 @@ Otomatik bir [AI incelemesinin](/tr/contracts/security-review) kararı bulgunun 
 **Açığı olan paketler.** Kurulu paketlerdeki açıkların çoğu bulgu üretmez: bir host'ta yüzlercesi olur ve onları ele alacağın yer açık listesidir. Biri üretir,
 `openlog.host-exploited-package` (yüksek): CISA'nın kullanılan açıklar kataloğunda olan bir açığı taşıyan paket; düzeltmesi olsun olmasın. Host ve paket başına tek
 bulgu vardır; aynı pakette kullanılan yeni bir açık ikinci bulgu açmaz. Çalışmadığı bilinen paketler, örneğin eski bir kernel, dışarıda kalır. Eşleştiricinin
-sonucuna beş dakikada bir bakılır ve paket güncellenince bulgu kapanır. Uygulamaların kütüphaneleri henüz bulgu üretmez.
+sonucuna beş dakikada bir bakılır ve paket güncellenince bulgu kapanır. Uygulamaların kütüphaneleri için de
+aynısı geçerlidir: `openlog.app-exploited-library` (yüksek), servis ve kütüphane başına tek bulgudur ([apm.md](/tr/contracts/apm) §14), hemen gönderilir ve açığı olan sürümü çalıştıran host kalmayınca kapanır.
 
 ## 7. Dış tarayıcı sonuçları {#_7-results-of-external-scanners}
 
@@ -292,6 +320,7 @@ curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&
 | `started_at` | çalışmaları sıralar. Bir kapsamın son tam çalışmasından önce başlamış olan reddedilir (`409`) |
 | `more` | aynı `id` ile başka istekler gelecek; çalışma bunu içermeyen ilk istekle biter. 5000'den çok bulgu ya da 16 MiB'tan büyük gövde için |
 | `next_within_seconds` | sonraki çalışmanın ne kadar içinde beklendiği |
+| `not_judged` | bu çalışmanın bakamadığı kuralların id'leri, en çok 200. Tam bir çalışma onların bulgularını olduğu gibi bırakır |
 
 **Bulguyu yalnızca tam bir çalışma çözer:** aynı tarayıcının, çalışmanın kapsamlarındaki, bu çalışmanın ve daha yenisinin bildirmediği durum bulguları.
 `complete` değerini yalnızca kapsamın tamamına bakıldıysa gönder: boş ve tam bir çalışma kapsamdaki her şeyi kapatır.
@@ -306,7 +335,12 @@ olduğunu söyleyen ya da `results` içermeyen dosya, `status` ne derse desin `p
 **Go: açığa gerçekten ulaşılıyor mu?** [govulncheck](https://go.dev/doc/security/vuln/), kodunuz açığı olan fonksiyonu çağırıyorsa SARIF'e `error`, modülü yalnızca istiyorsa `note` yazar; burada yüksek ve düşük
 olurlar. Bir reponun CI'ında tek adım: `govulncheck -format sarif ./... > results.sarif`, sonra yukarıdaki istek `scanner=govulncheck` ile.
 
+Sır arayan bir aracın (gitleaks, TruffleHog) sonucu, önem söylemiyorsa yüksek sayılır. CI için hazır script [operations/repository-scans.md](/tr/operations/repository-scans) sayfasındadır.
+
 [openlog-scanner](/tr/contracts/scanner) kendi taramaları için aynı biçimi kullanır.
+
+**Saldırganların kullandıkları.** Kim göndermiş olursa olsun çalışmanın her bulgusu; kural id'si, başlığı, öğesi ve kanıttaki `cve` alanında geçen CVE'lerle [CISA'nın istismar edildiği bilinen açıklar kataloğuyla](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) karşılaştırılır. `references` içindeki bağlantılar sayılmaz, çünkü
+duyurular orada başka açıkları da anar. Katalogda olanın bağlamına `known_exploited` yazılır (§12), önemi yüksekse kritiğe, daha düşükse yükseğe çıkar ve hemen gönderilir. Katalog büyüyünce sonraki çalışma açık bulguları da işaretler.
 
 ### 7.1 openlog içindeki kod için {#_7-1-for-code-inside-openlog}
 
@@ -322,6 +356,9 @@ deployment'lar aranır (§10). Süreç, bağlantı ya da dosya değişikliği ka
 
 | Tablo | İçeriği |
 |---|---|
+| `security_scan_fact_sets`, `security_scan_facts` | neyin yeni olduğunu söylemek için son taramanın gördükleri ([scanner.md](/tr/contracts/scanner) §4.4) |
+| `container_images` | çalışan image'lar ve açığı olan paketleri (§15); her eşleştirmede yenilenir |
+| `security_exposure_settings`, `security_exposure` | organizasyonun public adresleriyle ilgili seçimi ve her birinin son cevabı (§16) |
 | `security_findings`, `security_finding_history`, `security_finding_events` | bulgular, geçmişleri ve sayılmış olayların anahtarları (16 gün) |
 | `security_exceptions` | istisnalar, bitenler dahil |
 | `security_settings`, `security_rules` | ayarlar; organizasyonun kuralları ve kapatılan yerleşik kurallar |
@@ -409,6 +446,8 @@ Kabul edilen riskler `accepted` içinde sayılır ve maddeyi açık yapmaz. Her 
 |---|---|
 | `rule:<id>`, her yerleşik kural için bir tane (§4) | kural açık, kurallar son bir saatte hatasız çalışmış ve son 24 saatte sistem logu gelmiş; `openlog.database-*` için log yerine: bir veritabanı izlemesi açık, `openlog.check-*` için: bir özel kontrol açık |
 | `rule:openlog.machine-new` | aynı kurallar çalışıyor, açılmış ([discovery.md](/tr/contracts/discovery) §5) ve son 24 saatte bir host komşularını bildirmiş |
+| `rule:openlog.github-*`, `rule:openlog.domain-*` | açıklarsa ve son 48 saatte bir hesabın ya da alan adının taraması listelerini gönderdiyse |
+| `rule:openlog.app-*`, `rule:openlog.image-*` (§15), `rule:openlog.exposure-*` (§16) | açıklarsa ve kütüphane duyuruları son 7 günde alındıysa, son 26 saatte bir image eşleştirildiyse ya da dizin son 48 saatte bir adres için cevap verdiyse |
 | `system_logs` | son 24 saatte bir host sistem logunu göndermiş |
 | `host_inventory` | son 24 saatte bir host envanter göndermiş |
 | `host_vulnerabilities`, `app_libraries` | duyurular son 7 günde eşitlenmiş; envanteri olan bir host ya da kütüphane listesi olan, çalışan bir servis var |
@@ -435,12 +474,13 @@ Log ya da sensör kuralının bulgusu `context` taşır: açıldığı anda open
 | `user`, `target_user`, `command_line`, `directory`, `login_method`, `remote_address`, `remote_port` | sshd ya da sudo satırı |
 | `process_chain` | her biri bir sonrakinin başlattığı en çok 6 program; sensörün önceki 24 saatteki olaylarından |
 | `systemd_unit`, `container`, `image` | host'un 3 saat içindeki envanteri; yalnızca süreç orada görünüyorsa ya da program tek bir yerde çalışıyorsa |
+| `known_exploited` | bulgunun CISA kataloğundaki CVE'leri (§7). Tarayıcı, image ve kütüphane bulgularında da vardır |
 | `login_address`, `login_method`, `login_at`, `login_other_addresses` | oturumdaki kullanıcının önceki 12 saat içindeki son SSH girişi. Linux bir oturumun hangi girişe ait olduğunu söylemez, bu yüzden aynı kullanıcının diğer adresleri de yazılır |
 
 - **Bunun için host'tan başka bir şey toplanmaz.** Host'a bir şey sorulmaz.
 - **Kimliğin parçası değildir** (§2): süreç numarası ya da adres değişse de bulgu aynıdır. Bulgu açıldığı andaki hâliyle kalır, yeniden açılınca yenilenir.
 - Değerler kanıt gibi maskelenir, tek satırdır ve en çok 300 bayttır (`command_line` 1024).
-- Tarayıcı bulgularında ve bu özellikten önce açılmış bulgularda yoktur. Tablonun son iki satırına ne zaman bakıldığını `security_findings.context_at` söyler.
+- Tarayıcı bulgularında yalnızca `known_exploited` vardır; bu özellikten önce açılmış bulgularda hiçbiri yoktur. Tablonun son iki satırına ne zaman bakıldığını `security_findings.context_at` söyler.
 
 ## 13. Adresler {#_13-addresses}
 
@@ -492,3 +532,57 @@ Zaman çizelgesi bulguların sakladığı örneklerdir (§1), bulgu başına en 
 ### 14.1 openlog içindeki kod için {#_14-1-for-code-inside-openlog}
 
 Bir `Observation`, `Links` alanı doluysa katılır; onları bağlamdan `eventLinks` üretir. `security.Store.AddMessageButton` Telegram'da bulguların altına bir düğme daha koyar, basılınca ne olacağını `telegrambot.Bots.Handle` söyler.
+
+## 15. Container image'ları {#_15-container-images}
+
+Infra agent, çalışan **Docker** container'larının image'ında ne olduğunu okur; openlog bunu host paketleriyle aynı duyurularla karşılaştırır (D-187).
+
+**Nasıl okunur.** Image başına bir kez, container'larından birinden, agent'ın zaten kullandığı Docker API'siyle (`GET /containers/{id}/archive`): dpkg, apk ya da rpm veritabanı, `os-release` ve Go sürümü için container'ın kendi programının başı. Container'da hiçbir şey çalıştırılmaz, hiçbir şey yazılmaz ve hiçbir registry'ye sorulmaz; bu yüzden
+gizli image'lar parola istemez. Ortam değişkenlerinden yalnızca resmî image'ların sürüm değişkenleri saklanır, `PG_VERSION` gibi ([semantic-conventions.md](/tr/contracts/semantic-conventions) §3). Güvenlik sensörünün bunda payı ve Docker'a erişimi yoktur. Agent ayarında `containers.images: false` bunu kapatır.
+
+**Image başına tek bulgu:** adıyla (`postgres:16`), kaç container ve host çalıştırırsa çalıştırsın; kanıtta bunlar ve en kötü sekiz paket yazar.
+
+| Kural | Önem |
+|---|---|
+| `openlog.image-exploited-package` saldırganların kullandığı açığı olan paket | high, hemen gönderilir |
+| `openlog.image-critical-packages` düzeltmesi yayınlanmış kritik açıklar | high |
+| `openlog.image-outdated-packages` düzeltmesi yayınlanmış yüksek önemde açıklar | medium |
+| `openlog.image-unsupported` PostgreSQL, Redis, Node.js… sürümünün desteği bitmiş | high |
+| `openlog.image-os-unsupported` içindeki dağıtım artık ücretsiz güncelleme almıyor | medium |
+| `openlog.image-go-unsupported` program, yarım yıldır güncelleme almayan bir Go sürümüyle derlenmiş | low |
+
+Bir image'da ilk üçünden en çok biri olur. Bilerek dışarıda kalanlar: saldırganlar kullanmadıkça düzeltmesi olmayan açıklar, çünkü kimsenin yapabileceği bir şey yoktur; container'ın getirmediği kernel'in açıkları; programın kendisi desteklenmiyorsa içindeki sistem. Birkaç ayda bir sürüm dalı bitiren projeler (nginx, Traefik, Grafana, Kafka,
+Elasticsearch, Keycloak) bitişten bir yıl, RabbitMQ ve HAProxy yarım yıl sonra sayılır.
+
+**Ne kadar bulgu beklenir.** 2027-01-01'de, aynı gün ya da birkaç hafta önce çekilmiş sekiz Docker Hub image'ıyla ölçüldü: Debian tabanlı üç image'da düzeltmesi olan ciddi bir açık yoktu, Ubuntu ve Alpine tabanlı beşinde vardı; çünkü projeler image'larını dağıtımın düzeltmesinden haftalar sonra yeniden derler. Bu, image başına en çok bir bulgudur ve yalnızca günlük özette gelir.
+
+**Ne zaman.** Eşleştirici saatte bir çalışır, bulgular 10 dakikada bir güncellenir ve eski image'ı çalıştıran container kalmayınca kapanır. Eşleştirici 26 saattir çalışmadıysa ya da image okunamadıysa hiçbir şey kapanmaz. Sürüm tarihleri koddadır (`internal/security/eol_products.go`), kaynağı [endoflife.date](https://endoflife.date); kimseye
+sorulmaz.
+
+**Sınırlar.** Kubernetes container'ları (containerd, CRI-O), 2020'den eski rpm veritabanları (RHEL 8 ve öncesi) ve paket yöneticisi olmayan image'lar okunmaz. Image'daki bir dilin kütüphaneleri yalnızca uygulamasında openlog agent'ı çalışıyorsa görünür ([apm.md](/tr/contracts/apm) §14). Container'ın kendi kurduğu paketler, okunan container o ise
+görünür.
+
+## 16. İnternetten erişilenler {#_16-what-the-internet-reaches}
+
+Bir host neyi dinlediğini bilir, önündeki güvenlik duvarlarının neyi geçirdiğini bilmez. [Shodan](https://www.shodan.io) internetteki bütün adreslere bakar ve bulduğunu [InternetDB](https://internetdb.shodan.io) olarak ücretsiz ve anahtarsız yayınlar. openlog ona kendi public adreslerinizi sorar (D-187). Admin **Güvenlik → Ayarlar**'dan açana kadar kapalıdır, çünkü adresler başkasına gider.
+
+| Ne gönderilir | Kime | Ne zaman |
+|---|---|---|
+| istek başına bir public IP adresi, yolda; user agent `openlog` | `internetdb.shodan.io` | adres başına günde bir kez, başarısız olsa da; saniyede en çok bir |
+
+**Başka hiçbir şey gönderilmez:** host adı, organizasyon, sürüm, port yoktur. Özel, paylaşılan, dokümantasyon ve ayrılmış adresler hiç gönderilmez. Her istekte olduğu gibi Shodan, openlog sunucusunun bağlandığı adresi görür. openlog kendisi portların hiçbirine bağlanmaz.
+
+**Hangi adresler.** Host'ların ağ arayüzlerinde bildirdikleri ve yöneticinin girdiği en çok 50 adres, örneğin bir router'ınki. Organizasyon başına en çok 200. Alan adlarının adresleri alınmaz, çünkü çoğu zaman bir CDN'e ya da barındırma şirketine aittir.
+
+| Kural | Önem |
+|---|---|
+| `openlog.exposure-sensitive-port` veritabanı, Docker ya da Kubernetes API'si, uzak masaüstü… | high |
+| `openlog.exposure-port` izinli olmayan başka bir port | medium |
+| `openlog.exposure-vulnerability` servislerin gösterdiği sürümlerden tahmin edilen bilinen açıklar; saldırganlar birini kullanıyorsa yüksek | medium |
+
+**Sıradan bir sunucuda sessizdir:** 22, 80 ve 443 baştan izinlidir ve liste değiştirilebilir. Shodan'ın CDN'e ait dediği adresler dışarıda kalır.
+
+- Shodan dizinini yaklaşık haftada bir günceller. Kapatılan port o zamana kadar bulgu olarak kalabilir.
+- **Sessizlik hiçbir şeyi kapatmaz.** Dizin cevap vermezse son cevap 7 gün geçerlidir, sonra bulgular olduğu gibi kalır. Art arda üç hatadan sonra bir saat rahat bırakılır. Adres, host'u onsuz yeniden bildirince gider; susan host'un adresi 30 gün kalır.
+
+**Kapatmak.** Güvenlik → Ayarlar → İnternetten erişilen portlar, organizasyon başına (`PUT /security/exposure`, denetim olayı `security.exposure.settings.update`). Bütün sunucu için `OPENLOG_SECURITY_EXPOSURE_URL=off` ya da `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false`.

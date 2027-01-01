@@ -1,0 +1,25 @@
+title: New SSH key on a GitHub account
+id: openlog.github-access-key
+status: stable
+description: >-
+  An SSH key was added to the GitHub account since the last scan. It gives whoever holds it every repository of the account, and keeps working when the
+  password is changed.
+references:
+  - https://github.com/settings/security-log
+level: high
+tags: [attack.persistence, attack.t1098.004]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: access_key_new}
+  condition: selection
+falsepositives:
+  - The owner of the account set up a new computer.
+openlog:
+  finding: 'New SSH key on the GitHub account {Where}'
+  item: '{Object}'
+  remediation: >-
+    Ask the owner of the account whether they added it. If not, remove the key on GitHub under Settings > SSH and GPG keys, change the password, end all
+    sessions, and look through the security log of the account.
+  tests:
+    - {expect: match, event: {State: 'access_key_new', Object: 'dev key 12', Where: 'dev'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

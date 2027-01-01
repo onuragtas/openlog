@@ -61,6 +61,8 @@ type EngineOptions struct {
 	Sensor SensorReader
 	// Vulns reads the vulnerable packages; nil = they raise no findings.
 	Vulns VulnReader
+	// Libraries reads the vulnerable libraries of applications; nil = they raise no findings (exploited.go).
+	Libraries LibraryReader
 	// Images reads which container images run; nil = their origin is not checked.
 	Images ImageReader
 	// Context reads what else is known about an event when its finding opens; nil = findings have what the event itself says.
@@ -73,6 +75,9 @@ type EngineOptions struct {
 	SystemLogs SystemLogReader
 	// Ports reads the listening ports of the hosts; nil = a new one raises no finding (ports.go).
 	Ports PortReader
+	// Exposure asks which ports the internet reaches, of the addresses that PublicAddresses reads; nil = nobody is asked (exposure.go).
+	Exposure        *ExposureIndex
+	PublicAddresses ExposureReader
 	// Machines reads what hosts say about their networks; nil = nobody looks for machines without an agent (machines.go).
 	Machines MachineReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
@@ -101,6 +106,7 @@ type Engine struct {
 	learned map[string]*learnedOutbound
 	// portsAt is when its listening ports were.
 	portsAt map[string]time.Time
+	taskAt  map[string]time.Time // task/organization -> its last success (exploited.go)
 	// originAt and imagesAt are when the origin of what it runs was last judged, and its containers were last read (origin.go).
 	originAt, imagesAt map[string]time.Time
 
@@ -128,7 +134,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{}, portsAt: map[string]time.Time{}, learned: map[string]*learnedOutbound{}, channelsAt: map[string]time.Time{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{}, portsAt: map[string]time.Time{}, learned: map[string]*learnedOutbound{}, channelsAt: map[string]time.Time{}, taskAt: map[string]time.Time{},
 		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
@@ -156,6 +162,10 @@ func (e *Engine) Run(ctx context.Context) {
 	if e.o.Addresses != nil {
 		wg.Add(1)
 		go func() { defer wg.Done(); e.syncLists(ctx) }()
+	}
+	if e.o.Exposure != nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); e.runExposure(ctx) }()
 	}
 	var lastTimed time.Time
 	for ctx.Err() == nil {

@@ -973,5 +973,301 @@
     "false_positives": [
       "Bir aydır hiçbir şey derlenmedi. Bulguyu kabul edin ya da proje dururken karşılaştırmayı kapatın."
     ]
+  },
+  "openlog.github-access-key": {
+    "title": "GitHub hesabında yeni SSH anahtarı",
+    "finding_en": "New SSH key on the GitHub account {Where}",
+    "finding": "{Where} GitHub hesabında yeni SSH anahtarı",
+    "description": "Son taramadan bu yana GitHub hesabına bir SSH anahtarı eklendi. Anahtarı elinde tutan hesabın bütün repolarına erişir; parola değişse de anahtar çalışmaya devam eder.",
+    "remediation": "Hesabın sahibine anahtarı kendisinin ekleyip eklemediğini sorun. Eklemediyse GitHub'da Settings > SSH and GPG keys altından silin, parolayı değiştirin, bütün oturumları kapatın ve hesabın güvenlik günlüğüne bakın.",
+    "false_positives": [
+      "Hesabın sahibi yeni bir bilgisayar kurdu."
+    ]
+  },
+  "openlog.github-signing-key": {
+    "title": "GitHub hesabında yeni imza anahtarı",
+    "finding_en": "New signing key on the GitHub account {Where}: {Object}",
+    "finding": "{Where} GitHub hesabında yeni imza anahtarı: {Object}",
+    "description": "Son taramadan bu yana GitHub hesabına commit imzalamak için bir anahtar eklendi. Bu anahtarla imzalanan commit'ler hesabın adına doğrulanmış görünür.",
+    "remediation": "Hesabın sahibine sorun. Eklemediyse GitHub'da Settings > SSH and GPG keys altından silin, hesabı ele geçirilmiş sayın ve son günlerin commit'lerini inceleyin.",
+    "false_positives": [
+      "Hesabın sahibi yeni bir bilgisayar kurdu."
+    ]
+  },
+  "openlog.github-email": {
+    "title": "GitHub hesabında yeni e-posta adresi",
+    "finding_en": "New e-mail address on the GitHub account {Where}: {Object}",
+    "finding": "{Where} GitHub hesabında yeni e-posta adresi: {Object}",
+    "description": "Son taramadan bu yana GitHub hesabına bir e-posta adresi eklendi. GitHub, parola sıfırlama bağlantısını doğrulanmış her adrese gönderir.",
+    "remediation": "Adresin hesabın sahibine ait olup olmadığını sorun. Değilse GitHub'da Settings > Emails altından kaldırın, parolayı değiştirin ve bütün oturumları kapatın.",
+    "false_positives": []
+  },
+  "openlog.github-app": {
+    "title": "GitHub organizasyonunda yeni uygulama",
+    "finding_en": "New GitHub App in {Where}: {Object}",
+    "finding": "{Where} organizasyonunda yeni GitHub uygulaması: {Object}",
+    "description": "Son taramadan bu yana organizasyona bir GitHub App kuruldu. Uygulama, kimse oturum açmadan kendisine verilen yetkilerle çalışır.",
+    "remediation": "Kimin kurduğunu ve neye yetkili olduğunu organizasyon ayarlarında GitHub Apps altından öğrenin. Gerekmiyorsa kaldırın, gerekiyorsa yalnız ilgili repolarla sınırlayın.",
+    "false_positives": []
+  },
+  "openlog.github-member": {
+    "title": "GitHub organizasyonunda yeni üye",
+    "finding_en": "New member of {Where} on GitHub: {Object}",
+    "finding": "{Where} GitHub organizasyonunda yeni üye: {Object}",
+    "description": "Son taramadan bu yana organizasyona biri katıldı. Üyeler, organizasyonun temel izni ölçüsünde gizli repoları görür.",
+    "remediation": "Bu kişinin organizasyona ait olduğunu ve hangi takımlarda yer aldığını kontrol edin.",
+    "false_positives": [
+      "İşe yeni başlayan biri."
+    ]
+  },
+  "openlog.github-collaborator": {
+    "title": "Bir GitHub reposuna yeni erişim verildi",
+    "finding_en": "{Object} got access to {Where} on GitHub",
+    "finding": "{Object} GitHub'da {Where} reposuna erişim aldı",
+    "description": "Son taramadan bu yana dışarıdan bir kişiye repoya erişim verildi ya da yetkisi artırıldı.",
+    "remediation": "Reponun sahibine bu kişiyi kimin, neden davet ettiğini sorun. Kimse bilmiyorsa erişimi kaldırın ve yetkiyi veren hesabı ele geçirilmiş sayın.",
+    "false_positives": []
+  },
+  "openlog.github-repository-public": {
+    "title": "Gizli bir GitHub reposu herkese açıldı",
+    "finding_en": "The repository {Object} is public now",
+    "finding": "{Object} reposu artık herkese açık",
+    "description": "Son taramada gizli olan bir repo şimdi herkese açık. Kodu ve bütün geçmişini herkes okuyabilir; kopyaları dakikalar içinde alınır.",
+    "remediation": "İstenerek yapılmadıysa hemen yeniden gizli yapın. Sonra bu repoya bir kez bile konmuş bütün sırları değiştirin: hepsinin kopyalandığını varsayın.",
+    "false_positives": [
+      "Bilerek açık kaynak yapılan bir proje."
+    ]
+  },
+  "openlog.github-repository-new-public": {
+    "title": "Yeni herkese açık GitHub reposu",
+    "finding_en": "New public repository: {Object}",
+    "finding": "Yeni herkese açık repo: {Object}",
+    "description": "Hesapta son taramada olmayan, herkese açık bir repo var. Hesap ele geçirenler, sırları ve gizli kodu dışarı çıkarmak için yeni açık repolar oluşturur.",
+    "remediation": "Repoyu kimin oluşturduğunu sorun ve içine bakın. Kimse bilmiyorsa silin ve hesabı ele geçirilmiş sayın.",
+    "false_positives": [
+      "Ekibin bilerek oluşturduğu bir proje."
+    ]
+  },
+  "openlog.github-repository-gone": {
+    "title": "Bir GitHub reposu yok oldu",
+    "finding_en": "The repository {Object} is gone",
+    "finding": "{Object} reposu artık yok",
+    "description": "Son taramada görülen bir repo listede yok: silinmiş, başka bir hesaba taşınmış ya da token artık onu göremiyor olabilir.",
+    "remediation": "Kimin kaldırdığını sorun. GitHub silinen bir repoyu 90 gün içinde geri getirebilir: hesap ayarlarında Deleted repositories. Token değiştiyse yenisine aynı repolar için erişim verin ve bu bulguyu kapatın.",
+    "false_positives": [
+      "Token, daha az repo gören bir başkasıyla değiştirildi."
+    ]
+  },
+  "openlog.github-deploy-key": {
+    "title": "Bir GitHub reposunda yeni deploy key",
+    "finding_en": "New deploy key on {Where}: {Object}",
+    "finding": "{Where} reposunda yeni deploy key: {Object}",
+    "description": "Son taramadan bu yana repoya bir deploy key eklendi. Hesap gerektirmeden koda erişim verir ve kişiler ayrılsa da çalışır.",
+    "remediation": "Hangi sunucunun kullandığını öğrenin. Kimse bilmiyorsa silin; yalnız okuyabilen anahtarları tercih edin.",
+    "false_positives": [
+      "Ekibin kurduğu yeni bir sunucu ya da CI."
+    ]
+  },
+  "openlog.github-webhook": {
+    "title": "GitHub'da yeni webhook",
+    "finding_en": "New webhook on {Where} to {Object}",
+    "finding": "{Where} için {Object} adresine yeni webhook",
+    "description": "Son taramadan bu yana bir webhook eklendi ya da başka bir sunucuya gönderiyor. Her push'u dosya adları ve commit metinleriyle o sunucuya bildirir.",
+    "remediation": "Sunucunun kime ait olduğunu kontrol edin. Kimse bilmiyorsa webhook'u silin.",
+    "false_positives": [
+      "Ekibin bağladığı yeni bir araç."
+    ]
+  },
+  "openlog.github-workflow-changed": {
+    "title": "GitHub workflow'u pull request olmadan değişti",
+    "finding_en": "The workflow {Object} of {Where} was changed without a pull request",
+    "finding": "{Where} reposundaki {Object} workflow'u pull request olmadan değişti",
+    "description": "Bir workflow dosyası yeni ya da içeriği son taramadakinden farklı ve değişiklik birleştirilmiş bir pull request ile gelmedi. Workflow, reponun sırlarıyla çalışır.",
+    "remediation": "Değişikliği okuyun. Başka bir sunucuya gönderilen sır ve sabitlenmemiş action arayın. Böyle değişiklikler inceleme gerektirsin diye varsayılan branch'i koruyun.",
+    "false_positives": [
+      "Tek kişinin çalıştığı, doğrudan push yapılan bir repo."
+    ]
+  },
+  "openlog.github-workflow-stranger": {
+    "title": "GitHub workflow'unu yeni biri değiştirdi",
+    "finding_en": "The workflow {Object} of {Where} was changed by somebody new",
+    "finding": "{Where} reposundaki {Object} workflow'unu yeni biri değiştirdi",
+    "description": "Bir workflow dosyası yeni ya da içeriği son taramadakinden farklı. Değişiklik pull request ile gelmedi; bu repoya daha önce hiç commit atmamış biri, bir bot ya da GitHub'ın tanımadığı biri yaptı. Workflow, reponun sırlarıyla çalışır.",
+    "remediation": "Değişikliği hemen okuyun. Ekipten kimse yapmadıysa geri alın, reponun bütün sırlarını değiştirin ve hangi hesabın ya da token'ın kullanıldığını bulun.",
+    "false_positives": [
+      "Ekibe yeni katılan birinin ilk commit'i."
+    ]
+  },
+  "openlog.github-clone-spike": {
+    "title": "Gizli repo alışılmadık sıklıkta klonlandı",
+    "finding_en": "Unusually many clones of {Object}",
+    "finding": "{Object} alışılmadık sayıda klonlandı",
+    "description": "Gizli bir repo, bir günde önceki iki haftanın herhangi bir gününden daha çok farklı makine tarafından ya da çok daha sık klonlandı. Biri kodu alıyor olabilir.",
+    "remediation": "Repoyu okuyabilen token ve deploy key'lere bakın, sahibi belli olmayanları değiştirin. GitHub klonları reponun Insights > Traffic sayfasında gösterir, ama kimin yaptığını göstermez.",
+    "false_positives": [
+      "Kodu her seferinde baştan çeken yeni bir CI ya da bir günde kurulan birkaç bilgisayar."
+    ]
+  },
+  "openlog.domain-name-servers": {
+    "title": "Alan adının isim sunucuları değişti",
+    "finding_en": "The name servers of {Where} changed",
+    "finding": "{Where} alan adının isim sunucuları değişti",
+    "description": "Alan adının isim sunucuları son taramadakinden farklı. Onları yöneten, alan adının nereye gittiğine ve e-postasını kimin aldığına karar verir ve adına sertifika alabilir.",
+    "remediation": "Alan adını başka bir DNS sağlayıcısına taşımadıysanız hemen kayıt firmasında oturum açın, isim sunucularını geri alın, oradaki parolayı değiştirin ve alan adını kilitleyin.",
+    "false_positives": [
+      "DNS sağlayıcısını değiştirdiniz."
+    ]
+  },
+  "openlog.domain-mail-servers": {
+    "title": "Alan adının posta sunucuları değişti",
+    "finding_en": "The mail servers of {Where} changed",
+    "finding": "{Where} alan adının posta sunucuları değişti",
+    "description": "Alan adının MX kayıtları son taramadakinden farklı. E-postasını alan kişi, alan adındaki bir adresi kullanan her hesabın parolasını sıfırlayabilir.",
+    "remediation": "E-posta sağlayıcınızı değiştirmediyseniz MX kayıtlarını geri alın ve alan adının DNS'ini kimlerin değiştirebildiğini bulun.",
+    "false_positives": [
+      "E-posta sağlayıcısını değiştirdiniz."
+    ]
+  },
+  "openlog.domain-certificate-name": {
+    "title": "Daha önce görülmemiş bir ad için sertifika",
+    "finding_en": "First certificate for {Object}",
+    "finding": "{Object} için ilk sertifika",
+    "description": "Herkese açık sertifika kayıtlarında, alan adının altında daha önce hiçbir sertifikada geçmeyen bir ad var. Ekipten kimsenin oluşturmadığı bir ad, başkasının DNS'i ya da bir sunucuyu değiştirebildiğini gösterir.",
+    "remediation": "Bu adı kimin kurduğunu ekibe sorun. Kimse kurmadıysa DNS kaydına bakın, kaldırın, sertifikayı iptal ettirin ve DNS'i kimlerin değiştirebildiğini bulun.",
+    "false_positives": [
+      "Yeni bir servis ya da her branch için ayrı ad oluşturan bir önizleme ortamı."
+    ]
+  },
+  "openlog.domain-lookalike-active": {
+    "title": "Benzer bir alan adı kullanılmaya başladı",
+    "finding_en": "Somebody uses a domain name that looks like {Where}: {Object}",
+    "finding": "Biri {Where} alan adına benzeyen bir ad kullanıyor: {Object}",
+    "description": "Son taramadan bu yana, sizinkiyle kolayca karıştırılabilecek bir alan adı e-posta almaya başladı. Müşterilerinize yönelik oltalama böyle başlar.",
+    "remediation": "Sayfayı önemli bir bilgisayarda açmadan kimin kaydettiğine (whois) bakın. Sizi taklit ediyorsa kayıt ve barındırma firmasına bildirin, müşterilerinizi ve çalışanlarınızı uyarın.",
+    "false_positives": [
+      "Adı benzeyen ve sizinle ilgisi olmayan bir firma.",
+      "Kendinizin kaydettiği bir ad. Hedef olarak eklerseniz bir daha bildirilmez."
+    ]
+  },
+  "openlog.domain-lookalike-registered": {
+    "title": "Benzer bir alan adı kaydedildi",
+    "finding_en": "A domain name that looks like {Where} was registered: {Object}",
+    "finding": "{Where} alan adına benzeyen bir ad kaydedildi: {Object}",
+    "description": "Son taramadan bu yana biri sizinkiyle kolayca karıştırılabilecek bir alan adı kaydetti. Henüz e-posta almıyor; bir sunucuya yönlenip yönlenmediği örneklerde yazar.",
+    "remediation": "Bugün yapılması gereken bir şey yok. E-posta almaya başlarsa openlog bunu yüksek önemle yeniden bildirir. Kimin kaydettiğine bakabilir ya da en benzer adları kendiniz kaydedebilirsiniz.",
+    "false_positives": [
+      "Alan adı satıcıları benzer adları her gün toplu olarak kaydeder."
+    ]
+  },
+  "openlog.app-exploited-library": {
+    "title": "Uygulama, saldırganların kullandığı açığı olan bir kütüphane kullanıyor",
+    "finding_en": "Attackers use a vulnerability of {Detail}",
+    "finding": "Saldırganlar {Detail} paketinin bir açığını kullanıyor",
+    "description": "Çalışan bir uygulamanın kullandığı kütüphanede, CISA'nın istismar edildiği bilinen açıklar listesinden bir açık var: saldırı yalnız mümkün değil, yapılmış. Açık ve sunucu sayısı ne olursa olsun servis ve kütüphane başına tek bulgu açılır.",
+    "remediation": "Kütüphaneyi güncelleyin, uygulamayı derleyip deploy edin. Düzeltilmiş sürüm Zafiyetler > Uygulamalar sayfasında yazar. Eski sürümü çalıştıran sunucu kalmayınca bulgu kendiliğinden kapanır.",
+    "false_positives": [
+      "Uygulamanın kullanmadığı bir parçadaki açık. Riski gerekçe ve tarihle kabul edin."
+    ]
+  },
+  "openlog.image-exploited-package": {
+    "title": "Saldırganların kullandığı bir açığı olan imaj",
+    "finding_en": "Attackers use a vulnerability in the image {Image}",
+    "finding": "Saldırganlar {Image} imajındaki bir açığı kullanıyor",
+    "description": "Bir container, CISA'nın istismar edildiği bilinen açıklar listesindeki bir açığı taşıyan paketle çalışıyor: saldırı yalnız mümkün değil, yapılmış. Container ve paket sayısı ne olursa olsun imaj başına tek bulgu açılır.",
+    "remediation": "İmajın en yeni halini çekin (docker compose pull && docker compose up -d); kendi imajınızı --pull ile yeniden derleyin ki yeni bir temelden başlasın. Eskisini çalıştıran container kalmayınca bulgu yaklaşık bir saat içinde kapanır.",
+    "false_positives": [
+      "İmajdaki programın hiç kullanmadığı bir paket."
+    ]
+  },
+  "openlog.image-critical-packages": {
+    "title": "Kritik açıkları olan imaj",
+    "finding_en": "Critical vulnerabilities with a fix in the image {Image}",
+    "finding": "{Image} imajında düzeltmesi olan kritik açıklar",
+    "description": "Bir container, kritik açığı olan paketler içeren bir imajla çalışıyor ve dağıtım bu paketlerin düzeltilmiş sürümlerini yayınlamış. Düzeltmesi olmayan açıklar bildirilmez. İmaj başına tek bulgu açılır.",
+    "remediation": "İmajın en yeni halini çekin (docker compose pull && docker compose up -d); kendi imajınızı --pull ile yeniden derleyin ki yeni bir temelden başlasın. Eskisini çalıştıran container kalmayınca bulgu yaklaşık bir saat içinde kapanır.",
+    "false_positives": [
+      "İmaj yeniden çekildi ama en yeni halinde de eski paket var. Proje yenisini yayınlayana kadar riski kabul edin.",
+      "İmajdaki programın hiç kullanmadığı bir paket."
+    ]
+  },
+  "openlog.image-outdated-packages": {
+    "title": "Ciddi açıkları olan imaj",
+    "finding_en": "Serious vulnerabilities with a fix in the image {Image}",
+    "finding": "{Image} imajında düzeltmesi olan ciddi açıklar",
+    "description": "Bir container, önemi yüksek açığı olan paketler içeren bir imajla çalışıyor ve dağıtım bu paketlerin düzeltilmiş sürümlerini yayınlamış. Düzeltmesi olmayan açıklar bildirilmez. İmaj başına tek bulgu açılır.",
+    "remediation": "İmajın en yeni halini çekin (docker compose pull && docker compose up -d); kendi imajınızı --pull ile yeniden derleyin ki yeni bir temelden başlasın. Bunu ayda bir her imaj için yapmak bu listeyi kısa tutar.",
+    "false_positives": [
+      "İmaj yeniden çekildi ama en yeni halinde de eski paket var. Proje yenisini yayınlayana kadar riski kabul edin.",
+      "İmajdaki programın hiç kullanmadığı bir paket."
+    ]
+  },
+  "openlog.image-unsupported": {
+    "title": "Güvenlik güncellemesi almayan bir sürümün imajı",
+    "finding_en": "{Product} in the image {Image} gets no security updates",
+    "finding": "{Image} imajındaki {Product} güvenlik güncellemesi almıyor",
+    "description": "Bir container, sürüm dalının desteği bitmiş bir programı çalıştırıyor. Proje bu dal için artık düzeltme yayınlamıyor; bundan sonra bulunan açıklar imaj ne kadar sık çekilirse çekilsin açık kalır.",
+    "remediation": "Desteklenen bir sürüme geçişi planlayın ve önce yükseltme notlarını okuyun. Veritabanını yükseltmeden önce yedek alın: yeni sürümden geri dönmek çoğu zaman mümkün değildir.",
+    "false_positives": [
+      "Uzatılmış desteği satan bir firmanın imajı."
+    ]
+  },
+  "openlog.image-os-unsupported": {
+    "title": "Güvenlik güncellemesi almayan bir sistem üzerindeki imaj",
+    "finding_en": "{Product} in the image {Image} gets no security updates",
+    "finding": "{Image} imajındaki {Product} güvenlik güncellemesi almıyor",
+    "description": "İmajın içindeki dağıtım artık ücretsiz güvenlik güncellemesi almıyor. Kimse onun için duyuru yazmadığından paketlerinin açık listesi olduğundan boş görünür.",
+    "remediation": "İmajın daha yeni bir sürümünü ya da başka bir türevini kullanın; kendi imajınızı desteklenen bir temel üzerine derleyin.",
+    "false_positives": []
+  },
+  "openlog.image-go-unsupported": {
+    "title": "Eski bir Go sürümüyle derlenmiş program",
+    "finding_en": "The program in the image {Image} was built with {Product}",
+    "finding": "{Image} imajındaki program {Product} ile derlenmiş",
+    "description": "İmajdaki program, en az yarım yıldır güvenlik güncellemesi almayan bir Go sürümüyle derlenmiş. Go'nun standart kütüphanesindeki açıklar (TLS ve HTTP gibi) program yeniden derlenene kadar içinde kalır.",
+    "remediation": "Kendi programınızsa desteklenen bir Go sürümüyle derleyin. Değilse imajın daha yeni bir sürümünü kullanın.",
+    "false_positives": [
+      "Programın kullanmadığı bir kütüphane parçasındaki açıklar."
+    ]
+  },
+  "openlog.exposure-sensitive-port": {
+    "title": "Veritabanı ya da yönetim servisi internete açık",
+    "finding_en": "The internet reaches {Service} at {Address} on port {Port}",
+    "finding": "İnternetten {Address} adresindeki {Service} servisine {Port} portundan erişiliyor",
+    "description": "Public adreslerinizden birinde, veriye ya da makineye erişim veren bir servise (veritabanı, Docker API gibi) internetten erişiliyor. openlog tarama yapmaz: Shodan'ın herkese açık dizinine günde bir kez sorar.",
+    "remediation": "Portu hostun ya da bulutun güvenlik duvarında kapatın veya servisi özel bir adreste dinletin. Docker, yayınladığı portları ufw'nin önünden açar: 127.0.0.1:5432:5432 biçiminde yayınlayın. Dizin yaklaşık haftada bir güncellenir; port kapandıktan sonra bulgu birkaç gün açık kalabilir.",
+    "false_positives": [
+      "Adres kısa süre önce size verildi ve dizin önceki sahibini anlatıyor.",
+      "Bilerek açık olan bir servis. Portunu Güvenlik > Ayarlar altında izinli portlara ekleyin."
+    ]
+  },
+  "openlog.exposure-port": {
+    "title": "Beklenmeyen bir port internete açık",
+    "finding_en": "The internet reaches port {Port} of {Address}",
+    "finding": "İnternetten {Address} adresinin {Port} portuna erişiliyor",
+    "description": "Public adreslerinizden birinde, izinli portlar arasında olmayan bir porta internetten erişiliyor. openlog tarama yapmaz: Shodan'ın herkese açık dizinine günde bir kez sorar.",
+    "remediation": "Orada neyin dinlediğini bulun: hostun openlog'daki portları programı gösterir. Portu kapatın ya da Güvenlik > Ayarlar altında izinli portlara ekleyin. Dizin yaklaşık haftada bir güncellenir; port kapandıktan sonra bulgu birkaç gün açık kalabilir.",
+    "false_positives": [
+      "Adres kısa süre önce size verildi ve dizin önceki sahibini anlatıyor."
+    ]
+  },
+  "openlog.exposure-vulnerability": {
+    "title": "İnternetten görünen bilinen açıklar",
+    "finding_en": "Services at {Address} look vulnerable from the internet",
+    "finding": "{Address} adresindeki servisler internetten açıklı görünüyor",
+    "description": "Public adreslerinizden birindeki bir servisin herkese gösterdiği sürüme göre bilinen açıkları var. Bu, sürüme dayalı bir tahmindir: dağıtımlar açıkları sürümü değiştirmeden kapatır. Saldırganlar da aynı dizinde arar. openlog tarama yapmaz: Shodan'ın herkese açık dizinine günde bir kez sorar.",
+    "remediation": "Servisi güncelleyin. Dağıtımınızın güncel bir paketiyse sürümü gizleyin (nginx'te server_tokens off gibi) ya da bulguyu kabul edin. Dizin yaklaşık haftada bir güncellenir; port kapandıktan sonra bulgu birkaç gün açık kalabilir.",
+    "false_positives": [
+      "Dağıtımın sürümü değiştirmeden düzelttiği bir paket."
+    ]
+  },
+  "openlog.machine-port-new": {
+    "title": "Agent'ı olmayan bir makinede yeni açık port",
+    "finding_en": "New open port on {Where}: {Object}",
+    "finding": "{Where} makinesinde yeni açık port: {Object}",
+    "description": "Agent'ı olmayan bir makine, ağının son keşfinde kapalı olan bir porttan cevap veriyor. Yalnız yeni makinelerin bildirilmesi açıksa bildirilir; bu ayar agent'ı olmayan makineler sayfasındadır.",
+    "remediation": "Makinenin ne olduğunu ve kimin değiştirdiğini bulun. Agent'ı olmayan makineler sayfası bütün açık portlarını gösterir. Sizin bir sunucunuzsa agent kurun.",
+    "false_positives": [
+      "Adres artık başka bir cihazın."
+    ]
   }
 }

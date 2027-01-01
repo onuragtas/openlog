@@ -300,8 +300,10 @@ func (s *Store) SaveProbe(ctx context.Context, orgID, jobID, apiKeyID string, ho
 		m.TLSNames = names
 		clean = append(clean, m)
 	}
-	_, err = s.saveSightings(ctx, orgID, hosts, network.String(), clean)
-	return err
+	if _, err = s.saveSightings(ctx, orgID, hosts, network.String(), clean); err != nil {
+		return err
+	}
+	return s.saveMachinePorts(ctx, orgID, j, clean) // scan_ports.go
 }
 
 // ---- what people see and decide ----

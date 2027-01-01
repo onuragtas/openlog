@@ -169,15 +169,6 @@ func (p *portItems) add(category, data string) {
 	}
 }
 
-// imageRepository is the image without its tag and digest: a new version of it is the same service.
-func imageRepository(image string) string {
-	image, _, _ = strings.Cut(image, "@")
-	if i := strings.LastIndexByte(image, ':'); i > strings.LastIndexByte(image, '/') {
-		image = image[:i]
-	}
-	return image
-}
-
 // reachable reports an address that other machines can connect to.
 func reachable(address string) bool {
 	if address == "" || address == "*" {
@@ -219,7 +210,7 @@ func (p *portItems) open() []OpenPort {
 			}
 			protocol := orDefault(x.Protocol, "tcp")
 			published[protocol+strconv.Itoa(x.Public)] = true
-			add(protocol, x.Public, imagePrefix+imageRepository(c.Image), x.IP)
+			add(protocol, x.Public, imagePrefix+imageName(c.Image), x.IP)
 		}
 	}
 	for _, s := range p.sockets {

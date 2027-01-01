@@ -388,6 +388,10 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 	if _, _, err := postgres.GetSystemState(ctx, s.pool, installationKey, &owner); err != nil {
 		return nil, 0, err
 	}
+	outside, err := s.outsideData(ctx, orgID, now)
+	if err != nil {
+		return nil, 0, err
+	}
 	hasData := func(r RuleView) bool {
 		name, category := strings.TrimPrefix(r.ID, "openlog."), ""
 		if r.Rule != nil {
@@ -416,6 +420,8 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			return reports
 		case category == CategoryOrigin:
 			return origin
+		case category == CategoryScanChange, category == CategoryExposure, category == CategoryImage, strings.HasPrefix(name, "app-"):
+			return outside(name, category)
 		case category == CategoryFile:
 			return files
 		case category == CategoryPosture:

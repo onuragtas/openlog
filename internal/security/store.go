@@ -447,13 +447,14 @@ func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, 
 			resolve_reason = CASE WHEN $16 = 'resolved' THEN resolve_reason ELSE '' END,
 			resolved_as_of = CASE WHEN $16 = 'resolved' THEN resolved_as_of END, updated_at = $19, is_change = CASE WHEN $3 THEN $21 ELSE is_change END,
 			deployments = CASE WHEN $22 THEN '[]'::jsonb ELSE deployments END, deployments_checked_at = CASE WHEN $22 THEN NULL ELSE deployments_checked_at END,
-			context = CASE WHEN $23 THEN $24 ELSE context END, context_at = CASE WHEN $23 THEN NULL ELSE context_at END,
+			context = CASE WHEN $23 THEN $24 WHEN $27 THEN context || $24 ELSE context END, context_at = CASE WHEN $23 THEN NULL ELSE context_at END,
 			links = CASE WHEN $23 THEN $25::text[] ELSE links END, phase = CASE WHEN $23 THEN $26 ELSE phase END
 		WHERE id = $1`,
 		f.id, severity, describe, latest.Title, latest.Description, latest.Remediation, refs, latest.Subject.Name, latest.Scope,
 		latest.HostVerified, evidence, firstSeen, lastSeen, f.occurrences, nullID(runID), status, acceptedUntil, reopened && f.status == StatusResolved, now, reopened,
 		latest.Change, latest.Change && (f.kind == KindEvent || f.isNew || reopened), // another change needs a deployment of its own
-		f.isNew || reopened, latest.Context, latest.Links, latest.Phase) // as it was when it opened
+		f.isNew || reopened, latest.Context, latest.Links, latest.Phase, // as it was when it opened
+		describe && f.kind == KindState && latest.Context[CtxKnownExploited] != "") // the catalog grows while a finding is open
 
 	if !f.isNew && !reopened {
 		return nil, nil

@@ -475,6 +475,7 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Evaluate the security log rules of every organization in the alert evaluator, one ClickHouse query per organization and minute ([security.md](security.md) §5). `false` stops the rules only: results of scanners, exceptions and the daily digest keep working |
 | `OPENLOG_ANTHROPIC_BASE_URL` | `` | api: the operator's own gateway to the Anthropic API for [reviews of findings with AI](security-review.md). Empty = `https://api.anthropic.com`. The keys and the data of every organization that uses reviews go through it, and the settings page says that it is set |
 | `OPENLOG_SECURITY_ADDRESS_LOOKUPS` | `true` | Ask the DNS, and AbuseIPDB for organizations with a key, about public addresses in security findings ([security.md](security.md) §13). `false` asks nobody, whatever an organization chose. Read by the api too, as are the lists below |
+| `OPENLOG_SECURITY_EXPOSURE_URL` | `https://internetdb.shodan.io` | Index of open ports that is asked once a day about each public address of the hosts ([security.md](security.md) §16). Only the address is sent. An index with the same answers, or `off`. `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false` switches it off as well |
 | `OPENLOG_SECURITY_LIST_FEODO_URL` | `https://feodotracker.abuse.ch/downloads/ipblocklist.txt` | List of malware control servers (abuse.ch Feodo Tracker, CC0), downloaded every 6 hours. A mirror, or `off`. Nothing is sent: the lists are compared on the server |
 | `OPENLOG_SECURITY_LIST_DROP_URL` | `https://www.spamhaus.org/drop/drop_v4.json` | Spamhaus DROP, networks that criminals run, downloaded once a day. A mirror, or `off` |
 | `OPENLOG_SECURITY_LIST_DROP_V6_URL` | `https://www.spamhaus.org/drop/drop_v6.json` | The same for IPv6. A mirror, or `off` |
@@ -728,6 +729,7 @@ Variables marked "console" can be set under **Security → Scanner** instead; a 
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | How often it asks for work (5–3600) |
 | `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Requests per second of Nuclei (1–500). Console |
 | `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Certificate log search; `off` = certificates are not looked at. Console |
+| `OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL` | `https://github.com/projectdiscovery/nuclei-templates` | Where newer signed templates come from, once a day ([scanner.md](scanner.md) §4.6). A mirror with the same paths, or `off`. Console (on or off) |
 | `OPENLOG_SCANNER_GITHUB_TOKEN` / `OPENLOG_SCANNER_GITHUB_TOKEN_FILE` | `` | Read-only token for GitHub audits. Console, which gives it to enrolled scanners only |
 | `OPENLOG_SCANNER_GITHUB_API_URL` | `https://api.github.com` | API of GitHub, or of a GitHub Enterprise Server (`https://<host>/api/v3`). Console. The token from the console is only used with the address it was entered for |
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | Address of `openvasd`, e.g. `http://openvasd:3000`; empty = no network scans |

@@ -35,6 +35,8 @@ func (s *Server) attackRoutes(route func(string, auth.Action, accountFunc)) {
 	if s.addresses != nil {
 		route("GET /api/v1/security/addresses", auth.ActReadSecurity, s.getAddressSettings)
 		route("PUT /api/v1/security/addresses", auth.ActWriteSecurity, s.updateAddressSettings)
+		route("GET /api/v1/security/exposure", auth.ActReadSecurity, s.getExposure) // security_exposure.go
+		route("PUT /api/v1/security/exposure", auth.ActWriteSecurity, s.updateExposure)
 	}
 	if s.telegram != nil {
 		route("GET /api/v1/security/telegram", auth.ActReadSecurity, s.getTelegram)

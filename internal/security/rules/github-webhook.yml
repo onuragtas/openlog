@@ -1,0 +1,22 @@
+title: New webhook on GitHub
+id: openlog.github-webhook
+status: stable
+description: >-
+  A webhook was added since the last scan, or sends to another server than before. It tells that server about every push, with the names of files and
+  the texts of commits.
+level: high
+tags: [attack.exfiltration, attack.t1567]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: webhook_new}
+  condition: selection
+falsepositives:
+  - A new tool that the team connected.
+openlog:
+  finding: 'New webhook on {Where} to {Object}'
+  item: '{Where} {Object}'
+  remediation: >-
+    Check whose server it is. Remove the webhook if nobody knows it.
+  tests:
+    - {expect: match, event: {State: 'webhook_new', Object: 'hooks.example.net', Where: 'acme/shop'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

@@ -49,7 +49,7 @@ func startVulnerabilities(ctx context.Context, cfg config.Config, pool *pgxpool.
 	matcher := vuln.NewMatcher(conn, catalog, fetcher, vuln.NewInsertWriter(writers), vuln.MatcherOptions{
 		Database: cfg.ClickHouseDatabase, Cluster: cfg.ClickHouseCluster,
 		Interval: cfg.Vuln.MatchInterval, SyncInterval: cfg.Vuln.SyncInterval,
-		Exploits: catalog, ExploitFeeds: exploits,
+		Exploits: catalog, ExploitFeeds: exploits, Images: catalog,
 		Log: log.With("job", "vulnerability-matcher"), Registerer: reg,
 	})
 	log.Info("vulnerability matching enabled", "match_interval", cfg.Vuln.MatchInterval,

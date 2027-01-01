@@ -43,6 +43,7 @@ const (
 	AreaScanGitHub   = "scan_github"
 	AreaScanImage    = "scan_image"
 	AreaCodeScans    = "code_scans"
+	AreaOutside      = "outside"
 	AreaDMARC        = "dmarc"
 	AreaOrigin       = "program_origin"
 	AreaMachines     = "machines"
@@ -125,7 +126,10 @@ var techniqueNames = map[string]string{
 	"T1059.004": "Command and Scripting Interpreter: Unix Shell", "T1068": "Exploitation for Privilege Escalation", "T1070.002": "Indicator Removal: Clear Linux or Mac System Logs",
 	"T1070.003": "Indicator Removal: Clear Command History", "T1070.004": "Indicator Removal: File Deletion", "T1071": "Application Layer Protocol", "T1078": "Valid Accounts",
 	"T1090.003": "Proxy: Multi-hop Proxy", "T1095": "Non-Application Layer Protocol", "T1098": "Account Manipulation", "T1098.004": "Account Manipulation: SSH Authorized Keys",
-	"T1098.007": "Account Manipulation: Additional Local or Domain Groups", "T1105": "Ingress Tool Transfer", "T1110": "Brute Force", "T1110.001": "Brute Force: Password Guessing",
+	"T1133": "External Remote Services", "T1136.003": "Create Account: Cloud Account", "T1213.003": "Data from Information Repositories: Code Repositories",
+	"T1485": "Data Destruction", "T1567": "Exfiltration Over Web Service", "T1567.001": "Exfiltration Over Web Service: Exfiltration to Code Repository",
+	"T1583.001": "Acquire Infrastructure: Domains", "T1584.001": "Compromise Infrastructure: Domains", "T1584.002": "Compromise Infrastructure: DNS Server",
+	"T1677": "Poisoned Pipeline Execution", "T1098.007": "Account Manipulation: Additional Local or Domain Groups", "T1105": "Ingress Tool Transfer", "T1110": "Brute Force", "T1110.001": "Brute Force: Password Guessing",
 	"T1110.003": "Brute Force: Password Spraying", "T1111": "Multi-Factor Authentication Interception", "T1136.001": "Create Account: Local Account", "T1190": "Exploit Public-Facing Application",
 	"T1195.002": "Supply Chain Compromise: Compromise Software Supply Chain", "T1200": "Hardware Additions", "T1205": "Traffic Signaling", "T1489": "Service Stop", "T1490": "Inhibit System Recovery",
 	"T1496": "Resource Hijacking", "T1505.003": "Server Software Component: Web Shell", "T1525": "Implant Internal Image", "T1543.002": "Create or Modify System Process: Systemd Service",
@@ -395,6 +399,11 @@ func (s *Store) coverageAreas(ctx context.Context, orgID string, in CoverageInpu
 	scan(AreaScanGitHub, x.github)
 	scan(AreaScanImage, x.image)
 	plain(AreaCodeScans, x.code > 0, CoverageWaiting, WhyNoData, true)
+	outside, err := s.ExposureSettings(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	plain(AreaOutside, outside.Enabled, CoverageWaiting, WhyNotSet, true)
 	plain(AreaDMARC, x.dmarc, CoverageWaiting, WhyNotSet, true)
 	plain(AreaOrigin, x.origin, CoverageWaiting, WhyNotSet, true)
 	discovery, err := s.Discovery(ctx, orgID)

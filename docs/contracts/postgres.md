@@ -522,6 +522,7 @@ tables: scanning cannot be on without a recorded consent, and an organization ha
 
 `0126_security_scanner_enrollment` (D-170) adds `security_scanner_enrollments`, the one-time codes as SHA-256 with the key each was exchanged for, and `id`, `api_key_id` and `environment` to `security_scanners`.
 `0127_security_scan_options` adds the settings that scanners take from the console. They are a table of their own because an older api exports every column of `security_scan_settings`, and one of them is the encrypted GitHub token.
+`0160_security_scan_facts` (D-187) adds `security_scan_fact_sets` and `security_scan_facts`, what the last scan saw, and the columns `light` of `security_scan_jobs` and `nuclei_updates` of `security_scan_options`. `0161_security_outside_view` adds `container_images` (written by the vulnerability matcher, by tenant), `security_exposure_settings` and `security_exposure` ([security.md](security.md) §15 and §16).
 
 `0133_security_reviews` (D-173) adds `security_review_settings`, `security_reviews`, `security_review_steps` and `security_review_notes` ([security-review.md](security-review.md) §9). Two rules are in the tables: reviews cannot be on without a recorded consent and a key, and a finding has at most one review that waits or runs (partial unique index). `0134_security_questions` (D-177) adds `security_questions` and `security_question_steps`, the setting `questions`, and to `security_reviews` the Telegram message somebody waits under (`reply_*`).
 
