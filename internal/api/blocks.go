@@ -191,7 +191,7 @@ func (s *Server) blockGuard(r *http.Request, p *auth.Principal) security.BlockGu
 
 // ownHostAt returns the name of the organization's host that has reported this address in the last week.
 func (s *Server) ownHostAt(ctx context.Context, p *auth.Principal, a netip.Addr) (string, error) {
-	sc, err := s.db.Scope(p.TenantID)
+	sc, err := s.scannerScope(p)
 	if err != nil {
 		return "", err
 	}

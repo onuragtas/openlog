@@ -22,6 +22,7 @@ import { sloHandlers } from "./slos";
 import { jobHandlers } from "./jobs";
 import { changeHandlers } from "./changes";
 import { vulnerabilityHandlers } from "./vulnerabilities";
+import { blockingHandlers } from "./blocking";
 import { securityHandlers } from "./security";
 import { securitySensorHandlers } from "./security-sensor";
 import { syntheticHandlers } from "./synthetics";
@@ -350,6 +351,7 @@ export const handlers = [
   ...syntheticHandlers, // mocks/synthetics.ts: scheduled outside-in checks (D-132)
   ...jobHandlers, // mocks/jobs.ts: cron and heartbeat monitoring (D-141)
   ...changeHandlers, // mocks/changes.ts: what changed on a host (D-159)
+  ...blockingHandlers, // mocks/blocking.ts: addresses blocked at the firewall (D-178)
   ...securityHandlers, // mocks/security.ts: security findings, exceptions, rules and scans (D-161)
   ...securitySensorHandlers, // mocks/security-sensor.ts: sensors, events and the outbound allowlist (D-163)
   ...vulnerabilityHandlers, // mocks/vulnerabilities.ts: vulnerable packages per host (D-142)

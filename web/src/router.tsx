@@ -63,6 +63,7 @@ const SecurityLayout = lazyRouteComponent(() => import("@/routes/security"), "Se
 const SecurityFindingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingsPage");
 const SecurityFindingPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingPage");
 const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
+const SecurityBlocksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityBlocksPage");
 const SecuritySensorsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySensorsPage");
 const SecurityOutboundPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityOutboundPage");
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
@@ -808,8 +809,13 @@ const securityFindingsRoute = createRoute({
   validateSearch: (s: Record<string, unknown>): FindingsSearch => parseFindingsSearch(s),
   component: SecurityFindingsPage,
 });
+export interface SecurityFindingSearch {
+  /** open the form for blocking this address (internal/security/blocks.go BlockLink) */
+  block?: string;
+}
+
 // Notifications link here (internal/security/notify.go). No loader: reading a finding is audited, and a loader would run on hover.
-const securityFindingRoute = createRoute({ getParentRoute: () => securityRoute, path: "/findings/$id", component: SecurityFindingPage });
+const securityFindingRoute = createRoute({ getParentRoute: () => securityRoute, path: "/findings/$id", validateSearch: (s: Record<string, unknown>): SecurityFindingSearch => ({ block: str(s.block)?.slice(0, 45) }), component: SecurityFindingPage });
 
 export interface SecurityExceptionsSearch {
   /** the ended exceptions instead of the running ones */
@@ -821,6 +827,13 @@ const securityExceptionsRoute = createRoute({
   path: "/exceptions",
   validateSearch: (s: Record<string, unknown>): SecurityExceptionsSearch => ({ state: s.state === "ended" ? "ended" : undefined }),
   component: SecurityExceptionsPage,
+});
+
+const securityBlocksRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/blocks",
+  validateSearch: (s: Record<string, unknown>): SecurityExceptionsSearch => ({ state: s.state === "ended" ? "ended" : undefined }),
+  component: SecurityBlocksPage,
 });
 
 export interface SecuritySensorsSearch {
@@ -1277,6 +1290,7 @@ export const routeTree = rootRoute.addChildren([
       securityFindingsRoute,
       securityFindingRoute,
       securityExceptionsRoute,
+      securityBlocksRoute,
       securitySensorsRoute,
       securityOutboundRoute,
       securityRulesRoute,
