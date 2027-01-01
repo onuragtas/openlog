@@ -32,7 +32,9 @@ def test_collect(tmp_path):
         second / "flask-1.0.dist-info",
     ):
         d.mkdir(parents=True)
-    got, truncated = collect_packages([str(first), str(second), str(tmp_path / "missing")], {"flask": None, "yaml": None, "os.path": None})
+    got, truncated = collect_packages(
+        [str(first), str(second), str(tmp_path / "missing")], {"flask": None, "yaml": None, "os.path": None}
+    )
     assert got == [
         ["flask", "3.0.0", 1],
         ["backports-zoneinfo", "0.2.1"],
@@ -117,7 +119,9 @@ def test_a_forked_worker_reports_too():
         if pid: os.waitpid(pid, 0)
         os._exit(0)
     """
-    out = subprocess.run([sys.executable, "-c", textwrap.dedent(code)], capture_output=True, env=dict(os.environ), check=True, timeout=30)
+    out = subprocess.run(
+        [sys.executable, "-c", textwrap.dedent(code)], capture_output=True, env=dict(os.environ), check=True, timeout=30
+    )
     assert out.stdout == b"list list ", out
 
 

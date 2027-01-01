@@ -392,9 +392,12 @@ class _ServiceScreenState extends State<ServiceScreen>
           _chart(context, l.serviceLatencyChart, [
             for (final p in o.series) p.p95Ms ?? 0,
           ], colors.primary),
-        _chart(context, l.serviceErrorRateChart, [
-          for (final p in o.series) p.errorRate * 100,
-        ], severityTextColor(context, SeverityLevel.critical)),
+        _chart(
+          context,
+          l.serviceErrorRateChart,
+          [for (final p in o.series) p.errorRate * 100],
+          severityTextColor(context, SeverityLevel.critical),
+        ),
         if (o.series.any((p) => p.apdex != null))
           _chart(context, l.serviceApdexChart, [
             for (final p in o.series) p.apdex ?? 0,
