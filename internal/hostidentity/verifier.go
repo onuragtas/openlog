@@ -147,6 +147,16 @@ func (r Result) Verified() (string, bool) {
 	return r.HostID, r.Signed && r.Mode != ModeOff && r.Reason == ""
 }
 
+// Secrets reports whether passwords may go into the answer: the request is from a proven host that an administrator approved.
+func (r Result) Secrets() bool {
+	id, ok := r.Verified()
+	if !ok || r.org == nil {
+		return false
+	}
+	b, ok := r.org.host(id)
+	return ok && b.Secrets
+}
+
 // Refuse reports whether the whole request must be refused.
 func (r Result) Refuse() bool { return r.Mode == ModeEnforce && r.Reason != "" }
 

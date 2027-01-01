@@ -61,6 +61,12 @@ export function HostIdentityDetails({ host, canManage }: { host: HostIdentityHos
         <dd>
           <DateTimeText value={host.last_verified_at} relative />
         </dd>
+        {host.status === "active" && host.passwords_allowed !== undefined && (
+          <>
+            <dt className="text-muted-foreground">{t("fleet.identity.passwords")}</dt>
+            <dd data-testid="host-identity-passwords">{t(host.passwords_allowed ? "fleet.identity.passwordsSent" : "fleet.identity.passwordsWithheld")}</dd>
+          </>
+        )}
         {host.revoked_at && (
           <>
             <dt className="text-muted-foreground">{t("fleet.identity.revokedAt")}</dt>
@@ -135,6 +141,14 @@ export function HostIdentityDetails({ host, canManage }: { host: HostIdentityHos
       <FormError error={decide.error ?? forget.error} />
       {canManage && (
         <div className="flex flex-wrap gap-2">
+          {host.status === "active" && host.passwords_allowed === false && (
+            <ConfirmButton
+              label={t("fleet.identity.approveHost")}
+              confirmLabel={t("fleet.identity.approveConfirm")}
+              pending={busy}
+              onConfirm={() => decide.mutate({ decision: "approve", fingerprint: host.fingerprint })}
+            />
+          )}
           {host.status === "active" && (
             <ConfirmButton
               label={t("fleet.identity.revoke")}

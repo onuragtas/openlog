@@ -29,6 +29,7 @@ import {
   hostSetting,
   instanceInput,
   instanceSetting,
+  passwordNeeded,
   type ApplyPhase,
   type ConfigDraft,
 } from "@/lib/integration-settings";
@@ -51,14 +52,15 @@ export function useApplyState(hostId: string, snapshotTime: string | null | unde
 export function ApplyNotice({ phase }: { phase: ApplyPhase }) {
   const { t } = useTranslation();
   if (phase === "idle") return <p className="sr-only" aria-live="polite" />;
-  const text = phase === "sent" ? t("integrations.panel.config.phase.sent") : phase === "awaiting_status" ? t("integrations.panel.config.phase.awaitingStatus") : t("integrations.panel.config.phase.disabled");
+  const waiting = phase === "sent" || phase === "awaiting_status";
+  const text = t(`integrations.panel.config.phase.${phase === "awaiting_status" ? "awaitingStatus" : phase}`);
   return (
     <div
       role="status"
       data-testid="integration-apply-state"
-      className={cn("flex items-start gap-2 rounded-lg border p-3 text-sm", phase === "disabled" ? "border-warning/50 bg-warning/10" : "bg-muted/50")}
+      className={cn("flex items-start gap-2 rounded-lg border p-3 text-sm", waiting ? "bg-muted/50" : "border-warning/50 bg-warning/10")}
     >
-      {phase === "disabled" ? <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden="true" />}
+      {waiting ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
       <p className="min-w-0 break-words">{text}</p>
     </div>
   );
@@ -152,6 +154,7 @@ function ConfigForm({
   const [touched, setTouched] = useState(false);
   const fields = CONFIG_FIELDS[integration];
   const epError = endpointError(integration, draft.endpoint);
+  const needsPassword = passwordNeeded(integration, draft, existing);
   const save = useMutation({
     mutationFn: () => {
       const body = instanceInput(integration, hostId, instance, draft, existing);
@@ -169,7 +172,7 @@ function ConfigForm({
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (epError || !canManage) return;
+    if (epError || needsPassword || !canManage) return;
     save.mutate();
   };
   const disabled = !canManage || save.isPending;
@@ -233,13 +236,14 @@ function ConfigForm({
               disabled={disabled || draft.clearPassword}
               autoComplete="new-password"
               aria-describedby={existing?.password_set ? ids.passwordHelp : undefined}
+              aria-invalid={needsPassword}
               placeholder={existing?.password_set ? "••••••••" : ""}
               onChange={(e) => set({ password: e.target.value })}
             />
             {existing?.password_set && (
               <>
-                <p id={ids.passwordHelp} className="text-xs text-muted-foreground">
-                  {t("integrations.panel.config.passwordSet")}
+                <p id={ids.passwordHelp} className={cn("text-xs", needsPassword ? "text-destructive-text" : "text-muted-foreground")}>
+                  {t(needsPassword ? "integrations.panel.config.passwordAgain" : "integrations.panel.config.passwordSet")}
                 </p>
                 <label className="flex min-h-10 items-center gap-2 text-xs sm:min-h-0">
                   <input type="checkbox" className="size-4 accent-primary" disabled={disabled} checked={draft.clearPassword} onChange={(e) => set({ clearPassword: e.target.checked, password: "" })} />

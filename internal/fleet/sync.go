@@ -233,7 +233,8 @@ func (s *SyncService) handleSync(w http.ResponseWriter, r *http.Request) {
 		s.jsonError(w, http.StatusBadRequest, "invalid_argument", "host_id is required (at most 256 bytes)")
 		return
 	}
-	if !s.checkIdentity(w, r, tenantID, req.HostID, body) {
+	passwords, ok := s.checkIdentity(w, r, tenantID, req.HostID, body)
+	if !ok {
 		return
 	}
 	now := s.o.Now()
@@ -283,7 +284,7 @@ func (s *SyncService) handleSync(w http.ResponseWriter, r *http.Request) {
 				resp.Update = s.updateJSON(r, d, st.Policy, now)
 				rolloutID = d.RolloutID
 			}
-			resp.IntegrationsConfig = s.integrationsConfig(st, rep)
+			resp.IntegrationsConfig = s.integrationsConfig(st, rep, passwords)
 			resp.PHPAgent = s.phpAgentJSON(r, st, rep, in.Catalog, now)
 			resp.JavaAgent = s.javaAgentJSON(r, st, rep, in.Catalog, now)
 		}
@@ -302,11 +303,12 @@ func (s *SyncService) handleSync(w http.ResponseWriter, r *http.Request) {
 
 // checkIdentity verifies that the request comes from the host it names (docs/contracts/host-identity.md §5). All of a
 // sync is host data: it changes the host's fleet entry, and the answer carries the host's integration settings,
-// passwords included. It writes the response and returns false when the request is refused.
-func (s *SyncService) checkIdentity(w http.ResponseWriter, r *http.Request, tenantID, hostID string, body []byte) bool {
+// passwords included. It writes the response and returns ok false when the request is refused. passwords: the answer may
+// carry them, which takes a signature of an approved host in every mode, whatever else is accepted (§8).
+func (s *SyncService) checkIdentity(w http.ResponseWriter, r *http.Request, tenantID, hostID string, body []byte) (passwords, ok bool) {
 	id := s.o.Identity
 	if id == nil {
-		return true
+		return false, true
 	}
 	reason := ""
 	res, err := id.Verify(r.Context(), hostidentity.Request{TenantID: tenantID, LicenseKey: tenant.KeyFromHTTP(r.Header),
@@ -320,7 +322,7 @@ func (s *SyncService) checkIdentity(w http.ResponseWriter, r *http.Request, tena
 	if err != nil {
 		w.Header().Set("Retry-After", "5")
 		s.jsonError(w, http.StatusServiceUnavailable, "unavailable", "host identity temporarily unavailable, retry later")
-		return false
+		return false, false
 	}
 	if signed, ok := res.Verified(); ok && signed != hostID {
 		id.PayloadMismatch(&res, r.RemoteAddr)
@@ -329,17 +331,18 @@ func (s *SyncService) checkIdentity(w http.ResponseWriter, r *http.Request, tena
 		reason = res.Reason
 	}
 	if reason == "" {
-		return true
+		return res.Secrets(), true
 	}
 	hostidentity.SetRefused(w.Header(), reason)
 	s.jsonError(w, http.StatusForbidden, "host_identity", hostidentity.RefusedMessage(reason))
-	return false
+	return false, false
 }
 
 // integrationsConfig returns the host's remote integration config when its revision differs from the one the
 // agent reported, or nil (unchanged, settings unknown, or a password that cannot be decrypted: the agent keeps
-// its last config).
-func (s *SyncService) integrationsConfig(st OrgState, rep HostReport) *IntegrationsConfigJSON {
+// its last config). A host that may not have passwords gets the settings without one; if it applied the full ones earlier it
+// keeps them.
+func (s *SyncService) integrationsConfig(st OrgState, rep HostReport, passwords bool) *IntegrationsConfigJSON {
 	if !st.IntegrationsLoaded {
 		s.integrations.WithLabelValues("unavailable").Inc()
 		return nil
@@ -350,13 +353,22 @@ func (s *SyncService) integrationsConfig(st OrgState, rep HostReport) *Integrati
 		s.integrations.WithLabelValues("unchanged").Inc()
 		return nil
 	}
+	result := "sent"
+	if !passwords && intsettings.HasPasswords(eff) {
+		result = "withheld"
+		eff = intsettings.WithoutPasswords(eff)
+		if rev = intsettings.Revision(eff); rev == rep.IntegrationsConfigRevision {
+			s.integrations.WithLabelValues(result).Inc()
+			return nil
+		}
+	}
 	items, err := intsettings.AgentItems(s.o.Keys, eff)
 	if err != nil {
 		s.integrations.WithLabelValues("error").Inc()
 		s.warnDecrypt(st.OrgID, rep.HostID, err)
 		return nil
 	}
-	s.integrations.WithLabelValues("sent").Inc()
+	s.integrations.WithLabelValues(result).Inc()
 	return &IntegrationsConfigJSON{Revision: rev, Items: items}
 }
 

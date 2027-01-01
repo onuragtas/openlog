@@ -1,12 +1,14 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/fleet"
+	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/intsettings"
 )
 
@@ -113,6 +115,8 @@ type intHostJSON struct {
 	AppliedRevision      string  `json:"applied_revision"`
 	AppliedAt            *string `json:"applied_at"`
 	RemoteConfigDisabled bool    `json:"remote_config_disabled"`
+	// PasswordsWithheld is why settings with a password do not reach the host: "", identity_off, no_key or not_approved.
+	PasswordsWithheld string `json:"passwords_withheld"`
 }
 
 // ---- handlers ----
@@ -145,6 +149,9 @@ func (s *Server) listIntegrationSettings(w http.ResponseWriter, r *http.Request,
 			}
 		}
 	}
+	if err == nil && host != nil && intsettings.HasPasswords(items) {
+		host.PasswordsWithheld, err = s.passwordsWithheld(r.Context(), p.OrgID, hostID)
+	}
 	if err != nil {
 		return err
 	}
@@ -154,6 +161,30 @@ func (s *Server) listIntegrationSettings(w http.ResponseWriter, r *http.Request,
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": out, "host": host})
 	return nil
+}
+
+// passwordsWithheld says why a sync of the host is answered without passwords (docs/contracts/host-identity.md §8).
+func (s *Server) passwordsWithheld(ctx context.Context, orgID, hostID string) (string, error) {
+	if s.hostIdentity == nil {
+		return "", nil
+	}
+	o, err := s.hostIdentity.Overview(ctx, orgID)
+	if err != nil {
+		return "", err
+	}
+	if o.Mode == hostidentity.ModeOff {
+		return "identity_off", nil
+	}
+	h, err := s.hostIdentity.Host(ctx, orgID, hostID)
+	switch {
+	case errors.Is(err, hostidentity.ErrNotFound):
+		return "no_key", nil
+	case err != nil:
+		return "", err
+	case h.Status != hostidentity.StatusActive || !h.PasswordsAllowed:
+		return "not_approved", nil
+	}
+	return "", nil
 }
 
 func (s *Server) createIntegrationSetting(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {

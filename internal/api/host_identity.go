@@ -74,6 +74,7 @@ type hostIdentityOverviewJSON struct {
 	Counts struct {
 		Active     int `json:"active"`
 		Revoked    int `json:"revoked"`
+		Unapproved int `json:"unapproved"`
 		Pending    int `json:"pending"`
 		Failing    int `json:"failing"`
 		Unenrolled int `json:"unenrolled"`
@@ -83,6 +84,7 @@ type hostIdentityOverviewJSON struct {
 func hostIdentityOverview(o hostidentity.Overview) hostIdentityOverviewJSON {
 	out := hostIdentityOverviewJSON{Mode: string(o.Mode)}
 	out.Counts.Active, out.Counts.Revoked, out.Counts.Pending = o.Active, o.Revoked, o.Pending
+	out.Counts.Unapproved = o.Unapproved
 	out.Counts.Failing, out.Counts.Unenrolled = o.Failing, o.Unenrolled
 	return out
 }
@@ -105,24 +107,25 @@ type hostIdentityFailureJSON struct {
 }
 
 type hostIdentityHostJSON struct {
-	HostID          string                    `json:"host_id"`
-	HostName        string                    `json:"host_name"`
-	Fingerprint     string                    `json:"fingerprint"`
-	Status          string                    `json:"status"`
-	EnrolledAt      string                    `json:"enrolled_at"`
-	EnrolledFrom    string                    `json:"enrolled_from"`
-	LastVerifiedAt  *string                   `json:"last_verified_at"`
-	ApprovedAt      *string                   `json:"approved_at"`
-	ApprovedByEmail *string                   `json:"approved_by_email"`
-	RevokedAt       *string                   `json:"revoked_at"`
-	OtherKeys       []hostIdentityKeyJSON     `json:"other_keys"`
-	Failures        []hostIdentityFailureJSON `json:"failures"`
+	HostID           string                    `json:"host_id"`
+	HostName         string                    `json:"host_name"`
+	Fingerprint      string                    `json:"fingerprint"`
+	Status           string                    `json:"status"`
+	EnrolledAt       string                    `json:"enrolled_at"`
+	EnrolledFrom     string                    `json:"enrolled_from"`
+	LastVerifiedAt   *string                   `json:"last_verified_at"`
+	ApprovedAt       *string                   `json:"approved_at"`
+	ApprovedByEmail  *string                   `json:"approved_by_email"`
+	RevokedAt        *string                   `json:"revoked_at"`
+	PasswordsAllowed bool                      `json:"passwords_allowed"`
+	OtherKeys        []hostIdentityKeyJSON     `json:"other_keys"`
+	Failures         []hostIdentityFailureJSON `json:"failures"`
 }
 
 func hostIdentityHost(h hostidentity.Host) hostIdentityHostJSON {
 	out := hostIdentityHostJSON{HostID: h.HostID, HostName: h.HostName, Fingerprint: h.Fingerprint, Status: h.Status,
 		EnrolledAt: formatTime(h.EnrolledAt), EnrolledFrom: h.EnrolledFrom, LastVerifiedAt: optTime(h.LastVerifiedAt),
-		ApprovedAt: optTime(h.ApprovedAt), ApprovedByEmail: optString(h.ApprovedBy), RevokedAt: optTime(h.RevokedAt),
+		ApprovedAt: optTime(h.ApprovedAt), ApprovedByEmail: optString(h.ApprovedBy), RevokedAt: optTime(h.RevokedAt), PasswordsAllowed: h.PasswordsAllowed && h.Status == hostidentity.StatusActive,
 		OtherKeys: []hostIdentityKeyJSON{}, Failures: []hostIdentityFailureJSON{}}
 	for _, c := range h.Candidates {
 		out.OtherKeys = append(out.OtherKeys, hostIdentityKeyJSON{Fingerprint: c.Fingerprint, Status: c.Status, Requests: c.Requests,

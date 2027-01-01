@@ -1649,17 +1649,18 @@ anahtarları dahil); değişiklikler tarayıcı oturumunda bir admin ya da owner
 
 ### `GET /api/v1/host-identity` · `PUT /api/v1/host-identity` `{"mode": "off"|"observe"|"enforce"}` {#get-api-v1-host-identity-put-api-v1-host-identity-mode-off-observe-enforce}
 ```json
-{"mode": "observe", "counts": {"active": 41, "revoked": 0, "pending": 1, "failing": 2, "unenrolled": 3}}
+{"mode": "observe", "counts": {"active": 41, "revoked": 0, "unapproved": 2, "pending": 1, "failing": 2, "unenrolled": 3}}
 ```
-`pending`: başka bir anahtarı karar bekleyen host'lar. `failing`: son 24 saatte bir denetimi geçemeyen host'lar, yani `enforce`'un reddedeceği.
+`pending`: başka bir anahtarı karar bekleyen host'lar. `unapproved`: anahtarı kabul edilen ama kimse onaylamadığı için entegrasyon parolası almayan
+host'lar ([host-identity.md](/tr/contracts/host-identity) §8). `failing`: son 24 saatte bir denetimi geçemeyen host'lar, yani `enforce`'un reddedeceği.
 `unenrolled`: son 24 saatte sync yapan ve anahtarı olmayan agent'lar. Denetim: `host_identity.mode`.
 
 ### `GET /api/v1/host-identity/hosts?state=&q=&limit=&cursor=` {#get-api-v1-host-identity-hosts-state-q-limit-cursor}
-Anahtarı olan host'lar, host id sırasıyla. `state`: `pending`, `failing`, `revoked` ya da hepsi için boş; `q` host adında ya da id'sinde geçen metin;
+Anahtarı olan host'lar, host id sırasıyla. `state`: `pending`, `unapproved`, `failing`, `revoked` ya da hepsi için boş; `q` host adında ya da id'sinde geçen metin;
 `limit` varsayılan 100, en fazla 500; `next_cursor` ya da null.
 ```json
 {"hosts": [{"host_id": "…", "host_name": "db-1", "fingerprint": "…64 hex…", "status": "active", "enrolled_at": "…", "enrolled_from": "192.0.2.10",
-            "last_verified_at": "…" | null, "approved_at": "…" | null, "approved_by_email": "…" | null, "revoked_at": null,
+            "last_verified_at": "…" | null, "approved_at": "…" | null, "approved_by_email": "…" | null, "revoked_at": null, "passwords_allowed": true,
             "other_keys": [{"fingerprint": "…", "status": "pending", "requests": 42, "first_seen_at": "…", "last_seen_at": "…", "last_address": "192.0.2.11"}],
             "failures": [{"reason": "key_mismatch", "requests": 42, "first_at": "…", "last_at": "…", "last_address": "192.0.2.11"}]}],
  "next_cursor": null}
@@ -1670,7 +1671,8 @@ Anahtarı olan host'lar, host id sırasıyla. `state`: `pending`, `failing`, `re
 `{"mode": "observe", "host": Host | null}`: host id'ye bağlı anahtar yoksa `null`.
 
 ### `POST /api/v1/host-identity/hosts/{host_id}/approve` · `…/reject` · `…/revoke` `{"fingerprint"}` {#post-api-v1-host-identity-hosts-host-id-approve-reject-revoke-fingerprint}
-Host'u döner. `approve` ve `reject`, `other_keys`'ten biri hakkında, `revoke` host'un kendi anahtarı hakkındadır. Parmak izi 64 hex basamak değilse
+Host'u döner. `reject`, `other_keys`'ten biri hakkında, `revoke` host'un kendi anahtarı hakkındadır. `approve` ikisi için de
+kullanılır: `other_keys`'ten biri host'un anahtarı olur, host'un kendi anahtarı ise yerinde kalır. Her iki durumda host artık entegrasyon parolalarını alabilir. Parmak izi 64 hex basamak değilse
 `400`, host'un öyle bir anahtarı yoksa `404`, iptal edilecek anahtar artık host'unki değilse `409`. Denetim: `host_identity.approve`, `.reject`, `.revoke`.
 
 ### `DELETE /api/v1/host-identity/hosts/{host_id}` {#delete-api-v1-host-identity-hosts-host-id}
@@ -1702,13 +1704,15 @@ match'siz olanlar; sonra oluşturulma zamanına göre) ve host'un revizyonları:
 ```json
 {"items": [IntegrationSetting],
  "host": {"host_id": "h1", "revision": "sha256:…", "applied_revision": "sha256:…", "applied_at": "…",
-          "remote_config_disabled": false} | null}
+          "remote_config_disabled": false, "passwords_withheld": ""} | null}
 ```
 - `revision`: sync'in şu an bu host'a gönderdiği revizyon. `applied_revision`: ajanın son
   sync'inde bildirdiği revizyon (`""` = henüz yok veya host hiç sync yapmadı); `applied_at`: o sync'in zamanı (`applied_revision`
   `""` ise null). `applied_revision == revision` olduğunda ajan güncel ayarları çalıştırır. Kaydedilen değişiklik
   ajanın sonraki sync'ine kadar bekler.
 - `remote_config_disabled`: ajan `"disabled"` bildirdi (uzak yapılandırma kendi config dosyasında kapalı).
+- `passwords_withheld`: parolası olan ayarların bu host'a neden gönderilmediği: `identity_off`, `no_key` ya da `not_approved`
+  ([host-identity.md](/tr/contracts/host-identity) §8); gönderiliyorsa ya da hiçbirinin parolası yoksa `""`.
 - 256 byte'ı aşan `host_id` için `400`.
 
 ### `POST /api/v1/integrations/settings` · `PUT /api/v1/integrations/settings/{id}` · `DELETE …/{id}` {#post-api-v1-integrations-settings-·-put-api-v1-integrations-settings-id-·-delete-id}
@@ -1721,7 +1725,8 @@ match'siz olanlar; sonra oluşturulma zamanına göre) ve host'un revizyonları:
 `POST` → `201` IntegrationSetting; `PUT` → `200` (sır olmayan her alanı değiştirir: gönderilmeyen alanlar boş olur,
 `enabled` varsayılan olarak true); `DELETE` → `204`. Yalnızca `integration` zorunludur; `host_id` null veya `""` = tüm host'lar.
 `password`: gönderilmez veya null olursa `PUT`'ta saklanan parola korunur (`POST`'ta yok), `""` onu temizler, bir değer onu değiştirir;
-parolasız bir entegrasyona geçmek onu temizler. Bilinmeyen id için `404`.
+parolasız bir entegrasyona geçmek onu temizler. Bilinmeyen id için `404`. Saklanan parola yeni bir yere gönderilmez: parolası olan bir
+ayarın `endpoint`, `host_id`, `integration` ya da `match` alanını değiştirip parolayı vermeyen bir `PUT` reddedilir (`400`).
 
 - `400 invalid_argument`: bilinmeyen entegrasyon; entegrasyonun kullanmadığı boş olmayan bir alan (nginx: `endpoint`;
   redis, mysql: `endpoint`, `username`, `password`; postgresql: ayrıca `database`, `databases`; docker: yalnızca `enabled` ve
@@ -2279,7 +2284,8 @@ bilerek kontrol başına "doğrulamayı atla" yoktur, çünkü doğrulamayan tls
 API **leader**'ı zamanı gelen kontrolleri kontrol, aralık ve konum başına bir çalışma olarak yürütür; alma işlemi
 zamanlama satırını aynı ifadede ilerletir, yani leader'lık pod'lar arasında taşınırken bile bir kontrol iki kez çalışmaz. Kontrol,
 sunucunun bir üye adına yaptığı istektir, bu yüzden korunur: `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` yoksa yalnızca public adresler (SSRF koruması, DNS çözümlemesinden sonra bağlantı başına kontrol edilir),
-yönlendirme sınırı ve yanıt boyutu sınırı ([config.md](/tr/contracts/config#synthetic-monitoring-api-allinone-d-132)).
+yönlendirme sınırı ve yanıt boyutu sınırı ([config.md](/tr/contracts/config#synthetic-monitoring-api-allinone-d-132)). openlog'un kendi veritabanları ve iç portları
+ile bulut metadata servisi her durumda reddedilir (`error_kind` `blocked`); geçemeyen bir `json_path` beklentisi yanıttaki değeri yazmaz.
 
 Her çalışma ayrıca iki gauge veri noktası olarak yazılır, böylece **metrik alert kuralları** ([alerting.md](/tr/contracts/alerting)
 §2.2) ve dashboard'lar bir kontrolü diğer metrikler gibi izler ve 1 dakikalık rollup onu 395 gün tutar

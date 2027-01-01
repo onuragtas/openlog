@@ -1667,6 +1667,17 @@ class LEn extends L {
   String get identityRevoked => 'Revoked';
 
   @override
+  String get identityUnapproved => 'Without passwords';
+
+  @override
+  String get identityPasswordsSent =>
+      'Integration passwords are sent to this host.';
+
+  @override
+  String get identityPasswordsWithheld =>
+      'Integration passwords are not sent to this host until an admin approves it in the web console.';
+
+  @override
   String get identityUnenrolled => 'Without a key';
 
   @override
@@ -4932,6 +4943,22 @@ class LEn extends L {
 
   @override
   String get integPasswordKeep => 'Leave empty to keep the stored password.';
+
+  @override
+  String get integPasswordAgain =>
+      'The endpoint changed. Enter the password again: a saved password is not sent to a new place.';
+
+  @override
+  String get integPasswordsIdentityOff =>
+      'Settings with a password are not sent to this host: host identity is off. An admin can switch it to observe in the web console, on the Fleet page.';
+
+  @override
+  String get integPasswordsNoKey =>
+      'Settings with a password are not sent to this host: its agent does not sign. Update the agent, or remove host.identity: off from its config.yaml.';
+
+  @override
+  String get integPasswordsNotApproved =>
+      'Settings with a password are not sent to this host yet. An admin approves it in the web console, on the host\'s Overview tab.';
 
   @override
   String get integPasswordClear => 'Clear the stored password';

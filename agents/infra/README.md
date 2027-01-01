@@ -146,8 +146,8 @@ instance is its own OTLP resource: host resource + `openlog.discovery.id`, `open
 
 **Configure from the UI (no SSH):** on a host's integration panel, `needs_configuration`/`error` statuses show a form (endpoint, username,
 password, database, enabled) and a "disable on this host" switch. Settings are stored per organization (all hosts or one host; passwords
-encrypted with `OPENLOG_SECRETS_KEY`, never shown again) and reach the agent with its next sync (≤ 5 min by default). The agent merges them over
-`config.yaml` (remote wins per field), keeps the last received set in `/var/lib/openlog-infra-agent/integrations-remote.json` (0600) and applies
+encrypted with `OPENLOG_SECRETS_KEY`, never shown again) and reach the agent with its next sync (≤ 5 min by default); those with a password once an admin has approved the host (`docs/operations/host-identity.md`). The agent merges them over
+`config.yaml` (remote wins per field; a password from here is not used with an endpoint from there unless that is on this host), keeps the last received set in `/var/lib/openlog-infra-agent/integrations-remote.json` (0600) and applies
 them without a restart; `journalctl -u openlog-infra-agent | grep "remote integration config"` shows the applied revision. Set
 `integrations.remote_config: false` to manage integrations only through this file (the UI then shows remote config as disabled for the host).
 

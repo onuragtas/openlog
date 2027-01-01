@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IntegrationSetting, IntegrationSettingsHost } from "@/api/integrationSettings";
-import { applyPhase, disabledOnHost, draftFrom, endpointError, hostSetting, instanceInput, instanceSetting } from "./integration-settings";
+import { applyPhase, disabledOnHost, draftFrom, endpointError, hostSetting, instanceInput, instanceSetting, passwordNeeded } from "./integration-settings";
 
 function setting(p: Partial<IntegrationSetting>): IntegrationSetting {
   return {
@@ -64,6 +64,21 @@ describe("settings of a panel", () => {
   });
 });
 
+describe("passwordNeeded", () => {
+  const stored = { endpoint: "127.0.0.1:6379", password_set: true } as Parameters<typeof passwordNeeded>[2];
+  const draft = (p: Partial<Parameters<typeof passwordNeeded>[1]>) => ({ ...draftFrom(undefined), endpoint: "127.0.0.1:6379", ...p });
+  it("asks again only when a saved password would go to another endpoint", () => {
+    expect(passwordNeeded("redis", draft({}), stored)).toBe(false);
+    expect(passwordNeeded("redis", draft({ username: "x" }), stored)).toBe(false);
+    expect(passwordNeeded("redis", draft({ endpoint: "192.0.2.1:6379" }), stored)).toBe(true);
+    expect(passwordNeeded("redis", draft({ endpoint: "" }), stored)).toBe(true);
+    expect(passwordNeeded("redis", draft({ endpoint: "192.0.2.1:6379", password: "pw" }), stored)).toBe(false);
+    expect(passwordNeeded("redis", draft({ endpoint: "192.0.2.1:6379", clearPassword: true }), stored)).toBe(false);
+    expect(passwordNeeded("redis", draft({ endpoint: "192.0.2.1:6379" }), { ...stored!, password_set: false })).toBe(false);
+    expect(passwordNeeded("redis", draft({ endpoint: "192.0.2.1:6379" }), undefined)).toBe(false);
+  });
+});
+
 describe("applyPhase", () => {
   const host = (p: Partial<IntegrationSettingsHost>): IntegrationSettingsHost => ({
     host_id: "h1", revision: "sha256:b", applied_revision: "sha256:b", applied_at: "2026-09-13T10:00:00Z", remote_config_disabled: false, ...p,
@@ -80,5 +95,9 @@ describe("applyPhase", () => {
     expect(applyPhase(host({}), null, "2026-09-13T09:00:00Z")).toBe("idle");
     // A change saved elsewhere that the agent has not applied yet.
     expect(applyPhase(host({ applied_revision: "sha256:a" }), null, null)).toBe("sent");
+    // Passwords that are held back are not "on their way", and an agent that has them keeps them.
+    expect(applyPhase(host({ applied_revision: "sha256:a", passwords_withheld: "not_approved" }), null, null)).toBe("not_approved");
+    expect(applyPhase(host({ passwords_withheld: "not_approved" }), null, null)).toBe("idle");
+    expect(applyPhase(host({ applied_revision: "sha256:a", passwords_withheld: "newer" }), null, null)).toBe("sent");
   });
 });

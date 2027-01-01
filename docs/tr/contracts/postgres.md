@@ -378,7 +378,7 @@ Host başına bir imza anahtarı ([host-identity.md](/tr/contracts/host-identity
 
 - `host_identities`: `(org_id, host_id)` PK, `public_key` (32 bayt), `status` (`active`·`revoked`), `enrolled_at` (bu anahtarın bağlandığı an),
   `enrolled_from` (ingest'in gördüğü adres), `last_verified_at` (en fazla dakikada bir), `approved_by`/`approved_at` (NULL = ilk kullanımda bağlandı),
-  `revoked_at`. Ingest `INSERT … ON CONFLICT DO NOTHING` ile yazar; iki ilk kayıt arasında birincil anahtar karar verir.
+  `revoked_at`, `secrets_allowed` (0119: entegrasyon parolaları gönderilebilir; onayla ve daha önce bağlanmış host'larda açılır). Ingest `INSERT … ON CONFLICT DO NOTHING` ile yazar; iki ilk kayıt arasında birincil anahtar karar verir.
 - `host_identity_candidates`: bağlı bir host için imza atan diğer anahtarlar. `(org_id, host_id, public_key)` PK, `status`
   (`pending`·`rejected`·`replaced`), `first_seen_at`, `last_seen_at`, `requests`, `last_addr`, `decided_by`, `decided_at`. Host başına en fazla 20 bekleyen.
 - `host_identity_failures`: bağlı host başına, bir denetimi geçemeyen istekler. `(org_id, host_id, reason)` PK, `requests`, `first_at`, `last_at`, `last_addr`.

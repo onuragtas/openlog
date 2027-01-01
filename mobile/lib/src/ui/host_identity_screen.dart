@@ -105,6 +105,15 @@ class HostIdentityView extends StatelessWidget {
             final at? => l.identityLastVerified(relativeTimeOf(l, at)),
             null => l.identityNeverVerified,
           }, style: muted),
+          // Null: an older server, which sends them to every host.
+          if (h.status == 'active' && h.passwordsAllowed != null)
+            Text(
+              h.passwordsAllowed!
+                  ? l.identityPasswordsSent
+                  : l.identityPasswordsWithheld,
+              key: const Key('identity-passwords'),
+              style: muted,
+            ),
           if (h.otherKeys.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(l.identityOtherKeys, style: theme.textTheme.titleSmall),
@@ -216,6 +225,7 @@ class _HostIdentitiesScreenState extends State<HostIdentitiesScreen> {
 
   String _state(L l, String state) => switch (state) {
     'pending' => l.identityPending,
+    'unapproved' => l.identityUnapproved,
     'failing' => l.identityFailing,
     'revoked' => l.identityRevoked,
     _ => l.identityAll,
@@ -250,6 +260,8 @@ class _HostIdentitiesScreenState extends State<HostIdentitiesScreen> {
                     for (final (label, value) in [
                       (l.identityActive, o.counts.active),
                       (l.identityPending, o.counts.pending),
+                      if (o.counts.unapproved case final n?)
+                        (l.identityUnapproved, n),
                       (l.identityFailing, o.counts.failing),
                       (l.identityRevoked, o.counts.revoked),
                       (l.identityUnenrolled, o.counts.unenrolled),

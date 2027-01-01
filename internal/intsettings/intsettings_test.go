@@ -154,9 +154,25 @@ func TestManagerPasswordAndAudit(t *testing.T) {
 		t.Fatalf("duplicate: %v", err)
 	}
 	// Omitted password keeps the stored ciphertext.
-	kept, err := m.Update(ctx, "o", s.ID, intsettings.Input{Integration: "redis", Username: "u"}, a)
+	kept, err := m.Update(ctx, "o", s.ID, intsettings.Input{Integration: "redis", Endpoint: "127.0.0.1:6379", Username: "u"}, a)
 	if err != nil || kept.PasswordEnc != s.PasswordEnc || !kept.CreatedAt.Equal(s.CreatedAt) {
 		t.Fatalf("keep: %+v %v", kept, err)
+	}
+	// It is not sent anywhere else without being entered again, and the refusal changes nothing.
+	for name, in := range map[string]intsettings.Input{
+		"endpoint":    {Integration: "redis", Endpoint: "attacker.example:6379"},
+		"no endpoint": {Integration: "redis"},
+		"host":        {Integration: "redis", Endpoint: "127.0.0.1:6379", HostID: ptr("h9")},
+		"match":       {Integration: "redis", Endpoint: "127.0.0.1:6379", Match: &intsettings.Match{Port: ptr(6380)}},
+		"integration": {Integration: "mysql", Endpoint: "127.0.0.1:6379"},
+	} {
+		var ve *intsettings.ValidationError
+		if _, err := m.Update(ctx, "o", s.ID, in, a); !errors.As(err, &ve) || !strings.Contains(ve.Msg, "password") {
+			t.Errorf("%s changed with the stored password: %v", name, err)
+		}
+	}
+	if got, _ := st.GetSetting(ctx, "o", s.ID); got.Endpoint != "127.0.0.1:6379" || got.PasswordEnc != s.PasswordEnc {
+		t.Fatalf("refused update stored: %+v", got)
 	}
 	// Changing to an integration without passwords drops it.
 	ng, err := m.Update(ctx, "o", s.ID, intsettings.Input{Integration: "nginx"}, a)
@@ -186,8 +202,7 @@ func TestManagerPasswordAndAudit(t *testing.T) {
 	if strings.Join(actions, ",") != "integration_setting.create,integration_setting.update,integration_setting.update,integration_setting.update,integration_setting.update,integration_setting.delete" {
 		t.Fatalf("audit = %v", actions)
 	}
-	// PUT replaces every non-secret field: the omitted endpoint is cleared.
-	if d := audit[1].Details; d["password_changed"] != false || strings.Join(d["changed"].([]string), ",") != "endpoint,username" {
+	if d := audit[1].Details; d["password_changed"] != false || strings.Join(d["changed"].([]string), ",") != "username" {
 		t.Errorf("update details = %v", d)
 	}
 	if d := audit[4].Details; d["password_changed"] != true {
@@ -201,5 +216,20 @@ func TestManagerPasswordAndAudit(t *testing.T) {
 	}
 	if _, err := nokey.Create(ctx, "o", intsettings.Input{Integration: "mysql", Endpoint: "db:3306"}, a); err != nil {
 		t.Fatalf("no key without password: %v", err)
+	}
+}
+
+func TestWithoutPasswords(t *testing.T) {
+	ss := []intsettings.Setting{
+		{ID: "a", Integration: "redis", Enabled: true, PasswordEnc: "x"},
+		{ID: "b", Integration: "mysql", PasswordEnc: "x"}, // switched off: must stay off
+		{ID: "c", Integration: "nginx", Enabled: true},
+	}
+	got := intsettings.WithoutPasswords(ss)
+	if len(got) != 2 || got[0].ID != "b" || got[0].PasswordEnc != "" || got[1].ID != "c" || intsettings.HasPasswords(got) {
+		t.Fatalf("without passwords: %+v", got)
+	}
+	if !intsettings.HasPasswords(ss) || ss[1].PasswordEnc == "" {
+		t.Fatal("the input changed")
 	}
 }

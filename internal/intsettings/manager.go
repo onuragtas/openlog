@@ -146,7 +146,8 @@ func (m *Manager) Create(ctx context.Context, orgID string, in Input, a Actor) (
 }
 
 // Update replaces a setting's fields. The password is kept when in.Password is nil (and cleared when the new
-// integration does not use one), cleared when "", and replaced otherwise.
+// integration does not use one), cleared when "", and replaced otherwise. A stored password is never sent somewhere new:
+// changing where it goes needs it entered again, because whoever may edit a setting may not read its password.
 func (m *Manager) Update(ctx context.Context, orgID, id string, in Input, a Actor) (Setting, error) {
 	old, err := m.store.GetSetting(ctx, orgID, id)
 	if err != nil {
@@ -157,6 +158,9 @@ func (m *Manager) Update(ctx context.Context, orgID, id string, in Input, a Acto
 		return Setting{}, err
 	}
 	s.ID, s.OrgID, s.CreatedAt = old.ID, old.OrgID, old.CreatedAt
+	if in.Password == nil && old.PasswordEnc != "" && AllowsPassword(s.Integration) && redirects(old, s) {
+		return Setting{}, invalidf("enter the password again: endpoint, host, integration or match changed, and a stored password is not sent to a new place (\"\" removes it)")
+	}
 	switch {
 	case in.Password == nil && AllowsPassword(s.Integration):
 		s.PasswordEnc = old.PasswordEnc
@@ -178,6 +182,11 @@ func (m *Manager) Update(ctx context.Context, orgID, id string, in Input, a Acto
 	}
 	m.audit(ctx, a, "integration_setting.update", s, details)
 	return s, nil
+}
+
+// redirects reports whether b sends its credentials somewhere a did not.
+func redirects(a, b Setting) bool {
+	return a.Endpoint != b.Endpoint || a.HostID != b.HostID || a.Integration != b.Integration || !a.Match.equal(b.Match)
 }
 
 // Delete removes a setting.

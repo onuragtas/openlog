@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -378,6 +379,27 @@ func agentItem(s Setting, password string) AgentItem {
 		it.Match = &AgentMatch{Port: s.Match.Port, Container: s.Match.Container, Endpoint: s.Match.Endpoint, Instance: s.Match.Instance}
 	}
 	return it
+}
+
+// HasPasswords reports whether one of the settings has a password.
+func HasPasswords(ss []Setting) bool {
+	return slices.ContainsFunc(ss, func(s Setting) bool { return s.PasswordEnc != "" })
+}
+
+// WithoutPasswords is what a host gets that may not have passwords: the settings that have none. One that is switched off stays,
+// without its password, because leaving it out would switch the integration on.
+func WithoutPasswords(effective []Setting) []Setting {
+	out := make([]Setting, 0, len(effective))
+	for _, s := range effective {
+		if s.PasswordEnc != "" {
+			if s.Enabled {
+				continue
+			}
+			s.PasswordEnc = ""
+		}
+		out = append(out, s)
+	}
+	return out
 }
 
 // Revision identifies effective settings: "sha256:" + hex(sha256(JSON of the agent items with each password

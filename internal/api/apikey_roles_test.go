@@ -170,3 +170,21 @@ func TestAPIKeyAuditNamesTheKey(t *testing.T) {
 		t.Errorf("key creation by a user = %+v", ev)
 	}
 }
+
+// Members are managed by signed-in people only: an API key with the admin role can neither change nor remove one.
+func TestAPIKeyCannotManageMembers(t *testing.T) {
+	e := newAccountEnv(t)
+	owner := e.login(t, "owner@example.com", ownerPassword)
+	member := e.addMember(t, owner, "member@example.com", "member")
+	id := decode[meJSON](t, member.do(http.MethodGet, "/api/v1/auth/me", nil)).User.ID
+	key := &client{t: t, h: e.h, bearer: createKey(t, owner, "automation", "admin")}
+	if rec := key.do(http.MethodPatch, "/api/v1/members/"+id, map[string]string{"role": "viewer"}); rec.Code != http.StatusForbidden {
+		t.Errorf("change with a key: %d %s", rec.Code, rec.Body)
+	}
+	if rec := key.do(http.MethodDelete, "/api/v1/members/"+id, nil); rec.Code != http.StatusForbidden {
+		t.Errorf("remove with a key: %d %s", rec.Code, rec.Body)
+	}
+	if rec := owner.do(http.MethodDelete, "/api/v1/members/"+id, nil); rec.Code != http.StatusNoContent {
+		t.Errorf("remove as the owner: %d %s", rec.Code, rec.Body)
+	}
+}

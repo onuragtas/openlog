@@ -184,7 +184,8 @@ func TestPGIntegrationSettings(t *testing.T) {
 		got.UpdatedByEmail != a.Email {
 		t.Fatalf("get = %+v, %v", got, err)
 	}
-	if _, err := m.Update(ctx, org, s1.ID, intsettings.Input{Integration: "postgresql", Username: "mon"}, a); err != nil {
+	if _, err := m.Update(ctx, org, s1.ID, intsettings.Input{Integration: "postgresql", Endpoint: "127.0.0.1:5432",
+		Match: &intsettings.Match{Port: ptrInt(5432)}, Username: "mon"}, a); err != nil {
 		t.Fatal(err)
 	}
 

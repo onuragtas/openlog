@@ -317,7 +317,7 @@ curl -fsSL https://github.com/onuragtas/openlog/releases/latest/download/install
 docker compose -p openlog -f /opt/openlog-server/docker-compose.yml --env-file /opt/openlog-server/.env ps
 ```
 
-The installer keeps the copied `.env` (secrets are never regenerated; missing settings are appended), writes the
+The installer keeps the copied `.env` (secrets are never regenerated, except the published default password of the ClickHouse read user; missing settings are appended), writes the
 compose files of the running or newer release, recreates the containers from them in the same project and starts the
 updater from the new directory. Settings from a `docker-compose.override.yml` must be moved into `.env` first
 (install-server.sh and the updater use only `docker-compose.yml` and `.env`; data exports have the volume

@@ -97,8 +97,9 @@ func (s *Service) RemoveMember(ctx context.Context, p *Principal, userID string,
 		return s.fail(err)
 	}
 	if userID != p.UserID {
-		if !p.Role.Can(ActManageMembers) {
-			return denied("your role (" + string(p.Role) + ") does not allow this operation")
+		// The gate, not Role.Can: removing somebody is for a signed-in person, whatever role an API key has.
+		if err := s.gate(p, ActManageMembers); err != nil {
+			return err
 		}
 		if cur.Role == RoleOwner && p.Role != RoleOwner {
 			return denied("only owners can remove an owner")

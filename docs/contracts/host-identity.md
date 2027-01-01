@@ -136,7 +136,7 @@ over HTTP or gRPC, **host data** is:
 - metrics and logs of a resource without `service.name`;
 - metrics named `system.*`, `container.*` or `k8s.*`, whoever sends them;
 - log records whose event name starts with `openlog.` (inventory, database monitoring);
-- an agent sync: it changes the host's fleet entry, and its answer carries the host's integration passwords.
+- an agent sync: it changes the host's fleet entry, and its answer carries the host's integration settings (passwords only as §8 says).
 
 Everything else passes in every mode: spans, profiles, and the metrics and logs of an application that names its service, with or without
 `host.id`. So does host data of a host id that is not bound, and data without `host.id`. An OpenTelemetry Collector that sends `system.*`
@@ -188,7 +188,7 @@ API: [api.md](api.md#host-identity).
 
 | Attacker has | Can | Cannot, in `enforce` |
 |---|---|---|
-| A license key | Send application telemetry, host data for host ids nobody bound, and bind such host ids | Send host data, inventory or a sync for a bound host, or read its integration settings through a sync |
+| A license key | Send application telemetry, host data for host ids nobody bound, and bind such host ids | Send host data, inventory or a sync for a bound host, or read its integration settings through a sync. Integration passwords in no mode (§8) |
 | A license key, before the real host's agent signed once | Bind the host id first | Do it unnoticed: the real agent's key shows as waiting, and its fingerprint is the one on the machine |
 | A recorded request | Repeat it unchanged within the window of §3 | Change it, send it later, to another route or to another organization |
 | The network between agent and openlog, without TLS | The above, and drop requests | Remove the signature: the request is then unsigned host data |
@@ -201,7 +201,26 @@ What it does not cover:
 - **It proves the sender, not the content.** A compromised machine signs false data correctly.
 - **Data that is not host data stays unproven**, including application logs and `process.*` metrics that name a bound host and a
   `service.name`. `host.name` is never checked. Use §6 where it matters.
-- **In `enforce` a sync for an unbound host id is answered**, with the organization-wide integration settings. Whoever holds the license key can
-  still read those.
+- **In `enforce` a sync for an unbound host id is answered**, with the organization-wide integration settings, but without those that have a
+  password (§8). Whoever holds the license key can still read the others: endpoints and user names.
 - **For up to 30 seconds after a host was bound or a mode was changed**, other replicas may still act on the previous state.
 - **`observe` protects nothing.** It shows what `enforce` would refuse.
+
+## 8. Passwords
+
+Settings with a password leave openlog only in the answer to a sync that is **proven** (§6) and comes from a host that **an administrator
+approved**, in every mode. A bound key is not enough: whoever holds a license key can bind a host id nobody has used (D-166).
+
+- Hosts bound before this rule existed count as approved (`host_identities.secrets_allowed`, migration 0119). Look through them once on the Fleet
+  page and forget what you do not know.
+- Approving is the same decision as in §4, with the fingerprint of the key in force. Approving another key includes it. Revoking and forgetting end
+  it; a host that is bound again after that needs a new approval.
+- Another host gets its settings without those that have a password. A setting that is switched off is sent without its password, because
+  leaving it out would switch the integration on.
+- An agent that reports the full settings as applied keeps them, whatever its state is: nothing is sent, nothing is taken away.
+- With the mode `off`, or `host.identity: off` in the agent, nothing can be proven, so no password is sent. Put it into the agent's `config.yaml`.
+- `GET /api/v1/integrations/settings?host_id=` says why in `host.passwords_withheld`. Metric: `openlog_agent_sync_integrations_config_total{result="withheld"}`.
+
+A password also does not follow a changed address. openlog asks for it again when a setting's endpoint, host, integration or match changes. The agent
+uses a password with an endpoint set in openlog only when both are in the same setting, unless the endpoint is on the host itself
+(loopback or a unix socket) or is the one `config.yaml` names.

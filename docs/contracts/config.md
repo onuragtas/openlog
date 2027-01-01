@@ -90,7 +90,7 @@ the processor, APM edge linking and alert evaluation history inserts, so api/ale
 | Variable | Default | Description |
 |---|---|---|
 | `OPENLOG_CLICKHOUSE_READ_USER` | `` | Read-only user; same addresses, database and TLS as the writer. Empty = queries use `OPENLOG_CLICKHOUSE_USER` and the service logs a warning. At start-up the service warns when the user's `readonly` setting is `0` |
-| `OPENLOG_CLICKHOUSE_READ_PASSWORD` | `` | Its password (requires the user) |
+| `OPENLOG_CLICKHOUSE_READ_PASSWORD` | `` | Its password (requires the user). `install-server.sh` generates one, also in place of the published default `openlog-read` when it is run again; with that default the service logs a warning, because the user can read every organization's data |
 | `OPENLOG_QUERY_MAX_MEMORY_USAGE` | `2147483648` | `max_memory_usage` (bytes) of every tenant query; `0` = not set by openlog (the user's profile applies) |
 | `OPENLOG_QUERY_MAX_ROWS_TO_READ` | `2000000000` | `max_rows_to_read` (rows read from tables, on every shard); `0` = not set |
 | `OPENLOG_QUERY_MAX_BYTES_TO_READ` | `0` | `max_bytes_to_read` (uncompressed); `0` = not set |
@@ -591,10 +591,16 @@ keeps loopback, private ranges, CGNAT and the link-local cloud metadata endpoint
 `OPENLOG_SSO_ALLOW_PRIVATE_NETWORKS`: a self-hosted installation may check its own internal services, a sign-up
 installation may not.
 
+Some addresses are refused whatever the setting is, because a member must not read through a check what only openlog may read: ClickHouse,
+Kafka, PostgreSQL and the renderer as configured here, the admin port of this process, and link-local addresses, which include the cloud
+metadata service. When a database runs on the same machine as openlog only its ports are refused, and other services there can be checked. Not
+recognized are ClickHouse replicas that are not in `OPENLOG_CLICKHOUSE_ADDR`, and ports of openlog published on the host's own address while
+openlog runs in a container: bind those to `127.0.0.1`. Every other internal service can be reached by a member where private networks are allowed.
+
 | Variable | Default | Services | Description |
 |---|---|---|---|
 | `OPENLOG_SYNTHETICS_ENABLED` | `true` | api | Offer `/api/v1/synthetics/*` and run the scheduler on the leader |
-| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api | Let checks reach private, loopback, CGNAT and link-local addresses (SSRF protection when unset) |
+| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api | Let checks reach private, loopback and CGNAT addresses, except openlog's own databases and internal ports |
 | `OPENLOG_SYNTHETICS_MAX_CONCURRENT` | `20` | api | Concurrent runs of all organizations together on the leader (1–1000) |
 | `OPENLOG_SYNTHETICS_TENANT_MAX_CONCURRENT` | `5` | api | Concurrent runs of one organization (1–`OPENLOG_SYNTHETICS_MAX_CONCURRENT`), so one tenant cannot use the whole pool |
 | `OPENLOG_SYNTHETICS_MAX_RESPONSE_BYTES` | `1048576` | api | Response body one run reads (1024–67108864); a larger response fails the run instead of being truncated |

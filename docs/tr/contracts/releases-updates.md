@@ -167,6 +167,8 @@ Host'un geçerli entegrasyon ayarlarının (`/api/v1/integrations/settings` alt�
 
 - `null` (veya eski sunuculardan yokluk) = mevcut yapılandırmayı koru. Revision değişmediğinde, `OPENLOG_AUTH_MODE=static` ile, PostgreSQL kullanılamazken ve cache'te bir şey yokken veya
   bir parola çözülemediğinde de `null`'dır (ingest secret'lar olmadan uyarı loglar; `openlog_agent_sync_integrations_config_total{result="error"}`).
+- Kanıtlanmamış ya da onaylanmamış bir host'a parolası olan ayarlar gönderilmez ([host-identity.md](/tr/contracts/host-identity) §8); `revision` o zaman gönderilenin revizyonudur.
+  Tam ayarların revizyonunu bildiren host `null` alır ve onları korur.
 - `items` eksiksiz uzak yapılandırmadır (öncekinin yerine geçer; `[]` = uzak ayar yok) ve uygulama sırasındadır: önce tüm host'lar için ayarlar, sonra bu host için ayarlar; her grup içinde önce `match` olmayan ayarlar; eşitlikte
   oluşturma zamanı. Ayar her instance'a uygulanıyorsa `match` çıkarılır; ayarlanmamışsa `port` çıkarılır. Bir entegrasyonun kullanmadığı alanlar boştur.
 - Revision = `"sha256:"` + her parolası saklanan ciphertext'iyle değiştirilmiş JSON `items` dizisinin hex sha256'sı, yani yeni parola dahil her değişiklikte değişir (yeni anahtarla yeniden şifrelemek de değiştirir).

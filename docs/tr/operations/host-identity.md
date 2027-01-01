@@ -31,6 +31,20 @@ Makinedeki parmak izi openlog'dakiyle aynıysa onayla. O parmak izine sahip bir 
 
 O zamana kadar agent verisini disk buffer'ında tutar ve onaydan sonra gönderir.
 
+## Parola göndermeden önce host'u onayla {#approve-a-host-before-it-gets-passwords}
+
+openlog'da girdiğin entegrasyon parolaları yalnızca onayladığın host'lara gönderilir. Bu kuraldan sonra eklenen bir host, entegrasyonu
+ayarladığın yerde "Parolalı ayarlar bu host'a henüz gönderilmiyor" der.
+
+1. Host'u aç: **Genel bakış → Host kimliği → Anahtar ayrıntıları**.
+2. Makinede `sudo openlog-infra-agent -identity` çalıştır ve parmak izini karşılaştır.
+3. **Host'u onayla**'yı seç. Parolalar sonraki sync'lerden biriyle gider.
+
+**Filo → Host kimliği → Henüz parola almayanlar** hepsini listeler. openlog'un yükseltmeden önce tanıdığı host'lar onaylı sayılır: listeye bir kez
+bak ve tanımadığın host'ları unut. Parolasız ayarlar onay istemez.
+
+İmzalamayan agent'lar (eski sürümler, `host.identity: off`) da parola almaz. Ellerindekini korurlar.
+
 ## Geçemeyen denetimler {#failed-checks}
 
 | openlog'un söylediği | Sık görülen neden | Ne yapmalı |

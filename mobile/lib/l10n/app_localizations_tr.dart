@@ -1664,6 +1664,17 @@ class LTr extends L {
   String get identityRevoked => 'İptal edilen';
 
   @override
+  String get identityUnapproved => 'Parola almayan';
+
+  @override
+  String get identityPasswordsSent =>
+      'Entegrasyon parolaları bu host\'a gönderiliyor.';
+
+  @override
+  String get identityPasswordsWithheld =>
+      'Bir yönetici web konsolunda onaylayana kadar bu host\'a entegrasyon parolası gönderilmez.';
+
+  @override
   String get identityUnenrolled => 'Anahtarsız';
 
   @override
@@ -4925,6 +4936,22 @@ class LTr extends L {
 
   @override
   String get integPasswordKeep => 'Boş bırakırsanız saklanan parola korunur.';
+
+  @override
+  String get integPasswordAgain =>
+      'Adres değişti. Parolayı yeniden girin: saklanan parola yeni bir yere gönderilmez.';
+
+  @override
+  String get integPasswordsIdentityOff =>
+      'Parolalı ayarlar bu host\'a gönderilmiyor: host kimliği kapalı. Bir yönetici web konsolundaki Filo sayfasında gözlem moduna alabilir.';
+
+  @override
+  String get integPasswordsNoKey =>
+      'Parolalı ayarlar bu host\'a gönderilmiyor: ajanı imza atmıyor. Ajanı güncelleyin ya da config.yaml içindeki host.identity: off satırını kaldırın.';
+
+  @override
+  String get integPasswordsNotApproved =>
+      'Parolalı ayarlar bu host\'a henüz gönderilmiyor. Bir yönetici web konsolunda, host\'un Genel bakış sekmesinde onaylamalı.';
 
   @override
   String get integPasswordClear => 'Saklanan parolayı sil';

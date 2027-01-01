@@ -135,7 +135,7 @@ gönderen için, HTTP'de de gRPC'de de, **host verisi** şudur:
 - `service.name`'i olmayan bir resource'un metrikleri ve logları;
 - kim gönderirse göndersin `system.*`, `container.*` ya da `k8s.*` adlı metrikler;
 - event adı `openlog.` ile başlayan log kayıtları (envanter, veritabanı izleme);
-- agent sync'i: host'un fleet kaydını değiştirir ve cevabı host'un entegrasyon parolalarını taşır.
+- agent sync'i: host'un fleet kaydını değiştirir ve cevabı host'un entegrasyon ayarlarını taşır (parolaları yalnızca §8'deki gibi).
 
 Geri kalan her şey her modda geçer: span'ler, profiller ve servis adını söyleyen bir uygulamanın metrikleri ile logları, `host.id` olsun
 olmasın. Bağlı olmayan bir host id'nin host verisi ve `host.id`'siz veri de geçer. Infra agent'ın da çalıştığı bir makinenin `host.id`'siyle
@@ -187,7 +187,7 @@ API: [api.md](/tr/contracts/api#host-identity).
 
 | Saldırganın elinde | Yapabildiği | `enforce`'ta yapamadığı |
 |---|---|---|
-| Lisans anahtarı | Uygulama telemetrisi, kimsenin bağlamadığı host id'ler için host verisi göndermek ve o host id'leri bağlamak | Bağlı bir host adına host verisi, envanter ya da sync göndermek; sync ile o host'un entegrasyon ayarlarını okumak |
+| Lisans anahtarı | Uygulama telemetrisi, kimsenin bağlamadığı host id'ler için host verisi göndermek ve o host id'leri bağlamak | Bağlı bir host adına host verisi, envanter ya da sync göndermek; sync ile o host'un entegrasyon ayarlarını okumak. Entegrasyon parolalarını hiçbir modda (§8) |
 | Gerçek host'un agent'ı bir kez imzalamadan önce lisans anahtarı | Host id'yi önce bağlamak | Bunu fark ettirmeden yapmak: gerçek agent'ın anahtarı bekliyor görünür ve parmak izi makinedekidir |
 | Kaydedilmiş bir istek | §3'teki pencere içinde olduğu gibi tekrarlamak | Değiştirmek, sonra göndermek, başka bir yola ya da organizasyona göndermek |
 | TLS'siz, agent ile openlog arasındaki ağ | Yukarıdakiler ve istekleri düşürmek | İmzayı çıkarmak: istek o zaman imzasız host verisidir |
@@ -200,7 +200,28 @@ Kapsamadıkları:
 - **Göndereni kanıtlar, içeriği değil.** Ele geçirilmiş bir makine yanlış veriyi doğru imzalar.
 - **Host verisi olmayan veri kanıtsız kalır**: bağlı bir host'u ve bir `service.name`'i adlandıran uygulama logları ile `process.*` metrikleri
   buna dahildir. `host.name` hiç denetlenmez. Önemli olduğu yerde §6'yı kullan.
-- **`enforce`'ta bağlı olmayan bir host id için sync cevaplanır**, organizasyon geneli entegrasyon ayarlarıyla birlikte. Lisans anahtarını tutan
-  bunları hâlâ okuyabilir.
+- **`enforce`'ta bağlı olmayan bir host id için sync cevaplanır**, organizasyon geneli entegrasyon ayarlarıyla birlikte; parolası olanlar hariç
+  (§8). Lisans anahtarını tutan kalanını, yani endpoint'leri ve kullanıcı adlarını hâlâ okuyabilir.
 - **Bir host bağlandıktan ya da mod değiştikten sonra en fazla 30 saniye** diğer replikalar önceki duruma göre davranabilir.
 - **`observe` hiçbir şeyi korumaz.** `enforce`'un neyi reddedeceğini gösterir.
+
+## 8. Parolalar {#_8-passwords}
+
+Parolası olan ayarlar openlog'dan yalnızca **kanıtlanmış** (§6) ve **bir yöneticinin onayladığı** bir host'un sync cevabında çıkar; bu her modda
+böyledir. Bağlı bir anahtar yetmez: lisans anahtarı olan biri, kimsenin kullanmadığı bir host id'yi bağlayabilir (D-166).
+
+- Bu kuraldan önce bağlanmış host'lar onaylı sayılır (`host_identities.secrets_allowed`, migration 0119). Filo sayfasında bir kez gözden geçir ve
+  tanımadıklarını unut.
+- Onay, §4'teki kararın aynısıdır; yürürlükteki anahtarın parmak iziyle verilir. Başka bir anahtarı onaylamak bunu da kapsar. İptal etmek ve
+  unutmak onayı bitirir; sonra yeniden bağlanan host yeni bir onay ister.
+- Diğer host'lar ayarlarını parolası olanlar çıkarılmış olarak alır. Kapatılmış bir ayar parolasız gönderilir, çünkü göndermemek
+  entegrasyonu açardı.
+- Tam ayarları uyguladığını bildiren bir agent, durumu ne olursa olsun onları korur: bir şey gönderilmez, bir şey geri alınmaz.
+- Mod `off` ise ya da agent'ta `host.identity: off` varsa hiçbir şey kanıtlanamaz, bu yüzden parola gönderilmez. Parolayı agent'ın
+  `config.yaml` dosyasına yaz.
+- `GET /api/v1/integrations/settings?host_id=` nedenini `host.passwords_withheld` alanında söyler. Metrik:
+  `openlog_agent_sync_integrations_config_total{result="withheld"}`.
+
+Parola, değişen bir adresi de izlemez. Ayarın endpoint'i, host'u, entegrasyonu ya da match'i değişince openlog parolayı yeniden ister. Agent,
+openlog'da girilen bir endpoint ile bir parolayı yalnızca ikisi aynı ayardaysa kullanır; endpoint host'un kendisindeyse (loopback ya da unix
+socket) ya da `config.yaml`'daki ile aynıysa bu şart aranmaz.

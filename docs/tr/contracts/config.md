@@ -90,7 +90,7 @@ processor, APM edge bağlama ve alert değerlendirme geçmişi insert'leri için
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `OPENLOG_CLICKHOUSE_READ_USER` | `` | Salt okunur kullanıcı; yazan kullanıcıyla aynı adresler, veritabanı ve TLS. Boş = sorgular `OPENLOG_CLICKHOUSE_USER` kullanır ve servis uyarı loglar. Kullanıcının `readonly` ayarı `0` ise servis başlangıçta uyarır |
-| `OPENLOG_CLICKHOUSE_READ_PASSWORD` | `` | Parolası (kullanıcıyı gerektirir) |
+| `OPENLOG_CLICKHOUSE_READ_PASSWORD` | `` | Parolası (kullanıcıyı gerektirir). `install-server.sh` bir tane üretir; yeniden çalıştırıldığında herkesçe bilinen varsayılan `openlog-read` değerini de değiştirir. Bu varsayılanla servis uyarı loglar, çünkü kullanıcı bütün organizasyonların verisini okuyabilir |
 | `OPENLOG_QUERY_MAX_MEMORY_USAGE` | `2147483648` | Her tenant sorgusunun `max_memory_usage` değeri (byte); `0` = openlog ayarlamaz (kullanıcının profili geçerli olur) |
 | `OPENLOG_QUERY_MAX_ROWS_TO_READ` | `2000000000` | `max_rows_to_read` (her shard'da tablolardan okunan satır); `0` = ayarlanmaz |
 | `OPENLOG_QUERY_MAX_BYTES_TO_READ` | `0` | `max_bytes_to_read` (sıkıştırılmamış); `0` = ayarlanmaz |
@@ -590,10 +590,16 @@ loopback, private aralıklar, CGNAT ve link-local bulut metadata endpoint'lerini
 `OPENLOG_SSO_ALLOW_PRIVATE_NETWORKS`'ü izler: self-hosted bir kurulum kendi iç servislerini kontrol edebilir, kayda açık bir
 kurulum edemez.
 
+Bazı adresler ayar ne olursa olsun reddedilir, çünkü bir üye yalnızca openlog'un okuyabileceği bir şeyi kontrol üzerinden okumamalıdır: burada
+yapılandırılan ClickHouse, Kafka, PostgreSQL ve renderer, bu sürecin admin portu ve bulut metadata servisini de içeren link-local adresler. Veritabanı
+openlog ile aynı makinedeyse yalnızca onun portları reddedilir, oradaki diğer servisler kontrol edilebilir. Tanınmayanlar: `OPENLOG_CLICKHOUSE_ADDR`
+içinde olmayan ClickHouse replikaları ve openlog container'da çalışırken host'un kendi adresinde yayınlanan openlog portları; bunları `127.0.0.1`'e
+bağla. Private ağlara izin verilen yerde bir üye diğer bütün iç servislere erişebilir.
+
 | Değişken | Varsayılan | Servisler | Açıklama |
 |---|---|---|---|
 | `OPENLOG_SYNTHETICS_ENABLED` | `true` | api | `/api/v1/synthetics/*` sunar ve zamanlayıcıyı leader'da çalıştırır |
-| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api | Kontrollerin private, loopback, CGNAT ve link-local adreslere erişmesine izin verir (ayarlı değilse SSRF koruması) |
+| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api | Kontrollerin private, loopback ve CGNAT adreslere erişmesine izin verir; openlog'un kendi veritabanları ve iç portları hariç |
 | `OPENLOG_SYNTHETICS_MAX_CONCURRENT` | `20` | api | Leader'da tüm organizasyonların toplam eşzamanlı çalıştırması (1–1000) |
 | `OPENLOG_SYNTHETICS_TENANT_MAX_CONCURRENT` | `5` | api | Bir organizasyonun eşzamanlı çalıştırması (1–`OPENLOG_SYNTHETICS_MAX_CONCURRENT`), böylece tek tenant tüm havuzu kullanamaz |
 | `OPENLOG_SYNTHETICS_MAX_RESPONSE_BYTES` | `1048576` | api | Bir çalıştırmanın okuduğu yanıt gövdesi (1024–67108864); daha büyük yanıt kesilmek yerine çalıştırmayı başarısız yapar |

@@ -40,8 +40,10 @@ Map<String, Object?> host({
   String revision = 'sha256:a',
   String applied = 'sha256:a',
   bool remoteOff = false,
+  String? withheld,
 }) => {
   'host_id': 'h1',
+  'passwords_withheld': ?withheld,
   'revision': revision,
   'applied_revision': applied,
   'applied_at': '2026-10-10T09:00:00.000000000Z',
@@ -85,6 +87,44 @@ void main() {
           true,
         ),
         ApplyPhase.disabled,
+      );
+    });
+
+    test('passwords that are held back are not on their way', () {
+      IntegrationSettingsHost h(String applied, String? withheld) =>
+          IntegrationSettingsHost.fromJson(
+            host(revision: 'sha256:b', applied: applied, withheld: withheld),
+          );
+      expect(
+        applyPhase(h('sha256:a', 'not_approved'), true),
+        ApplyPhase.passwordsNotApproved,
+      );
+      expect(applyPhase(h('sha256:a', 'newer'), true), ApplyPhase.sent);
+      // The agent has them already and keeps them.
+      expect(applyPhase(h('sha256:b', 'no_key'), false), ApplyPhase.idle);
+    });
+
+    test('a saved password does not follow a new endpoint', () {
+      bool needed(String endpoint, {String pw = '', bool clear = false}) =>
+          passwordNeeded(
+            existing: IntegrationSetting.fromJson(setting()),
+            endpoint: endpoint,
+            password: pw,
+            clearPassword: clear,
+          );
+      expect(needed('127.0.0.1:6379'), isFalse);
+      expect(needed('192.0.2.1:6379'), isTrue);
+      expect(needed(''), isTrue);
+      expect(needed('192.0.2.1:6379', pw: 'x'), isFalse);
+      expect(needed('192.0.2.1:6379', clear: true), isFalse);
+      expect(
+        passwordNeeded(
+          existing: null,
+          endpoint: 'h:1',
+          password: '',
+          clearPassword: false,
+        ),
+        isFalse,
       );
     });
   });

@@ -30,6 +30,20 @@ When the fingerprint on the machine is the one in openlog, approve it. When you 
 
 Until then the agent keeps its data in the disk buffer and delivers it after the approval.
 
+## Approve a host before it gets passwords
+
+Passwords of integrations that you enter in openlog are sent only to hosts that you approved. A host that is new since this rule shows
+"Settings with a password are not sent to this host yet" where you configure the integration.
+
+1. Open the host, **Overview → Host identity → Key details**.
+2. Run `sudo openlog-infra-agent -identity` on the machine and compare the fingerprint.
+3. Choose **Approve host**. The passwords arrive with one of the next syncs.
+
+**Fleet → Host identity → Get no passwords yet** lists all of them. Hosts that openlog knew before the upgrade count as approved: look through the
+list once and forget hosts you do not recognize. Settings without a password need no approval.
+
+Agents that do not sign (older versions, `host.identity: off`) get no password either. They keep the one they already have.
+
 ## Failed checks
 
 | openlog says | Usual cause | What to do |

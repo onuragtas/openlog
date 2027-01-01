@@ -379,7 +379,7 @@ default `observe`).
 
 - `host_identities`: `(org_id, host_id)` PK, `public_key` (32 bytes), `status` (`active`·`revoked`), `enrolled_at` (when this key was bound),
   `enrolled_from` (address ingest saw), `last_verified_at` (at most once a minute), `approved_by`/`approved_at` (NULL = bound by first use),
-  `revoked_at`. Written by ingest with `INSERT … ON CONFLICT DO NOTHING`, so the primary key decides between two first enrolments.
+  `revoked_at`, `secrets_allowed` (0119: integration passwords may be sent; set by an approval, and for hosts bound before). Written by ingest with `INSERT … ON CONFLICT DO NOTHING`, so the primary key decides between two first enrolments.
 - `host_identity_candidates`: other keys that signed for a bound host. `(org_id, host_id, public_key)` PK, `status`
   (`pending`·`rejected`·`replaced`), `first_seen_at`, `last_seen_at`, `requests`, `last_addr`, `decided_by`, `decided_at`. At most 20 pending per host.
 - `host_identity_failures`: requests that failed a check, per bound host. `(org_id, host_id, reason)` PK, `requests`, `first_at`, `last_at`, `last_addr`.

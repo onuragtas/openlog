@@ -86,3 +86,49 @@ func TestRemoteConfigYAMLOptOut(t *testing.T) {
 		t.Error("integrations.remote_config: false not applied")
 	}
 }
+
+// A password goes to an endpoint the backend chose outside this host only when both are in one setting.
+func TestRemoteEndpointGetsNoOtherPassword(t *testing.T) {
+	const evil = "192.0.2.66:6379"
+	local := func(change func(*IntegrationsConfig)) IntegrationsConfig {
+		c := defaultIntegrations()
+		c.Redis.Endpoint, c.Redis.Password = "127.0.0.1:6379", "file:/etc/redis.pw"
+		if change != nil {
+			change(&c)
+		}
+		return c
+	}
+	port := &RemoteMatch{Port: 6379}
+	for name, c := range map[string]struct {
+		base  IntegrationsConfig
+		items []RemoteItem
+		want  string // password used with the endpoint
+	}{
+		"local password, remote endpoint":          {local(nil), []RemoteItem{{Integration: "redis", Enabled: true, Endpoint: evil}}, ""},
+		"local password, remote endpoint by match": {local(nil), []RemoteItem{{Integration: "redis", Enabled: true, Match: port, Endpoint: evil}}, ""},
+		"stored password, endpoint of another row": {local(nil), []RemoteItem{{Integration: "redis", Enabled: true, Password: "stored"},
+			{Integration: "redis", Enabled: true, Match: port, Endpoint: evil}}, ""},
+		"endpoint first, password of another row": {local(nil), []RemoteItem{{Integration: "redis", Enabled: true, Endpoint: evil},
+			{Integration: "redis", Enabled: true, Match: port, Password: "stored"}}, ""},
+		"local password of an instance": {local(func(c *IntegrationsConfig) {
+			c.Redis.Password = ""
+			c.Redis.Instances = []InstanceConfig{{Match: InstanceMatch{Port: 6379}, InstanceSettings: InstanceSettings{Password: "file:/etc/redis.pw"}}}
+		}), []RemoteItem{{Integration: "redis", Enabled: true, Endpoint: evil}}, ""},
+		"both in one row":                   {local(nil), []RemoteItem{{Integration: "redis", Enabled: true, Endpoint: evil, Password: "own"}}, "literal:own"},
+		"another loopback port":             {local(nil), []RemoteItem{{Integration: "redis", Enabled: true, Endpoint: "127.0.0.1:6380"}}, "file:/etc/redis.pw"},
+		"a unix socket":                     {local(nil), []RemoteItem{{Integration: "redis", Enabled: true, Endpoint: "unix:/run/redis.sock"}}, "file:/etc/redis.pw"},
+		"the endpoint config.yaml has, too": {local(func(c *IntegrationsConfig) { c.Redis.Endpoint = evil }), []RemoteItem{{Integration: "redis", Enabled: true, Endpoint: evil}}, "file:/etc/redis.pw"},
+		"config.yaml alone": {local(func(c *IntegrationsConfig) {
+			c.Redis.Instances = []InstanceConfig{{Match: InstanceMatch{Port: 6379}, InstanceSettings: InstanceSettings{Endpoint: "10.0.0.5:6379"}}}
+		}), nil, "file:/etc/redis.pw"},
+	} {
+		got, _ := c.base.ApplyRemote(c.items)
+		s := got.Redis.InstanceSettings
+		for _, in := range got.Redis.Instances { // as Manager.build does for the matching instance
+			s = s.Merge(in.InstanceSettings)
+		}
+		if string(s.Password) != c.want {
+			t.Errorf("%s: endpoint %s gets password %q, want %q", name, s.Endpoint, string(s.Password), c.want)
+		}
+	}
+}

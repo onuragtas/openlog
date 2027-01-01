@@ -10786,6 +10786,7 @@ class HostIdentityOverviewCounts {
   const HostIdentityOverviewCounts({
     required this.active,
     required this.revoked,
+    this.unapproved,
     required this.pending,
     required this.failing,
     required this.unenrolled,
@@ -10799,6 +10800,7 @@ class HostIdentityOverviewCounts {
     return HostIdentityOverviewCounts(
       active: _req(m, 'active', path, _int),
       revoked: _req(m, 'revoked', path, _int),
+      unapproved: _opt(m, 'unapproved', path, _int),
       pending: _req(m, 'pending', path, _int),
       failing: _req(m, 'failing', path, _int),
       unenrolled: _req(m, 'unenrolled', path, _int),
@@ -10808,6 +10810,7 @@ class HostIdentityOverviewCounts {
   Map<String, Object?> toJson() => {
     'active': active,
     'revoked': revoked,
+    'unapproved': ?unapproved,
     'pending': pending,
     'failing': failing,
     'unenrolled': unenrolled,
@@ -10815,6 +10818,7 @@ class HostIdentityOverviewCounts {
 
   final int active;
   final int revoked;
+  final int? unapproved;
   final int pending;
   final int failing;
   final int unenrolled;
@@ -14895,6 +14899,7 @@ class IntegrationSettingsHost {
     required this.appliedRevision,
     this.appliedAt,
     required this.remoteConfigDisabled,
+    this.passwordsWithheld,
   });
 
   factory IntegrationSettingsHost.fromJson(
@@ -14908,6 +14913,7 @@ class IntegrationSettingsHost {
       appliedRevision: _req(m, 'applied_revision', path, _str),
       appliedAt: _opt(m, 'applied_at', path, _time),
       remoteConfigDisabled: _req(m, 'remote_config_disabled', path, _bool),
+      passwordsWithheld: _opt(m, 'passwords_withheld', path, _str),
     );
   }
 
@@ -14917,6 +14923,7 @@ class IntegrationSettingsHost {
     'applied_revision': appliedRevision,
     if (appliedAt != null) 'applied_at': appliedAt!.toUtc().toIso8601String(),
     'remote_config_disabled': remoteConfigDisabled,
+    'passwords_withheld': ?passwordsWithheld,
   };
 
   final String hostId;
@@ -14924,6 +14931,7 @@ class IntegrationSettingsHost {
   final String appliedRevision;
   final DateTime? appliedAt;
   final bool remoteConfigDisabled;
+  final String? passwordsWithheld;
 }
 
 /// `FleetRolloutCounters` of the openlog API contract.
@@ -27447,6 +27455,7 @@ class HostIdentityHost {
     this.approvedAt,
     this.approvedByEmail,
     this.revokedAt,
+    this.passwordsAllowed,
     required this.otherKeys,
     required this.failures,
   });
@@ -27467,6 +27476,7 @@ class HostIdentityHost {
       approvedAt: _opt(m, 'approved_at', path, _time),
       approvedByEmail: _opt(m, 'approved_by_email', path, _str),
       revokedAt: _opt(m, 'revoked_at', path, _time),
+      passwordsAllowed: _opt(m, 'passwords_allowed', path, _bool),
       otherKeys: _req(
         m,
         'other_keys',
@@ -27503,6 +27513,7 @@ class HostIdentityHost {
       'approved_at': approvedAt!.toUtc().toIso8601String(),
     'approved_by_email': ?approvedByEmail,
     if (revokedAt != null) 'revoked_at': revokedAt!.toUtc().toIso8601String(),
+    'passwords_allowed': ?passwordsAllowed,
     'other_keys': [for (final e in otherKeys) e.toJson()],
     'failures': [for (final e in failures) e.toJson()],
   };
@@ -27517,6 +27528,7 @@ class HostIdentityHost {
   final DateTime? approvedAt;
   final String? approvedByEmail;
   final DateTime? revokedAt;
+  final bool? passwordsAllowed;
   final List<HostIdentityKey> otherKeys;
   final List<HostIdentityFailure> failures;
 }

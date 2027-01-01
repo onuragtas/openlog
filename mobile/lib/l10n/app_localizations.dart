@@ -3121,6 +3121,24 @@ abstract class L {
   /// **'Revoked'**
   String get identityRevoked;
 
+  /// No description provided for @identityUnapproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Without passwords'**
+  String get identityUnapproved;
+
+  /// No description provided for @identityPasswordsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Integration passwords are sent to this host.'**
+  String get identityPasswordsSent;
+
+  /// No description provided for @identityPasswordsWithheld.
+  ///
+  /// In en, this message translates to:
+  /// **'Integration passwords are not sent to this host until an admin approves it in the web console.'**
+  String get identityPasswordsWithheld;
+
   /// No description provided for @identityUnenrolled.
   ///
   /// In en, this message translates to:
@@ -8814,6 +8832,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Leave empty to keep the stored password.'**
   String get integPasswordKeep;
+
+  /// No description provided for @integPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'The endpoint changed. Enter the password again: a saved password is not sent to a new place.'**
+  String get integPasswordAgain;
+
+  /// No description provided for @integPasswordsIdentityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings with a password are not sent to this host: host identity is off. An admin can switch it to observe in the web console, on the Fleet page.'**
+  String get integPasswordsIdentityOff;
+
+  /// No description provided for @integPasswordsNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings with a password are not sent to this host: its agent does not sign. Update the agent, or remove host.identity: off from its config.yaml.'**
+  String get integPasswordsNoKey;
+
+  /// No description provided for @integPasswordsNotApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings with a password are not sent to this host yet. An admin approves it in the web console, on the host\'s Overview tab.'**
+  String get integPasswordsNotApproved;
 
   /// No description provided for @integPasswordClear.
   ///

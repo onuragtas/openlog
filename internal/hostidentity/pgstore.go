@@ -52,7 +52,7 @@ func (s *PGStore) LoadOrg(ctx context.Context, tenantID string) (Org, error) {
 	if o.Mode = Mode(mode); o.Mode == ModeOff {
 		return o, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT host_id, public_key, status FROM host_identities WHERE org_id = $1`, o.ID)
+	rows, err := s.pool.Query(ctx, `SELECT host_id, public_key, status, secrets_allowed FROM host_identities WHERE org_id = $1`, o.ID)
 	if err != nil {
 		return Org{}, err
 	}
@@ -61,11 +61,12 @@ func (s *PGStore) LoadOrg(ctx context.Context, tenantID string) (Org, error) {
 		var (
 			id, status string
 			key        []byte
+			secrets    bool
 		)
-		if err := rows.Scan(&id, &key, &status); err != nil {
+		if err := rows.Scan(&id, &key, &status, &secrets); err != nil {
 			return Org{}, err
 		}
-		o.Hosts[id] = Binding{PublicKey: [32]byte(key), Status: status}
+		o.Hosts[id] = Binding{PublicKey: [32]byte(key), Status: status, Secrets: secrets}
 	}
 	return o, rows.Err()
 }
@@ -85,8 +86,8 @@ func (s *PGStore) Enrol(ctx context.Context, h HostKey, key [32]byte, addr strin
 			b      Binding
 			stored []byte
 		)
-		err = s.pool.QueryRow(ctx, `SELECT public_key, status FROM host_identities WHERE org_id = $1 AND host_id = $2`, h.OrgID, h.HostID).
-			Scan(&stored, &b.Status)
+		err = s.pool.QueryRow(ctx, `SELECT public_key, status, secrets_allowed FROM host_identities WHERE org_id = $1 AND host_id = $2`, h.OrgID, h.HostID).
+			Scan(&stored, &b.Status, &b.Secrets)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue // removed between the two statements
 		}
@@ -252,12 +253,13 @@ func (s *PGStore) Overview(ctx context.Context, orgID string, since time.Time) (
 	err := s.pool.QueryRow(ctx, `SELECT o.host_identity_mode,
 			(SELECT count(*) FROM host_identities i WHERE i.org_id = o.id AND i.status = 'active'),
 			(SELECT count(*) FROM host_identities i WHERE i.org_id = o.id AND i.status = 'revoked'),
+			(SELECT count(*) FROM host_identities i WHERE i.org_id = o.id AND i.status = 'active' AND NOT i.secrets_allowed),
 			(SELECT count(DISTINCT c.host_id) FROM host_identity_candidates c WHERE c.org_id = o.id AND c.status = 'pending'),
 			(SELECT count(DISTINCT f.host_id) FROM host_identity_failures f WHERE f.org_id = o.id AND f.last_at >= $2),
 			(SELECT count(*) FROM agent_hosts h WHERE h.org_id = o.id AND h.last_sync_at >= $2
 				AND NOT EXISTS (SELECT 1 FROM host_identities i WHERE i.org_id = h.org_id AND i.host_id = h.host_id))
 		FROM organizations o WHERE o.id = $1`, orgID, since).
-		Scan(&mode, &o.Active, &o.Revoked, &o.Pending, &o.Failing, &o.Unenrolled)
+		Scan(&mode, &o.Active, &o.Revoked, &o.Unapproved, &o.Pending, &o.Failing, &o.Unenrolled)
 	o.Mode = Mode(mode)
 	return o, mapErr(err)
 }
@@ -281,14 +283,15 @@ func (s *PGStore) SetMode(ctx context.Context, orgID string, m Mode, a Actor, at
 
 // hostWhere selects hosts by state; "" is every host.
 var hostWhere = map[string]string{
-	"":        "true",
-	"pending": "EXISTS (SELECT 1 FROM host_identity_candidates c WHERE c.org_id = i.org_id AND c.host_id = i.host_id AND c.status = 'pending')",
-	"failing": "EXISTS (SELECT 1 FROM host_identity_failures f WHERE f.org_id = i.org_id AND f.host_id = i.host_id AND f.last_at >= $3)",
-	"revoked": "i.status = 'revoked'",
+	"":           "true",
+	"pending":    "EXISTS (SELECT 1 FROM host_identity_candidates c WHERE c.org_id = i.org_id AND c.host_id = i.host_id AND c.status = 'pending')",
+	"failing":    "EXISTS (SELECT 1 FROM host_identity_failures f WHERE f.org_id = i.org_id AND f.host_id = i.host_id AND f.last_at >= $3)",
+	"revoked":    "i.status = 'revoked'",
+	"unapproved": "i.status = 'active' AND NOT i.secrets_allowed",
 }
 
 const hostCols = `i.host_id, COALESCE(h.host_name, ''), i.public_key, i.status, i.enrolled_at, i.enrolled_from,
-	i.last_verified_at, i.approved_at, COALESCE(u.email, ''), i.revoked_at`
+	i.last_verified_at, i.approved_at, COALESCE(u.email, ''), i.revoked_at, i.secrets_allowed`
 
 const hostFrom = ` FROM host_identities i
 	LEFT JOIN agent_hosts h ON h.org_id = i.org_id AND h.host_id = i.host_id
@@ -300,7 +303,7 @@ func scanHost(r pgx.Row) (Host, error) {
 		key []byte
 	)
 	if err := r.Scan(&h.HostID, &h.HostName, &key, &h.Status, &h.EnrolledAt, &h.EnrolledFrom, &h.LastVerifiedAt, &h.ApprovedAt,
-		&h.ApprovedBy, &h.RevokedAt); err != nil {
+		&h.ApprovedBy, &h.RevokedAt, &h.PasswordsAllowed); err != nil {
 		return h, mapErr(err)
 	}
 	h.Fingerprint = wire.Fingerprint(ed25519.PublicKey(key))
@@ -418,6 +421,14 @@ func (s *PGStore) Approve(ctx context.Context, orgID, hostID, fingerprint string
 		if err != nil {
 			return err
 		}
+		// The key in force: bound by first use, and now vouched for by a person.
+		if wire.Fingerprint(old.PublicKey[:]) == fingerprint && old.Status == StatusActive {
+			if _, err := tx.Exec(ctx, `UPDATE host_identities SET secrets_allowed = true, approved_by = $3, approved_at = $4
+				WHERE org_id = $1 AND host_id = $2`, orgID, hostID, a.userID(), at); err != nil {
+				return err
+			}
+			return audit(ctx, tx, orgID, a, "host_identity.approve", "host", hostID, map[string]any{"fingerprint": fingerprint}, at)
+		}
 		var (
 			key  []byte
 			addr string
@@ -428,7 +439,7 @@ func (s *PGStore) Approve(ctx context.Context, orgID, hostID, fingerprint string
 			return mapErr(err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE host_identities SET public_key = $3, status = 'active', enrolled_at = $4, enrolled_from = $5,
-				last_verified_at = NULL, approved_by = $6, approved_at = $4, revoked_at = NULL
+				last_verified_at = NULL, approved_by = $6, approved_at = $4, revoked_at = NULL, secrets_allowed = true
 			WHERE org_id = $1 AND host_id = $2`, orgID, hostID, key, at, addr, a.userID()); err != nil {
 			return err
 		}

@@ -39,6 +39,18 @@ describe("host identity", { timeout: 20_000 }, () => {
     await waitFor(() => expect(screen.getByTestId("host-identity-count-pending")).toHaveTextContent("0"));
   });
 
+  it("lists hosts that get no passwords and approves one", async () => {
+    const user = userEvent.setup();
+    show(<HostIdentitySection canManage />);
+    await user.selectOptions(await screen.findByLabelText("Show"), "unapproved");
+    const row = await screen.findByText("queue-1").then((e) => e.closest("li")!);
+    await user.click(within(row).getByText("queue-1").closest("summary")!);
+    expect(within(row).getByTestId("host-identity-passwords")).toHaveTextContent("Not sent");
+    await user.click(within(row).getByRole("button", { name: "Approve host" }));
+    await user.click(within(row).getByRole("button", { name: "Fingerprint matches, approve" }));
+    await waitFor(() => expect(screen.getByTestId("host-identity-count-unapproved")).toHaveTextContent("0"));
+  });
+
   it("warns about what enforce would refuse, and asks before changing the mode", async () => {
     const user = userEvent.setup();
     show(<HostIdentitySection canManage />);

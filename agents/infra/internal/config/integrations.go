@@ -107,6 +107,9 @@ type InstanceSettings struct {
 	TLS        *TLSConfig `yaml:"tls"`
 	// QueryStats enables top statements from pg_stat_statements (postgresql).
 	QueryStats *QueryStatsConfig `yaml:"query_stats"`
+
+	// remoteEndpoint: the endpoint came from the backend and is not on this host (see Merge).
+	remoteEndpoint bool
 }
 
 // QueryStatsConfig configures query performance monitoring (opt-in; postgresql, mysql, mssql; db-monitoring.md §3):
@@ -235,9 +238,18 @@ func (c *IntegrationsConfig) EffectiveInterval(id string) time.Duration {
 }
 
 // Merge overlays non-empty fields of o onto s.
+//
+// A password only goes to an endpoint that the backend chose outside this host when both come from the same setting. Otherwise
+// whoever can edit settings could have a password sent to a server of their own: one from config.yaml, or one stored in the
+// backend, which does not show it.
 func (s InstanceSettings) Merge(o InstanceSettings) InstanceSettings {
 	if o.Endpoint != "" {
-		s.Endpoint = o.Endpoint
+		if o.remoteEndpoint && o.Password == "" && o.Endpoint != s.Endpoint {
+			s.Password = ""
+		}
+		s.Endpoint, s.remoteEndpoint = o.Endpoint, o.remoteEndpoint
+	} else if s.remoteEndpoint {
+		o.Password = ""
 	}
 	if o.Username != "" {
 		s.Username = o.Username

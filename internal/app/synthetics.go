@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"log/slog"
+	"net"
+	"net/url"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
@@ -13,6 +15,31 @@ import (
 	"github.com/onuragtas/openlog/internal/synthetics"
 	"github.com/onuragtas/openlog/internal/version"
 )
+
+// ownServices are what a check must not reach: the databases hold the data of every organization, and the admin port and the
+// renderer are not for members.
+func ownServices(cfg config.Config, pool *pgxpool.Pool) []synthetics.OwnService {
+	out := []synthetics.OwnService{synthetics.ServiceAt(cfg.AdminAddr)}
+	for _, a := range cfg.ClickHouseAddr {
+		out = append(out, synthetics.ServiceAt(a, 8123, 8443, 9000, 9440, 9009))
+	}
+	for _, a := range cfg.KafkaBrokers {
+		out = append(out, synthetics.ServiceAt(a, 9092, 9093))
+	}
+	pg := pool.Config().ConnConfig
+	out = append(out, synthetics.OwnService{Host: pg.Host, Ports: []uint16{pg.Port}})
+	for _, f := range pg.Fallbacks {
+		out = append(out, synthetics.OwnService{Host: f.Host, Ports: []uint16{f.Port}})
+	}
+	if u, err := url.Parse(cfg.Renderer.URL); err == nil && u.Host != "" {
+		port := u.Port()
+		if port == "" {
+			port = map[string]string{"http": "80", "https": "443"}[u.Scheme]
+		}
+		out = append(out, synthetics.ServiceAt(net.JoinHostPort(u.Hostname(), port)))
+	}
+	return out
+}
 
 // startSynthetics enables /api/v1/synthetics/* and returns the leader tasks of the scheduled outside-in
 // checks (OPENLOG_SYNTHETICS_ENABLED, D-132): the scheduler that runs due checks and the writer that stores
@@ -52,7 +79,7 @@ func startSynthetics(ctx context.Context, cfg config.Config, pool *pgxpool.Pool,
 			"file", s.CAFile, "error", err)
 	}
 	checker := synthetics.NewChecker(synthetics.CheckerOptions{
-		AllowPrivateNetworks: allowPrivate, MaxResponseBytes: s.MaxResponseBytes, MaxRedirects: s.MaxRedirects,
+		AllowPrivateNetworks: allowPrivate, Own: synthetics.NewOwnServices(ownServices(cfg, pool)...), MaxResponseBytes: s.MaxResponseBytes, MaxRedirects: s.MaxRedirects,
 		UserAgent: "openlog-synthetics/" + version.String(), RootCAs: roots,
 	})
 	runner := synthetics.NewRunner(store, checker, writer, synthetics.RunnerOptions{

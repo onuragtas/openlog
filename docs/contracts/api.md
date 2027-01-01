@@ -1685,17 +1685,18 @@ follows a change within 30 seconds.
 
 ### `GET /api/v1/host-identity` · `PUT /api/v1/host-identity` `{"mode": "off"|"observe"|"enforce"}`
 ```json
-{"mode": "observe", "counts": {"active": 41, "revoked": 0, "pending": 1, "failing": 2, "unenrolled": 3}}
+{"mode": "observe", "counts": {"active": 41, "revoked": 0, "unapproved": 2, "pending": 1, "failing": 2, "unenrolled": 3}}
 ```
-`pending`: hosts for which another key waits for a decision. `failing`: hosts with a failed check in the last 24 hours, which is what `enforce`
+`pending`: hosts for which another key waits for a decision. `unapproved`: hosts with an accepted key that get no integration passwords because
+nobody approved them ([host-identity.md](host-identity.md) §8). `failing`: hosts with a failed check in the last 24 hours, which is what `enforce`
 would refuse. `unenrolled`: agents that synced in the last 24 hours and have no key. Audit `host_identity.mode`.
 
 ### `GET /api/v1/host-identity/hosts?state=&q=&limit=&cursor=`
-Hosts with a key, by host id. `state`: `pending`, `failing`, `revoked` or absent for all; `q` a substring of host name or id; `limit` default 100, max
+Hosts with a key, by host id. `state`: `pending`, `unapproved`, `failing`, `revoked` or absent for all; `q` a substring of host name or id; `limit` default 100, max
 500; `next_cursor` or null.
 ```json
 {"hosts": [{"host_id": "…", "host_name": "db-1", "fingerprint": "…64 hex…", "status": "active", "enrolled_at": "…", "enrolled_from": "192.0.2.10",
-            "last_verified_at": "…" | null, "approved_at": "…" | null, "approved_by_email": "…" | null, "revoked_at": null,
+            "last_verified_at": "…" | null, "approved_at": "…" | null, "approved_by_email": "…" | null, "revoked_at": null, "passwords_allowed": true,
             "other_keys": [{"fingerprint": "…", "status": "pending", "requests": 42, "first_seen_at": "…", "last_seen_at": "…", "last_address": "192.0.2.11"}],
             "failures": [{"reason": "key_mismatch", "requests": 42, "first_at": "…", "last_at": "…", "last_address": "192.0.2.11"}]}],
  "next_cursor": null}
@@ -1706,7 +1707,8 @@ Hosts with a key, by host id. `state`: `pending`, `failing`, `revoked` or absent
 `{"mode": "observe", "host": Host | null}`: `null` when no key is bound to the host id.
 
 ### `POST /api/v1/host-identity/hosts/{host_id}/approve` · `…/reject` · `…/revoke` `{"fingerprint"}`
-Return the host. `approve` and `reject` decide about one of `other_keys`, `revoke` about the host's own key. `400` when the fingerprint is not 64 hex
+Return the host. `reject` decides about one of `other_keys`, `revoke` about the host's own key, `approve` about either: one of
+`other_keys` becomes the host's key, and the host's own key stays. Either way the host may receive integration passwords from then on. `400` when the fingerprint is not 64 hex
 digits, `404` when the host has no such key, `409` when a key to revoke is no longer the host's. Audit `host_identity.approve`, `.reject`, `.revoke`.
 
 ### `DELETE /api/v1/host-identity/hosts/{host_id}`
@@ -1738,13 +1740,15 @@ match first; then by creation time), and the host's revisions:
 ```json
 {"items": [IntegrationSetting],
  "host": {"host_id": "h1", "revision": "sha256:…", "applied_revision": "sha256:…", "applied_at": "…",
-          "remote_config_disabled": false} | null}
+          "remote_config_disabled": false, "passwords_withheld": ""} | null}
 ```
 - `revision`: the revision sync sends this host now. `applied_revision`: the revision the agent reported in its last
   sync (`""` = none yet, or the host never synced); `applied_at`: that sync's time (null when `applied_revision` is
   `""`). The agent runs the current settings when `applied_revision == revision`. A saved change is pending until the
   agent's next sync.
 - `remote_config_disabled`: the agent reported `"disabled"` (remote config turned off in its config file).
+- `passwords_withheld`: why settings with a password are not sent to this host: `identity_off`, `no_key` or `not_approved`
+  ([host-identity.md](host-identity.md) §8); `""` when they are sent, or when none has a password.
 - `400` for a `host_id` over 256 bytes.
 
 ### `POST /api/v1/integrations/settings` · `PUT /api/v1/integrations/settings/{id}` · `DELETE …/{id}`
@@ -1757,7 +1761,8 @@ match first; then by creation time), and the host's revisions:
 `POST` → `201` IntegrationSetting; `PUT` → `200` (replaces every non-secret field: omitted fields become empty,
 `enabled` defaults to true); `DELETE` → `204`. Only `integration` is required; `host_id` null or `""` = all hosts.
 `password`: omitted or null keeps the stored password on `PUT` (none on `POST`), `""` clears it, a value replaces it;
-changing to an integration without passwords clears it. `404` for an unknown id.
+changing to an integration without passwords clears it. `404` for an unknown id. A stored password is not sent to a new place: a
+`PUT` that changes `endpoint`, `host_id`, `integration` or `match` and omits the password of a setting that has one is refused (`400`).
 
 - `400 invalid_argument`: unknown integration; a non-empty field the integration does not use (nginx: `endpoint`;
   redis, mysql: `endpoint`, `username`, `password`; postgresql: also `database`, `databases`; docker: only `enabled` and
@@ -2328,7 +2333,8 @@ The api **leader** runs the due checks, one run per check, interval and location
 schedule row in the same statement, so a check never runs twice even while leadership moves between pods. A
 check is a request the server makes on behalf of a member, so it is guarded: only public addresses unless
 `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` (SSRF protection, checked per connection after DNS resolution),
-a redirect cap and a response size cap ([config.md](config.md#synthetic-monitoring-api-allinone-d-132)).
+a redirect cap and a response size cap ([config.md](config.md#synthetic-monitoring-api-allinone-d-132)). openlog's own databases and internal ports and the cloud metadata
+service are refused in any case (`error_kind` `blocked`), and a failed `json_path` assertion does not say which value the response had.
 
 Every run is also written as two gauge data points, so **metric alert rules** ([alerting.md](alerting.md)
 §2.2) and dashboards watch a check like any other metric and the 1-minute rollup keeps it for 395 days

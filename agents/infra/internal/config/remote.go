@@ -2,7 +2,11 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/netip"
+	"net/url"
 	"slices"
+	"strings"
 )
 
 // RevisionDisabled is reported as integrations_config_revision when
@@ -54,6 +58,24 @@ func (c IntegrationsConfig) Clone() IntegrationsConfig {
 	return c
 }
 
+// localEndpoint reports whether ep is on this host: a unix socket or a loopback address.
+func localEndpoint(ep string) bool {
+	if strings.HasPrefix(ep, "unix:") {
+		return true
+	}
+	host := ep
+	if u, err := url.Parse(ep); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
+		host = u.Hostname()
+	} else if h, _, err := net.SplitHostPort(ep); err == nil {
+		host = h
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	a, err := netip.ParseAddr(host)
+	return err == nil && a.Unmap().IsLoopback()
+}
+
 // ApplyRemote overlays remote items on a copy of c: remote values win per field
 // over config.yaml. Items without a match change the integration defaults;
 // items with a match update the config.yaml instance with the same match or are
@@ -71,6 +93,7 @@ func (c IntegrationsConfig) ApplyRemote(items []RemoteItem) (IntegrationsConfig,
 			continue
 		}
 		s := InstanceSettings{Endpoint: it.Endpoint, Username: it.Username, Password: LiteralSecret(it.Password), Database: it.Database}
+		s.remoteEndpoint = it.Endpoint != "" && !localEndpoint(it.Endpoint)
 		if len(it.Databases) > 0 {
 			s.Databases = slices.Clone(it.Databases)
 		}
@@ -84,7 +107,11 @@ func (c IntegrationsConfig) ApplyRemote(items []RemoteItem) (IntegrationsConfig,
 			continue
 		}
 		if m.IsZero() {
+			had := ic.Password != "" || s.Password != ""
 			ic.InstanceSettings = ic.InstanceSettings.Merge(s)
+			if had && ic.Password == "" {
+				errs = append(errs, fmt.Errorf("%sthe password is not used for an endpoint set in openlog: enter it in the same setting", prefix))
+			}
 			ic.Enabled = it.Enabled
 			continue
 		}

@@ -9,7 +9,7 @@ export type HostIdentityOverview = S["HostIdentityOverview"];
 export type HostIdentityHost = S["HostIdentityHost"];
 export type HostIdentityKey = S["HostIdentityKey"];
 export type HostIdentityFailure = S["HostIdentityFailure"];
-export type HostIdentityState = "pending" | "failing" | "revoked";
+export type HostIdentityState = "pending" | "unapproved" | "failing" | "revoked";
 export type HostIdentityDecision = "approve" | "reject" | "revoke";
 
 const REFRESH_MS = 30_000;

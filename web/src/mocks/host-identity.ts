@@ -10,7 +10,7 @@ const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
 const host = (over: Partial<HostIdentityHost> & Pick<HostIdentityHost, "host_id" | "host_name" | "fingerprint">): HostIdentityHost => ({
   status: "active", enrolled_at: ago(60 * 24 * 20), enrolled_from: "192.0.2.10", last_verified_at: ago(1), approved_at: null, approved_by_email: null,
-  revoked_at: null, other_keys: [], failures: [], ...over,
+  revoked_at: null, passwords_allowed: true, other_keys: [], failures: [], ...over,
 });
 
 function seed(): { mode: HostIdentityMode; hosts: HostIdentityHost[] } {
@@ -24,7 +24,7 @@ function seed(): { mode: HostIdentityMode; hosts: HostIdentityHost[] } {
         failures: [{ reason: "key_mismatch", requests: 42, first_at: ago(240), last_at: ago(2), last_address: "192.0.2.11" }],
       }),
       host({
-        host_id: "h-unsigned", host_name: "queue-1", fingerprint: fp("d4"),
+        host_id: "h-unsigned", host_name: "queue-1", fingerprint: fp("d4"), passwords_allowed: false,
         failures: [{ reason: "unsigned", requests: 7, first_at: ago(90), last_at: ago(5), last_address: "192.0.2.12" }],
       }),
     ],
@@ -45,6 +45,7 @@ function overview() {
     counts: {
       active: db.hosts.filter((h) => h.status === "active").length,
       revoked: db.hosts.filter((h) => h.status === "revoked").length,
+      unapproved: db.hosts.filter((h) => h.status === "active" && !h.passwords_allowed).length,
       pending: db.hosts.filter(isPending).length,
       failing: db.hosts.filter((h) => h.failures.length > 0).length,
       unenrolled: 1,
@@ -73,7 +74,7 @@ export const hostIdentityHandlers = [
     const q = (p.get("q") ?? "").toLowerCase();
     const hosts = db.hosts.filter(
       (h) =>
-        (state !== "pending" || isPending(h)) && (state !== "failing" || h.failures.length > 0) && (state !== "revoked" || h.status === "revoked") &&
+        (state !== "pending" || isPending(h)) && (state !== "unapproved" || (h.status === "active" && !h.passwords_allowed)) && (state !== "failing" || h.failures.length > 0) && (state !== "revoked" || h.status === "revoked") &&
         (h.host_name.toLowerCase().includes(q) || h.host_id.includes(q)),
     );
     return HttpResponse.json({ hosts, next_cursor: null });
@@ -97,6 +98,10 @@ export const hostIdentityHandlers = [
       h.revoked_at = ago(0);
       return HttpResponse.json(h);
     }
+    if (params.decision === "approve" && h.fingerprint === fingerprint && h.status === "active") {
+      Object.assign(h, { passwords_allowed: true, approved_at: ago(0), approved_by_email: "owner@example.com" });
+      return HttpResponse.json(h);
+    }
     const key = h.other_keys.find((k) => k.fingerprint === fingerprint);
     if (!key) return fail(404, "not_found", "no such host or key");
     if (params.decision === "reject") {
@@ -105,7 +110,7 @@ export const hostIdentityHandlers = [
     }
     h.other_keys = h.other_keys.filter((k) => k !== key);
     h.other_keys.push({ ...key, fingerprint: h.fingerprint, status: "replaced", requests: 0 });
-    Object.assign(h, { fingerprint, status: "active", enrolled_at: ago(0), approved_at: ago(0), approved_by_email: "owner@example.com", last_verified_at: null, revoked_at: null });
+    Object.assign(h, { fingerprint, status: "active", enrolled_at: ago(0), approved_at: ago(0), approved_by_email: "owner@example.com", last_verified_at: null, revoked_at: null, passwords_allowed: true });
     h.failures = h.failures.filter((f) => !["key_mismatch", "revoked"].includes(f.reason));
     return HttpResponse.json(h);
   }),

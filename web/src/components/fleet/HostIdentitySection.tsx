@@ -17,7 +17,7 @@ import { useNow } from "@/lib/hooks";
 import { HostIdentityBadge, HostIdentityDetails } from "./HostIdentityDetails";
 
 const MODES: HostIdentityMode[] = ["off", "observe", "enforce"];
-const STATES: (HostIdentityState | "")[] = ["pending", "failing", "revoked", ""];
+const STATES: (HostIdentityState | "")[] = ["pending", "unapproved", "failing", "revoked", ""];
 
 export function HostIdentitySection({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation();
@@ -81,7 +81,10 @@ export function HostIdentitySection({ canManage }: { canManage: boolean }) {
         </div>
 
         <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
-          {(["active", "pending", "failing", "revoked", "unenrolled"] as const).map((k) => (
+          {(["active", "pending", "unapproved", "failing", "revoked", "unenrolled"] as const)
+            // An older server does not count the hosts that get no passwords.
+            .filter((k) => counts[k] !== undefined)
+            .map((k) => (
             <div key={k} title={t(`fleet.identity.countHelp.${k}`)}>
               <dt className="text-muted-foreground">{t(`fleet.identity.counts.${k}`)}</dt>
               <dd className="text-base font-semibold tabular-nums" data-testid={`host-identity-count-${k}`}>

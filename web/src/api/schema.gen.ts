@@ -11200,6 +11200,8 @@ export interface components {
             applied_at: components["schemas"]["NullableTimestamp"];
             /** @description The agent reported remote config as disabled */
             remote_config_disabled: boolean;
+            /** @description Why settings with a password are not sent to this host: identity_off (the organization does not check signatures), no_key (the agent does not sign), not_approved (no administrator approved the host's key), or "" when they are sent or none has a password. Missing from older servers. */
+            passwords_withheld?: string;
         };
         IntegrationSettingsList: {
             items: components["schemas"]["IntegrationSetting"][];
@@ -11387,6 +11389,8 @@ export interface components {
                 active: number;
                 /** @description Hosts whose key was revoked */
                 revoked: number;
+                /** @description Hosts with an accepted key that no administrator approved; they receive no integration passwords. Missing from older servers */
+                unapproved?: number;
                 /** @description Hosts with another key waiting for a decision */
                 pending: number;
                 /** @description Hosts with a failed check in the last 24 hours */
@@ -11436,6 +11440,8 @@ export interface components {
             /** @description null when the key was bound by first use */
             approved_by_email: string | null;
             revoked_at: components["schemas"]["Timestamp"] | null;
+            /** @description Integration passwords are sent to the host (host-identity.md §8). Missing from older servers */
+            passwords_allowed?: boolean;
             other_keys: components["schemas"]["HostIdentityKey"][];
             failures: components["schemas"]["HostIdentityFailure"][];
         };
@@ -21943,7 +21949,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description pending: another key waits for a decision; failing: a check failed in the last 24 hours; revoked: the key was revoked. Without it, every host with a key. */
-                state?: "pending" | "failing" | "revoked";
+                state?: "pending" | "unapproved" | "failing" | "revoked";
                 /** @description Substring of host name or id */
                 q?: string;
                 /** @description Default 100, max 500. */

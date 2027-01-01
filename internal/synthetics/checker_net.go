@@ -7,11 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/netip"
 	"os"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -24,23 +22,7 @@ import (
 const maxAnswerBytes = 512
 
 // dialer returns the guarded dialer used by the tcp and tls checks.
-func (c *Checker) dialer() *net.Dialer {
-	d := &net.Dialer{}
-	if !c.opts.AllowPrivateNetworks {
-		d.Control = func(_, address string, _ syscall.RawConn) error {
-			host, _, err := net.SplitHostPort(address)
-			if err != nil {
-				return err
-			}
-			a, err := netip.ParseAddr(host)
-			if err != nil || !publicAddr(a) {
-				return errBlockedAddress
-			}
-			return nil
-		}
-	}
-	return d
-}
+func (c *Checker) dialer() *net.Dialer { return &net.Dialer{Control: c.guard} }
 
 // RootCAs returns the certificate pool a checker trusts: the system roots plus the PEM bundle at path
 // (OPENLOG_SYNTHETICS_CA_FILE). An empty path means the system roots alone, which is the common case.

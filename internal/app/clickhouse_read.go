@@ -18,6 +18,9 @@ func openQueryDB(ctx context.Context, cfg config.Config, writer clickhouse.Conn,
 	if r := cfg.ClickHouseRead; r.User == "" {
 		log.Warn("OPENLOG_CLICKHOUSE_READ_USER is not set: tenant queries use the writer user OPENLOG_CLICKHOUSE_USER; configure a read-only user (docs/contracts/config.md)")
 	} else {
+		if r.Password == "openlog-read" {
+			log.Warn("OPENLOG_CLICKHOUSE_READ_PASSWORD has the published default value: whoever reaches ClickHouse can read the data of every organization. Set another one in .env and recreate clickhouse and openlog together, or re-run install-server.sh")
+		}
 		o := clickhouse.OptionsFromConfig(cfg.Common)
 		o.User, o.Password = r.User, r.Password
 		c, err := clickhouse.OpenRetry(ctx, o, func(err error) {

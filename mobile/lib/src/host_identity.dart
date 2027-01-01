@@ -53,7 +53,13 @@ String groupFingerprint(String fp) =>
     fp.replaceAllMapped(RegExp(r'(.{4})(?=.)'), (m) => '${m[1]} ');
 
 /// The filters of the list, what needs a decision first, as on the web.
-const hostIdentityStates = <String>['pending', 'failing', 'revoked', ''];
+const hostIdentityStates = <String>[
+  'pending',
+  'unapproved',
+  'failing',
+  'revoked',
+  '',
+];
 
 /// The hosts with a key, filtered by the server.
 class HostIdentitiesController

@@ -550,6 +550,7 @@ if [ "$fresh" = 1 ]; then
 	license_key=olk_$(rand_hex 24)
 	env_set OPENLOG_POSTGRES_PASSWORD "$(rand_hex 16)"
 	env_set OPENLOG_CLICKHOUSE_PASSWORD "$(rand_hex 16)"
+	env_set OPENLOG_CLICKHOUSE_READ_PASSWORD "$(rand_hex 16)"
 	env_set OPENLOG_SECRETS_KEY "$(rand_base64 32)"
 	env_set OPENLOG_BOOTSTRAP_LICENSE_KEY "$license_key"
 	env_set OPENLOG_LOADGEN_KEY "$license_key"
@@ -563,7 +564,7 @@ if [ "$fresh" = 1 ]; then
 	log "created $env_file (mode 0600) with generated secrets"
 else
 	chmod 600 "$env_file"
-	log "keeping $env_file (secrets and passwords are never regenerated)"
+	log "keeping $env_file (secrets you set are never replaced)"
 	[ -z "$email" ] || [ "$email" = "$(env_get OPENLOG_BOOTSTRAP_OWNER_EMAIL)" ] ||
 		warn "--email is ignored: the owner already exists; add users in the UI (Settings)"
 	[ -z "$password" ] || [ "$password" = "$(env_get OPENLOG_BOOTSTRAP_OWNER_PASSWORD)" ] || warn "--password is ignored: change the password in the UI (Settings -> Security)"
@@ -584,6 +585,14 @@ else
 		env_set OPENLOG_SECRETS_KEY "$(rand_base64 32)"
 		log "generated OPENLOG_SECRETS_KEY"
 	fi
+	# The read-only user's password is not stored in a volume (clickhouse/openlog-reader.xml reads the variable at start), so the
+	# published default of older installations can be replaced; both containers are recreated below.
+	case $(env_get OPENLOG_CLICKHOUSE_READ_PASSWORD) in
+	"" | openlog-read)
+		env_set OPENLOG_CLICKHOUSE_READ_PASSWORD "$(rand_hex 16)"
+		log "generated OPENLOG_CLICKHOUSE_READ_PASSWORD (it was the published default)"
+		;;
+	esac
 	[ -z "$updater" ] || env_set OPENLOG_UPDATER_MODE "$updater"
 	[ "$cors_set" = 0 ] || env_set OPENLOG_INGEST_CORS_ALLOWED_ORIGINS "$cors"
 	env_set OPENLOG_UPDATE_CHANNEL "$channel"

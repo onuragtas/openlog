@@ -69,12 +69,38 @@ enum ApplyPhase {
   /// The agent says remote configuration is off, so nothing will be
   /// applied however many times it is saved.
   disabled,
+
+  /// Settings with a password do not reach the host, and why: waiting does
+  /// not help, somebody has to do something (host-identity.md §8).
+  passwordsIdentityOff,
+  passwordsNoKey,
+  passwordsNotApproved,
 }
+
+/// A saved password is not sent to a new endpoint (the server refuses it):
+/// it has to be entered again, or cleared. As on the web.
+bool passwordNeeded({
+  required IntegrationSetting? existing,
+  required String endpoint,
+  required String password,
+  required bool clearPassword,
+}) =>
+    (existing?.passwordSet ?? false) &&
+    !clearPassword &&
+    password.isEmpty &&
+    endpoint.trim() != existing!.endpoint;
 
 ApplyPhase applyPhase(IntegrationSettingsHost? host, bool saved) {
   if (host == null) return ApplyPhase.idle;
   if (host.remoteConfigDisabled) return ApplyPhase.disabled;
-  if (host.appliedRevision != host.revision) return ApplyPhase.sent;
+  if (host.appliedRevision != host.revision) {
+    return switch (host.passwordsWithheld) {
+      'identity_off' => ApplyPhase.passwordsIdentityOff,
+      'no_key' => ApplyPhase.passwordsNoKey,
+      'not_approved' => ApplyPhase.passwordsNotApproved,
+      _ => ApplyPhase.sent,
+    };
+  }
   if (saved) return ApplyPhase.awaitingStatus;
   return ApplyPhase.idle;
 }

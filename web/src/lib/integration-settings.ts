@@ -132,7 +132,16 @@ export function instanceInput(integration: IntegrationName, hostId: string, inst
   return body;
 }
 
-export type ApplyPhase = "idle" | "disabled" | "sent" | "awaiting_status";
+/** A saved password is not sent to a new endpoint (the server refuses it): it has to be entered again, or removed. */
+export function passwordNeeded(integration: IntegrationName, d: ConfigDraft, existing?: IntegrationSetting): boolean {
+  return CONFIG_FIELDS[integration].includes("password") && !!existing?.password_set && !d.clearPassword && d.password === "" && d.endpoint.trim() !== existing.endpoint;
+}
+
+/** Why settings with a password do not reach the host (host-identity.md §8). */
+export type PasswordsWithheld = "identity_off" | "no_key" | "not_approved";
+const WITHHELD: readonly string[] = ["identity_off", "no_key", "not_approved"] satisfies PasswordsWithheld[];
+
+export type ApplyPhase = "idle" | "disabled" | PasswordsWithheld | "sent" | "awaiting_status";
 
 /**
  * State after a save: "sent" until the agent reports the current revision, then "awaiting_status" until an
@@ -142,6 +151,8 @@ export type ApplyPhase = "idle" | "disabled" | "sent" | "awaiting_status";
 export function applyPhase(host: IntegrationSettingsHost | null | undefined, savedAt: number | null, snapshotTime: string | null | undefined): ApplyPhase {
   if (!host) return "idle";
   if (host.remote_config_disabled) return "disabled";
+  // Waiting does not help here: somebody has to do something. An agent that already has the settings keeps them.
+  if (host.passwords_withheld && WITHHELD.includes(host.passwords_withheld) && host.revision !== host.applied_revision) return host.passwords_withheld as PasswordsWithheld;
   // An agent that never reported a revision (older version, or no sync yet) only shows "sent" right after a save.
   if (host.revision !== host.applied_revision) return savedAt !== null || host.applied_revision !== "" ? "sent" : "idle";
   if (savedAt === null) return "idle";

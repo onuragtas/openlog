@@ -6922,7 +6922,7 @@ paths:
           description: >-
             pending: another key waits for a decision; failing: a check failed in the last 24 hours; revoked: the key was
             revoked. Without it, every host with a key.
-          schema: { type: string, enum: [pending, failing, revoked] }
+          schema: { type: string, enum: [pending, unapproved, failing, revoked] }
         - { name: q, in: query, description: Substring of host name or id, schema: { type: string } }
         - { name: limit, in: query, description: "Default 100, max 500.", schema: { type: integer, minimum: 1 } }
         - { name: cursor, in: query, description: next_cursor of the previous page, schema: { type: string } }
@@ -15469,6 +15469,11 @@ components:
         applied_revision: { type: string, description: 'Revision the agent reported in its last sync; "" = none' }
         applied_at: { $ref: "#/components/schemas/NullableTimestamp" }
         remote_config_disabled: { type: boolean, description: The agent reported remote config as disabled }
+        passwords_withheld:
+          type: string
+          description: >-
+            Why settings with a password are not sent to this host: identity_off (the organization does not check signatures), no_key (the agent does not
+            sign), not_approved (no administrator approved the host's key), or "" when they are sent or none has a password. Missing from older servers.
 
     IntegrationSettingsList:
       type: object
@@ -15726,6 +15731,7 @@ components:
           properties:
             active: { type: integer, description: Hosts with an accepted key }
             revoked: { type: integer, description: Hosts whose key was revoked }
+            unapproved: { type: integer, description: Hosts with an accepted key that no administrator approved; they receive no integration passwords. Missing from older servers }
             pending: { type: integer, description: Hosts with another key waiting for a decision }
             failing: { type: integer, description: Hosts with a failed check in the last 24 hours }
             unenrolled: { type: integer, description: Agents that synced in the last 24 hours without a key }
@@ -15775,6 +15781,7 @@ components:
         approved_at: { anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
         approved_by_email: { type: [string, "null"], description: null when the key was bound by first use }
         revoked_at: { anyOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+        passwords_allowed: { type: boolean, description: "Integration passwords are sent to the host (host-identity.md §8). Missing from older servers" }
         other_keys:
           type: array
           items: { $ref: "#/components/schemas/HostIdentityKey" }

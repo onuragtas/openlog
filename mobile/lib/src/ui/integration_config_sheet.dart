@@ -85,6 +85,15 @@ class _ConfigSheetState extends State<_ConfigSheet> {
     super.dispose();
   }
 
+  bool get _needsPassword =>
+      (configFields[widget.integration] ?? const []).contains('password') &&
+      passwordNeeded(
+        existing: _existing,
+        endpoint: _endpoint.text,
+        password: _password.text,
+        clearPassword: _clearPassword,
+      );
+
   Future<void> _save() async {
     final ok = await widget.controller.save(
       integration: widget.integration,
@@ -158,6 +167,7 @@ class _ConfigSheetState extends State<_ConfigSheet> {
                 TextField(
                   key: const Key('integration-endpoint'),
                   controller: _endpoint,
+                  onChanged: (_) => setState(() {}),
                   autocorrect: false,
                   keyboardType: TextInputType.url,
                   decoration: InputDecoration(
@@ -186,6 +196,7 @@ class _ConfigSheetState extends State<_ConfigSheet> {
                 TextField(
                   key: const Key('integration-password'),
                   controller: _password,
+                  onChanged: (_) => setState(() {}),
                   obscureText: true,
                   autocorrect: false,
                   enableSuggestions: false,
@@ -197,6 +208,8 @@ class _ConfigSheetState extends State<_ConfigSheet> {
                         ? l.integPasswordKeep
                         : null,
                     helperMaxLines: 2,
+                    errorText: _needsPassword ? l.integPasswordAgain : null,
+                    errorMaxLines: 3,
                     border: const OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -231,7 +244,7 @@ class _ConfigSheetState extends State<_ConfigSheet> {
                 alignment: Alignment.centerRight,
                 child: FilledButton(
                   key: const Key('integration-save'),
-                  onPressed: c.saving ? null : _save,
+                  onPressed: c.saving || _needsPassword ? null : _save,
                   child: Text(l.integSave),
                 ),
               ),
@@ -249,5 +262,8 @@ String? applyPhaseText(L l, ApplyPhase phase) => switch (phase) {
   ApplyPhase.sent => l.integApplySent,
   ApplyPhase.awaitingStatus => l.integApplyAwaiting,
   ApplyPhase.disabled => l.integRemoteOff,
+  ApplyPhase.passwordsIdentityOff => l.integPasswordsIdentityOff,
+  ApplyPhase.passwordsNoKey => l.integPasswordsNoKey,
+  ApplyPhase.passwordsNotApproved => l.integPasswordsNotApproved,
   ApplyPhase.idle => null,
 };

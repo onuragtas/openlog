@@ -170,6 +170,8 @@ When the host's effective integration settings (edited under `/api/v1/integratio
 - `null` (or absent, from older servers) = keep the current config. It is also `null` when the revision is unchanged,
   with `OPENLOG_AUTH_MODE=static`, while PostgreSQL is unavailable and nothing is cached, or when a password cannot be
   decrypted (ingest logs a warning without secrets; `openlog_agent_sync_integrations_config_total{result="error"}`).
+- Settings with a password are left out for a host that is not proven and approved ([host-identity.md](host-identity.md) §8); the `revision` is then that of what was
+  sent. A host that reports the revision of the full settings gets `null` and keeps them.
 - `items` is the complete remote config (it replaces the previous one; `[]` = no remote settings) in application order:
   settings for all hosts first, then settings for this host; within each group settings without `match` first; ties
   by creation time. `match` is omitted when the setting applies to every instance; `port` is omitted when unset.

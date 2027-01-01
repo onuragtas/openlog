@@ -121,7 +121,7 @@ func TestPGStoreLifecycle(t *testing.T) {
 	}
 
 	o, err := m.Overview(ctx, org.id)
-	if err != nil || o != (hostidentity.Overview{Mode: hostidentity.ModeEnforce, Active: 1, Pending: 1, Failing: 1}) {
+	if err != nil || o != (hostidentity.Overview{Mode: hostidentity.ModeEnforce, Active: 1, Unapproved: 1, Pending: 1, Failing: 1}) {
 		t.Fatalf("overview = %+v, %v", o, err)
 	}
 	for _, state := range []string{"", "pending", "failing"} {
@@ -137,6 +137,21 @@ func TestPGStoreLifecycle(t *testing.T) {
 	if err != nil || h.Fingerprint != first.Fingerprint() || h.EnrolledFrom != "192.0.2.7" || h.LastVerifiedAt == nil ||
 		len(h.Candidates) != 1 || h.Candidates[0].Fingerprint != second.Fingerprint() || h.Candidates[0].Requests != 5 || len(h.Failures) != 2 {
 		t.Fatalf("host = %+v, %v", h, err)
+	}
+
+	// Bound by first use: no passwords until somebody approves the key, and replaced or forgotten keys do not inherit it.
+	if h.PasswordsAllowed || verify(t, v, pgRequest(t, org.tenant, first)).Secrets() {
+		t.Fatal("passwords for a host nobody approved")
+	}
+	if hosts, _, err := m.Hosts(ctx, org.id, hostidentity.HostFilter{State: "unapproved"}); err != nil || len(hosts) != 1 {
+		t.Fatalf("unapproved = %+v, %v", hosts, err)
+	}
+	if h, err = m.Approve(ctx, org.id, "h1", first.Fingerprint(), org.actor); err != nil || !h.PasswordsAllowed || h.ApprovedBy != org.actor.Email ||
+		h.Fingerprint != first.Fingerprint() || len(h.Candidates) != 1 {
+		t.Fatalf("approve the bound key: %+v, %v", h, err)
+	}
+	if !verify(t, v, pgRequest(t, org.tenant, first)).Secrets() || verify(t, v, pgRequest(t, org.tenant, second)).Secrets() {
+		t.Fatal("passwords do not follow the approved key")
 	}
 
 	if _, err := m.Approve(ctx, stranger.id, "h1", first.Fingerprint(), org.actor); !errors.Is(err, hostidentity.ErrNotFound) {
@@ -180,7 +195,7 @@ func TestPGStoreLifecycle(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT string_agg(action || ':' || target_id || ':' || actor_email, ' ' ORDER BY id) FROM audit_log WHERE org_id = $1`, org.id).Scan(&actions); err != nil {
 		t.Fatal(err)
 	}
-	want := fmt.Sprintf("host_identity.mode:%[1]s:%[2]s host_identity.reject:h1:%[2]s host_identity.approve:h1:%[2]s host_identity.revoke:h1:%[2]s host_identity.forget:h1:%[2]s", org.id, org.actor.Email)
+	want := fmt.Sprintf("host_identity.mode:%[1]s:%[2]s host_identity.approve:h1:%[2]s host_identity.reject:h1:%[2]s host_identity.approve:h1:%[2]s host_identity.revoke:h1:%[2]s host_identity.forget:h1:%[2]s", org.id, org.actor.Email)
 	if actions != want {
 		t.Fatalf("audit = %s\nwant    %s", actions, want)
 	}

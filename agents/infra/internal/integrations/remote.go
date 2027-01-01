@@ -81,7 +81,7 @@ func (m *Manager) SetRemote(rc *config.RemoteIntegrations) bool {
 func (m *Manager) applyRemote(rc *config.RemoteIntegrations) {
 	eff, errs := m.base.ApplyRemote(rc.Items)
 	for _, err := range errs {
-		m.log.Warn("remote integration config item skipped", "error", err)
+		m.log.Warn("remote integration config not fully applied", "error", err)
 	}
 	m.mu.Lock()
 	m.cfg, m.remote = &eff, rc

@@ -23,6 +23,7 @@ type candidate struct {
 type host struct {
 	key        [32]byte
 	status     string
+	secrets    bool
 	enrolled   time.Time
 	from       string
 	verified   *time.Time
@@ -73,7 +74,7 @@ func (s *MemStore) LoadOrg(context.Context, string) (hostidentity.Org, error) {
 	}
 	o := hostidentity.Org{ID: s.org, Mode: s.mode, Hosts: map[string]hostidentity.Binding{}}
 	for id, h := range s.hosts {
-		o.Hosts[id] = hostidentity.Binding{PublicKey: h.key, Status: h.status}
+		o.Hosts[id] = hostidentity.Binding{PublicKey: h.key, Status: h.status, Secrets: h.secrets}
 	}
 	return o, nil
 }
@@ -92,7 +93,7 @@ func (s *MemStore) Enrol(_ context.Context, k hostidentity.HostKey, key [32]byte
 			candidates: map[[32]byte]candidate{}, failures: map[string]hostidentity.Tally{}}
 		s.hosts[k.HostID] = h
 	}
-	return hostidentity.Binding{PublicKey: h.key, Status: h.status}, nil
+	return hostidentity.Binding{PublicKey: h.key, Status: h.status, Secrets: h.secrets}, nil
 }
 
 func add(a, b hostidentity.Tally) hostidentity.Tally {
@@ -150,6 +151,9 @@ func (s *MemStore) Overview(context.Context, string, time.Time) (hostidentity.Ov
 	for _, h := range s.hosts {
 		if h.status == hostidentity.StatusActive {
 			o.Active++
+			if !h.secrets {
+				o.Unapproved++
+			}
 		} else {
 			o.Revoked++
 		}
@@ -174,7 +178,7 @@ func (s *MemStore) SetMode(_ context.Context, _ string, m hostidentity.Mode, a h
 
 func (s *MemStore) view(id string, h *host) hostidentity.Host {
 	v := hostidentity.Host{HostID: id, Fingerprint: wire.Fingerprint(h.key[:]), Status: h.status, EnrolledAt: h.enrolled,
-		EnrolledFrom: h.from, LastVerifiedAt: h.verified}
+		EnrolledFrom: h.from, LastVerifiedAt: h.verified, PasswordsAllowed: h.secrets}
 	for k, c := range h.candidates {
 		v.Candidates = append(v.Candidates, hostidentity.Candidate{Fingerprint: wire.Fingerprint(k[:]), Status: c.status,
 			Requests: c.tally.Count, FirstSeenAt: c.tally.First, LastSeenAt: c.tally.Last, LastAddress: c.tally.Addr})
@@ -194,7 +198,8 @@ func (s *MemStore) Hosts(_ context.Context, _ string, f hostidentity.HostFilter)
 	var out []hostidentity.Host
 	for id, h := range s.hosts {
 		if id <= f.After || !strings.Contains(id, f.Query) || (f.State == "pending" && !h.pending()) ||
-			(f.State == "failing" && len(h.failures) == 0) || (f.State == "revoked" && h.status != hostidentity.StatusRevoked) {
+			(f.State == "failing" && len(h.failures) == 0) || (f.State == "unapproved" && (h.secrets || h.status != hostidentity.StatusActive)) ||
+			(f.State == "revoked" && h.status != hostidentity.StatusRevoked) {
 			continue
 		}
 		out = append(out, s.view(id, h))
@@ -231,10 +236,16 @@ func (s *MemStore) candidate(hostID, fingerprint string) (*host, [32]byte, error
 func (s *MemStore) Approve(_ context.Context, _, hostID, fingerprint string, a hostidentity.Actor, at time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if h := s.hosts[hostID]; h != nil && h.status == hostidentity.StatusActive && wire.Fingerprint(h.key[:]) == fingerprint {
+		h.secrets = true
+		s.Audit = append(s.Audit, "host_identity.approve "+hostID+" "+a.Email)
+		return nil
+	}
 	h, k, err := s.candidate(hostID, fingerprint)
 	if err != nil {
 		return err
 	}
+	h.secrets = true
 	delete(h.candidates, k)
 	h.candidates[h.key] = candidate{status: hostidentity.CandidateReplaced, tally: hostidentity.Tally{First: at, Last: at}}
 	h.key, h.status, h.enrolled, h.verified = k, hostidentity.StatusActive, at, nil

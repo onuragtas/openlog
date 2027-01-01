@@ -51,6 +51,9 @@ var (
 type Binding struct {
 	PublicKey [32]byte
 	Status    string
+	// Secrets: the host may receive integration passwords. Binding a key does not give it: anybody with a license key can
+	// bind a host id nobody has used.
+	Secrets bool
 }
 
 // Org is an organization's identity state as ingest needs it.

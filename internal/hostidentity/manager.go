@@ -24,8 +24,10 @@ type Overview struct {
 	Mode    Mode
 	Active  int // hosts with an accepted key
 	Revoked int
-	Pending int // hosts with a key waiting for a decision
-	Failing int // hosts with a failed check in the last 24 hours: what enforce would refuse
+	// Unapproved hosts have an accepted key and get no passwords until somebody approves it.
+	Unapproved int
+	Pending    int // hosts with a key waiting for a decision
+	Failing    int // hosts with a failed check in the last 24 hours: what enforce would refuse
 	// Unenrolled counts agents that synced in the last 24 hours and have no key: older versions, or signing is off.
 	Unenrolled int
 }
@@ -41,6 +43,8 @@ type Host struct {
 	ApprovedAt       *time.Time
 	ApprovedBy       string // email
 	RevokedAt        *time.Time
+	// PasswordsAllowed: integration passwords are sent to the host.
+	PasswordsAllowed bool
 	Candidates       []Candidate // pending first
 	Failures         []Failure   // latest first
 }
@@ -64,7 +68,7 @@ type Failure struct {
 
 // HostFilter selects hosts; the list is ordered by host id.
 type HostFilter struct {
-	State string // "", pending, failing, revoked
+	State string // "", pending, unapproved, failing, revoked
 	Query string // substring of host id or name
 	After string // host id of the last row of the previous page
 	Limit int
@@ -85,7 +89,8 @@ type ManagerStore interface {
 	SetMode(ctx context.Context, orgID string, m Mode, a Actor, at time.Time) error
 	Hosts(ctx context.Context, orgID string, f HostFilter) ([]Host, error)
 	Host(ctx context.Context, orgID, hostID string) (Host, error)
-	// Approve makes the candidate with this fingerprint the host's key.
+	// Approve makes the candidate with this fingerprint the host's key, or vouches for the key in force when it has this
+	// fingerprint. Either way the host may receive integration passwords from then on.
 	Approve(ctx context.Context, orgID, hostID, fingerprint string, a Actor, at time.Time) error
 	Reject(ctx context.Context, orgID, hostID, fingerprint string, a Actor, at time.Time) error
 	// Revoke stops accepting the bound key if it has this fingerprint (ErrChanged otherwise). The host stays bound.

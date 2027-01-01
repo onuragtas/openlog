@@ -29,7 +29,7 @@ const (
 	ErrorConnect   = "connect"
 	ErrorTLS       = "tls"
 	ErrorTimeout   = "timeout"
-	ErrorBlocked   = "blocked"   // the address is not public and private networks are not allowed
+	ErrorBlocked   = "blocked"   // the address is not public and private networks are not allowed, or it is openlog's own
 	ErrorRedirect  = "redirect"  // too many redirects, or a redirect to an unusable URL
 	ErrorStatus    = "status"    // the response status is not one of expected_status
 	ErrorAssertion = "assertion" // the body assertion failed
@@ -67,6 +67,8 @@ type CheckerOptions struct {
 	// (OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS). Members of an organization choose the URLs, so unless it is
 	// set every connection is checked after DNS resolution (no DNS rebinding window).
 	AllowPrivateNetworks bool
+	// Own are openlog's own databases and internal ports: refused also when private networks are allowed.
+	Own *OwnServices
 	// MaxResponseBytes caps the body read of one run (default DefaultMaxResponseBytes).
 	MaxResponseBytes int64
 	// MaxRedirects caps the redirects one run follows (default DefaultMaxRedirects).
@@ -110,26 +112,28 @@ func (c *Checker) now() time.Time {
 	return time.Now()
 }
 
+// guard refuses a connection by its address, after DNS resolution and for every hop of a redirect.
+func (c *Checker) guard(_, address string, _ syscall.RawConn) error {
+	ap, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return errBlockedAddress
+	}
+	if !c.opts.AllowPrivateNetworks && !publicAddr(ap.Addr()) {
+		return errBlockedAddress
+	}
+	if c.opts.Own.Blocks(ap.Addr(), ap.Port()) {
+		return errOwnService
+	}
+	return nil
+}
+
 // httpClient builds the client on first use: no proxy (a proxy would dial on our behalf and bypass the
 // address check), the address guard on every connection, and a redirect cap that re-validates every hop.
 func (c *Checker) httpClient() *http.Client {
 	c.once.Do(func() {
 		rt := c.opts.Transport
 		if rt == nil {
-			dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
-			if !c.opts.AllowPrivateNetworks {
-				dialer.Control = func(_, address string, _ syscall.RawConn) error {
-					host, _, err := net.SplitHostPort(address)
-					if err != nil {
-						return err
-					}
-					a, err := netip.ParseAddr(host)
-					if err != nil || !publicAddr(a) {
-						return errBlockedAddress
-					}
-					return nil
-				}
-			}
+			dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second, Control: c.guard}
 			rt = &http.Transport{
 				Proxy:                 nil,
 				DialContext:           dialer.DialContext,
@@ -320,6 +324,8 @@ func classifyError(ctx context.Context, err error) (string, string) {
 	switch {
 	case errors.Is(err, errBlockedAddress):
 		return ErrorBlocked, errBlockedAddress.Error()
+	case errors.Is(err, errOwnService):
+		return ErrorBlocked, errOwnService.Error()
 	case ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || os.IsTimeout(err):
 		return ErrorTimeout, "the request timed out"
 	case strings.Contains(msg, "redirect"):
@@ -361,7 +367,8 @@ func assert(in Input, body []byte) string {
 		case !ok:
 			return "the response has no " + in.AssertionPath
 		case in.AssertionValue != "" && got != in.AssertionValue:
-			return in.AssertionPath + " is " + strconv.Quote(got) + ", expected " + strconv.Quote(in.AssertionValue)
+			// Not what it is: a check can reach what the person reading its result cannot.
+			return in.AssertionPath + " is not " + strconv.Quote(in.AssertionValue)
 		}
 	}
 	return ""

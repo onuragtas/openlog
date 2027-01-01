@@ -79,8 +79,12 @@ func TestIntegrationSettingsAPI(t *testing.T) {
 		t.Fatalf("other host: %d %s", rec.Code, rec.Body)
 	}
 
-	// PUT: omitted password keeps it, "" clears it.
-	upd := map[string]any{"integration": "redis", "match": map[string]any{"port": 6380}, "endpoint": "127.0.0.1:6381", "enabled": false}
+	// PUT: omitted password keeps it, "" clears it, and it does not follow a new endpoint.
+	upd := map[string]any{"integration": "redis", "match": map[string]any{"port": 6380}, "endpoint": "192.0.2.66:6381", "enabled": false}
+	if rec = e.owner.do(http.MethodPut, settingsPath+"/"+id, upd); rec.Code != http.StatusBadRequest {
+		t.Fatalf("stored password for a new endpoint: %d %s", rec.Code, rec.Body)
+	}
+	upd["endpoint"] = body["endpoint"]
 	rec = e.owner.do(http.MethodPut, settingsPath+"/"+id, upd)
 	if got := decode[map[string]any](t, rec); rec.Code != http.StatusOK || got["password_set"] != true || got["enabled"] != false || got["username"] != "" {
 		t.Fatalf("keep password: %d %s", rec.Code, rec.Body)
