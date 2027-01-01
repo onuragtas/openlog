@@ -84,7 +84,7 @@ Olay ile disk arasında en fazla bir saniye kadar vardır. Kuyruk dolunca önce 
 - **Hesapları kim değiştirdi.** Parola hash'leri sunucudan çıkmaz, çünkü sensör onları hiç okumaz: `/etc/shadow` için process 1'in gördüğü inode'a bakar. Önceki 10 dakikada sunucuda hesap araçlarından (`useradd`, `usermod`, `passwd`, `gpasswd`, `vipw`, `systemd-sysusers`…) hiçbiri başlatılmadıysa
   değişiklik elle yapılmıştır (`vipw` için 2 saat). Sensör başlarken olan değişiklik `unknown` sayılır ve yalnız gruplar için bildirilir. Bu yüzden bir hesabın parolasının **`/etc/shadow` içinde** boş olduğu bilinmez; yalnız `/etc/passwd` içindeki boş alan bilinir.
 - **Paketsiz programlar.** İlk bakışta orada olanlar, bir kez bakılmak üzere, listesiyle birlikte düşük önemde tek bulgudur: `openlog.sensor-program-baseline`. Yenileri bulgudur. Yalnız değişen bulgu değildir: `/usr/local/bin` altında bir sürüm bunu yapar. `update-alternatives` linkleri ve paketteki bir programa
-  giden linkler dışarıda bırakılır. `dpkg` ya da `rpm` yoksa hiçbir şey bildirilmez. Dosyanın hash'i her dakika değil, inode'u değişince yeniden alınır.
+  giden linkler dışarıda bırakılır. `dpkg` ya da `rpm` yoksa hiçbir şey bildirilmez. Dosyanın hash'i her dakika değil, inode'u değişince yeniden alınır; `watched` için de öyledir. İkisine 30 saniyede bir bakılır.
 
 Göremedikleri: `packages` denetiminin (§10) kapsamadığı bir paketin değiştirilen programı; iki tarama arasında bildirim düşmeden yapılıp geri alınan değişiklik; paket veritabanını da değiştirip kendi dosyasını paketten gelmiş gösteren root.
 
@@ -303,7 +303,7 @@ Hiçbir şey. Ubuntu 22.04, 24.04 ve Debian 12'nin; dağıtımın OpenSSH, sudo,
 | `accounts`, `preload` | Kimliği 0 olan tek hesap vardır; `ld.so.preload` ve `pam_exec` yoktur. Paketin program ve kütüphaneleri nottur; bellek ayırıcıları ve test araçlarının yardımcıları dışarıda bırakılır |
 | `hardening` | Yalnız Debian ve Ubuntu'nun kendisinin ayarladıkları bulgudur: rastgele adresler, korunan linkler, kaynak yönlendirmenin kapalı olması, hesap dosyalarının izinleri ve sshd'nin varsayılan olarak reddettikleri. Kalanı (güvenlik duvarı, otomatik güncelleme, kernel adresleri, Docker ayarları…) yalnız puana girer |
 | `databases`, ulaşılabilir | Paketler `127.0.0.1`'de dinler. Container'ın portunu yayınlamak bir karardır ve düşük önemdedir |
-| `backups`, sunucuda kalan | İş yoksa söylenecek bir şey de yoktur. İşler ve başlattıkları betikler, bir düzey derinliğe kadar, başka bir makine demek olan araç ya da hedef için aranır |
+| `backups`, sunucuda kalan | İş yoksa söylenecek bir şey de yoktur. İşler ve başlattıkları betikler, bir düzey derinliğe kadar, başka bir makine demek olan araç ya da hedef için aranır. Başka bir makinenin dizini bağlıysa (NFS, CIFS, sshfs…) bir şey söylenmez |
 | §4'ün `accounts`, `profile`, `programs` sınıfları | Paketler hesapları araçlarla ekler, diğer dosyaları kendi dosyası olarak değiştirir ve programlarının sahibidir |
 
 ### Sunucuda ne yapar {#what-it-does-on-the-host}

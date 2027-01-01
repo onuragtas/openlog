@@ -222,6 +222,8 @@ func TestBackupsThatStay(t *testing.T) {
 		f := newFake(t, map[string]string{"/opt/db-backup": script, "/etc/cron.d/b": "0 3 * * * root /opt/db-backup\n"})
 		f.want(sensorevent.CheckBackups, want...)
 	}
+	nas := newFake(t, map[string]string{"/opt/db-backup": "#!/bin/sh\nmysqldump shop >/mnt/nas/x.sql\n", "/etc/cron.d/b": "0 3 * * * root /opt/db-backup\n", "/proc/1/mountinfo": "36 25 0:52 / /mnt/nas rw,relatime shared:1 - nfs4 nas:/b rw\n"})
+	nas.want(sensorevent.CheckBackups)
 	// Another job carries them away.
 	f := newFake(t, map[string]string{"/opt/db-backup": "#!/bin/sh\n", "/etc/cron.d/b": "0 3 * * * root /opt/db-backup\n0 5 * * * root rclone sync /srv remote:x\n"})
 	f.want(sensorevent.CheckBackups)

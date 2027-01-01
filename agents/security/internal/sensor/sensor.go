@@ -63,6 +63,7 @@ type Sensor struct {
 	client   *send.Client
 	files    *files.Collector
 	programs *files.Collector // the same, for programs without a package
+	watched  *files.Collector // and for the files the configuration names
 	suid     *files.Collector // has its own state and its own loop: its walk can take minutes
 	db       *pkgdb.DB
 	started  time.Time
@@ -129,7 +130,7 @@ func New(cfg config.Config, version string, log *slog.Logger) (*Sensor, error) {
 	if err != nil {
 		return nil, fmt.Errorf("queue: %w", err)
 	}
-	s := &Sensor{cfg: cfg, version: version, log: log, queue: q, files: &files.Collector{Watched: cfg.Watched}, suid: &files.Collector{},
+	s := &Sensor{cfg: cfg, version: version, log: log, queue: q, files: &files.Collector{}, suid: &files.Collector{}, watched: &files.Collector{Watched: cfg.Watched},
 		programs: &files.Collector{Packages: &pkgdb.DB{}}, db: &pkgdb.DB{}, started: time.Now(), recheck: make(chan string, 8),
 		trackers: map[string]*tracker{}, folder: newFolder(), wakeFiles: make(chan struct{}, 1), wakeStatus: make(chan struct{}, 1), levels: make(chan struct{}, 1)}
 	for _, c := range sensorevent.Categories {
@@ -138,7 +139,7 @@ func New(cfg config.Config, version string, log *slog.Logger) (*Sensor, error) {
 	s.client = &send.Client{Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey, Key: s.hostKey, Version: version, HTTP: &http.Client{Timeout: cfg.Timeout,
 		// A redirect would carry the license key to another host.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
-	s.files.Room, s.programs.Room = s.waitForRoom, s.waitForRoom
+	s.watched.Room, s.programs.Room = s.waitForRoom, s.waitForRoom
 	s.load()
 	s.session = max(time.Now().UnixNano(), s.session+1)
 	s.hostName = hostName(s.hostName)
@@ -255,7 +256,7 @@ func (s *Sensor) Run(ctx context.Context) error {
 	}
 	var wg sync.WaitGroup
 	for _, loop := range []func(context.Context){s.fileLoop, s.suidLoop, s.watchLoop, s.kernelLoop, s.flushLoop, s.sendLoop, s.statusLoop, s.budgetLoop,
-		s.postureLoop, s.decoyLoop, s.programLoop, s.unownedLoop, s.trailLoop} {
+		s.postureLoop, s.decoyLoop, s.programLoop, s.largeLoop, s.trailLoop} {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -283,7 +284,7 @@ func sleep(ctx context.Context, d time.Duration) bool {
 func (s *Sensor) fileLoop(ctx context.Context) {
 	var categories []string
 	for _, c := range sensorevent.Categories {
-		if c != sensorevent.CategorySUID && c != sensorevent.CategoryPrograms {
+		if c != sensorevent.CategorySUID && c != sensorevent.CategoryPrograms && c != sensorevent.CategoryWatched {
 			categories = append(categories, c)
 		}
 	}
@@ -324,9 +325,11 @@ func (s *Sensor) suidLoop(ctx context.Context) {
 	}
 }
 
-// unownedLoop looks for programs no package owns. It has a loop of its own, because hashing large ones takes a while.
-func (s *Sensor) unownedLoop(ctx context.Context) {
+// largeLoop looks at the files the configuration names and for programs no package owns. It has a loop of its own, because hashing large ones takes a while, and a new SSH key
+// must not wait for that.
+func (s *Sensor) largeLoop(ctx context.Context) {
 	for {
+		s.pass(ctx, s.watched, []string{sensorevent.CategoryWatched})
 		s.pass(ctx, s.programs, []string{sensorevent.CategoryPrograms})
 		if !sleep(ctx, suidEvery) {
 			return

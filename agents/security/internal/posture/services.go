@@ -177,7 +177,7 @@ const (
 // Nothing of a backup is read.
 func (h *Host) backups(ctx context.Context, r *result) error {
 	jobs := 0
-	h.offHost = copies{}
+	h.offHost = copies{away: h.foreignMount()}
 	err := h.backupTimers(ctx, r, &jobs)
 	if errors.Is(err, errNoSystemd) {
 		err = nil
@@ -204,7 +204,7 @@ func (h *Host) backups(ctx context.Context, r *result) error {
 // copies is what is known about where the backups go.
 type copies struct {
 	jobs []string
-	// away: a job, a program or a mount takes them off the host, or one could not be read.
+	// away: a job or a program takes them off the host, or nobody can tell, as with a directory of another machine that is mounted here.
 	away bool
 }
 
@@ -213,6 +213,14 @@ var awayWord = regexp.MustCompile(`(?i)\b(?:rclone|restic|borg|borgmatic|duplici
 
 // awayCopy is a job that is not called a backup and copies files to another machine.
 var awayCopy = regexp.MustCompile(`\b(?:rclone|s3cmd|s5cmd|aws\s+s3|azcopy|gsutil|scp|sftp|lftp)\b|\brsync\b.*\s\S+:`)
+
+var foreignFS = regexp.MustCompile(`(?m) - (?:nfs4?|cifs|smb3|fuse\.(?:sshfs|s3fs|rclone|glusterfs|ceph|juicefs|gcsfuse)|ceph|glusterfs|9p) `)
+
+// foreignMount reports whether a directory of another machine is mounted. A job may write there, and its command does not say that it is one.
+func (h *Host) foreignMount() bool {
+	b, err := readPlain(h.abs("/proc/1/mountinfo"), 4<<20)
+	return err == nil && foreignFS.Match(b)
+}
 
 // job notes what a job runs. The command and the script it starts are searched for a word that means another machine, and nothing of them is kept.
 func (h *Host) job(name, command string) {
@@ -280,7 +288,7 @@ func (h *Host) backupTimers(ctx context.Context, r *result, jobs *int) error {
 			h.job(id, execPath(s["ExecStart"]))
 			if res := s["Result"]; res != "" && res != "success" {
 				r.add(sensorevent.StateBackupFailed, id, "", "the last run of %s ended with %s (exit status %s)", t["Unit"], res, s["ExecMainStatus"])
-			} else if age := h.now().Sub(unixMicro(t["LastTriggerUSec"])); h.BackupHours > 0 && t["LastTriggerUSec"] != "" && age > time.Duration(h.BackupHours)*time.Hour && age < 10*365*24*time.Hour {
+			} else if age := h.now().Sub(timestamp(t["LastTriggerUSec"])); h.BackupHours > 0 && t["LastTriggerUSec"] != "" && age > time.Duration(h.BackupHours)*time.Hour && age < 10*365*24*time.Hour {
 				r.add(sensorevent.StateBackupStale, id, "", "%s last ran more than %d hours ago, which is the limit set on this host", t["Unit"], h.BackupHours)
 			}
 		}
@@ -301,14 +309,14 @@ func execPath(s string) string {
 	return strings.Join(out, "\n")
 }
 
-func unixMicro(s string) time.Time {
-	// systemctl prints "Fri 2027-01-01 03:00:01 UTC"; --timestamp=unix came later than the versions this runs with.
-	for _, layout := range []string{"Mon 2006-01-02 15:04:05 MST", "@"} {
-		if t, err := time.Parse(layout, s); err == nil {
-			return t
-		}
+// timestamp reads "Fri 2027-01-01 03:00:01 UTC", which is how systemctl shows a time.
+func timestamp(s string) time.Time {
+	// --timestamp=unix came later than the versions this runs with.
+	t, err := time.Parse("Mon 2006-01-02 15:04:05 MST", s)
+	if err != nil { // "n/a": it has not run yet
+		return time.Time{}
 	}
-	return time.Time{}
+	return t
 }
 
 var (

@@ -540,13 +540,6 @@ func (c *Collector) WatchDirs() []string {
 			}
 		}
 	}
-	for _, p := range c.Watched {
-		if fi, err := os.Stat(c.abs(p)); err == nil && fi.IsDir() {
-			walk(p, 0)
-		} else {
-			add(path.Dir(p))
-		}
-	}
 	for _, h := range c.names().homes {
 		add(path.Join(h.dir, ".ssh"))
 	}

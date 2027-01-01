@@ -138,7 +138,4 @@ func TestWatched(t *testing.T) {
 	if a["/etc/hosts"].SHA256 == b["/etc/hosts"].SHA256 || a["/srv/app/conf/a.yml"].SHA256 != b["/srv/app/conf/a.yml"].SHA256 {
 		t.Error("the change was not seen, or another file changed")
 	}
-	if d := c.WatchDirs(); !slices.Contains(d, "/etc") || !slices.Contains(d, "/srv/app/conf") {
-		t.Errorf("%q", d)
-	}
 }
