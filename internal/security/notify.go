@@ -33,15 +33,16 @@ type notifiable struct {
 	reopened    bool
 	urgent      bool
 	links       []string
-	// raisedAttack: the attack it joined is severe because of it (attacks.go).
-	raisedAttack bool
+	// raisedAttack is the severity of the attack it joined, when that is severe because of it (attacks.go).
+	raisedAttack string
 }
 
 // immediate reports what is worth interrupting somebody for: something happened, and it is severe. A state, however severe, was
 // already so before the scan found it and can wait for the digest; one that has just begun says so (Observation.Urgent). A milder event
-// counts when it made an attack severe.
-func (n *notifiable) immediate() bool {
-	return n.raisedAttack || (n.kind == KindEvent || n.urgent) && severityRank(n.severity) <= severityRank(SeverityHigh)
+// counts when it made an attack severe. from is the mildest severity that is severe enough (Settings.NotifySeverity).
+func (n *notifiable) immediate(from string) bool {
+	least := severityRank(from)
+	return n.raisedAttack != "" && severityRank(n.raisedAttack) <= least || (n.kind == KindEvent || n.urgent) && severityRank(n.severity) <= least
 }
 
 // alertSeverity maps to the three severities of alerting, which routing rules and on-call providers know. The exact one is in the
@@ -131,10 +132,14 @@ func (s *Store) announce(ctx context.Context, tx pgx.Tx, orgID string, opened []
 	var (
 		b       = &pgx.Batch{}
 		waiting []string
+		from    string
 	)
+	if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT notify_severity FROM security_settings WHERE org_id = $1), 'high')`, orgID).Scan(&from); err != nil {
+		return err
+	}
 	for i := range opened {
 		n := &opened[i]
-		if !n.immediate() {
+		if !n.immediate(from) {
 			waiting = append(waiting, n.id)
 			continue
 		}
@@ -225,14 +230,18 @@ func (s *Store) SendDigests(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if err := s.inTx(ctx, func(tx pgx.Tx) error { return s.digestTx(ctx, tx, p.org, set, route, cutoff, now) }); err != nil {
+		note, err := s.LearningNote(ctx, p.org, set.DigestTimezone)
+		if err != nil {
+			return err
+		}
+		if err := s.inTx(ctx, func(tx pgx.Tx) error { return s.digestTx(ctx, tx, p.org, set, route, note, cutoff, now) }); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *Store) digestTx(ctx context.Context, tx pgx.Tx, orgID string, set *Settings, route *routing, cutoff, now time.Time) error {
+func (s *Store) digestTx(ctx context.Context, tx pgx.Tx, orgID string, set *Settings, route *routing, note string, cutoff, now time.Time) error {
 	labels := map[string]string{"alert.severity": alert.SeverityInfo, "alert.rule_name": "Security digest"}
 	var channels []alert.ChannelRef
 	for _, c := range route.channels(alert.TypeSecurityDigest, alert.SeverityInfo, labels, now) {
@@ -294,6 +303,9 @@ func (s *Store) digestTx(ctx context.Context, tx pgx.Tx, orgID string, set *Sett
 	}
 	summary := "New since the last digest: " + strings.Join(parts, ", ") + ".\n" + strings.Join(lines, "\n") +
 		fmt.Sprintf("\nOpen in total: %d, past their fix target: %d.", open, overdue)
+	if note != "" {
+		summary += "\n" + note
+	}
 	ev := notify.Event{Version: "1", Event: notify.EventSecurityDigest, Organization: notify.Org{ID: orgID, Name: route.orgName},
 		Rule:     notify.RuleInfo{Name: "Security digest", Type: alert.TypeSecurityDigest, Severity: alert.SeverityInfo},
 		Incident: notify.IncidentInfo{State: StatusOpen, URL: s.link("/security/findings"), Summary: summary, Labels: labels, OpenedAt: now.Format(time.RFC3339)}}
