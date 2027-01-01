@@ -83,6 +83,8 @@ type vulnAdvisoryJSON struct {
 	Summary    string  `json:"summary"`
 	Findings   uint64  `json:"findings"`
 	WithoutFix uint64  `json:"without_fix"`
+	// NeedsSubscription counts the findings whose fix is for subscribers only. They are not among WithoutFix.
+	NeedsSubscription uint64 `json:"needs_subscription"`
 	vulnPriorityJSON
 }
 
@@ -162,14 +164,104 @@ type vulnFindingJSON struct {
 	Score     float64 `json:"score"`
 	Ecosystem string  `json:"ecosystem"`
 	Package   string  `json:"package"`
-	Version   string  `json:"version"`
-	FixedIn   string  `json:"fixed_in"`
-	Summary   string  `json:"summary"`
-	FirstSeen string  `json:"first_seen"`
-	LastSeen  string  `json:"last_seen"`
+	// Packages are the installed ones built from the source package.
+	Packages []string `json:"packages"`
+	Version  string   `json:"version"`
+	FixedIn  string   `json:"fixed_in"`
+	// FixState is available, subscription, wont_fix or none; '' on a row of an older matcher.
+	FixState        string `json:"fix_state"`
+	Subscription    string `json:"subscription"`
+	SubscriptionFix string `json:"subscription_fix"`
+	Summary         string `json:"summary"`
+	FirstSeen       string `json:"first_seen"`
+	LastSeen        string `json:"last_seen"`
 	// Evidence is what running and exposed rest on: the executable and the address it listens on, or the kernel.
 	Evidence string `json:"evidence"`
 	vulnPriorityJSON
+}
+
+// coverageJSON says how much of a host could be checked. A list with nothing in it means something only next to this.
+type coverageJSON struct {
+	Status   string `json:"status"`
+	Reason   string `json:"reason"`
+	Release  string `json:"release"`
+	OSName   string `json:"os_name"`
+	Packages uint32 `json:"packages"`
+	// CheckedAt is null when it was not checked.
+	CheckedAt *string `json:"checked_at"`
+	// FixedOnly: the feed of this release has no flaws without a fix, so none are listed.
+	FixedOnly bool `json:"fixed_only"`
+}
+
+// hostCoverage reads it for one host. One that no match run has seen yet is not covered either.
+func (s *Server) hostCoverage(r *http.Request, sc *query.Scope, hostID string) (*coverageJSON, error) {
+	rows, err := sc.Query(r.Context(), sc.From(query.HostVulnerabilityCoverage).Final().
+		Columns("status", "reason", "release", "os_name", "packages", "checked_at").
+		Where("host_id = {host_id:String}").Param("host_id", hostID).Limit(1))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return &coverageJSON{Status: vuln.NotCovered, Reason: "not_checked"}, rows.Err()
+	}
+	var c coverageJSON
+	var at time.Time
+	if err := rows.Scan(&c.Status, &c.Reason, &c.Release, &c.OSName, &c.Packages, &at); err != nil {
+		return nil, err
+	}
+	checked := formatTime(at)
+	c.CheckedAt, c.FixedOnly = &checked, vuln.FixedOnly(c.Release)
+	return &c, rows.Err()
+}
+
+// coverageGroupJSON is the hosts that are not covered in full for the same reason.
+type coverageGroupJSON struct {
+	Status  string `json:"status"`
+	Reason  string `json:"reason"`
+	Release string `json:"release"`
+	OSName  string `json:"os_name"`
+	Hosts   uint64 `json:"hosts"`
+}
+
+type coverageSummaryJSON struct {
+	Covered    uint64              `json:"covered"`
+	Partial    uint64              `json:"partial"`
+	NotCovered uint64              `json:"not_covered"`
+	Gaps       []coverageGroupJSON `json:"gaps"`
+}
+
+// maxCoverageGaps bounds the reasons listed; the counts are of all hosts.
+const maxCoverageGaps = 20
+
+func (s *Server) coverageSummary(r *http.Request, sc *query.Scope) (coverageSummaryJSON, error) {
+	out := coverageSummaryJSON{Gaps: []coverageGroupJSON{}}
+	rows, err := sc.Query(r.Context(), sc.From(query.HostVulnerabilityCoverage).Final().
+		Columns("status", "reason", "release", "os_name", "count() AS n").
+		GroupBy("status", "reason", "release", "os_name").OrderBy("status = 'partial'", "n DESC", "os_name", "release", "reason").Limit(10000))
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var g coverageGroupJSON
+		if err := rows.Scan(&g.Status, &g.Reason, &g.Release, &g.OSName, &g.Hosts); err != nil {
+			return out, err
+		}
+		switch g.Status {
+		case vuln.Covered:
+			out.Covered += g.Hosts
+			continue
+		case vuln.Partial:
+			out.Partial += g.Hosts
+		default:
+			out.NotCovered += g.Hosts
+		}
+		if len(out.Gaps) < maxCoverageGaps {
+			out.Gaps = append(out.Gaps, g)
+		}
+	}
+	return out, rows.Err()
 }
 
 // listVulnerabilities groups the open findings by advisory: the question a person starts with is "what is
@@ -262,8 +354,12 @@ func (s *Server) listVulnerabilities(w http.ResponseWriter, r *http.Request, sc 
 	if err := countRows.Err(); err != nil {
 		return err
 	}
+	coverage, err := s.coverageSummary(r, sc)
+	if err != nil {
+		return err
+	}
 	out, more := page(out, l)
-	writeJSON(w, http.StatusOK, map[string]any{"vulnerabilities": out, "severity_counts": severities, "has_more": more})
+	writeJSON(w, http.StatusOK, map[string]any{"vulnerabilities": out, "severity_counts": severities, "coverage": coverage, "has_more": more})
 	return nil
 }
 
@@ -303,7 +399,8 @@ func (s *Server) vulnAdvisory(r *http.Request, sc *query.Scope, id string) (*vul
 		"toFloat64(max(score)) AS sc",
 		"any(summary) AS sum",
 		"count() AS n",
-		"countIf(fixed_in = '') AS unfixed",
+		"countIf(fixed_in = '' AND fix_state != 'subscription') AS unfixed",
+		"countIf(fix_state = 'subscription') AS subscribers",
 	).Columns(advisoryPriorityColumns...).Where("resolved_at = toDateTime(0)").Where("vuln_id = {vuln_id:String}").Param("vuln_id", id)
 	rows, err := sc.Query(r.Context(), q)
 	if err != nil {
@@ -312,7 +409,7 @@ func (s *Server) vulnAdvisory(r *http.Request, sc *query.Scope, id string) (*vul
 	defer rows.Close()
 	var a vulnAdvisoryJSON
 	if rows.Next() {
-		if err := rows.Scan(append([]any{&a.CVE, &a.Severity, &a.Score, &a.Summary, &a.Findings, &a.WithoutFix}, a.dest()...)...); err != nil {
+		if err := rows.Scan(append([]any{&a.CVE, &a.Severity, &a.Score, &a.Summary, &a.Findings, &a.WithoutFix, &a.NeedsSubscription}, a.dest()...)...); err != nil {
 			return nil, err
 		}
 		a.finish()
@@ -342,15 +439,19 @@ func (s *Server) hostVulnerabilities(w http.ResponseWriter, r *http.Request, sc 
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"host_id": hostID, "findings": findings, "has_more": more})
+	coverage, err := s.hostCoverage(r, sc, hostID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"host_id": hostID, "findings": findings, "coverage": coverage, "has_more": more})
 	return nil
 }
 
 func (s *Server) vulnFindings(r *http.Request, sc *query.Scope, where, param, value string, l listRequest) ([]vulnFindingJSON, bool, error) {
 	q := sc.From(query.HostVulnerabilities).Final().Columns(
 		"host_id AS hid", "host_name AS hname", "vuln_id AS vid", "cve AS cve_id", "severity AS sev",
-		"toFloat64(score) AS sc", "ecosystem AS eco", "package AS pkg", "version AS ver",
-		"fixed_in AS fixed", "summary AS sum",
+		"toFloat64(score) AS sc", "ecosystem AS eco", "package AS pkg", "packages AS pkgs", "version AS ver",
+		"fixed_in AS fixed", "fix_state AS fstate", "subscription AS subs", "subscription_fix AS subsfix", "summary AS sum",
 		"toInt64(toUnixTimestamp64Milli(first_seen)) AS first_ms",
 		"toInt64(toUnixTimestamp64Milli(last_seen)) AS last_ms", "evidence AS evid",
 		"exploited AS expl", "exploited_since AS since", "ransomware AS ransom", "toFloat64(epss) AS ep", "toFloat64(epss_percentile) AS epp",
@@ -367,10 +468,13 @@ func (s *Server) vulnFindings(r *http.Request, sc *query.Scope, where, param, va
 		var f vulnFindingJSON
 		var firstMs, lastMs int64
 		if err := rows.Scan(append([]any{&f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &f.Score, &f.Ecosystem,
-			&f.Package, &f.Version, &f.FixedIn, &f.Summary, &firstMs, &lastMs, &f.Evidence}, f.dest()...)...); err != nil {
+			&f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &f.Summary, &firstMs, &lastMs, &f.Evidence}, f.dest()...)...); err != nil {
 			return nil, false, err
 		}
 		f.finish()
+		if len(f.Packages) == 0 { // a row of an older matcher, which named the installed package itself
+			f.Packages = []string{f.Package}
+		}
 		f.FirstSeen, f.LastSeen = formatMillis(firstMs), formatMillis(lastMs)
 		out = append(out, f)
 	}

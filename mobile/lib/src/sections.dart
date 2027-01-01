@@ -992,6 +992,9 @@ class VulnerabilitiesController extends PagedSectionController<VulnGroup> {
   /// How many of each severity, of the whole list rather than of the page.
   Map<String, int> severityCounts = const {};
 
+  /// How many hosts the list says nothing, or not everything, about.
+  VulnCoverageSummary? coverage;
+
   /// What the advisory catalog holds, read with the list.
   ///
   /// Without it an empty list is unreadable: "nothing is vulnerable" and
@@ -1011,6 +1014,7 @@ class VulnerabilitiesController extends PagedSectionController<VulnGroup> {
       offset: offset,
     );
     severityCounts = page.severityCounts;
+    coverage = page.coverage;
     // Once per list, not once per page: it says nothing about which page.
     if (offset == 0) {
       try {

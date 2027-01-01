@@ -1,11 +1,8 @@
 package vuln
 
 import (
-	"archive/zip"
-	"bytes"
 	"encoding/json"
-	"fmt"
-	"io"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -37,6 +34,9 @@ type osvRecord struct {
 			Ecosystem string `json:"ecosystem"`
 			Name      string `json:"name"`
 		} `json:"package"`
+		EcosystemSpecific struct {
+			Urgency string `json:"urgency"`
+		} `json:"ecosystem_specific"`
 		Ranges []struct {
 			Type   string `json:"type"`
 			Events []struct {
@@ -90,8 +90,28 @@ func ParseOSV(data []byte) (Vulnerability, bool) {
 			v.References = append(v.References, ref.URL)
 		}
 	}
+	module := moduleOf(v.Summary)
 	for _, aff := range rec.Affected {
+		// Release names are translated to openlog's. What is not a distribution's keeps its own.
 		ecosystem, name := aff.Package.Ecosystem, aff.Package.Name
+		release, subscription, known := canonicalRelease(ecosystem)
+		if known {
+			ecosystem = release
+		} else if strings.HasPrefix(ecosystem, "Ubuntu:") || strings.HasPrefix(ecosystem, "Red Hat:") ||
+			strings.HasPrefix(ecosystem, "SUSE:") || strings.HasPrefix(ecosystem, "openSUSE:") {
+			continue
+		}
+		if strings.HasSuffix(name, "-debuginfo") || strings.HasSuffix(name, "-debugsource") {
+			continue // half of Red Hat's lists, and never what is wrong
+		}
+		add := func(a Affected) {
+			a.Ecosystem, a.Package = ecosystem, name
+			a.Subscription, a.Urgency = subscription, aff.EcosystemSpecific.Urgency
+			if isModular(a.Fixed) {
+				a.Module = module
+			}
+			v.Affected = append(v.Affected, a)
+		}
 		if ecosystem == "" || name == "" {
 			continue
 		}
@@ -112,13 +132,11 @@ func ParseOSV(data []byte) (Vulnerability, bool) {
 				case ev.Introduced != "":
 					introduced = ev.Introduced
 				case ev.Fixed != "":
-					v.Affected = append(v.Affected, Affected{Ecosystem: ecosystem, Package: name,
-						Introduced: introduced, Fixed: ev.Fixed})
+					add(Affected{Introduced: introduced, Fixed: ev.Fixed})
 					found = true
 					introduced = ""
 				case ev.LastAffected != "":
-					v.Affected = append(v.Affected, Affected{Ecosystem: ecosystem, Package: name,
-						Introduced: introduced, LastAffected: ev.LastAffected})
+					add(Affected{Introduced: introduced, LastAffected: ev.LastAffected})
 					found = true
 					introduced = ""
 				}
@@ -126,7 +144,7 @@ func ParseOSV(data []byte) (Vulnerability, bool) {
 			// An introduced version with no fix and no last-affected: everything from there on is affected,
 			// which is the case that matters most and must not be dropped.
 			if introduced != "" {
-				v.Affected = append(v.Affected, Affected{Ecosystem: ecosystem, Package: name, Introduced: introduced})
+				add(Affected{Introduced: introduced})
 				found = true
 			}
 		}
@@ -137,16 +155,58 @@ func ParseOSV(data []byte) (Vulnerability, bool) {
 				if ver == "" {
 					continue
 				}
-				v.Affected = append(v.Affected, Affected{Ecosystem: ecosystem, Package: name,
-					Introduced: ver, LastAffected: ver})
+				add(Affected{Introduced: ver, LastAffected: ver})
 			}
 		}
 	}
 	if len(v.Affected) == 0 {
 		return Vulnerability{}, false
 	}
-	v.Severity = SeverityFor(v.Score)
+	if v.Severity = SeverityFor(v.Score); v.Score == 0 {
+		v.Severity = ratedSeverity(rec)
+	}
 	return v, true
+}
+
+// ratedSeverity is the distribution's own rating, for an advisory without a CVSS score: Ubuntu's priority, or the word that
+// Red Hat and its rebuilds start their summaries with. The score stays 0, since nobody gave one.
+func ratedSeverity(rec osvRecord) string {
+	word := ""
+	for _, s := range rec.Severity {
+		if strings.EqualFold(s.Type, "Ubuntu") {
+			word = s.Score
+		}
+	}
+	if word == "" {
+		word, _, _ = strings.Cut(rec.Summary, ":")
+	}
+	switch strings.ToLower(word) {
+	case "critical":
+		return SeverityCritical
+	case "high", "important":
+		return SeverityHigh
+	case "medium", "moderate":
+		return SeverityMedium
+	case "low", "negligible":
+		return SeverityLow
+	}
+	return SeverityNone
+}
+
+// A modular rpm is one of several versions a distribution keeps side by side ("nodejs:18", "nodejs:20"), and a fix for one
+// stream says nothing about another. The advisory names its stream in the summary only.
+var moduleRe = regexp.MustCompile(`(?:^|\s)([A-Za-z0-9_.+-]+:[A-Za-z0-9_.+-]+) (?:security|bug|enhancement|module|update)`)
+
+func moduleOf(summary string) string {
+	if m := moduleRe.FindStringSubmatch(summary); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+// isModular reports whether an rpm version was built for a module.
+func isModular(version string) bool {
+	return strings.Contains(version, ".module+") || strings.Contains(version, ".module_")
 }
 
 // cvssOf returns the highest CVSS base score the record carries and its vector. CVSS v4 is preferred over
@@ -278,42 +338,5 @@ func truncate(s string, n int) string {
 	return s[:n]
 }
 
-// ParseOSVZip reads an OSV "all.zip" export: one JSON document per entry. Entries that do not parse are
-// skipped rather than failing the sync, because one malformed advisory must not cost the other 50 000.
-func ParseOSVZip(data []byte, limit int) ([]Vulnerability, int, error) {
-	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return nil, 0, fmt.Errorf("not a zip archive: %w", err)
-	}
-	out := make([]Vulnerability, 0, len(zr.File))
-	skipped := 0
-	for _, f := range zr.File {
-		if limit > 0 && len(out) >= limit {
-			break
-		}
-		if f.FileInfo().IsDir() || !strings.HasSuffix(f.Name, ".json") {
-			continue
-		}
-		rc, err := f.Open()
-		if err != nil {
-			skipped++
-			continue
-		}
-		body, err := io.ReadAll(io.LimitReader(rc, maxRecordBytes))
-		rc.Close()
-		if err != nil {
-			skipped++
-			continue
-		}
-		v, ok := ParseOSV(body)
-		if !ok {
-			skipped++
-			continue
-		}
-		out = append(out, v)
-	}
-	return out, skipped, nil
-}
-
-// maxRecordBytes bounds one advisory document.
-const maxRecordBytes = 1 << 20
+// maxRecordBytes bounds one advisory document. Ubuntu lists every kernel flavour and every version of it: 6 MB for some.
+const maxRecordBytes = 32 << 20

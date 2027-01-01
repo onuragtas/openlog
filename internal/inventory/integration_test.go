@@ -88,12 +88,12 @@ func newHarness(t *testing.T) *harness {
 	b := make([]byte, 5)
 	_, _ = rand.Read(b)
 	h := &harness{t: t, conn: conn, tenant: "inv_" + hex.EncodeToString(b), now: time.Now().UTC().Truncate(time.Second), ins: &faultyInserter{w: w}}
+	h.origin = h.now.Truncate(24 * time.Hour).Add(-24 * time.Hour)
 	h.restart()
 	return h
 }
 
 func (h *harness) restart() {
-	h.origin = h.now.Truncate(24 * time.Hour).Add(-24 * time.Hour)
 	h.d = NewDiffer(h.conn, h.ins, DifferOptions{Log: quiet, Now: func() time.Time { return h.now }})
 }
 

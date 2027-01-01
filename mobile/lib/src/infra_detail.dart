@@ -180,6 +180,16 @@ String formatScore(double? score) =>
     ? '–'
     : score.toStringAsFixed(1);
 
+/// The installed packages of a finding, when they say more than the source
+/// package they were built from.
+String builtPackages(VulnFinding f) {
+  final list = f.packages ?? const <String>[];
+  if (list.isEmpty || (list.length == 1 && list.first == f.package)) return '';
+  return list.length <= 4
+      ? list.join(', ')
+      : '${list.take(4).join(', ')} +${list.length - 4}';
+}
+
 /// An EPSS score as the probability it is; "–" without one, which is not 0%.
 String formatEpss(double? epss) {
   if (epss == null || !epss.isFinite) return '–';
@@ -277,6 +287,15 @@ class HostVulnerabilitiesController extends FindingsController {
   final OpenlogClient _client;
   final String hostId;
 
+  /// How much of the host could be checked. Null from an older server.
+  VulnCoverage? coverage;
+
+  /// Nothing found and nobody looked are different answers.
+  bool get notCovered =>
+      coverage != null &&
+      coverage!.status != VulnCoverageStatus.covered &&
+      coverage!.status != VulnCoverageStatus.partial;
+
   @override
   Future<ListPage<VulnFinding>> read(int offset) async {
     final page = await _client.hostVulnerabilities(
@@ -286,6 +305,7 @@ class HostVulnerabilitiesController extends FindingsController {
       limit: limit,
       offset: offset,
     );
+    coverage = page.coverage;
     return ListPage(page.findings, hasMore: page.hasMore ?? false);
   }
 }

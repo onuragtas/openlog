@@ -384,7 +384,7 @@ because it lives in a crontab; the screen says so and offers to replace it.
 
 The packages your hosts already report, matched against published advisories, counted by severity, with the
 catalog's sync time on the page. The order is what to fix first: exploited in the wild (CISA's KEV catalog), then running, then open to the
-network, then severity, with EPSS deciding between equals. Where openlog cannot tell, it says "unknown" and not "no".
+network, then severity, with EPSS deciding between equals. Where openlog cannot tell, it says "unknown" and not "no", and hosts it cannot check are listed as not covered rather than as clean.
 
 ![Vulnerability detail](images/vulnerability-detail.png)
 

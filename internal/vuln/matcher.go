@@ -5,8 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"reflect"
+	"slices"
+	"strings"
 	"time"
 
+	ch "github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
@@ -29,8 +33,8 @@ type MatcherOptions struct {
 	Interval time.Duration
 	// SyncInterval is how often the feed is downloaded (default 12h).
 	SyncInterval time.Duration
-	// MaxHostsPerRun bounds one pass; the rest are taken by the next one.
-	MaxHostsPerRun int
+	// HostsPerBatch is how many hosts are held in memory at once (default 50).
+	HostsPerBatch int
 	// Exploits is where the KEV and EPSS feeds are stored, and ExploitFeeds downloads them (nil: what is stored is used).
 	Exploits     ExploitCatalog
 	ExploitFeeds *ExploitFetcher
@@ -52,6 +56,7 @@ type Matcher struct {
 	lastExploitSync map[string]time.Time
 
 	cFindings *prometheus.GaugeVec
+	cCoverage *prometheus.GaugeVec
 	cRuns     *prometheus.CounterVec
 	cDuration prometheus.Histogram
 }
@@ -59,6 +64,8 @@ type Matcher struct {
 // FindingWriter stores the findings of one run.
 type FindingWriter interface {
 	WriteFindings(ctx context.Context, rows []Finding) error
+	// WriteCoverage stores what the run could say about each host.
+	WriteCoverage(ctx context.Context, rows []Coverage, at time.Time) error
 }
 
 // Finding is one row of host_vulnerabilities.
@@ -77,8 +84,8 @@ func NewMatcher(conn clickhouse.Conn, catalog Catalog, fetcher *Fetcher, writer 
 	if o.SyncInterval <= 0 {
 		o.SyncInterval = 12 * time.Hour
 	}
-	if o.MaxHostsPerRun <= 0 {
-		o.MaxHostsPerRun = 5000
+	if o.HostsPerBatch <= 0 {
+		o.HostsPerBatch = 50
 	}
 	if o.Database == "" {
 		o.Database = "openlog"
@@ -92,6 +99,8 @@ func NewMatcher(conn clickhouse.Conn, catalog Catalog, fetcher *Fetcher, writer 
 	m := &Matcher{conn: conn, catalog: catalog, fetcher: fetcher, writer: writer, o: o, lastExploitSync: map[string]time.Time{},
 		cFindings: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "openlog_vulnerability_findings",
 			Help: "Open vulnerability findings of the last match run, by severity."}, []string{"severity"}),
+		cCoverage: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "openlog_vulnerability_hosts",
+			Help: "Hosts of the last match run by how much of them could be checked."}, []string{"coverage"}),
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_vulnerability_match_runs_total",
 			Help: "Vulnerability match runs by outcome."}, []string{"result"}),
 		cDuration: prometheus.NewHistogram(prometheus.HistogramOpts{Name: "openlog_vulnerability_match_duration_seconds",
@@ -103,7 +112,7 @@ func NewMatcher(conn clickhouse.Conn, catalog Catalog, fetcher *Fetcher, writer 
 	m.cRuns.WithLabelValues("ok")
 	m.cRuns.WithLabelValues("error")
 	if o.Registerer != nil {
-		o.Registerer.MustRegister(m.cFindings, m.cRuns, m.cDuration)
+		o.Registerer.MustRegister(m.cFindings, m.cCoverage, m.cRuns, m.cDuration)
 	}
 	return m
 }
@@ -122,93 +131,182 @@ func (m *Matcher) Run(ctx context.Context) {
 	}
 }
 
+// rewriteAfter is how old the last confirmation of an unchanged finding gets before it is written again. A run confirms
+// every finding, and a kernel alone can have a thousand; writing them all every hour would store the same thing over and over.
+const rewriteAfter = 20 * time.Hour
+
 // Once syncs the feed when it is due and matches every host.
 func (m *Matcher) Once(ctx context.Context) {
+	if err := m.once(ctx); err != nil && ctx.Err() == nil {
+		m.cRuns.WithLabelValues("error").Inc()
+		m.o.Log.Warn("the vulnerability match did not complete", "err", err)
+	}
+}
+
+func (m *Matcher) once(ctx context.Context) error {
 	start := m.o.Now()
 	hosts, err := m.hosts(ctx)
-	if err != nil {
-		if ctx.Err() == nil {
-			m.cRuns.WithLabelValues("error").Inc()
-			m.o.Log.Warn("cannot read the inventory for vulnerability matching", "err", err)
-		}
-		return
+	if err != nil || len(hosts) == 0 {
+		return err
 	}
-	if len(hosts) == 0 {
-		return
+	wanted := Wanted{Releases: HostReleases(hosts)}
+	if wanted.Kernels, err = m.kernelSources(ctx); err != nil {
+		return err
 	}
-	ecosystems := HostEcosystems(hosts)
-	// The feed is downloaded for the ecosystems the installation actually runs; a Debian-only installation
-	// never pays for Alpine's export.
+	// The feed is read for the distributions the installation actually runs; a Debian-only installation never pays for
+	// Alpine's export.
 	if m.fetcher != nil && start.Sub(m.lastSync) >= m.o.SyncInterval {
 		m.lastSync = start
-		if _, err := Sync(ctx, m.fetcher, m.catalog, ecosystems, m.o.Log); err != nil {
+		if err := Sync(ctx, m.fetcher, m.catalog, wanted, m.o.Log); err != nil {
 			m.o.Log.Warn("the vulnerability feed did not sync completely; matching against what is stored", "err", err)
 		}
 	}
 	// After the advisories: EPSS scores are kept for the CVEs those name.
 	m.syncExploits(ctx, start)
-	rows, err := m.catalog.Affected(ctx, ecosystems)
+	stored, err := m.catalog.Releases(ctx, wanted.Releases)
 	if err != nil {
-		m.cRuns.WithLabelValues("error").Inc()
-		m.o.Log.Warn("cannot read the vulnerability catalog", "err", err)
-		return
-	}
-	if len(rows) == 0 {
-		m.o.Log.Info("the vulnerability catalog is empty for these ecosystems; nothing to match",
-			"ecosystems", ecosystems)
-		return
-	}
-	index := NewIndex(rows)
-
-	open, err := m.openFindings(ctx)
-	if err != nil {
-		m.o.Log.Warn("cannot read the open vulnerability findings; they will be rewritten as new", "err", err)
-		open = map[string]Finding{}
+		return err
 	}
 
 	now := m.o.Now().UTC()
-	counts := map[string]int{}
-	var out []Finding
-	found := map[string]bool{}
-	for _, h := range hosts {
-		for _, match := range index.Match(h, now) {
-			key := findingKey(match.TenantID, match.HostID, match.VulnID, match.Package)
-			found[key] = true
-			f := Finding{Match: match, FirstSeen: now, LastSeen: now}
-			// A finding that was already open keeps the moment it was first seen: "since when" is the
-			// question a person asks about a vulnerability they have not patched yet.
-			if prev, ok := open[key]; ok && !prev.FirstSeen.IsZero() {
-				f.FirstSeen = prev.FirstSeen
-			}
-			out = append(out, f)
-			counts[match.Severity]++
+	t := &tally{severities: map[string]int{}, coverage: map[string]int{}}
+	index := &loadedIndex{Index: NewIndex(nil), loaded: map[string]bool{}}
+	for i := 0; i < len(hosts); i += m.o.HostsPerBatch {
+		if err := m.batch(ctx, hosts[i:min(i+m.o.HostsPerBatch, len(hosts))], stored, index, now, t); err != nil {
+			return err
 		}
 	}
-	m.addExploitation(ctx, out, open)
-	// Findings this run did not reproduce are resolved: the package was upgraded, the host stopped
-	// reporting it, or the advisory was withdrawn.
-	for key, prev := range open {
-		if found[key] {
-			continue
-		}
-		prev.ResolvedAt = now
-		prev.LastSeen = now
-		out = append(out, prev)
-	}
-
-	if err := m.writer.WriteFindings(ctx, out); err != nil {
-		m.cRuns.WithLabelValues("error").Inc()
-		m.o.Log.Warn("cannot write vulnerability findings", "rows", len(out), "err", err)
-		return
+	if err := m.resolveGone(ctx, hosts, now); err != nil {
+		return err
 	}
 	for _, s := range Severities {
-		m.cFindings.WithLabelValues(s).Set(float64(counts[s]))
+		m.cFindings.WithLabelValues(s).Set(float64(t.severities[s]))
+	}
+	for _, c := range []string{Covered, Partial, NotCovered} {
+		m.cCoverage.WithLabelValues(c).Set(float64(t.coverage[c]))
 	}
 	m.cRuns.WithLabelValues("ok").Inc()
 	m.cDuration.Observe(time.Since(start).Seconds())
-	m.o.Log.Info("vulnerability match complete", "hosts", len(hosts), "findings", len(found),
-		"resolved", len(out)-len(found), "advisories", index.Size(),
-		"duration", time.Since(start).Round(time.Millisecond))
+	m.o.Log.Info("vulnerability match complete", "hosts", len(hosts), "covered", t.coverage[Covered], "partial", t.coverage[Partial],
+		"not_covered", t.coverage[NotCovered], "findings", t.findings, "written", t.written, "resolved", t.resolved,
+		"advisories", index.Size(), "duration", time.Since(start).Round(time.Millisecond))
+	return nil
+}
+
+type tally struct {
+	severities, coverage        map[string]int
+	findings, written, resolved int
+}
+
+// loadedIndex fetches the advisories of a package when the first host has it.
+type loadedIndex struct {
+	*Index
+	loaded map[string]bool
+}
+
+func (x *loadedIndex) load(ctx context.Context, catalog Catalog, hosts []Host) error {
+	missing := map[string][]string{}
+	for _, h := range hosts {
+		if h.Release == "" {
+			continue
+		}
+		for _, name := range h.Names() {
+			if key := h.Release + "\x00" + name; !x.loaded[key] {
+				x.loaded[key] = true
+				missing[h.Release] = append(missing[h.Release], name)
+			}
+		}
+	}
+	for release, names := range missing {
+		rows, err := catalog.Affected(ctx, release, names)
+		if err != nil {
+			return fmt.Errorf("read the vulnerability catalog: %w", err)
+		}
+		x.add(rows)
+	}
+	return nil
+}
+
+// batch matches some hosts and writes what changed.
+func (m *Matcher) batch(ctx context.Context, hosts []Host, stored map[string]bool, index *loadedIndex, now time.Time, t *tally) error {
+	if err := m.readInventory(ctx, hosts); err != nil {
+		return fmt.Errorf("read the inventory: %w", err)
+	}
+	if err := index.load(ctx, m.catalog, hosts); err != nil {
+		return err
+	}
+	open, err := m.openFindings(ctx, hosts)
+	if err != nil {
+		return fmt.Errorf("read the open findings: %w", err)
+	}
+	var found []Finding
+	var coverage []Coverage
+	keep := map[string]bool{} // hosts whose open findings stay as they are
+	for _, h := range hosts {
+		c := h.Coverage(stored[h.Release])
+		coverage = append(coverage, c)
+		t.coverage[c.Status]++
+		if c.Reason == ReasonNoPackages || c.Reason == ReasonNoAdvisories {
+			// The package list or the catalog is missing this time, and that fixes nothing.
+			keep[h.TenantID+"\x00"+h.HostID] = true
+			continue
+		}
+		for _, match := range index.Match(h, now) {
+			found = append(found, Finding{Match: match, FirstSeen: now, LastSeen: now})
+		}
+	}
+	m.addExploitation(ctx, found, open)
+	var out []Finding
+	seen := map[string]bool{}
+	for _, f := range found {
+		key := findingKey(f.TenantID, f.HostID, f.VulnID, f.Package)
+		seen[key] = true
+		t.findings++
+		t.severities[f.Severity]++
+		// A finding that was already open keeps the moment it was first seen: "since when" is the
+		// question a person asks about a vulnerability they have not patched yet.
+		if prev, ok := open[key]; ok && !prev.FirstSeen.IsZero() {
+			f.FirstSeen = prev.FirstSeen
+			if now.Sub(prev.LastSeen) < rewriteAfter && f.same(prev) {
+				continue
+			}
+		}
+		out = append(out, f)
+	}
+	// Findings this run did not reproduce are resolved: the package was upgraded or the advisory was withdrawn.
+	for key, prev := range open {
+		if !seen[key] && !keep[prev.TenantID+"\x00"+prev.HostID] {
+			out = append(out, prev.resolve(now))
+			t.resolved++
+		}
+	}
+	t.written += len(out)
+	if err := m.writer.WriteFindings(ctx, out); err != nil {
+		return fmt.Errorf("write the findings: %w", err)
+	}
+	if err := m.writer.WriteCoverage(ctx, coverage, now); err != nil {
+		return fmt.Errorf("write the coverage: %w", err)
+	}
+	return nil
+}
+
+func (f Finding) resolve(now time.Time) Finding {
+	f.ResolvedAt, f.LastSeen = now, now
+	return f
+}
+
+// same reports whether two rows say the same thing about a finding, whenever they were written.
+func (f Finding) same(o Finding) bool {
+	a, b := f.Match, o.Match
+	a.DetectedAt, b.DetectedAt = time.Time{}, time.Time{}
+	// Stored as Float32 and as a day.
+	near := func(x, y float64) bool { return float32(x) == float32(y) }
+	since := a.Exploitation.Exploited != Yes || a.Exploitation.Since.Unix() == b.Exploitation.Since.Unix()
+	ok := near(a.Score, b.Score) && near(a.Exploitation.EPSS, b.Exploitation.EPSS) && near(a.Exploitation.Percentile, b.Exploitation.Percentile) && since
+	a.Score, b.Score, a.Exploitation.EPSS, b.Exploitation.EPSS = 0, 0, 0, 0
+	a.Exploitation.Percentile, b.Exploitation.Percentile = 0, 0
+	a.Exploitation.Since, b.Exploitation.Since = time.Time{}, time.Time{}
+	return ok && reflect.DeepEqual(a, b)
 }
 
 func (m *Matcher) syncExploits(ctx context.Context, now time.Time) {
@@ -262,97 +360,150 @@ func findingKey(tenant, host, vulnID, pkg string) string {
 	return tenant + "\x00" + host + "\x00" + vulnID + "\x00" + pkg
 }
 
-// hosts reads the latest inventory snapshot of every host and turns it into what the matcher needs: the
-// host's ecosystem (from its operating system item), its installed packages, and what runs and listens on it.
+// hosts lists every host with an inventory, with what it says about its operating system. Its packages are read later, a
+// batch of hosts at a time.
 func (m *Matcher) hosts(ctx context.Context) ([]Host, error) {
-	q := fmt.Sprintf(`SELECT i.tenant_id, i.host_id, i.category, i.data
-		FROM %s.inventory_items i
-		INNER JOIN (
+	rows, err := m.conn.Query(ctx, fmt.Sprintf(`SELECT s.tenant_id, s.host_id, any(i.data)
+		FROM (
 			SELECT tenant_id, host_id, argMax(snapshot_id, snapshot_time) AS snapshot_id
-			FROM %s.inventory_snapshots GROUP BY tenant_id, host_id
-		) s ON s.tenant_id = i.tenant_id AND s.host_id = i.host_id AND s.snapshot_id = i.snapshot_id
-		WHERE i.category IN ('package', 'os', 'process', 'listening_port', 'discovered_service')
-		ORDER BY i.tenant_id, i.host_id
-		LIMIT %d`, m.o.Database, m.o.Database, maxInventoryRows)
-	rows, err := m.conn.Query(ctx, q)
+			FROM %[1]s.inventory_snapshots GROUP BY tenant_id, host_id
+		) s GLOBAL LEFT JOIN (
+			SELECT tenant_id, host_id, snapshot_id, data FROM %[1]s.inventory_items WHERE category = 'os'
+		) i ON i.tenant_id = s.tenant_id AND i.host_id = s.host_id AND i.snapshot_id = s.snapshot_id
+		GROUP BY s.tenant_id, s.host_id ORDER BY s.tenant_id, s.host_id`, m.o.Database))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the hosts: %w", err)
 	}
 	defer rows.Close()
-
 	names, err := m.hostNames(ctx)
 	if err != nil {
 		// A missing name is cosmetic; the finding is still about a host id.
 		names = map[string]string{}
 	}
-
 	var out []Host
-	var cur *Host
-	var curOS osItem
 	for rows.Next() {
-		var tenantID, hostID, category, data string
-		if err := rows.Scan(&tenantID, &hostID, &category, &data); err != nil {
+		var h Host
+		var data string
+		if err := rows.Scan(&h.TenantID, &h.HostID, &data); err != nil {
 			return nil, err
 		}
-		if cur == nil || cur.TenantID != tenantID || cur.HostID != hostID {
-			if cur != nil {
-				out = append(out, finishHost(*cur, curOS))
-			}
-			cur = &Host{TenantID: tenantID, HostID: hostID, HostName: names[tenantID+"\x00"+hostID]}
-			curOS = osItem{}
-			if len(out) >= m.o.MaxHostsPerRun {
-				break
-			}
+		h.HostName = names[h.TenantID+"\x00"+h.HostID]
+		var os osItem
+		_ = json.Unmarshal([]byte(data), &os)
+		h.OSID, h.OSVersion, h.OSName, h.facts.kernel = os.ID, os.VersionID, os.PrettyName, os.Kernel
+		if h.OSName == "" {
+			h.OSName = strings.TrimSpace(os.Name + " " + os.VersionID)
 		}
-		switch category {
-		case "os":
-			_ = json.Unmarshal([]byte(data), &curOS)
-		case "package":
-			var p InstalledPackage
-			if err := json.Unmarshal([]byte(data), &p); err == nil && p.Name != "" {
-				cur.Packages = append(cur.Packages, p)
-			}
-		default:
-			cur.facts.add(category, data)
-		}
+		h.Release, h.Reason = ReleaseFor(os.ID, os.VersionID)
+		out = append(out, h)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if cur != nil {
-		out = append(out, finishHost(*cur, curOS))
-	}
-	return out, nil
+	return out, rows.Err()
 }
-
-// maxInventoryRows bounds one pass over the inventory (hosts × packages).
-const maxInventoryRows = 20_000_000
 
 // osItem is the inventory's operating system item (agents/infra/internal/inventory).
 type osItem struct {
-	ID        string `json:"id"`
-	VersionID string `json:"version_id"`
-	Name      string `json:"name"`
-	Version   string `json:"version"`
-	Kernel    string `json:"kernel_release"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	VersionID  string `json:"version_id"`
+	PrettyName string `json:"pretty_name"`
+	Kernel     string `json:"kernel_release"`
 }
 
-func finishHost(h Host, os osItem) Host {
-	h.facts.kernel = os.Kernel
-	manager := ""
-	if len(h.Packages) > 0 {
-		manager = h.Packages[0].Manager
+// HostReleases returns the distinct releases of the hosts, which is what the catalog has to have.
+func HostReleases(hosts []Host) []string {
+	out := []string{}
+	for _, h := range hosts {
+		if h.Release != "" && !slices.Contains(out, h.Release) {
+			out = append(out, h.Release)
+		}
 	}
-	id := os.ID
-	if id == "" {
-		id = os.Name
+	slices.Sort(out)
+	return out
+}
+
+// kernelSources lists the kernel sources any host has.
+func (m *Matcher) kernelSources(ctx context.Context) ([]string, error) {
+	rows, err := m.conn.Query(ctx, fmt.Sprintf(`SELECT DISTINCT JSONExtractString(data, 'source') AS source FROM %s.inventory_items
+		WHERE category = 'package' AND startsWith(item_key, 'dpkg:linux-') AND source != ''`, m.o.Database))
+	if err != nil {
+		return nil, fmt.Errorf("read the kernels: %w", err)
 	}
-	version := os.VersionID
-	if version == "" {
-		version = os.Version
+	defer rows.Close()
+	out := []string{"linux"}
+	for rows.Next() {
+		var source string
+		if err := rows.Scan(&source); err != nil {
+			return nil, err
+		}
+		if source = kernelSource(source); !slices.Contains(out, source) {
+			out = append(out, source)
+		}
 	}
-	h.Ecosystem = EcosystemFor(manager, id, version)
-	return h
+	slices.Sort(out)
+	return out, rows.Err()
+}
+
+// hostParams selects a batch of hosts. The two lists select a rectangle, which can hold a host of another batch when two
+// tenants use the same host id, so the reader checks the pair as well.
+func hostParams(hosts []Host) (map[string]int, ch.Parameters) {
+	at := make(map[string]int, len(hosts))
+	var tenants, ids []string
+	for i, h := range hosts {
+		at[h.TenantID+"\x00"+h.HostID] = i
+		if !slices.Contains(tenants, h.TenantID) {
+			tenants = append(tenants, h.TenantID)
+		}
+		ids = append(ids, h.HostID)
+	}
+	return at, ch.Parameters{"tenants": stringArray(tenants), "hosts": stringArray(ids)}
+}
+
+const hostWhere = `tenant_id IN {tenants:Array(String)} AND host_id IN {hosts:Array(String)}`
+
+// stringArray renders an Array(String) query parameter.
+func stringArray(values []string) string {
+	quoted := make([]string, len(values))
+	for i, v := range values {
+		quoted[i] = "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(v) + "'"
+	}
+	return "[" + strings.Join(quoted, ",") + "]"
+}
+
+// readInventory fills in the installed packages of the hosts, and what runs and listens on them.
+func (m *Matcher) readInventory(ctx context.Context, hosts []Host) error {
+	at, params := hostParams(hosts)
+	rows, err := m.conn.Query(ch.Context(ctx, ch.WithParameters(params)), fmt.Sprintf(`SELECT i.tenant_id, i.host_id, i.category, any(i.data)
+		FROM %[1]s.inventory_items i
+		GLOBAL INNER JOIN (
+			SELECT tenant_id, host_id, argMax(snapshot_id, snapshot_time) AS snapshot_id
+			FROM %[1]s.inventory_snapshots WHERE %[2]s GROUP BY tenant_id, host_id
+		) s ON s.tenant_id = i.tenant_id AND s.host_id = i.host_id AND s.snapshot_id = i.snapshot_id
+		WHERE i.%[3]s AND i.category IN ('package', 'process', 'listening_port', 'discovered_service')
+		GROUP BY i.tenant_id, i.host_id, i.category, i.item_key ORDER BY i.tenant_id, i.host_id, i.category, i.item_key`,
+		m.o.Database, hostWhere, strings.Replace(hostWhere, "AND host_id", "AND i.host_id", 1)))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var tenantID, hostID, category, data string
+		if err := rows.Scan(&tenantID, &hostID, &category, &data); err != nil {
+			return err
+		}
+		i, ok := at[tenantID+"\x00"+hostID]
+		if !ok {
+			continue
+		}
+		if category != "package" {
+			hosts[i].facts.add(category, data)
+			continue
+		}
+		var p InstalledPackage
+		if json.Unmarshal([]byte(data), &p) == nil && p.Name != "" {
+			hosts[i].Packages = append(hosts[i].Packages, p)
+		}
+	}
+	return rows.Err()
 }
 
 func (m *Matcher) hostNames(ctx context.Context) (map[string]string, error) {
@@ -375,14 +526,56 @@ func (m *Matcher) hostNames(ctx context.Context) (map[string]string, error) {
 
 const maxHostRows = 500_000
 
-// openFindings reads the findings that are still open, so a run can keep their first-seen time and resolve
+// resolveGone closes the findings of hosts that no longer have an inventory.
+func (m *Matcher) resolveGone(ctx context.Context, hosts []Host, now time.Time) error {
+	present := make(map[string]bool, len(hosts))
+	for _, h := range hosts {
+		present[h.TenantID+"\x00"+h.HostID] = true
+	}
+	rows, err := m.conn.Query(ctx, fmt.Sprintf(`SELECT DISTINCT tenant_id, host_id FROM %s.host_vulnerabilities FINAL
+		WHERE resolved_at = toDateTime(0)`, m.o.Database))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var gone []Host
+	for rows.Next() {
+		var h Host
+		if err := rows.Scan(&h.TenantID, &h.HostID); err != nil {
+			return err
+		}
+		if !present[h.TenantID+"\x00"+h.HostID] {
+			gone = append(gone, h)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := 0; i < len(gone); i += m.o.HostsPerBatch {
+		open, err := m.openFindings(ctx, gone[i:min(i+m.o.HostsPerBatch, len(gone))])
+		if err != nil {
+			return err
+		}
+		var out []Finding
+		for _, f := range open {
+			out = append(out, f.resolve(now))
+		}
+		if err := m.writer.WriteFindings(ctx, out); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// openFindings reads the findings of some hosts that are still open, so a run can keep their first-seen time and resolve
 // the ones it no longer reproduces.
-func (m *Matcher) openFindings(ctx context.Context) (map[string]Finding, error) {
-	rows, err := m.conn.Query(ctx, fmt.Sprintf(`SELECT tenant_id, host_id, host_name, vuln_id, cve, severity,
-		score, ecosystem, package, version, fixed_in, summary, first_seen,
+func (m *Matcher) openFindings(ctx context.Context, hosts []Host) (map[string]Finding, error) {
+	at, params := hostParams(hosts)
+	rows, err := m.conn.Query(ch.Context(ctx, ch.WithParameters(params)), fmt.Sprintf(`SELECT tenant_id, host_id, host_name, vuln_id, cve, severity,
+		score, ecosystem, package, packages, version, fixed_in, fix_state, subscription, subscription_fix, summary, first_seen, last_seen,
 		exploited, exploited_since, ransomware, epss, epss_percentile, running, exposed, evidence
 		FROM %s.host_vulnerabilities FINAL
-		WHERE resolved_at = toDateTime(0) LIMIT %d`, m.o.Database, maxOpenFindings))
+		WHERE resolved_at = toDateTime(0) AND %s`, m.o.Database, hostWhere))
 	if err != nil {
 		return nil, err
 	}
@@ -393,14 +586,16 @@ func (m *Matcher) openFindings(ctx context.Context) (map[string]Finding, error) 
 		var score, epss, percentile float32
 		x, e := &f.Exploitation, &f.Exposure
 		if err := rows.Scan(&f.TenantID, &f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &score,
-			&f.Ecosystem, &f.Package, &f.Version, &f.FixedIn, &f.Summary, &f.FirstSeen,
+			&f.Ecosystem, &f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &f.Summary,
+			&f.FirstSeen, &f.LastSeen,
 			&x.Exploited, &x.Since, &x.Ransomware, &epss, &percentile, &e.Running, &e.Exposed, &e.Evidence); err != nil {
 			return nil, err
 		}
 		f.Score, x.EPSS, x.Percentile = float64(score), float64(epss), float64(percentile)
+		if _, ok := at[f.TenantID+"\x00"+f.HostID]; !ok {
+			continue
+		}
 		out[findingKey(f.TenantID, f.HostID, f.VulnID, f.Package)] = f
 	}
 	return out, rows.Err()
 }
-
-const maxOpenFindings = 5_000_000

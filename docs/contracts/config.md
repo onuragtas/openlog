@@ -624,16 +624,17 @@ sync and the matcher are leader tasks.
 | Variable | Default | Service | Meaning |
 |---|---|---|---|
 | `OPENLOG_VULN_ENABLED` | `true` | api | Offer `/api/v1/vulnerabilities/*` and run the matcher (postgres auth mode only) |
-| `OPENLOG_VULN_FEED_URL` | `https://osv-vulnerabilities.storage.googleapis.com` | api | Where the per-ecosystem OSV exports are downloaded from. Set it to a mirror to keep the download inside the network; set it to `off` to disable downloading entirely — an air-gapped installation fills the catalog itself and matching still runs against what is stored. An empty value is the default, as for every variable |
+| `OPENLOG_VULN_FEED_URL` | `https://osv-vulnerabilities.storage.googleapis.com` | api | Where the OSV exports are read from: `<url>/<distribution>/all.zip` (`Ubuntu/all.zip`, `Rocky%20Linux/all.zip`). Set it to a mirror to keep the download inside the network. A mirror has to answer range requests, as nginx, Apache and object stores do; set it to `off` to disable downloading entirely — an air-gapped installation fills the catalog itself and matching still runs against what is stored. An empty value is the default, as for every variable |
 | `OPENLOG_VULN_KEV_URL` | `https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json` | api | CISA's Known Exploited Vulnerabilities catalog (D-159), from CISA's own GitHub mirror: the copy on cisa.gov can answer automated clients with `403`. A mirror of the JSON file works too; `off` disables it, and `exploited` stays unknown unless the catalog was stored before. At most 64 MiB |
 | `OPENLOG_VULN_EPSS_URL` | `https://epss.empiricalsecurity.com/epss_scores-current.csv.gz` | api | FIRST's daily EPSS scores (D-159), gzipped or plain CSV; `off` disables it. At most 64 MiB, 256 MiB unpacked |
 | `OPENLOG_VULN_FEED_TIMEOUT` | `10m` | api | Bounds one download: an ecosystem, KEV or EPSS (1m–1h) |
 | `OPENLOG_VULN_SYNC_INTERVAL` | `12h` | api | How often the feeds are downloaded (1h–168h). KEV and EPSS are tried again with the next match after a failure |
 | `OPENLOG_VULN_MATCH_INTERVAL` | `1h` | api | How often hosts are matched again (5m–24h); the inventory changes when a package is installed, not by the minute |
 
-Only the ecosystems the installation actually runs are downloaded: the ecosystem of a host is derived from
-its operating system item and its package manager (`Debian:12`, `Ubuntu:22.04`, `Alpine:v3.19`, …), so a
-Debian-only installation never fetches Alpine's export.
+Only the distributions the installation actually runs are read, so a Debian-only installation never fetches Alpine's export. The first
+pass reads a distribution's whole export (Ubuntu 1 GB, Debian 100 MB, the others less) without keeping it on disk; later ones read the archive's
+directory and the advisories that changed. A new release of the distribution among the hosts causes one more whole pass. OSV also has exports
+per release (`Debian:12/all.zip`); they have not been updated since October 2024 and are not used, so a mirror needs the ones named above.
 
 ## Cloud connections (api, allinone; D-135)
 

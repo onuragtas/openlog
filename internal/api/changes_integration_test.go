@@ -187,6 +187,10 @@ func TestInventoryChangesAndPriorityOnClickHouse(t *testing.T) {
 		finding("h1", "b-maybe-exploited", "none", "unknown", "unknown", "unknown", -1),
 		finding("h1", "a-exploited", "low", "yes", "unknown", "unknown", 0.5),
 		finding("h2", "g-critical-idle", "critical", "no", "unknown", "no", 0.99))
+	insert("host_vulnerability_coverage_local (tenant_id, host_id, status, reason, release, os_name, packages, checked_at)",
+		[]any{tenantA, "h1", "partial", "old_agent", "Debian:12", "Debian 12", uint32(3), now}, []any{tenantA, "h2", "covered", "", "Debian:12", "Debian 12", uint32(3), now},
+		[]any{tenantA, "h3", "not_covered", "unsupported_os", "", "Mint", uint32(3), now}, []any{tenantA, "h4", "not_covered", "unsupported_os", "", "Mint", uint32(3), now},
+		[]any{tenantB, "h1", "not_covered", "unknown_os", "", "", uint32(0), now})
 	want := []string{"a-exploited", "b-maybe-exploited", "c-exposed-low-likely", "d-exposed-low", "e-running-low", "f-critical-unknown", "g-critical-idle"}
 	var findings struct {
 		Findings []struct {
@@ -194,6 +198,7 @@ func TestInventoryChangesAndPriorityOnClickHouse(t *testing.T) {
 			EPSS    *float64 `json:"epss"`
 			Running string   `json:"running"`
 		} `json:"findings"`
+		Coverage *coverageJSON `json:"coverage"`
 	}
 	get("key-a", "/api/v1/hosts/h1/vulnerabilities", &findings)
 	order := []string{}
@@ -206,10 +211,17 @@ func TestInventoryChangesAndPriorityOnClickHouse(t *testing.T) {
 	if !reflect.DeepEqual(order, want) {
 		t.Errorf("host order %q", order)
 	}
+	if c := findings.Coverage; c == nil || c.Status != "partial" || c.Reason != "old_agent" {
+		t.Errorf("host coverage %+v", c)
+	}
 	var groups struct {
-		V []vulnGroupJSON `json:"vulnerabilities"`
+		V        []vulnGroupJSON     `json:"vulnerabilities"`
+		Coverage coverageSummaryJSON `json:"coverage"`
 	}
 	get("key-a", "/api/v1/vulnerabilities", &groups)
+	if want := (coverageSummaryJSON{Covered: 1, Partial: 1, NotCovered: 2, Gaps: []coverageGroupJSON{{"not_covered", "unsupported_os", "", "Mint", 2}, {"partial", "old_agent", "Debian:12", "Debian 12", 1}}}); !reflect.DeepEqual(groups.Coverage, want) {
+		t.Errorf("coverage %+v", groups.Coverage)
+	}
 	order = nil
 	for _, g := range groups.V {
 		order = append(order, g.VulnID)

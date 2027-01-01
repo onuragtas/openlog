@@ -210,6 +210,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('never calls a host clean that nobody could check', (
+    tester,
+  ) async {
+    final (client, _) = _client({
+      'host_id': 'h',
+      'findings': <Object>[],
+      'coverage': {
+        'status': 'not_covered',
+        'reason': 'unsupported_os',
+        'release': '',
+        'os_name': 'Linux Mint 21',
+        'packages': 5,
+        'checked_at': _t,
+      },
+    });
+    await _pump(
+      tester,
+      HostVulnerabilitiesScreen(
+        session: SessionController(store: MemoryTokenStore()),
+        sections: Sections(client: client),
+        hostId: 'h',
+        hostName: 'web-1',
+      ),
+    );
+    expect(find.textContaining('No vulnerable package'), findsNothing);
+    expect(
+      find.textContaining('no advisories for Linux Mint 21'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('says yes and unknown in different words', (tester) async {
     final (client, _) = _client({
       'host_id': 'h',
@@ -224,7 +256,11 @@ void main() {
           'ecosystem': 'Debian:12',
           'package': 'nginx',
           'version': '1',
-          'fixed_in': '2',
+          'fixed_in': '',
+          'packages': ['nginx', 'nginx-common'],
+          'fix_state': 'subscription',
+          'subscription': 'Ubuntu Pro',
+          'subscription_fix': '2+esm1',
           'summary': '',
           'first_seen': _t,
           'last_seen': _t,
@@ -253,6 +289,12 @@ void main() {
     expect(find.text('Network port: unknown'), findsOneWidget);
     expect(find.text('No network port'), findsNothing);
     expect(find.text('EPSS 97.1%'), findsOneWidget);
+    expect(find.text('nginx, nginx-common'), findsOneWidget);
+    expect(
+      find.text('Fixed in 2+esm1 for Ubuntu Pro subscribers only'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('→ 2+esm1'), findsNothing);
     expect(find.text('/usr/sbin/nginx'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

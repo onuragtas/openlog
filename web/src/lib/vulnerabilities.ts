@@ -41,9 +41,15 @@ export function advisoryLabel(v: Pick<VulnGroup, "vuln_id" | "cve">): string {
   return !v.cve || v.cve === v.vuln_id ? v.vuln_id : `${v.vuln_id} · ${v.cve}`;
 }
 
-/** "1.2.3-4 → 1.2.3-5", or the installed version alone when the feed knows no fix. */
+/** "1.2.3-4 → 1.2.3-5", or the installed version alone when there is nothing this host could install. */
 export function upgradeText(f: Pick<VulnFinding, "version" | "fixed_in">): string {
   return f.fixed_in ? `${f.version} → ${f.fixed_in}` : f.version;
+}
+
+/** The installed packages of a finding, when they say more than the source package they were built from. */
+export function builtPackages(f: Pick<VulnFinding, "package" | "packages">): string {
+  const list = f.packages ?? [];
+  return list.length === 0 || (list.length === 1 && list[0] === f.package) ? "" : packagesText(list, 4);
 }
 
 /** The packages of a group, joined for the list cell; long lists are cut with a count. */

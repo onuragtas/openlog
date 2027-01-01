@@ -466,6 +466,11 @@ kataloğudur ve her sync'te bütünüyle değiştirilir. `vulnerability_epss`, d
 EPSS skorlarını tutar. Sync'leri, `vulnerability_sync`'in kaynağı `kev` ve `epss`, ekosistemi boş olan satırlarıdır. `vulnerability_sync.succeeded_at`
 hatasız son sync'tir; başarısız olan, `count`'u ve saklananı korur.
 
+`0118_vuln_feed_entries` (D-165), sync'in yalnızca değişeni okumasını sağlar: `vulnerability_feed_entries` bir export'un her advisory'sinin
+checksum'ını, `vulnerability_sync.scope` ise ondan hangi sürümlerin ve kernel'lerin tutulduğunu saklar. `vulnerability_sync` satırları o zamandan beri dağıtım
+başınadır. `vulnerability_affected`'a `subscription`, `urgency` ve `module` eklendi; `ecosystem`'i openlog'un sürüme verdiği addır (`Ubuntu:22.04:LTS` değil
+`Ubuntu:22.04`). ClickHouse `host_vulnerability_coverage`, host başına bir satır tutar ve onu gören son eşleştirmeden 7 gün sonra siler.
+
 `0110_alert_inventory_change`, `alert_rules_type_check`'i `inventory_change` ile genişletir (alerting.md §2.13).
 
 ## Güvenlik bulguları (`0112_security_findings`, `0113_security_notifications`) {#security-findings-0112-security-findings-0113-security-notifications}

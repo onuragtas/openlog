@@ -8261,11 +8261,23 @@ export interface components {
             score: number;
             /** @description The OSV ecosystem including its release (Debian:12, Alpine:v3.19) */
             ecosystem: string;
+            /** @description The source package, which is what the advisory names and one upgrade replaces */
             package: string;
+            /** @description The installed packages built from it that are affected. Older servers do not send it. */
+            packages?: string[];
             /** @description The version the host has installed */
             version: string;
-            /** @description The version that resolves it, '' when the feed knows none */
+            /** @description The version that resolves it and that this host can install, '' without one */
             fixed_in: string;
+            /**
+             * @description Why fixed_in is or isn't set. subscription: the fix is for subscribers only (subscription, subscription_fix). wont_fix: the distribution says it will not fix it. none: none is published, and whether one will come is not known.
+             * @enum {string}
+             */
+            fix_state?: "available" | "subscription" | "wont_fix" | "none" | "";
+            /** @description What the fix needs (Ubuntu Pro, SUSE LTSS), '' otherwise */
+            subscription?: string;
+            /** @description The version subscribers get, '' otherwise */
+            subscription_fix?: string;
             summary: string;
             first_seen: components["schemas"]["Timestamp"];
             last_seen: components["schemas"]["Timestamp"];
@@ -8291,8 +8303,10 @@ export interface components {
             summary: string;
             /** @description Open findings of the advisory */
             findings: number;
-            /** @description Of those, the ones whose fixed_in is '' */
+            /** @description Of those */
             without_fix: number;
+            /** @description Of those */
+            needs_subscription?: number;
             exploited?: components["schemas"]["VulnAnswer"];
             /** @description The day CISA listed it (YYYY-MM-DD), null unless exploited */
             exploited_since?: string | null;
@@ -8304,6 +8318,45 @@ export interface components {
             epss_percentile?: number | null;
             running?: components["schemas"]["VulnAnswer"];
             exposed?: components["schemas"]["VulnAnswer"];
+        };
+        /**
+         * @description Whether the packages of a host could be checked. not_covered is not "no vulnerabilities".
+         * @enum {string}
+         */
+        VulnCoverageStatus: "covered" | "partial" | "not_covered";
+        /**
+         * @description Why not in full. no_packages: its latest snapshot has no package list. unknown_os: it does not say what it runs. unsupported_os: nobody publishes advisories for that distribution or release in the feed. no_advisories: none are stored for its release. incomplete_feed: the distribution's feed lacks part of its advisories. old_agent: its agent does not report source packages, which the advisories name. not_checked: no match run has seen the host yet.
+         * @enum {string}
+         */
+        VulnCoverageReason: "" | "no_packages" | "unknown_os" | "unsupported_os" | "no_advisories" | "incomplete_feed" | "old_agent" | "not_checked";
+        VulnCoverage: {
+            status: components["schemas"]["VulnCoverageStatus"];
+            reason: components["schemas"]["VulnCoverageReason"];
+            /** @description The release advisories are looked up for (Ubuntu:22.04), '' without one */
+            release: string;
+            os_name: string;
+            packages: number;
+            checked_at: components["schemas"]["NullableTimestamp"];
+            /** @description The feed of this release tells only of flaws that have a fix, so open ones are not listed */
+            fixed_only?: boolean;
+        };
+        VulnCoverageGap: {
+            status: components["schemas"]["VulnCoverageStatus"];
+            reason: components["schemas"]["VulnCoverageReason"];
+            release: string;
+            os_name: string;
+            /** Format: int64 */
+            hosts: number;
+        };
+        VulnCoverageSummary: {
+            /** Format: int64 */
+            covered: number;
+            /** Format: int64 */
+            partial: number;
+            /** Format: int64 */
+            not_covered: number;
+            /** @description The hosts that are not covered in full, by reason, at most 20 groups */
+            gaps: components["schemas"]["VulnCoverageGap"][];
         };
         VulnCatalogStatus: {
             vulnerabilities: number;
@@ -15582,6 +15635,7 @@ export interface operations {
                         severity_counts: {
                             [key: string]: number;
                         };
+                        coverage?: components["schemas"]["VulnCoverageSummary"];
                         /** @description There is another page. Optional */
                         has_more?: boolean;
                     };
@@ -15679,6 +15733,7 @@ export interface operations {
                     "application/json": {
                         host_id: string;
                         findings: components["schemas"]["VulnFinding"][];
+                        coverage?: components["schemas"]["VulnCoverage"];
                         /** @description Whether there is another page; a server older than these pages does not send it. */
                         has_more?: boolean;
                     };

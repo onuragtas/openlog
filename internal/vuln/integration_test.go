@@ -10,9 +10,8 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"io"
-	"log/slog"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -26,7 +25,7 @@ import (
 	"github.com/onuragtas/openlog/schema"
 )
 
-var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
+var quiet = quietLog
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	dsn := os.Getenv("OPENLOG_TEST_POSTGRES_DSN")
@@ -138,7 +137,7 @@ func TestMatcherPriority(t *testing.T) {
 	tenant, at := "vuln_"+strings.ToLower(rand.Text()[:10]), time.Now().UTC()
 	items := [][2]string{
 		{"os", `{"id":"debian","version_id":"12","kernel_release":"6.1.0-18-amd64"}`},
-		{"package", `{"manager":"dpkg","name":"nginx","version":"1"}`},
+		{"package", `{"manager":"dpkg","name":"nginx","version":"1","source":"nginx"}`},
 		{"package", `{"manager":"dpkg","name":"openssl","version":"1"}`},
 		{"process", `{"exe":"/usr/sbin/nginx","pids":[1]}`},
 		{"listening_port", `{"protocol":"tcp","address":"0.0.0.0","port":443,"process_exe":"/usr/sbin/nginx"}`},
@@ -162,30 +161,153 @@ func TestMatcherPriority(t *testing.T) {
 	if err := store.ReplaceExploited(ctx, kev); err != nil {
 		t.Fatal(err)
 	}
+	// A second host of an old agent, one that nobody publishes advisories for, and one whose package list did not arrive.
+	other := func(host string, items ...[2]string) {
+		t.Helper()
+		rows := make([][]any, len(items))
+		for i, it := range items {
+			rows[i] = []any{tenant, host, "s", at, it[0], it[0] + it[1], it[1]}
+		}
+		if err := w.Insert(ctx, "inventory_items", key, []string{"tenant_id", "host_id", "snapshot_id", "snapshot_time", "category", "item_key", "data"}, rand.Text(), rows); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Insert(ctx, "inventory_snapshots", key, []string{"tenant_id", "host_id", "snapshot_id", "snapshot_time", "item_count"}, rand.Text(),
+			[][]any{{tenant, host, "s", at, uint32(len(items))}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bash := [2]string{"package", `{"manager":"dpkg","name":"bash","version":"5"}`}
+	other("old", [2]string{"os", `{"id":"debian","version_id":"12"}`}, bash)
+	other("mint", [2]string{"os", `{"id":"linuxmint","version_id":"21","pretty_name":"Linux Mint 21"}`}, bash)
+	other("empty", [2]string{"os", `{"id":"debian","version_id":"12"}`})
+
 	now := at
-	m := NewMatcher(conn, store, nil, NewInsertWriter(w), MatcherOptions{Exploits: store, Log: quiet, Now: func() time.Time { return now }})
+	written := 0
+	m := NewMatcher(conn, store, nil, countingFindings{NewInsertWriter(w), &written}, MatcherOptions{Exploits: store, Log: quiet, Now: func() time.Time { return now }})
 	check := func(id, exploited, running, exposed string) {
 		t.Helper()
-		var e, r, x, evidence string
+		var e, r, x, evidence, state string
+		var packages []string
 		var epss float32
-		if err := conn.QueryRow(ctx, `SELECT exploited, running, exposed, evidence, epss FROM openlog.host_vulnerabilities FINAL
-			WHERE tenant_id = $1 AND vuln_id = $2 AND resolved_at = toDateTime(0)`, tenant, id).Scan(&e, &r, &x, &evidence, &epss); err != nil {
+		if err := conn.QueryRow(ctx, `SELECT exploited, running, exposed, evidence, epss, packages, fix_state FROM openlog.host_vulnerabilities FINAL
+			WHERE tenant_id = $1 AND vuln_id = $2 AND resolved_at = toDateTime(0)`, tenant, id).Scan(&e, &r, &x, &evidence, &epss, &packages, &state); err != nil {
 			t.Fatal(id, err)
 		}
-		if e != exploited || r != running || x != exposed || epss != -1 {
-			t.Errorf("%s: exploited %s, running %s, exposed %s (%s), epss %v", id, e, r, x, evidence, epss)
+		if e != exploited || r != running || x != exposed || epss != -1 || state != FixAvailable || len(packages) != 1 {
+			t.Errorf("%s: exploited %s, running %s, exposed %s (%s), epss %v, packages %q, fix %s", id, e, r, x, evidence, epss, packages, state)
 		}
 	}
 	m.Once(ctx)
 	check("DSA-N", Yes, Yes, Yes)
 	check("DSA-O", No, Unknown, Unknown)
+	coverage := map[string]string{}
+	crows, err := conn.Query(ctx, `SELECT host_id, status, reason FROM openlog.host_vulnerability_coverage FINAL WHERE tenant_id = $1`, tenant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for crows.Next() {
+		var host, status, reason string
+		if err := crows.Scan(&host, &status, &reason); err != nil {
+			t.Fatal(err)
+		}
+		coverage[host] = status + " " + reason
+	}
+	crows.Close()
+	if want := map[string]string{"h": "covered ", "old": "partial old_agent", "mint": "not_covered unsupported_os", "empty": "not_covered no_packages"}; !reflect.DeepEqual(coverage, want) {
+		t.Errorf("coverage %q", coverage)
+	}
 
-	// The feeds cannot be read: the findings keep what they had.
-	now = now.Add(time.Hour)
+	// The feeds cannot be read: the findings keep what they had. Nothing changed, so nothing is written, until it is a day old.
+	now, written = now.Add(time.Hour), 0
 	m.o.Exploits = brokenExploits{store}
 	m.Once(ctx)
 	check("DSA-N", Yes, Yes, Yes)
 	check("DSA-O", No, Unknown, Unknown)
+	if written != 0 {
+		t.Errorf("%d unchanged findings written again", written)
+	}
+	now = now.Add(24 * time.Hour)
+	m.Once(ctx)
+	if written != 2 {
+		t.Errorf("%d findings confirmed after a day, want 2", written)
+	}
+
+	// The package list is missing: nothing is resolved. Then openssl was upgraded, and only that is.
+	next := func(id string, items ...[2]string) {
+		t.Helper()
+		at = at.Add(time.Hour)
+		rows := make([][]any, len(items))
+		for i, it := range items {
+			rows[i] = []any{tenant, "h", id, at, it[0], it[0] + it[1], it[1]}
+		}
+		if err := w.Insert(ctx, "inventory_items", key, []string{"tenant_id", "host_id", "snapshot_id", "snapshot_time", "category", "item_key", "data"}, rand.Text(), rows); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Insert(ctx, "inventory_snapshots", key, []string{"tenant_id", "host_id", "snapshot_id", "snapshot_time", "item_count"}, rand.Text(),
+			[][]any{{tenant, "h", id, at, uint32(len(items))}}); err != nil {
+			t.Fatal(err)
+		}
+		now = now.Add(time.Hour)
+		m.Once(ctx)
+	}
+	open := func() (n uint64) {
+		t.Helper()
+		if err := conn.QueryRow(ctx, `SELECT count() FROM openlog.host_vulnerabilities FINAL WHERE tenant_id = $1 AND resolved_at = toDateTime(0)`, tenant).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	next("s2", items[0])
+	if n := open(); n != 2 {
+		t.Errorf("%d open findings without a package list, want 2", n)
+	}
+	next("s3", items[0], items[1], [2]string{"package", `{"manager":"dpkg","name":"libssl3","version":"2","source":"openssl"}`})
+	if n := open(); n != 1 {
+		t.Errorf("%d open findings after the upgrade, want 1", n)
+	}
+}
+
+type countingFindings struct {
+	FindingWriter
+	n *int
+}
+
+func (c countingFindings) WriteFindings(ctx context.Context, rows []Finding) error {
+	*c.n += len(rows)
+	return c.FindingWriter.WriteFindings(ctx, rows)
+}
+
+// The sync against the real store: what older versions left behind goes, and a second pass changes nothing.
+func TestSyncStore(t *testing.T) {
+	pool := testPool(t)
+	s := NewPGStore(pool)
+	ctx := t.Context()
+	if _, err := pool.Exec(ctx, "TRUNCATE vulnerability_feed_entries"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Upsert(ctx, SourceOSV, []Vulnerability{advisory("DSA-OLD", "x", 5), {ID: "MANUAL", Severity: SeverityNone, Affected: []Affected{{Ecosystem: "Alpine:v3.19", Package: "x"}}}}); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.MarkSync(ctx, SourceOSV, "Debian:12", time.Now(), 1, nil) // the frozen export per release
+	docs := map[string]string{"DEBIAN-CVE-2026-1": debianAdvisory("DEBIAN-CVE-2026-1", "Debian:12", "x", "2"), "DEBIAN-CVE-2026-2": debianAdvisory("DEBIAN-CVE-2026-2", "Debian:12", "y", "2")}
+	srv := newFeedServer(t, archiveOf(t, docs))
+	for range 2 {
+		if err := Sync(ctx, NewFetcher(FetcherOptions{BaseURL: srv.URL}), s, Wanted{Releases: []string{"Debian:12"}}, quiet); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := s.Affected(ctx, "Debian:12", []string{"x", "y", "z"})
+		if err != nil || len(rows) != 2 || rows[0].VulnID != "DEBIAN-CVE-2026-1" || !reflect.DeepEqual(rows[0].CVEs, []string{"CVE-2026-1"}) {
+			t.Fatalf("%+v %v", rows, err)
+		}
+	}
+	have, err := s.Releases(ctx, []string{"Debian:12", "Debian:13", "Alpine:v3.19"})
+	if err != nil || !reflect.DeepEqual(have, map[string]bool{"Debian:12": true, "Alpine:v3.19": true}) {
+		t.Errorf("releases %v %v", have, err)
+	}
+	st, err := s.SyncStatus(ctx)
+	if err != nil || len(st) != 1 || st[0].Ecosystem != "Debian" || st[0].Count != 2 {
+		t.Errorf("status %+v %v", st, err)
+	}
 }
 
 type brokenExploits struct{ ExploitCatalog }

@@ -6666,4 +6666,90 @@ class LEn extends L {
 
   @override
   String get deliveryKindDigest => 'security digest';
+
+  @override
+  String get vulnCovered => 'Checked.';
+
+  @override
+  String get vulnPartlyCovered => 'Checked in part.';
+
+  @override
+  String get vulnNotCovered => 'Not covered.';
+
+  @override
+  String vulnFixedOnly(String release) {
+    return 'The feed for $release lists only flaws that have a fix. Those without one do not appear here.';
+  }
+
+  @override
+  String get vulnUnnamedOs => 'unknown system';
+
+  @override
+  String vulnCoverageSummary(int all, int not, int partial) {
+    return 'Of $all hosts, $not are not covered and $partial are checked in part';
+  }
+
+  @override
+  String vulnCoverageHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '1 host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vulnReasonNotChecked =>
+      'This host has not been checked yet. The next match run will do it.';
+
+  @override
+  String get vulnReasonNoPackages =>
+      'Its latest inventory snapshot has no package list, so nothing could be compared.';
+
+  @override
+  String get vulnReasonUnknownOs =>
+      'The host does not report which operating system it runs.';
+
+  @override
+  String vulnReasonUnsupportedOs(String os) {
+    return 'The feed has no advisories for $os. Its packages may have known flaws that openlog cannot see.';
+  }
+
+  @override
+  String vulnReasonNoAdvisories(String release) {
+    return 'No advisories are stored for $release. The feed was never read, or does not have this release.';
+  }
+
+  @override
+  String vulnReasonIncompleteFeed(String release) {
+    return 'The feed for $release lacks part of the distribution\'s advisories, so some flaws are missing here.';
+  }
+
+  @override
+  String get vulnReasonOldAgent =>
+      'The agent on this host is too old to report source packages, which advisories name. Only packages with the same name as their source are checked; update the agent.';
+
+  @override
+  String vulnFixSubscription(String name, String version) {
+    return 'Fixed in $version for $name subscribers only';
+  }
+
+  @override
+  String get vulnFixWont => 'The distribution will not fix it';
+
+  @override
+  String get vulnFixNone => 'No fix published';
+
+  @override
+  String vulnNeedsSubscription(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts can only get the fix with a subscription.',
+      one: '1 host can only get the fix with a subscription.',
+    );
+    return '$_temp0';
+  }
 }

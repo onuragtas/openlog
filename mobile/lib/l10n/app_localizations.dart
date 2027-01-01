@@ -11892,6 +11892,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'security digest'**
   String get deliveryKindDigest;
+
+  /// No description provided for @vulnCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked.'**
+  String get vulnCovered;
+
+  /// No description provided for @vulnPartlyCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in part.'**
+  String get vulnPartlyCovered;
+
+  /// No description provided for @vulnNotCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not covered.'**
+  String get vulnNotCovered;
+
+  /// No description provided for @vulnFixedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The feed for {release} lists only flaws that have a fix. Those without one do not appear here.'**
+  String vulnFixedOnly(String release);
+
+  /// No description provided for @vulnUnnamedOs.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown system'**
+  String get vulnUnnamedOs;
+
+  /// No description provided for @vulnCoverageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Of {all} hosts, {not} are not covered and {partial} are checked in part'**
+  String vulnCoverageSummary(int all, int not, int partial);
+
+  /// No description provided for @vulnCoverageHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host} other{{count} hosts}}'**
+  String vulnCoverageHosts(int count);
+
+  /// No description provided for @vulnReasonNotChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'This host has not been checked yet. The next match run will do it.'**
+  String get vulnReasonNotChecked;
+
+  /// No description provided for @vulnReasonNoPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Its latest inventory snapshot has no package list, so nothing could be compared.'**
+  String get vulnReasonNoPackages;
+
+  /// No description provided for @vulnReasonUnknownOs.
+  ///
+  /// In en, this message translates to:
+  /// **'The host does not report which operating system it runs.'**
+  String get vulnReasonUnknownOs;
+
+  /// No description provided for @vulnReasonUnsupportedOs.
+  ///
+  /// In en, this message translates to:
+  /// **'The feed has no advisories for {os}. Its packages may have known flaws that openlog cannot see.'**
+  String vulnReasonUnsupportedOs(String os);
+
+  /// No description provided for @vulnReasonNoAdvisories.
+  ///
+  /// In en, this message translates to:
+  /// **'No advisories are stored for {release}. The feed was never read, or does not have this release.'**
+  String vulnReasonNoAdvisories(String release);
+
+  /// No description provided for @vulnReasonIncompleteFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'The feed for {release} lacks part of the distribution\'s advisories, so some flaws are missing here.'**
+  String vulnReasonIncompleteFeed(String release);
+
+  /// No description provided for @vulnReasonOldAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent on this host is too old to report source packages, which advisories name. Only packages with the same name as their source are checked; update the agent.'**
+  String get vulnReasonOldAgent;
+
+  /// No description provided for @vulnFixSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed in {version} for {name} subscribers only'**
+  String vulnFixSubscription(String name, String version);
+
+  /// No description provided for @vulnFixWont.
+  ///
+  /// In en, this message translates to:
+  /// **'The distribution will not fix it'**
+  String get vulnFixWont;
+
+  /// No description provided for @vulnFixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No fix published'**
+  String get vulnFixNone;
+
+  /// No description provided for @vulnNeedsSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host can only get the fix with a subscription.} other{{count} hosts can only get the fix with a subscription.}}'**
+  String vulnNeedsSubscription(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

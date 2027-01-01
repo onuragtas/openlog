@@ -10,8 +10,8 @@
 // Alpine, Rocky and SUSE all have OSV exports, and a CVE in them carries the *distribution's* fixed version
 // rather than the upstream one — which is what makes "1.2.3-4ubuntu0.3 is patched" answerable at all.
 //
-// Layout: vuln.go (model), version.go (per-ecosystem comparison), osv.go (the feed format), feed.go (the
-// sync), match.go (inventory × catalog), exploit.go (the KEV and EPSS feeds), exposure.go (does the package run and can the
+// Layout: vuln.go (model), version.go (per-ecosystem comparison), releases.go (what a release is called), osv.go (the feed format),
+// archive.go and feed.go (the sync), match.go (inventory × catalog), exploit.go (the KEV and EPSS feeds), exposure.go (does the package run and can the
 // network reach it), pgstore.go (the catalog), matcher.go (the leader task).
 package vuln
 
@@ -59,107 +59,18 @@ func SeverityRank(s string) int {
 	return len(Severities)
 }
 
-// Ecosystems openlog syncs, keyed by the OSV ecosystem name. The value is the comparison scheme its
-// versions use, which is a property of the distribution's package manager rather than of OSV.
-var Ecosystems = map[string]string{
-	"Debian":         SchemeDpkg,
-	"Ubuntu":         SchemeDpkg,
-	"Alpine":         SchemeAPK,
-	"Rocky Linux":    SchemeRPM,
-	"AlmaLinux":      SchemeRPM,
-	"Red Hat":        SchemeRPM,
-	"SUSE":           SchemeRPM,
-	"openSUSE":       SchemeRPM,
-	"Mageia":         SchemeRPM,
-	"Chainguard":     SchemeAPK,
-	"Wolfi":          SchemeAPK,
-	"Alpaquita":      SchemeAPK,
-	"MinimOS":        SchemeAPK,
-	"Photon OS":      SchemeRPM,
-	"Bitnami":        SchemeSemVer,
-	"CRAN":           SchemeSemVer,
-	"npm":            SchemeSemVer,
-	"PyPI":           SchemeSemVer,
-	"Go":             SchemeSemVer,
-	"Maven":          SchemeSemVer,
-	"RubyGems":       SchemeSemVer,
-	"crates.io":      SchemeSemVer,
-	"Packagist":      SchemeSemVer,
-	"NuGet":          SchemeSemVer,
-	"Hex":            SchemeSemVer,
-	"Pub":            SchemeSemVer,
-	"Hackage":        SchemeSemVer,
-	"SwiftURL":       SchemeSemVer,
-	"Android":        SchemeSemVer,
-	"GitHub Actions": SchemeSemVer,
-}
-
-// SchemeForEcosystem returns the comparison scheme of an OSV ecosystem. An ecosystem with a release suffix
-// ("Debian:12", "Ubuntu:22.04:LTS") is the same scheme as its base.
+// SchemeForEcosystem returns the comparison scheme of a release name ("Debian:12"), or of the ecosystem of a language's
+// packages, which compare as SemVer.
 func SchemeForEcosystem(ecosystem string) string {
-	base := ecosystem
-	if at := strings.Index(base, ":"); at >= 0 {
-		base = base[:at]
-	}
-	if scheme, ok := Ecosystems[base]; ok {
-		return scheme
+	if d, ok := distributionOf(ecosystem); ok {
+		return d.scheme
 	}
 	return SchemeSemVer
 }
 
-// EcosystemFor maps what the inventory reports about a host — its package manager and the operating system
-// release the OS item names — to the OSV ecosystem its packages are described in.
-//
-// The release matters: a Debian 12 package and a Debian 11 package of the same name are patched at
-// different versions, and OSV says so by publishing them as different ecosystems.
-func EcosystemFor(manager, osID, osVersionID string) string {
-	id := strings.ToLower(strings.TrimSpace(osID))
-	version := strings.TrimSpace(osVersionID)
-	switch id {
-	case "debian":
-		return withRelease("Debian", majorOf(version))
-	case "ubuntu":
-		return withRelease("Ubuntu", version)
-	case "alpine":
-		return withRelease("Alpine", "v"+minorOf(version))
-	case "rocky":
-		return withRelease("Rocky Linux", majorOf(version))
-	case "almalinux", "alma":
-		return withRelease("AlmaLinux", majorOf(version))
-	case "rhel", "redhat", "red hat", "centos":
-		return withRelease("Red Hat", majorOf(version))
-	case "opensuse", "opensuse-leap", "opensuse-tumbleweed":
-		return withRelease("openSUSE", version)
-	case "sles", "suse":
-		return withRelease("SUSE", version)
-	case "photon":
-		return withRelease("Photon OS", majorOf(version))
-	}
-	// Without a recognized operating system the package manager still narrows it down, which is better than
-	// matching nothing: a dpkg host with an unknown id is described by Debian's feed.
-	switch SchemeFor(manager) {
-	case SchemeDpkg:
-		return "Debian"
-	case SchemeRPM:
-		return "Red Hat"
-	case SchemeAPK:
-		return "Alpine"
-	}
-	return ""
-}
-
-func withRelease(name, release string) string {
-	if release == "" {
-		return name
-	}
-	return name + ":" + release
-}
-
 func majorOf(version string) string {
-	if at := strings.Index(version, "."); at >= 0 {
-		return version[:at]
-	}
-	return version
+	major, _, _ := strings.Cut(version, ".")
+	return major
 }
 
 // minorOf keeps major.minor ("3.19.1" → "3.19"), which is how Alpine names its branches.
@@ -206,6 +117,12 @@ type Affected struct {
 	// LastAffected is the alternative the feed uses when it names the last vulnerable version instead of the
 	// first fixed one; the range is then inclusive of it.
 	LastAffected string
+	// Subscription is what the fixed version needs ("Ubuntu Pro"), "" when everybody gets it.
+	Subscription string
+	// Urgency is the distribution's own word on the flaw. Debian's "unimportant" and "end-of-life" mean no fix will come.
+	Urgency string
+	// Module is the stream a modular rpm's fix is for, "" when the advisory doesn't say.
+	Module string
 }
 
 // CVE returns the CVE id of the advisory: its own id when it is one, else the first alias that is.
@@ -250,12 +167,19 @@ type Match struct {
 	Severity  string
 	Score     float64
 	Ecosystem string
-	Package   string
-	// Version is what the host has installed.
+	// Package is the source package, and Packages the installed ones built from it that are affected.
+	Package  string
+	Packages []string
+	// Version is what the host has installed, of the source package where that has a version of its own.
 	Version string
-	// FixedIn is the version that resolves it ("" when the feed knows none).
+	// FixedIn is the version that resolves it and that this host can install ("" without one).
 	FixedIn string
-	Summary string
+	// FixState says why: FixAvailable, FixSubscription, FixWontFix or FixNone.
+	FixState string
+	// Subscription and SubscriptionFix name a fix that this host's repositories do not offer.
+	Subscription    string
+	SubscriptionFix string
+	Summary         string
 	// DetectedAt is the moment the matcher concluded it.
 	DetectedAt time.Time
 	// What decides how soon to fix it (exploit.go, exposure.go).
@@ -263,13 +187,30 @@ type Match struct {
 	Exposure     Exposure
 }
 
+// States of a fix.
+const (
+	FixAvailable    = "available"
+	FixSubscription = "subscription" // published for subscribers only
+	FixWontFix      = "wont_fix"     // the distribution says it will not fix it
+	FixNone         = "none"         // none published; whether one will come is not known
+)
+
 // Catalog stores the advisories of the installation (PostgreSQL: PGStore). It is not tenant-scoped: the
 // feed is public data and every organization is matched against the same catalog.
 type Catalog interface {
 	// Upsert stores a batch of advisories, replacing what was stored under the same ids.
 	Upsert(ctx context.Context, source string, vulns []Vulnerability) error
-	// Affected returns every affected range of the ecosystems, for the matcher to hold in memory.
-	Affected(ctx context.Context, ecosystems []string) ([]AffectedRow, error)
+	// Affected returns the affected ranges of the named packages in one release.
+	Affected(ctx context.Context, release string, packages []string) ([]AffectedRow, error)
+	// Releases lists which of the releases the catalog has anything for.
+	Releases(ctx context.Context, releases []string) (map[string]bool, error)
+	// FeedEntries returns what was seen of an export: the checksum per advisory, and the scope that was kept.
+	FeedEntries(ctx context.Context, export string) (map[string]uint32, string, error)
+	// Remove deletes advisories.
+	Remove(ctx context.Context, source string, ids []string) error
+	// FinishExport records a complete pass over an export: its entries and the scope. Advisories of the source that
+	// no export has any more are deleted.
+	FinishExport(ctx context.Context, source, export, scope string, entries map[string]uint32) error
 	// Stats reports what the catalog holds, for the sync status the UI shows.
 	Stats(ctx context.Context) (CatalogStats, error)
 	// MarkSync records the outcome of a feed sync.
@@ -286,6 +227,8 @@ type AffectedRow struct {
 	Severity string
 	Score    float64
 	Summary  string
+	// CVEs are all it covers.
+	CVEs []string
 }
 
 // CatalogStats is what the catalog holds.

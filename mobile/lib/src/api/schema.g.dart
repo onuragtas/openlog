@@ -1511,6 +1511,34 @@ enum VulnSeverity {
   }
 }
 
+/// VulnFindingFixState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnFindingFixState {
+  available('available'),
+  subscription('subscription'),
+  wontFix('wont_fix'),
+  none('none'),
+  empty(''),
+  unknown('');
+
+  const VulnFindingFixState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static VulnFindingFixState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// VulnAnswer of the contract.
 ///
 /// `unknownToThisBuild` is not in the contract: it is what a value this build has never
@@ -3996,6 +4024,63 @@ enum JobRunStatus {
   final String wire;
 
   static JobRunStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// VulnCoverageStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnCoverageStatus {
+  covered('covered'),
+  partial('partial'),
+  notCovered('not_covered'),
+  unknown('');
+
+  const VulnCoverageStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static VulnCoverageStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// VulnCoverageReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnCoverageReason {
+  empty(''),
+  noPackages('no_packages'),
+  unknownOs('unknown_os'),
+  unsupportedOs('unsupported_os'),
+  noAdvisories('no_advisories'),
+  incompleteFeed('incomplete_feed'),
+  oldAgent('old_agent'),
+  notChecked('not_checked'),
+  unknown('');
+
+  const VulnCoverageReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static VulnCoverageReason fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -11362,8 +11447,12 @@ class VulnFinding {
     required this.score,
     required this.ecosystem,
     required this.package,
+    this.packages,
     required this.version,
     required this.fixedIn,
+    this.fixState,
+    this.subscription,
+    this.subscriptionFix,
     required this.summary,
     required this.firstSeen,
     required this.lastSeen,
@@ -11388,8 +11477,12 @@ class VulnFinding {
       score: _req(m, 'score', path, _num),
       ecosystem: _req(m, 'ecosystem', path, _str),
       package: _req(m, 'package', path, _str),
+      packages: _opt(m, 'packages', path, (v, p) => _list<String>(v, p, _str)),
       version: _req(m, 'version', path, _str),
       fixedIn: _req(m, 'fixed_in', path, _str),
+      fixState: _opt(m, 'fix_state', path, VulnFindingFixState.fromJson),
+      subscription: _opt(m, 'subscription', path, _str),
+      subscriptionFix: _opt(m, 'subscription_fix', path, _str),
       summary: _req(m, 'summary', path, _str),
       firstSeen: _req(m, 'first_seen', path, _time),
       lastSeen: _req(m, 'last_seen', path, _time),
@@ -11413,8 +11506,12 @@ class VulnFinding {
     'score': score,
     'ecosystem': ecosystem,
     'package': package,
+    'packages': ?packages,
     'version': version,
     'fixed_in': fixedIn,
+    if (fixState != null) 'fix_state': fixState!.wire,
+    'subscription': ?subscription,
+    'subscription_fix': ?subscriptionFix,
     'summary': summary,
     'first_seen': firstSeen.toUtc().toIso8601String(),
     'last_seen': lastSeen.toUtc().toIso8601String(),
@@ -11436,8 +11533,12 @@ class VulnFinding {
   final double score;
   final String ecosystem;
   final String package;
+  final List<String>? packages;
   final String version;
   final String fixedIn;
+  final VulnFindingFixState? fixState;
+  final String? subscription;
+  final String? subscriptionFix;
   final String summary;
   final DateTime firstSeen;
   final DateTime lastSeen;
@@ -11460,6 +11561,7 @@ class VulnAdvisorySummary {
     required this.summary,
     required this.findings,
     required this.withoutFix,
+    this.needsSubscription,
     this.exploited,
     this.exploitedSince,
     this.ransomware,
@@ -11481,6 +11583,7 @@ class VulnAdvisorySummary {
       summary: _req(m, 'summary', path, _str),
       findings: _req(m, 'findings', path, _int),
       withoutFix: _req(m, 'without_fix', path, _int),
+      needsSubscription: _opt(m, 'needs_subscription', path, _int),
       exploited: _opt(m, 'exploited', path, VulnAnswer.fromJson),
       exploitedSince: _opt(m, 'exploited_since', path, _str),
       ransomware: _opt(m, 'ransomware', path, _bool),
@@ -11498,6 +11601,7 @@ class VulnAdvisorySummary {
     'summary': summary,
     'findings': findings,
     'without_fix': withoutFix,
+    'needs_subscription': ?needsSubscription,
     if (exploited != null) 'exploited': exploited!.wire,
     'exploited_since': ?exploitedSince,
     'ransomware': ?ransomware,
@@ -11513,6 +11617,7 @@ class VulnAdvisorySummary {
   final String summary;
   final int findings;
   final int withoutFix;
+  final int? needsSubscription;
   final VulnAnswer? exploited;
   final String? exploitedSince;
   final bool? ransomware;
@@ -22566,6 +22671,7 @@ class HostVulnPage {
   const HostVulnPage({
     required this.hostId,
     required this.findings,
+    this.coverage,
     this.hasMore,
   });
 
@@ -22580,6 +22686,12 @@ class HostVulnPage {
         (v, p) =>
             _list<VulnFinding>(v, p, (v, p) => VulnFinding.fromJson(v, p)),
       ),
+      coverage: _opt(
+        m,
+        'coverage',
+        path,
+        (v, p) => VulnCoverage.fromJson(v, p),
+      ),
       hasMore: _opt(m, 'has_more', path, _bool),
     );
   }
@@ -22587,11 +22699,13 @@ class HostVulnPage {
   Map<String, Object?> toJson() => {
     'host_id': hostId,
     'findings': [for (final e in findings) e.toJson()],
+    if (coverage != null) 'coverage': coverage!.toJson(),
     'has_more': ?hasMore,
   };
 
   final String hostId;
   final List<VulnFinding> findings;
+  final VulnCoverage? coverage;
   final bool? hasMore;
 }
 
@@ -22790,6 +22904,7 @@ class VulnPage {
   const VulnPage({
     required this.vulnerabilities,
     required this.severityCounts,
+    this.coverage,
     this.hasMore,
   });
 
@@ -22808,6 +22923,12 @@ class VulnPage {
         path,
         (v, p) => _map<int>(v, p, _int),
       ),
+      coverage: _opt(
+        m,
+        'coverage',
+        path,
+        (v, p) => VulnCoverageSummary.fromJson(v, p),
+      ),
       hasMore: _opt(m, 'has_more', path, _bool),
     );
   }
@@ -22815,11 +22936,13 @@ class VulnPage {
   Map<String, Object?> toJson() => {
     'vulnerabilities': [for (final e in vulnerabilities) e.toJson()],
     'severity_counts': {for (final e in severityCounts.entries) e.key: e.value},
+    if (coverage != null) 'coverage': coverage!.toJson(),
     'has_more': ?hasMore,
   };
 
   final List<VulnGroup> vulnerabilities;
   final Map<String, int> severityCounts;
+  final VulnCoverageSummary? coverage;
   final bool? hasMore;
 }
 
@@ -26615,6 +26738,50 @@ class JobSummary {
   final DateTime? lastAt;
 }
 
+/// `VulnCoverage` of the openlog API contract.
+class VulnCoverage {
+  const VulnCoverage({
+    required this.status,
+    required this.reason,
+    required this.release,
+    required this.osName,
+    required this.packages,
+    this.checkedAt,
+    this.fixedOnly,
+  });
+
+  factory VulnCoverage.fromJson(Object? json, [String path = 'VulnCoverage']) {
+    final m = _obj(json, path);
+    return VulnCoverage(
+      status: _req(m, 'status', path, VulnCoverageStatus.fromJson),
+      reason: _req(m, 'reason', path, VulnCoverageReason.fromJson),
+      release: _req(m, 'release', path, _str),
+      osName: _req(m, 'os_name', path, _str),
+      packages: _req(m, 'packages', path, _int),
+      checkedAt: _opt(m, 'checked_at', path, _time),
+      fixedOnly: _opt(m, 'fixed_only', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'status': status.wire,
+    'reason': reason.wire,
+    'release': release,
+    'os_name': osName,
+    'packages': packages,
+    if (checkedAt != null) 'checked_at': checkedAt!.toUtc().toIso8601String(),
+    'fixed_only': ?fixedOnly,
+  };
+
+  final VulnCoverageStatus status;
+  final VulnCoverageReason reason;
+  final String release;
+  final String osName;
+  final int packages;
+  final DateTime? checkedAt;
+  final bool? fixedOnly;
+}
+
 /// `InventoryChange` of the openlog API contract.
 class InventoryChange {
   const InventoryChange({
@@ -26778,6 +26945,50 @@ class VulnGroup {
   final VulnAnswer? exposed;
   final int? runningHosts;
   final int? exposedHosts;
+}
+
+/// `VulnCoverageSummary` of the openlog API contract.
+class VulnCoverageSummary {
+  const VulnCoverageSummary({
+    required this.covered,
+    required this.partial,
+    required this.notCovered,
+    required this.gaps,
+  });
+
+  factory VulnCoverageSummary.fromJson(
+    Object? json, [
+    String path = 'VulnCoverageSummary',
+  ]) {
+    final m = _obj(json, path);
+    return VulnCoverageSummary(
+      covered: _req(m, 'covered', path, _int),
+      partial: _req(m, 'partial', path, _int),
+      notCovered: _req(m, 'not_covered', path, _int),
+      gaps: _req(
+        m,
+        'gaps',
+        path,
+        (v, p) => _list<VulnCoverageGap>(
+          v,
+          p,
+          (v, p) => VulnCoverageGap.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'covered': covered,
+    'partial': partial,
+    'not_covered': notCovered,
+    'gaps': [for (final e in gaps) e.toJson()],
+  };
+
+  final int covered;
+  final int partial;
+  final int notCovered;
+  final List<VulnCoverageGap> gaps;
 }
 
 /// `DbInstance` of the openlog API contract.
@@ -27992,6 +28203,45 @@ class InventoryChangeDeployment {
   final String previousVersion;
   final bool initial;
   final bool rollback;
+}
+
+/// `VulnCoverageGap` of the openlog API contract.
+class VulnCoverageGap {
+  const VulnCoverageGap({
+    required this.status,
+    required this.reason,
+    required this.release,
+    required this.osName,
+    required this.hosts,
+  });
+
+  factory VulnCoverageGap.fromJson(
+    Object? json, [
+    String path = 'VulnCoverageGap',
+  ]) {
+    final m = _obj(json, path);
+    return VulnCoverageGap(
+      status: _req(m, 'status', path, VulnCoverageStatus.fromJson),
+      reason: _req(m, 'reason', path, VulnCoverageReason.fromJson),
+      release: _req(m, 'release', path, _str),
+      osName: _req(m, 'os_name', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'status': status.wire,
+    'reason': reason.wire,
+    'release': release,
+    'os_name': osName,
+    'hosts': hosts,
+  };
+
+  final VulnCoverageStatus status;
+  final VulnCoverageReason reason;
+  final String release;
+  final String osName;
+  final int hosts;
 }
 
 /// `ApmAgentVersion` of the openlog API contract.

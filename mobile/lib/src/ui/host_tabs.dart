@@ -21,6 +21,7 @@ import 'monitor_screens.dart';
 import 'oql_view.dart' show formatNumber;
 import 'sparkline.dart';
 import 'theme.dart';
+import 'vuln_coverage.dart';
 import 'vuln_priority.dart';
 
 class HostMetricsScreen extends StatefulWidget {
@@ -343,6 +344,10 @@ class _HostVulnerabilitiesScreenState extends State<HostVulnerabilitiesScreen> {
           baseUrl: widget.session.baseUrl ?? '',
           emptyTitle: _c.notOffered
               ? l.serverNotOffered
+              : _c.notCovered
+              ? l.vulnNotCovered
+              : _c.coverage?.status == VulnCoverageStatus.partial
+              ? l.vulnHostEmpty
               : '${l.vulnHostEmpty}\n${l.vulnHostEmptyHint}',
           search: Align(
             alignment: Alignment.centerLeft,
@@ -352,7 +357,15 @@ class _HostVulnerabilitiesScreenState extends State<HostVulnerabilitiesScreen> {
               label: (s) => infraSortLabel(l, s),
             ),
           ),
-          header: _c.notOffered ? null : const PriorityHint(),
+          header: _c.notOffered
+              ? null
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HostCoverageNote(coverage: _c.coverage),
+                    const PriorityHint(),
+                  ],
+                ),
           footer: LoadMoreTile(controller: _c),
           itemBuilder: (context, i) => FindingCard(
             finding: _c.items[i],

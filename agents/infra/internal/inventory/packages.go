@@ -16,6 +16,14 @@ type Package struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
 	Arch    string `json:"arch"`
+	// Source is the source package (dpkg, apk, rpm), which is what a distribution's security advisories name. It is always
+	// set there, also when it is the package's own name: its absence tells the server that this agent does not know.
+	Source string `json:"source,omitempty"`
+	// SourceVersion is set when it is not Version: a library with a version of its own, a binary-only rebuild ("+b1"), or an
+	// rpm, whose source has no epoch.
+	SourceVersion string `json:"source_version,omitempty"`
+	// Module is the "name:stream" of a modular rpm.
+	Module string `json:"module,omitempty"`
 }
 
 // Key returns <manager>:<name>.
@@ -56,9 +64,27 @@ func ParseDpkgStatus(data []byte) []Package {
 		if fields["Package"] == "" || len(st) < 3 || st[2] != "installed" {
 			continue
 		}
-		out = append(out, Package{Manager: "dpkg", Name: fields["Package"], Version: fields["Version"], Arch: fields["Architecture"]})
+		p := Package{Manager: "dpkg", Name: fields["Package"], Version: fields["Version"], Arch: fields["Architecture"]}
+		p.setSource(parseDpkgSource(fields["Source"]))
+		out = append(out, p)
 	}
 	return out
+}
+
+// parseDpkgSource parses the Source field, "name" or "name (version)". dpkg leaves it out when it would repeat the package's
+// own name and version.
+func parseDpkgSource(field string) (name, version string) {
+	name, rest, _ := strings.Cut(field, " ")
+	return name, strings.Trim(strings.TrimSpace(rest), "()")
+}
+
+func (p *Package) setSource(name, version string) {
+	if p.Source = name; name == "" {
+		p.Source = p.Name
+	}
+	if version != p.Version {
+		p.SourceVersion = version
+	}
 }
 
 // ParseApkInstalled parses the Alpine /lib/apk/db/installed database.
@@ -66,6 +92,7 @@ func ParseApkInstalled(data []byte) []Package {
 	var out []Package
 	for _, para := range paragraphs(string(data)) {
 		p := Package{Manager: "apk"}
+		origin := ""
 		for line := range strings.Lines(para) {
 			line = strings.TrimRight(line, "\n")
 			if len(line) < 2 || line[1] != ':' {
@@ -78,9 +105,12 @@ func ParseApkInstalled(data []byte) []Package {
 				p.Version = line[2:]
 			case 'A':
 				p.Arch = line[2:]
+			case 'o':
+				origin = line[2:]
 			}
 		}
 		if p.Name != "" {
+			p.setSource(origin, "")
 			out = append(out, p)
 		}
 	}
@@ -120,7 +150,11 @@ func collectRPM(fs *hostfs.FS) []Package {
 	}
 	out := make([]Package, 0, len(pkgs))
 	for _, p := range pkgs {
-		out = append(out, Package{Manager: "rpm", Name: p.Name, Version: p.Version, Arch: p.Arch})
+		pkg := Package{Manager: "rpm", Name: p.Name, Version: p.Version, Arch: p.Arch, Module: p.Module}
+		if p.SourceName != "" { // not in a header: then it is not known, and not the package's own name
+			pkg.setSource(p.SourceName, p.SourceVersion)
+		}
+		out = append(out, pkg)
 	}
 	return out
 }

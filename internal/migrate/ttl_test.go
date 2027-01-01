@@ -38,7 +38,9 @@ func TestTTLTablesMatchSchema(t *testing.T) {
 	unmanaged := map[string]bool{"hosts_local": true, "inventory_items_local": true, "inventory_snapshots_local": true,
 		// The work list of the snapshot comparison (0105_inventory_changes): it lives as long as the snapshots it names.
 		"inventory_snapshot_log_local": true,
-		"containers_local":             true, "apm_service_containers_local": true, "apm_relink_queue_local": true,
+		// One row per host, written again by every match run (0110_vuln_source_packages): like hosts.
+		"host_vulnerability_coverage_local": true,
+		"containers_local":                  true, "apm_service_containers_local": true, "apm_relink_queue_local": true,
 		// APM GA (0035_apm_ga): small aggregates with a fixed 30-day TTL, like apm_service_containers.
 		"apm_error_group_dims_local": true, "apm_service_versions_1m_local": true,
 		// Language agent versions (0090_apm_agent_versions, D-124): fixed 30-day TTL, like apm_service_versions_1m.
