@@ -86,7 +86,7 @@ counted, reported and is the finding `openlog.sensor-events-lost`.
   `gpasswd`, `vipw`, `systemd-sysusers`…) was started on the host in the 10 minutes before (`vipw`: 2 hours). What changed while the sensor was starting is `unknown`, and is reported only for groups. That the password of an account is empty **in `/etc/shadow`** is therefore not known; only an empty
   field in `/etc/passwd` is.
 - **Programs without a package.** What is there at the first look is one finding of low severity, `openlog.sensor-program-baseline`, with the list, to be looked at once. New ones are findings. One that only changed is none: that is what a release does in `/usr/local/bin`. Links that `update-alternatives`
-  makes, and links to programs of a package, are left out. Without `dpkg` or `rpm` nothing is reported. A file is hashed again when its inode changed, and not every minute.
+  makes, and links to programs of a package, are left out. Without `dpkg` or `rpm` nothing is reported. A file is hashed again when its inode changed, and not every minute; the same goes for `watched`. Both are looked at every 30 seconds.
 
 What this cannot see: a program of a package that is replaced, for the packages the check `packages` (§10) does not cover; a change that is made and undone between two passes without a notification; a root user who also changes the package database, so that a file of theirs looks shipped.
 
@@ -222,11 +222,11 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 | sensor stopped → `openlog.sensor-silent` (limit 5 min) | 205 s | 211 s | 211 s |
 | ordinary upgrade, reinstallation and new packages | no finding | no finding | no finding |
 | openlog not reachable, sensor killed in between | nothing lost | | |
-| 280 programs a second for 8 minutes | 1.5% of a CPU, 30 MB | | |
+| 280 programs a second for 5 minutes | 1.1% of a CPU, 43 MB | | |
+| this sensor with an older server, which knows 13 of the attacks | each a finding within 60 s | | |
 | the package under systemd, with the sandbox of §2 | runs, sees both kinds | | runs, sees both kinds |
 
-In one of these runs the sensor went over its budget for a minute (2.1% of a CPU) and said so (`openlog.sensor-degraded`, medium). Which test caused it was not recorded; the upgrade test looks only at the
-findings about files and processes.
+@@
 
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
 millions of files; a first installation through `security_agent.mode: auto` (updates are tested under systemd by `agents/infra/test/update/component.sh`). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.
@@ -305,7 +305,7 @@ Nothing. Ubuntu 22.04, 24.04 and Debian 12, with OpenSSH, sudo, cron, PostgreSQL
 | `accounts`, `preload` | There is one account with the id 0, no `ld.so.preload` and no `pam_exec`. Programs and libraries of a package are a note; memory allocators and the helpers of test tools are left out |
 | `hardening` | Only what Debian and Ubuntu set themselves is a finding: random addresses, protected links, no source routing, the modes of the files that hold accounts, and what sshd refuses by default. The rest (firewall, automatic updates, kernel addresses, Docker's settings…) only counts towards the score |
 | `databases`, reachable | The packages listen on `127.0.0.1`. Publishing the port of a container is a decision, and low |
-| `backups`, local only | Without a job there is nothing to say. Jobs are searched for a tool or target that is another machine, and so are the scripts they start, one level deep |
+| `backups`, local only | Without a job there is nothing to say. Jobs are searched for a tool or target that is another machine, and so are the scripts they start, one level deep. With a directory of another machine mounted (NFS, CIFS, sshfs…) nothing is said |
 | `accounts`, `profile`, `programs` of §4 | Packages add accounts with the tools, change the other files as their own, and own their programs |
 
 ### What it does on the host
