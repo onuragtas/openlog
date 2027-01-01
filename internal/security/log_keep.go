@@ -155,6 +155,7 @@ type SecurityLogFilter struct {
 	Query    string // in the text, without regard to case
 	From, To time.Time
 	Limit    int
+	Offset   int
 }
 
 // SecurityLogLine is one line.
@@ -177,7 +178,7 @@ func SecurityLog(ctx context.Context, sc *query.Scope, f SecurityLogFilter) ([]S
 	if f.Query != "" {
 		q.Where("positionCaseInsensitiveUTF8(body, {q:String}) > 0").Param("q", f.Query)
 	}
-	rows, err := sc.Query(ctx, q.OrderBy("ts DESC", "hid").Limit(f.Limit))
+	rows, err := sc.Query(ctx, q.OrderBy("ts DESC", "hid", "b").Limit(f.Limit).Offset(f.Offset))
 	if err != nil {
 		return nil, err
 	}

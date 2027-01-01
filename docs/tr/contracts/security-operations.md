@@ -1,7 +1,7 @@
 # Sözleşme: Koruyanı izlemek (D-185)
 
 openlog'un kendi koruması kimse fark etmeden bozulmasın ya da kapatılmasın diye yaptıkları ve [security.md](security.md) kurallarının ayarları.
-`migrations/postgres/0156_security_operations.sql` için bağlayıcıdır.
+`migrations/postgres/0156_security_operations.sql`, `0157_security_protection.sql` ve `schema/clickhouse/0155_security_logs.sql` için bağlayıcıdır.
 
 ## 1. Yem SSH hesapları
 
@@ -72,7 +72,7 @@ tek tıkla geri alınabildiği **Güvenlik → Kapsam** sayfasına bağlanır.
 | kendi kuralınızın önemi düşürüldü; öğrenme bitirildi; katı kip kapatıldı | hayır |
 | bir kanala artık güvenlik mesajı gitmiyor; kendi ayarı, bir yönlendirme kuralı ya da güvenlik ayarları yüzünden | kanal kapatıldıysa ya da güvenlik ayarlarından çıkarıldıysa evet |
 | bir kanal başka bir yere gönderiyor | hayır |
-| daha az bulgu hemen gönderiliyor (eşik); günlük özet kapatıldı; yem hesaplar silindi | özet ve yemler |
+| daha az bulgu hemen gönderiliyor (eşik); günlük özet kapatıldı; yem hesaplar silindi; güvenlik logu daha az gün tutuluyor (§12) | evet |
 | bütün güvenlik mesajlarını bekleten bir susturma | evet, susturmayı siler |
 | bir kuralın tamamı için bütün sunucularda ya da birden çok kural için istisna (§6) | evet |
 | yeni giden bağlantılar artık bildirilmiyor (§8) | evet |
@@ -125,6 +125,9 @@ bildirilmez.
 openlog'un 7 günden uzun süredir tanıdığı bir sunucu, güncelleme anındaki portlarıyla başlar. Bulgudaki **Bu bekleniyor**, porta bu sunucu ya da hepsi için izin verir
 (`POST /security/findings/{id}/allow`) ve kapsadığı bulguları kapatır.
 
+`GET /security/ports` öğrenilen, bildirilen ve beklenen portları listeler. `POST` elle beklenen port ekler, `DELETE …/{id}` birini geri alır: orada hâlâ bir şey dinliyorsa, sunucu daha öğreniyor olsa da
+birkaç dakika içinde yeni bulgu olur. Bütün sunucularda beklenen bir port geri alınırsa, onu kendisi öğrenmiş sunucularda bilinmeye devam eder.
+
 ## 8. Giden bağlantılar listesi kendiliğinden başlar
 
 Bir sunucunun ilk 7 gününde bağlandıkları izinli sayılır ve başka bir yere ilk bağlantı `openlog.sensor-outbound` (yüksek) olur. Kimsenin bir şeyi açması gerekmez. Öğrenilen
@@ -145,3 +148,92 @@ vermemiş olan, sunucularının güncellemeye kadar bağlandığı her şeyle ba
 `learned_counts: false` alır.
 
 Sessizliğin bedeli: sunucuda ilk haftasında zaten olan ya da bilinen birinin yanındaki bir adresi kullanan kişiyi bu kural görmez. Diğer kurallar görür.
+
+## 9. Koddan veriye
+
+GitHub'da bir hesabı ele geçiren kişi derlemeye kod koyar, saatler sonra da bir şey veritabanına yazar. İki bulgunun ortak adresi, kullanıcısı ya da programı yoktur. GitHub taraması bir
+değişiklik, [veritabanı denetimi](custom-checks.md) de bir yazma, tanınmayan istemci ya da okunmuş yem bildirirse ve aralarında en çok 24 saat varsa ikisi tek saldırı olur (security.md §14)
+ve önemi kritiktir: her birinin tek başına iyi bir nedeni olabilir, ikisinin birlikte nadiren olur. Bir deponun yıllardır nasıl ayarlı olduğu sayılmaz.
+
+## 10. Mesajlar: dil ve günlük özet
+
+- **Dil.** Kanalın kendi dili olabilir (`config.language`); yoksa güvenlik mesajları güvenlik ayarlarındaki dilde, o da yoksa organizasyonun dilinde gelir. Alarmlar, kanal başka bir şey
+  demedikçe İngilizcedir. Hazır kuralların başlıkları çevrilir; kendi kurallarınız ve sunuculardan gelen metinler çevrilmez. Webhook'lar dili `language` alanında söyler.
+- **Özet.** Yeni olanı, kapananı ve insanların yaptığını söyler: kabul edilen, izin verilen, kapatılan. `digest_daily` açıksa yeni bir şey olmadığında da gelir; böylece gelmeyen özet bir şey
+  anlatır. Organizasyon açana kadar kapalıdır.
+
+## 11. Telegram komutları
+
+[Hesabı bağlı](security.md) bir sohbette bot bunlara hemen, AI'sız cevap verir ve hiçbir şeyi değiştirmez. İngilizce ve Türkçe adların ikisi de çalışır.
+
+| Komut | Cevap |
+|---|---|
+| `/status`, `/durum` | ne açık, susan bir şey var mı |
+| `/findings`, `/bulgular` `[sunucu]` | açık bulgular |
+| `/attacks`, `/saldirilar`; `/attack`, `/saldiri` | saldırılar; içlerinden biri |
+| `/timeline`, `/zaman` `<sunucu> [saat]` | bir sunucuda olanlar; söylenmezse 24 saat, en çok 7 gün |
+| `/changes`, `/degisiklik` `[sunucu]` | son 7 günün değişiklikleri |
+| `/backups`, `/yedek` | bütün sunucuların yedekleri |
+
+Bulgunun altındaki **Engelle…** konsoldaki formu açar, onayı orada bir kişi verir. Düğmenin kendisi hiçbir şeyi engellemez.
+
+## 12. Güvenlik logu
+
+Loglar, plan başka bir şey demedikçe 14 gün saklanır; içeri giren biri ise çoğu zaman haftalar sonra fark edilir. Giriş, sudo, hesap ve cron satırları ayrıca ikinci bir tabloya,
+ClickHouse'taki `security_logs`'a yazılır ve orada `log_keep_days` kadar durur: değiştirilmezse 90 gün, 14 ile 365 arasında.
+
+| İçinde olan | İçinde olmayan |
+|---|---|
+| sshd, sudo, su, login, logind, polkit, cron, hesap değiştiren araçlar, auditd, journald ve openlog'un kendi agent'larının journal satırları | diğer programlar |
+| `auth.log` ve `secure`, döndürülmüş olanlar dahil | `audit.log`; kalanların toplamından büyük olurdu |
+| bu sürümden beri gelenler | daha eski satırlar |
+
+**Güvenlik → Güvenlik logu** altında ya da `GET /api/v1/security/log` ile aranır (`host_id`, `q`, `from`, `to`; `security.read`). Satırlardaki parolalar ve anahtarlar maskelenir. Sonraki sayfa için
+`offset` ile ilk cevabın `to` değerini gönderin. AI incelemeleri, diğer logların artık bulunmadığı bir zaman için burayı okur.
+
+api lideri eski günleri 6 saatte bir siler. Gün sayısını azaltmak, korumayı zayıflatan her değişiklik gibi bildirilir (§5); **geri al** ayarı geri getirir, satırları getirmez. Sıradan bir
+sunucuda bunlar günde birkaç bin satırdır; SSH portu internete açık olanda çok daha fazladır, çünkü her deneme bir satırdır.
+
+## 13. Ne izleniyor
+
+Hiçbir şey olmaması ile kimsenin bakmaması aynı sessizliktir. **Güvenlik → Kapsam** (`GET /api/v1/security/coverage`, `security.read`) ikisini ayırır.
+
+- **Alanlar**; sensör, sistem logu, yedek, yem, tarama, engelleme gibi: *açık*, bir ayar ya da veri *bekliyor* ya da biri kapattığı için *kapalı*; nedeniyle birlikte. openlog'un onsuz da
+  çalışabildikleri isteğe bağlı diye işaretlidir.
+- **Sunucular**: her Linux sunucusunun nesi görülüyor; en çok eksiği olan başta.
+- **MITRE ATT&CK**: bir kuralın ilgilendiği teknikler ve içlerinden birinin şu an izleyip izlemediği. Kuralı olan teknik, tamamı kapsanan teknik demek değildir.
+- **Korumayı zayıflatan değişiklikler** (§5).
+
+`openlog.no-security-channel` (yüksek), sunucular bir saattir izlenirken ciddi bir bulgu hiçbir kanala ulaşmayacaksa açılır: güvenlik ayarlarında kanal seçilmemiştir ve hiçbir yönlendirme kuralı
+birine götürmez. Yalnız konsolda görülebilir. Kanal seçildikten sonra 5 dakika içinde kapanır. openlog'u yalnız deniyorsanız kabul edin.
+
+ATT&CK®, The MITRE Corporation'ın tescilli markasıdır.
+
+## 14. Başka bir araçtan geçiş
+
+`POST /api/v1/security/import` (`security.write`), başka bir aracın bildiklerini içeren bir JSON dosyası alır. Açık bulgular içinde yoktur: openlog onları kendisi yeniden bulur.
+
+```json
+{"file": {
+  "format": "openlog-security-import", "version": 1,
+  "exceptions": [{"rule_id": "openlog.sensor-setuid-file", "host": "web-1", "item": "/opt/app/*", "reason": "Needed by the app", "expires_at": "2027-03-01"}],
+  "expected": [{"kind": "ssh_login", "user": "deploy", "network": "192.0.2.0/28", "reason": "Deployments"}],
+  "outbound": [{"host": "web-1", "program": "/usr/bin/curl", "destination": "203.0.113.7", "port": 443, "note": "Payment provider"}],
+  "ports": [{"host": "web-1", "port": 8080, "program": "image:example/app"}],
+  "decoy_users": ["svc-archive"],
+  "notes": [{"scope": "host", "value": "web-1", "text": "Runs the nightly import."}]
+}, "dry_run": true}
+```
+
+| Liste | Ne olur |
+|---|---|
+| `exceptions` | desenli istisna (§6); sahibi içe aktaran kişidir. Bitişi olmayan ya da daha geç olan 90 gün sonra biter |
+| `expected` | beklenen girişler (`ssh_login`) ve sudo kullanımları (`sudo`) ([security.md](security.md) §4.1) |
+| `outbound`, `ports` | izinli bağlantılar (§8) ve beklenen portlar (§7). Bağlantılarla ilgili açık bulgular, biri kapatana kadar açık kalır |
+| `decoy_users` | yem hesaplara eklenir (§1) |
+| `notes` | AI incelemeleri için notlar; incelemeleri yönetme yetkisi ister |
+
+- `host` bir ad ya da id'dir; boşsa bütün sunucular demektir. İki sunucunun taşıdığı ad reddedilir. Bilinmeyen alan da reddedilir, çünkü yanlış yazılmış bir `host` yoksa hepsi anlamına gelirdi.
+- Hatalı girdi, listesi ve 0'dan sayılan sırasıyla `problems` içinde yazar; diğerleri alınır. Önce `dry_run` ile bakın.
+- Dosyayı yeniden göndermek yaptıklarının yerine geçer, hiçbir şeyi iki kez eklemez.
+- En çok 2000 girdi ve 2 MiB. API anahtarı istisna aktaramaz, çünkü onlardan sorumlu kimse olmazdı.

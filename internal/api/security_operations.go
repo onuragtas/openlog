@@ -242,6 +242,13 @@ func (s *Server) securityLog(w http.ResponseWriter, r *http.Request, sc *query.S
 		}
 		f.Limit = n
 	}
+	if v := q.Get("offset"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 100_000 {
+			return badRequest("offset must be between 0 and 100000")
+		}
+		f.Offset = n
+	}
 	f.Limit++
 	list, err := security.SecurityLog(r.Context(), sc, f)
 	if err != nil {
@@ -259,7 +266,7 @@ func (s *Server) securityLog(w http.ResponseWriter, r *http.Request, sc *query.S
 	for _, x := range list {
 		out = append(out, map[string]any{"at": formatTime(x.At), "host_id": x.HostID, "host_name": x.HostName, "program": x.Program, "text": x.Text})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"lines": out, "has_more": more, "keep_days": set.LogKeepDays})
+	writeJSON(w, http.StatusOK, map[string]any{"lines": out, "has_more": more, "keep_days": set.LogKeepDays, "to": formatTime(f.To)})
 	return nil
 }
 

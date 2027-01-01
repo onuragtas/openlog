@@ -2221,6 +2221,13 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/learning` · `POST …/end` | which rules learn, per host until when, and which report from the start; end it for a rule, a host or everything |
 | `GET /security/learned` · `POST …/remove` | what a rule (`rule_id`) has learned: `host_id`, `q`, `limit`, `offset`; remove entries |
 | `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | expected logins and uses of sudo |
+| `GET /security/exception-patterns?state=active\|ended` · `POST` · `POST …/preview` · `DELETE …/{id}` | exceptions for what a rule finds on one host or all; how many open findings one would accept ([security-operations.md](security-operations.md) §6) |
+| `POST /security/findings/{id}/allow` | "this is expected" for a new port or connection, on its host or everywhere |
+| `GET /security/ports` · `POST` · `DELETE …/{id}` | listening ports that are not new: `state`, `host_id`, `q`; expect one by hand, take one back ([security-operations.md](security-operations.md) §7) |
+| `GET /security/protection/changes` · `POST …/{id}/undo` | changes that weakened the protection; undo one ([security-operations.md](security-operations.md) §5) |
+| `GET /security/coverage` | what is watched, by area, host, rule and ATT&CK technique ([security-operations.md](security-operations.md) §13) |
+| `GET /security/log` | lines about logins, sudo and accounts, kept longer than other logs: `host_id`, `q`, `from`, `to`, `limit`, `offset` ([security-operations.md](security-operations.md) §12) |
+| `POST /security/import` | accepted risks, allowlists and notes from another tool ([security-operations.md](security-operations.md) §14) |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest, the severity that is sent at once |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | reviews of a finding; ask for one (`202`); one with what was sent |

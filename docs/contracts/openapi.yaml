@@ -4968,9 +4968,10 @@ paths:
         - { name: from, in: query, schema: { type: string }, description: "RFC 3339 or unix milliseconds; default 7 days ago" }
         - { name: to, in: query, schema: { type: string }, description: Default now }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }, description: "For a further page, together with the `to` of the first answer, so that new lines do not move the pages" }
       responses:
         "200":
-          description: Lines. For the next page ask with `to` = the time of the last one
+          description: Lines
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SecurityLog" }
@@ -12815,7 +12816,7 @@ components:
         evaluated_at: { type: string, format: date-time }
     SecurityLog:
       type: object
-      required: [lines, has_more, keep_days]
+      required: [lines, has_more, keep_days, to]
       properties:
         lines:
           type: array
@@ -12830,6 +12831,7 @@ components:
               text: { type: string, description: With secrets masked; from a host, so show it as plain text }
         has_more: { type: boolean }
         keep_days: { type: integer }
+        to: { type: string, format: date-time, description: The end of the time that was searched }
     SecurityPort:
       type: object
       required: [id, host_id, host_name, protocol, port, program, state, first_seen_at, last_seen_at, decided_by_email, note]
@@ -12871,7 +12873,7 @@ components:
             type: object
             required: [kind, reason]
             properties:
-              kind: { type: string, enum: [ssh, sudo] }
+              kind: { type: string, enum: [ssh_login, sudo] }
               host: { type: string }
               user: { type: string }
               network: { type: string }

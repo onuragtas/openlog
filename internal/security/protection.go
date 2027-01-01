@@ -780,7 +780,8 @@ func (s *sensorRun) noChannel(ctx context.Context) error {
 		return nil
 	}
 	var since *time.Time
-	if err := e.store.pool.QueryRow(ctx, `SELECT min(enrolled_at) FROM host_identities WHERE org_id = $1`, org).Scan(&since); err != nil {
+	if err := e.store.pool.QueryRow(ctx, `SELECT least((SELECT min(enrolled_at) FROM host_identities WHERE org_id = $1), (SELECT min(first_seen_at) FROM agent_hosts WHERE org_id = $1),
+			(SELECT min(first_contact_at) FROM security_sensors WHERE org_id = $1))`, org).Scan(&since); err != nil {
 		return err
 	}
 	route, err := e.store.loadRouting(ctx, org)
