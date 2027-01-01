@@ -61,6 +61,7 @@ String securityRuleCategoryLabel(L l, String category) => switch (category) {
   'process_creation' => l.securityRuleProcesses,
   'network_connection' => l.securityRuleConnections,
   'file_event' => l.securityRuleFiles,
+  'posture' => l.securityRulePosture,
   'host_state' => l.securityRuleHost,
   'sign_in' => l.securityRuleSignIn,
   _ => category,
@@ -83,6 +84,22 @@ String sensorCategoryLabel(L l, String category) => switch (category) {
   'authorized_keys' => l.sensorCategoryKeys,
   'suid' => l.sensorCategorySuid,
   _ => category,
+};
+
+String sensorCheckLabel(L l, String check) => switch (check) {
+  'databases' => l.sensorCheckDatabasesName,
+  'ssh' => l.sensorCheckSshName,
+  'sudo' => l.sensorCheckSudoName,
+  'secrets' => l.sensorCheckSecretsName,
+  'packages' => l.sensorCheckPackagesName,
+  'kernel' => l.sensorCheckKernelName,
+  'container_code' => l.sensorCheckContainerCodeName,
+  'webshells' => l.sensorCheckWebshellsName,
+  'backups' => l.sensorCheckBackupsName,
+  'services' => l.sensorCheckServicesName,
+  'reboot' => l.sensorCheckRebootName,
+  'decoys' => l.sensorCheckDecoysName,
+  _ => check,
 };
 
 String sensorEventKindLabel(L l, String kind) => switch (kind) {

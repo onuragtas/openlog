@@ -13679,6 +13679,7 @@ class SecuritySensorDetail {
     required this.memoryBytes,
     required this.categories,
     required this.changedFiles,
+    this.checks,
   });
 
   factory SecuritySensorDetail.fromJson(
@@ -13731,6 +13732,16 @@ class SecuritySensorDetail {
           (v, p) => SecuritySensorDetailChangedFilesItem.fromJson(v, p),
         ),
       ),
+      checks: _opt(
+        m,
+        'checks',
+        path,
+        (v, p) => _list<SecuritySensorDetailChecksItem>(
+          v,
+          p,
+          (v, p) => SecuritySensorDetailChecksItem.fromJson(v, p),
+        ),
+      ),
     );
   }
 
@@ -13762,6 +13773,7 @@ class SecuritySensorDetail {
     'memory_bytes': memoryBytes,
     'categories': [for (final e in categories) e.toJson()],
     'changed_files': [for (final e in changedFiles) e.toJson()],
+    if (checks != null) 'checks': [for (final e in checks!) e.toJson()],
   };
 
   final String hostId;
@@ -13790,6 +13802,7 @@ class SecuritySensorDetail {
   final int memoryBytes;
   final List<SecuritySensorDetailCategoriesItem> categories;
   final List<SecuritySensorDetailChangedFilesItem> changedFiles;
+  final List<SecuritySensorDetailChecksItem>? checks;
 }
 
 /// `SecuritySensorDetailCategoriesItem` of the openlog API contract.
@@ -13876,6 +13889,50 @@ class SecuritySensorDetailChangedFilesItem {
   final String package;
   final bool pristine;
   final DateTime changedAt;
+}
+
+/// `SecuritySensorDetailChecksItem` of the openlog API contract.
+class SecuritySensorDetailChecksItem {
+  const SecuritySensorDetailChecksItem({
+    required this.check,
+    required this.reportedAt,
+    this.completedAt,
+    required this.error,
+    required this.notes,
+    required this.openFindings,
+  });
+
+  factory SecuritySensorDetailChecksItem.fromJson(
+    Object? json, [
+    String path = 'SecuritySensorDetailChecksItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecuritySensorDetailChecksItem(
+      check: _req(m, 'check', path, _str),
+      reportedAt: _req(m, 'reported_at', path, _time),
+      completedAt: _opt(m, 'completed_at', path, _time),
+      error: _req(m, 'error', path, _str),
+      notes: _req(m, 'notes', path, (v, p) => _list<String>(v, p, _str)),
+      openFindings: _req(m, 'open_findings', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'check': check,
+    'reported_at': reportedAt.toUtc().toIso8601String(),
+    if (completedAt != null)
+      'completed_at': completedAt!.toUtc().toIso8601String(),
+    'error': error,
+    'notes': notes,
+    'open_findings': openFindings,
+  };
+
+  final String check;
+  final DateTime reportedAt;
+  final DateTime? completedAt;
+  final String error;
+  final List<String> notes;
+  final int openFindings;
 }
 
 /// `SecurityOutbound` of the openlog API contract.

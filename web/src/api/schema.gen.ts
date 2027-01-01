@@ -7241,6 +7241,23 @@ export interface components {
                 /** Format: date-time */
                 changed_at: string;
             }[];
+            /** @description The checks of how the host is set up (security-sensor.md §10). Empty while the sensor has sent none. Missing from older servers */
+            checks?: {
+                /** @description databases, ssh, sudo, secrets, packages, kernel, container_code, webshells, backups, services, reboot or decoys */
+                check: string;
+                /** Format: date-time */
+                reported_at: string;
+                /**
+                 * Format: date-time
+                 * @description When it last ran to its end; null = never
+                 */
+                completed_at: string | null;
+                /** @description Why it did not run to its end this time; empty = it did */
+                error: string;
+                /** @description What was seen and is not reported. English */
+                notes: string[];
+                open_findings: number;
+            }[];
         };
         SecurityEvent: {
             id: string;

@@ -50,6 +50,11 @@ function seed(): Db {
           { category: "authorized_keys", path: "/home/<i>bob</i>/.ssh/authorized_keys", type: "file", mode: "0600", owner: "bob", package: "", pristine: false, changed_at: ago(2 * HOUR) },
           { category: "sshd", path: "/etc/ssh/sshd_config", type: "file", mode: "0644", owner: "root", package: "openssh-server", pristine: false, changed_at: ago(5 * DAY) },
         ],
+        checks: [
+          { check: "databases", reported_at: ago(HOUR), completed_at: ago(HOUR), error: "", notes: [], open_findings: 2 },
+          { check: "ssh", reported_at: ago(HOUR), completed_at: ago(HOUR), error: "", notes: ["sshd lets passwords in <b>by default</b>"], open_findings: 0 },
+          { check: "packages", reported_at: ago(HOUR), completed_at: null, error: "there is no dpkg or rpm on this host to compare with", notes: [], open_findings: 0 },
+        ],
       }),
       sensor({ host_id: HOST_IDS.worker, host_name: "worker-1", state: "silent", last_contact_at: ago(2 * HOUR), learning_until: formatTs(now + 3 * DAY) }),
     ],

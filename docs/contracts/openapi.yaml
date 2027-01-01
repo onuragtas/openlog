@@ -11030,6 +11030,19 @@ components:
                   package: { type: string, description: Package the path belongs to; empty = none }
                   pristine: { type: boolean, description: The file is what its package shipped }
                   changed_at: { type: string, format: date-time }
+            checks:
+              type: array
+              description: The checks of how the host is set up (security-sensor.md §10). Empty while the sensor has sent none. Missing from older servers
+              items:
+                type: object
+                required: [check, reported_at, completed_at, error, notes, open_findings]
+                properties:
+                  check: { type: string, description: "databases, ssh, sudo, secrets, packages, kernel, container_code, webshells, backups, services, reboot or decoys" }
+                  reported_at: { type: string, format: date-time }
+                  completed_at: { type: string, format: date-time, nullable: true, description: When it last ran to its end; null = never }
+                  error: { type: string, description: Why it did not run to its end this time; empty = it did }
+                  notes: { type: array, items: { type: string }, description: What was seen and is not reported. English }
+                  open_findings: { type: integer }
     SecurityEvent:
       type: object
       required: [id, at, host_id, kind, program, command_line, parent, user, login_user, remote_ip, remote_port, container, count]

@@ -12247,6 +12247,12 @@ abstract class L {
   /// **'sign-in to openlog'**
   String get securityRuleSignIn;
 
+  /// No description provided for @securityRulePosture.
+  ///
+  /// In en, this message translates to:
+  /// **'sensor, setup of the host'**
+  String get securityRulePosture;
+
   /// No description provided for @securityRuleHost.
   ///
   /// In en, this message translates to:
@@ -12486,6 +12492,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'setuid programs'**
   String get sensorCategorySuid;
+
+  /// No description provided for @sensorChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup checks'**
+  String get sensorChecks;
+
+  /// No description provided for @sensorChecksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How this host is set up, checked every hour, and every 6 hours where much has to be read. What is wrong is a finding and closes by itself when it is fixed. A check that did not run closes nothing.'**
+  String get sensorChecksHint;
+
+  /// No description provided for @sensorChecksNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The sensor has sent no checks yet. They start a minute after the sensor; an older version of the sensor has none.'**
+  String get sensorChecksNone;
+
+  /// No description provided for @sensorCheckFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get sensorCheckFine;
+
+  /// No description provided for @sensorCheckNotRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not run'**
+  String get sensorCheckNotRun;
+
+  /// No description provided for @sensorCheckDatabasesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Databases without a password'**
+  String get sensorCheckDatabasesName;
+
+  /// No description provided for @sensorCheckSshName.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH server'**
+  String get sensorCheckSshName;
+
+  /// No description provided for @sensorCheckSudoName.
+  ///
+  /// In en, this message translates to:
+  /// **'sudo without a password'**
+  String get sensorCheckSudoName;
+
+  /// No description provided for @sensorCheckSecretsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Secrets in program arguments'**
+  String get sensorCheckSecretsName;
+
+  /// No description provided for @sensorCheckPackagesName.
+  ///
+  /// In en, this message translates to:
+  /// **'System programs and sign-in modules'**
+  String get sensorCheckPackagesName;
+
+  /// No description provided for @sensorCheckKernelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Kernel modules'**
+  String get sensorCheckKernelName;
+
+  /// No description provided for @sensorCheckContainerCodeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Code added to containers'**
+  String get sensorCheckContainerCodeName;
+
+  /// No description provided for @sensorCheckWebshellsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Web shells'**
+  String get sensorCheckWebshellsName;
+
+  /// No description provided for @sensorCheckBackupsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get sensorCheckBackupsName;
+
+  /// No description provided for @sensorCheckServicesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Services that keep restarting'**
+  String get sensorCheckServicesName;
+
+  /// No description provided for @sensorCheckRebootName.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates waiting for a restart'**
+  String get sensorCheckRebootName;
+
+  /// No description provided for @sensorCheckDecoysName.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy files'**
+  String get sensorCheckDecoysName;
+
+  /// No description provided for @sensorCheckFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} open finding} other{{count} open findings}}'**
+  String sensorCheckFindings(int count);
 
   /// No description provided for @sensorChanged.
   ///

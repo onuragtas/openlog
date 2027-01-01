@@ -116,7 +116,13 @@ func TestSecurityEndToEnd(t *testing.T) {
 	if body := ok(owner, "GET", "/api/v1/security/sensors?q=WEB", nil, 200); !strings.Contains(body, `"state":"degraded"`) || !strings.Contains(body, `"total":1`) {
 		t.Fatal(body)
 	}
-	ok(owner, "GET", "/api/v1/security/sensors/h1", nil, 200)
+	if _, err := pool.Exec(ctx, `INSERT INTO security_posture (org_id, host_id, check_name, seen_at, reported_at, complete_at, error, notes)
+		SELECT org_id, 'h1', 'ssh', now(), now(), NULL, 'no access', '["seen"]' FROM security_sensors WHERE host_id = 'h1'`); err != nil {
+		t.Fatal(err)
+	}
+	if body := ok(owner, "GET", "/api/v1/security/sensors/h1", nil, 200); !strings.Contains(body, `"checks":[{"check":"ssh"`) || !strings.Contains(body, `"completed_at":null,"error":"no access","notes":["seen"],"open_findings":0`) {
+		t.Fatal(body)
+	}
 	ok(owner, "GET", "/api/v1/security/sensors/h2", nil, 404)
 	ok(scanner, "GET", "/api/v1/security/sensors", nil, 403)
 	ok(scanner, "GET", "/api/v1/security/outbound", nil, 403)
