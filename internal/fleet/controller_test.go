@@ -278,12 +278,11 @@ func TestControllerMinimumAttemptsBeforeHalt(t *testing.T) {
 	if len(ids) < 4 {
 		t.Fatalf("offers = %d", len(ids))
 	}
-	for _, id := range ids[:2] {
-		e.apply(id, offers[id], fleet.StateFailed)
-	}
+	e.apply(ids[0], offers[ids[0]], fleet.StateFailed)
+	e.apply(ids[1], offers[ids[1]], fleet.StateSucceeded)
 	e.syncAll()
 	e.tick()
-	if r := e.current(); r.State != fleet.RolloutActive || r.Counters.Failed != 2 {
+	if r := e.current(); r.State != fleet.RolloutActive || r.Counters.Failed != 1 || r.Counters.Attempted != 2 {
 		t.Fatalf("halted with fewer than 3 attempts: %+v", r)
 	}
 	// With fewer than 3 attempts the wave advances on soak alone.
@@ -296,7 +295,36 @@ func TestControllerMinimumAttemptsBeforeHalt(t *testing.T) {
 	e.syncAll()
 	e.tick()
 	if r := e.current(); r.State != fleet.RolloutHalted || r.Counters.RolledBack != 1 {
-		t.Fatalf("not halted at 3 failed attempts: %+v", r)
+		t.Fatalf("not halted at 3 attempts: %+v", r)
+	}
+}
+
+// The first wave of a small fleet is often one host. When it fails, nothing says the version works, so the next wave must not start.
+func TestControllerHaltsWhenEveryAttemptFailed(t *testing.T) {
+	e := newEnv(t, 40)
+	p := fleet.DefaultPolicy()
+	p.Waves = []int{50, 100}
+	if _, err := e.mgr.PutPolicy(e.ctx, e.org, p, e.admin); err != nil {
+		t.Fatal(err)
+	}
+	e.tick()
+	offers := e.syncAll()
+	id := sortedKeys(offers)[0]
+	e.apply(id, offers[id], fleet.StateRolledBack)
+	e.syncAll()
+	e.tick()
+	r := e.current()
+	if r.State != fleet.RolloutHalted || r.CurrentWave != 0 || !strings.Contains(r.StateReason, "1 of 1") {
+		t.Fatalf("not halted after the only attempt failed: %+v", r)
+	}
+	// Resuming acknowledges the failure: it does not halt again for the same host.
+	if _, err := e.mgr.Resume(e.ctx, e.org, r.ID, e.admin); err != nil {
+		t.Fatal(err)
+	}
+	e.now = e.now.Add(61 * time.Minute)
+	e.tick()
+	if r = e.current(); r.State != fleet.RolloutActive || r.CurrentWave != 1 {
+		t.Fatalf("after resume: %+v", r)
 	}
 }
 

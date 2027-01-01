@@ -298,8 +298,8 @@ Stored in PostgreSQL (see [postgres.md](postgres.md), tables `agent_update_polic
 | `maintenance_windows` | list of `{days: ["mon",…], start: "02:00", end: "05:00"}` UTC; empty = always | `[]` |
 
 - **Wave membership:** `bucket = fnv32a(host_id + ":" + rollout_id) % 100`. A host is eligible when `bucket < waves[current_wave]`.
-- **Wave advance:** when `wave_soak_minutes` have elapsed since the wave started and, among hosts that attempted this rollout, `failed + rolled_back < halt_failure_rate × attempted` (minimum 3 attempts before the rate is evaluated; with fewer, advance on soak only).
-- **Halt:** the failure rate is exceeded → rollout `halted`, no new hosts get the update, hosts already updated stay on it. Admin can resume or order a rollback (rollback rollout to the previous version, same waves).
+- **Wave advance:** when `wave_soak_minutes` have elapsed since the wave started and, among hosts that attempted this rollout, `failed + rolled_back < halt_failure_rate × attempted` (minimum 3 attempts before the rate is evaluated; with fewer, the soak decides unless every attempt failed).
+- **Halt:** the failure rate is exceeded, or every attempt so far failed (also with one or two attempts, as in the first wave of a small fleet) → rollout `halted`, no new hosts get the update, hosts already updated stay on it. Admin can resume or order a rollback (rollback rollout to the previous version, same waves).
 - **Host overrides:** `hold` (never update) or `pin` to a version.
 - The ingest sync handler reads policy and rollout state through the same pod-local cache pattern as license keys (TTL ≤ 30 s). Rollout state transitions (advance, halt) are computed by a single leader: a Postgres advisory lock held by one `openlog-api` pod.
 

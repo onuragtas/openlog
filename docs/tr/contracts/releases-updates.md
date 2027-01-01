@@ -284,8 +284,8 @@ PostgreSQL'de saklanır (bkz. [postgres.md](/tr/contracts/postgres), tablolar `a
 | `maintenance_windows` | `{days: ["mon",…], start: "02:00", end: "05:00"}` UTC listesi; boş = her zaman | `[]` |
 
 - **Dalga üyeliği:** `bucket = fnv32a(host_id + ":" + rollout_id) % 100`. `bucket < waves[current_wave]` olduğunda host uygundur.
-- **Dalga ilerlemesi:** dalga başladıktan sonra `wave_soak_minutes` geçtiğinde ve bu rollout'u deneyen host'lar arasında `failed + rolled_back < halt_failure_rate × attempted` olduğunda (oran değerlendirilmeden önce en az 3 deneme; daha azıyla yalnızca soak'a göre ilerler).
-- **Durdurma:** hata oranı aşılır → rollout `halted`, yeni host'lar güncellemeyi almaz, zaten güncellenmiş host'lar üzerinde kalır. Admin devam ettirebilir veya rollback emredebilir (önceki sürüme rollback rollout'u, aynı dalgalar).
+- **Dalga ilerlemesi:** dalga başladıktan sonra `wave_soak_minutes` geçtiğinde ve bu rollout'u deneyen host'lar arasında `failed + rolled_back < halt_failure_rate × attempted` olduğunda (oran değerlendirilmeden önce en az 3 deneme; daha azıyla, bütün denemeler başarısız olmadıkça, bekleme süresine göre ilerler).
+- **Durdurma:** hata oranı aşılır ya da şimdiye kadarki bütün denemeler başarısız olur (küçük bir filonun ilk dalgasındaki gibi bir iki denemede de) → rollout `halted`, yeni host'lar güncellemeyi almaz, zaten güncellenmiş host'lar üzerinde kalır. Admin devam ettirebilir veya rollback emredebilir (önceki sürüme rollback rollout'u, aynı dalgalar).
 - **Host ezmeleri:** `hold` (asla güncelleme) veya bir sürüme `pin`.
 - Ingest sync handler'ı politikayı ve rollout durumunu lisans anahtarlarıyla aynı pod-local cache kalıbıyla okur (TTL ≤ 30 sn). Rollout durum geçişlerini (ilerleme, durdurma) tek bir leader hesaplar: bir `openlog-api` pod'unun tuttuğu Postgres advisory lock.
 

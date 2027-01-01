@@ -15,7 +15,8 @@ import (
 	lib "github.com/onuragtas/openlog/libs/release"
 )
 
-// MinAttemptsForHalt is the number of attempts before the failure rate is evaluated (contract §4).
+// MinAttemptsForHalt is the number of attempts before the failure rate is evaluated (contract §4). Below it a rollout
+// halts only when every attempt failed: the first wave of a small fleet is one host, and a rate would never see it.
 const MinAttemptsForHalt = 3
 
 // ControllerOptions configure the rollout controller. Zero values take the defaults in brackets.
@@ -368,11 +369,16 @@ func (c *Controller) advance(ctx context.Context, cur *Rollout, pol Policy, host
 		attempted := next.Counters.Attempted - cur.AckAttempted
 		bad := next.Counters.Failed + next.Counters.RolledBack - cur.AckFailed
 		soakDone := now.Sub(cur.WaveStartedAt) >= time.Duration(cur.WaveSoakMinutes)*time.Minute
+		overRate := attempted >= MinAttemptsForHalt && bad > 0 && float64(bad) >= cur.HaltFailureRate*float64(attempted)
+		allFailed := bad > 0 && bad >= attempted
 		switch {
-		case attempted >= MinAttemptsForHalt && bad > 0 && float64(bad) >= cur.HaltFailureRate*float64(attempted):
+		case overRate || allFailed:
 			transition = "halt"
 			next.State = RolloutHalted
 			next.StateReason = fmt.Sprintf("failure rate %d/%d reached the halt threshold %.0f%%", bad, attempted, cur.HaltFailureRate*100)
+			if !overRate {
+				next.StateReason = fmt.Sprintf("every attempt so far failed (%d of %d)", bad, attempted)
+			}
 			details = map[string]any{"failed": bad, "attempted": attempted, "halt_failure_rate": cur.HaltFailureRate}
 		case next.Counters.Pending == 0:
 			transition = "complete"
