@@ -36,6 +36,8 @@ type ChannelConfig struct {
 	Opsgenie  *notify.OpsgenieConfig  `json:"opsgenie,omitempty"`
 	// Telegram is the chat; the bot token is a secret.
 	Telegram *notify.TelegramConfig `json:"telegram,omitempty"`
+	// Language of the messages of this channel, "" = that of the organization for security messages and English for alerts.
+	Language string `json:"language,omitempty"`
 }
 
 // ChannelInput is the API representation of a channel write.
@@ -125,6 +127,9 @@ func PrepareChannel(in ChannelInput, existing *Channel, existingSecrets map[stri
 		if v != "" {
 			p.Secrets[k] = v
 		}
+	}
+	if l := p.Config.Language; l != "" && l != notify.LangEN && l != notify.LangTR {
+		return nil, invalid("config.language", "must be en, tr or empty")
 	}
 	// Each config section belongs to one channel type.
 	if (p.Config.PagerDuty != nil && p.Type != notify.TypePagerDuty) || (p.Config.Opsgenie != nil && p.Type != notify.TypeOpsgenie) {

@@ -453,7 +453,7 @@ func (s *Store) tellOrganization(ctx context.Context, tx pgx.Tx, org string, r *
 	}
 	var out []alert.Notification
 	for _, c := range tell {
-		out = append(out, newNotification(org, c, alert.KindFinding, "protection:"+ids[0]+":"+c.ID, s.protectionEvent(org, r, list)))
+		out = append(out, newNotification(org, c, alert.KindFinding, "protection:"+ids[0]+":"+c.ID, s.protectionEvent(org, r, r.lang(c.ID), list)))
 	}
 	if _, err := tx.Exec(ctx, `UPDATE security_protection_state SET told_at = $2 WHERE org_id = $1`, org, now); err != nil {
 		return 0, false, err
@@ -554,32 +554,32 @@ func (s *Store) rememberChannels(ctx context.Context) error {
 	return nil
 }
 
-func (s *Store) protectionEvent(org string, r *routing, list []ProtectionChange) notify.Event {
+func (s *Store) protectionEvent(org string, r *routing, l notify.Lang, list []ProtectionChange) notify.Event {
 	lines := []string{}
 	for i, c := range list {
 		if i == maxProtectionLines {
-			lines = append(lines, fmt.Sprintf("and %d more", len(list)-i))
+			lines = append(lines, l.F("and %d more", len(list)-i))
 			break
 		}
-		lines = append(lines, "- "+protectionText(&c))
+		lines = append(lines, "- "+protectionText(l, &c))
 	}
 	first := &list[0]
-	lines = append(lines, "", "By: "+first.by())
-	title := "The protection was weakened"
-	return notify.Event{Version: "1", Event: notify.EventProtection, Organization: notify.Org{ID: org, Name: r.orgName},
+	lines = append(lines, "", l.F("By: %s", first.by(l)))
+	title := l.T("The protection was weakened")
+	return notify.Event{Version: "1", Event: notify.EventProtection, Language: string(l), Organization: notify.Org{ID: org, Name: r.orgName},
 		Rule: notify.RuleInfo{Name: title, Type: alert.TypeSecurityFinding, Severity: alertSeverity(SeverityHigh)},
 		Incident: notify.IncidentInfo{ID: first.ID, State: StatusOpen, URL: s.link("/security/coverage?change=" + first.ID), Summary: strings.Join(lines, "\n"),
-			Labels: map[string]string{"alert.severity": alertSeverity(SeverityHigh), "alert.rule_name": title, "security.change": first.Kind}, OpenedAt: first.At.UTC().Format(time.RFC3339)}}
+			Labels: map[string]string{"alert.severity": alertSeverity(SeverityHigh), "alert.rule_name": "The protection was weakened", "security.change": first.Kind}, OpenedAt: first.At.UTC().Format(time.RFC3339)}}
 }
 
-func (c *ProtectionChange) by() string {
+func (c *ProtectionChange) by(l notify.Lang) string {
 	who := c.ActorEmail
 	if c.APIKeyName != "" {
-		who = "API key " + c.APIKeyName
+		who = l.F("API key %s", c.APIKeyName)
 	}
 	who = orDefault(who, "openlog")
 	if c.ActorIP != "" {
-		who += " from " + c.ActorIP
+		who = l.F("%s from %s", who, c.ActorIP)
 	}
 	return who
 }
@@ -595,8 +595,8 @@ var protectionTexts = map[string]string{
 	ProtectionOriginOff: "The origin of programs is not checked any more", ProtectionCheckOff: "Custom check switched off: %s", ProtectionCheckDeleted: "Custom check deleted: %s",
 	ProtectionIdentity: "Host identity lowered to %s", ProtectionTwoFactor: "Two-factor sign-in is not required any more"}
 
-func protectionText(c *ProtectionChange) string {
-	t := protectionTexts[c.Kind]
+func protectionText(l notify.Lang, c *ProtectionChange) string {
+	t := l.T(protectionTexts[c.Kind])
 	if strings.Contains(t, "%s") {
 		return fmt.Sprintf(t, oneLine(orDefault(c.Name, c.Target), 200))
 	}

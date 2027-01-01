@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/onuragtas/openlog/internal/alert/notify"
 	"github.com/onuragtas/openlog/internal/firewall"
 )
 
@@ -319,16 +320,19 @@ func (s *Store) firewallTrouble(ctx context.Context, f *Firewall, msg string) er
 		}
 		slices.Sort(open)
 		slices.Sort(stuck)
-		text := "The firewall " + f.Name + " could not be updated: " + msg
-		if len(open) > 0 {
-			text += "\nNot blocked there yet: " + someOf(open)
-		}
-		if len(stuck) > 0 {
-			text += "\nStill blocked there although the block has ended: " + someOf(stuck)
+		text := func(l notify.Lang) string {
+			lines := []string{l.F("The firewall %s could not be updated: %s", f.Name, msg)}
+			if len(open) > 0 {
+				lines = append(lines, l.F("Not blocked there yet: %s", someOf(open)))
+			}
+			if len(stuck) > 0 {
+				lines = append(lines, l.F("Still blocked there although the block has ended: %s", someOf(stuck)))
+			}
+			return strings.Join(append(lines, l.T("openlog keeps trying.")), "\n")
 		}
 		return s.announceBlock(ctx, tx, f.OrgID, route, blockNews{key: "failed:" + f.ID + ":" + first, id: f.ID, state: StatusOpen, severity: SeverityHigh,
-			address: orDefault(strings.Join(append(open, stuck...)[:1], ""), "-"), at: now, title: "Firewall could not be updated: " + f.Name,
-			text: text + "\nopenlog keeps trying."}, "")
+			address: orDefault(strings.Join(append(open, stuck...)[:1], ""), "-"), at: now,
+			title: func(l notify.Lang) string { return l.F("Firewall could not be updated: %s", f.Name) }, text: text}, "")
 	})
 }
 

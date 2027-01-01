@@ -422,7 +422,7 @@ func TestCodesWorkOnce(t *testing.T) {
 		t.Error("the code has to be stored as a hash and live ten minutes")
 	}
 	redeem := func(code string, channels ...string) bool {
-		_, ok, err := e.store.redeem(t.Context(), code, channels, alice, "@a")
+		_, _, ok, err := e.store.redeem(t.Context(), code, channels, alice, "@a")
 		e.must(err)
 		return ok
 	}
@@ -609,7 +609,7 @@ func TestQuestionsInTheChat(t *testing.T) {
 	e.tg.write(chat, alice, "/ask who is there?")
 	e.said("that questions are off", "Questions are switched off")
 	e.tg.write(chat, alice, "/help")
-	e.said("the help", "/findings - ")
+	e.said("the help", "/findings [host] - ")
 	for _, m := range e.tg.sent("sendMessage") {
 		if strings.Contains(m["text"].(string), "/ask <question>") {
 			t.Error("the help offers what is switched off")
@@ -651,5 +651,78 @@ func TestQuestionsInTheChat(t *testing.T) {
 	}
 	if n := e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action = 'security.question.ask' AND actor_user_id = $2`, e.org, e.user); n != 2 {
 		t.Errorf("%d audit events", n)
+	}
+}
+
+type fakeChanges []security.HostChange
+
+func (f fakeChanges) HostChanges(context.Context, string, string, time.Time, int) ([]security.HostChange, error) {
+	return f, nil
+}
+
+func TestCommandsThatRead(t *testing.T) {
+	e := newEnv(t, true)
+	now := time.Now().UTC()
+	b := New(Options{Store: e.store, Findings: e.findings, Sender: e.sender, PublicURL: "https://apm.example", Log: quiet(),
+		Changes: fakeChanges{{At: now.Add(-time.Hour), Category: "listening_port", Kind: "added", Key: "tcp:0.0.0.0:8080"}}})
+	a := e.finding("a", security.SeverityHigh)
+	e.finding("b", security.SeverityCritical)
+	_, err := e.pool.Exec(t.Context(), `INSERT INTO agent_hosts (org_id, host_id, host_name) VALUES ($1, 'h2', 'web-2'), ($1, 'h3', 'db-1')`, e.org)
+	e.must(err)
+	ask := func(l notify.Lang, line string) string {
+		t.Helper()
+		name, arg, _ := strings.Cut(line, " ")
+		cmd := commandOf(name)
+		if cmd == "" {
+			t.Fatalf("%s is no command", name)
+		}
+		text, err := b.answer(t.Context(), cmd, e.org, l, arg)
+		e.must(err)
+		return text
+	}
+	attacks, _, err := e.findings.Attacks(t.Context(), e.org, security.AttackFilter{})
+	e.must(err)
+	for _, tc := range []struct {
+		l    notify.Lang
+		line string
+		want []string
+	}{
+		{"en", "/findings web-1", []string{"web-1: 2 open findings", "- critical: Test b\n", "/security/findings/" + a}},
+		{"tr", "/bulgular WEB-1", []string{"web-1: 2 açık bulgu", "- yüksek: Test a"}},
+		{"tr", "/bulgular db", []string{"db-1: Açık bulgu yok."}},
+		{"en", "/findings web", []string{"Several hosts have this in their name: web-1, web-2"}},
+		{"en", "/findings nope", []string{"There is no host with this name: nope"}},
+		{"en", "/changes", []string{"for example: /changes web-1"}},
+		{"tr", "/değişiklik db-1", []string{"db-1: son 7 günün değişiklikleri", "listening port tcp:0.0.0.0:8080: eklendi", "https://apm.example/hosts/h3"}},
+		{"en", "/timeline web-1 48", []string{"web-1, the last 48 hours", "Test a", "listening port tcp:0.0.0.0:8080: added"}},
+		{"tr", "/zaman web-1", []string{"web-1, son 24 saat"}},
+		{"en", "/attacks", []string{"1 open attacks", "/attack " + attacks[0].ID[:8]}},
+		{"tr", "/saldırı " + attacks[0].ID[:8], []string{"Saldırı: kritik, 2 bulgu", "Test a", "/security/attacks/" + attacks[0].ID}},
+		{"en", "/attack 00000000", []string{"There is no such attack"}},
+		{"tr", "/yedek", []string{"Hiçbir sunucu yedeklerini bildirmiyor"}},
+		{"tr", "/durum", []string{"Açık ve üstlenilmiş bulgular: 1 kritik, 1 yüksek", "Susan sunucular: yok"}},
+		{"tr", "/yardım", []string{"/bulgular [sunucu]", "/zaman <sunucu> [saat]"}},
+	} {
+		got := ask(tc.l, tc.line)
+		for _, want := range tc.want {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: no %q in\n%s", tc.line, want, got)
+			}
+		}
+	}
+	// Another organization's hosts and attacks are not there.
+	other := newEnv(t, true)
+	if text, err := b.answer(t.Context(), cmdAttack, other.org, "en", attacks[0].ID[:8]); err != nil || !strings.Contains(text, "no such attack") {
+		t.Errorf("%s %v", text, err)
+	}
+	if text, err := b.answer(t.Context(), cmdFindings, other.org, "en", "web-1"); err != nil || !strings.Contains(text, "no host with this name") {
+		t.Errorf("%s %v", text, err)
+	}
+	_, err = e.pool.Exec(t.Context(), `INSERT INTO security_sensors (org_id, host_id, host_name, first_contact_at, last_contact_at) VALUES ($1, 'h3', 'db-1', now(), now())`, e.org)
+	e.must(err)
+	_, err = e.pool.Exec(t.Context(), `INSERT INTO security_posture (org_id, host_id, check_name, seen_at, reported_at, complete_at, error, notes) VALUES ($1, 'h3', 'backups', now(), now(), now(), '', '["pg_dump of 02:00"]')`, e.org)
+	e.must(err)
+	if text := ask("en", "/backups db-1"); !strings.Contains(text, "- db-1: no problem found (") || !strings.Contains(text, "pg_dump of 02:00") {
+		t.Errorf("%s", text)
 	}
 }

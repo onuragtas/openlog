@@ -170,7 +170,7 @@ func (s *Store) finishQuestion(ctx context.Context, j *ReviewJob, r *ReviewResul
 			return err
 		}
 		to.ChannelID = *channel
-		return s.reply(ctx, tx, j.OrgID, "question:"+j.ID, to, notify.Event{Event: notify.EventAnswer, Organization: notify.Org{Name: org}, Incident: notify.IncidentInfo{ID: j.ID,
+		return s.reply(ctx, tx, j.OrgID, "question:"+j.ID, to, notify.Event{Event: notify.EventAnswer, Language: j.Language, Organization: notify.Org{Name: org}, Incident: notify.IncidentInfo{ID: j.ID,
 			Summary: answerText(j.Language, r)}, Reply: &notify.Reply{Footer: wordsIn(j.Language).follow + " " + QuestionRef(j.ID)}})
 	})
 }
@@ -183,7 +183,7 @@ func (s *Store) replyReview(ctx context.Context, tx pgx.Tx, j *ReviewJob, f *Fin
 	} else {
 		summary += reviewText(j.Language, r, checks)
 	}
-	return s.reply(ctx, tx, j.OrgID, "review:"+j.ID, to, notify.Event{Event: notify.EventReview, Organization: notify.Org{Name: orgName}, Rule: notify.RuleInfo{ID: f.RuleID, Name: f.Title},
+	return s.reply(ctx, tx, j.OrgID, "review:"+j.ID, to, notify.Event{Event: notify.EventReview, Language: j.Language, Organization: notify.Org{Name: orgName}, Rule: notify.RuleInfo{ID: f.RuleID, Name: RuleTitle(notify.Lang(j.Language), f)},
 		Incident: notify.IncidentInfo{ID: f.ID, State: f.Status, URL: s.link("/security/findings/" + f.ID), Summary: summary}})
 }
 

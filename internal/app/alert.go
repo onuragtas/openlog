@@ -182,7 +182,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	go func() { defer wg.Done(); reports.Run(ctx) }()
 	// Telegram channels with buttons (D-174); without one it only looks whether there is one.
 	bots := telegrambot.New(telegrambot.Options{Instance: instance, Store: telegrambot.NewStore(pool, kr), Findings: findingStore, Sender: alertSender(cfg),
-		PublicURL: a.PublicURL, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
+		PublicURL: a.PublicURL, Changes: security.ClickHouseChanges{DB: db}, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
 	bots.OfferReviews() // reviews and questions with AI (D-177); openlog-api answers them
 	go func() { defer wg.Done(); findings.Run(ctx) }()
 	go func() { defer wg.Done(); bots.Run(ctx) }()

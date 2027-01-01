@@ -192,10 +192,10 @@ func audit(b *pgx.Batch, orgID string, a security.Actor, action, userID string, 
 
 // redeem links the Telegram account that sent a code to the person who got it. channels are those of the bot that read it. ok is false for
 // a code that is wrong, used or too old, and for somebody who may not change findings any more.
-func (s *Store) redeem(ctx context.Context, code string, channels []string, telegramID int64, telegramName string) (orgName string, ok bool, err error) {
+func (s *Store) redeem(ctx context.Context, code string, channels []string, telegramID int64, telegramName string) (orgID, orgName string, ok bool, err error) {
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		ok = false
-		var orgID, userID, email, role string
+		var userID, email, role string
 		err := tx.QueryRow(ctx, `DELETE FROM telegram_link_codes c USING organizations o, users u, memberships m WHERE c.code_hash = $1 AND c.expires_at > $2 AND c.channel_id = ANY($3::uuid[])
 			AND o.id = c.org_id AND u.id = c.user_id AND u.disabled_at IS NULL AND m.org_id = c.org_id AND m.user_id = c.user_id
 			RETURNING c.org_id::text, c.user_id::text, o.name, u.email, m.role`, hashCode(code), s.now(), channels).Scan(&orgID, &userID, &orgName, &email, &role)
@@ -214,7 +214,7 @@ func (s *Store) redeem(ctx context.Context, code string, channels []string, tele
 		ok = true
 		return tx.SendBatch(ctx, b).Close()
 	})
-	return orgName, ok && err == nil, err
+	return orgID, orgName, ok && err == nil, err
 }
 
 // actor is the openlog user behind a Telegram account, if they may change findings at this moment.

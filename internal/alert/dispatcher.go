@@ -278,7 +278,9 @@ func (d *Dispatcher) Process(ctx context.Context, del *Delivery) DeliveryOutcome
 	if err := json.Unmarshal(del.Payload, &ev); err != nil {
 		return d.terminal(del, StatusFailed, "invalid payload", EventNotificationFailed)
 	}
-	ev.NotificationID = del.ID
+	if ev.NotificationID = del.ID; ev.Language == "" {
+		ev.Language = del.Channel.Config.Language
+	}
 	ev.SentAt = fmtTime(now)
 	thread := ""
 	if del.Kind == KindResolved || del.Kind == KindRenotify {

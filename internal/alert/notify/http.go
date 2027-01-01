@@ -113,33 +113,34 @@ func (s *Sender) sendWebhook(ctx context.Context, t Target, ev Event) Result {
 // ---- rendering ----
 
 func title(ev Event) (prefix, emoji string) {
+	l := ev.lang()
 	switch ev.Event {
 	case EventResolved:
-		return "RESOLVED", "✅"
+		return l.T("RESOLVED"), "✅"
 	case EventAcknowledged:
-		return "ACKNOWLEDGED", "👀"
+		return l.T("ACKNOWLEDGED"), "👀"
 	case EventRenotify:
-		return "STILL FIRING", "🔁"
+		return l.T("STILL FIRING"), "🔁"
 	case EventTest:
-		return "TEST", "🧪"
+		return l.T("TEST"), "🧪"
 	case EventFinding:
-		return "SECURITY", "🛡️"
+		return l.T("SECURITY"), "🛡️"
 	case EventSecurityDigest:
-		return "SECURITY DIGEST", "🛡️"
+		return l.T("SECURITY DIGEST"), "🛡️"
 	case EventReview:
-		return "AI REVIEW", "🔎"
+		return l.T("AI REVIEW"), "🔎"
 	case EventAnswer:
-		return "AI ANSWER", "🔎"
+		return l.T("AI ANSWER"), "🔎"
 	case EventBlock:
-		return "FIREWALL", "🧱"
+		return l.T("FIREWALL"), "🧱"
 	case EventProtection:
-		return "PROTECTION", "⚠️"
+		return l.T("PROTECTION"), "⚠️"
 	case EventSystem:
-		return "OPENLOG SERVER", "⚠️"
+		return l.T("OPENLOG SERVER"), "⚠️"
 	case EventSystemResolved:
-		return "OPENLOG SERVER, RESOLVED", "✅"
+		return l.T("OPENLOG SERVER, RESOLVED"), "✅"
 	default:
-		return "FIRING", "🔴"
+		return l.T("FIRING"), "🔴"
 	}
 }
 
@@ -168,7 +169,7 @@ func fmtFloat(v *float64) string {
 
 func summaryOrTest(ev Event) string {
 	if ev.Event == EventTest {
-		return "Test notification from openlog. If you can read this, the channel works."
+		return ev.lang().T("Test notification from openlog. If you can read this, the channel works.")
 	}
 	return ev.Incident.Summary
 }
@@ -181,20 +182,20 @@ func SlackMessage(ev Event) map[string]any {
 	prefix, emoji := title(ev)
 	head := fmt.Sprintf("%s %s: %s", emoji, prefix, ev.Rule.Name)
 	if ev.Event == EventTest {
-		head = emoji + " openlog test notification"
+		head = emoji + " " + ev.lang().T("openlog test notification")
 	}
 	fields := []map[string]any{
-		{"type": "mrkdwn", "text": "*Severity*\n" + orDash(ev.Rule.Severity)},
-		{"type": "mrkdwn", "text": "*Rule*\n" + orDash(ev.Rule.Name)},
+		{"type": "mrkdwn", "text": "*" + ev.lang().T("Severity") + "*\n" + orDash(ev.Rule.Severity)},
+		{"type": "mrkdwn", "text": "*" + ev.lang().T("Rule") + "*\n" + orDash(ev.Rule.Name)},
 	}
 	if l := sortedLabels(ev.Incident.Labels); l != "" {
-		fields = append(fields, map[string]any{"type": "mrkdwn", "text": "*Labels*\n" + l})
+		fields = append(fields, map[string]any{"type": "mrkdwn", "text": "*" + ev.lang().T("Labels") + "*\n" + l})
 	}
 	if ev.Incident.OpenedAt != "" {
-		fields = append(fields, map[string]any{"type": "mrkdwn", "text": "*Opened*\n" + ev.Incident.OpenedAt})
+		fields = append(fields, map[string]any{"type": "mrkdwn", "text": "*" + ev.lang().T("Opened") + "*\n" + ev.Incident.OpenedAt})
 	}
 	if ev.Incident.ResolvedAt != nil {
-		fields = append(fields, map[string]any{"type": "mrkdwn", "text": "*Resolved*\n" + *ev.Incident.ResolvedAt})
+		fields = append(fields, map[string]any{"type": "mrkdwn", "text": "*" + ev.lang().T("Resolved") + "*\n" + *ev.Incident.ResolvedAt})
 	}
 	blocks := []map[string]any{
 		{"type": "header", "text": map[string]any{"type": "plain_text", "text": truncate(head, 150), "emoji": true}},
@@ -203,11 +204,11 @@ func SlackMessage(ev Event) map[string]any {
 	}
 	if ev.Event != EventTest {
 		blocks = append(blocks, map[string]any{"type": "context", "elements": []map[string]any{{"type": "mrkdwn",
-			"text": fmt.Sprintf("value %s · threshold %s · %s", fmtFloat(ev.Incident.Value), fmtFloat(ev.Incident.Threshold), ev.Organization.Name)}}})
+			"text": ev.lang().F("value %s · threshold %s · %s", fmtFloat(ev.Incident.Value), fmtFloat(ev.Incident.Threshold), ev.Organization.Name)}}})
 	}
 	if ev.Incident.URL != "" {
 		blocks = append(blocks, map[string]any{"type": "actions", "elements": []map[string]any{{
-			"type": "button", "text": map[string]any{"type": "plain_text", "text": "Open incident"}, "url": ev.Incident.URL}}})
+			"type": "button", "text": map[string]any{"type": "plain_text", "text": ev.lang().T("Open incident")}, "url": ev.Incident.URL}}})
 	}
 	return map[string]any{"text": head + " — " + summaryOrTest(ev), "blocks": blocks}
 }
@@ -225,12 +226,12 @@ func slackPlainMessage(ev Event) map[string]any {
 		return slackFindingMessage(ev, plain)
 	}
 	head := emoji + " " + prefix + ": " + ev.Rule.Name
-	fields := []map[string]any{plain("Severity: "+orDash(ev.Rule.Severity), 200)}
+	fields := []map[string]any{plain(ev.lang().T("Severity")+": "+orDash(ev.lang().Severity(ev.Rule.Severity)), 200)}
 	if l := sortedLabels(ev.Incident.Labels); l != "" {
 		fields = append(fields, plain(l, 1900))
 	}
 	if ev.Incident.OpenedAt != "" {
-		fields = append(fields, plain("Seen: "+ev.Incident.OpenedAt, 200))
+		fields = append(fields, plain(ev.lang().T("Seen")+": "+ev.Incident.OpenedAt, 200))
 	}
 	blocks := []map[string]any{
 		{"type": "header", "text": map[string]any{"type": "plain_text", "text": truncate(head, 150), "emoji": true}},
@@ -265,7 +266,7 @@ func slackFindingMessage(ev Event, plain func(string, int) map[string]any) map[s
 func (ev Event) findingButtons() []Button {
 	var out []Button
 	if a := ev.Attack; a != nil && a.URL != "" {
-		out = append(out, Button{Label: "Open attack", URL: a.URL})
+		out = append(out, Button{Label: ev.lang().T("Open attack"), URL: a.URL})
 	}
 	if ev.Incident.URL != "" && (ev.Attack == nil || !ev.Attack.Added) {
 		out = append(out, Button{Label: ev.openLabel(), URL: ev.Incident.URL})
@@ -286,14 +287,14 @@ func TeamsMessage(ev Event) map[string]any {
 		color = "accent"
 	}
 	facts := []map[string]string{
-		{"title": "Severity", "value": orDash(ev.Rule.Severity)},
-		{"title": "Rule", "value": orDash(ev.Rule.Name)},
-		{"title": "State", "value": orDash(ev.Incident.State)},
-		{"title": "Value", "value": fmtFloat(ev.Incident.Value)},
-		{"title": "Threshold", "value": fmtFloat(ev.Incident.Threshold)},
+		{"title": ev.lang().T("Severity"), "value": orDash(ev.Rule.Severity)},
+		{"title": ev.lang().T("Rule"), "value": orDash(ev.Rule.Name)},
+		{"title": ev.lang().T("State"), "value": orDash(ev.Incident.State)},
+		{"title": ev.lang().T("Value"), "value": fmtFloat(ev.Incident.Value)},
+		{"title": ev.lang().T("Threshold"), "value": fmtFloat(ev.Incident.Threshold)},
 	}
 	if l := sortedLabels(ev.Incident.Labels); l != "" {
-		facts = append(facts, map[string]string{"title": "Labels", "value": l})
+		facts = append(facts, map[string]string{"title": ev.lang().T("Labels"), "value": l})
 	}
 	card := map[string]any{
 		"$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
@@ -305,7 +306,7 @@ func TeamsMessage(ev Event) map[string]any {
 		},
 	}
 	if ev.Incident.URL != "" {
-		card["actions"] = []map[string]any{{"type": "Action.OpenUrl", "title": "Open incident", "url": ev.Incident.URL}}
+		card["actions"] = []map[string]any{{"type": "Action.OpenUrl", "title": ev.lang().T("Open incident"), "url": ev.Incident.URL}}
 	}
 	return map[string]any{"type": "message", "attachments": []map[string]any{{
 		"contentType": "application/vnd.microsoft.card.adaptive", "content": card}}}
@@ -322,7 +323,7 @@ func teamsPlainMessage(ev Event) map[string]any {
 		return map[string]any{"type": "RichTextBlock", "inlines": []map[string]any{run}}
 	}
 	body := []map[string]any{block(prefix+": "+ev.Rule.Name, map[string]any{"size": "Large", "weight": "Bolder"}),
-		block(orDash(truncate(ev.Incident.Summary, 4000)), nil), block("Severity: "+orDash(ev.Rule.Severity), nil)}
+		block(orDash(truncate(ev.Incident.Summary, 4000)), nil), block(ev.lang().T("Severity")+": "+orDash(ev.lang().Severity(ev.Rule.Severity)), nil)}
 	if l := sortedLabels(ev.Incident.Labels); l != "" {
 		body = append(body, block(l, map[string]any{"isSubtle": true}))
 	}

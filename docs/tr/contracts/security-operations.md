@@ -128,7 +128,7 @@ openlog'un 7 günden uzun süredir tanıdığı bir sunucu, güncelleme anındak
 ## 8. Giden bağlantılar listesi kendiliğinden başlar
 
 Bir sunucunun ilk 7 gününde bağlandıkları izinli sayılır ve başka bir yere ilk bağlantı `openlog.sensor-outbound` (yüksek) olur. Kimsenin bir şeyi açması gerekmez. Öğrenilen
-bağlantılar **Güvenlik → Dış bağlantılar** altında gözden geçirilmeyi bekler: kalıcı olması için izin verin ya da reddedin; reddedilen bir sonraki bağlantıda bulgu olur.
+bağlantılar **Güvenlik → Giden bağlantılar** altında gözden geçirilmeyi bekler: kalıcı olması için izin verin ya da reddedin; reddedilen bir sonraki bağlantıda bulgu olur.
 
 Sessiz kalması için:
 

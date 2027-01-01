@@ -48,8 +48,9 @@ type Attack struct {
 	Links        []string
 	Findings     int
 	OpenFindings int
-	// Title is that of its most severe finding.
+	// Title is that of its most severe finding, and RuleID its rule.
 	Title       string
+	RuleID      string
 	FirstSeenAt time.Time
 	LastSeenAt  time.Time
 	Members     []Finding // Attack only, oldest first
@@ -288,6 +289,7 @@ func syncAttacks(ctx context.Context, tx pgx.Tx, findings []string, now time.Tim
 
 const attackSelect = `SELECT a.id::text, a.status, a.severity, a.base_severity, a.raised_by, a.hosts, a.phases, a.links, a.findings, a.first_seen_at, a.last_seen_at,
 	coalesce((SELECT f.title FROM security_attack_findings m JOIN security_findings f ON f.id = m.finding_id WHERE m.attack_id = a.id ORDER BY ` + severityExpr + ` DESC, f.first_seen_at, f.id LIMIT 1), ''),
+	coalesce((SELECT f.rule_id FROM security_attack_findings m JOIN security_findings f ON f.id = m.finding_id WHERE m.attack_id = a.id ORDER BY ` + severityExpr + ` DESC, f.first_seen_at, f.id LIMIT 1), ''),
 	(SELECT count(*) FROM security_attack_findings m JOIN security_findings f ON f.id = m.finding_id WHERE m.attack_id = a.id AND f.status IN ('open', 'acknowledged')),
 	coalesce((SELECT array_agg(DISTINCT CASE WHEN f.subject_name <> '' THEN f.subject_name ELSE f.subject_id END) FROM security_attack_findings m JOIN security_findings f ON f.id = m.finding_id
 		WHERE m.attack_id = a.id), '{}')
@@ -295,7 +297,7 @@ const attackSelect = `SELECT a.id::text, a.status, a.severity, a.base_severity, 
 
 func scanAttack(row pgx.CollectableRow) (Attack, error) {
 	var a Attack
-	return a, row.Scan(&a.ID, &a.Status, &a.Severity, &a.BaseSeverity, &a.RaisedBy, &a.Hosts, &a.Phases, &a.Links, &a.Findings, &a.FirstSeenAt, &a.LastSeenAt, &a.Title,
+	return a, row.Scan(&a.ID, &a.Status, &a.Severity, &a.BaseSeverity, &a.RaisedBy, &a.Hosts, &a.Phases, &a.Links, &a.Findings, &a.FirstSeenAt, &a.LastSeenAt, &a.Title, &a.RuleID,
 		&a.OpenFindings, &a.HostNames)
 }
 
@@ -374,6 +376,7 @@ func (s *Store) ViewAttack(ctx context.Context, orgID, id string, a Actor) (*Att
 type AttackEvent struct {
 	At        time.Time
 	FindingID string
+	RuleID    string
 	Severity  string
 	Subject   Subject
 	Title     string
@@ -390,7 +393,7 @@ func (a *Attack) Timeline() []AttackEvent {
 		f := &a.Members[i]
 		add := func(at time.Time, text string) {
 			if !at.Before(a.FirstSeenAt) {
-				out = append(out, AttackEvent{At: at, FindingID: f.ID, Severity: f.Severity, Subject: f.Subject, Title: f.Title, Text: text, Phase: f.Phase})
+				out = append(out, AttackEvent{At: at, FindingID: f.ID, RuleID: f.RuleID, Severity: f.Severity, Subject: f.Subject, Title: f.Title, Text: text, Phase: f.Phase})
 			}
 		}
 		if len(f.Evidence) == 0 {

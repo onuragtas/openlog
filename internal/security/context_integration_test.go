@@ -93,7 +93,7 @@ func TestAnAttackFromTheLogToTheMessage(t *testing.T) {
 	single.Findings = nil
 	l, _, err := e.s.List(e.ctx, e.org, Filter{RuleID: "openlog.sensor-suspicious-command"})
 	e.must(err)
-	single.Findings = []notify.Finding{(&messages{s: e.s, set: &Settings{DigestTimezone: "Europe/Istanbul"}}).finding(told{f: &l[0], addresses: e.en.o.Addresses.Lookup(e.ctx, e.org, e.tenant, l[0].Addresses())})}
+	single.Findings = []notify.Finding{(&messages{s: e.s, set: &Settings{DigestTimezone: "Europe/Istanbul"}}).finding(notify.LangEN, told{f: &l[0], addresses: e.en.o.Addresses.Lookup(e.ctx, e.org, e.tenant, l[0].Addresses())})}
 	single.Attack = nil
 	text = notify.TelegramText(single)
 	t.Log("\n" + text)

@@ -3,7 +3,6 @@ package security
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"strings"
 	"time"
 
@@ -12,6 +11,7 @@ import (
 
 	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/internal/alert/notify"
+	"github.com/onuragtas/openlog/internal/mail/templates"
 )
 
 // maxImmediatePerHour bounds the findings of one organization that are sent at once. An attack that opens hundreds must not turn the
@@ -62,6 +62,21 @@ type routing struct {
 	orgName  string
 	fallback []alert.ChannelRef // of the security settings
 	types    map[string]string
+	// language is that of the organization's messages, languages those of the channels that have their own.
+	language  string
+	languages map[string]string
+}
+
+// lang is the language of a message to a channel. Programs read webhooks and on-call services, and go by the English words, unless the channel itself says otherwise.
+func (r *routing) lang(channelID string) notify.Lang {
+	if l := r.languages[channelID]; l != "" {
+		return notify.Lang(l)
+	}
+	switch r.types[channelID] {
+	case notify.TypeWebhook, notify.TypePagerDuty, notify.TypeOpsgenie:
+		return notify.LangEN
+	}
+	return notify.Lang(r.language)
 }
 
 // loadRouting reads the organization's alert routing. It is read outside the transaction that writes findings: a rule changed at
@@ -70,28 +85,34 @@ func (s *Store) loadRouting(ctx context.Context, orgID string) (*routing, error)
 	if !validID(orgID) {
 		return nil, ErrNotFound
 	}
-	r := &routing{types: map[string]string{}}
+	r := &routing{types: map[string]string{}, languages: map[string]string{}}
 	var err error
 	if r.rules, err = alert.NewPGStore(s.pool).LoadRouting(ctx, orgID); err != nil {
 		return nil, err
 	}
-	if err := s.pool.QueryRow(ctx, `SELECT name FROM organizations WHERE id = $1`, orgID).Scan(&r.orgName); err != nil {
+	var own, locale string
+	if err := s.pool.QueryRow(ctx, `SELECT o.name, coalesce(s.language, ''), coalesce(o.locale, '') FROM organizations o LEFT JOIN security_settings s ON s.org_id = o.id WHERE o.id = $1`, orgID).
+		Scan(&r.orgName, &own, &locale); err != nil {
 		return nil, mapErr(err)
 	}
-	rows, err := s.pool.Query(ctx, `SELECT c.id::text, c.type, c.id = ANY(coalesce(s.channel_ids, '{}')) FROM alert_channels c
-		LEFT JOIN security_settings s ON s.org_id = c.org_id WHERE c.org_id = $1 AND c.enabled ORDER BY c.name, c.id`, orgID)
+	r.language = templates.Resolve(own, locale)
+	rows, err := s.pool.Query(ctx, `SELECT c.id::text, c.type, c.id = ANY(coalesce(s.channel_ids, '{}')), c.enabled, coalesce(c.config->>'language', '') FROM alert_channels c
+		LEFT JOIN security_settings s ON s.org_id = c.org_id WHERE c.org_id = $1 ORDER BY c.name, c.id`, orgID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		c := alert.ChannelRef{Enabled: true}
-		var chosen bool
-		if err := rows.Scan(&c.ID, &c.Type, &chosen); err != nil {
+		var (
+			chosen, on bool
+			language   string
+		)
+		if err := rows.Scan(&c.ID, &c.Type, &chosen, &on, &language); err != nil {
 			return nil, err
 		}
-		r.types[c.ID] = c.Type
-		if chosen {
+		r.types[c.ID], r.languages[c.ID] = c.Type, language
+		if chosen && on {
 			r.fallback = append(r.fallback, c)
 		}
 	}
@@ -186,120 +207,4 @@ func digestCutoff(now time.Time, hour int, zone string) time.Time {
 		at = time.Date(l.Year(), l.Month(), l.Day()-1, hour, 0, 0, 0, loc)
 	}
 	return at
-}
-
-// digestTitles is how many findings a digest names.
-const digestTitles = 10
-
-// SendDigests sends the daily digest of every organization that has one due. A digest needs something new to say: open findings are
-// never repeated day after day.
-func (s *Store) SendDigests(ctx context.Context) error {
-	now := s.clock()
-	rows, err := s.pool.Query(ctx, `SELECT f.org_id::text, min(f.digest_pending_since) FROM security_findings f
-		JOIN organizations o ON o.id = f.org_id AND o.deleted_at IS NULL
-		WHERE f.digest_pending_since IS NOT NULL GROUP BY f.org_id`)
-	if err != nil {
-		return err
-	}
-	type pending struct {
-		org   string
-		since time.Time
-	}
-	orgs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (pending, error) {
-		var p pending
-		return p, row.Scan(&p.org, &p.since)
-	})
-	if err != nil {
-		return err
-	}
-	for _, p := range orgs {
-		set, err := s.Settings(ctx, p.org)
-		if err != nil {
-			return err
-		}
-		cutoff := digestCutoff(now, set.DigestHour, set.DigestTimezone)
-		if !set.DigestEnabled || !p.since.Before(cutoff) {
-			continue
-		}
-		route, err := s.loadRouting(ctx, p.org)
-		if err != nil {
-			return err
-		}
-		if err := s.inTx(ctx, func(tx pgx.Tx) error { return s.digestTx(ctx, tx, p.org, set, route, cutoff, now) }); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (s *Store) digestTx(ctx context.Context, tx pgx.Tx, orgID string, set *Settings, route *routing, cutoff, now time.Time) error {
-	labels := map[string]string{"alert.severity": alert.SeverityInfo, "alert.rule_name": "Security digest"}
-	var channels []alert.ChannelRef
-	for _, c := range route.channels(alert.TypeSecurityDigest, alert.SeverityInfo, labels, now) {
-		// A summary is not a reason to page anyone.
-		if t := route.types[c.ID]; t != notify.TypePagerDuty && t != notify.TypeOpsgenie {
-			channels = append(channels, c)
-		}
-	}
-	if len(channels) == 0 {
-		return nil // they stay pending until there is a channel
-	}
-	// Clearing the mark and queueing the message are one transaction, so of two processes only one finds something to send.
-	rows, err := tx.Query(ctx, `WITH due AS (SELECT id FROM security_findings WHERE org_id = $1 AND digest_pending_since < $2
-			ORDER BY fingerprint FOR UPDATE)
-		UPDATE security_findings f SET digest_pending_since = NULL FROM due WHERE f.id = due.id
-		RETURNING f.severity, f.status, f.title, f.subject_type, f.subject_id, f.subject_name`, orgID, cutoff)
-	if err != nil {
-		return err
-	}
-	type item struct{ severity, title, subject string }
-	var items []item
-	count := map[string]int{}
-	for rows.Next() {
-		var sev, status, title, st, sid, sname string
-		if err := rows.Scan(&sev, &status, &title, &st, &sid, &sname); err != nil {
-			rows.Close()
-			return err
-		}
-		if status != StatusOpen && status != StatusAcknowledged {
-			continue // closed or accepted in the meantime
-		}
-		count[sev]++
-		items = append(items, item{sev, title, orDefault(sname, sid)})
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil || len(items) == 0 {
-		return err
-	}
-	var open, overdue int
-	if err := tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE `+overdueExpr+`) FROM security_findings f
-		LEFT JOIN security_settings s ON s.org_id = f.org_id WHERE f.org_id = $1 AND `+statusExpr+` IN ('open', 'acknowledged')`, orgID).
-		Scan(&open, &overdue); err != nil {
-		return err
-	}
-	parts := []string{}
-	lines := []string{}
-	for _, sev := range Severities {
-		if count[sev] > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", count[sev], sev))
-		}
-		for _, it := range items {
-			if it.severity == sev && len(lines) < digestTitles {
-				lines = append(lines, "- "+sev+": "+oneLine(it.title, 160)+" ["+oneLine(it.subject, 80)+"]")
-			}
-		}
-	}
-	if more := len(items) - len(lines); more > 0 {
-		lines = append(lines, fmt.Sprintf("- and %d more", more))
-	}
-	summary := "New since the last digest: " + strings.Join(parts, ", ") + ".\n" + strings.Join(lines, "\n") +
-		fmt.Sprintf("\nOpen in total: %d, past their fix target: %d.", open, overdue)
-	ev := notify.Event{Version: "1", Event: notify.EventSecurityDigest, Organization: notify.Org{ID: orgID, Name: route.orgName},
-		Rule:     notify.RuleInfo{Name: "Security digest", Type: alert.TypeSecurityDigest, Severity: alert.SeverityInfo},
-		Incident: notify.IncidentInfo{State: StatusOpen, URL: s.link("/security/findings"), Summary: summary, Labels: labels, OpenedAt: now.Format(time.RFC3339)}}
-	var out []alert.Notification
-	for _, c := range channels {
-		out = append(out, newNotification(orgID, c, alert.KindSecurityDigest, fmt.Sprintf("security-digest:%s:%d:%s", orgID, cutoff.Unix(), c.ID), ev))
-	}
-	return alert.Enqueue(ctx, tx, out)
 }

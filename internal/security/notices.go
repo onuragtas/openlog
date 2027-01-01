@@ -244,7 +244,11 @@ func (n *notifier) send(ctx context.Context, b bundle) error {
 			buttons = append(buttons, x)
 		}
 	}
-	return s.inTx(ctx, func(tx pgx.Tx) error { return s.sendTx(ctx, tx, n.instance, b, list, set, route, buttons) })
+	canBlock, err := s.hasFirewall(ctx, b.orgID)
+	if err != nil {
+		return err
+	}
+	return s.inTx(ctx, func(tx pgx.Tx) error { return s.sendTx(ctx, tx, n.instance, b, list, set, route, buttons, canBlock) })
 }
 
 // complete looks up the rest of a finding's context and stores it. f has whatever was found, also when that was not all.
@@ -310,7 +314,7 @@ func (n *notifier) fill(ctx context.Context) error {
 var bundledTypes = []string{notify.TypeTelegram, notify.TypeSlack, notify.TypeTeams, notify.TypeEmail}
 
 // sendTx turns a bundle into messages and removes it from the queue, or does nothing when another process has done so.
-func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle, list []told, set *Settings, route *routing, buttons []MessageButton) error {
+func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle, list []told, set *Settings, route *routing, buttons []MessageButton, canBlock bool) error {
 	now := s.clock()
 	ids, counts := make([]string, len(b.notices)), make([]int, len(b.notices))
 	for i, x := range b.notices {
@@ -336,7 +340,7 @@ func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle
 		waiting []string
 		chosen  = map[string][]told{} // channel -> what it is told
 		types   []alert.ChannelRef
-		note    string
+		full    bool
 	)
 	for _, x := range list {
 		channels := route.channels(alert.TypeSecurityFinding, alertSeverity(x.f.Severity), x.f.labels(), now)
@@ -345,7 +349,7 @@ func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle
 			continue
 		}
 		if sent++; sent == maxImmediatePerHour {
-			note = fmt.Sprintf("More than %d findings were sent in an hour. Further ones wait for the daily digest; see the findings page.", maxImmediatePerHour)
+			full = true
 		}
 		for _, c := range channels {
 			if chosen[c.ID] == nil {
@@ -360,7 +364,7 @@ func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle
 		return err
 	}
 	var out []alert.Notification
-	m := &messages{s: s, orgID: b.orgID, route: route, set: set, note: note, attacks: attacks, extra: buttons}
+	m := &messages{s: s, orgID: b.orgID, route: route, set: set, full: full, attacks: attacks, extra: buttons, canBlock: canBlock}
 	for _, c := range types {
 		for _, part := range m.split(c.Type, chosen[c.ID]) {
 			out = append(out, m.notification(c, part))
@@ -414,13 +418,15 @@ func (s *Store) toldAttacks(ctx context.Context, tx pgx.Tx, orgID string, list [
 
 // messages builds the messages of one bundle.
 type messages struct {
-	s       *Store
-	orgID   string
-	route   *routing
-	set     *Settings
-	note    string
-	attacks map[string]toldAttack
-	extra   []MessageButton // besides those that every message has
+	s     *Store
+	orgID string
+	route *routing
+	set   *Settings
+	// canBlock: the organization has a firewall. The button leads to the form, where a person approves with their password.
+	canBlock bool
+	full     bool // the last message of an hour with too many
+	attacks  map[string]toldAttack
+	extra    []MessageButton // besides those that every message has
 }
 
 // split decides what goes into one message. In a chat or a mail that is everything about the host, except that what was added to a known
@@ -457,35 +463,39 @@ func (m *messages) split(channelType string, list []told) [][]told {
 }
 
 func (m *messages) notification(c alert.ChannelRef, part []told) alert.Notification {
-	top := part[0].f
+	l, top := m.route.lang(c.ID), part[0].f
 	labels := top.labels()
 	severity := top.Severity
-	ev := notify.Event{Version: "1", Event: notify.EventFinding, Organization: notify.Org{ID: m.orgID, Name: m.route.orgName}, Note: m.note}
+	ev := notify.Event{Version: "1", Event: notify.EventFinding, Language: string(l), Organization: notify.Org{ID: m.orgID, Name: m.route.orgName}}
+	if m.full {
+		ev.Note = l.F("More than %d findings were sent in an hour. Further ones wait for the daily digest; see the findings page.", maxImmediatePerHour)
+	}
 	for _, x := range part {
-		ev.Findings = append(ev.Findings, m.finding(x))
+		ev.Findings = append(ev.Findings, m.finding(l, x))
 	}
 	// The attack is named when everything in the message belongs to it.
 	if a, ok := m.attacks[top.AttackID]; ok && !slices.ContainsFunc(part, func(x told) bool { return x.f.AttackID != top.AttackID }) {
 		ev.Attack = &notify.Attack{ID: a.ID, Severity: a.Severity, Findings: a.Findings, Hosts: a.HostNames, URL: m.s.link("/security/attacks/" + a.ID),
 			Added: a.known && top.Severity != SeverityCritical && slices.Contains(bundledTypes, c.Type)}
 		if a.Severity != a.BaseSeverity { // nothing is above critical
-			ev.Attack.Reason = raisedText(a.RaisedBy)
+			ev.Attack.Reason = raisedText(l, a.RaisedBy)
 		}
 		if severityRank(a.Severity) < severityRank(severity) {
 			severity = a.Severity
 		}
 	}
-	summary := top.Title
+	title := findingTitle(l, top.RuleID, top.Title)
+	summary := title
 	if top.Item != "" && !strings.Contains(top.Title, top.Item) {
 		summary += " (" + top.Item + ")"
 	}
 	if part[0].reopened {
-		summary += "\nThis finding was closed or accepted before and is open again."
+		summary += "\n" + l.T("This finding was closed or accepted before and is open again.")
 	}
-	if m.note != "" {
-		summary += "\n" + m.note
+	if ev.Note != "" {
+		summary += "\n" + ev.Note
 	}
-	ev.Rule = notify.RuleInfo{ID: top.RuleID, Name: top.Title, Type: alert.TypeSecurityFinding, Severity: alertSeverity(severity)}
+	ev.Rule = notify.RuleInfo{ID: top.RuleID, Name: title, Type: alert.TypeSecurityFinding, Severity: alertSeverity(severity)}
 	ev.Incident = notify.IncidentInfo{ID: top.ID, State: StatusOpen, URL: m.s.link("/security/findings/" + top.ID), Summary: summary, Labels: labels,
 		OpenedAt: top.LastSeenAt.UTC().Format(time.RFC3339)}
 	n := newNotification(m.orgID, c, alert.KindFinding, fmt.Sprintf("finding:%s:%d:%s", top.ID, part[0].reopenCount, c.ID), ev)
@@ -501,31 +511,37 @@ const maxButtonRows = 5
 
 func (m *messages) buttons(notificationID string, ev notify.Event, part []told) []notify.Button {
 	var out []notify.Button
+	l := notify.Lang(ev.Language)
 	row := 0
 	for i, x := range part[:min(len(part), maxButtonRows)] {
 		suffix := ""
 		if len(part) > 1 {
 			suffix = fmt.Sprintf(" %d", i+1)
 		}
-		out = append(out, notify.Button{ID: ButtonAcknowledge, Label: "Acknowledge" + suffix, Target: x.f.ID, Row: row})
+		out = append(out, notify.Button{ID: ButtonAcknowledge, Label: l.T("Acknowledge") + suffix, Target: x.f.ID, Row: row})
 		for _, b := range m.extra {
 			if b.For == nil || b.For(x.f) {
-				out = append(out, notify.Button{ID: b.ID, Label: b.Label + suffix, Target: x.f.ID, Row: row})
+				out = append(out, notify.Button{ID: b.ID, Label: l.T(b.Label) + suffix, Target: x.f.ID, Row: row})
+			}
+		}
+		if list := x.f.BlockableAddresses(); m.canBlock && len(list) > 0 {
+			if u := m.s.BlockLink(x.f.ID, list[0]); u != "" {
+				out = append(out, notify.Button{Label: l.T("Block…") + suffix, URL: u, Row: row})
 			}
 		}
 		if u := m.s.link("/security/findings/" + x.f.ID); u != "" {
-			out = append(out, notify.Button{Label: "Open" + suffix, URL: u, Row: row})
+			out = append(out, notify.Button{Label: l.T("Open") + suffix, URL: u, Row: row})
 		}
 		row++
 	}
 	switch {
 	case ev.Attack != nil:
-		out = append(out, notify.Button{ID: ButtonAcknowledgeAttack, Label: fmt.Sprintf("Acknowledge all (%d)", ev.Attack.Findings), Target: ev.Attack.ID, Row: row})
+		out = append(out, notify.Button{ID: ButtonAcknowledgeAttack, Label: l.F("Acknowledge all (%d)", ev.Attack.Findings), Target: ev.Attack.ID, Row: row})
 		if ev.Attack.URL != "" {
-			out = append(out, notify.Button{Label: "Open attack", URL: ev.Attack.URL, Row: row})
+			out = append(out, notify.Button{Label: l.T("Open attack"), URL: ev.Attack.URL, Row: row})
 		}
 	case len(part) > 1:
-		out = append(out, notify.Button{ID: ButtonAcknowledgeMessage, Label: fmt.Sprintf("Acknowledge all (%d)", len(part)), Target: notificationID, Row: row})
+		out = append(out, notify.Button{ID: ButtonAcknowledgeMessage, Label: l.F("Acknowledge all (%d)", len(part)), Target: notificationID, Row: row})
 	}
 	return out
 }
@@ -540,18 +556,18 @@ func (s *Store) NotifiedFindings(ctx context.Context, orgID, notificationID stri
 
 var raisedTexts = map[string]string{RaisedByHosts: "it is on several hosts", RaisedByPhases: "it combines access, execution or network", RaisedByChain: "it goes from a change at GitHub to the database"}
 
-func raisedText(reasons []string) string {
+func raisedText(l notify.Lang, reasons []string) string {
 	out := make([]string, 0, len(reasons))
 	for _, r := range reasons {
-		out = append(out, raisedTexts[r])
+		out = append(out, l.T(raisedTexts[r]))
 	}
-	return strings.Join(out, ", and ")
+	return strings.Join(out, l.T(", and "))
 }
 
-func (m *messages) finding(x told) notify.Finding {
+func (m *messages) finding(l notify.Lang, x told) notify.Finding {
 	f := x.f
-	return notify.Finding{ID: f.ID, RuleID: f.RuleID, Severity: f.Severity, Title: f.Title, Subject: orDefault(f.Subject.Name, f.Subject.ID), URL: m.s.link("/security/findings/" + f.ID),
-		Facts: facts(f, x.addresses, m.set.DigestTimezone), Context: f.Context, FirstSeenAt: f.FirstSeenAt.UTC().Format(time.RFC3339), LastSeenAt: f.LastSeenAt.UTC().Format(time.RFC3339),
+	return notify.Finding{ID: f.ID, RuleID: f.RuleID, Severity: f.Severity, Title: findingTitle(l, f.RuleID, f.Title), Subject: orDefault(f.Subject.Name, f.Subject.ID), URL: m.s.link("/security/findings/" + f.ID),
+		Facts: facts(l, f, x.addresses, m.set.DigestTimezone), Context: f.Context, FirstSeenAt: f.FirstSeenAt.UTC().Format(time.RFC3339), LastSeenAt: f.LastSeenAt.UTC().Format(time.RFC3339),
 		Occurrences: f.Occurrences, Reopened: x.reopened}
 }
 
@@ -559,7 +575,7 @@ func (m *messages) finding(x told) notify.Finding {
 const maxFactText = 400
 
 // facts are the lines of a message about a finding: what was seen first, then who, from where and how often.
-func facts(f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
+func facts(l notify.Lang, f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
 	loc, err := time.LoadLocation(zone)
 	if err != nil {
 		loc, zone = time.UTC, "UTC"
@@ -568,7 +584,7 @@ func facts(f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
 	var out []notify.Fact
 	add := func(label, value string) {
 		if value != "" {
-			out = append(out, notify.Fact{Label: label, Value: Clean(value, maxFactText)})
+			out = append(out, notify.Fact{Label: l.T(label), Value: Clean(value, maxFactText)})
 		}
 	}
 	command := c[CtxCommandLine]
@@ -589,14 +605,14 @@ func facts(f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
 		info[a.Address] = a
 	}
 	if remote := c[CtxRemoteAddress]; remote != "" {
-		add("Address", addressText(remote, c[CtxRemotePort], info))
+		add("Address", addressText(l, remote, c[CtxRemotePort], info))
 	}
 	who := c[CtxUser]
 	if t := c[CtxTargetUser]; t != "" && t != who {
-		who = strings.TrimSpace(who + " as " + t)
+		who = strings.TrimSpace(l.F("%s as %s", who, t))
 	}
-	if l := c[CtxLoginUser]; l != "" && l != c[CtxUser] {
-		who = strings.TrimSpace(who + ", logged in as " + l)
+	if login := c[CtxLoginUser]; login != "" && login != c[CtxUser] {
+		who = strings.TrimSpace(l.F("%s, logged in as %s", who, login))
 	}
 	add("User", strings.TrimPrefix(who, ", "))
 	if a := c[CtxLoginAddress]; a != "" && a != c[CtxRemoteAddress] {
@@ -604,30 +620,30 @@ func facts(f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
 		if v := c[CtxLoginMethod]; v != "" {
 			text += " (" + v + ")"
 		}
-		text += " from " + addressText(a, "", info)
+		text = l.F("%s from %s", text, addressText(l, a, "", info))
 		if at, err := time.Parse(time.RFC3339, c[CtxLoginAt]); err == nil {
-			text += " at " + at.In(loc).Format("15:04")
+			text = l.F("%s at %s", text, at.In(loc).Format("15:04"))
 		}
 		if v := c[CtxLoginOthers]; v != "" {
-			text += ". This user also logged in from " + v
+			text += l.F(". This user also logged in from %s", v)
 		}
 		add("Last login", text)
 	}
 	process := c[CtxProcess]
 	if _, parents, ok := strings.Cut(c[CtxProcessChain], " < "); ok {
-		process += ", started by " + parents
+		process = l.F("%s, started by %s", process, parents)
 	} else if v := c[CtxParent]; v != "" && process != "" {
-		process += ", started by " + path.Base(v)
+		process = l.F("%s, started by %s", process, path.Base(v))
 	}
 	add("Program", process)
 	switch v := c[CtxContainer]; {
 	case v == "yes":
-		add("Runs in", "a container")
+		add("Runs in", l.T("a container"))
 	case v != "":
 		if img := c[CtxImage]; img != "" {
 			v += " (" + img + ")"
 		}
-		add("Runs in", "container "+v)
+		add("Runs in", l.F("container %s", v))
 	case process != "":
 		add("Runs in", c[CtxUnit])
 	}
@@ -638,13 +654,13 @@ func facts(f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
 	day := "2006-01-02 15:04:05"
 	when := f.LastSeenAt.In(loc).Format(day)
 	if f.Occurrences > 1 {
-		when = fmt.Sprintf("%s, %d times since %s", when, f.Occurrences, f.FirstSeenAt.In(loc).Format(day))
+		when = l.F("%s, %d times since %s", when, f.Occurrences, f.FirstSeenAt.In(loc).Format(day))
 	}
 	add("Time", when+" ("+zone+")")
 	return out
 }
 
-func addressText(address, port string, info map[string]AddressInfo) string {
+func addressText(l notify.Lang, address, port string, info map[string]AddressInfo) string {
 	text := address
 	if port != "" {
 		text = netJoin(address, port)
@@ -655,13 +671,13 @@ func addressText(address, port string, info map[string]AddressInfo) string {
 	}
 	var parts []string
 	if a.Host != nil {
-		parts = append(parts, "your host "+orDefault(a.Host.Name, a.Host.ID))
+		parts = append(parts, l.F("your host %s", orDefault(a.Host.Name, a.Host.ID)))
 	}
 	if a.Scanner {
-		parts = append(parts, "openlog's own scanner")
+		parts = append(parts, l.T("openlog's own scanner"))
 	}
 	for _, h := range a.Lists {
-		parts = append(parts, "ON THE LIST "+listName[h.List])
+		parts = append(parts, l.F("ON THE LIST %s", listName[h.List]))
 	}
 	if a.Hostname != "" {
 		parts = append(parts, a.Hostname)
@@ -677,7 +693,7 @@ func addressText(address, port string, info map[string]AddressInfo) string {
 		parts = append(parts, a.Country)
 	}
 	if r := a.Report; r != nil {
-		parts = append(parts, fmt.Sprintf("AbuseIPDB score %d of 100, %d reports", r.Score, r.Reports))
+		parts = append(parts, l.F("AbuseIPDB score %d of 100, %d reports", r.Score, r.Reports))
 	}
 	if len(parts) == 0 {
 		return text
