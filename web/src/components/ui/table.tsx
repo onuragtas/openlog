@@ -102,7 +102,7 @@ export function SortableHead<S extends string>({
     <TableHead data-sortable="" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"} className={className} {...props}>
       <button
         type="button"
-        className={cn("inline-flex items-center gap-1 hover:text-foreground", active && "text-foreground")}
+        className={cn("inline-flex min-h-6 items-center gap-1 hover:text-foreground", active && "text-foreground")}
         onClick={() => onSort(column, active ? (dir === "asc" ? "desc" : "asc") : defaultDir)}
       >
         {children}

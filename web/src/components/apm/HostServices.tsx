@@ -22,7 +22,7 @@ export function HostServices({ hostId }: { hostId: string }) {
               params={{ service: s.service_name }}
               search={(prev) => ({ range: prev.range, from: prev.from, to: prev.to, ns: s.service_namespace || undefined, env: s.environment || undefined })}
               className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs hover:border-primary"
-              aria-label={t("apm.openService", { name: s.service_name })}
+              aria-label={t("apm.openService", { name: [s.service_name, s.environment].filter(Boolean).join(" ") })}
             >
               <Box className="size-3 text-muted-foreground" aria-hidden="true" />
               <span className="font-medium">{s.service_name}</span>

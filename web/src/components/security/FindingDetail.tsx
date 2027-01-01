@@ -3,7 +3,7 @@
 // after a change whose answer is not the finding (api/security.ts securityFindingQuery).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Server } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { membersQuery } from "@/api/account";
 import {
@@ -114,7 +114,15 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
     void queryClient.invalidateQueries({ queryKey: securityFindingKey(f.id) });
     refreshLists();
   };
-  const setStatus = useMutation({ mutationFn: (status: "open" | "acknowledged" | "resolved") => setSecurityFindingStatus({ ids: [f.id], status }), onSuccess: reload });
+  const actions = useRef<HTMLDivElement>(null);
+  const setStatus = useMutation({
+    mutationFn: (status: "open" | "acknowledged" | "resolved") => setSecurityFindingStatus({ ids: [f.id], status }),
+    onSuccess: () => {
+      // The button that had the focus may be gone with the next answer, and a keyboard would start over at the top of the page.
+      actions.current?.focus();
+      reload();
+    },
+  });
   const assign = useMutation({ mutationFn: (userId: string) => assignSecurityFinding(f.id, userId), onSuccess: show });
   const addNote = useMutation({
     mutationFn: (text: string) => addSecurityFindingNote(f.id, text),
@@ -152,7 +160,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
       </div>
 
       <WriteGuard block>
-        <div role="group" aria-label={t("security.actions.label")} className="flex flex-wrap items-center gap-2">
+        <div ref={actions} tabIndex={-1} role="group" aria-label={t("security.actions.label")} className="flex outline-none flex-wrap items-center gap-2">
           {can.acknowledge && (
             <Button type="button" size="sm" disabled={busy} onClick={() => setStatus.mutate("acknowledged")}>
               {t("security.actions.acknowledge")}

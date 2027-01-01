@@ -48,7 +48,10 @@ export function AcceptRiskForm({ findingId, members, onDone, onCancel }: { findi
         e.preventDefault();
         setSubmitted(true);
         const at = exceptionExpiry(date, Date.now());
-        if (reason.trim() && owner && "at" in at) save.mutate(at.at);
+        if (reason.trim() && owner && "at" in at) return save.mutate(at.at);
+        // To the first field that is wrong: a keyboard would stay on the button, and a screen reader would say nothing.
+        const wrong = !reason.trim() ? "reason" : !owner ? "owner" : "date";
+        document.getElementById(`${id}-${wrong}`)?.focus();
       }}
     >
       <p className="text-sm text-muted-foreground">{t("security.accept.intro", { count: MAX_EXCEPTION_DAYS })}</p>

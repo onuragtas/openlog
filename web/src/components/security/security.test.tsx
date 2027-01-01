@@ -242,6 +242,8 @@ describe("one finding", () => {
     const form = screen.getByTestId("accept-risk-form");
     const submit = within(form).getByRole("button", { name: "Accept the risk" });
     await user.click(submit);
+    // To the first field that is wrong, and not left on the button.
+    expect(within(form).getByLabelText("Reason")).toHaveFocus();
     expect(within(form).getAllByText("Required.")).toHaveLength(3);
 
     await user.type(within(form).getByLabelText("Reason"), "Migration is running");

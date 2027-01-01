@@ -1891,7 +1891,7 @@ export const en = {
       details: "Endpoint / reason",
     },
     openPanel: "Open panel",
-    openPanelFor: "Open the {{name}} panel on {{host}}",
+    openPanelFor: "Open panel: {{name}} on {{host}}",
     panel: {
       back: "Services on {{host}}",
       title: "{{name}} integration",
