@@ -15,8 +15,9 @@ import (
 	"unicode/utf16"
 )
 
-// Telegram Bot API (docs/contracts/alerting.md §5.3). openlog only calls sendMessage: it never reads what people write
-// to the bot. The bot token is part of the request URL, so no error of this file may carry the URL or the token.
+// Telegram Bot API (docs/contracts/alerting.md §5.3). A channel without buttons only sends: what people write to its bot is never read. One
+// with buttons is read by internal/telegrambot. The bot token is part of the request URL, so no error of this file may carry the URL or the
+// token.
 
 // telegramEndpoint is fixed: a configurable address would let a channel reach hosts of its author's choice.
 const telegramEndpoint = "https://api.telegram.org"
@@ -28,7 +29,9 @@ const (
 	telegramMaxTail = 1024
 	// telegramMaxRetryAfter is the longest wait taken from a 429: the outbox gives up after a day by default.
 	telegramMaxRetryAfter = 24 * time.Hour
-	telegramTruncated     = "… [truncated: longer than Telegram's 4096-character limit]"
+	// telegramMaxAnswer bounds an answer; one with a hundred updates is the largest.
+	telegramMaxAnswer = 8 << 20
+	telegramTruncated = "… [truncated: longer than Telegram's 4096-character limit]"
 )
 
 // TelegramConfig holds the non-secret settings of a telegram channel (the bot token is a secret).
@@ -37,6 +40,8 @@ type TelegramConfig struct {
 	ChatID string `json:"chat_id"`
 	// MessageThreadID selects a topic of a forum group; 0 = the chat itself.
 	MessageThreadID int64 `json:"message_thread_id,omitempty"`
+	// Buttons puts buttons under findings. openlog then reads the updates of the bot.
+	Buttons bool `json:"buttons,omitempty"`
 }
 
 // telegramResponse is the part of a Bot API answer that openlog reads.
@@ -47,6 +52,7 @@ type telegramResponse struct {
 		RetryAfter      int64 `json:"retry_after"`
 		MigrateToChatID int64 `json:"migrate_to_chat_id"`
 	} `json:"parameters"`
+	Result json.RawMessage `json:"result"`
 }
 
 // oneLine replaces line breaks, control characters and text-direction overrides with spaces. Labels and summaries may
@@ -81,6 +87,13 @@ func truncateUTF16(s string, n int) string {
 
 // TelegramText renders the plain-text message. A text over the limit is cut before the incident link and says so.
 func TelegramText(ev Event) string {
+	if len(ev.Findings) > 0 {
+		body := "[openlog] " + findingHead(ev) + "\n" + findingBody(ev)
+		if org := oneLine(ev.Organization.Name); org != "" {
+			body += "\n\nOrganization: " + org
+		}
+		return boundTelegram(body, findingLinks(ev))
+	}
 	prefix, emoji := title(ev)
 	// A chat can receive the messages of several systems through one bot, so each says who wrote it, as an e-mail's subject does.
 	if ev.Event != EventSystem && ev.Event != EventSystemResolved { // those name openlog already
@@ -129,6 +142,11 @@ func TelegramText(ev Event) string {
 			tail = "\n" + ev.openLabel() + ": " + u
 		}
 	}
+	return boundTelegram(body, tail)
+}
+
+// boundTelegram cuts a text that is too long before its links, and says so.
+func boundTelegram(body, tail string) string {
 	if utf16Len(body)+utf16Len(tail) <= telegramMaxText {
 		return body + tail
 	}
@@ -155,6 +173,9 @@ func TelegramMessage(ev Event, cfg *TelegramConfig) map[string]any {
 	if cfg.MessageThreadID != 0 {
 		m["message_thread_id"] = cfg.MessageThreadID
 	}
+	if kb := TelegramKeyboard(ev.Buttons); cfg.Buttons && kb != nil {
+		m["reply_markup"] = kb
+	}
 	return m
 }
 
@@ -165,39 +186,57 @@ func (s *Sender) sendTelegram(ctx context.Context, t Target, ev Event) Result {
 }
 
 func (s *Sender) postTelegram(ctx context.Context, t Target, ev Event) Result {
+	msg := TelegramMessage(ev, t.Telegram)
+	res := s.callTelegram(ctx, s.client, t.Key, "sendMessage", msg, nil)
+	if _, buttons := msg["reply_markup"]; buttons && res.StatusCode == http.StatusBadRequest && strings.Contains(strings.ToLower(res.Err.Error()), "button") {
+		// Telegram refuses a link it cannot open from outside, such as one to a name of the own network. The message matters more.
+		delete(msg, "reply_markup")
+		res = s.callTelegram(ctx, s.client, t.Key, "sendMessage", msg, nil)
+	}
+	return res
+}
+
+// callTelegram calls a method of the Bot API and decodes its result into out, when that is not nil.
+func (s *Sender) callTelegram(ctx context.Context, client *http.Client, token, method string, payload, out any) Result {
 	base := s.telegramURL
 	if base == "" {
 		base = telegramEndpoint
 	}
-	body, err := json.Marshal(TelegramMessage(ev, t.Telegram))
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return Result{Err: err}
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/bot"+t.Key+"/sendMessage", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/bot"+token+"/"+method, bytes.NewReader(body))
 	if err != nil {
 		return Result{Err: errors.New("invalid URL")} // err quotes the URL
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", s.opts.UserAgent)
-	resp, err := s.client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return networkResult(scrubURL(err))
 	}
 	defer resp.Body.Close()
-	var out telegramResponse
-	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out)
+	var answer telegramResponse
+	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, telegramMaxAnswer)).Decode(&answer)
 	res := classifyHTTP(resp, s.now())
 	if res.OK() {
 		// Something between openlog and Telegram (a proxy, a captive portal) can answer 200 without delivering.
-		if decodeErr != nil || !out.OK {
+		if decodeErr != nil || !answer.OK {
 			res.Err, res.Retryable = fmt.Errorf("HTTP %d without a Telegram confirmation", resp.StatusCode), true
+			return res
+		}
+		if out != nil {
+			if err := json.Unmarshal(answer.Result, out); err != nil {
+				res.Err = errors.New("Telegram answered something that openlog does not understand")
+			}
 		}
 		return res
 	}
-	if out.Parameters.RetryAfter > 0 && res.Retryable {
-		res.RetryAfter = time.Duration(min(out.Parameters.RetryAfter, int64(telegramMaxRetryAfter/time.Second))) * time.Second
+	if answer.Parameters.RetryAfter > 0 && res.Retryable {
+		res.RetryAfter = time.Duration(min(answer.Parameters.RetryAfter, int64(telegramMaxRetryAfter/time.Second))) * time.Second
 	}
-	res.Err = telegramError(res, out)
+	res.Err = telegramError(res, answer)
 	return res
 }
 

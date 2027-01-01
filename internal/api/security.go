@@ -77,6 +77,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
 	s.scannerRoutes(mux, route) // scanner.go
+	s.attackRoutes(route)       // security_attacks.go
 }
 
 func securityError(err error) error {
@@ -158,6 +159,8 @@ type findingJSON struct {
 	Notice string `json:"notice,omitempty"`
 	// Deployments are those in whose window every change this finding reports happened. They say nothing about its cause.
 	Deployments []security.Deployment `json:"deployments"`
+	// AttackID is the attack it belongs to, "" = none.
+	AttackID string `json:"attack_id"`
 }
 
 // openVASNotice is what the Open Database License (§4.3) asks of whoever shows something made from the database. Keep the link.
@@ -185,6 +188,9 @@ type findingDetailJSON struct {
 	ResolveReason       string                 `json:"resolve_reason"`
 	Evidence            []securityEvidenceJSON `json:"evidence"`
 	History             []securityHistoryJSON  `json:"history"`
+	// Context is what was known when it opened, Addresses what is known about the addresses in it now.
+	Context   map[string]string `json:"context"`
+	Addresses []addressJSON     `json:"addresses"`
 }
 
 func exceptionResponse(e *security.Exception) *securityExceptionJSON {
@@ -208,14 +214,15 @@ func findingResponse(f *security.Finding) findingJSON {
 	return findingJSON{ID: f.ID, Source: f.Source, RuleID: f.RuleID, Kind: f.Kind, Severity: f.Severity, Title: f.Title, Subject: f.Subject, Item: f.Item,
 		Status: f.Status, AssigneeUserID: f.AssigneeID, AssigneeEmail: f.AssigneeEmail, FirstSeenAt: formatTime(f.FirstSeenAt),
 		LastSeenAt: formatTime(f.LastSeenAt), Occurrences: f.Occurrences, OpenedAt: formatTime(f.OpenedAt), DueAt: optTime(f.DueAt), Overdue: f.Overdue,
-		Exception: exceptionResponse(f.Exception), Deployments: deployments, Notice: findingNotice(f.Source)}
+		Exception: exceptionResponse(f.Exception), Deployments: deployments, Notice: findingNotice(f.Source),
+		AttackID: f.AttackID}
 }
 
 func findingDetailResponse(f *security.Finding) findingDetailJSON {
 	out := findingDetailJSON{findingJSON: findingResponse(f), Description: f.Description, Remediation: f.Remediation, References: f.References,
 		Scope: f.Scope, HostVerified: f.HostVerified, ReopenCount: f.ReopenCount, AcknowledgedAt: optTime(f.AcknowledgedAt),
 		AcknowledgedByEmail: f.AcknowledgedBy, ResolvedAt: optTime(f.ResolvedAt), ResolvedByEmail: f.ResolvedByEmail, ResolveReason: f.ResolveReason,
-		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}}
+		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}, Context: f.Context, Addresses: []addressJSON{}}
 	for _, e := range f.Evidence {
 		attrs := e.Attributes
 		if attrs == nil {
@@ -303,8 +310,14 @@ func (s *Server) getFinding(w http.ResponseWriter, r *http.Request, p *auth.Prin
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, findingDetailResponse(f))
+	s.writeFindingDetail(w, r, p, f)
 	return nil
+}
+
+func (s *Server) writeFindingDetail(w http.ResponseWriter, r *http.Request, p *auth.Principal, f *security.Finding) {
+	out := findingDetailResponse(f)
+	out.Addresses = s.findingAddresses(r.Context(), p, f)
+	writeJSON(w, http.StatusOK, out)
 }
 
 // writeFinding answers a change with the finding as it is now. The change itself is audited, so this is not a second view.
@@ -313,7 +326,7 @@ func (s *Server) writeFinding(w http.ResponseWriter, r *http.Request, p *auth.Pr
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, findingDetailResponse(f))
+	s.writeFindingDetail(w, r, p, f)
 	return nil
 }
 

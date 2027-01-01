@@ -34,6 +34,9 @@ func (ev Event) plain() bool {
 func (ev Event) openLabel() string {
 	switch ev.Event {
 	case EventFinding:
+		if len(ev.Findings) > 1 {
+			return "Open the first one"
+		}
 		return "Open finding"
 	case EventSecurityDigest:
 		return "Open findings"
@@ -54,6 +57,13 @@ type Event struct {
 	Organization   Org          `json:"organization"`
 	Rule           RuleInfo     `json:"rule"`
 	Incident       IncidentInfo `json:"incident"`
+	// Findings, Attack and Note are set for EventFinding (finding.go). A message of several findings has the most severe one in Incident too;
+	// webhooks and on-call providers get one message per finding.
+	Findings []Finding `json:"findings,omitempty"`
+	Attack   *Attack   `json:"attack,omitempty"`
+	Note     string    `json:"note,omitempty"`
+	// Buttons are for Telegram channels that have them switched on.
+	Buttons []Button `json:"buttons,omitempty"`
 }
 
 // Org identifies the organization.

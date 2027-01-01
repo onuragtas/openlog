@@ -73,6 +73,12 @@ var OrgDocuments = []document{
 	// Column by column, so that a secret that is added later stays out like the token that is there now.
 	{"security_scan_options.json", false, `SELECT jsonb_build_object('nuclei_rate', x.nuclei_rate, 'disabled_scans', x.disabled_scans, 'ct_url', x.ct_url,
 		'github_api_url', x.github_api_url, 'github_token_set', x.github_token <> '', 'updated_at', x.updated_at) FROM security_scan_options x WHERE x.org_id::text = $1`},
+	{"security_attacks.json", false, `SELECT to_jsonb(a) - 'org_id' || jsonb_build_object('finding_ids', (SELECT coalesce(jsonb_agg(m.finding_id ORDER BY m.joined_at, m.finding_id), '[]')
+		FROM security_attack_findings m WHERE m.attack_id = a.id)) FROM security_attacks a WHERE a.org_id::text = $1 ORDER BY a.created_at, a.id LIMIT 100000`},
+	{"security_address_settings.json", false, `SELECT jsonb_build_object('lookups', x.lookups, 'abuseipdb_key_set', x.abuseipdb_key <> '', 'updated_at', x.updated_at)
+		FROM security_address_settings x WHERE x.org_id::text = $1`},
+	{"telegram_links.json", false, `SELECT jsonb_build_object('email', u.email, 'telegram_user_id', l.telegram_user_id, 'telegram_name', l.telegram_name, 'linked_at', l.linked_at)
+		FROM telegram_links l JOIN users u ON u.id = l.user_id WHERE l.org_id::text = $1 ORDER BY u.email`},
 	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
@@ -124,6 +130,8 @@ var UserDocuments = []document{
 			'created_at', s.created_at, 'updated_at', s.updated_at)), '[]'::jsonb) FROM scim_users s WHERE s.user_id::text = $1),
 		'sso_sessions', (SELECT coalesce(jsonb_agg(jsonb_build_object('connection_id', x.connection_id, 'organization_id', x.org_id, 'subject', x.subject,
 			'created_at', x.created_at)), '[]'::jsonb) FROM sso_sessions x WHERE x.user_id::text = $1))`},
+	{"telegram_links.json", false, `SELECT jsonb_build_object('organization_id', l.org_id, 'telegram_user_id', l.telegram_user_id, 'telegram_name', l.telegram_name,
+		'linked_at', l.linked_at) FROM telegram_links l WHERE l.user_id::text = $1 ORDER BY l.linked_at`},
 	{"comments.json", false, `SELECT jsonb_build_object('organization_id', c.org_id, 'body', c.body, 'created_at', c.created_at)
 		FROM apm_error_group_comments c WHERE c.author_user_id::text = $1 ORDER BY c.created_at`},
 	{"audit_log.json", false, `SELECT jsonb_build_object('organization_id', a.org_id, 'actor_email', a.actor_email, 'action', a.action,

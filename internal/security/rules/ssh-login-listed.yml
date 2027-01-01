@@ -1,0 +1,33 @@
+title: SSH login from a known bad address
+id: openlog.ssh-login-listed
+status: stable
+description: >-
+  Somebody logged in over SSH from an address that controls malware (abuse.ch Feodo Tracker) or from a network that criminals run (Spamhaus DROP). Both lists
+  name whole servers and networks that serve nothing else, not addresses many people share.
+level: critical
+tags: [attack.initial_access, attack.t1078, attack.t1021.004]
+references: ['https://feodotracker.abuse.ch/', 'https://www.spamhaus.org/blocklists/do-not-route-or-peer/']
+logsource: {product: linux, service: sshd}
+detection:
+  selection:
+    message|startswith: 'Accepted '
+    src_listed: [c2, hijacked]
+  condition: selection
+falsepositives:
+  - A network that has just got a new owner and is still on the list.
+openlog:
+  finding: 'SSH login from a known bad address: {user} from {src_ip}'
+  item: '{user} from {src_net}'
+  remediation: >-
+    Treat the account as taken over. Close its sessions, lock it, remove its keys from authorized_keys and look at what it did since the login.
+  extract:
+    - '^Accepted (?P<method>\S+) for (?P<user>\S+) from (?P<src_ip>\S+) port \d+'
+  tests:
+    - {os: debian, expect: match, listed: hijacked, program: sshd, message: 'Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:x'}
+    - {os: rhel, expect: match, listed: c2, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sshd[1234]: Accepted password for root from 192.0.2.10 port 51234 ssh2'}
+    - {os: debian, expect: clean, listed: tor, program: sshd, message: 'Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:x'}
+    - {os: debian, expect: clean, program: sshd, message: 'Accepted publickey for deploy from 203.0.113.7 port 50122 ssh2: ED25519 SHA256:x'}
+    - {os: debian, expect: clean, listed: hijacked, program: sshd, message: 'Failed password for root from 203.0.113.7 port 50122 ssh2'}
+    - {os: ubuntu, expect: match, listed: c2, line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1234]: Accepted publickey for ubuntu from 203.0.113.7 port 40022 ssh2: RSA SHA256:abc'}
+    - {os: ubuntu, expect: clean, line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1234]: Accepted publickey for ubuntu from 203.0.113.7 port 40022 ssh2: RSA SHA256:abc'}
+    - {os: rhel, expect: clean, listed: tor, path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sshd[1234]: Accepted password for root from 192.0.2.10 port 51234 ssh2'}

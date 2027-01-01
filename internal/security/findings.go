@@ -48,7 +48,13 @@ type Finding struct {
 	Deployments []Deployment
 	// Exception is the running exception of an accepted finding.
 	Exception *Exception
-	History   []HistoryEntry // Get only
+	// Context is what was known when it opened (context.go); ContextAt is when the rest of it was looked up.
+	Context   map[string]string
+	ContextAt *time.Time
+	Phase     string
+	// AttackID is the attack it belongs to, "" = none.
+	AttackID string
+	History  []HistoryEntry // Get only
 }
 
 // HistoryEntry is one line of a finding's history.
@@ -80,11 +86,13 @@ const findingColumns = `f.id::text, f.source, f.rule_id, f.kind, f.severity, f.t
 	f.subject_id, f.subject_name, f.item, f.scope, ` + statusExpr + `, coalesce(f.assignee_user_id::text, ''), coalesce(ua.email, ''), f.evidence,
 	f.host_verified, f.first_seen_at, f.last_seen_at, f.occurrences, f.opened_at, f.reopen_count, ` + dueExpr + `, ` + overdueExpr + `,
 	f.acknowledged_at, coalesce(uk.email, ''), f.resolved_at, coalesce(ur.email, ''), f.resolve_reason,
-	coalesce(e.id::text, ''), coalesce(e.reason, ''), coalesce(e.owner_user_id::text, ''), coalesce(e.owner_email, ''), e.created_at, e.expires_at, f.deployments`
+	coalesce(e.id::text, ''), coalesce(e.reason, ''), coalesce(e.owner_user_id::text, ''), coalesce(e.owner_email, ''), e.created_at, e.expires_at, f.deployments,
+	f.context, f.context_at, f.phase, coalesce(att.id, '')`
 
 const findingFrom = ` FROM security_findings f LEFT JOIN security_settings s ON s.org_id = f.org_id
 	LEFT JOIN users ua ON ua.id = f.assignee_user_id LEFT JOIN users uk ON uk.id = f.acknowledged_by LEFT JOIN users ur ON ur.id = f.resolved_by
-	LEFT JOIN security_exceptions e ON e.finding_id = f.id AND e.ended_at IS NULL AND e.expires_at > now()`
+	LEFT JOIN security_exceptions e ON e.finding_id = f.id AND e.ended_at IS NULL AND e.expires_at > now()
+	LEFT JOIN LATERAL (SELECT m.attack_id::text AS id FROM security_attack_findings m WHERE m.finding_id = f.id ORDER BY m.joined_at DESC, m.attack_id LIMIT 1) att ON true`
 
 func scanFinding(row pgx.Row) (*Finding, error) {
 	var (
@@ -96,7 +104,8 @@ func scanFinding(row pgx.Row) (*Finding, error) {
 	if err := row.Scan(&f.ID, &f.Source, &f.RuleID, &f.Kind, &f.Severity, &f.Title, &f.Description, &f.Remediation, &f.References, &f.Subject.Type,
 		&f.Subject.ID, &f.Subject.Name, &f.Item, &f.Scope, &f.Status, &f.AssigneeID, &f.AssigneeEmail, &evidence, &f.HostVerified, &f.FirstSeenAt,
 		&f.LastSeenAt, &f.Occurrences, &f.OpenedAt, &f.ReopenCount, &f.DueAt, &f.Overdue, &f.AcknowledgedAt, &f.AcknowledgedBy, &f.ResolvedAt,
-		&f.ResolvedByEmail, &f.ResolveReason, &e.ID, &e.Reason, &e.OwnerID, &e.OwnerEmail, &created, &expires, &deploy); err != nil {
+		&f.ResolvedByEmail, &f.ResolveReason, &e.ID, &e.Reason, &e.OwnerID, &e.OwnerEmail, &created, &expires, &deploy,
+		&f.Context, &f.ContextAt, &f.Phase, &f.AttackID); err != nil {
 		return nil, mapErr(err)
 	}
 	if err := json.Unmarshal(evidence, &f.Evidence); err != nil {
@@ -324,6 +333,9 @@ func (s *Store) SetStatus(ctx context.Context, orgID string, ids []string, statu
 	changed := []string{}
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		changed = changed[:0]
+		if err := lockAttacks(ctx, tx, orgID); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `SELECT f.id::text, `+statusExpr+`, f.title FROM security_findings f
 			WHERE f.org_id = $1 AND f.id = ANY($2::uuid[]) ORDER BY f.fingerprint FOR UPDATE`, orgID, valid)
 		if err != nil {
@@ -371,7 +383,10 @@ func (s *Store) SetStatus(ctx context.Context, orgID string, ids []string, statu
 			history(b, orgID, id, kind, a, note, details, now)
 			audit(b, orgID, a, action, "security_finding", id, map[string]any{"title": titles[id], "note": Clean(note, 500)})
 		}
-		return tx.SendBatch(ctx, b).Close()
+		if err := tx.SendBatch(ctx, b).Close(); err != nil {
+			return err
+		}
+		return syncAttacks(ctx, tx, changed, now)
 	})
 	return changed, err
 }

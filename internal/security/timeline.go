@@ -66,9 +66,14 @@ func (f *Finding) Addresses() []string {
 			}
 		}
 	}
+	for _, k := range []string{CtxRemoteAddress, CtxLoginAddress} {
+		if v := f.Context[k]; !strings.Contains(v, "/") { // a network is not an address
+			add(v)
+		}
+	}
 	for i := len(f.Evidence) - 1; i >= 0; i-- { // the newest sample first
 		for _, k := range sortedKeys(f.Evidence[i].Attributes) {
-			if k == "src_ip" || strings.HasSuffix(k, "address") || strings.HasSuffix(k, "_ip") || strings.HasSuffix(k, ".ip") {
+			if k == "src_ip" || k == "destinationIp" || strings.HasSuffix(k, "address") || strings.HasSuffix(k, "_ip") || strings.HasSuffix(k, ".ip") {
 				add(f.Evidence[i].Attributes[k])
 			}
 		}

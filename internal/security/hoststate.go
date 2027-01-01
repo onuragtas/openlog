@@ -153,13 +153,9 @@ func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Obser
 	if len(groups) == 0 && len(gone) == 0 {
 		return res, nil
 	}
-	route, err := s.loadRouting(ctx, orgID)
-	if err != nil {
-		return res, err
-	}
 	now := s.clock()
 	err = s.inTx(ctx, func(tx pgx.Tx) error {
-		if res, err = s.observeTx(ctx, tx, orgID, groups, "", route); err != nil || len(gone) == 0 {
+		if res, err = s.observeTx(ctx, tx, orgID, groups, ""); err != nil || len(gone) == 0 {
 			return err
 		}
 		rows, err := tx.Query(ctx, `SELECT id::text FROM security_findings WHERE id = ANY($1::uuid[]) AND status <> 'resolved' ORDER BY fingerprint FOR UPDATE`, gone)

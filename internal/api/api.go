@@ -37,6 +37,7 @@ import (
 	"github.com/onuragtas/openlog/internal/sourcemaps"
 	"github.com/onuragtas/openlog/internal/symbols"
 	"github.com/onuragtas/openlog/internal/synthetics"
+	"github.com/onuragtas/openlog/internal/telegrambot"
 	"github.com/onuragtas/openlog/internal/updatereq"
 	"github.com/onuragtas/openlog/internal/version"
 	"github.com/onuragtas/openlog/internal/vuln"
@@ -103,7 +104,10 @@ type Server struct {
 	slos slo.Store
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
-	scanner  *scannerState // scanner.go; nil: no scanner endpoints
+	// addresses knows about addresses in findings, telegram about the accounts of people there (security_attacks.go, D-174)
+	addresses *security.AddressBook
+	telegram  *telegrambot.Store
+	scanner   *scannerState // scanner.go; nil: no scanner endpoints
 	// what a sensor recorded on the hosts, for the timeline of a finding (timeline.go, D-164); nil: no sensor
 	hostEvents security.HostEventSource
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)

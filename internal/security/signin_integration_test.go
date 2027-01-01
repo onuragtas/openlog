@@ -77,6 +77,8 @@ func TestSignInFindings(t *testing.T) {
 	if got := rules(); got != "signin-after-failures account 1 open, signin-failures account 1 open" {
 		t.Errorf("after the sign-in: %s", got)
 	}
+	e.advance(noticeHold)
+	e.tell()
 	if n := e.sent("finding"); n != 1 {
 		t.Errorf("%d notifications", n)
 	}

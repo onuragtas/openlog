@@ -44,6 +44,9 @@ func (s *Store) CreateException(ctx context.Context, orgID, findingID, reason, o
 	}
 	var id string
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockAttacks(ctx, tx, orgID); err != nil {
+			return err
+		}
 		var status, title string
 		if err := tx.QueryRow(ctx, `SELECT status, title FROM security_findings WHERE org_id = $1 AND id::text = $2 FOR UPDATE`, orgID, findingID).
 			Scan(&status, &title); err != nil {
@@ -71,7 +74,10 @@ func (s *Store) CreateException(ctx context.Context, orgID, findingID, reason, o
 		history(b, orgID, findingID, historyAccepted, a, reason, details, now)
 		audit(b, orgID, a, "security.exception.create", "security_finding", findingID,
 			map[string]any{"title": title, "reason": Clean(reason, 500), "owner": email, "expires_at": expiresAt.Format(time.RFC3339)})
-		return tx.SendBatch(ctx, b).Close()
+		if err := tx.SendBatch(ctx, b).Close(); err != nil {
+			return err
+		}
+		return syncAttacks(ctx, tx, []string{findingID}, now)
 	})
 	if err != nil {
 		return nil, err
@@ -125,6 +131,9 @@ func (s *Store) ListExceptions(ctx context.Context, orgID string, ended bool, li
 // RevokeException ends a running exception; its finding is open again.
 func (s *Store) RevokeException(ctx context.Context, orgID, id string, a Actor) error {
 	return s.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockAttacks(ctx, tx, orgID); err != nil {
+			return err
+		}
 		var findingID, title string
 		// The finding first, as every other writer does.
 		err := tx.QueryRow(ctx, `SELECT f.id::text, f.title FROM security_findings f WHERE f.org_id = $1
@@ -145,7 +154,10 @@ func (s *Store) RevokeException(ctx context.Context, orgID, id string, a Actor) 
 			reopen_count = reopen_count + 1, updated_at = $2 WHERE id = $1 AND status = 'accepted'`, findingID, now)
 		history(b, orgID, findingID, historyRevoked, a, "", nil, now)
 		audit(b, orgID, a, "security.exception.revoke", "security_finding", findingID, map[string]any{"title": title})
-		return tx.SendBatch(ctx, b).Close()
+		if err := tx.SendBatch(ctx, b).Close(); err != nil {
+			return err
+		}
+		return syncAttacks(ctx, tx, []string{findingID}, now)
 	})
 }
 
@@ -173,11 +185,10 @@ func (s *Store) ExpireExceptions(ctx context.Context) (int, error) {
 	}
 	reopened := 0
 	for _, d := range list {
-		route, err := s.loadRouting(ctx, d.org)
-		if err != nil {
-			return reopened, err
-		}
 		err = s.inTx(ctx, func(tx pgx.Tx) error {
+			if err := lockAttacks(ctx, tx, d.org); err != nil {
+				return err
+			}
 			n := notifiable{id: d.id, reopened: true}
 			err := tx.QueryRow(ctx, `UPDATE security_findings SET status = 'open', accepted_until = NULL, acknowledged_at = NULL, acknowledged_by = NULL,
 				reopen_count = reopen_count + 1, updated_at = $2 WHERE id = $1 AND status = 'accepted' AND accepted_until <= $2
@@ -195,8 +206,11 @@ func (s *Store) ExpireExceptions(ctx context.Context) (int, error) {
 			if err := tx.SendBatch(ctx, b).Close(); err != nil {
 				return err
 			}
+			if err := syncAttacks(ctx, tx, []string{d.id}, now); err != nil {
+				return err
+			}
 			reopened++
-			return s.announce(ctx, tx, d.org, []notifiable{n}, route, now)
+			return s.announce(ctx, tx, d.org, []notifiable{n}, now)
 		})
 		if err != nil {
 			return reopened, err

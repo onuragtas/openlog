@@ -13,6 +13,7 @@ import (
 	"github.com/onuragtas/openlog/internal/alert/notify"
 	"github.com/onuragtas/openlog/internal/alert/secrets"
 	"github.com/onuragtas/openlog/internal/api"
+	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/apm"
 	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/config"
@@ -24,6 +25,7 @@ import (
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
 	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/internal/synthetics"
+	"github.com/onuragtas/openlog/internal/telegrambot"
 	"github.com/onuragtas/openlog/internal/version"
 )
 
@@ -155,15 +157,23 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	leasesDone := make(chan struct{})
 	go func() { defer close(leasesDone); leases.Run(leaseCtx) }()
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(4)
 	go func() { defer wg.Done(); ev.Run(ctx) }()
 	// Security rules and the timed work of findings (exceptions, digests); one more ClickHouse reader next to the alert rules.
-	findings := security.NewEngine(security.NewStore(pool, a.PublicURL), security.ClickHouseLogs{DB: db}, security.EngineOptions{
-		Sensor:   security.ClickHouseSensor{DB: db},
-		Vulns:    security.ClickHouseVulns{DB: db},
-		Instance: instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
+	findingStore := security.NewStore(pool, a.PublicURL)
+	findingStore.SetKeys(kr)
+	findings := security.NewEngine(findingStore, security.ClickHouseLogs{DB: db}, security.EngineOptions{
+		Context:   security.ClickHouseContext{DB: db},
+		Addresses: securityAddresses(cfg, findingStore, db, log),
+		Sensor:    security.ClickHouseSensor{DB: db},
+		Vulns:     security.ClickHouseVulns{DB: db},
+		Instance:  instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
 	go func() { defer wg.Done(); findings.Run(ctx) }()
+	// Telegram channels with buttons (D-174); without one it only looks whether there is one.
+	bots := telegrambot.New(telegrambot.Options{Instance: instance, Store: telegrambot.NewStore(pool, kr), Findings: findingStore, Sender: alertSender(cfg),
+		PublicURL: a.PublicURL, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
+	go func() { defer wg.Done(); bots.Run(ctx) }()
 	go func() { defer wg.Done(); disp.Run(ctx) }()
 	log.Info("alert evaluator and dispatcher started", "instance_id", instance, "lease_ttl", a.LeaseTTL,
 		"evaluation_delay", a.EvaluationDelay, "secrets_key", kr.CurrentKeyID())
@@ -174,6 +184,14 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	stopLeases()
 	<-leasesDone
 	return nil
+}
+
+// securityAddresses is what openlog knows, and may ask, about the addresses in findings (security.md §13).
+func securityAddresses(cfg config.Config, store *security.Store, db *query.DB, log *slog.Logger) *security.AddressBook {
+	a := cfg.Alert
+	return security.NewAddressBook(store, security.AddressBookOptions{Lookups: a.SecurityLookups, Owner: security.ClickHouseContext{DB: db}, UserAgent: "openlog/" + version.String(),
+		Lists: security.AddressListURLs{Feodo: a.SecurityFeodoURL, Drop: a.SecurityDropURL, DropV6: a.SecurityDropV6URL, Tor: a.SecurityTorExitURL},
+		Log:   log.With("job", "security-addresses")})
 }
 
 // lazyShardedInserter creates the direct-insert writer on the first insert, so openlog-alert starts (and
@@ -241,6 +259,11 @@ func RotateSecrets(ctx context.Context, cfg config.Config, check bool, log *slog
 	}{
 		{"channels", func() (int, int, int, error) { return alert.NewPGStore(pool).RotateSecrets(ctx, kr, check) }},
 		{"synthetic checks", func() (int, int, int, error) { return synthetics.NewPGStore(pool, kr).SealHeaders(ctx, check) }},
+		{"AbuseIPDB keys", func() (int, int, int, error) {
+			store := security.NewStore(pool, "")
+			store.SetKeys(kr)
+			return store.RotateAddressSecrets(ctx, check)
+		}},
 		{"settings of the server", func() (int, int, int, error) { return serversettings.PGStore{Pool: pool}.RotateSecrets(ctx, kr, check) }},
 		{"two-factor sign-ins", func() (int, int, int, error) {
 			return postgres.NewStore(pool).RotateTwoFactorSecrets(ctx, kr.CurrentKeyID(), check, func(userID, secret string) (string, error) {

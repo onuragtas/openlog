@@ -55,7 +55,7 @@ var sensorFields = map[string]map[string]bool{
 	CategoryProcess: {"Image": true, "CommandLine": false, "ParentImage": true, "User": true, "LogonUser": true, "Tool": true, "Root": true,
 		"Setuid": true, "SetuidKnown": true, "Deleted": true, "Socket": true, "Gained": true, "Container": true, "ProcessId": false},
 	CategoryConnection: {"Image": true, "User": true, "DestinationIp": true, "DestinationPort": true, "DestinationScope": true, "Destination": true,
-		"Tool": true, "Container": true, "Allowed": true, "ProcessId": false},
+		"Tool": true, "Container": true, "Allowed": true, "Listed": true, "ProcessId": false},
 	CategoryFile:      {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true},
 	CategoryHostState: {"State": true, "Reason": true, "Detail": true},
 	CategorySignIn:    {"State": true, "Source": true},
@@ -113,5 +113,6 @@ func sensorObservation(r *Rule, e *Event, fields map[string]string, text string)
 	return Observation{Source: SourceRules, RuleID: r.ID, Kind: KindEvent, Severity: r.Severity, Title: fill(r.FindingTitle, fields),
 		Description: r.Description, Remediation: r.Remediation, References: r.References,
 		Subject: Subject{Type: SubjectHost, ID: e.HostID, Name: e.HostName}, Item: Clean(fill(r.Item, fields), 1000), ObservedAt: e.At, EventKey: e.key,
-		HostVerified: e.Verified, Evidence: []Evidence{{At: e.At, Text: text, Attributes: attrs}}}
+		HostVerified: e.Verified, Evidence: []Evidence{{At: e.At, Text: text, Attributes: attrs}}, Context: e.context,
+		Links: eventLinks(r.Category, e.HostID, e.context), Phase: r.phase(fields)}
 }
