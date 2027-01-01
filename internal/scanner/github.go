@@ -18,11 +18,20 @@ import (
 	"github.com/onuragtas/openlog/internal/security"
 )
 
-// GitHub audits an account or a repository through the REST API with a token that can only read. What the token may not see makes the
-// scan partial: "not allowed to look" must not read as "nothing wrong".
+// GitHub audits an account or a repository through the REST API with a token that can only read. What the token may not see is one finding that names the
+// missing permissions, and the findings about it stay as they are: "not allowed to look" must not read as "nothing wrong". What openlog compares with the
+// scan before, and GitHub's own alerts, are in github_watch.go.
 type GitHub struct {
 	base, token string
 	http        *http.Client
+	now         func() time.Time // nil = the time
+}
+
+func (g *GitHub) clock() time.Time {
+	if g.now != nil {
+		return g.now()
+	}
+	return time.Now()
 }
 
 // NewGitHub creates the engine.
@@ -79,10 +88,14 @@ var errRateLimit = errors.New("the rate limit of the GitHub API is used up")
 
 // githubScan is one audit.
 type githubScan struct {
-	g       *GitHub
-	list    []security.ResultsFinding
-	unseen  map[string]int // what could not be read -> in how many places
-	private bool
+	g      *GitHub
+	list   []security.ResultsFinding
+	unseen map[string]int // what the token may not read -> in how many places
+	cut    map[string]int // lists that are too long to be read to their end
+	org    bool           // the account is an organization
+	more   bool           // also what came with D-187
+	next   string         // the next page of the last answer, by its Link header
+	facts  []security.ScanFacts
 }
 
 func (s *githubScan) get(ctx context.Context, path string, out any) error {
@@ -104,6 +117,7 @@ func (s *githubScan) get(ctx context.Context, path string, out any) error {
 		if err != nil {
 			return err
 		}
+		s.next = nextPage(res.Header.Get("Link"), s.g.base)
 		for _, scope := range strings.Split(res.Header.Get("X-OAuth-Scopes"), ",") {
 			if scope = strings.TrimSpace(scope); scope != "" && !slices.Contains(readOnlyScopes, scope) {
 				return fmt.Errorf("the GitHub token can write (scope %s); use a fine-grained token with read-only permissions", security.Clean(scope, 50))
@@ -167,7 +181,13 @@ func (s *githubScan) fatal(what string, err error) error {
 	switch status := githubStatus(err); {
 	case err == nil:
 		return nil
-	case status == http.StatusForbidden || status == http.StatusNotFound || errors.As(err, &inc):
+	case errors.As(err, &inc):
+		if s.cut == nil {
+			s.cut = map[string]int{}
+		}
+		s.cut[what]++
+		return nil
+	case status == http.StatusForbidden || status == http.StatusNotFound:
 		if s.unseen == nil {
 			s.unseen = map[string]int{}
 		}
@@ -183,6 +203,7 @@ func (s *githubScan) add(rule, severity, title, item, fix, evidence string, attr
 }
 
 type githubRepo struct {
+	ID            int64  `json:"id"`
 	FullName      string `json:"full_name"`
 	DefaultBranch string `json:"default_branch"`
 	Private       bool   `json:"private"`
@@ -202,7 +223,9 @@ func (g *GitHub) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 	if err != nil {
 		return nil, err
 	}
-	s := &githubScan{g: g}
+	// An older openlog has no use for the lists and would take a permission that is missing for these checks for a scan that failed.
+	s := &githubScan{g: g, more: j.knows(security.FeatureNotJudged)}
+	defer func() { j.facts = s.facts }()
 	var repos []githubRepo
 	if strings.Contains(ref, "/") {
 		var r githubRepo
@@ -215,6 +238,11 @@ func (g *GitHub) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 		if repos, err = s.account(ctx, ref); err != nil {
 			return s.list, endGitHub(err)
 		}
+		if s.more {
+			if err := s.identity(ctx, ref); err != nil {
+				return s.list, endGitHub(err)
+			}
+		}
 	}
 	for i := range repos {
 		report("reading "+repos[i].FullName, 2+97*i/len(repos))
@@ -225,13 +253,20 @@ func (g *GitHub) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 			return s.list, endGitHub(err)
 		}
 	}
-	if len(s.unseen) > 0 {
+	places := func(in map[string]int) string {
 		var what []string
-		for k, n := range s.unseen {
+		for k, n := range in {
 			what = append(what, fmt.Sprintf("%s (%d)", k, n))
 		}
 		sort.Strings(what)
-		return s.list, incomplete("the token may not read, or the list is too long: %s", strings.Join(what, ", "))
+		return strings.Join(what, ", ")
+	}
+	if len(s.unseen) > 0 && !s.more { // an older openlog would take what was not looked at for fixed
+		return s.list, incomplete("the token may not read: %s", places(s.unseen))
+	}
+	j.notJudged = s.hint(ref)
+	if len(s.cut) > 0 {
+		return s.list, incomplete("the list is too long: %s", places(s.cut))
 	}
 	return s.list, nil
 }
@@ -258,11 +293,13 @@ func (s *githubScan) account(ctx context.Context, name string) ([]githubRepo, er
 		if githubStatus(err) != 0 {
 			return nil, fmt.Errorf("cannot read the account: %w", err)
 		}
+		s.repositories(repos, err == nil)
 		return slices.DeleteFunc(repos, func(r githubRepo) bool { return r.Fork }), s.fatal("repositories", err)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the account: %w", err)
 	}
+	s.org = true
 	switch {
 	case org.TwoFactor == nil:
 		s.fatal("two-factor requirement", &githubError{status: http.StatusForbidden}) //nolint:errcheck // records it
@@ -281,6 +318,7 @@ func (s *githubScan) account(ctx context.Context, name string) ([]githubRepo, er
 		return nil, err
 	}
 	repos, err := all[githubRepo](ctx, s, "/orgs/"+owner+"/repos?type=all&sort=full_name", maxRepositories)
+	s.repositories(repos, err == nil)
 	return slices.DeleteFunc(repos, func(r githubRepo) bool { return r.Fork }), s.fatal("repositories", err)
 }
 
@@ -308,7 +346,13 @@ func (s *githubScan) repository(ctx context.Context, r *githubRepo) error {
 			return err
 		}
 	}
-	return nil
+	if !s.more {
+		return nil
+	}
+	if err := s.clones(ctx, path, item, r); err != nil {
+		return err
+	}
+	return s.alerts(ctx, path, item)
 }
 
 type enabled struct {
@@ -423,7 +467,9 @@ func (s *githubScan) deployKeys(ctx context.Context, path, item string) error {
 		ReadOnly bool   `json:"read_only"`
 		LastUsed string `json:"last_used"`
 	}](ctx, s, path+"/keys", 500)
+	facts := s.record(security.FactDeployKey, item, err)
 	for _, k := range keys {
+		facts.add(strconv.FormatInt(k.ID, 10), k.Title, map[bool]string{true: "read", false: "write"}[k.ReadOnly], nil)
 		if !k.ReadOnly {
 			s.add("deploy-key-writes", security.SeverityMedium, "A deploy key can write: "+item, fmt.Sprintf("%s key %d", item, k.ID),
 				"Replace it with a read-only key, or remove it when nothing uses it.", "deploy key \""+k.Title+"\" has write access", map[string]string{"last_used": k.LastUsed})
@@ -442,7 +488,11 @@ func (s *githubScan) webhooks(ctx context.Context, path, item string) error {
 			Secret   string `json:"secret"`
 		} `json:"config"`
 	}](ctx, s, path+"/hooks", 500)
+	facts := s.record(security.FactWebhook, item, err)
 	for _, h := range hooks {
+		if u, perr := url.Parse(h.Config.URL); perr == nil { // the address can be a secret: its host is enough
+			facts.add(strconv.FormatInt(h.ID, 10), u.Host, u.Host, nil)
+		}
 		if !h.Active {
 			continue
 		}
@@ -476,7 +526,20 @@ func (s *githubScan) collaborators(ctx context.Context, path, item string, r *gi
 			Push     bool `json:"push"`
 		} `json:"permissions"`
 	}](ctx, s, path+"/collaborators?affiliation="+kind, 1000)
+	facts := s.record(security.FactCollaborator, item, err)
 	for _, p := range people {
+		if !strings.EqualFold(p.Login, r.Owner.Login) {
+			may := "read"
+			switch {
+			case p.Permissions.Admin:
+				may = "admin"
+			case p.Permissions.Maintain:
+				may = "maintain"
+			case p.Permissions.Push:
+				may = "write"
+			}
+			facts.add(strings.ToLower(p.Login), p.Login, may, nil)
+		}
 		if strings.EqualFold(p.Login, r.Owner.Login) || !(p.Permissions.Push || p.Permissions.Maintain || p.Permissions.Admin) {
 			continue
 		}
@@ -495,25 +558,36 @@ func (s *githubScan) workflows(ctx context.Context, path, item, branch string, r
 	var files []struct {
 		Path string `json:"path"`
 		Type string `json:"type"`
+		SHA  string `json:"sha"`
 	}
 	err := s.get(ctx, path+"/contents/.github/workflows?ref="+url.QueryEscape(branch), &files)
 	if githubStatus(err) == http.StatusNotFound {
+		s.record(security.FactWorkflow, item, nil)
 		return nil // the repository could be read, so there are none
 	}
 	if err != nil {
 		return s.fatal("workflow files", err)
 	}
+	facts := s.record(security.FactWorkflow, item, nil)
+	why := make([]map[string]string, len(files)) // what is known about the last change of each
+	for i := range files {
+		if why[i] = map[string]string{}; isWorkflow(files[i].Type, files[i].Path) {
+			facts.add(files[i].Path, files[i].Path, files[i].SHA, why[i])
+		}
+	}
+	var known map[string]bool // who has committed here before; nil = not asked yet
 	for i, f := range files {
 		if i == maxWorkflows {
 			return s.fatal("workflow files", incomplete("more than %d", maxWorkflows))
 		}
-		if f.Type != "file" || (!strings.HasSuffix(f.Path, ".yml") && !strings.HasSuffix(f.Path, ".yaml")) {
+		if !isWorkflow(f.Type, f.Path) {
 			continue
 		}
 		var commits []struct {
 			SHA    string `json:"sha"`
 			Author *struct {
 				Login string `json:"login"`
+				Type  string `json:"type"`
 			} `json:"author"`
 			Commit struct {
 				Committer struct {
@@ -542,12 +616,19 @@ func (s *githubScan) workflows(ctx context.Context, path, item, branch string, r
 		}) bool {
 			return p.MergedAt != nil
 		}) {
+			why[i][security.FactReviewed] = "true"
 			continue
 		}
-		who := "somebody without a GitHub account"
-		if c.Author != nil {
-			who = c.Author.Login
+		if known == nil {
+			if known, err = s.contributors(ctx, path); err != nil {
+				return err
+			}
 		}
+		who, stranger := "somebody without a GitHub account", true
+		if c.Author != nil {
+			who, stranger = c.Author.Login, c.Author.Type == "Bot" || !known[strings.ToLower(c.Author.Login)]
+		}
+		why[i][security.FactStranger], why[i]["commit"], why[i]["author"] = strconv.FormatBool(stranger), c.SHA[:12], who
 		severity, title := security.SeverityLow, "A workflow was changed without a pull request: "
 		if reviewed {
 			severity, title = security.SeverityHigh, "A workflow was changed past the required pull request: "

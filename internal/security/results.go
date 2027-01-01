@@ -29,6 +29,8 @@ type ResultsRun struct {
 	FinishedAt        time.Time `json:"finished_at"`
 	Error             string    `json:"error"`
 	NextWithinSeconds int64     `json:"next_within_seconds"`
+	// NotJudged are ids of rules this run could not look at. A complete run leaves their findings as they are.
+	NotJudged []string `json:"not_judged,omitempty"`
 }
 
 // ResultsFinding is one problem that exists now.
@@ -54,7 +56,7 @@ type ResultsEvidence struct {
 // ToRun converts the request to what the store takes.
 func (r Results) ToRun() Run {
 	out := Run{Scanner: r.Run.Scanner, Key: r.Run.ID, Scopes: r.Run.Scope, Status: r.Run.Status, More: r.Run.More, StartedAt: r.Run.StartedAt,
-		FinishedAt: r.Run.FinishedAt, Error: r.Run.Error, NextWithin: seconds(r.Run.NextWithinSeconds)}
+		FinishedAt: r.Run.FinishedAt, Error: r.Run.Error, NextWithin: seconds(r.Run.NextWithinSeconds), NotJudged: r.Run.NotJudged}
 	for _, f := range r.Findings {
 		o := Observation{RuleID: f.RuleID, Severity: strings.ToLower(f.Severity), Title: f.Title, Description: f.Description, Remediation: f.Remediation,
 			References: f.References, Subject: f.Subject, Item: f.Item, Scope: f.Scope}

@@ -1,0 +1,25 @@
+title: New signing key on a GitHub account
+id: openlog.github-signing-key
+status: stable
+description: >-
+  A key for signing commits was added to the GitHub account since the last scan. Commits signed with it are shown as verified in the name of the
+  account.
+references:
+  - https://github.com/settings/security-log
+level: high
+tags: [attack.persistence, attack.t1098]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: signing_key_new}
+  condition: selection
+falsepositives:
+  - The owner of the account set up a new computer.
+openlog:
+  finding: 'New signing key on the GitHub account {Where}: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Ask the owner of the account whether they added it. If not, remove it on GitHub under Settings > SSH and GPG keys, treat the account as taken over,
+    and check the commits of the last days.
+  tests:
+    - {expect: match, event: {State: 'signing_key_new', Object: 'laptop', Where: 'dev'}}
+    - {expect: clean, event: {State: 'repository_gone', Object: 'x'}}

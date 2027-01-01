@@ -1,0 +1,23 @@
+title: Similar domain name came into use
+id: openlog.domain-lookalike-active
+status: stable
+description: >-
+  Since the last scan, a domain name that is easy to take for yours got a server or receives e-mail. This is how phishing of your customers begins.
+level: high
+tags: [attack.resource_development, attack.t1583.001, attack.initial_access, attack.t1566]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: lookalike_active}
+  condition: selection
+falsepositives:
+  - A company with a similar name that has nothing to do with you.
+  - A name that you registered yourself. Add it as a target, and it is not reported again.
+openlog:
+  finding: 'Somebody uses a domain name that looks like {Where}: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Look at who registered it (whois) without opening the page on a computer that matters. Report it to the registrar and the hosting company if it
+    imitates you, and warn your customers and colleagues.
+  tests:
+    - {expect: match, event: {State: 'lookalike_active', Object: 'examp1e.com', Where: 'example.com', Value: 'active'}}
+    - {expect: clean, event: {State: 'lookalike_registered', Object: 'examp1e.com', Where: 'example.com'}}

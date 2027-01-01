@@ -56,6 +56,7 @@ type ScanJob struct {
 	Findings        int
 	Suppressed      int
 	IntervalDays    int  // of the target now; 0 = it is no longer scanned
+	Light           bool // runs outside the time window (scan_facts.go)
 	switchedOff     bool // this kind of scan, in the console
 	apiKeyID        string
 	leaseUntil      time.Time
@@ -63,13 +64,13 @@ type ScanJob struct {
 
 const scanJobSelect = `SELECT j.id::text, coalesce(j.target_id::text, ''), j.kind, j.ref, j.name, j.scan, j.scope, j.status, j.addresses, j.source_addresses, j.instance,
 	j.started_at, j.deadline_at, j.finished_at, j.phase, j.progress, j.cancel_reason, j.error, j.findings, j.suppressed, coalesce(j.api_key_id::text, ''), j.lease_until,
-	CASE WHEN t.enabled AND x.enabled THEN t.interval_days ELSE 0 END, j.scan = ANY(coalesce(o.disabled_scans, '{}')) FROM security_scan_jobs j
+	CASE WHEN t.enabled AND x.enabled THEN t.interval_days ELSE 0 END, j.scan = ANY(coalesce(o.disabled_scans, '{}')), j.light FROM security_scan_jobs j
 	LEFT JOIN security_scan_targets t ON t.id = j.target_id LEFT JOIN security_scan_settings x ON x.org_id = j.org_id LEFT JOIN security_scan_options o ON o.org_id = j.org_id`
 
 func scanScanJob(row pgx.CollectableRow) (ScanJob, error) {
 	var j ScanJob
 	err := row.Scan(&j.ID, &j.TargetID, &j.Kind, &j.Ref, &j.Name, &j.Scan, &j.Scope, &j.Status, &j.Addresses, &j.SourceAddresses, &j.Instance, &j.StartedAt, &j.DeadlineAt,
-		&j.FinishedAt, &j.Phase, &j.Progress, &j.CancelReason, &j.Error, &j.Findings, &j.Suppressed, &j.apiKeyID, &j.leaseUntil, &j.IntervalDays, &j.switchedOff)
+		&j.FinishedAt, &j.Phase, &j.Progress, &j.CancelReason, &j.Error, &j.Findings, &j.Suppressed, &j.apiKeyID, &j.leaseUntil, &j.IntervalDays, &j.switchedOff, &j.Light)
 	return j, err
 }
 
@@ -81,11 +82,15 @@ func (j *ScanJob) NextWithin() time.Duration {
 	if j.IntervalDays == 0 || j.switchedOff {
 		return 0
 	}
+	if j.Light {
+		return lightEvery[j.Scan] + lightOverdue
+	}
 	return time.Duration(j.IntervalDays)*24*time.Hour + scanOverdue
 }
 
-// ScanDue returns the scan that is due next among those the scanner can do, or why there is none. It changes nothing.
-func (s *Store) ScanDue(ctx context.Context, orgID string, scans []string) (*ScanTarget, string, string, error) {
+// ScanDue returns the scan that is due next among those the scanner can do, or why there is none. It changes nothing. light are those of them that do not
+// wait for the time window.
+func (s *Store) ScanDue(ctx context.Context, orgID string, scans, light []string) (*ScanTarget, string, string, error) {
 	x, err := s.ScanSettings(ctx, orgID)
 	if err != nil {
 		return nil, "", "", err
@@ -107,33 +112,33 @@ func (s *Store) ScanDue(ctx context.Context, orgID string, scans []string) (*Sca
 		id, scan  string
 		requested bool
 	)
-	// What a person asked for first, then what waits longest.
+	// What a person asked for first, then what may run now, and of that what waits longest.
 	err = s.pool.QueryRow(ctx, `SELECT c.target_id::text, c.scan, c.requested FROM security_scan_checks c JOIN security_scan_targets t ON t.id = c.target_id
 		WHERE c.org_id = $1 AND c.next_run_at <= $2 AND c.scan = ANY($3) AND t.enabled AND (t.kind <> 'domain' OR t.verified_at IS NOT NULL)
-		ORDER BY c.requested DESC, c.next_run_at, c.target_id, c.scan LIMIT 1`, orgID, now, scans).Scan(&id, &scan, &requested)
+		ORDER BY c.requested DESC, ($4 OR c.scan = ANY($5)) DESC, c.next_run_at, c.target_id, c.scan LIMIT 1`, orgID, now, scans, open, slices.Concat([]string{}, light)).Scan(&id, &scan, &requested)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", ScanIdleNothing, nil
 	}
 	if err != nil {
 		return nil, "", "", err
 	}
-	if !requested && !open {
+	if !requested && !open && !slices.Contains(light, scan) {
 		return nil, "", ScanIdleWindow, nil
 	}
 	t, err := s.ScanTarget(ctx, orgID, id)
 	return t, scan, "", err
 }
 
-// StartScan hands out a scan whose target the caller has just checked. addresses are what the scanner may connect to. ErrConflict means
-// that things changed in between: another scan started, or the target or the settings are not what they were.
-func (s *Store) StartScan(ctx context.Context, orgID string, t *ScanTarget, scan, instance, apiKeyID string, addresses []string) (*ScanJob, error) {
-	return s.recordScan(ctx, orgID, t, scan, instance, apiKeyID, addresses, "")
+// StartScan hands out a scan whose target the caller has just checked. addresses are what the scanner may connect to. light: it does not
+// wait for the time window (LightScans). ErrConflict means that things changed in between: another scan started, or the target or the settings are not what they were.
+func (s *Store) StartScan(ctx context.Context, orgID string, t *ScanTarget, scan, instance, apiKeyID string, addresses []string, light bool) (*ScanJob, error) {
+	return s.recordScan(ctx, orgID, t, scan, instance, apiKeyID, addresses, light, "")
 }
 
 // RefuseScan records that a target may not be scanned as it is now, which is a failed run and thus a finding: somebody expects it to be
 // looked at.
-func (s *Store) RefuseScan(ctx context.Context, orgID string, t *ScanTarget, scan, instance, apiKeyID, reason string) error {
-	j, err := s.recordScan(ctx, orgID, t, scan, instance, apiKeyID, nil, orDefault(oneLine(reason, 1500), "refused"))
+func (s *Store) RefuseScan(ctx context.Context, orgID string, t *ScanTarget, scan, instance, apiKeyID, reason string, light bool) error {
+	j, err := s.recordScan(ctx, orgID, t, scan, instance, apiKeyID, nil, light, orDefault(oneLine(reason, 1500), "refused"))
 	if err != nil {
 		return err
 	}
@@ -142,7 +147,7 @@ func (s *Store) RefuseScan(ctx context.Context, orgID string, t *ScanTarget, sca
 	return err
 }
 
-func (s *Store) recordScan(ctx context.Context, orgID string, t *ScanTarget, scan, instance, apiKeyID string, addresses []string, refused string) (*ScanJob, error) {
+func (s *Store) recordScan(ctx context.Context, orgID string, t *ScanTarget, scan, instance, apiKeyID string, addresses []string, light bool, refused string) (*ScanJob, error) {
 	if addresses == nil {
 		addresses = []string{}
 	}
@@ -167,7 +172,7 @@ func (s *Store) recordScan(ctx context.Context, orgID string, t *ScanTarget, sca
 			return err
 		}
 		deadline := now.Add(time.Duration(x.MaxMinutes) * time.Minute)
-		if !requested {
+		if !requested && !light {
 			end, open := x.windowEnd(now)
 			if !open {
 				return ErrConflict
@@ -181,9 +186,9 @@ func (s *Store) recordScan(ctx context.Context, orgID string, t *ScanTarget, sca
 			status, finished = RunFailed, now
 		}
 		err = tx.QueryRow(ctx, `INSERT INTO security_scan_jobs (org_id, target_id, kind, ref, name, scan, scope, status, addresses, source_addresses, instance, api_key_id, started_at,
-			deadline_at, lease_until, finished_at, error) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id::text`,
+			deadline_at, lease_until, finished_at, error, light) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING id::text`,
 			orgID, t.ID, t.Kind, t.Ref, t.Name, scan, t.scope(), status, addresses, x.SourceAddresses, oneLine(instance, 100), nullID(apiKeyID), now, deadline,
-			now.Add(scanLease), finished, refused).Scan(&id)
+			now.Add(scanLease), finished, refused, light).Scan(&id)
 		var pe *pgconn.PgError
 		if errors.As(err, &pe) && pe.Code == "23505" {
 			return ErrConflict
@@ -191,8 +196,12 @@ func (s *Store) recordScan(ctx context.Context, orgID string, t *ScanTarget, sca
 		if err != nil {
 			return err
 		}
-		// Whatever happens to this run, the next one is not before the next night.
-		_, err = tx.Exec(ctx, `UPDATE security_scan_checks SET next_run_at = $3, requested = false WHERE target_id = $1 AND scan = $2`, t.ID, scan, now.Add(scanSlack))
+		// Whatever happens to this run, the next one is not before the next night, or the next turn of a light one.
+		pause := scanSlack
+		if light {
+			pause = lightEvery[scan] - lightSlack
+		}
+		_, err = tx.Exec(ctx, `UPDATE security_scan_checks SET next_run_at = $3, requested = false WHERE target_id = $1 AND scan = $2`, t.ID, scan, now.Add(pause))
 		return err
 	})
 	if err != nil {
@@ -271,6 +280,10 @@ func (s *Store) CancelScan(ctx context.Context, orgID, id string, a Actor) error
 	})
 }
 
+// urgentScanRules are states that somebody uses at once, and that are told at once when they are high or critical: a secret that is out, an account with a
+// password only.
+var urgentScanRules = []string{"github.secret-alert", "github.account-two-factor", "domain.takeover"}
+
 // PrepareScanRun turns what a scanner sent into the run of the scan it holds. The scan decides the scanner name, the scope, the start
 // and whom the findings are about, not the scanner: it reads answers of machines that may be hostile.
 func (s *Store) PrepareScanRun(ctx context.Context, orgID, apiKeyID string, r Run) (Run, *ScanJob, error) {
@@ -292,6 +305,7 @@ func (s *Store) PrepareScanRun(ctx context.Context, orgID, apiKeyID string, r Ru
 	r.Findings = slices.Clone(r.Findings)
 	for i := range r.Findings {
 		r.Findings[i].Subject, r.Findings[i].Scope = j.Subject(), j.Scope
+		r.Findings[i].Urgent = slices.Contains(urgentScanRules, r.Findings[i].RuleID)
 	}
 	return r, j, nil
 }
@@ -299,7 +313,10 @@ func (s *Store) PrepareScanRun(ctx context.Context, orgID, apiKeyID string, r Ru
 // FinishScan ends a scan whose run has ended with status and makes the next one due.
 func (s *Store) FinishScan(ctx context.Context, orgID string, j *ScanJob, res RunResult, at time.Time) error {
 	next := j.StartedAt.Add(scanSlack)
-	if res.Status == RunComplete {
+	switch {
+	case j.Light:
+		next = j.StartedAt.Add(lightEvery[j.Scan] - lightSlack)
+	case res.Status == RunComplete:
 		next = j.StartedAt.Add(time.Duration(max(j.IntervalDays, 1))*24*time.Hour - scanSlack)
 	}
 	b := &pgx.Batch{}

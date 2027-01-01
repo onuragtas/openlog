@@ -1,0 +1,23 @@
+title: GitHub workflow changed without a pull request
+id: openlog.github-workflow-changed
+status: stable
+description: >-
+  A workflow file is new or has other content than at the last scan, and the change did not come through a merged pull request. A workflow runs with the
+  secrets of the repository.
+level: medium
+tags: [attack.execution, attack.t1677]
+logsource: {product: openlog, category: scan_change}
+detection:
+  selection: {State: workflow_changed, Stranger: 'false'}
+  condition: selection
+falsepositives:
+  - A repository of one person who pushes directly.
+openlog:
+  finding: 'The workflow {Object} of {Where} was changed without a pull request'
+  item: '{Where} {Object}'
+  remediation: >-
+    Read the change. Look for secrets that are sent to another server, and for actions that are not pinned. Protect the default branch, so that such
+    changes need a review.
+  tests:
+    - {expect: match, event: {State: 'workflow_changed', Object: '.github/workflows/ci.yml', Where: 'acme/shop', Stranger: 'false'}}
+    - {expect: clean, event: {State: 'workflow_changed', Object: '.github/workflows/ci.yml', Where: 'acme/shop', Stranger: 'true'}}
