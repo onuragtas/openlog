@@ -29,9 +29,9 @@ const (
 	checkAgain  = 10 * time.Minute // after a bad moment
 	// A result that did not change is repeated this often, for a server that lost it or learned to read it since.
 	checkRepeat = 6 * time.Hour
-	// The checks get between 0.05% and 0.3% of a CPU, as much as the rest leaves. The walk for setuid programs takes its share of what is left too (files.AdaptDeepShare), and
-	// this one gives way earlier: the checks have hours.
-	minCheckShare = 0.0005
+	// The checks get between 0.1% and 0.3% of a CPU, as much as the rest leaves. The walk for setuid programs fills what is left up to 60% of the limit
+	// (files.AdaptDeepShare), so this gives way only above that.
+	minCheckShare = 0.001
 	maxCheckShare = 0.003
 )
 
@@ -107,9 +107,9 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 // checkShare adapts the share of the checks to what the whole sensor used over the last minute. It is asked at every rest, so it moves slowly up and fast down.
 func checkShare(share, used, limit float64) float64 {
 	switch {
-	case used > 0.6*limit:
+	case used > 0.75*limit:
 		share /= 2
-	case used < 0.5*limit:
+	case used < 0.65*limit:
 		share *= 1.1
 	}
 	return min(max(share, minCheckShare), maxCheckShare)

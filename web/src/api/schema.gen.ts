@@ -6768,7 +6768,7 @@ export interface components {
             references: string[];
             false_positives: string[];
             source: string;
-            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself; sign_in = about the sign-in to openlog */
+            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; posture = over its checks of how a host is set up; host_state = about the host itself; sign_in = about the sign-in to openlog */
             category?: string;
             /** @description Such as attack.t1098.004, a MITRE ATT&CK technique */
             tags?: string[];

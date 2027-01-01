@@ -188,6 +188,19 @@ findings about files and processes.
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
 millions of files; the installation through `security_agent.mode: auto` on a real machine (its code is covered by unit tests). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.
 
+### The checks of §10
+
+`agents/security/test/checks.sh` runs them as the packaged service does (its user, capabilities and sandbox) in containers with systemd and Docker, and `run.sh posture` sends them through a real backend. Last run on 2027-01-01 (arm64, kernel 7.2):
+
+| Test | Ubuntu 22.04 | Ubuntu 24.04 | Debian 12 |
+|---|---|---|---|
+| OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB and Docker from the distribution, 7 official images | nothing reported, every check ran | the same | the same |
+| 23 things that are wrong | each reported | each reported | each reported |
+| all of it put right | nothing left | nothing left | nothing left |
+
+On Rocky Linux 9 the comparison with the packages was tested both ways, without systemd. **Not tested on a real installation:** kernel modules (unit tests only), Elasticsearch, OpenSearch and Memcached (their answers are written into a unit test), runtimes other than Docker, a host with millions of files, and the list of an operating system's end
+against real hosts of each release.
+
 ## 10. How the host is set up (D-172)
 
 §4 and §5 report what happens. These checks report what is unsafe as it is now. What is wrong is a **state finding**: it closes by itself when a later result of the same check no longer has it, and it can be accepted
@@ -245,7 +258,7 @@ Nothing. Ubuntu 22.04, 24.04 and Debian 12, with OpenSSH, sudo, cron, PostgreSQL
 - **Redis, Valkey, Memcached, Elasticsearch, OpenSearch and ClickHouse are asked**, because their configuration does not say from outside whether they want a password: Redis overwrites its own command line, for one. The question is `PING`, `version`, `GET /` or `SELECT 1`, without
   credentials, and only on an address other machines can reach. The others are judged by their configuration.
 - The containers' writable layers are found through `/proc` and Docker's own files. The Docker socket is not touched.
-- All checks run one after the other on one thread, which gets between 0.05% and 0.3% of a CPU, as much as the rest of the sensor leaves.
+- All checks run one after the other on one thread, which gets between 0.1% and 0.3% of a CPU, as much as the rest of the sensor leaves. `packages` is the longest: a few minutes to half an hour.
 
 ### Decoy files
 

@@ -31,7 +31,7 @@ for i in $images; do docker image inspect "$i" >/dev/null 2>&1 || docker pull -q
 # An anonymous volume, because overlayfs cannot hold the writable layers of containers of its own. --rm removes it with the container.
 docker run -d --rm --name "$name" --hostname "$name" --privileged --cgroupns private --tmpfs /run --tmpfs /tmp -v /var/lib/docker -v /var/lib/containerd \
 	-v "$work:/work:ro" -v "$here:/test:ro" -v "$here/../packaging:/packaging:ro" "$image" bash /test/checks-inside.sh boot >/dev/null
-trap 'docker stop -t 2 "$name" >/dev/null' EXIT
+trap 'docker stop -t 10 "$name" >/dev/null || true' EXIT
 for _ in $(seq 300); do docker exec "$name" systemctl is-active -q multi-user.target >/dev/null 2>&1 && break; sleep 2; done
 
 inside() { docker exec "$name" bash /test/checks-inside.sh "$@"; }

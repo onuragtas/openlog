@@ -187,6 +187,19 @@ bulgularına bakar.
 **Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
 dosyalı büyük bir sunucu; `security_agent.mode: auto` ile gerçek makinede kurulum (kodu birim testleriyle kapsanır). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.
 
+### §10'daki denetimler {#the-checks-of-§10}
+
+`agents/security/test/checks.sh` onları systemd ve Docker olan container'larda, paketteki servis gibi (kullanıcısı, yetkileri ve sandbox'ıyla) çalıştırır; `run.sh posture` gerçek bir backend'den geçirir. Son çalıştırma 2027-01-01 (arm64, kernel 7.2):
+
+| Test | Ubuntu 22.04 | Ubuntu 24.04 | Debian 12 |
+|---|---|---|---|
+| Dağıtımın OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB ve Docker paketleri, 7 resmi image | hiçbir şey bildirilmedi, her denetim çalıştı | aynı | aynı |
+| yanlış olan 23 şey | her biri bildirildi | her biri bildirildi | her biri bildirildi |
+| hepsi düzeltildi | geriye bir şey kalmadı | geriye bir şey kalmadı | geriye bir şey kalmadı |
+
+Rocky Linux 9'da paketlerle karşılaştırma iki yönde de, systemd olmadan denendi. **Gerçek bir kurulumda denenmeyenler:** kernel modülleri (yalnız birim testi), Elasticsearch, OpenSearch ve Memcached (cevapları birim testinde yazılıdır), Docker dışındaki runtime'lar, milyonlarca dosyalı bir sunucu ve işletim sistemi bitiş listesinin
+her sürümün gerçek host'uyla karşılaştırılması.
+
 ## 10. Sunucunun ayarları (D-172) {#_10-how-the-host-is-set-up-d-172}
 
 §4 ve §5 ne olduğunu bildirir. Bu denetimler şu anda neyin güvensiz olduğunu bildirir. Yanlış olan şey bir **durum bulgusudur**: aynı denetimin sonraki sonucunda yoksa kendiliğinden kapanır ve diğerleri gibi kabul
@@ -244,7 +257,7 @@ Hiçbir şey. Ubuntu 22.04, 24.04 ve Debian 12'nin; dağıtımın OpenSSH, sudo,
 - **Redis, Valkey, Memcached, Elasticsearch, OpenSearch ve ClickHouse'a sorulur**, çünkü parola isteyip istemedikleri dışarıdan yapılandırmalarında görünmez: örneğin Redis kendi komut satırının üzerine yazar. Soru, kimlik bilgisi olmadan `PING`, `version`, `GET /` ya da `SELECT 1`'dir
   ve yalnız başka makinelerin ulaşabildiği bir adreste sorulur. Diğerleri yapılandırmalarından değerlendirilir.
 - Container'ların yazılabilir katmanları `/proc` ve Docker'ın kendi dosyalarıyla bulunur. Docker soketine dokunulmaz.
-- Bütün denetimler tek thread'de art arda çalışır; bu thread, sensörün geri kalanının bıraktığı kadar, bir CPU'nun %0,05'i ile %0,3'ü arasını alır.
+- Bütün denetimler tek thread'de art arda çalışır; bu thread, sensörün geri kalanının bıraktığı kadar, bir CPU'nun %0,1'i ile %0,3'ü arasını alır. En uzunu `packages`'tır: birkaç dakika ile yarım saat arası.
 
 ### Yem dosyalar {#decoy-files}
 
