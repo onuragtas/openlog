@@ -2169,7 +2169,11 @@ request and response shapes in `openapi.yaml`.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | assign, note, accept the risk |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
-| `GET /security/settings` · `PUT` | fix targets, channels, digest |
+| `PUT /security/rules/{id}/mode` | strict mode of a rule and its severity ([security.md](security.md) §4.1) |
+| `GET /security/learning` · `POST …/end` | which rules learn, per host until when, and which report from the start; end it for a rule, a host or everything |
+| `GET /security/learned` · `POST …/remove` | what a rule (`rule_id`) has learned: `host_id`, `q`, `limit`, `offset`; remove entries |
+| `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | expected logins and uses of sudo |
+| `GET /security/settings` · `PUT` | fix targets, channels, digest, the severity that is sent at once |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | reviews of a finding; ask for one (`202`); one with what was sent |
 | `GET /security/questions` · `GET …/{id}` | questions from Telegram and their answers; one with what was sent |

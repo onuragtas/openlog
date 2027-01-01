@@ -67,7 +67,7 @@ sudo systemctl restart openlog-security-agent
 
 When somebody opens it, you get a critical finding within about a minute. Leave the file out of your backups and virus scanners, because they open it too. The list is on the host and not in the console: the sensor takes no instructions from openlog.
 
-Severe findings are sent to your alert channels at once, the rest in the daily digest ([how](../contracts/security.md)).
+Severe findings are sent to your alert channels at once, the rest in the daily digest ([how](../contracts/security.md)). You can look at what was learned and end the learning earlier under **Security → Learning** ([how](expected-logins.md)).
 
 ## When something changes on purpose
 

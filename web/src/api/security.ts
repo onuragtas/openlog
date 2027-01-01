@@ -414,7 +414,7 @@ export async function setSecurityRuleMode(id: string, strict: boolean, severity:
 export const securityLearnedQuery = (ruleId: string, filter: { host_id?: string; q?: string }, page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: ["security", "learned", ruleId, filter, page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/learned", { params: { query: { rule_id: ruleId, ...filter, ...page } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/learned", { params: { query: { rule_id: ruleId, host_id: filter.host_id, q: filter.q, limit: page.limit, offset: page.offset } }, signal })),
     placeholderData: keepPreviousData,
   });
 
@@ -425,7 +425,7 @@ export async function removeSecurityLearned(ids: string[]): Promise<number> {
 export const securityExpectedQuery = (state: "active" | "ended", page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: ["security", "expected", state, page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/expected", { params: { query: { state, ...page } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/expected", { params: { query: { state, limit: page.limit, offset: page.offset } }, signal })),
     placeholderData: keepPreviousData,
   });
 
