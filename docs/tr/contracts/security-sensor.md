@@ -350,6 +350,6 @@ açıklanamayan değişikliği. openlog bunu isteyemez: bu bir komut olurdu (§1
 
 - **İçinde ne var:** süreç (program, komut, dizin, kullanıcı, üst süreçler, açık dosyalar, yetkiler), ağaç hâlinde bütün süreçler, programlarıyla ağ bağlantıları, son girişler, son bir saatte `/tmp`, `/var/tmp`, `/dev/shm` ve web dizinlerinde değişen dosyaların adları ve container'lar.
 - **Ne yok:** dosyaların içeriği ve sır taşımayan birkaçı dışında (`PATH`, `LD_PRELOAD`, `SSH_CONNECTION`…) ortam değişkenlerinin değerleri. Komut satırları sunucuda, gösterilirken bir kez daha maskelenir.
-- **Sınırlar:** 200 KB; aynı neden ve program için günde bir paket, 10 dakikada en çok 3 paket. Böylece kimse kuyruğu bunlarla dolduramaz.
+- **Sınırlar:** 200 KB; aynı neden ve program için günde bir paket, 10 dakikada en çok 5 paket. Böylece kimse kuyruğu bunlarla dolduramaz.
 - Host'un, paketten en çok 3 dakika önce ve 1 dakika sonra görülen bulgularıyla birlikte gösterilir, 30 gün saklanır ve her okunuşu denetim kaydına yazılır.
 - Milisaniyeler içinde biten süreç, paket hazırlanırken bitmiştir; kalanı yine oradadır.

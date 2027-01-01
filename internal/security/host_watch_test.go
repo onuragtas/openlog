@@ -75,6 +75,12 @@ func TestAccountChanges(t *testing.T) {
 	if got := ruleHits(t, known, group("", "alice", "bob")); !slices.Equal(got, []string{"sensor-account-group bob in sudo"}) {
 		t.Errorf("%q", got)
 	}
+	// An account got the group as its main one: /etc/group itself is the same.
+	main := group("none", "alice", "x")
+	main.Entries[0].SHA256 = known["/etc/group"].SHA256
+	if got := ruleHits(t, known, main); !slices.Equal(got, []string{"sensor-account-group x in sudo"}) {
+		t.Errorf("%q", got)
+	}
 	d := diffFiles(map[string]sensorevent.File{"/etc/passwd": passwd("", base...).Entries[0]}, passwd("none", append(slices.Clone(base), account{Name: "x"})...))
 	if s := d.Changes[0].text(); !strings.Contains(s, "account x with the id 0 is new") || !strings.Contains(s, "None of the tools for accounts") {
 		t.Error(s)

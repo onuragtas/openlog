@@ -242,7 +242,7 @@ func (h *Host) job(name, command string) {
 }
 
 // localDump are programs that write where they are told on this host.
-var localDump = regexp.MustCompile(`^(?:pg_dump(?:all)?|pg_basebackup|mysqldump|mariadb-dump|mongodump|redis-cli|sqlite3|tar|gzip|zstd|xz|cp|find|docker|podman|test|env|nice|ionice|flock|timeout|systemd-cat|logger|mkdir|date|rm|mv|cat|savelog)$`)
+var localDump = regexp.MustCompile(`^(?:pg_dump(?:all)?|pg_basebackup|mysqldump|mariadb-dump|mongodump|redis-cli|sqlite3|tar|gzip|zstd|xz|cp|find|docker|podman|test|env|nice|ionice|flock|timeout|systemd-cat|logger|mkdir|date|rm|mv|cat|savelog|true|false)$`)
 
 func (h *Host) backupTimers(ctx context.Context, r *result, jobs *int) error {
 	timers, err := h.units(ctx, "*.timer", "Unit", "ActiveState", "UnitFileState", "LastTriggerUSec")

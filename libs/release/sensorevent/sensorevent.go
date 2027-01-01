@@ -7,6 +7,7 @@ package sensorevent
 
 import (
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -152,6 +153,11 @@ type Account struct {
 type Group struct {
 	Name    string   `json:"name"`
 	Members []string `json:"members,omitempty"`
+}
+
+// SameGroups reports whether the members are the same. They can differ while /etc/group does not: an account has its main group in /etc/passwd.
+func SameGroups(a, b []Group) bool {
+	return slices.EqualFunc(a, b, func(x, y Group) bool { return x.Name == y.Name && slices.Equal(x.Members, y.Members) })
 }
 
 // PrivilegedGroups are the ones a member of can become root.

@@ -391,7 +391,7 @@ const (
 	// One package for a trigger and program a day, and no more than a few in a short time: whoever can cause them must not be able to fill the queue.
 	evidenceAgain = 24 * time.Hour
 	evidenceSpan  = 10 * time.Minute
-	evidenceMost  = 3
+	evidenceMost  = 5
 )
 
 // evidenceLimit decides which triggers get a package.

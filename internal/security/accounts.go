@@ -18,7 +18,10 @@ func diffAccounts(old, cur *sensorevent.File, had bool) []fileChange {
 	if !had {
 		return []fileChange{{Path: cur.Path, Change: ChangeAdded, New: cur}}
 	}
-	out := []fileChange{{Path: cur.Path, Change: ChangeModified, Detail: strings.Join(append([]string{whatDiffers(old, cur)}, accountWords(old, cur)...), "; "), Old: old, New: cur}}
+	var out []fileChange
+	if what := whatDiffers(old, cur); what != "" { // the members of a group can change without its file
+		out = append(out, fileChange{Path: cur.Path, Change: ChangeModified, Detail: strings.Join(append([]string{what}, accountWords(old, cur)...), "; "), Old: old, New: cur})
+	}
 	before := map[string]sensorevent.Account{}
 	for _, a := range old.Accounts {
 		before[a.Name] = a

@@ -63,7 +63,7 @@ wrong)
 	db ci -v /var/run/docker.sock:/var/run/docker.sock -v /etc/cron.d:/host-cron nginx:alpine
 	db node --network host --pid host -v /:/host:ro --entrypoint sleep nginx:alpine 36000
 	# The Docker API for everybody, next to the one on the socket.
-	( sleep 30; dockerd -H tcp://0.0.0.0:2375 -H unix:///run/second.sock --data-root /var/lib/docker2 --exec-root /run/docker2 --pidfile /run/docker2.pid --containerd /run/containerd/containerd.sock \
+	( sleep 30; dockerd -H tcp://0.0.0.0:2375 -H unix:///run/second.sock --data-root /var/lib/containerd/docker2 --exec-root /run/docker2 --pidfile /run/docker2.pid --containerd /run/containerd/containerd.sock \
 		--bridge none --iptables=false --ip6tables=false --tls=false >/var/log/docker2.log 2>&1 ) >/dev/null 2>&1 &
 	echo 'toor:x:0:0::/root:/bin/bash' >>/etc/passwd
 	echo 'bob::1500:1500::/home/bob:/bin/bash' >>/etc/passwd

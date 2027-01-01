@@ -95,7 +95,7 @@ func diffFiles(known map[string]sensorevent.File, rep *sensorevent.Files) fileDi
 
 func sameFile(a, b *sensorevent.File) bool {
 	return a.Type == b.Type && a.SHA256 == b.SHA256 && a.Mode == b.Mode && a.UID == b.UID && a.GID == b.GID && a.Target == b.Target && a.Stamp == b.Stamp &&
-		slices.Equal(a.Keys, b.Keys)
+		slices.Equal(a.Keys, b.Keys) && sensorevent.SameGroups(a.Groups, b.Groups)
 }
 
 // diffKeys names every key that came, went or got other options, and then a change of the file itself.

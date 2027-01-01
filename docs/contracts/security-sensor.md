@@ -352,6 +352,6 @@ file that was opened, and an unexplained change of `ld.so.preload` or PAM. openl
 
 - **What is in it:** the process (program, command, directory, user, parents, open files, capabilities), all processes as a tree, network connections with their programs, the last logins, names of files that changed in the last hour in `/tmp`, `/var/tmp`, `/dev/shm` and web directories, and the containers.
 - **What is not:** contents of files, and values of environment variables but for a few that hold no secret (`PATH`, `LD_PRELOAD`, `SSH_CONNECTION`…). Command lines are masked on the host, and once more when they are shown.
-- **Limits:** 200 KB; one package a day for the same trigger and program, and 3 in 10 minutes, so that nobody can fill the queue with them.
+- **Limits:** 200 KB; one package a day for the same trigger and program, and 5 in 10 minutes, so that nobody can fill the queue with them.
 - It is shown with findings of the host that were seen within a minute before and 3 minutes after, kept for 30 days, and every read is audited.
 - A process that ends within milliseconds has already ended when the package is made; the rest is still there.
