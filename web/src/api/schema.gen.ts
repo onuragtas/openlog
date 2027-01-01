@@ -1683,6 +1683,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service-vulnerabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Known vulnerabilities in the libraries that applications run with (apm.md §14), one entry per service, library and advisory, what to fix first on top: exploited, then in use, then severity. The libraries are what the language agents report. */
+        get: operations["listServiceVulnerabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apm/services/{service}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The libraries a service runs with now, over its hosts, as its agents reported them when the processes started (apm.md §14). A host that stopped sending spans 24 hours before the service's newest one no longer counts. */
+        get: operations["getServicePackages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vulnerabilities": {
         parameters: {
             query?: never;
@@ -8312,6 +8346,74 @@ export interface components {
          * @enum {string}
          */
         VulnAnswer: "yes" | "no" | "unknown";
+        ServiceVuln: {
+            service: string;
+            namespace: string;
+            environment: string;
+            ecosystem: string;
+            package: string;
+            /** @description The vulnerable versions in use */
+            versions: string[];
+            /** @description The version that fixes all of them; '' when none is known */
+            fixed_in: string;
+            hosts: number;
+            /** @description yes: an agent saw the library in use. unknown: it is only known to be installed */
+            loaded: string;
+            vuln_id: string;
+            cve: string;
+            severity: components["schemas"]["VulnSeverity"];
+            score: number;
+            summary: string;
+            first_seen: string;
+            last_seen: string;
+            exploited: components["schemas"]["VulnAnswer"];
+            /** @description The day CISA listed it */
+            exploited_since: string | null;
+            ransomware: boolean;
+            epss: number | null;
+            epss_percentile: number | null;
+        };
+        ServiceVulnList: {
+            findings: components["schemas"]["ServiceVuln"][];
+            /** @description Of the whole list whatever its severity filter, not of the page */
+            severity_counts: {
+                [key: string]: number;
+            };
+            has_more: boolean;
+        };
+        ServicePackageList: {
+            service_name: string;
+            packages: components["schemas"]["ServicePackage"][];
+            has_more: boolean;
+            reports: components["schemas"]["ServicePackageReport"][];
+        };
+        ServicePackage: {
+            ecosystem: string;
+            name: string;
+            /** @description At most 10 */
+            versions: string[];
+            /** @description yes or unknown */
+            loaded: string;
+            hosts: number;
+            /** @description Open findings */
+            vulnerabilities: number;
+            /** @description Of the worst finding; '' without one */
+            severity: string;
+        };
+        ServicePackageReport: {
+            host_id: string;
+            environment: string;
+            ecosystem: string;
+            service_version: string;
+            runtime: string;
+            /** Format: date-time */
+            reported_at: string;
+            packages: number;
+            /** @description The list was longer than is taken */
+            truncated: boolean;
+            /** @description openlog compares this ecosystem with advisories */
+            matched: boolean;
+        };
         VulnGroup: {
             /** @description The advisory id as the feed publishes it (CVE-…, DSA-…, GHSA-…) */
             vuln_id: string;
@@ -15688,6 +15790,81 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listServiceVulnerabilities: {
+        parameters: {
+            query?: {
+                /** @description Exact service.name */
+                service?: string;
+                namespace?: string;
+                environment?: string;
+                /** @description npm, Go, PyPI or Packagist */
+                ecosystem?: string;
+                severity?: components["schemas"]["VulnSeverity"];
+                /** @description Text in the library or the advisory */
+                q?: string;
+                sort?: "priority" | "severity" | "score" | "epss" | "package" | "service" | "first_seen";
+                limit?: number;
+                /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
+                dir?: components["parameters"]["ListDir"];
+                /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
+                offset?: components["parameters"]["ListOffset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Findings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceVulnList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    getServicePackages: {
+        parameters: {
+            query?: {
+                namespace?: string;
+                environment?: string;
+                /** @description Text in the name */
+                q?: string;
+                sort?: "name" | "ecosystem" | "hosts";
+                limit?: number;
+                /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
+                dir?: components["parameters"]["ListDir"];
+                /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
+                offset?: components["parameters"]["ListOffset"];
+            };
+            header?: never;
+            path: {
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Libraries, and the reports they come from */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePackageList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            504: components["responses"]["Timeout"];
         };
     };
     listVulnerabilities: {

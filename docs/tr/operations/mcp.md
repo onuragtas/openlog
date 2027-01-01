@@ -68,7 +68,7 @@ Hepsi salt okunur, hepsi anahtarın organizasyonuyla sınırlı.
 | `get_finding` | `id` | kanıtı ve geçmişiyle bir bulgu; denetim kaydına yazılır |
 | `finding_timeline` | `id`, `at`, `before`, `after`, `source`, `limit` | çevresinde başka neyin bilindiği; denetim kaydına yazılır ([security.md](/tr/contracts/security) §9) |
 | `host_changes` | `host_id`, `from`/`to`, `category`, `kind`, `q`, `relevance`, `limit`, `offset` | bir host'ta envanter snapshot'ları arasında ne değiştiği |
-| `list_vulnerabilities` | `host_id` ya da `severity`, `limit`, `offset` | açık bulunan paketler, ilk düzeltilecek olan en üstte |
+| `list_vulnerabilities` | `host_id` ya da `severity`, `service`, `limit`, `offset` | açık bulunan paketler, ilk düzeltilecek olan en üstte; `service` ile (`*` hepsi) uygulamaların içindeki kütüphaneler |
 
 Aralıklar varsayılan olarak son bir saattir. `OPENLOG_MCP_MAX_ROWS` (100) her `limit` için üst sınır koyar, böylece bir model
 bağlamına sınırsız sonuç çekemez. Organizasyonun sorgu limitleri yine geçerlidir: fazla pahalı bir sorgu `resource_exhausted`,

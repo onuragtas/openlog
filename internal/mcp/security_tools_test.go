@@ -39,6 +39,12 @@ func TestSecurityToolsOnlyReadAndMarkForeignText(t *testing.T) {
 		{"list_vulnerabilities of a host", func(s *Service) (json.RawMessage, error) {
 			return s.listVulnerabilities(ctx, callerCreds, listVulnerabilitiesArgs{HostID: "h1"})
 		}, "/api/v1/hosts/h1/vulnerabilities", map[string]string{"limit": "50"}},
+		{"list_vulnerabilities of an application", func(s *Service) (json.RawMessage, error) {
+			return s.listVulnerabilities(ctx, callerCreds, listVulnerabilitiesArgs{Service: "shop", Severity: "high"})
+		}, "/api/v1/service-vulnerabilities", map[string]string{"service": "shop", "severity": "high"}},
+		{"list_vulnerabilities of all applications", func(s *Service) (json.RawMessage, error) {
+			return s.listVulnerabilities(ctx, callerCreds, listVulnerabilitiesArgs{Service: "*"})
+		}, "/api/v1/service-vulnerabilities", map[string]string{"service": ""}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			api := newFakeAPI(t)

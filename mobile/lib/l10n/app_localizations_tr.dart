@@ -6877,4 +6877,80 @@ class LTr extends L {
 
   @override
   String get timelineDetailEnvironment => 'Ortam';
+
+  @override
+  String get serviceTabLibraries => 'Kütüphaneler';
+
+  @override
+  String get appVulnsTitle => 'Uygulamaların kütüphaneleri';
+
+  @override
+  String get appVulnsHint =>
+      'Önce düzeltilmesi gereken en üsttedir: sahada istismar edilen, sonra kullanımda olan, sonra önem. “Kurulu”, hiçbir agent\'ın onu kullanımda görmediği anlamına gelir, kullanılmadığı anlamına değil.';
+
+  @override
+  String get appVulnsLoaded => 'Kullanımda';
+
+  @override
+  String get appVulnsInstalled => 'Kurulu';
+
+  @override
+  String get appVulnsNoFix => 'Düzeltilmiş bir sürüm bilinmiyor.';
+
+  @override
+  String get appVulnsEmpty => 'Açığı bilinen kütüphane bulunamadı.';
+
+  @override
+  String get appVulnsEmptyHint =>
+      'Bu yalnızca openlog agent\'ı kütüphanelerini bildiren uygulamalar için bir şey söyler: Node.js, Go, PHP (Composer) ve Python.';
+
+  @override
+  String get librariesVulnerable => 'Açığı olanlar';
+
+  @override
+  String get librariesAll => 'Tüm kütüphaneler';
+
+  @override
+  String librariesReported(int count, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bildirimden, en yenisi $when',
+      one: '$count bildirimden, en yenisi $when',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get librariesTruncated =>
+      'Bir liste alınabilecekten uzundu; bazı kütüphaneler burada eksik ve kontrol edilmedi.';
+
+  @override
+  String librariesUnmatched(String ecosystems) {
+    return 'openlog\'da $ecosystems için güvenlik duyurusu yok; bu kütüphaneler kontrol edilmedi.';
+  }
+
+  @override
+  String get librariesNone => 'Bu servis kütüphanelerini bildirmedi.';
+
+  @override
+  String get librariesNoneHint =>
+      'Node.js, Go, PHP (Composer) ve Python için openlog agent\'ları onları her başlangıçta bir kez gönderir; agent\'ı güncelleyip uygulamayı yeniden başlatın.';
+
+  @override
+  String get librariesSearch => 'Kütüphane içerir';
+
+  @override
+  String get librariesNoMatch => 'Eşleşen kütüphane yok.';
+
+  @override
+  String librariesHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
 }

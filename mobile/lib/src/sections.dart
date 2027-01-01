@@ -12,6 +12,7 @@ import 'api/client.dart';
 import 'audit.dart';
 import 'cloud.dart';
 import 'api/schema.g.dart';
+import 'app_libraries.dart';
 import 'dashboards.dart';
 import 'databases.dart';
 import 'detail.dart';
@@ -409,6 +410,10 @@ class Sections {
   );
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
+  AppVulnerabilitiesController appVulnerabilities({String service = ''}) =>
+      AppVulnerabilitiesController(client, service: service);
+  ServicePackagesController servicePackages(String service) =>
+      ServicePackagesController(client, service);
   SecurityTimelineController securityTimeline(String id) =>
       SecurityTimelineController(client, id);
 

@@ -6892,4 +6892,80 @@ class LEn extends L {
 
   @override
   String get timelineDetailEnvironment => 'Environment';
+
+  @override
+  String get serviceTabLibraries => 'Libraries';
+
+  @override
+  String get appVulnsTitle => 'Libraries of applications';
+
+  @override
+  String get appVulnsHint =>
+      'What to fix first is on top: exploited in the wild, then in use, then severity. “Installed” means that no agent saw it in use, not that it is unused.';
+
+  @override
+  String get appVulnsLoaded => 'In use';
+
+  @override
+  String get appVulnsInstalled => 'Installed';
+
+  @override
+  String get appVulnsNoFix => 'No fixed version is known.';
+
+  @override
+  String get appVulnsEmpty => 'No vulnerable library found.';
+
+  @override
+  String get appVulnsEmptyHint =>
+      'That says something only for applications whose openlog agent reports its libraries: Node.js, Go, PHP (Composer) and Python.';
+
+  @override
+  String get librariesVulnerable => 'Vulnerable';
+
+  @override
+  String get librariesAll => 'All libraries';
+
+  @override
+  String librariesReported(int count, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'From $count reports, the newest $when',
+      one: 'From $count report, the newest $when',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get librariesTruncated =>
+      'A list was longer than is taken, so some libraries are missing here and were not checked.';
+
+  @override
+  String librariesUnmatched(String ecosystems) {
+    return 'openlog has no advisories for $ecosystems, so these libraries were not checked.';
+  }
+
+  @override
+  String get librariesNone => 'This service has not reported its libraries.';
+
+  @override
+  String get librariesNoneHint =>
+      'The openlog agents for Node.js, Go, PHP (Composer) and Python send them once per start; update the agent and restart the application.';
+
+  @override
+  String get librariesSearch => 'Library contains';
+
+  @override
+  String get librariesNoMatch => 'No library matches.';
+
+  @override
+  String librariesHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
 }

@@ -2851,6 +2851,60 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/service-vulnerabilities:
+    get:
+      tags: [vulnerabilities]
+      operationId: listServiceVulnerabilities
+      description: >-
+        Known vulnerabilities in the libraries that applications run with (apm.md §14), one entry per service, library and advisory, what to
+        fix first on top: exploited, then in use, then severity. The libraries are what the language agents report.
+      parameters:
+        - { name: service, in: query, schema: { type: string }, description: Exact service.name }
+        - { name: namespace, in: query, schema: { type: string } }
+        - { name: environment, in: query, schema: { type: string } }
+        - { name: ecosystem, in: query, schema: { type: string }, description: "npm, Go, PyPI or Packagist" }
+        - { name: severity, in: query, schema: { $ref: "#/components/schemas/VulnSeverity" } }
+        - { name: q, in: query, schema: { type: string }, description: Text in the library or the advisory }
+        - { name: sort, in: query, schema: { type: string, enum: [priority, severity, score, epss, package, service, first_seen], default: priority } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 100 } }
+        - { $ref: "#/components/parameters/ListDir" }
+        - { $ref: "#/components/parameters/ListOffset" }
+      responses:
+        "200":
+          description: Findings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceVulnList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/apm/services/{service}/packages:
+    get:
+      tags: [apm]
+      operationId: getServicePackages
+      description: >-
+        The libraries a service runs with now, over its hosts, as its agents reported them when the processes started (apm.md §14). A host that
+        stopped sending spans 24 hours before the service's newest one no longer counts.
+      parameters:
+        - { name: service, in: path, required: true, schema: { type: string } }
+        - { name: namespace, in: query, schema: { type: string } }
+        - { name: environment, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string }, description: Text in the name }
+        - { name: sort, in: query, schema: { type: string, enum: [name, ecosystem, hosts], default: name } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 100 } }
+        - { $ref: "#/components/parameters/ListDir" }
+        - { $ref: "#/components/parameters/ListOffset" }
+      responses:
+        "200":
+          description: Libraries, and the reports they come from
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServicePackageList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
   /api/v1/vulnerabilities:
     get:
       tags: [vulnerabilities]
@@ -12233,6 +12287,74 @@ components:
       description: >-
         "unknown" is an answer of its own and never means "no": the feed was never read, the advisory names no CVE, or the
         inventory cannot tie the package to a process.
+    ServiceVuln:
+      type: object
+      required: [service, namespace, environment, ecosystem, package, versions, fixed_in, hosts, loaded, vuln_id, cve, severity, score, summary,
+        first_seen, last_seen, exploited, exploited_since, ransomware, epss, epss_percentile]
+      properties:
+        service: { type: string }
+        namespace: { type: string }
+        environment: { type: string }
+        ecosystem: { type: string }
+        package: { type: string }
+        versions: { type: array, items: { type: string }, description: The vulnerable versions in use }
+        fixed_in: { type: string, description: "The version that fixes all of them; '' when none is known" }
+        hosts: { type: integer }
+        loaded: { type: string, description: "yes: an agent saw the library in use. unknown: it is only known to be installed" }
+        vuln_id: { type: string }
+        cve: { type: string }
+        severity: { $ref: "#/components/schemas/VulnSeverity" }
+        score: { type: number }
+        summary: { type: string }
+        first_seen: { type: string }
+        last_seen: { type: string }
+        exploited: { $ref: "#/components/schemas/VulnAnswer" }
+        exploited_since: { type: [string, "null"], description: The day CISA listed it }
+        ransomware: { type: boolean }
+        epss: { type: [number, "null"] }
+        epss_percentile: { type: [number, "null"] }
+    ServiceVulnList:
+      type: object
+      required: [findings, severity_counts, has_more]
+      properties:
+        findings: { type: array, items: { $ref: "#/components/schemas/ServiceVuln" } }
+        severity_counts:
+          type: object
+          description: Of the whole list whatever its severity filter, not of the page
+          additionalProperties: { type: integer, format: int64 }
+        has_more: { type: boolean }
+    ServicePackageList:
+      type: object
+      required: [service_name, packages, has_more, reports]
+      properties:
+        service_name: { type: string }
+        packages: { type: array, items: { $ref: "#/components/schemas/ServicePackage" } }
+        has_more: { type: boolean }
+        reports: { type: array, items: { $ref: "#/components/schemas/ServicePackageReport" } }
+    ServicePackage:
+      type: object
+      required: [ecosystem, name, versions, loaded, hosts, vulnerabilities, severity]
+      properties:
+        ecosystem: { type: string }
+        name: { type: string }
+        versions: { type: array, items: { type: string }, description: At most 10 }
+        loaded: { type: string, description: yes or unknown }
+        hosts: { type: integer }
+        vulnerabilities: { type: integer, description: Open findings }
+        severity: { type: string, description: "Of the worst finding; '' without one" }
+    ServicePackageReport:
+      type: object
+      required: [host_id, environment, ecosystem, service_version, runtime, reported_at, packages, truncated, matched]
+      properties:
+        host_id: { type: string }
+        environment: { type: string }
+        ecosystem: { type: string }
+        service_version: { type: string }
+        runtime: { type: string }
+        reported_at: { type: string, format: date-time }
+        packages: { type: integer }
+        truncated: { type: boolean, description: The list was longer than is taken }
+        matched: { type: boolean, description: openlog compares this ecosystem with advisories }
     VulnGroup:
       type: object
       required: [vuln_id, cve, severity, score, summary, hosts, packages, first_seen, last_seen]

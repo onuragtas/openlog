@@ -12288,6 +12288,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Environment'**
   String get timelineDetailEnvironment;
+
+  /// No description provided for @serviceTabLibraries.
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries'**
+  String get serviceTabLibraries;
+
+  /// No description provided for @appVulnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries of applications'**
+  String get appVulnsTitle;
+
+  /// No description provided for @appVulnsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What to fix first is on top: exploited in the wild, then in use, then severity. “Installed” means that no agent saw it in use, not that it is unused.'**
+  String get appVulnsHint;
+
+  /// No description provided for @appVulnsLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get appVulnsLoaded;
+
+  /// No description provided for @appVulnsInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get appVulnsInstalled;
+
+  /// No description provided for @appVulnsNoFix.
+  ///
+  /// In en, this message translates to:
+  /// **'No fixed version is known.'**
+  String get appVulnsNoFix;
+
+  /// No description provided for @appVulnsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No vulnerable library found.'**
+  String get appVulnsEmpty;
+
+  /// No description provided for @appVulnsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'That says something only for applications whose openlog agent reports its libraries: Node.js, Go, PHP (Composer) and Python.'**
+  String get appVulnsEmptyHint;
+
+  /// No description provided for @librariesVulnerable.
+  ///
+  /// In en, this message translates to:
+  /// **'Vulnerable'**
+  String get librariesVulnerable;
+
+  /// No description provided for @librariesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All libraries'**
+  String get librariesAll;
+
+  /// No description provided for @librariesReported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{From {count} report, the newest {when}} other{From {count} reports, the newest {when}}}'**
+  String librariesReported(int count, String when);
+
+  /// No description provided for @librariesTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'A list was longer than is taken, so some libraries are missing here and were not checked.'**
+  String get librariesTruncated;
+
+  /// No description provided for @librariesUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog has no advisories for {ecosystems}, so these libraries were not checked.'**
+  String librariesUnmatched(String ecosystems);
+
+  /// No description provided for @librariesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This service has not reported its libraries.'**
+  String get librariesNone;
+
+  /// No description provided for @librariesNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The openlog agents for Node.js, Go, PHP (Composer) and Python send them once per start; update the agent and restart the application.'**
+  String get librariesNoneHint;
+
+  /// No description provided for @librariesSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Library contains'**
+  String get librariesSearch;
+
+  /// No description provided for @librariesNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No library matches.'**
+  String get librariesNoMatch;
+
+  /// No description provided for @librariesHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} host} other{{count} hosts}}'**
+  String librariesHosts(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -2,7 +2,7 @@
 // "Vulnerabilities"): three advisories over the mock fleet, one of them without a fix, plus the catalog
 // status that tells an empty list apart from a feed that never synced.
 import { http, HttpResponse, type HttpResponseResolver } from "msw";
-import type { VulnFinding, VulnGroup } from "@/api/vulnerabilities";
+import type { ServicePackage, ServiceVuln, VulnFinding, VulnGroup } from "@/api/vulnerabilities";
 import { authenticate } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
 import { pageOf } from "./list";
@@ -163,7 +163,42 @@ const findingPage = (url: URL, findings: VulnFinding[]) =>
     priority, epss: (f) => f.epss, severity: (f) => SEVERITY_RANK[f.severity] ?? 4, score: (f) => f.score, advisory: (f) => f.vuln_id, package: (f) => f.package, host: (f) => f.host_name || f.host_id, version: (f) => f.version, ecosystem: (f) => f.ecosystem,
   }, { sort: "priority", asc: ["priority", "severity", "advisory", "package", "host", "version", "ecosystem"] });
 
+const appVuln = (v: Partial<ServiceVuln> & Pick<ServiceVuln, "package" | "vuln_id" | "severity">): ServiceVuln => ({
+  service: "checkout", namespace: "shop", environment: "production", ecosystem: "npm", versions: ["1.0.0"], fixed_in: "1.0.1", hosts: 2, loaded: "yes", cve: "", score: 0,
+  summary: "", first_seen: formatTs(now - 9 * 86_400_000), last_seen: formatTs(now - 1_800_000), exploited: "no", exploited_since: null, ransomware: false, epss: null, epss_percentile: null, ...v,
+});
+const APP_VULNS: ServiceVuln[] = [
+  appVuln({ package: "lodash", versions: ["4.17.15", "4.17.20"], fixed_in: "4.17.21", vuln_id: "GHSA-35jh-r3h4-6jhm", cve: "CVE-2021-23337", severity: "high", score: 7.2, summary: "Command Injection in lodash", epss: 0.012, epss_percentile: 0.6 }),
+  appVuln({ package: "left-<b>pad</b>", fixed_in: "", vuln_id: "GHSA-aaaa-bbbb-cccc", severity: "none", loaded: "unknown" }),
+  appVuln({ service: "payments", ecosystem: "Go", package: "golang.org/x/net", versions: ["v0.20.0"], fixed_in: "0.23.0", vuln_id: "GHSA-4v7x-pqxf-cx7m", cve: "CVE-2023-45288", severity: "medium", score: 5.3, exploited: "yes", exploited_since: "2026-10-01" }),
+];
+const PACKAGES: ServicePackage[] = [
+  { ecosystem: "npm", name: "express", versions: ["4.21.2"], loaded: "yes", hosts: 2, vulnerabilities: 0, severity: "" },
+  { ecosystem: "npm", name: "lodash", versions: ["4.17.15", "4.17.20"], loaded: "yes", hosts: 2, vulnerabilities: 1, severity: "high" },
+];
+
 export const vulnerabilityHandlers = [
+  http.get(`${API}/service-vulnerabilities`, authed(({ request }) => {
+    const url = new URL(request.url);
+    const p = url.searchParams;
+    const scoped = APP_VULNS.filter((v) => (["service", "namespace", "environment"] as const).every((k) => !p.has(k) || v[k] === p.get(k)));
+    const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, none: 0 };
+    for (const v of scoped) counts[v.severity]! += 1;
+    const list = pageOf(url, scoped.filter((v) => !p.get("severity") || v.severity === p.get("severity")), {
+      priority: (v) => priority({ ...v, running: v.loaded as "yes", exposed: "unknown" }), severity: (v) => SEVERITY_RANK[v.severity] ?? 4, score: (v) => v.score, epss: (v) => v.epss, package: (v) => v.package, service: (v) => v.service, first_seen: (v) => v.first_seen,
+    }, { sort: "priority", asc: ["priority", "severity", "package", "service"] });
+    return HttpResponse.json({ findings: list.rows, severity_counts: counts, has_more: list.has_more });
+  })),
+  http.get(`${API}/apm/services/:service/packages`, authed(({ params, request }) => {
+    const url = new URL(request.url);
+    const mine = params.service === "checkout";
+    const text = (url.searchParams.get("q") ?? "").toLowerCase();
+    const list = pageOf(url, mine ? PACKAGES.filter((x) => x.name.includes(text)) : [], { name: (x) => x.name, ecosystem: (x) => x.ecosystem, hosts: (x) => x.hosts }, { sort: "name", asc: ["name", "ecosystem"] });
+    return HttpResponse.json({
+      service_name: params.service, packages: list.rows, has_more: list.has_more,
+      reports: mine ? [{ host_id: HOST_IDS.web, environment: "production", ecosystem: "npm", service_version: "1.5.0", runtime: "nodejs 22.11.0", reported_at: formatTs(now - 7_200_000), packages: 2, truncated: false, matched: true }] : [],
+    });
+  })),
   http.get(`${API}/vulnerabilities`, authed(({ request }) => {
     const url = new URL(request.url);
     const severity = url.searchParams.get("severity") ?? undefined;

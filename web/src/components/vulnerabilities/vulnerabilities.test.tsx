@@ -10,6 +10,8 @@ import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
 import { HOST_IDS } from "@/mocks/fixtures";
 import { server } from "@/mocks/server";
 import { advisoryLabel, formatScore, packagesText, upgradeText, withoutFix } from "@/lib/vulnerabilities";
+import { LibrariesTab } from "@/components/apm/LibrariesTab";
+import { AppVulnerabilities } from "./AppVulnerabilities";
 import { HostVulnerabilities } from "./HostVulnerabilities";
 import { VulnerabilitiesList } from "./VulnerabilitiesList";
 import { VulnerabilityDetail } from "./VulnerabilityDetail";
@@ -183,6 +185,57 @@ describe("the findings lists", () => {
     await waitFor(() => expect(last().get("offset")).toBe("50"));
     expect(await screen.findByRole("button", { name: "Previous" })).toBeEnabled();
     expect(screen.queryByText(i18n.t("vulnerabilities.host.empty"))).not.toBeInTheDocument();
+  });
+});
+
+describe("libraries of applications", () => {
+  it("lists what to fix first, keeps the text an agent sent as text and links the advisory", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    const seen: URLSearchParams[] = [];
+    server.use(
+      http.get("*/api/v1/service-vulnerabilities", ({ request }) => {
+        seen.push(new URL(request.url).searchParams);
+        return undefined;
+      }),
+    );
+    const opened: string[] = [];
+    renderWithClient(<AppVulnerabilities onOpenService={(v) => opened.push(v.service)} />);
+    const table = await screen.findByTestId("app-vulnerabilities");
+    const rows = within(table).getAllByTestId("app-vulnerability-row");
+    expect(rows[0]!).toHaveTextContent("golang.org/x/net v0.20.0 → 0.23.0");
+    expect(rows[0]!).toHaveTextContent("Exploited");
+    expect(rows[1]!).toHaveTextContent("lodash 4.17.15, 4.17.20 → 4.17.21");
+    expect(rows[2]!).toHaveTextContent("left-<b>pad</b>");
+    expect(rows[2]!).toHaveTextContent("No fixed version is known.");
+    expect(rows[2]!).toHaveTextContent("Installed");
+    expect(table.querySelector("b")).toBeNull();
+    expect(within(rows[1]!).getByRole("link")).toHaveAttribute("href", "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm");
+    await user.click(within(rows[0]!).getByRole("button", { name: "payments" }));
+    expect(opened).toEqual(["payments"]);
+    await user.click(screen.getByRole("button", { name: /^High/ }));
+    await waitFor(() => expect(screen.getAllByTestId("app-vulnerability-row")).toHaveLength(1));
+    expect(seen[seen.length - 1]!.get("severity")).toBe("high");
+    expect(seen[0]!.has("service")).toBe(false);
+  });
+
+  it("shows a service's libraries with what is wrong with them", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    renderWithClient(<LibrariesTab scope={{ service: "checkout" }} />);
+    const table = await screen.findByTestId("service-packages");
+    expect(within(table).getAllByTestId("service-package-row")).toHaveLength(2);
+    expect(await screen.findByTestId("app-vulnerabilities")).not.toHaveTextContent("payments");
+    expect(screen.getByText("From 1 report")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Library contains"), "expr");
+    await waitFor(() => expect(within(screen.getByTestId("service-packages")).getAllByTestId("service-package-row")).toHaveLength(1));
+  });
+
+  it("does not let a silent service pass for a clean one", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    renderWithClient(<LibrariesTab scope={{ service: "legacy" }} />);
+    expect(await screen.findByText("This service has not reported its libraries.")).toBeInTheDocument();
+    expect(screen.queryByText("No vulnerable library found.")).not.toBeInTheDocument();
   });
 });
 

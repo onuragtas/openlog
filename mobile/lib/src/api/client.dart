@@ -2286,6 +2286,57 @@ class OpenlogClient {
     ),
   );
 
+  /// Known vulnerabilities in the libraries of applications, of one [service] or
+  /// of all.
+  Future<ServiceVulnList> serviceVulnerabilities({
+    String service = '',
+    String severity = '',
+    String sort = 'priority',
+    String dir = 'asc',
+    int limit = 50,
+    int offset = 0,
+  }) async => ServiceVulnList.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/service-vulnerabilities',
+        '',
+        extra: {
+          if (service.isNotEmpty) 'service': service,
+          if (severity.isNotEmpty) 'severity': severity,
+          'sort': sort,
+          'dir': dir,
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
+  /// The libraries a service runs with, and the reports they come from.
+  Future<ServicePackageList> servicePackages(
+    String service, {
+    String q = '',
+    String sort = 'name',
+    String dir = 'asc',
+    int limit = 50,
+    int offset = 0,
+  }) async => ServicePackageList.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/apm/services/${Uri.encodeComponent(service)}/packages',
+        q,
+        extra: {
+          'sort': sort,
+          'dir': dir,
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
   Future<DbInstancePage> dbInstances({
     String sort = 'time',
     String dir = 'desc',

@@ -12564,6 +12564,101 @@ class SecurityFindingDetailEvidenceItem {
   final Map<String, String> attributes;
 }
 
+/// `ServiceVulnList` of the openlog API contract.
+class ServiceVulnList {
+  const ServiceVulnList({
+    required this.findings,
+    required this.severityCounts,
+    required this.hasMore,
+  });
+
+  factory ServiceVulnList.fromJson(
+    Object? json, [
+    String path = 'ServiceVulnList',
+  ]) {
+    final m = _obj(json, path);
+    return ServiceVulnList(
+      findings: _req(
+        m,
+        'findings',
+        path,
+        (v, p) =>
+            _list<ServiceVuln>(v, p, (v, p) => ServiceVuln.fromJson(v, p)),
+      ),
+      severityCounts: _req(
+        m,
+        'severity_counts',
+        path,
+        (v, p) => _map<int>(v, p, _int),
+      ),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'findings': [for (final e in findings) e.toJson()],
+    'severity_counts': {for (final e in severityCounts.entries) e.key: e.value},
+    'has_more': hasMore,
+  };
+
+  final List<ServiceVuln> findings;
+  final Map<String, int> severityCounts;
+  final bool hasMore;
+}
+
+/// `ServicePackageList` of the openlog API contract.
+class ServicePackageList {
+  const ServicePackageList({
+    required this.serviceName,
+    required this.packages,
+    required this.hasMore,
+    required this.reports,
+  });
+
+  factory ServicePackageList.fromJson(
+    Object? json, [
+    String path = 'ServicePackageList',
+  ]) {
+    final m = _obj(json, path);
+    return ServicePackageList(
+      serviceName: _req(m, 'service_name', path, _str),
+      packages: _req(
+        m,
+        'packages',
+        path,
+        (v, p) => _list<ServicePackage>(
+          v,
+          p,
+          (v, p) => ServicePackage.fromJson(v, p),
+        ),
+      ),
+      hasMore: _req(m, 'has_more', path, _bool),
+      reports: _req(
+        m,
+        'reports',
+        path,
+        (v, p) => _list<ServicePackageReport>(
+          v,
+          p,
+          (v, p) => ServicePackageReport.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service_name': serviceName,
+    'packages': [for (final e in packages) e.toJson()],
+    'has_more': hasMore,
+    'reports': [for (final e in reports) e.toJson()],
+  };
+
+  final String serviceName;
+  final List<ServicePackage> packages;
+  final bool hasMore;
+  final List<ServicePackageReport> reports;
+}
+
 /// What openlog knows around a finding, ordered by time. Every text comes from monitored systems; show it as plain text.
 class SecurityTimeline {
   const SecurityTimeline({
@@ -19209,6 +19304,208 @@ class SecurityHistoryEntry {
   final String actorApiKeyName;
   final String note;
   final Map<String, Object?> details;
+}
+
+/// `ServiceVuln` of the openlog API contract.
+class ServiceVuln {
+  const ServiceVuln({
+    required this.service,
+    required this.namespace,
+    required this.environment,
+    required this.ecosystem,
+    required this.package,
+    required this.versions,
+    required this.fixedIn,
+    required this.hosts,
+    required this.loaded,
+    required this.vulnId,
+    required this.cve,
+    required this.severity,
+    required this.score,
+    required this.summary,
+    required this.firstSeen,
+    required this.lastSeen,
+    required this.exploited,
+    this.exploitedSince,
+    required this.ransomware,
+    this.epss,
+    this.epssPercentile,
+  });
+
+  factory ServiceVuln.fromJson(Object? json, [String path = 'ServiceVuln']) {
+    final m = _obj(json, path);
+    return ServiceVuln(
+      service: _req(m, 'service', path, _str),
+      namespace: _req(m, 'namespace', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      ecosystem: _req(m, 'ecosystem', path, _str),
+      package: _req(m, 'package', path, _str),
+      versions: _req(m, 'versions', path, (v, p) => _list<String>(v, p, _str)),
+      fixedIn: _req(m, 'fixed_in', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+      loaded: _req(m, 'loaded', path, _str),
+      vulnId: _req(m, 'vuln_id', path, _str),
+      cve: _req(m, 'cve', path, _str),
+      severity: _req(m, 'severity', path, VulnSeverity.fromJson),
+      score: _req(m, 'score', path, _num),
+      summary: _req(m, 'summary', path, _str),
+      firstSeen: _req(m, 'first_seen', path, _str),
+      lastSeen: _req(m, 'last_seen', path, _str),
+      exploited: _req(m, 'exploited', path, VulnAnswer.fromJson),
+      exploitedSince: _opt(m, 'exploited_since', path, _str),
+      ransomware: _req(m, 'ransomware', path, _bool),
+      epss: _opt(m, 'epss', path, _num),
+      epssPercentile: _opt(m, 'epss_percentile', path, _num),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'namespace': namespace,
+    'environment': environment,
+    'ecosystem': ecosystem,
+    'package': package,
+    'versions': versions,
+    'fixed_in': fixedIn,
+    'hosts': hosts,
+    'loaded': loaded,
+    'vuln_id': vulnId,
+    'cve': cve,
+    'severity': severity.wire,
+    'score': score,
+    'summary': summary,
+    'first_seen': firstSeen,
+    'last_seen': lastSeen,
+    'exploited': exploited.wire,
+    'exploited_since': ?exploitedSince,
+    'ransomware': ransomware,
+    'epss': ?epss,
+    'epss_percentile': ?epssPercentile,
+  };
+
+  final String service;
+  final String namespace;
+  final String environment;
+  final String ecosystem;
+  final String package;
+  final List<String> versions;
+  final String fixedIn;
+  final int hosts;
+  final String loaded;
+  final String vulnId;
+  final String cve;
+  final VulnSeverity severity;
+  final double score;
+  final String summary;
+  final String firstSeen;
+  final String lastSeen;
+  final VulnAnswer exploited;
+  final String? exploitedSince;
+  final bool ransomware;
+  final double? epss;
+  final double? epssPercentile;
+}
+
+/// `ServicePackage` of the openlog API contract.
+class ServicePackage {
+  const ServicePackage({
+    required this.ecosystem,
+    required this.name,
+    required this.versions,
+    required this.loaded,
+    required this.hosts,
+    required this.vulnerabilities,
+    required this.severity,
+  });
+
+  factory ServicePackage.fromJson(
+    Object? json, [
+    String path = 'ServicePackage',
+  ]) {
+    final m = _obj(json, path);
+    return ServicePackage(
+      ecosystem: _req(m, 'ecosystem', path, _str),
+      name: _req(m, 'name', path, _str),
+      versions: _req(m, 'versions', path, (v, p) => _list<String>(v, p, _str)),
+      loaded: _req(m, 'loaded', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+      vulnerabilities: _req(m, 'vulnerabilities', path, _int),
+      severity: _req(m, 'severity', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'ecosystem': ecosystem,
+    'name': name,
+    'versions': versions,
+    'loaded': loaded,
+    'hosts': hosts,
+    'vulnerabilities': vulnerabilities,
+    'severity': severity,
+  };
+
+  final String ecosystem;
+  final String name;
+  final List<String> versions;
+  final String loaded;
+  final int hosts;
+  final int vulnerabilities;
+  final String severity;
+}
+
+/// `ServicePackageReport` of the openlog API contract.
+class ServicePackageReport {
+  const ServicePackageReport({
+    required this.hostId,
+    required this.environment,
+    required this.ecosystem,
+    required this.serviceVersion,
+    required this.runtime,
+    required this.reportedAt,
+    required this.packages,
+    required this.truncated,
+    required this.matched,
+  });
+
+  factory ServicePackageReport.fromJson(
+    Object? json, [
+    String path = 'ServicePackageReport',
+  ]) {
+    final m = _obj(json, path);
+    return ServicePackageReport(
+      hostId: _req(m, 'host_id', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      ecosystem: _req(m, 'ecosystem', path, _str),
+      serviceVersion: _req(m, 'service_version', path, _str),
+      runtime: _req(m, 'runtime', path, _str),
+      reportedAt: _req(m, 'reported_at', path, _time),
+      packages: _req(m, 'packages', path, _int),
+      truncated: _req(m, 'truncated', path, _bool),
+      matched: _req(m, 'matched', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'environment': environment,
+    'ecosystem': ecosystem,
+    'service_version': serviceVersion,
+    'runtime': runtime,
+    'reported_at': reportedAt.toUtc().toIso8601String(),
+    'packages': packages,
+    'truncated': truncated,
+    'matched': matched,
+  };
+
+  final String hostId;
+  final String environment;
+  final String ecosystem;
+  final String serviceVersion;
+  final String runtime;
+  final DateTime reportedAt;
+  final int packages;
+  final bool truncated;
+  final bool matched;
 }
 
 /// `SecurityTimelineEvent` of the openlog API contract.

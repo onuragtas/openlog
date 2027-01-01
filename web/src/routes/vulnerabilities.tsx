@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { VulnSeverity } from "@/api/vulnerabilities";
 import { PageHeader } from "@/components/AppShell";
+import { AppVulnerabilities } from "@/components/vulnerabilities/AppVulnerabilities";
 import { VulnerabilitiesList } from "@/components/vulnerabilities/VulnerabilitiesList";
 import { VulnerabilityDetail } from "@/components/vulnerabilities/VulnerabilityDetail";
 import { Button } from "@/components/ui/button";
@@ -20,11 +21,22 @@ export function VulnerabilitiesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t("vulnerabilities.title")} subtitle={t("vulnerabilities.subtitle")} />
-      <VulnerabilitiesList
-        severity={search.severity}
-        onSeverity={(severity) => void navigate({ search: (prev) => ({ ...prev, severity }), replace: true })}
-        onOpen={(group) => void navigate({ to: "/vulnerabilities/$vulnId", params: { vulnId: group.vuln_id } })}
-      />
+      <div role="group" aria-label={t("vulnerabilities.of.label")} className="flex flex-wrap gap-2">
+        {([undefined, "apps"] as const).map((of) => (
+          <Button key={of ?? "hosts"} type="button" size="sm" variant={search.of === of ? "secondary" : "outline"} aria-pressed={search.of === of} onClick={() => void navigate({ search: (prev) => ({ ...prev, of }), replace: true })}>
+            {t(of ? "vulnerabilities.of.apps" : "vulnerabilities.of.hosts")}
+          </Button>
+        ))}
+      </div>
+      {search.of === "apps" ? (
+        <AppVulnerabilities onOpenService={(v) => void navigate({ to: "/apm/services/$service", params: { service: v.service }, search: { ns: v.namespace || undefined, env: v.environment || undefined, tab: "libraries" } as never })} />
+      ) : (
+        <VulnerabilitiesList
+          severity={search.severity}
+          onSeverity={(severity) => void navigate({ search: (prev) => ({ ...prev, severity }), replace: true })}
+          onOpen={(group) => void navigate({ to: "/vulnerabilities/$vulnId", params: { vulnId: group.vuln_id } })}
+        />
+      )}
     </div>
   );
 }

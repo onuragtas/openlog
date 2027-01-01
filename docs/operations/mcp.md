@@ -70,7 +70,7 @@ All read-only, all scoped to the key's organization.
 | `get_finding` | `id` | one finding with evidence and history; written to the audit log |
 | `finding_timeline` | `id`, `at`, `before`, `after`, `source`, `limit` | what else is known around it; written to the audit log ([security.md](../contracts/security.md) §9) |
 | `host_changes` | `host_id`, `from`/`to`, `category`, `kind`, `q`, `relevance`, `limit`, `offset` | what changed on a host between inventory snapshots |
-| `list_vulnerabilities` | `host_id` or `severity`, `limit`, `offset` | vulnerable packages, what to fix first at the top |
+| `list_vulnerabilities` | `host_id` or `severity`, `service`, `limit`, `offset` | vulnerable packages, what to fix first at the top; with `service` (`*` for all) the libraries inside applications |
 
 Ranges default to the last hour. `OPENLOG_MCP_MAX_ROWS` (100) caps every `limit`, so a model cannot
 pull an unbounded result into its context. The organization's query limits still apply: a query that
