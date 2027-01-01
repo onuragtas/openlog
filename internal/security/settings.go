@@ -25,12 +25,14 @@ type Settings struct {
 	// DecoyUsers are SSH accounts that exist for an intruder only; Language that of the messages, "" = the organization's (options.go).
 	DecoyUsers []string
 	Language   string
+	// LogKeepDays is how long the lines about logins, sudo and accounts are kept (log_keep.go).
+	LogKeepDays int
 }
 
 // DefaultSettings are used until an organization changes them.
 func DefaultSettings() *Settings {
 	return &Settings{FixDays: map[string]int{SeverityCritical: 1, SeverityHigh: 7, SeverityMedium: 30, SeverityLow: 90}, ChannelIDs: []string{},
-		NotifySeverity: SeverityHigh, DigestEnabled: true, DigestHour: 8, DigestTimezone: "UTC", DecoyUsers: []string{}}
+		NotifySeverity: SeverityHigh, DigestEnabled: true, DigestHour: 8, DigestTimezone: "UTC", DecoyUsers: []string{}, LogKeepDays: DefaultLogKeepDays}
 }
 
 // Settings returns the organization's settings.
@@ -105,7 +107,7 @@ func (s *Store) UpdateSettings(ctx context.Context, orgID string, in Settings, a
 		in.queueOptions(b, orgID)
 		audit(b, orgID, a, "security.settings.update", "organization", orgID, map[string]any{"notify_severity": in.NotifySeverity, "fix_days": in.FixDays, "channel_ids": ids,
 			"digest_enabled": in.DigestEnabled, "digest_hour": in.DigestHour, "digest_timezone": in.DigestTimezone, "digest_daily": in.DigestDaily,
-			"decoy_users": in.DecoyUsers, "language": in.Language})
+			"decoy_users": in.DecoyUsers, "language": in.Language, "log_keep_days": in.LogKeepDays})
 		return tx.SendBatch(ctx, b).Close()
 	})
 	if err != nil {

@@ -194,6 +194,9 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if err := run.operatingSystems(ctx); err != nil {
 		vulns = errors.Join(vulns, fmt.Errorf("operating systems: %w", err))
 	}
+	if err := run.noChannel(ctx); err != nil {
+		vulns = errors.Join(vulns, fmt.Errorf("channels: %w", err))
+	}
 	if err := run.newPorts(ctx); err != nil {
 		vulns = errors.Join(vulns, fmt.Errorf("listening ports: %w", err))
 	}

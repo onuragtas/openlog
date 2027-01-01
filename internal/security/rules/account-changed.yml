@@ -5,6 +5,7 @@ description: >-
   An account was deleted or unlocked, or its user id or login shell was changed. New accounts, privileged groups, passwords and closed accounts that are given a shell have rules
   of their own. Ordinary groups are on the page of the host's changes.
 level: medium
+tags: [attack.persistence, attack.t1098]
 logsource:
   product: linux
   service: auth

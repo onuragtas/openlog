@@ -233,3 +233,25 @@ func (s *Store) reportingSensors(ctx context.Context, orgID string, since time.T
 	}
 	return out, rows.Err()
 }
+
+// SystemLogSenders are the hosts that sent a line of their system log since the given time.
+func SystemLogSenders(ctx context.Context, sc *query.Scope, since time.Time) (map[string]bool, error) {
+	q := sc.From(query.Logs).Columns("host_id AS hid").Where("host_id != ''").
+		Where("timestamp >= fromUnixTimestamp64Nano({t_from:Int64})").Param("t_from", since.UnixNano()).
+		Where("(attributes[{attr0:String}] = 'journald' OR attributes[{attr0:String}] = 'file' AND match(attributes[{attr1:String}], {files:String}))").
+		Param("attr0", attrLogSource).Param("attr1", attrLogPath).Param("files", "/"+strings.TrimPrefix(systemLogFile.String(), "^"))
+	rows, err := sc.Query(ctx, q.GroupBy("hid").OrderBy("hid").Limit(maxOSHosts))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var host string
+		if err := rows.Scan(&host); err != nil {
+			return nil, err
+		}
+		out[host] = true
+	}
+	return out, rows.Err()
+}

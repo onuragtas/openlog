@@ -5,6 +5,7 @@ description: >-
   An address failed to log in at least 5 times within 30 minutes and then succeeded with a password: a guessed or leaked password looks
   like this. A login with a key is not counted, because keys cannot be guessed.
 level: critical
+tags: [attack.credential_access, attack.t1110.001, attack.t1078]
 logsource:
   product: linux
   service: sshd

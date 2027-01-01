@@ -3,6 +3,7 @@ id: openlog.privileged-group
 status: stable
 description: A user was added to a group whose members can become root (sudo, wheel, admin, root, docker, lxd, disk, shadow).
 level: high
+tags: [attack.persistence, attack.privilege_escalation, attack.t1098.007]
 logsource:
   product: linux
   service: auth

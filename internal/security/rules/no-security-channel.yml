@@ -1,0 +1,21 @@
+title: Nobody is told about security findings
+id: openlog.no-security-channel
+status: stable
+description: >-
+  Hosts are watched, and no channel gets a severe finding: none is chosen in the security settings and no routing rule leads to one. Whatever is found waits on this page
+  until somebody looks.
+level: high
+tags: [attack.defense_evasion, attack.t1562.006]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: no_channel}
+  condition: selection
+falsepositives:
+  - An installation that is only tried out.
+openlog:
+  finding: Nobody is told about security findings
+  remediation: >-
+    Create a channel under Alerts, Channels, for example Telegram or e-mail, and choose it under Security, Settings. The finding closes by itself a few minutes later.
+  tests:
+    - {expect: match, event: {State: no_channel}}
+    - {expect: clean, event: {State: no_system_log}}

@@ -2,7 +2,6 @@ package security
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -29,6 +28,7 @@ func TestBuiltinRules(t *testing.T) {
 			if r.Description == "" || r.Remediation == "" {
 				t.Error("a rule says what it means and what to do")
 			}
+			checkTechniques(t, r)
 			if r.Category != "" {
 				checkSensorRule(t, r)
 				return
@@ -72,8 +72,20 @@ func checkSensorRule(t *testing.T, r *Rule) {
 	if !have["match"] || !have["clean"] {
 		t.Error("needs a bad and a clean sample")
 	}
-	technique := regexp.MustCompile(`^attack\.t\d{4}(\.\d{3})?$`)
-	if !slices.ContainsFunc(r.Tags, technique.MatchString) {
+}
+
+// checkTechniques: a rule names what of ATT&CK it is about, in words the coverage page has.
+func checkTechniques(t *testing.T, r *Rule) {
+	t.Helper()
+	n := 0
+	for _, tag := range r.Tags {
+		if m := techniqueTag.FindStringSubmatch(tag); m != nil {
+			if n++; techniqueNames[strings.ToUpper(m[1])] == "" {
+				t.Errorf("%s has no name", m[1])
+			}
+		}
+	}
+	if n == 0 {
 		t.Error("names no ATT&CK technique")
 	}
 }

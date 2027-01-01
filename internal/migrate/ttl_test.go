@@ -189,8 +189,8 @@ func TestBuildTTLPlan(t *testing.T) {
 	// APM default cold 7 equals the 7-day retention: the APM tables get no move and keep the default policy.
 	// The RUM rollups keep 30 days in their own class (D-136), so they do move, like alerts and synthetics, and so
 	// do the profiles (D-139), the three database monitoring tables (metrics and traces classes, D-138) and
-	// the job runs (D-141), the four analytics tables, the inventory changes (D-159) and the sensor events (D-163).
-	if policies != 24 || ttls != 24 {
+	// the job runs (D-141), the four analytics tables, the inventory changes (D-159) the sensor events (D-163) and the security log (D-185).
+	if policies != 25 || ttls != 25 {
 		t.Fatalf("enable: %d policy and %d TTL steps: %+v", policies, ttls, plan.Steps)
 	}
 	want := map[string]string{
@@ -225,6 +225,7 @@ func TestBuildTTLPlan(t *testing.T) {
 		"host_vulnerabilities_local": "toDateTime(last_seen) + INTERVAL 7 DAY TO VOLUME 'cold', toDateTime(last_seen) + INTERVAL 90 DAY",
 		"inventory_changes_local":    "toDateTime(time) + INTERVAL 7 DAY TO VOLUME 'cold', toDateTime(time) + INTERVAL 90 DAY",
 		"security_events_local":      "toDateTime(inserted_at) + INTERVAL 7 DAY TO VOLUME 'cold', toDateTime(inserted_at) + INTERVAL 30 DAY",
+		"security_logs_local":        "toDateTime(timestamp) + INTERVAL 7 DAY TO VOLUME 'cold', toDateTime(timestamp) + INTERVAL 365 DAY",
 	}
 	for _, s := range plan.Steps {
 		if s.Kind == StepTTL && (want[s.Table] != s.To || s.SQL != "ALTER TABLE openlog."+s.Table+" ON CLUSTER 'openlog' MODIFY TTL "+s.To) {
@@ -259,7 +260,7 @@ func TestBuildTTLPlan(t *testing.T) {
 
 	// Disable again: the move clauses go, the policy stays. Every table that got a move above reverts.
 	plan, _ = BuildTTLPlan(apm, tiered)
-	if len(plan.Steps) != 24 || plan.Tiering {
+	if len(plan.Steps) != 25 || plan.Tiering {
 		t.Fatalf("disable: %+v", plan)
 	}
 	for _, s := range plan.Steps {

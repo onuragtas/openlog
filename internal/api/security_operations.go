@@ -1,13 +1,19 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
+	"strconv"
+	"strings"
+	"time"
 
+	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/security"
 )
 
-// Exceptions by pattern, and changes that weakened the protection (docs/contracts/security-operations.md §5 and §6, D-185).
+// Exceptions by pattern, changes that weakened the protection, the security log, what is watched, and the import (docs/contracts/security-operations.md, D-185).
 
 func (s *Server) operationRoutes(route func(pattern string, act auth.Action, h accountFunc)) {
 	route("GET /api/v1/security/exception-patterns", auth.ActReadSecurity, s.listExceptionPatterns)
@@ -17,6 +23,7 @@ func (s *Server) operationRoutes(route func(pattern string, act auth.Action, h a
 	route("POST /api/v1/security/findings/{id}/allow", auth.ActWriteSecurity, s.allowFinding)
 	route("GET /api/v1/security/protection/changes", auth.ActReadSecurity, s.listProtectionChanges)
 	route("POST /api/v1/security/protection/changes/{id}/undo", auth.ActWriteSecurity, s.undoProtectionChange)
+	route("POST /api/v1/security/import", auth.ActWriteSecurity, s.importSecurity)
 }
 
 type exceptionPatternJSON struct {
@@ -191,5 +198,123 @@ func (s *Server) allowFinding(w http.ResponseWriter, r *http.Request, p *auth.Pr
 		return err
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"closed": n})
+	return nil
+}
+
+const securityLogMax = 500
+
+// securityLog searches the lines about logins, sudo and accounts, which are kept for longer than the other logs (security.SecurityLog). It reads ClickHouse, so it checks the
+// permission itself.
+func (s *Server) securityLog(w http.ResponseWriter, r *http.Request, sc *query.Scope) error {
+	noStore(w)
+	p, ok := auth.PrincipalFrom(r.Context())
+	if !ok {
+		return &apiError{http.StatusForbidden, "permission_denied", "permission denied"}
+	}
+	if ae := authorize(p, auth.ActReadSecurity); ae != nil {
+		return ae
+	}
+	q := r.URL.Query()
+	now := time.Now().UTC()
+	f := security.SecurityLogFilter{HostID: q.Get("host_id"), Query: strings.TrimSpace(q.Get("q")), From: now.Add(-7 * 24 * time.Hour), To: now.Add(time.Minute), Limit: 100}
+	if len(f.Query) > 200 {
+		return badRequest("q: at most 200 bytes")
+	}
+	for name, to := range map[string]*time.Time{"from": &f.From, "to": &f.To} {
+		if v := q.Get(name); v != "" {
+			at, err := parseTime(v)
+			if err != nil {
+				return badRequest("%s: %v", name, err)
+			}
+			*to = at
+		}
+	}
+	if !f.From.Before(f.To) {
+		return badRequest("from must be before to")
+	}
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > securityLogMax {
+			return badRequest("limit must be between 1 and %d", securityLogMax)
+		}
+		f.Limit = n
+	}
+	f.Limit++
+	list, err := security.SecurityLog(r.Context(), sc, f)
+	if err != nil {
+		return err
+	}
+	more := len(list) == f.Limit
+	if more {
+		list = list[:len(list)-1]
+	}
+	set, err := s.security.Settings(r.Context(), p.OrgID)
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(list))
+	for _, x := range list {
+		out = append(out, map[string]any{"at": formatTime(x.At), "host_id": x.HostID, "host_name": x.HostName, "program": x.Program, "text": x.Text})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"lines": out, "has_more": more, "keep_days": set.LogKeepDays})
+	return nil
+}
+
+// securityCoverage says what is watched, what waits for a setting and what is off (security.Coverage).
+func (s *Server) securityCoverage(w http.ResponseWriter, r *http.Request, sc *query.Scope) error {
+	noStore(w)
+	p, ok := auth.PrincipalFrom(r.Context())
+	if !ok {
+		return &apiError{http.StatusForbidden, "permission_denied", "permission denied"}
+	}
+	if ae := authorize(p, auth.ActReadSecurity); ae != nil {
+		return ae
+	}
+	now := time.Now()
+	states, _, err := s.checkStates(r.Context(), sc, p.OrgID, now)
+	if err != nil {
+		return err
+	}
+	logs, err := security.SystemLogSenders(r.Context(), sc, now.Add(-24*time.Hour))
+	if err != nil {
+		return err
+	}
+	c, err := s.security.Coverage(r.Context(), p.OrgID, security.CoverageInput{States: states, SystemLog: logs})
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, struct {
+		*security.Coverage
+		EvaluatedAt string `json:"evaluated_at"`
+	}{c, formatTime(now)})
+	return nil
+}
+
+const maxImportBody = 2 << 20
+
+// importSecurity takes over what another tool knew (security.Import).
+func (s *Server) importSecurity(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	var in struct {
+		File   json.RawMessage `json:"file"`
+		DryRun bool            `json:"dry_run"`
+	}
+	if err := decodeJSONLimit(r, &in, maxImportBody); err != nil {
+		return err
+	}
+	// A misspelt field would otherwise be dropped without a word, and with it a limit such as the host.
+	dec := json.NewDecoder(bytes.NewReader(in.File))
+	dec.DisallowUnknownFields()
+	var f security.ImportFile
+	if err := dec.Decode(&f); err != nil {
+		return badRequest("file: %v", err)
+	}
+	rep, err := s.security.Import(r.Context(), p.OrgID, &f, in.DryRun, auth.Authorize(p, auth.ActManageReviews) == nil, s.securityActor(r, p))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, struct {
+		*security.ImportReport
+		Saved bool `json:"saved"`
+	}{rep, !in.DryRun})
 	return nil
 }

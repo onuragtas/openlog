@@ -31,17 +31,27 @@ func (s *Server) securityCompliance(w http.ResponseWriter, r *http.Request, sc *
 	if ae := authorize(p, auth.ActReadSecurity); ae != nil {
 		return ae
 	}
-	ctx, now := r.Context(), time.Now()
+	now := time.Now()
+	states, unmapped, err := s.checkStates(r.Context(), sc, p.OrgID, now)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"frameworks": security.Compliance(states), "unmapped_open": unmapped, "evaluated_at": formatTime(now)})
+	return nil
+}
+
+// checkStates says of every check whether it watches now. The view of the controls and the one of what is watched (security_operations.go) both stand on it.
+func (s *Server) checkStates(ctx context.Context, sc *query.Scope, orgID string, now time.Time) (map[string]security.CheckState, int, error) {
 	recent := func(q *query.Select, column string) *query.Select {
 		return q.Where(column+" >= fromUnixTimestamp64Nano({t_from:Int64})").Param("t_from", now.Add(-complianceData).UnixNano())
 	}
 	logs, err := complianceCount(ctx, sc, recent(security.SystemLogs(sc), "timestamp"))
 	if err != nil {
-		return err
+		return nil, 0, err
 	}
-	states, unmapped, err := s.security.ComplianceStates(ctx, p.OrgID, logs > 0)
+	states, unmapped, err := s.security.ComplianceStates(ctx, orgID, logs > 0)
 	if err != nil {
-		return err
+		return nil, 0, err
 	}
 	check := func(id string, active bool, reason string, open uint64) {
 		st := security.CheckState{Active: active, Open: int(open)}
@@ -54,19 +64,19 @@ func (s *Server) securityCompliance(w http.ResponseWriter, r *http.Request, sc *
 
 	hosts, err := complianceCount(ctx, sc, recent(sc.From(query.InventorySnapshots).Columns("uniqExact(host_id)"), "snapshot_time"))
 	if err != nil {
-		return err
+		return nil, 0, err
 	}
 	check(security.CheckInventory, hosts > 0, security.IdleNoData, 0)
 
 	hostFeed, appFeed, err := s.catalogFresh(ctx, now)
 	if err != nil {
-		return err
+		return nil, 0, err
 	}
 	services, err := complianceCount(ctx, sc, sc.From(query.ServicePackages).Final().Columns("uniqExact(service_name)").
 		Where("ecosystem IN {ecosystems:Array(String)}").Param("ecosystems", apps.Ecosystems).
 		WhereIn("service_name", recent(sc.From(query.ApmServiceHosts).Columns("service_name"), "last_seen").GroupBy("service_name")))
 	if err != nil {
-		return err
+		return nil, 0, err
 	}
 	for _, v := range []struct {
 		id    string
@@ -76,7 +86,7 @@ func (s *Server) securityCompliance(w http.ResponseWriter, r *http.Request, sc *
 	}{{security.CheckHostVulns, query.HostVulnerabilities, hosts > 0, hostFeed}, {security.CheckAppLibraries, query.ServiceVulnerabilities, services > 0, appFeed}} {
 		open, err := complianceCount(ctx, sc, sc.From(v.table).Final().Columns("uniqExact(vuln_id)").Where("resolved_at = toDateTime(0)"))
 		if err != nil {
-			return err
+			return nil, 0, err
 		}
 		reason := v.feed
 		if reason == "" && !v.data {
@@ -89,8 +99,7 @@ func (s *Server) securityCompliance(w http.ResponseWriter, r *http.Request, sc *
 			states[security.CheckExploited] = st
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"frameworks": security.Compliance(states), "unmapped_open": unmapped, "evaluated_at": formatTime(now)})
-	return nil
+	return states, unmapped, nil
 }
 
 // catalogFresh returns why the advisories of hosts and of applications cannot be relied on, "" when they can.
