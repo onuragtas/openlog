@@ -102,7 +102,7 @@ audit kurallarını okumaz ve değiştirmez; `auditd` çalışsa da çalışmasa
 - Bir script'in `Image` değeri, kernel'in gördüğü gibi, yorumlayıcısıdır; script'in kendisi komut satırındadır.
 - Sunucunun kendisine açılan bağlantılar dışarıdadır. UDP bildirilmez.
 - **İnternetten gelen bağlantılar**, TCP bağlantısı kabul edildiğinde kernel içinde adres ve porta göre sayılır; hiçbir pakete ve içeriğe bakılmaz. 5 dakikada bir, her program ve port için en çok 500 adresli (IPv6'da /64) tek olay olur. Daha fazlaysa en seyrek gelenler tutulur: proxy sürekli gelir, etrafından
-  dolaşan gelmez. Kernel'de iki bakış (20 saniye) arasında 8192 adres ve port çifti için yer vardır. Özel adresler dışarıda bırakılır.
+  dolaşan gelmez. Kernel'de iki bakış (20 saniye) arasında 8192 adres ve port çifti için yer vardır. Özel adresler dışarıda bırakılır. Container için port, içerideki porttur.
 - **Kernel modülleri:** imzasız ya da kernel'in parçası olmayan modül, bir paket ya da paketten DKMS getirmediyse yüklendiği anda bildirilir.
 - **Korunan dosyalar** (§8) `security_file_open` noktasında izlenir. Bu program yalnız dosya yazıldığında yüklenir. Kernel izin vermiyorsa (6.0 öncesi arm64) yalnız komut satırında dosyanın adı geçen programlar fark edilir.
 - **Programın sorduğu alan adı bildirilmez.** Kernel adı yalnız DNS sorgusunun paketinde ya da belleğinde görür; bu başkasının içeriğidir. Çözücünün kendi kaydı (`resolvectl monitor`, systemd-resolved önbelleği) yalnız root'a açıktır ve sensör root değildir.
@@ -209,11 +209,13 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 
 ## 9. Ne test edildi, ne edilmedi {#_9-what-was-tested-and-what-was-not}
 
-`agents/security/test/run.sh` hepsini geçici container'larda, gerçek PostgreSQL, Kafka, ClickHouse ve openlog ile tekrarlar. Son çalıştırma 2027-01-01 (arm64, kernel 7.2):
+`agents/security/test/run.sh` hepsini geçici container'larda, gerçek PostgreSQL, Kafka, ClickHouse ve openlog ile tekrarlar. Son çalıştırma 2027-01-01 (arm64, kernel 7.3):
 
 | Test | Debian 12 | Ubuntu 24.04 | Rocky Linux 9 |
 |---|---|---|---|
-| 13 zararsız saldırı, her biri 60 sn içinde bulgu | 9–21 sn | 9–20 sn | 9–21 sn |
+| 21 zararsız saldırı, her biri 60 sn içinde bulgu | 8–54 sn | 9–31 sn | 9–36 sn |
+| elle ve `useradd` ile eklenen hesap | biri bulgu, diğeri değil | aynı | aynı |
+| bağlantıdaki kabuğun kanıtı | geldi | geldi | geldi |
 | dosya eklenirken sensörün hafızası silindi | bulundu | bulundu | bulundu |
 | sensör durduruldu → `openlog.sensor-silent` (sınır 5 dk) | 205 sn | 211 sn | 211 sn |
 | sıradan güncelleme, yeniden kurulum ve yeni paketler | bulgu yok | bulgu yok | bulgu yok |
@@ -229,15 +231,15 @@ dosyalı büyük bir sunucu; `security_agent.mode: auto` ile ilk kurulum (günce
 
 ### §10'daki denetimler {#the-checks-of-§10}
 
-`agents/security/test/checks.sh` onları systemd ve Docker olan container'larda, paketteki servis gibi (kullanıcısı, yetkileri ve sandbox'ıyla) çalıştırır; `run.sh posture` gerçek bir backend'den geçirir. Son çalıştırma 2027-01-01 (arm64, kernel 7.2):
+`agents/security/test/checks.sh` onları systemd ve Docker olan container'larda, paketteki servis gibi (kullanıcısı, yetkileri ve sandbox'ıyla) çalıştırır; `run.sh posture` gerçek bir backend'den geçirir. Son çalıştırma 2027-01-01 (arm64, kernel 7.3):
 
 | Test | Ubuntu 22.04 | Ubuntu 24.04 | Debian 12 |
 |---|---|---|---|
 | Dağıtımın OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB ve Docker paketleri, 7 resmi image | hiçbir şey bildirilmedi, her denetim çalıştı | aynı | aynı |
-| yanlış olan 23 şey | her biri bildirildi | her biri bildirildi | her biri bildirildi |
+| yanlış olan 38 şey | her biri bildirildi | her biri bildirildi | her biri bildirildi |
 | hepsi düzeltildi | geriye bir şey kalmadı | geriye bir şey kalmadı | geriye bir şey kalmadı |
 
-Rocky Linux 9'da paketlerle karşılaştırma iki yönde de, systemd olmadan denendi. **Gerçek bir kurulumda denenmeyenler:** kernel modülleri (yalnız birim testi), Elasticsearch, OpenSearch ve Memcached (cevapları birim testinde yazılıdır), Docker dışındaki runtime'lar, milyonlarca dosyalı bir sunucu ve işletim sistemi bitiş listesinin
+Rocky Linux 9'da paketlerle karşılaştırma iki yönde de, systemd olmadan denendi. **Gerçek bir kurulumda denenmeyenler:** kernel modülleri (onları bildiren program gerçek bir kernel'e yüklendi, yabancı bir modül yüklenmedi), korunan dosyalar ve internetten bağlantılar amd64'te ya da 7.3 dışındaki bir kernel'de, kubelet, etcd, Consul, Jupyter, Kafka UI, Solr, CouchDB, Ollama, Netdata, Alertmanager, Grafana, cAdvisor ve InfluxDB (Prometheus ve Docker API'ye soruldu), Elasticsearch, OpenSearch ve Memcached (cevapları birim testinde yazılıdır), Docker dışındaki runtime'lar, milyonlarca dosyalı bir sunucu ve işletim sistemi bitiş listesinin
 her sürümün gerçek host'uyla karşılaştırılması.
 
 ## 10. Sunucunun ayarları (D-172) {#_10-how-the-host-is-set-up-d-172}

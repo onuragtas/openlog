@@ -104,7 +104,7 @@ neither reads nor changes audit's rules, and works the same whether `auditd` run
 - `Image` of a script is its interpreter, as the kernel sees it; the script is in the command line.
 - Connections to the host itself are left out. UDP is not reported.
 - **Connections from the internet** are counted in the kernel by address and port, when a TCP connection was accepted; no packet and no payload is looked at. Every 5 minutes they become one event for each program and port, with at most 500 addresses (of IPv6 the /64). When there are more, those that
-  came least often are kept: a proxy comes all the time, and who goes around it does not. In the kernel there is room for 8192 pairs of address and port between two looks (20 seconds). Private addresses are left out.
+  came least often are kept: a proxy comes all the time, and who goes around it does not. In the kernel there is room for 8192 pairs of address and port between two looks (20 seconds). Private addresses are left out. Of a container the port is the one inside it.
 - **Kernel modules** that are unsigned or not part of the kernel are reported the moment they are loaded, unless a package, or DKMS from one, brought them.
 - **Guarded files** (§8) are watched at `security_file_open`. This program is loaded only when files are named. Where the kernel does not allow it (arm64 before 6.0), only programs whose command line has the name of the file are noticed.
 - **The name a program asked for is not reported.** The kernel sees a name only in the packets or buffers of a DNS query, which are somebody else's payload, and the resolver's own record of it (`resolvectl monitor`, systemd-resolved's cache) is open to root only, which the sensor is not.
@@ -211,11 +211,13 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 
 ## 9. What was tested, and what was not
 
-`agents/security/test/run.sh` repeats all of it in throwaway containers against a real PostgreSQL, Kafka, ClickHouse and openlog. Last run on 2027-01-01 (arm64, kernel 7.2):
+`agents/security/test/run.sh` repeats all of it in throwaway containers against a real PostgreSQL, Kafka, ClickHouse and openlog. Last run on 2027-01-01 (arm64, kernel 7.3):
 
 | Test | Debian 12 | Ubuntu 24.04 | Rocky Linux 9 |
 |---|---|---|---|
-| 13 harmless attacks, each a finding within 60 s | 9–21 s | 9–20 s | 9–21 s |
+| 21 harmless attacks, each a finding within 60 s | 8–54 s | 9–31 s | 9–36 s |
+| an account added by hand, and by `useradd` | a finding, and none | the same | the same |
+| evidence of the shell on a connection | arrived | arrived | arrived |
 | sensor's memory deleted while a file was added | found | found | found |
 | sensor stopped → `openlog.sensor-silent` (limit 5 min) | 205 s | 211 s | 211 s |
 | ordinary upgrade, reinstallation and new packages | no finding | no finding | no finding |
@@ -231,15 +233,15 @@ millions of files; a first installation through `security_agent.mode: auto` (upd
 
 ### The checks of §10
 
-`agents/security/test/checks.sh` runs them as the packaged service does (its user, capabilities and sandbox) in containers with systemd and Docker, and `run.sh posture` sends them through a real backend. Last run on 2027-01-01 (arm64, kernel 7.2):
+`agents/security/test/checks.sh` runs them as the packaged service does (its user, capabilities and sandbox) in containers with systemd and Docker, and `run.sh posture` sends them through a real backend. Last run on 2027-01-01 (arm64, kernel 7.3):
 
 | Test | Ubuntu 22.04 | Ubuntu 24.04 | Debian 12 |
 |---|---|---|---|
 | OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB and Docker from the distribution, 7 official images | nothing reported, every check ran | the same | the same |
-| 23 things that are wrong | each reported | each reported | each reported |
+| 38 things that are wrong | each reported | each reported | each reported |
 | all of it put right | nothing left | nothing left | nothing left |
 
-On Rocky Linux 9 the comparison with the packages was tested both ways, without systemd. **Not tested on a real installation:** kernel modules (unit tests only), Elasticsearch, OpenSearch and Memcached (their answers are written into a unit test), runtimes other than Docker, a host with millions of files, and the list of an operating system's end
+On Rocky Linux 9 the comparison with the packages was tested both ways, without systemd. **Not tested on a real installation:** kernel modules (the program that reports them is loaded in a real kernel, and no foreign module was), guarded files and connections from the internet on amd64 or on a kernel other than 7.3, kubelet, etcd, Consul, Jupyter, Kafka UI, Solr, CouchDB, Ollama, Netdata, Alertmanager, Grafana, cAdvisor and InfluxDB (Prometheus and the Docker API were asked), Elasticsearch, OpenSearch and Memcached (their answers are written into a unit test), runtimes other than Docker, a host with millions of files, and the list of an operating system's end
 against real hosts of each release.
 
 ## 10. How the host is set up (D-172)

@@ -36,7 +36,7 @@ var services = []service{
 	{name: "Docker API", comm: []string{"dockerd"}, control: true, path: "/version", lets: `"ApiVersion"`},
 	{name: "kubelet", comm: []string{"kubelet"}, control: true, path: "/runningpods/", tls: true, lets: `"items"`, ports: []uint16{10250}},
 	{name: "etcd", comm: []string{"etcd"}, control: true, path: "/v3/kv/range", body: `{"key":"AA==","count_only":true}`, lets: `"header"`},
-	{name: "Jupyter", title: regexp.MustCompile(`\bjupyter[-_ ]?(?:lab|notebook|server|hub)|\bipykernel`), control: true, path: "/api/status", lets: `"kernels"`},
+	{name: "Jupyter", title: regexp.MustCompile(`\bjupyter[-_ ]?(?:lab|notebook|server|hub)`), control: true, path: "/api/status", lets: `"kernels"`},
 	{name: "Consul", comm: []string{"consul"}, control: true, path: "/v1/agent/self", lets: `"Config"`},
 	{name: "Kafka UI", title: regexp.MustCompile(`kafka-ui|kafbat|kafdrop|akhq`), control: true, path: "/api/clusters", lets: `"name"`},
 	{name: "Solr", title: regexp.MustCompile(`-Dsolr\.(?:solr\.home|install\.dir)`), control: true, path: "/solr/admin/info/system?wt=json", lets: `"solr_home"`},
