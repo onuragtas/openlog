@@ -137,7 +137,10 @@ func (h *Host) databases(ctx context.Context, r *result) error {
 			r.add(sensorevent.StateDatabaseExposed, object, "", "%s accepts connections on %s and asks for no password%s", d, join(outside), h.because(d))
 		case len(outside) > 0 && auth == unknown:
 			h.keep(r, sensorevent.CheckDatabases, sensorevent.StateDatabaseExposed, object)
+			h.keep(r, sensorevent.CheckDatabases, sensorevent.StateDatabaseReachable, object)
 			r.note("%s accepts connections on %s; whether it asks for a password could not be found out", d, join(outside))
+		case len(outside) > 0:
+			r.add(sensorevent.StateDatabaseReachable, object, "", "%s accepts connections on %s. It asks for a password, so whoever reaches the address can try some", d, join(outside))
 		case auth == lets && !sure:
 			r.note("%s asks for no password; which of its ports are published is not known, because only Docker writes that down", d)
 		case auth == lets:

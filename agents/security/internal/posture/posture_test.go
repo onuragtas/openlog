@@ -316,7 +316,7 @@ func TestDatabasesThatAreAsked(t *testing.T) {
 		"as Debian and Ubuntu install it":   {listen: loopback, answer: lets},
 		"on the address of the bridge only": {listen: bridge, answer: lets},
 		"open":                              {listen: everywhere, answer: lets, want: []string{"database_exposed Redis"}, asked: "192.0.2.7:6379"},
-		"with a password":                   {listen: everywhere, answer: asks, asked: "192.0.2.7:6379"},
+		"with a password":                   {listen: everywhere, answer: asks, want: []string{"database_reachable Redis"}, asked: "192.0.2.7:6379"},
 		"no answer":                         {listen: everywhere, answer: unknown, asked: "192.0.2.7:6379"},
 		"a container":                       {container: ctr, ports: `{"6379/tcp":null}`, listen: everywhere, answer: lets},
 		"a container, published":            {container: ctr, ports: `{"6379/tcp":[{"HostIp":"0.0.0.0","HostPort":"6390"}]}`, listen: everywhere, answer: lets, want: []string{"database_exposed Redis in container cache"}, asked: "172.17.0.9:6379"},
@@ -345,7 +345,9 @@ func TestDatabasesThatAreAsked(t *testing.T) {
 		now = unknown
 		f.want(sensorevent.CheckDatabases, "database_exposed Redis")
 		now = asks
-		f.want(sensorevent.CheckDatabases)
+		f.want(sensorevent.CheckDatabases, "database_reachable Redis")
+		now = unknown
+		f.want(sensorevent.CheckDatabases, "database_reachable Redis")
 	})
 }
 
@@ -593,6 +595,8 @@ func TestDatabaseWithoutBackup(t *testing.T) {
 	f.age("/var/lib/postgresql/16/main/PG_VERSION", 20*24*time.Hour)
 	f.want(sensorevent.CheckBackups, "backup_missing PostgreSQL")
 	f.put("/etc/cron.daily/pgbackup", "")
+	f.want(sensorevent.CheckBackups, "backup_local_only host")
+	f.put("/etc/cron.daily/pgbackup", "#!/bin/sh\npg_dump shop | gzip >/srv/x.gz\nrclone copy /srv/x.gz remote:backup\n")
 	f.want(sensorevent.CheckBackups)
 }
 

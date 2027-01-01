@@ -30,6 +30,8 @@ type tracker struct {
 	// fullAt is when the last complete report was queued, err what the last pass could not read.
 	fullAt time.Time
 	err    error
+	// passAt is when the files were last looked at.
+	passAt time.Time
 }
 
 type heldChange struct {
@@ -40,7 +42,7 @@ type heldChange struct {
 }
 
 func same(a, b *sensorevent.File) bool {
-	return a.Type == b.Type && a.SHA256 == b.SHA256 && a.Mode == b.Mode && a.UID == b.UID && a.GID == b.GID && a.Target == b.Target && slices.Equal(a.Keys, b.Keys)
+	return a.Type == b.Type && a.SHA256 == b.SHA256 && a.Mode == b.Mode && a.UID == b.UID && a.GID == b.GID && a.Target == b.Target && a.Stamp == b.Stamp && slices.Equal(a.Keys, b.Keys)
 }
 
 // pass compares what is there with what was reported and returns what to report. The first pass without a memory has nothing to compare with; a

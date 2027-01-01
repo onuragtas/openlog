@@ -56,15 +56,16 @@ const (
 
 // Sensor is a running sensor.
 type Sensor struct {
-	cfg     config.Config
-	version string
-	log     *slog.Logger
-	queue   *queue.Queue
-	client  *send.Client
-	files   *files.Collector
-	suid    *files.Collector // has its own state and its own loop: its walk can take minutes
-	db      *pkgdb.DB
-	started time.Time
+	cfg      config.Config
+	version  string
+	log      *slog.Logger
+	queue    *queue.Queue
+	client   *send.Client
+	files    *files.Collector
+	programs *files.Collector // the same, for programs without a package
+	suid     *files.Collector // has its own state and its own loop: its walk can take minutes
+	db       *pkgdb.DB
+	started  time.Time
 	// scanned: the first walk for setuid programs is over.
 	scanned atomic.Bool
 
@@ -85,6 +86,15 @@ type Sensor struct {
 	dropped int64
 	folder  *folder
 	recent  recentStarts
+	writers accountWriter
+	// recheck names checks that should not wait for their turn.
+	recheck chan string
+
+	guard   guard // of the goroutine that reads the kernel's events
+	inbound inbound
+
+	evidenceMu sync.Mutex
+	evidence   evidenceLimit
 
 	stMu         sync.Mutex
 	procs, conns bool
@@ -119,7 +129,8 @@ func New(cfg config.Config, version string, log *slog.Logger) (*Sensor, error) {
 	if err != nil {
 		return nil, fmt.Errorf("queue: %w", err)
 	}
-	s := &Sensor{cfg: cfg, version: version, log: log, queue: q, files: &files.Collector{}, suid: &files.Collector{}, db: &pkgdb.DB{}, started: time.Now(),
+	s := &Sensor{cfg: cfg, version: version, log: log, queue: q, files: &files.Collector{Watched: cfg.Watched}, suid: &files.Collector{},
+		programs: &files.Collector{Packages: &pkgdb.DB{}}, db: &pkgdb.DB{}, started: time.Now(), recheck: make(chan string, 8),
 		trackers: map[string]*tracker{}, folder: newFolder(), wakeFiles: make(chan struct{}, 1), wakeStatus: make(chan struct{}, 1), levels: make(chan struct{}, 1)}
 	for _, c := range sensorevent.Categories {
 		s.trackers[c] = &tracker{category: c}
@@ -243,7 +254,7 @@ func (s *Sensor) Run(ctx context.Context) error {
 	}
 	var wg sync.WaitGroup
 	for _, loop := range []func(context.Context){s.fileLoop, s.suidLoop, s.watchLoop, s.kernelLoop, s.flushLoop, s.sendLoop, s.statusLoop, s.budgetLoop,
-		s.postureLoop, s.decoyLoop, s.programLoop} {
+		s.postureLoop, s.decoyLoop, s.programLoop, s.unownedLoop, s.trailLoop} {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -271,7 +282,7 @@ func sleep(ctx context.Context, d time.Duration) bool {
 func (s *Sensor) fileLoop(ctx context.Context) {
 	var categories []string
 	for _, c := range sensorevent.Categories {
-		if c != sensorevent.CategorySUID {
+		if c != sensorevent.CategorySUID && c != sensorevent.CategoryPrograms {
 			categories = append(categories, c)
 		}
 	}
@@ -312,6 +323,16 @@ func (s *Sensor) suidLoop(ctx context.Context) {
 	}
 }
 
+// unownedLoop looks for programs no package owns. It has a loop of its own, because hashing large ones takes a while.
+func (s *Sensor) unownedLoop(ctx context.Context) {
+	for {
+		s.pass(ctx, s.programs, []string{sensorevent.CategoryPrograms})
+		if !sleep(ctx, suidEvery) {
+			return
+		}
+	}
+}
+
 func (s *Sensor) watchLoop(ctx context.Context) {
 	watch(ctx, s.files.WatchDirs, s.wakeFiles, s.log)
 }
@@ -320,14 +341,20 @@ func (s *Sensor) watchLoop(ctx context.Context) {
 func (s *Sensor) pass(ctx context.Context, c *files.Collector, categories []string) (held bool) {
 	saved := true
 	for _, category := range categories {
+		began := time.Now()
 		r := c.Collect(ctx, category)
 		if ctx.Err() != nil {
 			return false
+		}
+		if r.Skip {
+			continue
 		}
 		s.fileMu.Lock()
 		t := s.trackers[category]
 		was := t.err
 		changed, removed := t.pass(ctx, r, s.db, time.Now())
+		s.react(category, changed, t.passAt)
+		t.passAt = began
 		if r.Err != nil && was == nil {
 			s.log.Warn("files not read completely", "category", category, "error", r.Err)
 		}
@@ -366,6 +393,39 @@ func (s *Sensor) pass(ctx context.Context, c *files.Collector, categories []stri
 		s.fileMu.Unlock()
 	}
 	return held
+}
+
+// react does what cannot wait for openlog when files of a category changed. last is when they were looked at before.
+func (s *Sensor) react(category string, changed []sensorevent.File, last time.Time) {
+	if len(changed) == 0 {
+		return
+	}
+	switch category {
+	case sensorevent.CategoryAccounts:
+		s.mu.Lock()
+		by := s.writers.by(time.Now(), last, runningTool)
+		s.mu.Unlock()
+		for i := range changed {
+			changed[i].Writer = by
+		}
+		s.checkNow(sensorevent.CheckAccounts)
+	case sensorevent.CategoryPreload, sensorevent.CategoryPAM:
+		s.checkNow(sensorevent.CheckPreload)
+		for _, f := range changed {
+			if !f.Pristine {
+				s.takeEvidence(category, f.Path, 0)
+				return
+			}
+		}
+	}
+}
+
+// checkNow lets a check run without waiting for its turn.
+func (s *Sensor) checkNow(check string) {
+	select {
+	case s.recheck <- check:
+	default:
+	}
 }
 
 // report queues a file report. Call it with fileMu held.
@@ -408,7 +468,7 @@ func (s *Sensor) kernelLoop(ctx context.Context) {
 			}
 			continue
 		}
-		src, err := kernel.Open(s.cfg.Processes, s.cfg.Connections)
+		src, err := kernel.Open(kernel.Options{Processes: s.cfg.Processes, Connections: s.cfg.Connections, Guard: len(s.cfg.Guarded) > 0})
 		if err != nil {
 			s.setCapture(false, false, err.Error())
 			s.log.Warn("processes and connections are not watched", "error", err)
@@ -416,6 +476,9 @@ func (s *Sensor) kernelLoop(ctx context.Context) {
 				return
 			}
 			continue
+		}
+		for part, err := range src.Missing {
+			s.log.Warn("this kernel does not show everything", "missing", part, "error", err)
 		}
 		debug.FreeOSMemory() // the kernel's type description is megabytes, and is needed once
 		why := ""
@@ -432,7 +495,18 @@ func (s *Sensor) kernelLoop(ctx context.Context) {
 // listen reads events until the sensor stops or has to shed them.
 func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
 	users, at := s.files.Users(), time.Now()
-	e := &kernel.Enricher{Proc: "/proc", Level: src.Level}
+	e := &kernel.Enricher{Proc: "/proc", Level: src.Level, Commands: len(s.cfg.Guarded) > 0}
+	if s.cfg.Processes {
+		s.mu.Lock()
+		s.writers.since = time.Now()
+		s.mu.Unlock()
+	}
+	defer func() {
+		s.mu.Lock()
+		s.writers.since = time.Time{}
+		s.mu.Unlock()
+		s.guard.looked, s.guard.found = time.Time{}, time.Time{}
+	}()
 	e.User = func(uid uint32) string {
 		if n := users[uid]; n != "" {
 			return n
@@ -446,6 +520,8 @@ func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
 		if now.After(next) {
 			next = now.Add(time.Second)
 			s.queue.AddLost(src.Lost())
+			s.refreshGuard(src, now)
+			s.accepted(src, now)
 			if now.Sub(at) > time.Minute {
 				users, at = s.files.Users(), now
 			}
@@ -463,19 +539,31 @@ func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
 		case *kernel.Exec:
 			p := e.Process(x)
 			s.recent.add(&p, now)
+			if why := critical(&p); why != "" {
+				s.takeEvidence(why, p.Program, p.PID)
+			}
+			s.named(&p, now)
 			s.mu.Lock()
+			s.writers.started(&p, now)
 			if s.folder.process(&p, now, s.shedLevel() >= 1) {
 				s.push(send.Event{Kind: sensorevent.KindProcess, At: now, Body: p})
 			}
 			s.mu.Unlock()
 		case *kernel.Connect:
 			if c, ok := e.Connection(x); ok {
+				if sensorevent.Tool(c.Program) == sensorevent.ToolShell && !strings.HasSuffix(c.Program, "/busybox") && public(c.RemoteIP) {
+					s.takeEvidence("shell_connection", c.Program, c.PID)
+				}
 				s.mu.Lock()
 				if s.folder.connection(&c, now) {
 					s.push(send.Event{Kind: sensorevent.KindConnection, At: now, Body: c})
 				}
 				s.mu.Unlock()
 			}
+		case *kernel.Opened:
+			s.opened(e, x, now)
+		case *kernel.Module:
+			s.module(ctx, e, x)
 		}
 	}
 }

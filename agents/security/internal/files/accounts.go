@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
@@ -106,4 +107,20 @@ func (c *Collector) groups() []sensorevent.Group {
 		out = append(out, g)
 	})
 	return out
+}
+
+// Inode is the number of a file.
+func Inode(fi fs.FileInfo) uint64 {
+	if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+		return st.Ino
+	}
+	return 0
+}
+
+// Changed is when the inode of a file changed last, which no program can set.
+func Changed(fi fs.FileInfo) time.Time {
+	if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+		return changeTime(st)
+	}
+	return time.Time{}
 }

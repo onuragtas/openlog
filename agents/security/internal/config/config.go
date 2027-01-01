@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -30,7 +31,9 @@ const (
 	DefaultCPUPercent  = 2.0
 	DefaultMemoryBytes = 100 << 20
 
-	maxDecoys = 50
+	maxDecoys  = 50
+	maxWatched = 100
+	maxGuarded = 100
 )
 
 // Config is the resolved configuration.
@@ -49,12 +52,28 @@ type Config struct {
 	// Checks looks at how the host is set up (posture). Decoys are files nobody has a reason to open.
 	Checks bool
 	Decoys []string
+	// Watched are files and directories of which every change is reported.
+	Watched []string
+	// Guarded are files that only some programs may open.
+	Guarded []Guarded
+	// BackupHours is the age from which the newest backup is too old; 0 = judged by how often backups came.
+	BackupHours int
 	// Programs reports which programs the services run (program-origin.md).
 	Programs    bool
 	QueueBytes  int64
 	CPUPercent  float64
 	MemoryBytes int64
 }
+
+// Guarded is a file, or a preset that names several, and the programs that may open it: a name such as java, or a path.
+type Guarded struct {
+	// Preset is "" for a single file. Path is the file, or the directory of the preset, "" = the usual ones.
+	Preset, Path string
+	Programs     []string
+}
+
+// PresetJenkins are the files with which every password kept in Jenkins can be read.
+const PresetJenkins = "jenkins"
 
 type infraYAML struct {
 	LicenseKey string `yaml:"license_key"`
@@ -113,14 +132,35 @@ func Load(getenv func(string) string) (Config, error) {
 			return c, errors.New("OPENLOG_SECURITY_CPU_PERCENT: must be between 0.1 and 100")
 		}
 	}
-	for _, d := range strings.FieldsFunc(get("OPENLOG_SECURITY_DECOYS"), func(r rune) bool { return r == ',' }) {
-		if d = strings.TrimSpace(d); d == "" {
-			continue
+	for _, l := range []struct {
+		name string
+		to   *[]string
+		max  int
+	}{{"OPENLOG_SECURITY_DECOYS", &c.Decoys, maxDecoys}, {"OPENLOG_SECURITY_WATCH", &c.Watched, maxWatched}} {
+		for _, d := range list(get(l.name), ',') {
+			if !cleanPath(d) || len(*l.to) == l.max {
+				return c, fmt.Errorf("%s: at most %d absolute paths, separated by commas", l.name, l.max)
+			}
+			*l.to = append(*l.to, d)
 		}
-		if !filepath.IsAbs(d) || filepath.Clean(d) != d || len(c.Decoys) == maxDecoys {
-			return c, fmt.Errorf("OPENLOG_SECURITY_DECOYS: at most %d absolute paths, separated by commas", maxDecoys)
+	}
+	for _, d := range c.Watched {
+		// The sensor does not read the hashes of passwords, and /proc and /sys are no files.
+		if slices.Contains([]string{"/", "/etc/shadow", "/etc/shadow-", "/etc/gshadow", "/etc/gshadow-", "/proc", "/sys", "/dev"}, d) || strings.HasPrefix(d, "/proc/") || strings.HasPrefix(d, "/sys/") || strings.HasPrefix(d, "/dev/") {
+			return c, fmt.Errorf("OPENLOG_SECURITY_WATCH: %s cannot be watched", d)
 		}
-		c.Decoys = append(c.Decoys, d)
+	}
+	for _, g := range list(get("OPENLOG_SECURITY_GUARD"), ',') {
+		x, err := parseGuarded(g)
+		if err != nil || len(c.Guarded) == maxGuarded {
+			return c, fmt.Errorf("OPENLOG_SECURITY_GUARD: %q: must be jenkins, jenkins:/directory or /file=program|program", g)
+		}
+		c.Guarded = append(c.Guarded, x)
+	}
+	if v := get("OPENLOG_SECURITY_BACKUP_HOURS"); v != "" {
+		if c.BackupHours, err = strconv.Atoi(v); err != nil || c.BackupHours < 1 || c.BackupHours > 24*366 {
+			return c, errors.New("OPENLOG_SECURITY_BACKUP_HOURS: must be between 1 and 8784")
+		}
 	}
 	if c.LicenseKey == "" {
 		return c, fmt.Errorf("no license key: set license_key in %s or OPENLOG_LICENSE_KEY", file)
@@ -131,4 +171,37 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	c.Endpoint = strings.TrimRight(c.Endpoint, "/")
 	return c, nil
+}
+
+func list(s string, by rune) []string {
+	var out []string
+	for _, v := range strings.FieldsFunc(s, func(r rune) bool { return r == by }) {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func cleanPath(p string) bool { return filepath.IsAbs(p) && filepath.Clean(p) == p }
+
+// parseGuarded reads "/file=java|restic", "jenkins", "jenkins:/srv/jenkins" and "jenkins=restic". Java may read the files of Jenkins whatever else is named.
+func parseGuarded(s string) (Guarded, error) {
+	what, programs, _ := strings.Cut(s, "=")
+	g := Guarded{Path: strings.TrimSpace(what), Programs: list(programs, '|')}
+	if preset, dir, _ := strings.Cut(g.Path, ":"); preset == PresetJenkins {
+		g.Preset, g.Path, g.Programs = preset, dir, append(g.Programs, "java")
+		if dir == "" {
+			return g, nil
+		}
+	}
+	if !cleanPath(g.Path) || len(g.Programs) == 0 {
+		return g, errors.New("not a file and its programs")
+	}
+	for _, p := range g.Programs {
+		if strings.Contains(p, "/") && !cleanPath(p) {
+			return g, errors.New("not a program")
+		}
+	}
+	return g, nil
 }

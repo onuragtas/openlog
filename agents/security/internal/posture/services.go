@@ -57,7 +57,7 @@ func systemctl(ctx context.Context, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "systemctl", args...)
-	cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "HOME=/nonexistent"}
+	cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "HOME=/nonexistent", "TZ=UTC"}
 	b, err := cmd.Output()
 	return string(b), err
 }
@@ -177,6 +177,7 @@ const (
 // Nothing of a backup is read.
 func (h *Host) backups(ctx context.Context, r *result) error {
 	jobs := 0
+	h.offHost = copies{}
 	err := h.backupTimers(ctx, r, &jobs)
 	if errors.Is(err, errNoSystemd) {
 		err = nil
@@ -190,11 +191,61 @@ func (h *Host) backups(ctx context.Context, r *result) error {
 	if err := h.backupDirs(ctx, r, &jobs); err != nil {
 		return err
 	}
-	return h.withoutBackup(r, jobs)
+	if err := h.withoutBackup(r, jobs); err != nil {
+		return err
+	}
+	if c := h.offHost; len(c.jobs) > 0 && !c.away {
+		r.add(sensorevent.StateBackupLocal, "host", "", "the backups of this host (%s) stay on it: nothing in the jobs copies them to another machine. If another machine fetches them, accept this finding",
+			strings.Join(c.jobs[:min(len(c.jobs), 10)], ", "))
+	}
+	return nil
 }
 
+// copies is what is known about where the backups go.
+type copies struct {
+	jobs []string
+	// away: a job, a program or a mount takes them off the host, or one could not be read.
+	away bool
+}
+
+// awayWord is a tool or a target that is another machine. restic and borg keep their repository on the same disk when they are told to, and are taken at their word.
+var awayWord = regexp.MustCompile(`(?i)\b(?:rclone|restic|borg|borgmatic|duplicity|duplicati|kopia|aws\s+(?:--\S+\s+)*s3|s3cmd|s5cmd|s4cmd|mc\s+(?:cp|mirror)|gsutil|gcloud\s+storage|azcopy|b2|scp|sftp|lftp|ftp|wal-g|wal-e|pgbackrest|barman|rsnapshot|zfs\s+send|btrfs\s+send|ssh|megacmd|swift\s+upload|ncftpput)\b|\brsync\b[^\n|;]*\s\S+:|\bcurl\b[^\n|;]*\s(?:-T|--upload-file|-F|--data-binary)\b|\brsync://`)
+
+// awayCopy is a job that is not called a backup and copies files to another machine.
+var awayCopy = regexp.MustCompile(`\b(?:rclone|s3cmd|s5cmd|aws\s+s3|azcopy|gsutil|scp|sftp|lftp)\b|\brsync\b.*\s\S+:`)
+
+// job notes what a job runs. The command and the script it starts are searched for a word that means another machine, and nothing of them is kept.
+func (h *Host) job(name, command string) {
+	c := &h.offHost
+	if !slices.Contains(c.jobs, name) {
+		c.jobs = append(c.jobs, name)
+	}
+	if awayWord.MatchString(command) {
+		c.away = true
+	}
+	for _, w := range words(command) {
+		w = strings.Trim(w, ";,")
+		if !path.IsAbs(w) || strings.HasPrefix(w, "/dev/") || strings.ContainsAny(w, "$*") {
+			continue
+		}
+		b, err := readIn(h.Root, w, 256<<10)
+		switch {
+		case err != nil || len(b) < 2:
+		case string(b[:2]) != "#!": // a program of its own: what it does cannot be told
+			if !shellLike.MatchString(path.Base(w)) && !interpreters.MatchString(path.Base(w)) && !localDump.MatchString(path.Base(w)) {
+				c.away = true
+			}
+		case awayWord.Match(b):
+			c.away = true
+		}
+	}
+}
+
+// localDump are programs that write where they are told on this host.
+var localDump = regexp.MustCompile(`^(?:pg_dump(?:all)?|pg_basebackup|mysqldump|mariadb-dump|mongodump|redis-cli|sqlite3|tar|gzip|zstd|xz|cp|find|docker|podman|test|env|nice|ionice|flock|timeout|systemd-cat|logger|mkdir|date|rm|mv|cat|savelog)$`)
+
 func (h *Host) backupTimers(ctx context.Context, r *result, jobs *int) error {
-	timers, err := h.units(ctx, "*.timer", "Unit", "ActiveState", "UnitFileState")
+	timers, err := h.units(ctx, "*.timer", "Unit", "ActiveState", "UnitFileState", "LastTriggerUSec")
 	if err != nil {
 		return err
 	}
@@ -202,6 +253,7 @@ func (h *Host) backupTimers(ctx context.Context, r *result, jobs *int) error {
 	if err != nil {
 		return err
 	}
+	var running []string
 	byID := map[string]unit{}
 	for _, s := range services {
 		byID[s["Id"]] = s
@@ -214,18 +266,49 @@ func (h *Host) backupTimers(ctx context.Context, r *result, jobs *int) error {
 		on := t["ActiveState"] == "active"
 		switch {
 		case !on && t["UnitFileState"] != "enabled":
-			continue // came with a package and was never switched on
+			// One that came with a package and was never switched on is none. One that ran until somebody switched it off is.
+			if slices.Contains(h.Memory.BackupTimers, id) {
+				running = append(running, id)
+				r.add(sensorevent.StateBackupStale, id, "", "the timer %s ran until it was switched off, so the backup is not made any more", id)
+			}
 		case !on:
 			*jobs++
 			r.add(sensorevent.StateBackupStale, id, "", "the timer %s is enabled and does not run, so the backup is not made", id)
 		default:
 			*jobs++
+			running = append(running, id)
+			h.job(id, execPath(s["ExecStart"]))
 			if res := s["Result"]; res != "" && res != "success" {
 				r.add(sensorevent.StateBackupFailed, id, "", "the last run of %s ended with %s (exit status %s)", t["Unit"], res, s["ExecMainStatus"])
+			} else if age := h.now().Sub(unixMicro(t["LastTriggerUSec"])); h.BackupHours > 0 && t["LastTriggerUSec"] != "" && age > time.Duration(h.BackupHours)*time.Hour && age < 10*365*24*time.Hour {
+				r.add(sensorevent.StateBackupStale, id, "", "%s last ran more than %d hours ago, which is the limit set on this host", t["Unit"], h.BackupHours)
 			}
 		}
 	}
+	// A timer whose unit file is gone is not missed: whoever deletes it has replaced it.
+	h.Memory.BackupTimers = running
 	return nil
+}
+
+// execPath is the command in what systemctl shows as "{ path=/x ; argv[]=/x --y ; ignore_errors=no ; ... }".
+func execPath(s string) string {
+	var out []string
+	for part := range strings.SplitSeq(s, " ; ") {
+		if _, v, ok := strings.Cut(part, "argv[]="); ok {
+			out = append(out, v)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+func unixMicro(s string) time.Time {
+	// systemctl prints "Fri 2027-01-01 03:00:01 UTC"; --timestamp=unix came later than the versions this runs with.
+	for _, layout := range []string{"Mon 2006-01-02 15:04:05 MST", "@"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
 }
 
 var (
@@ -252,7 +335,11 @@ func (h *Host) backupCron(r *result, jobs *int) error {
 				return err
 			}
 			for l := range strings.Lines(string(b)) {
-				if l = strings.TrimSpace(l); l == "" || l[0] == '#' || cronAssign.MatchString(l) || !backupWord.MatchString(l) {
+				if l = strings.TrimSpace(l); l == "" || l[0] == '#' || cronAssign.MatchString(l) {
+					continue
+				}
+				if !backupWord.MatchString(l) {
+					h.offHost.away = h.offHost.away || awayCopy.MatchString(l) // a job of its own that carries the copies away
 					continue
 				}
 				h.cronJob(r, l, c.user, fi, jobs)
@@ -262,8 +349,9 @@ func (h *Host) backupCron(r *result, jobs *int) error {
 	for _, d := range []string{"hourly", "daily", "weekly", "monthly"} {
 		found, _ := filepath.Glob(h.abs("/etc/cron." + d + "/*"))
 		for _, f := range found {
-			if name := filepath.Base(f); backupWord.MatchString(name) && !strings.Contains(name, ".") {
+			if name := filepath.Base(f); backupWord.MatchString(name) && !strings.Contains(name, ".") && !notBackup.MatchString(name) {
 				*jobs++
+				h.job("cron."+d+"/"+name, "/etc/cron."+d+"/"+name)
 			}
 		}
 	}
@@ -290,6 +378,7 @@ func (h *Host) cronJob(r *result, l string, user bool, file fs.FileInfo, jobs *i
 		return
 	}
 	*jobs++
+	h.job("cron: "+name, command)
 	if prog := f[n]; path.IsAbs(prog) && !strings.ContainsAny(prog, `$*?;&|'"`) {
 		name = path.Base(prog)
 		if _, err := inRoot(h.Root, prog); gone(err) {
@@ -302,6 +391,9 @@ func (h *Host) cronJob(r *result, l string, user bool, file fs.FileInfo, jobs *i
 		return
 	}
 	limit := 2*cronEvery(schedule) + 24*time.Hour
+	if h.BackupHours > 0 {
+		limit = time.Duration(h.BackupHours) * time.Hour
+	}
 	old := func(t time.Time) bool { return h.now().Sub(t) > limit }
 	// A log that is not there yet, or a job that was changed lately, says nothing.
 	if full, err := inRoot(h.Root, m[1]); err == nil && old(file.ModTime()) {

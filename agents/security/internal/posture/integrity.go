@@ -251,3 +251,14 @@ func (h *Host) moduleOwner(ctx context.Context, db packages, name, file string) 
 	owners, err = db.Owners(ctx, []string{source})
 	return owners[source], err
 }
+
+// ModuleSource finds the file of a module of the running kernel, and the package it comes from.
+func (h *Host) ModuleSource(ctx context.Context, name string) (owner, file string, err error) {
+	release, err := h.read("/proc/sys/kernel/osrelease")
+	if err != nil {
+		return "", "", err
+	}
+	file = h.moduleFiles(strings.TrimSpace(release))[strings.ReplaceAll(name, "-", "_")]
+	owner, err = h.moduleOwner(ctx, h.pkgs(), name, file)
+	return owner, file, err
+}

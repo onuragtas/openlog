@@ -65,15 +65,22 @@ func TestInTheKernel(t *testing.T) {
 			a.Close()
 			c.Close()
 		}
+		var ns syscall.Stat_t
+		if err := syscall.Stat("/proc/self/ns/net", &ns); err != nil {
+			t.Fatal(err)
+		}
 		var n uint64
 		for _, a := range s.Accepted() {
 			if int(a.Port) == port && a.IP.String() == own {
 				n += a.Count
-				var ns syscall.Stat_t
-				if err := syscall.Stat("/proc/self/ns/net", &ns); err != nil || uint32(ns.Ino) != a.NetNs {
-					t.Errorf("namespace %d, want %d (%v)", a.NetNs, ns.Ino, err)
+				if uint32(ns.Ino) != a.NetNs {
+					t.Errorf("namespace %d, want %d", a.NetNs, ns.Ino)
 				}
 			}
+		}
+		place := Place{NetNs: uint32(ns.Ino), Port: uint16(port)}
+		if l := Listeners("/proc", map[Place]bool{place: true}); !strings.HasSuffix(l[place].Program, "kernel.test") || l[place].Container {
+			t.Errorf("who listens: %+v", l)
 		}
 		if n != 3 {
 			t.Errorf("%d accepted connections were counted, want 3", n)

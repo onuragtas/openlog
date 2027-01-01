@@ -38,6 +38,10 @@ type Host struct {
 	Decoys []string
 	// SelfRead are those of them the sensor opens all the time, because it watches the directory they are in.
 	SelfRead []string
+	// Guarded names the files only some programs may open; nil = none.
+	Guarded func() []string
+	// BackupHours is the age from which the newest backup is too old, 0 = judged by how often backups came.
+	BackupHours int
 	// Pace is called between small pieces of work; it sleeps to stay within the budget. nil = no limit.
 	Pace func()
 
@@ -49,6 +53,8 @@ type Host struct {
 
 	// Memory is what has to survive a restart of the sensor.
 	Memory Memory
+
+	offHost copies // of the run of the check of backups
 }
 
 // Memory is what the checks remember between runs.
@@ -60,6 +66,8 @@ type Memory struct {
 	RestartsAt time.Time        `json:"restarts_at,omitzero"`
 	// TaintBoot is the boot during which a module that taints the kernel was seen.
 	TaintBoot string `json:"taint_boot,omitempty"`
+	// BackupTimers are timers of backups that were seen running.
+	BackupTimers []string `json:"backup_timers,omitempty"`
 }
 
 // packages is what the checks ask the package manager.
@@ -90,6 +98,12 @@ func Checks() []Check {
 		{sensorevent.CheckReboot, often, (*Host).reboot},
 		{sensorevent.CheckDecoys, often, (*Host).decoys},
 		{sensorevent.CheckBackups, often, (*Host).backups},
+		{sensorevent.CheckOpenServices, often, (*Host).openServices},
+		{sensorevent.CheckContainers, often, (*Host).containerRights},
+		{sensorevent.CheckAccounts, often, (*Host).accounts},
+		{sensorevent.CheckPreload, often, (*Host).preload},
+		{sensorevent.CheckHardening, often, (*Host).hardening},
+		{sensorevent.CheckGuarded, often, (*Host).guarded},
 		{sensorevent.CheckContainerCode, seldom, (*Host).containerCode},
 		{sensorevent.CheckWebshells, seldom, (*Host).webshells},
 		{sensorevent.CheckPackages, seldom, (*Host).packageFiles},
@@ -98,8 +112,9 @@ func Checks() []Check {
 
 // result collects what a check finds.
 type result struct {
-	items []sensorevent.PostureItem
-	notes []string
+	items    []sensorevent.PostureItem
+	notes    []string
+	controls []sensorevent.HardeningControl
 }
 
 func (r *result) add(state, object, reason, format string, args ...any) {
@@ -147,7 +162,7 @@ func (h *Host) Run(ctx context.Context, c Check) (p sensorevent.Posture, ok bool
 		r.items = r.items[:sensorevent.MaxPostureItems]
 		err = errors.Join(err, fmt.Errorf("more than %d results; the rest is left out", sensorevent.MaxPostureItems))
 	}
-	p = sensorevent.Posture{Check: c.Name, Complete: err == nil, Items: r.items, Notes: r.notes[:min(len(r.notes), sensorevent.MaxPostureNotes)]}
+	p = sensorevent.Posture{Check: c.Name, Complete: err == nil, Items: r.items, Controls: r.controls, Notes: r.notes[:min(len(r.notes), sensorevent.MaxPostureNotes)]}
 	if err != nil {
 		p.Error = clean(mask.Text(err.Error()), 500)
 		return p, true // what was known stays known

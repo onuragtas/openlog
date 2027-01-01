@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/onuragtas/openlog/agents/security/internal/config"
 	"github.com/onuragtas/openlog/agents/security/internal/files"
 	"github.com/onuragtas/openlog/agents/security/internal/posture"
 	"github.com/onuragtas/openlog/agents/security/internal/queue"
@@ -98,8 +99,17 @@ func (s *Sensor) postureLoop(ctx context.Context) {
 			}
 			debug.FreeOSMemory()
 		}
-		if !sleep(ctx, checksTick) {
+		next := time.NewTimer(checksTick)
+		select {
+		case <-ctx.Done():
+			next.Stop()
 			return
+		case <-next.C:
+		case name := <-s.recheck:
+			next.Stop()
+			if t := state[name]; t != nil {
+				t.due = time.Time{}
+			}
 		}
 	}
 }
@@ -115,8 +125,21 @@ func checkShare(share, used, limit float64) float64 {
 	return min(max(share, minCheckShare), maxCheckShare)
 }
 
+func configured(cfg *config.Config) *posture.Host {
+	h := &posture.Host{Decoys: cfg.Decoys, BackupHours: cfg.BackupHours}
+	s := &Sensor{cfg: *cfg}
+	h.Guarded = func() []string {
+		var out []string
+		for _, g := range s.guardedFiles() {
+			out = append(out, g.path)
+		}
+		return out
+	}
+	return h
+}
+
 func (s *Sensor) checkedHost() *posture.Host {
-	h := &posture.Host{Decoys: s.cfg.Decoys}
+	h := configured(&s.cfg)
 	if b, err := os.ReadFile(s.checksFile()); err == nil {
 		_ = json.Unmarshal(b, &h.Memory)
 	}
@@ -124,8 +147,9 @@ func (s *Sensor) checkedHost() *posture.Host {
 }
 
 // Check runs every check once without sending anything, for -checks.
-func Check(ctx context.Context, decoys []string) []sensorevent.Posture {
-	h := &posture.Host{Decoys: decoys, SelfRead: readsItself(ctx, decoys)}
+func Check(ctx context.Context, cfg *config.Config) []sensorevent.Posture {
+	h := configured(cfg)
+	h.SelfRead = readsItself(ctx, cfg.Decoys)
 	var out []sensorevent.Posture
 	for _, c := range posture.Checks() {
 		p, ok := h.Run(ctx, c)

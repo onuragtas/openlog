@@ -79,6 +79,9 @@ const (
 	StateHardening = "hardening"
 )
 
+// CheckLogs is the check of notices about logs. It has no result of its own.
+const CheckLogs = "logs"
+
 // States of a Notice.
 const (
 	StateGuardedRead  = "guarded_read"

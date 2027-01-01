@@ -39,7 +39,7 @@ func run() int {
 			fmt.Fprintf(os.Stderr, "capabilities: %v\n", err)
 			return 1
 		}
-		return printChecks(cfg.Decoys)
+		return printChecks(&cfg)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "configuration: %v\n", err)
@@ -86,20 +86,23 @@ func test(cfg config.Config) int {
 	} else {
 		fmt.Printf("host key:    %s of host %s\n", fingerprint, id)
 	}
-	if src, err := kernel.Open(kernel.Options{Processes: cfg.Processes, Connections: cfg.Connections}); err != nil {
+	if src, err := kernel.Open(kernel.Options{Processes: cfg.Processes, Connections: cfg.Connections, Guard: len(cfg.Guarded) > 0}); err != nil {
 		fmt.Printf("processes:   not watched: %v\n", err)
 	} else {
+		for part, err := range src.Missing {
+			fmt.Printf("%-12s not watched: %v\n", part+":", err)
+		}
 		src.Close()
 		fmt.Printf("processes:   %t\nconnections: %t\n", cfg.Processes, cfg.Connections)
 	}
 	return code
 }
 
-func printChecks(decoys []string) int {
+func printChecks(cfg *config.Config) int {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	enc.SetEscapeHTML(false)
-	if err := enc.Encode(sensor.Check(context.Background(), decoys)); err != nil {
+	if err := enc.Encode(sensor.Check(context.Background(), cfg)); err != nil {
 		return 1
 	}
 	return 0
