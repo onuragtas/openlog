@@ -3,7 +3,7 @@ module github.com/onuragtas/openlog/agents/go/instrumentation/chi
 go 1.26.0
 
 require (
-	github.com/onuragtas/openlog/agents/go v0.1.170
+	github.com/onuragtas/openlog/agents/go v0.1.171
 	go.opentelemetry.io/otel/sdk v1.47.0
 )
 
