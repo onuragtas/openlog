@@ -52,6 +52,7 @@ func (s *Server) accountRoutes(mux *http.ServeMux) {
 	public("POST /api/v1/auth/login", s.login)
 	public("POST /api/v1/auth/device", s.loginDevice)
 	s.twoFactorRoutes(public, authed) // two_factor.go
+	s.stepUpRoutes(authed)            // step_up.go
 	public("POST /api/v1/auth/signup", s.signup)
 	public("POST /api/v1/invitations/lookup", s.lookupInvitation)
 	public("POST /api/v1/invitations/accept", s.acceptInvitation)
@@ -168,6 +169,8 @@ type meJSON struct {
 	CSRFToken     *string        `json:"csrf_token"`
 	// TwoFactor is null for API keys.
 	TwoFactor *twoFactorJSON `json:"two_factor"`
+	// StepUp is in the answer to a device session only (step_up.go).
+	StepUp *stepUpJSON `json:"step_up,omitempty"`
 }
 
 func meResponse(res auth.MeResult) meJSON {
@@ -199,6 +202,12 @@ func meResponse(res auth.MeResult) meJSON {
 	}
 	if tf := res.TwoFactor; tf != nil {
 		out.TwoFactor = &twoFactorJSON{Enabled: tf.Enabled, Available: tf.Available, RecoveryCodesLeft: tf.CodesLeft}
+	}
+	if x := res.StepUp; x != nil {
+		out.StepUp = &stepUpJSON{Available: x.Available}
+		if !x.Until.IsZero() {
+			out.StepUp.ElevatedUntil = optTime(&x.Until)
+		}
 	}
 	return out
 }

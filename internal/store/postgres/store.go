@@ -952,7 +952,7 @@ func (s *Store) Cleanup(ctx context.Context, now time.Time) (sessions, failures 
 	if _, err := s.pool.Exec(ctx, `DELETE FROM email_verifications WHERE expires_at < $1 OR used_at < $1`, cutoff); err != nil {
 		return sessions, tag.RowsAffected(), err
 	}
-	for _, q := range []string{`DELETE FROM pending_sign_ins WHERE expires_at < $1`, `DELETE FROM sign_in_throttle WHERE drained_at < $1`,
+	for _, q := range []string{`DELETE FROM pending_sign_ins WHERE expires_at < $1`, `DELETE FROM device_elevations WHERE expires_at < $1`, `DELETE FROM sign_in_throttle WHERE drained_at < $1`,
 		`DELETE FROM sign_in_failures WHERE last_at < $1::timestamptz - interval '6 days'`, `DELETE FROM sign_in_origins WHERE last_at < $1::timestamptz - interval '180 days'`,
 		`DELETE FROM user_two_factor WHERE confirmed_at IS NULL AND created_at < $1`} {
 		if _, err := s.pool.Exec(ctx, q, cutoff); err != nil {

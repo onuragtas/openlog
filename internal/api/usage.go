@@ -153,8 +153,13 @@ func (s *Server) writeUsageError(w http.ResponseWriter, route string, err error)
 
 // isSuperadmin: a signed-in user with a verified e-mail address in OPENLOG_SUPERADMIN_EMAILS.
 func (s *Server) isSuperadmin(p *auth.Principal) bool {
+	return isUser(p) && s.operatorAddress(p)
+}
+
+// operatorAddress reports whether the address of p is an operator's, whatever kind of session p has. Alone it permits nothing.
+func (s *Server) operatorAddress(p *auth.Principal) bool {
 	u := s.usage
-	return u != nil && u.Superadmin != nil && isUser(p) && p.EmailVerified && u.Superadmin(p.Email)
+	return u != nil && u.Superadmin != nil && p.IsUser() && p.EmailVerified && u.Superadmin(p.Email)
 }
 
 // ---- response shapes ----
