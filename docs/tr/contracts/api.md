@@ -2185,7 +2185,7 @@ veritabanı gibi bir açık adlandırmıyorsa da her zaman atılır. Yazılımı
 düzeltmeleriyle karşılaştırılır, dağıtımın kendi derlemesinde düzeltmediğini söyledikleriyle değil.
 
 #### Düzeltme var mı {#whether-there-is-a-fix}
-`fix_state`, `fixed_in`'in neden dolu ya da boş olduğunu söyler. `fixed_in` yalnızca bu host'un depolarının sunabildiği bir sürümdür.
+`fix_state`, `fixed_in`'in neden dolu ya da boş olduğunu söyler. `fixed_in`, host'un sürümü için yayınlanmış ve host'ta olmayan bir abonelik istemeyen sürümdür.
 
 | `fix_state` | Anlamı |
 |---|---|
@@ -2193,6 +2193,21 @@ düzeltmeleriyle karşılaştırılır, dağıtımın kendi derlemesinde düzelt
 | `subscription` | düzeltme yalnızca aboneler içindir: `subscription` `Ubuntu Pro` (ESM) ya da `SUSE LTSS`, `subscription_fix` ise sürümdür. Kurulu bir ESM paketi olan host'ta Ubuntu Pro vardır ve `available` alır |
 | `wont_fix` | Debian buna `unimportant` diyor (o zaman severity `low` olur) ya da sürümün ömrü dolmuş |
 | `none` | yayınlanmış düzeltme yok. Ubuntu da bazı açıkları düzeltmemeye karar verir, ama feed bunu taşımadığı için burada iddia edilmez |
+
+#### Güncelleme hiçbir şeyi değiştirmediğinde {#when-an-update-changes-nothing}
+Yayınlanmış her düzeltme host'a kurulamaz: o zaman "düzeltilmiş sürümü kur" kaç kez çalıştırılırsa çalıştırılsın bir şey yapmaz (D-182). Nedenini `blocked` söyler;
+`offered`, host'un depolarındaki en yeni sürümdür.
+
+| `blocked` | Anlamı | openlog nereden biliyor |
+|---|---|---|
+| `dropped` | dağıtım yeni kaynağı bu paket olmadan derliyor. Ubuntu 24.04'te mesa 24.2.8'den 25.2.8'e geçince `libglapi-mesa`'ya olan budur. Eskisi, kaldırılana kadar kalır | host'un paket listeleri: dağıtımın kendi depolarında yeni kaynağın aynı mimarideki paketleri var, bu paket yok |
+| `held` | `apt-mark hold`. `apt-get install` paketi değiştirmeden önce sorar, `apt-get upgrade` atlar | dpkg'nin durumu |
+| `not_offered` | host listeleri son okuduğunda depolarda düzeltme yoktu: güvenlik deposu tanımlı değil, mirror geride ya da listeler eski | paket listeleri |
+| `others_fixed` | kaynağın bu host'taki başka bir paketinde düzeltme var. Ya bu paket artık derlenmiyor ya da son güncelleme onu atladı; hangisi olduğunu yalnızca depolar söyler | kurulu paketler. Agent'ın paket listelerini bildirmediği yerde kullanılır |
+
+Infra agent apt'nin paket listelerini (`/var/lib/apt/lists`) arka planda, yalnızca değiştiklerinde ve en çok saatte bir okur. Hiçbir şey çalıştırmaz, hiçbir depoya sormaz. apt'nin
+sıkıştırılmış tuttuğu listeler (Docker image'larında olduğu gibi) ile dnf, zypper ve apk'nınkiler okunmaz. Pin'ler (`/etc/apt/preferences`) değerlendirilmez. Eski bir
+agent ya da eski bir sunucu bunların hepsini dışarıda bırakır; başka bir şey değişmez.
 
 #### Kapsam {#coverage}
 Boş liste yalnızca kontrol edilebilen bir host için iyi haberdir. Her eşleştirme bunun ne kadar olduğunu söyler ve iki konsol da gösterir.
@@ -2245,6 +2260,7 @@ bir satır **bazı host'larda güncellenecek tek bir pakettir**. Kernel ise **ho
 | `action` | Ne zaman | `commands` |
 |---|---|---|
 | `update` | düzeltilmiş bir sürüm var | sürümün paket yöneticisi, kurulu paketlerin adlarıyla |
+| `remove` | etkilenen paketlerin hepsi dağıtımın artık derlemediği paketler (`dropped`). `packages` onları, `dropped_in` onlarsız derlenen sürümü söyler; `version_to` boştur | nelerin gideceğini gösteren bir simülasyon ve kaldırma |
 | `reboot` | kurulu en yeni kernel'de host'un düzeltilebilir açıklarının hiçbiri yok, ama çalışan o değil | `sudo reboot` |
 | `update_reboot` | çalışan kernel'in kurulu olmayan bir düzeltmesi var | güncelleme ve ayrı satırda reboot |
 | `remove_kernel` | açıklar yalnızca çalışmayan kurulu kernel'lerde | |
@@ -2258,8 +2274,19 @@ openlog `commands`'ı hiçbir zaman çalıştırmaz; kopyalamak içindir. Paket 
 girmez. RPM host'u tek bir kernel sürümü bildirir; eksik olan yalnızca reboot ise orada `update_reboot` yazar. openlog güncellendikten sonra
 `reboot` görünmesi için kernel'in bir kez yeniden eşleştirilmesi gerekir.
 
+**Kaldırmak**, pakete bağımlı olanları da götürür; bu yüzden ilk komut yalnızca listeler (`apt-get -s remove`) ve listede ihtiyaç duyulan bir şey varsa durulur.
+Böyle bir paket başka bir paket için kurulmuşsa ve artık kimse ona ihtiyaç duymuyorsa `sudo apt-get autoremove` da onu kaldırır.
+
+`notes`, bir güncellemenin neden hiçbir şeyi değiştirmeyebileceğini ve o zaman ne yapılacağını söyler; her birinin kendi `commands`'ı vardır. `blocked` nedeni taşıyanlar
+`packages`'ı ve görüldüğü `hosts` sayısını da verir; `dropped` olan paket güncelleme komutuna girmez. `not_offered` ve `others_fixed` yoksa `hosts: 0` olan tek bir genel
+öneri bulunur: `check` depolarda ne olduğunu gösterir, `kept_back` apt'nin kernel'i dışarıda bırakırken ne demek istediğini açıklar. Ubuntu güncellemeleri kademeli
+dağıtır (phasing); bu, `apt-get upgrade`'i tutar, paketleri adıyla veren `update` komutunu tutmaz.
+
+Bir uygulama tanımadığı `action`'ı paket ve komutlarla gösterir, `reason`'ını tanımadığı notu göstermez. `remove`'dan eski uygulamalar doğru komutların üstünde buna
+güncelleme der.
+
 `coverage` aşağıdakidir. İçinde kapsam dışı host varken boş bir `work`, "yapılacak iş yok" diye okunamaz. Bir id'nin satırı ayrıca `hosts` (en fazla 500;
-her biri kendisine gereken sürüm ve `evidence` ile) ve `vulnerabilities` (ilk 100) döner. İçinde açık kalan bir şey yoksa `404`. `limit` konsollarda 50,
+her biri kendisine gereken sürüm, `blocked` ve `evidence` ile) ve `vulnerabilities` (ilk 100) döner. İçinde açık kalan bir şey yoksa `404`. `limit` konsollarda 50,
 varsayılan ve en fazla 500'dür. Eski bir sunucu ikisine de `404` der; konsollar o zaman CVE listesini gösterir.
 
 ### `GET /api/v1/vulnerabilities?severity=&host_id=&q=&sort=&dir=&limit=&offset=` {#get-api-v1-vulnerabilities-severity-host-id-sort-dir-limit-offset}

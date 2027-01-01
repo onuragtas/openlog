@@ -2,7 +2,7 @@
 // host that is covered, so whatever shows such a list shows this next to it.
 import { useTranslation } from "react-i18next";
 import type { VulnCoverage, VulnCoverageSummary, VulnFinding } from "@/api/vulnerabilities";
-import { builtPackages, upgradeText } from "@/lib/vulnerabilities";
+import { blockedOf, builtPackages, upgradeText } from "@/lib/vulnerabilities";
 
 const BOX = "rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning-text";
 
@@ -46,9 +46,13 @@ export function CoverageSummary({ coverage }: { coverage: VulnCoverageSummary | 
 export function FixCell({ finding: f }: { finding: VulnFinding }) {
   const { t } = useTranslation();
   const state = f.fix_state;
+  const blocked = blockedOf(f);
   return (
     <>
-      {upgradeText(f)}
+      {blocked === "dropped" ? f.version : upgradeText(f)}
+      {blocked && (
+        <p className="font-sans text-warning-text">{blocked === "not_offered" && f.offered ? t("vulnerabilities.blocked.not_offered_version", { version: f.offered }) : t(`vulnerabilities.blocked.${blocked}`)}</p>
+      )}
       {state === "subscription" && <p className="font-sans text-warning-text">{t("vulnerabilities.fix.subscription", { name: f.subscription ?? "", version: f.subscription_fix ?? "" })}</p>}
       {(state === "wont_fix" || state === "none") && <p className="font-sans text-muted-foreground">{t(`vulnerabilities.fix.${state}`)}</p>}
     </>

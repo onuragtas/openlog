@@ -34,6 +34,7 @@ export const vulnerabilitiesQuery = (severity: VulnSeverity | undefined, list: L
   });
 
 export type VulnWork = S["VulnWork"];
+export type VulnWorkNote = S["VulnWorkNote"];
 export type VulnWaiting = S["VulnWaiting"];
 
 /** The findings as work to do (D-167): what to do now, or one of the counted groups. The server decides the order. */

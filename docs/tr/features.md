@@ -358,6 +358,10 @@ Sunucularınızın zaten bildirdiği paketler, yayınlanmış güvenlik duyurula
 paket ya da kernel'i güncelleme, reboot veya temizlik bekleyen tek bir sunucudur. Önce sahada istismar edilenler (CISA'nın KEV kataloğu), sonra çalışan ve ağa açık olanlar,
 sonra kritik ve yüksek olanlar gelir. Satırı açınca sunucular, CVE'ler, cevabın neye dayandığı ve kopyalanacak komut görünür; openlog komutu hiçbir zaman çalıştırmaz.
 
+Bazen güncelleme hiçbir şey yapmaz; anlaşılabildiği yerde satır nedenini söyler. Dağıtımın **artık derlemediği** bir paket hiç düzeltme almaz, yapılacak iş onu
+kaldırmaktır: ilk komut yalnızca onunla birlikte nelerin gideceğini gösterir. Paket hold'da (sürümü sabitlenmiş) da olabilir, düzeltme sunucunun depolarına henüz ulaşmamış da. Bunu
+infra agent'ın Debian ve Ubuntu'da apt'nin paket listelerini okuması sağlar; diğerlerinde satır, depoların ne sunduğunu gösteren bir komut verir.
+
 Şimdi bir şey yapamayacağınız kayıtlar listenin altında, açılabilen bir sayıdır: henüz düzeltmesi olmayanlar, yalnızca abonelere açık düzeltmeler, çalışmayan eski
 kernel'ler, orta ve düşük önemdekiler. İstismar edilen bir açık, düzeltmesi olmasa da her zaman listelenir. openlog'un kontrol edemediği sunucular temiz diye değil, kapsam
 dışı diye gösterilir. **Tüm CVE'ler**, duyuru başına bir satırlık listedir; EPSS'i ve paket ya da CVE araması vardır.

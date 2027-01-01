@@ -9196,6 +9196,92 @@ class LTr extends L {
   }
 
   @override
+  String vulnActionRemove(String packages) {
+    return '$packages paketini kaldır';
+  }
+
+  @override
+  String vulnExplainRemove(
+    String package,
+    String to,
+    String packages,
+    String from,
+  ) {
+    return 'Dağıtım $package $to sürümünü $packages olmadan derliyor; kurulu $from bu yüzden hiç güncelleme almaz. İlk komut yalnızca nelerin gideceğini gösterir. Listede ihtiyacınız olan bir şey varsa durun, yoksa ikincisini çalıştırın.';
+  }
+
+  @override
+  String vulnNoteHeld(String packages) {
+    return '$packages: hold\'da (sürümü sabitlenmiş). apt, hold\'daki bir paketi değiştirmeden önce sorar; olağan upgrade ise onu atlar. Onaylamadan önce neden hold\'a alındığını öğrenin.';
+  }
+
+  @override
+  String vulnNoteNotOffered(String packages) {
+    return '$packages: sunucu depolarını son okuduğunda daha yeni bir sürüm yoktu. Komut da bir şey bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.';
+  }
+
+  @override
+  String vulnNoteNotOfferedVersion(String packages, String version) {
+    return '$packages: sunucu depolarını son okuduğunda yalnızca $version vardı. Komut daha yenisini bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.';
+  }
+
+  @override
+  String vulnNoteOthersFixed(String packages, String package) {
+    return '$packages: $package kaynağının diğer paketlerinde düzeltme zaten var. Ya son güncelleme bunu atladı ve yukarıdaki komut getirir, ya da dağıtım bu paketi artık derlemiyor. Aşağıdaki ilk komutu çalıştırın: daha yeni sürüm göstermiyorsa paketi kaldırın. İkinci komut yalnızca nelerin gideceğini gösterir; listede ihtiyacınız olan bir şey varsa durun.';
+  }
+
+  @override
+  String vulnNoteDropped(String packages) {
+    return '$packages: dağıtım artık derlemiyor, bu yüzden yukarıdaki komutta yok. Aşağıdaki ilk komut yalnızca nelerin gideceğini gösterir. Listede ihtiyacınız olan bir şey varsa durun, yoksa ikincisini çalıştırın.';
+  }
+
+  @override
+  String get vulnNoteCheck =>
+      'Hiçbir şey güncellenmezse bu komut sunucunun depolarında ne olduğunu gösterir. Daha yeni sürüm yoksa düzeltme oraya henüz ulaşmamıştır ya da dağıtım paketi artık derlemiyordur. Daha yenisi varsa paket hold\'dadır ya da pin\'lenmiştir.';
+
+  @override
+  String get vulnNoteKeptBack =>
+      'apt kernel\'i dışarıda bırakırsa: “kept back” çoğunlukla hold\'daki bir paket demektir ve bu komut onları listeler. “Deferred due to phasing”, Ubuntu\'nun güncellemeyi kademeli dağıttığı anlamına gelir; birkaç gün içinde kendiliğinden gelir.';
+
+  @override
+  String get vulnBlockedHeld => 'Hold\'da';
+
+  @override
+  String get vulnBlockedNotOffered => 'Sunucunun depolarında yok';
+
+  @override
+  String vulnBlockedNotOfferedVersion(String version) {
+    return 'Sunucunun depolarında yalnızca $version var';
+  }
+
+  @override
+  String get vulnBlockedOthersFixed =>
+      'Kaynağın diğer paketlerinde düzeltme var';
+
+  @override
+  String get vulnBlockedDropped => 'Dağıtım artık derlemiyor: kaldırın';
+
+  @override
+  String vulnActionOther(String package) {
+    return '$package: komutlara bakın';
+  }
+
+  @override
+  String get vulnExplainOther =>
+      'Uygulamanın bu sürümü bu tür bir işi henüz tanımıyor. Komutlar sunucudan gelir; çalıştırmadan önce ne yaptıklarını okuyun.';
+
+  @override
+  String vulnNoteHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sunucuda',
+      one: '$count sunucuda',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get vulnWorkNeverRuns =>
       'openlog yalnızca okur. Komutu sunucuda siz çalıştırın.';
 

@@ -1542,6 +1542,36 @@ enum VulnFindingFixState {
   }
 }
 
+/// VulnBlocked of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum VulnBlocked {
+  held('held'),
+  notOffered('not_offered'),
+  othersFixed('others_fixed'),
+  dropped('dropped'),
+  check('check'),
+  keptBack('kept_back'),
+  empty(''),
+  unknown('');
+
+  const VulnBlocked(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static VulnBlocked fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// VulnAnswer of the contract.
 ///
 /// `unknownToThisBuild` is not in the contract: it is what a value this build has never
@@ -4788,6 +4818,7 @@ enum InventoryChangeCategory {
 /// throwing on a screen that would otherwise have worked.
 enum VulnWorkAction {
   update('update'),
+  remove('remove'),
   reboot('reboot'),
   updateReboot('update_reboot'),
   removeKernel('remove_kernel'),
@@ -12470,6 +12501,8 @@ class VulnFinding {
     this.fixState,
     this.subscription,
     this.subscriptionFix,
+    this.blocked,
+    this.offered,
     required this.summary,
     required this.firstSeen,
     required this.lastSeen,
@@ -12500,6 +12533,8 @@ class VulnFinding {
       fixState: _opt(m, 'fix_state', path, VulnFindingFixState.fromJson),
       subscription: _opt(m, 'subscription', path, _str),
       subscriptionFix: _opt(m, 'subscription_fix', path, _str),
+      blocked: _opt(m, 'blocked', path, VulnBlocked.fromJson),
+      offered: _opt(m, 'offered', path, _str),
       summary: _req(m, 'summary', path, _str),
       firstSeen: _req(m, 'first_seen', path, _time),
       lastSeen: _req(m, 'last_seen', path, _time),
@@ -12529,6 +12564,8 @@ class VulnFinding {
     if (fixState != null) 'fix_state': fixState!.wire,
     'subscription': ?subscription,
     'subscription_fix': ?subscriptionFix,
+    if (blocked != null) 'blocked': blocked!.wire,
+    'offered': ?offered,
     'summary': summary,
     'first_seen': firstSeen.toUtc().toIso8601String(),
     'last_seen': lastSeen.toUtc().toIso8601String(),
@@ -12556,6 +12593,8 @@ class VulnFinding {
   final VulnFindingFixState? fixState;
   final String? subscription;
   final String? subscriptionFix;
+  final VulnBlocked? blocked;
+  final String? offered;
   final String summary;
   final DateTime firstSeen;
   final DateTime lastSeen;
@@ -33291,6 +33330,9 @@ class VulnWork {
     required this.exposed,
     required this.firstSeen,
     required this.commands,
+    this.packages,
+    this.droppedIn,
+    this.notes,
   });
 
   factory VulnWork.fromJson(Object? json, [String path = 'VulnWork']) {
@@ -33320,6 +33362,15 @@ class VulnWork {
       exposed: _req(m, 'exposed', path, VulnAnswer.fromJson),
       firstSeen: _req(m, 'first_seen', path, _time),
       commands: _req(m, 'commands', path, (v, p) => _list<String>(v, p, _str)),
+      packages: _opt(m, 'packages', path, (v, p) => _list<String>(v, p, _str)),
+      droppedIn: _opt(m, 'dropped_in', path, _str),
+      notes: _opt(
+        m,
+        'notes',
+        path,
+        (v, p) =>
+            _list<VulnWorkNote>(v, p, (v, p) => VulnWorkNote.fromJson(v, p)),
+      ),
     );
   }
 
@@ -33343,6 +33394,9 @@ class VulnWork {
     'exposed': exposed.wire,
     'first_seen': firstSeen.toUtc().toIso8601String(),
     'commands': commands,
+    'packages': ?packages,
+    'dropped_in': ?droppedIn,
+    if (notes != null) 'notes': [for (final e in notes!) e.toJson()],
   };
 
   final String id;
@@ -33364,6 +33418,9 @@ class VulnWork {
   final VulnAnswer exposed;
   final DateTime firstSeen;
   final List<String> commands;
+  final List<String>? packages;
+  final String? droppedIn;
+  final List<VulnWorkNote>? notes;
 }
 
 /// `VulnWaitingCount` of the openlog API contract.
@@ -33401,6 +33458,7 @@ class VulnWorkHost {
     required this.running,
     required this.exposed,
     required this.evidence,
+    this.blocked,
   });
 
   factory VulnWorkHost.fromJson(Object? json, [String path = 'VulnWorkHost']) {
@@ -33414,6 +33472,7 @@ class VulnWorkHost {
       running: _req(m, 'running', path, VulnAnswer.fromJson),
       exposed: _req(m, 'exposed', path, VulnAnswer.fromJson),
       evidence: _req(m, 'evidence', path, _str),
+      blocked: _opt(m, 'blocked', path, VulnBlocked.fromJson),
     );
   }
 
@@ -33426,6 +33485,7 @@ class VulnWorkHost {
     'running': running.wire,
     'exposed': exposed.wire,
     'evidence': evidence,
+    if (blocked != null) 'blocked': blocked!.wire,
   };
 
   final String hostId;
@@ -33436,6 +33496,7 @@ class VulnWorkHost {
   final VulnAnswer running;
   final VulnAnswer exposed;
   final String evidence;
+  final VulnBlocked? blocked;
 }
 
 /// `VulnWorkVulnerability` of the openlog API contract.
@@ -35395,6 +35456,42 @@ class VulnCoverageGap {
   final String release;
   final String osName;
   final int hosts;
+}
+
+/// `VulnWorkNote` of the openlog API contract.
+class VulnWorkNote {
+  const VulnWorkNote({
+    required this.reason,
+    required this.packages,
+    required this.hosts,
+    required this.version,
+    required this.commands,
+  });
+
+  factory VulnWorkNote.fromJson(Object? json, [String path = 'VulnWorkNote']) {
+    final m = _obj(json, path);
+    return VulnWorkNote(
+      reason: _req(m, 'reason', path, VulnBlocked.fromJson),
+      packages: _req(m, 'packages', path, (v, p) => _list<String>(v, p, _str)),
+      hosts: _req(m, 'hosts', path, _int),
+      version: _req(m, 'version', path, _str),
+      commands: _req(m, 'commands', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'reason': reason.wire,
+    'packages': packages,
+    'hosts': hosts,
+    'version': version,
+    'commands': commands,
+  };
+
+  final VulnBlocked reason;
+  final List<String> packages;
+  final int hosts;
+  final String version;
+  final List<String> commands;
 }
 
 /// Used for domains only
