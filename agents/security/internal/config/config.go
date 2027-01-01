@@ -29,6 +29,8 @@ const (
 	DefaultQueueBytes  = 64 << 20
 	DefaultCPUPercent  = 2.0
 	DefaultMemoryBytes = 100 << 20
+
+	maxDecoys = 50
 )
 
 // Config is the resolved configuration.
@@ -44,9 +46,12 @@ type Config struct {
 	Timeout    time.Duration
 	// Processes and Connections switch the kernel events off when false. Files are always watched.
 	Processes, Connections bool
-	QueueBytes             int64
-	CPUPercent             float64
-	MemoryBytes            int64
+	// Checks looks at how the host is set up (posture). Decoys are files nobody has a reason to open.
+	Checks      bool
+	Decoys      []string
+	QueueBytes  int64
+	CPUPercent  float64
+	MemoryBytes int64
 }
 
 type infraYAML struct {
@@ -59,7 +64,7 @@ type infraYAML struct {
 // watch a host and tell nobody.
 func Load(getenv func(string) string) (Config, error) {
 	c := Config{IdentityDir: filepath.Join(DefaultInfraState, hostidentity.Subdir), RuntimeDir: DefaultRuntimeDir, StateDir: DefaultStateDir, LogLevel: "info",
-		Timeout: 20 * time.Second, Processes: true, Connections: true, QueueBytes: DefaultQueueBytes, CPUPercent: DefaultCPUPercent, MemoryBytes: DefaultMemoryBytes}
+		Timeout: 20 * time.Second, Processes: true, Connections: true, Checks: true, QueueBytes: DefaultQueueBytes, CPUPercent: DefaultCPUPercent, MemoryBytes: DefaultMemoryBytes}
 	get := func(name string) string { return strings.TrimSpace(getenv(name)) }
 
 	file, explicit := DefaultInfraConfig, false
@@ -86,7 +91,8 @@ func Load(getenv func(string) string) (Config, error) {
 			*to = v
 		}
 	}
-	for name, to := range map[string]*bool{"OPENLOG_SECURITY_PROCESSES": &c.Processes, "OPENLOG_SECURITY_CONNECTIONS": &c.Connections} {
+	for name, to := range map[string]*bool{"OPENLOG_SECURITY_PROCESSES": &c.Processes, "OPENLOG_SECURITY_CONNECTIONS": &c.Connections,
+		"OPENLOG_SECURITY_CHECKS": &c.Checks} {
 		if v := get(name); v != "" {
 			if *to, err = strconv.ParseBool(v); err != nil {
 				return c, fmt.Errorf("%s: must be true or false", name)
@@ -104,6 +110,15 @@ func Load(getenv func(string) string) (Config, error) {
 		if c.CPUPercent, err = strconv.ParseFloat(v, 64); err != nil || !(c.CPUPercent >= 0.1 && c.CPUPercent <= 100) {
 			return c, errors.New("OPENLOG_SECURITY_CPU_PERCENT: must be between 0.1 and 100")
 		}
+	}
+	for _, d := range strings.FieldsFunc(get("OPENLOG_SECURITY_DECOYS"), func(r rune) bool { return r == ',' }) {
+		if d = strings.TrimSpace(d); d == "" {
+			continue
+		}
+		if !filepath.IsAbs(d) || filepath.Clean(d) != d || len(c.Decoys) == maxDecoys {
+			return c, fmt.Errorf("OPENLOG_SECURITY_DECOYS: at most %d absolute paths, separated by commas", maxDecoys)
+		}
+		c.Decoys = append(c.Decoys, d)
 	}
 	if c.LicenseKey == "" {
 		return c, fmt.Errorf("no license key: set license_key in %s or OPENLOG_LICENSE_KEY", file)

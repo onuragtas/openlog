@@ -84,6 +84,7 @@ type Sensor struct {
 	pending []send.Event
 	dropped int64
 	folder  *folder
+	recent  recentStarts
 
 	stMu         sync.Mutex
 	procs, conns bool
@@ -241,7 +242,8 @@ func (s *Sensor) Run(ctx context.Context) error {
 		}
 	}
 	var wg sync.WaitGroup
-	for _, loop := range []func(context.Context){s.fileLoop, s.suidLoop, s.watchLoop, s.kernelLoop, s.flushLoop, s.sendLoop, s.statusLoop, s.budgetLoop} {
+	for _, loop := range []func(context.Context){s.fileLoop, s.suidLoop, s.watchLoop, s.kernelLoop, s.flushLoop, s.sendLoop, s.statusLoop, s.budgetLoop,
+		s.postureLoop, s.decoyLoop} {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -460,6 +462,7 @@ func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
 		switch x := rec.(type) {
 		case *kernel.Exec:
 			p := e.Process(x)
+			s.recent.add(&p, now)
 			s.mu.Lock()
 			if s.folder.process(&p, now, s.shedLevel() >= 1) {
 				s.push(send.Event{Kind: sensorevent.KindProcess, At: now, Body: p})
