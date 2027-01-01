@@ -3411,6 +3411,112 @@ class OpenlogClient {
     body: {'enabled': enabled},
   );
 
+  /// The mailbox with the DMARC reports, and what they say about each domain.
+  Future<SecurityDmarc> securityDmarc() async =>
+      SecurityDmarc.fromJson(await _send('GET', '/api/v1/security/dmarc'));
+
+  /// Replaces the settings. A null [mailbox] removes the mailbox; a password
+  /// that is left out keeps the stored one.
+  Future<SecurityDmarc> updateSecurityDmarc({
+    required int minMessages,
+    required Map<String, Object?>? mailbox,
+  }) async => SecurityDmarc.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/security/dmarc/settings',
+      body: {'min_messages': minMessages, 'mailbox': mailbox},
+    ),
+  );
+
+  /// Reads the mailbox within a minute, from its first e-mail when asked to.
+  Future<void> readSecurityDmarc({required bool fromStart}) => _send(
+    'POST',
+    '/api/v1/security/dmarc/read',
+    body: {'from_start': fromStart},
+  );
+
+  Future<SecurityDmarcDomainDetail> securityDmarcDomain(String domain) async =>
+      SecurityDmarcDomainDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/dmarc/domains/${Uri.encodeComponent(domain)}',
+        ),
+      );
+
+  /// Lets a forwarder or a mailing list fail for a domain.
+  Future<SecurityDmarcDomainDetail> allowSecurityDmarcSource(
+    String domain,
+    String network,
+    String note,
+  ) async => SecurityDmarcDomainDetail.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/dmarc/domains/${Uri.encodeComponent(domain)}/allowed',
+      body: {'network': network, 'note': note},
+    ),
+  );
+
+  Future<void> deleteSecurityDmarcSource(String id) => _send(
+    'DELETE',
+    '/api/v1/security/dmarc/allowed/${Uri.encodeComponent(id)}',
+  );
+
+  /// What has to come from the CI, and how the comparison stands.
+  Future<SecurityOrigin> securityOrigin() async =>
+      SecurityOrigin.fromJson(await _send('GET', '/api/v1/security/origin'));
+
+  Future<SecurityOrigin> updateSecurityOrigin({
+    required String state,
+    required List<String> paths,
+    required List<String> imagePrefixes,
+  }) async => SecurityOrigin.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/security/origin/settings',
+      body: {'state': state, 'paths': paths, 'image_prefixes': imagePrefixes},
+    ),
+  );
+
+  /// Says that what runs now is right; only in the preview. Answers with how
+  /// many programs that were.
+  Future<int> acceptSecurityOrigin(String reason) async {
+    final body = await _send(
+      'POST',
+      '/api/v1/security/origin/accept',
+      body: {'reason': reason},
+    );
+    return body is Map && body['accepted'] is int ? body['accepted'] as int : 0;
+  }
+
+  /// What runs, with the build each is from; what is wrong first.
+  Future<SecurityOriginProgramPage> securityOriginPrograms({
+    String hostId = '',
+    String verdict = '',
+    String q = '',
+    int limit = 50,
+    int offset = 0,
+  }) async => SecurityOriginProgramPage.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/security/origin/programs',
+        q,
+        extra: {
+          if (hostId.isNotEmpty) 'host_id': hostId,
+          if (verdict.isNotEmpty) 'verdict': verdict,
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
+  /// The last builds the CI sent.
+  Future<SecurityBuildPage> securityBuilds() async =>
+      SecurityBuildPage.fromJson(
+        await _send('GET', '/api/v1/security/builds?limit=10'),
+      );
+
   /// Who is in the organization.
   Future<MemberPage> members() async =>
       MemberPage.fromJson(await _send('GET', '/api/v1/members'));

@@ -39,6 +39,7 @@ import 'analytics.dart';
 import 'rum.dart';
 import 'sampling.dart';
 import 'security.dart';
+import 'security_origin.dart';
 import 'security_sensor.dart';
 import 'saved_views.dart';
 import 'status.dart';
@@ -424,6 +425,12 @@ class Sections {
       SecuritySensorsController(client);
   late final SecurityOutboundController securityOutbound =
       SecurityOutboundController(client);
+  late final SecurityDmarcController securityDmarc = SecurityDmarcController(
+    client,
+  );
+  late final SecurityOriginController securityOrigin = SecurityOriginController(
+    client,
+  );
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
   AppVulnerabilitiesController appVulnerabilities({String service = ''}) =>
@@ -706,6 +713,8 @@ class Sections {
     securityCompliance,
     securitySensors,
     securityOutbound,
+    securityDmarc,
+    securityOrigin,
     logs,
     logPatterns,
     logVolume,

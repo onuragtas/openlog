@@ -4134,6 +4134,264 @@
       }
     }
   },
+  "dmarcIntro": "Who sends e-mail in the name of your domains. Receivers such as mail providers report this every day to the address in the rua= part of a domain's DMARC record; openlog reads those reports.",
+  "dmarcDomains": "Domains",
+  "dmarcDomainsHint": "The domains you have proven, over the last 30 days. Reports about other domains are not used.",
+  "dmarcNoDomains": "No domain is proven yet, so no report is used.",
+  "dmarcPolicy": "Policy",
+  "dmarcMessages": "Messages",
+  "dmarcPassed": "Passed DMARC",
+  "dmarcSources": "Senders",
+  "dmarcSourcesHint": "Addresses that sent e-mail with this domain in From, those that need a decision first. SPF and DKIM count when they passed for this domain. A report is a claim of whoever sent it.",
+  "dmarcLastReport": "Last report",
+  "dmarcNoReports": "No report in 30 days",
+  "dmarcNotCurrent": "no report for 3 days, findings stay as they are",
+  "dmarcReady": "Ready for p=reject",
+  "dmarcLastSeen": "Last seen",
+  "dmarcAllow": "Allow",
+  "dmarcAllowed": "Allowed",
+  "dmarcAllowedHint": "Forwarders and mailing lists that fail for a good reason. They are never reported as unknown, and a stricter policy is not proposed while they fail.",
+  "dmarcNoAllowed": "None.",
+  "dmarcNetwork": "Address or network",
+  "dmarcNetworkHint": "At most a /16, or a /32 for IPv6.",
+  "dmarcMailbox": "Mailbox with the reports",
+  "dmarcMailboxHint": "Read once an hour over IMAP with TLS on port 993. openlog opens the folder read-only: no e-mail is marked, moved or deleted. Use a mailbox that receives nothing else.",
+  "dmarcNoSecretsKey": "No password can be stored, because OPENLOG_SECRETS_KEY is not set on the server. Reports can still be uploaded.",
+  "dmarcLastRead": "Last tried",
+  "dmarcReadNow": "Read now",
+  "dmarcReadAgain": "Read from the start",
+  "dmarcReadAgainConfirm": "Read every e-mail again",
+  "dmarcReadRequested": "It is read within a minute.",
+  "dmarcAddress": "Address",
+  "dmarcConfirmDelete": "Delete the permission",
+  "dmarcUnproven": "Left out, because these domains are not proven: {domains}.",
+  "@dmarcUnproven": {
+    "placeholders": {
+      "domains": {
+        "type": "String"
+      }
+    }
+  },
+  "dmarcPercent": "for {percent} of messages",
+  "@dmarcPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "dmarcStateOk": "Read",
+  "dmarcStateFailed": "Cannot be read",
+  "dmarcStateWaiting": "Not read yet",
+  "dmarcSourceUnauthorized": "Unknown sender",
+  "dmarcSourceAllowed": "Allowed",
+  "dmarcSourcePasses": "Passes",
+  "dmarcSourcePartly": "Passes partly",
+  "dmarcSourceFails": "Fails",
+  "dmarcFormHost": "Mail server",
+  "dmarcFormHostHint": "Name without a port. Empty: no mailbox is read.",
+  "dmarcFormUsername": "User name",
+  "dmarcFormPassword": "Password",
+  "dmarcFormPasswordHint": "Many mail services need an app password. It is stored encrypted and never shown again.",
+  "dmarcFormPasswordKept": "Empty keeps the stored one.",
+  "dmarcFormFolder": "Folder",
+  "dmarcFormMin": "Report a sender from this many messages",
+  "dmarcFormMinHint": "More than this in 7 days, none of which ever passed.",
+  "dmarcFormRemove": "Remove the mailbox",
+  "dmarcFormRemoveConfirm": "Remove mailbox and password",
+  "originIntro": "Does what runs on your hosts come from your CI? The CI says what it built, the security sensor and the infrastructure agent say what runs, and openlog compares the two.",
+  "originHosts": "Hosts",
+  "originBuildCount": "Builds",
+  "originLastBuild": "Last build",
+  "originNoBuilds": "The CI has not sent a build yet. Add the step below to your pipeline.",
+  "originBuildsSilent": "The CI has sent nothing for 30 days. What is open stays open until it does.",
+  "originPrograms": "What runs",
+  "originProgramsHint": "Programs that services run, without those of distribution packages, and the images of containers that the settings name.",
+  "originUsedBy": "Run by",
+  "originFrom": "Comes from",
+  "originSince": "Since",
+  "originSearchPlaceholder": "Path, image, service",
+  "originNotCompared": "Not compared",
+  "originBefore": "Before: {build}",
+  "@originBefore": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "originAcceptedBy": "Accepted by {who}: {reason}",
+  "@originAcceptedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "originNoHosts": "No host has said yet what runs on it. Programs need the security sensor, images need image names in the settings.",
+  "originNoPrograms": "Nothing matches.",
+  "originScope": "Services that run on Python, Node.js, Java or another interpreter are not checked, because their code is not one file. Ship them as an image to have them checked.",
+  "originHostTitle": "Programs and where they come from",
+  "originHostNone": "Nothing is known about this host's programs yet.",
+  "originBuilds": "Builds",
+  "originBuildsHint": "The last 10 that arrived. They are kept for 400 days, and as long as something from them runs.",
+  "originVerdict": "Result",
+  "originStateOff": "Off",
+  "originHintOff": "Nothing is compared.",
+  "originStatePreview": "Preview",
+  "originHintPreview": "Everything is compared and shown here, and nothing is reported.",
+  "originStateOn": "On",
+  "originHintOn": "What no build produced becomes a finding.",
+  "originVerdictChanged": "Changed without a build",
+  "originVerdictUnknown": "In no build",
+  "originVerdictWaiting": "New, waiting for the build",
+  "originVerdictUnchecked": "Cannot be checked",
+  "originVerdictMatch": "From a build",
+  "originVerdictOutside": "Not covered",
+  "originSkippedInterpreter": "Runs on an interpreter: its code is not one file",
+  "originSkippedTooLarge": "Larger than 512 MB",
+  "originSkippedUnreadable": "The sensor could not read it",
+  "originSkippedNoDigest": "The agent of this host does not report digests; update it",
+  "originAcceptReason": "Accept what runs now",
+  "originAcceptHint": "For the start, when everything was built before the CI reported. Each program is accepted exactly as it is; the next version is checked like any other.",
+  "originAcceptPlaceholder": "Reason, such as: built before the CI reported",
+  "originAcceptConfirm": "Accept them for good",
+  "originFormTitle": "What has to come from the CI",
+  "originFormPaths": "Programs",
+  "originFormPathsHint": "One path per line. * is one name, /** at the end is everything below.",
+  "originFormImages": "Images",
+  "originFormImagesHint": "One per line: how the names of your own images begin.",
+  "originFormState": "Findings",
+  "originFormConfirm": "Switch on and open them",
+  "originFormSaved": "Saved. The result is there within a minute.",
+  "dmarcUnauthorizedCount": "{count, plural, =1{{count} unknown sender} other{{count} unknown senders}}",
+  "@dmarcUnauthorizedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultAdded": "{count, plural, =1{{count} new report} other{{count} new reports}}",
+  "@dmarcResultAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originWouldReport": "{count, plural, =1{{count} program or image would be a finding} other{{count} programs or images would be findings}}",
+  "@originWouldReport": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originSilentHosts": "{count, plural, =1{{count} host has not said for 3 hours what runs on it. What is open there stays open.} other{{count} hosts have not said for 3 hours what runs on them. What is open there stays open.}}",
+  "@originSilentHosts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originAcceptAction": "{count, plural, =1{Accept {count}} other{Accept {count}}}",
+  "@originAcceptAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originAcceptDone": "{count, plural, =1{{count} accepted.} other{{count} accepted.}}",
+  "@originAcceptDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originOpens": "{count, plural, =1{This opens {count} finding now. Accept a program that is deployed by hand there, with a reason and a date.} other{This opens {count} findings now. Accept programs that are deployed by hand there, with a reason and a date.}}",
+  "@originOpens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "originArtifacts": "{count, plural, =1{{count} artifact} other{{count} artifacts}}",
+  "@originArtifacts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultDuplicate": "{count} known already",
+  "@dmarcResultDuplicate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultOld": "{count} older than 30 days",
+  "@dmarcResultOld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultNoReport": "{count} without a report",
+  "@dmarcResultNoReport": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultFull": "{count} left out, the storage is full",
+  "@dmarcResultFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcResultUnproven": "{count} about other domains",
+  "@dmarcResultUnproven": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityTabOrigin": "Program origin",
+  "securityTabDmarc": "E-mail senders",
+  "roleBuildWriter": "Build writer",
+  "roleBuildWriterHint": "Only says what a CI built. Reads nothing.",
+  "dmarcProveHint": "Add and prove a domain on the web, on the scanner page.",
+  "dmarcSummary": "{reports} reports from {reporters} receivers",
+  "@dmarcSummary": {
+    "placeholders": {
+      "reports": {
+        "type": "int"
+      },
+      "reporters": {
+        "type": "int"
+      }
+    }
+  },
+  "dmarcUploadHint": "Report files can be uploaded on the web.",
+  "originStepHint": "The guide has the step for GitHub Actions, GitLab CI and Jenkins.",
+  "originGuide": "Open the guide",
+  "dmarcSettings": "Mailbox settings",
+  "originSettingsOpen": "Settings",
   "outboundIntro": "Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then proposed here, and you decide.",
   "outboundAlerts": "Alert on connections outside the allowlist",
   "outboundAlertsHint": "When this is on, a connection that no rule allows becomes a finding. Hosts that are still learning are left out.",

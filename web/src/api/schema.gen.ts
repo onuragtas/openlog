@@ -7491,10 +7491,13 @@ export interface components {
             password_set: boolean;
             /** @description It was encrypted with another OPENLOG_SECRETS_KEY and has to be entered again */
             password_unreadable: boolean;
+            /** Format: date-time */
             last_read_at: string | null;
+            /** Format: date-time */
             last_ok_at: string | null;
             /** @description Why it could not be read the last time; empty when it could */
             last_error: string;
+            /** Format: date-time */
             next_read_at: string | null;
             last_result: components["schemas"]["SecurityDmarcResult"];
         };
@@ -7522,7 +7525,9 @@ export interface components {
             percent: number;
             reports: number;
             reporters: number;
+            /** Format: date-time */
             from: string | null;
+            /** Format: date-time */
             to: string | null;
             /** @description false: no report came in the last 3 days, and findings stay as they are */
             current: boolean;
@@ -7557,6 +7562,7 @@ export interface components {
                  * @description Passed either, which is what DMARC asks for
                  */
                 passed: number;
+                /** Format: date-time */
                 last_seen_at: string;
                 allowed: boolean;
                 unauthorized: boolean;
@@ -7566,6 +7572,7 @@ export interface components {
                 network: string;
                 note: string;
                 created_by_email: string;
+                /** Format: date-time */
                 created_at: string;
             }[];
         };
@@ -7584,6 +7591,7 @@ export interface components {
             /** @description Of them, those whose last report is older than 3 hours; nothing closes for them */
             silent_hosts: number;
             builds: number;
+            /** Format: date-time */
             last_build_at: string | null;
             /** @description The CI has sent nothing for 30 days, so no finding closes */
             builds_silent: boolean;
@@ -7603,9 +7611,11 @@ export interface components {
             size: number;
             /** @description Why there is nothing to compare: interpreter, too_large, unreadable or no_digest; empty when there is */
             skipped: string;
+            /** Format: date-time */
             since: string;
             /** @description match, unknown, changed, waiting, unchecked, outside, or empty before the first comparison */
             verdict: string;
+            /** Format: date-time */
             reported_at: string;
             build: components["schemas"]["SecurityBuild"] | null;
             /** @description The build that what ran here before was from */
@@ -7616,7 +7626,9 @@ export interface components {
             job: string;
             build: string;
             commit: string;
+            /** Format: date-time */
             built_at: string;
+            /** Format: date-time */
             received_at: string;
             /** @description No CI built it: somebody said that what runs is right, and note says why */
             accepted: boolean;

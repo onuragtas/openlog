@@ -11371,10 +11371,10 @@ components:
         folder: { type: string }
         password_set: { type: boolean }
         password_unreadable: { type: boolean, description: "It was encrypted with another OPENLOG_SECRETS_KEY and has to be entered again" }
-        last_read_at: { type: [string, "null"] }
-        last_ok_at: { type: [string, "null"] }
+        last_read_at: { type: [string, "null"], format: date-time }
+        last_ok_at: { type: [string, "null"], format: date-time }
         last_error: { type: string, description: "Why it could not be read the last time; empty when it could" }
-        next_read_at: { type: [string, "null"] }
+        next_read_at: { type: [string, "null"], format: date-time }
         last_result: { $ref: "#/components/schemas/SecurityDmarcResult" }
     SecurityDmarcResult:
       type: object
@@ -11398,8 +11398,8 @@ components:
         percent: { type: integer }
         reports: { type: integer }
         reporters: { type: integer }
-        from: { type: [string, "null"] }
-        to: { type: [string, "null"] }
+        from: { type: [string, "null"], format: date-time }
+        to: { type: [string, "null"], format: date-time }
         current: { type: boolean, description: "false: no report came in the last 3 days, and findings stay as they are" }
         messages: { type: integer, format: int64 }
         passed: { type: integer, format: int64 }
@@ -11424,7 +11424,7 @@ components:
               spf_passed: { type: integer, format: int64, description: "Passed SPF for the domain in From" }
               dkim_passed: { type: integer, format: int64 }
               passed: { type: integer, format: int64, description: "Passed either, which is what DMARC asks for" }
-              last_seen_at: { type: string }
+              last_seen_at: { type: string, format: date-time }
               allowed: { type: boolean }
               unauthorized: { type: boolean }
         allowed:
@@ -11437,7 +11437,7 @@ components:
               network: { type: string }
               note: { type: string }
               created_by_email: { type: string }
-              created_at: { type: string }
+              created_at: { type: string, format: date-time }
     SecurityOriginState: { type: string, enum: ["off", preview, "on"] }
     SecurityOrigin:
       type: object
@@ -11450,7 +11450,7 @@ components:
         hosts: { type: integer, description: "Hosts that say what runs on them" }
         silent_hosts: { type: integer, description: "Of them, those whose last report is older than 3 hours; nothing closes for them" }
         builds: { type: integer }
-        last_build_at: { type: [string, "null"] }
+        last_build_at: { type: [string, "null"], format: date-time }
         builds_silent: { type: boolean, description: "The CI has sent nothing for 30 days, so no finding closes" }
     SecurityOriginProgram:
       type: object
@@ -11465,9 +11465,9 @@ components:
         used_by: { type: array, items: { type: string }, description: "Services or containers" }
         size: { type: integer, format: int64 }
         skipped: { type: string, description: "Why there is nothing to compare: interpreter, too_large, unreadable or no_digest; empty when there is" }
-        since: { type: string }
+        since: { type: string, format: date-time }
         verdict: { type: string, description: "match, unknown, changed, waiting, unchecked, outside, or empty before the first comparison" }
-        reported_at: { type: string }
+        reported_at: { type: string, format: date-time }
         build:
           oneOf:
             - { $ref: "#/components/schemas/SecurityBuild" }
@@ -11485,8 +11485,8 @@ components:
         job: { type: string }
         build: { type: string }
         commit: { type: string }
-        built_at: { type: string }
-        received_at: { type: string }
+        built_at: { type: string, format: date-time }
+        received_at: { type: string, format: date-time }
         accepted: { type: boolean, description: "No CI built it: somebody said that what runs is right, and note says why" }
         note: { type: string }
         sent_by: { type: string }

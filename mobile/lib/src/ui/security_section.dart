@@ -1,6 +1,7 @@
-// Security, as one section with seven tabs: the findings, the risks somebody
-// accepted, the security sensors, the outbound allowlist, the rules, the scans
-// and the controls of CIS and ISO 27001.
+// Security, as one section with nine tabs: the findings, the risks somebody
+// accepted, the security sensors, the outbound allowlist, where programs come
+// from, who sends e-mail, the rules, the scans and the controls of CIS and
+// ISO 27001.
 //
 // Writing rules and settings stays on the web. What is here is the daily part:
 // seeing what was found, taking it, closing it.
@@ -19,8 +20,10 @@ import 'detail_scaffold.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
 import 'scanner_status.dart';
+import 'security_dmarc_body.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
+import 'security_origin_body.dart';
 import 'security_outbound_body.dart';
 import 'security_sensors_body.dart';
 import 'severity.dart';
@@ -53,7 +56,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 7, vsync: this)
+    _tabs = TabController(length: 9, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -98,6 +101,11 @@ class _SecuritySectionState extends State<SecuritySection>
               key: const Key('security-tab-outbound'),
               text: l.securityTabOutbound,
             ),
+            Tab(
+              key: const Key('security-tab-origin'),
+              text: l.securityTabOrigin,
+            ),
+            Tab(key: const Key('security-tab-dmarc'), text: l.securityTabDmarc),
             Tab(key: const Key('security-tab-rules'), text: l.securityTabRules),
             Tab(key: const Key('security-tab-scans'), text: l.securityTabScans),
             Tab(
@@ -130,12 +138,22 @@ class _SecuritySectionState extends State<SecuritySection>
                 sections: sections,
                 active: on(3),
               ),
-              _RulesBody(session: session, sections: sections, active: on(4)),
-              _ScansBody(session: session, sections: sections, active: on(5)),
+              SecurityOriginBody(
+                session: session,
+                sections: sections,
+                active: on(4),
+              ),
+              SecurityDmarcBody(
+                session: session,
+                sections: sections,
+                active: on(5),
+              ),
+              _RulesBody(session: session, sections: sections, active: on(6)),
+              _ScansBody(session: session, sections: sections, active: on(7)),
               _ComplianceBody(
                 session: session,
                 sections: sections,
-                active: on(6),
+                active: on(8),
               ),
             ],
           ),

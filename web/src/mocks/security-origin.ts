@@ -85,14 +85,15 @@ export const securityOriginHandlers = [
   http.get(`${API}/dmarc`, admin(() => HttpResponse.json(db.dmarc))),
   http.put(`${API}/dmarc/settings`, admin(async ({ request }) => {
     const b = await json<DmarcInput>(request);
-    if (!(b.min_messages >= 1)) return fail("invalid_argument", "min_messages: must be between 1 and 1000000");
+    const min = b.min_messages ?? 0;
+    if (min < 1) return fail("invalid_argument", "min_messages: must be between 1 and 1000000");
     const old = db.dmarc.mailbox;
     const m = b.mailbox;
     if (m && !m.password && !(old?.password_set && old.host === m.host && old.username === m.username))
       return fail("invalid_argument", "mailbox.password: enter the password: none is stored for this user on this server");
     db.dmarc = {
       ...db.dmarc,
-      min_messages: b.min_messages,
+      min_messages: min,
       mailbox: m ? { ...(old ?? seed().dmarc.mailbox!), host: m.host, username: m.username, folder: m.folder ?? "INBOX", password_set: true, last_error: "" } : null,
     };
     return HttpResponse.json(db.dmarc);

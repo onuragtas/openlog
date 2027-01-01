@@ -318,6 +318,7 @@ enum MeApiKeyRole {
   findingsWriter('findings_writer'),
   scanner('scanner'),
   securityReader('security_reader'),
+  buildWriter('build_writer'),
   unknown('');
 
   const MeApiKeyRole(this.wire);
@@ -1743,6 +1744,32 @@ enum SecurityRuleListEvaluationItemStream {
   final String wire;
 
   static SecurityRuleListEvaluationItemStream fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityOriginState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityOriginState {
+  off('off'),
+  preview('preview'),
+  on('on'),
+  unknown('');
+
+  const SecurityOriginState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityOriginState fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -4011,6 +4038,7 @@ enum APIKeyRole {
   findingsWriter('findings_writer'),
   scanner('scanner'),
   securityReader('security_reader'),
+  buildWriter('build_writer'),
   unknown('');
 
   const APIKeyRole(this.wire);
@@ -13878,6 +13906,268 @@ class SecuritySensorDetailChangedFilesItem {
   final DateTime changedAt;
 }
 
+/// `SecurityDmarc` of the openlog API contract.
+class SecurityDmarc {
+  const SecurityDmarc({
+    required this.minMessages,
+    this.mailbox,
+    required this.secretsConfigured,
+    required this.domains,
+  });
+
+  factory SecurityDmarc.fromJson(
+    Object? json, [
+    String path = 'SecurityDmarc',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDmarc(
+      minMessages: _req(m, 'min_messages', path, _int),
+      mailbox: _opt(
+        m,
+        'mailbox',
+        path,
+        (v, p) => SecurityDmarcMailbox.fromJson(v, p),
+      ),
+      secretsConfigured: _req(m, 'secrets_configured', path, _bool),
+      domains: _req(
+        m,
+        'domains',
+        path,
+        (v, p) => _list<SecurityDmarcDomain>(
+          v,
+          p,
+          (v, p) => SecurityDmarcDomain.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'min_messages': minMessages,
+    if (mailbox != null) 'mailbox': mailbox!.toJson(),
+    'secrets_configured': secretsConfigured,
+    'domains': [for (final e in domains) e.toJson()],
+  };
+
+  final int minMessages;
+  final SecurityDmarcMailbox? mailbox;
+  final bool secretsConfigured;
+  final List<SecurityDmarcDomain> domains;
+}
+
+/// `SecurityDmarcDomainDetail` of the openlog API contract.
+class SecurityDmarcDomainDetail {
+  const SecurityDmarcDomainDetail({
+    required this.domain,
+    required this.sources,
+    required this.allowed,
+  });
+
+  factory SecurityDmarcDomainDetail.fromJson(
+    Object? json, [
+    String path = 'SecurityDmarcDomainDetail',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDmarcDomainDetail(
+      domain: _req(
+        m,
+        'domain',
+        path,
+        (v, p) => SecurityDmarcDomain.fromJson(v, p),
+      ),
+      sources: _req(
+        m,
+        'sources',
+        path,
+        (v, p) => _list<SecurityDmarcDomainDetailSourcesItem>(
+          v,
+          p,
+          (v, p) => SecurityDmarcDomainDetailSourcesItem.fromJson(v, p),
+        ),
+      ),
+      allowed: _req(
+        m,
+        'allowed',
+        path,
+        (v, p) => _list<SecurityDmarcDomainDetailAllowedItem>(
+          v,
+          p,
+          (v, p) => SecurityDmarcDomainDetailAllowedItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'domain': domain.toJson(),
+    'sources': [for (final e in sources) e.toJson()],
+    'allowed': [for (final e in allowed) e.toJson()],
+  };
+
+  final SecurityDmarcDomain domain;
+  final List<SecurityDmarcDomainDetailSourcesItem> sources;
+  final List<SecurityDmarcDomainDetailAllowedItem> allowed;
+}
+
+/// `SecurityDmarcDomainDetailSourcesItem` of the openlog API contract.
+class SecurityDmarcDomainDetailSourcesItem {
+  const SecurityDmarcDomainDetailSourcesItem({
+    required this.address,
+    required this.name,
+    required this.owner,
+    required this.messages,
+    required this.spfPassed,
+    required this.dkimPassed,
+    required this.passed,
+    required this.lastSeenAt,
+    required this.allowed,
+    required this.unauthorized,
+  });
+
+  factory SecurityDmarcDomainDetailSourcesItem.fromJson(
+    Object? json, [
+    String path = 'SecurityDmarcDomainDetailSourcesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDmarcDomainDetailSourcesItem(
+      address: _req(m, 'address', path, _str),
+      name: _req(m, 'name', path, _str),
+      owner: _req(m, 'owner', path, _str),
+      messages: _req(m, 'messages', path, _int),
+      spfPassed: _req(m, 'spf_passed', path, _int),
+      dkimPassed: _req(m, 'dkim_passed', path, _int),
+      passed: _req(m, 'passed', path, _int),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      allowed: _req(m, 'allowed', path, _bool),
+      unauthorized: _req(m, 'unauthorized', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'address': address,
+    'name': name,
+    'owner': owner,
+    'messages': messages,
+    'spf_passed': spfPassed,
+    'dkim_passed': dkimPassed,
+    'passed': passed,
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'allowed': allowed,
+    'unauthorized': unauthorized,
+  };
+
+  final String address;
+  final String name;
+  final String owner;
+  final int messages;
+  final int spfPassed;
+  final int dkimPassed;
+  final int passed;
+  final DateTime lastSeenAt;
+  final bool allowed;
+  final bool unauthorized;
+}
+
+/// `SecurityDmarcDomainDetailAllowedItem` of the openlog API contract.
+class SecurityDmarcDomainDetailAllowedItem {
+  const SecurityDmarcDomainDetailAllowedItem({
+    required this.id,
+    required this.network,
+    required this.note,
+    required this.createdByEmail,
+    required this.createdAt,
+  });
+
+  factory SecurityDmarcDomainDetailAllowedItem.fromJson(
+    Object? json, [
+    String path = 'SecurityDmarcDomainDetailAllowedItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDmarcDomainDetailAllowedItem(
+      id: _req(m, 'id', path, _str),
+      network: _req(m, 'network', path, _str),
+      note: _req(m, 'note', path, _str),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'network': network,
+    'note': note,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final String network;
+  final String note;
+  final String createdByEmail;
+  final DateTime createdAt;
+}
+
+/// `SecurityOrigin` of the openlog API contract.
+class SecurityOrigin {
+  const SecurityOrigin({
+    required this.state,
+    required this.paths,
+    required this.imagePrefixes,
+    required this.verdicts,
+    required this.hosts,
+    required this.silentHosts,
+    required this.builds,
+    this.lastBuildAt,
+    required this.buildsSilent,
+  });
+
+  factory SecurityOrigin.fromJson(
+    Object? json, [
+    String path = 'SecurityOrigin',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityOrigin(
+      state: _req(m, 'state', path, SecurityOriginState.fromJson),
+      paths: _req(m, 'paths', path, (v, p) => _list<String>(v, p, _str)),
+      imagePrefixes: _req(
+        m,
+        'image_prefixes',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      verdicts: _req(m, 'verdicts', path, (v, p) => _map<int>(v, p, _int)),
+      hosts: _req(m, 'hosts', path, _int),
+      silentHosts: _req(m, 'silent_hosts', path, _int),
+      builds: _req(m, 'builds', path, _int),
+      lastBuildAt: _opt(m, 'last_build_at', path, _time),
+      buildsSilent: _req(m, 'builds_silent', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'paths': paths,
+    'image_prefixes': imagePrefixes,
+    'verdicts': {for (final e in verdicts.entries) e.key: e.value},
+    'hosts': hosts,
+    'silent_hosts': silentHosts,
+    'builds': builds,
+    if (lastBuildAt != null)
+      'last_build_at': lastBuildAt!.toUtc().toIso8601String(),
+    'builds_silent': buildsSilent,
+  };
+
+  final SecurityOriginState state;
+  final List<String> paths;
+  final List<String> imagePrefixes;
+  final Map<String, int> verdicts;
+  final int hosts;
+  final int silentHosts;
+  final int builds;
+  final DateTime? lastBuildAt;
+  final bool buildsSilent;
+}
+
 /// `SecurityOutbound` of the openlog API contract.
 class SecurityOutbound {
   const SecurityOutbound({
@@ -21582,6 +21872,147 @@ class ComplianceFramework {
   final List<ComplianceControl> controls;
 }
 
+/// `SecurityDmarcMailbox` of the openlog API contract.
+class SecurityDmarcMailbox {
+  const SecurityDmarcMailbox({
+    required this.host,
+    required this.username,
+    required this.folder,
+    required this.passwordSet,
+    required this.passwordUnreadable,
+    this.lastReadAt,
+    this.lastOkAt,
+    required this.lastError,
+    this.nextReadAt,
+    required this.lastResult,
+  });
+
+  factory SecurityDmarcMailbox.fromJson(
+    Object? json, [
+    String path = 'SecurityDmarcMailbox',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDmarcMailbox(
+      host: _req(m, 'host', path, _str),
+      username: _req(m, 'username', path, _str),
+      folder: _req(m, 'folder', path, _str),
+      passwordSet: _req(m, 'password_set', path, _bool),
+      passwordUnreadable: _req(m, 'password_unreadable', path, _bool),
+      lastReadAt: _opt(m, 'last_read_at', path, _time),
+      lastOkAt: _opt(m, 'last_ok_at', path, _time),
+      lastError: _req(m, 'last_error', path, _str),
+      nextReadAt: _opt(m, 'next_read_at', path, _time),
+      lastResult: _req(
+        m,
+        'last_result',
+        path,
+        (v, p) => SecurityDmarcResult.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host': host,
+    'username': username,
+    'folder': folder,
+    'password_set': passwordSet,
+    'password_unreadable': passwordUnreadable,
+    if (lastReadAt != null)
+      'last_read_at': lastReadAt!.toUtc().toIso8601String(),
+    if (lastOkAt != null) 'last_ok_at': lastOkAt!.toUtc().toIso8601String(),
+    'last_error': lastError,
+    if (nextReadAt != null)
+      'next_read_at': nextReadAt!.toUtc().toIso8601String(),
+    'last_result': lastResult.toJson(),
+  };
+
+  final String host;
+  final String username;
+  final String folder;
+  final bool passwordSet;
+  final bool passwordUnreadable;
+  final DateTime? lastReadAt;
+  final DateTime? lastOkAt;
+  final String lastError;
+  final DateTime? nextReadAt;
+  final SecurityDmarcResult lastResult;
+}
+
+/// `SecurityDmarcDomain` of the openlog API contract.
+class SecurityDmarcDomain {
+  const SecurityDmarcDomain({
+    required this.domain,
+    required this.policy,
+    required this.subPolicy,
+    required this.percent,
+    required this.reports,
+    required this.reporters,
+    this.from,
+    this.to,
+    required this.current,
+    required this.messages,
+    required this.passed,
+    required this.sources,
+    required this.unauthorized,
+    required this.readyForReject,
+  });
+
+  factory SecurityDmarcDomain.fromJson(
+    Object? json, [
+    String path = 'SecurityDmarcDomain',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDmarcDomain(
+      domain: _req(m, 'domain', path, _str),
+      policy: _req(m, 'policy', path, _str),
+      subPolicy: _req(m, 'sub_policy', path, _str),
+      percent: _req(m, 'percent', path, _int),
+      reports: _req(m, 'reports', path, _int),
+      reporters: _req(m, 'reporters', path, _int),
+      from: _opt(m, 'from', path, _time),
+      to: _opt(m, 'to', path, _time),
+      current: _req(m, 'current', path, _bool),
+      messages: _req(m, 'messages', path, _int),
+      passed: _req(m, 'passed', path, _int),
+      sources: _req(m, 'sources', path, _int),
+      unauthorized: _req(m, 'unauthorized', path, _int),
+      readyForReject: _req(m, 'ready_for_reject', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'domain': domain,
+    'policy': policy,
+    'sub_policy': subPolicy,
+    'percent': percent,
+    'reports': reports,
+    'reporters': reporters,
+    if (from != null) 'from': from!.toUtc().toIso8601String(),
+    if (to != null) 'to': to!.toUtc().toIso8601String(),
+    'current': current,
+    'messages': messages,
+    'passed': passed,
+    'sources': sources,
+    'unauthorized': unauthorized,
+    'ready_for_reject': readyForReject,
+  };
+
+  final String domain;
+  final String policy;
+  final String subPolicy;
+  final int percent;
+  final int reports;
+  final int reporters;
+  final DateTime? from;
+  final DateTime? to;
+  final bool current;
+  final int messages;
+  final int passed;
+  final int sources;
+  final int unauthorized;
+  final bool readyForReject;
+}
+
 /// 0 or absent = unlimited (retention_days absent = table default)
 class PlanLimits {
   const PlanLimits({
@@ -22684,6 +23115,62 @@ class ComplianceControl {
   final int open;
   final int accepted;
   final List<ComplianceCheck> checks;
+}
+
+/// `SecurityDmarcResult` of the openlog API contract.
+class SecurityDmarcResult {
+  const SecurityDmarcResult({
+    required this.mails,
+    required this.added,
+    required this.duplicate,
+    required this.old,
+    required this.noReport,
+    required this.full,
+    required this.unproven,
+    required this.unprovenDomains,
+  });
+
+  factory SecurityDmarcResult.fromJson(
+    Object? json, [
+    String path = 'SecurityDmarcResult',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityDmarcResult(
+      mails: _req(m, 'mails', path, _int),
+      added: _req(m, 'added', path, _int),
+      duplicate: _req(m, 'duplicate', path, _int),
+      old: _req(m, 'old', path, _int),
+      noReport: _req(m, 'no_report', path, _int),
+      full: _req(m, 'full', path, _int),
+      unproven: _req(m, 'unproven', path, _int),
+      unprovenDomains: _req(
+        m,
+        'unproven_domains',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'mails': mails,
+    'added': added,
+    'duplicate': duplicate,
+    'old': old,
+    'no_report': noReport,
+    'full': full,
+    'unproven': unproven,
+    'unproven_domains': unprovenDomains,
+  };
+
+  final int mails;
+  final int added;
+  final int duplicate;
+  final int old;
+  final int noReport;
+  final int full;
+  final int unproven;
+  final List<String> unprovenDomains;
 }
 
 /// `PlanQueryLimits` of the openlog API contract.
@@ -26215,6 +26702,83 @@ class SecurityEventPage {
   };
 
   final List<SecurityEvent> events;
+  final bool hasMore;
+}
+
+/// `SecurityOriginProgramPage` of the openlog API contract.
+class SecurityOriginProgramPage {
+  const SecurityOriginProgramPage({
+    required this.programs,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityOriginProgramPage.fromJson(
+    Object? json, [
+    String path = 'SecurityOriginProgramPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityOriginProgramPage(
+      programs: _req(
+        m,
+        'programs',
+        path,
+        (v, p) => _list<SecurityOriginProgram>(
+          v,
+          p,
+          (v, p) => SecurityOriginProgram.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'programs': [for (final e in programs) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityOriginProgram> programs;
+  final int total;
+  final bool hasMore;
+}
+
+/// `SecurityBuildPage` of the openlog API contract.
+class SecurityBuildPage {
+  const SecurityBuildPage({
+    required this.builds,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityBuildPage.fromJson(
+    Object? json, [
+    String path = 'SecurityBuildPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityBuildPage(
+      builds: _req(
+        m,
+        'builds',
+        path,
+        (v, p) =>
+            _list<SecurityBuild>(v, p, (v, p) => SecurityBuild.fromJson(v, p)),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'builds': [for (final e in builds) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityBuild> builds;
+  final int total;
   final bool hasMore;
 }
 
@@ -30837,6 +31401,145 @@ class SecurityEvent {
   final int remotePort;
   final bool container;
   final int count;
+}
+
+/// `SecurityOriginProgram` of the openlog API contract.
+class SecurityOriginProgram {
+  const SecurityOriginProgram({
+    required this.hostId,
+    required this.hostName,
+    required this.kind,
+    required this.name,
+    required this.reference,
+    required this.hash,
+    required this.usedBy,
+    required this.size,
+    required this.skipped,
+    required this.since,
+    required this.verdict,
+    required this.reportedAt,
+    this.build,
+    this.previousBuild,
+  });
+
+  factory SecurityOriginProgram.fromJson(
+    Object? json, [
+    String path = 'SecurityOriginProgram',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityOriginProgram(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      kind: _req(m, 'kind', path, _str),
+      name: _req(m, 'name', path, _str),
+      reference: _req(m, 'reference', path, _str),
+      hash: _req(m, 'hash', path, _str),
+      usedBy: _req(m, 'used_by', path, (v, p) => _list<String>(v, p, _str)),
+      size: _req(m, 'size', path, _int),
+      skipped: _req(m, 'skipped', path, _str),
+      since: _req(m, 'since', path, _time),
+      verdict: _req(m, 'verdict', path, _str),
+      reportedAt: _req(m, 'reported_at', path, _time),
+      build: _opt(m, 'build', path, (v, p) => SecurityBuild.fromJson(v, p)),
+      previousBuild: _opt(
+        m,
+        'previous_build',
+        path,
+        (v, p) => SecurityBuild.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'kind': kind,
+    'name': name,
+    'reference': reference,
+    'hash': hash,
+    'used_by': usedBy,
+    'size': size,
+    'skipped': skipped,
+    'since': since.toUtc().toIso8601String(),
+    'verdict': verdict,
+    'reported_at': reportedAt.toUtc().toIso8601String(),
+    if (build != null) 'build': build!.toJson(),
+    if (previousBuild != null) 'previous_build': previousBuild!.toJson(),
+  };
+
+  final String hostId;
+  final String hostName;
+  final String kind;
+  final String name;
+  final String reference;
+  final String hash;
+  final List<String> usedBy;
+  final int size;
+  final String skipped;
+  final DateTime since;
+  final String verdict;
+  final DateTime reportedAt;
+  final SecurityBuild? build;
+  final SecurityBuild? previousBuild;
+}
+
+/// `SecurityBuild` of the openlog API contract.
+class SecurityBuild {
+  const SecurityBuild({
+    required this.id,
+    required this.job,
+    required this.build,
+    required this.commit,
+    required this.builtAt,
+    required this.receivedAt,
+    required this.accepted,
+    required this.note,
+    required this.sentBy,
+    this.artifacts,
+  });
+
+  factory SecurityBuild.fromJson(
+    Object? json, [
+    String path = 'SecurityBuild',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityBuild(
+      id: _req(m, 'id', path, _str),
+      job: _req(m, 'job', path, _str),
+      build: _req(m, 'build', path, _str),
+      commit: _req(m, 'commit', path, _str),
+      builtAt: _req(m, 'built_at', path, _time),
+      receivedAt: _req(m, 'received_at', path, _time),
+      accepted: _req(m, 'accepted', path, _bool),
+      note: _req(m, 'note', path, _str),
+      sentBy: _req(m, 'sent_by', path, _str),
+      artifacts: _opt(m, 'artifacts', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'job': job,
+    'build': build,
+    'commit': commit,
+    'built_at': builtAt.toUtc().toIso8601String(),
+    'received_at': receivedAt.toUtc().toIso8601String(),
+    'accepted': accepted,
+    'note': note,
+    'sent_by': sentBy,
+    'artifacts': ?artifacts,
+  };
+
+  final String id;
+  final String job;
+  final String build;
+  final String commit;
+  final DateTime builtAt;
+  final DateTime receivedAt;
+  final bool accepted;
+  final String note;
+  final String sentBy;
+  final int? artifacts;
 }
 
 /// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3).

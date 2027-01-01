@@ -12595,6 +12595,762 @@ abstract class L {
   /// **'Only the newest {count} are shown. Choose a shorter time range or search to see others.'**
   String sensorMoreExist(int count);
 
+  /// No description provided for @dmarcIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Who sends e-mail in the name of your domains. Receivers such as mail providers report this every day to the address in the rua= part of a domain\'s DMARC record; openlog reads those reports.'**
+  String get dmarcIntro;
+
+  /// No description provided for @dmarcDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Domains'**
+  String get dmarcDomains;
+
+  /// No description provided for @dmarcDomainsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The domains you have proven, over the last 30 days. Reports about other domains are not used.'**
+  String get dmarcDomainsHint;
+
+  /// No description provided for @dmarcNoDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'No domain is proven yet, so no report is used.'**
+  String get dmarcNoDomains;
+
+  /// No description provided for @dmarcPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy'**
+  String get dmarcPolicy;
+
+  /// No description provided for @dmarcMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get dmarcMessages;
+
+  /// No description provided for @dmarcPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed DMARC'**
+  String get dmarcPassed;
+
+  /// No description provided for @dmarcSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Senders'**
+  String get dmarcSources;
+
+  /// No description provided for @dmarcSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses that sent e-mail with this domain in From, those that need a decision first. SPF and DKIM count when they passed for this domain. A report is a claim of whoever sent it.'**
+  String get dmarcSourcesHint;
+
+  /// No description provided for @dmarcLastReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last report'**
+  String get dmarcLastReport;
+
+  /// No description provided for @dmarcNoReports.
+  ///
+  /// In en, this message translates to:
+  /// **'No report in 30 days'**
+  String get dmarcNoReports;
+
+  /// No description provided for @dmarcNotCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'no report for 3 days, findings stay as they are'**
+  String get dmarcNotCurrent;
+
+  /// No description provided for @dmarcReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for p=reject'**
+  String get dmarcReady;
+
+  /// No description provided for @dmarcLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen'**
+  String get dmarcLastSeen;
+
+  /// No description provided for @dmarcAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get dmarcAllow;
+
+  /// No description provided for @dmarcAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get dmarcAllowed;
+
+  /// No description provided for @dmarcAllowedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarders and mailing lists that fail for a good reason. They are never reported as unknown, and a stricter policy is not proposed while they fail.'**
+  String get dmarcAllowedHint;
+
+  /// No description provided for @dmarcNoAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'None.'**
+  String get dmarcNoAllowed;
+
+  /// No description provided for @dmarcNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Address or network'**
+  String get dmarcNetwork;
+
+  /// No description provided for @dmarcNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At most a /16, or a /32 for IPv6.'**
+  String get dmarcNetworkHint;
+
+  /// No description provided for @dmarcMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox with the reports'**
+  String get dmarcMailbox;
+
+  /// No description provided for @dmarcMailboxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read once an hour over IMAP with TLS on port 993. openlog opens the folder read-only: no e-mail is marked, moved or deleted. Use a mailbox that receives nothing else.'**
+  String get dmarcMailboxHint;
+
+  /// No description provided for @dmarcNoSecretsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'No password can be stored, because OPENLOG_SECRETS_KEY is not set on the server. Reports can still be uploaded.'**
+  String get dmarcNoSecretsKey;
+
+  /// No description provided for @dmarcLastRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Last tried'**
+  String get dmarcLastRead;
+
+  /// No description provided for @dmarcReadNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Read now'**
+  String get dmarcReadNow;
+
+  /// No description provided for @dmarcReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from the start'**
+  String get dmarcReadAgain;
+
+  /// No description provided for @dmarcReadAgainConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Read every e-mail again'**
+  String get dmarcReadAgainConfirm;
+
+  /// No description provided for @dmarcReadRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'It is read within a minute.'**
+  String get dmarcReadRequested;
+
+  /// No description provided for @dmarcAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get dmarcAddress;
+
+  /// No description provided for @dmarcConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the permission'**
+  String get dmarcConfirmDelete;
+
+  /// No description provided for @dmarcUnproven.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out, because these domains are not proven: {domains}.'**
+  String dmarcUnproven(String domains);
+
+  /// No description provided for @dmarcPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'for {percent} of messages'**
+  String dmarcPercent(String percent);
+
+  /// No description provided for @dmarcStateOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get dmarcStateOk;
+
+  /// No description provided for @dmarcStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be read'**
+  String get dmarcStateFailed;
+
+  /// No description provided for @dmarcStateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read yet'**
+  String get dmarcStateWaiting;
+
+  /// No description provided for @dmarcSourceUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown sender'**
+  String get dmarcSourceUnauthorized;
+
+  /// No description provided for @dmarcSourceAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get dmarcSourceAllowed;
+
+  /// No description provided for @dmarcSourcePasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Passes'**
+  String get dmarcSourcePasses;
+
+  /// No description provided for @dmarcSourcePartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Passes partly'**
+  String get dmarcSourcePartly;
+
+  /// No description provided for @dmarcSourceFails.
+  ///
+  /// In en, this message translates to:
+  /// **'Fails'**
+  String get dmarcSourceFails;
+
+  /// No description provided for @dmarcFormHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail server'**
+  String get dmarcFormHost;
+
+  /// No description provided for @dmarcFormHostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name without a port. Empty: no mailbox is read.'**
+  String get dmarcFormHostHint;
+
+  /// No description provided for @dmarcFormUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get dmarcFormUsername;
+
+  /// No description provided for @dmarcFormPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get dmarcFormPassword;
+
+  /// No description provided for @dmarcFormPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Many mail services need an app password. It is stored encrypted and never shown again.'**
+  String get dmarcFormPasswordHint;
+
+  /// No description provided for @dmarcFormPasswordKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty keeps the stored one.'**
+  String get dmarcFormPasswordKept;
+
+  /// No description provided for @dmarcFormFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get dmarcFormFolder;
+
+  /// No description provided for @dmarcFormMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a sender from this many messages'**
+  String get dmarcFormMin;
+
+  /// No description provided for @dmarcFormMinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'More than this in 7 days, none of which ever passed.'**
+  String get dmarcFormMinHint;
+
+  /// No description provided for @dmarcFormRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the mailbox'**
+  String get dmarcFormRemove;
+
+  /// No description provided for @dmarcFormRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove mailbox and password'**
+  String get dmarcFormRemoveConfirm;
+
+  /// No description provided for @originIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Does what runs on your hosts come from your CI? The CI says what it built, the security sensor and the infrastructure agent say what runs, and openlog compares the two.'**
+  String get originIntro;
+
+  /// No description provided for @originHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts'**
+  String get originHosts;
+
+  /// No description provided for @originBuildCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Builds'**
+  String get originBuildCount;
+
+  /// No description provided for @originLastBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Last build'**
+  String get originLastBuild;
+
+  /// No description provided for @originNoBuilds.
+  ///
+  /// In en, this message translates to:
+  /// **'The CI has not sent a build yet. Add the step below to your pipeline.'**
+  String get originNoBuilds;
+
+  /// No description provided for @originBuildsSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'The CI has sent nothing for 30 days. What is open stays open until it does.'**
+  String get originBuildsSilent;
+
+  /// No description provided for @originPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'What runs'**
+  String get originPrograms;
+
+  /// No description provided for @originProgramsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs that services run, without those of distribution packages, and the images of containers that the settings name.'**
+  String get originProgramsHint;
+
+  /// No description provided for @originUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Run by'**
+  String get originUsedBy;
+
+  /// No description provided for @originFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Comes from'**
+  String get originFrom;
+
+  /// No description provided for @originSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since'**
+  String get originSince;
+
+  /// No description provided for @originSearchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Path, image, service'**
+  String get originSearchPlaceholder;
+
+  /// No description provided for @originNotCompared.
+  ///
+  /// In en, this message translates to:
+  /// **'Not compared'**
+  String get originNotCompared;
+
+  /// No description provided for @originBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before: {build}'**
+  String originBefore(String build);
+
+  /// No description provided for @originAcceptedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted by {who}: {reason}'**
+  String originAcceptedBy(String who, String reason);
+
+  /// No description provided for @originNoHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'No host has said yet what runs on it. Programs need the security sensor, images need image names in the settings.'**
+  String get originNoHosts;
+
+  /// No description provided for @originNoPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches.'**
+  String get originNoPrograms;
+
+  /// No description provided for @originScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Services that run on Python, Node.js, Java or another interpreter are not checked, because their code is not one file. Ship them as an image to have them checked.'**
+  String get originScope;
+
+  /// No description provided for @originHostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs and where they come from'**
+  String get originHostTitle;
+
+  /// No description provided for @originHostNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is known about this host\'s programs yet.'**
+  String get originHostNone;
+
+  /// No description provided for @originBuilds.
+  ///
+  /// In en, this message translates to:
+  /// **'Builds'**
+  String get originBuilds;
+
+  /// No description provided for @originBuildsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The last 10 that arrived. They are kept for 400 days, and as long as something from them runs.'**
+  String get originBuildsHint;
+
+  /// No description provided for @originVerdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get originVerdict;
+
+  /// No description provided for @originStateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get originStateOff;
+
+  /// No description provided for @originHintOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is compared.'**
+  String get originHintOff;
+
+  /// No description provided for @originStatePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get originStatePreview;
+
+  /// No description provided for @originHintPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is compared and shown here, and nothing is reported.'**
+  String get originHintPreview;
+
+  /// No description provided for @originStateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get originStateOn;
+
+  /// No description provided for @originHintOn.
+  ///
+  /// In en, this message translates to:
+  /// **'What no build produced becomes a finding.'**
+  String get originHintOn;
+
+  /// No description provided for @originVerdictChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed without a build'**
+  String get originVerdictChanged;
+
+  /// No description provided for @originVerdictUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'In no build'**
+  String get originVerdictUnknown;
+
+  /// No description provided for @originVerdictWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'New, waiting for the build'**
+  String get originVerdictWaiting;
+
+  /// No description provided for @originVerdictUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be checked'**
+  String get originVerdictUnchecked;
+
+  /// No description provided for @originVerdictMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'From a build'**
+  String get originVerdictMatch;
+
+  /// No description provided for @originVerdictOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Not covered'**
+  String get originVerdictOutside;
+
+  /// No description provided for @originSkippedInterpreter.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on an interpreter: its code is not one file'**
+  String get originSkippedInterpreter;
+
+  /// No description provided for @originSkippedTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger than 512 MB'**
+  String get originSkippedTooLarge;
+
+  /// No description provided for @originSkippedUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The sensor could not read it'**
+  String get originSkippedUnreadable;
+
+  /// No description provided for @originSkippedNoDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent of this host does not report digests; update it'**
+  String get originSkippedNoDigest;
+
+  /// No description provided for @originAcceptReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept what runs now'**
+  String get originAcceptReason;
+
+  /// No description provided for @originAcceptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For the start, when everything was built before the CI reported. Each program is accepted exactly as it is; the next version is checked like any other.'**
+  String get originAcceptHint;
+
+  /// No description provided for @originAcceptPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason, such as: built before the CI reported'**
+  String get originAcceptPlaceholder;
+
+  /// No description provided for @originAcceptConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept them for good'**
+  String get originAcceptConfirm;
+
+  /// No description provided for @originFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What has to come from the CI'**
+  String get originFormTitle;
+
+  /// No description provided for @originFormPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs'**
+  String get originFormPaths;
+
+  /// No description provided for @originFormPathsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One path per line. * is one name, /** at the end is everything below.'**
+  String get originFormPathsHint;
+
+  /// No description provided for @originFormImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get originFormImages;
+
+  /// No description provided for @originFormImagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line: how the names of your own images begin.'**
+  String get originFormImagesHint;
+
+  /// No description provided for @originFormState.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get originFormState;
+
+  /// No description provided for @originFormConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on and open them'**
+  String get originFormConfirm;
+
+  /// No description provided for @originFormSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The result is there within a minute.'**
+  String get originFormSaved;
+
+  /// No description provided for @dmarcUnauthorizedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} unknown sender} other{{count} unknown senders}}'**
+  String dmarcUnauthorizedCount(int count);
+
+  /// No description provided for @dmarcResultAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} new report} other{{count} new reports}}'**
+  String dmarcResultAdded(int count);
+
+  /// No description provided for @originWouldReport.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} program or image would be a finding} other{{count} programs or images would be findings}}'**
+  String originWouldReport(int count);
+
+  /// No description provided for @originSilentHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} host has not said for 3 hours what runs on it. What is open there stays open.} other{{count} hosts have not said for 3 hours what runs on them. What is open there stays open.}}'**
+  String originSilentHosts(int count);
+
+  /// No description provided for @originAcceptAction.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Accept {count}} other{Accept {count}}}'**
+  String originAcceptAction(int count);
+
+  /// No description provided for @originAcceptDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} accepted.} other{{count} accepted.}}'**
+  String originAcceptDone(int count);
+
+  /// No description provided for @originOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This opens {count} finding now. Accept a program that is deployed by hand there, with a reason and a date.} other{This opens {count} findings now. Accept programs that are deployed by hand there, with a reason and a date.}}'**
+  String originOpens(int count);
+
+  /// No description provided for @originArtifacts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} artifact} other{{count} artifacts}}'**
+  String originArtifacts(int count);
+
+  /// No description provided for @dmarcResultDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} known already'**
+  String dmarcResultDuplicate(int count);
+
+  /// No description provided for @dmarcResultOld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} older than 30 days'**
+  String dmarcResultOld(int count);
+
+  /// No description provided for @dmarcResultNoReport.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} without a report'**
+  String dmarcResultNoReport(int count);
+
+  /// No description provided for @dmarcResultFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left out, the storage is full'**
+  String dmarcResultFull(int count);
+
+  /// No description provided for @dmarcResultUnproven.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} about other domains'**
+  String dmarcResultUnproven(int count);
+
+  /// No description provided for @securityTabOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Program origin'**
+  String get securityTabOrigin;
+
+  /// No description provided for @securityTabDmarc.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail senders'**
+  String get securityTabDmarc;
+
+  /// No description provided for @roleBuildWriter.
+  ///
+  /// In en, this message translates to:
+  /// **'Build writer'**
+  String get roleBuildWriter;
+
+  /// No description provided for @roleBuildWriterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only says what a CI built. Reads nothing.'**
+  String get roleBuildWriterHint;
+
+  /// No description provided for @dmarcProveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and prove a domain on the web, on the scanner page.'**
+  String get dmarcProveHint;
+
+  /// No description provided for @dmarcSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{reports} reports from {reporters} receivers'**
+  String dmarcSummary(int reports, int reporters);
+
+  /// No description provided for @dmarcUploadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Report files can be uploaded on the web.'**
+  String get dmarcUploadHint;
+
+  /// No description provided for @originStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The guide has the step for GitHub Actions, GitLab CI and Jenkins.'**
+  String get originStepHint;
+
+  /// No description provided for @originGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the guide'**
+  String get originGuide;
+
+  /// No description provided for @dmarcSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox settings'**
+  String get dmarcSettings;
+
+  /// No description provided for @originSettingsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get originSettingsOpen;
+
   /// No description provided for @outboundIntro.
   ///
   /// In en, this message translates to:

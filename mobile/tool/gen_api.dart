@@ -131,6 +131,9 @@ const schemaTargets = <String>[
   'SecurityScanJobList', // what it did last
   'SecurityCompliance', // which controls something watches
   'SecuritySensorDetail', // the security sensor of one host and its files
+  'SecurityDmarc', // who sends e-mail in the name of the domains
+  'SecurityDmarcDomainDetail',
+  'SecurityOrigin', // whether what runs comes from the CI
   'SecurityOutbound', // where programs may connect to, and what is proposed
 ];
 
@@ -245,6 +248,8 @@ const responseTargets = <String>[
   'get /api/v1/security/scanner/jobs/{id}/suppressed 200 SecurityScanSuppressedPage',
   'get /api/v1/security/sensors 200 SecuritySensorPage',
   'get /api/v1/security/events 200 SecurityEventPage',
+  'get /api/v1/security/origin/programs 200 SecurityOriginProgramPage',
+  'get /api/v1/security/builds 200 SecurityBuildPage',
 ];
 
 void main(List<String> args) {

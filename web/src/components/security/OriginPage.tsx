@@ -146,7 +146,9 @@ function Accept({ count }: { count: number }) {
         <Field id={`${id}-reason`} label={t("security.origin.accept.reason")} hint={t("security.origin.accept.hint")}>
           <Input id={`${id}-reason`} maxLength={500} placeholder={t("security.origin.accept.placeholder")} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
-        <ConfirmAction label={t("security.origin.accept.action", { count })} confirmLabel={t("security.origin.accept.confirm")} disabled={!reason.trim()} pending={accept.isPending} onConfirm={() => accept.mutate()} />
+        <div>
+          <ConfirmAction label={t("security.origin.accept.action", { count })} confirmLabel={t("security.origin.accept.confirm")} disabled={!reason.trim()} pending={accept.isPending} onConfirm={() => accept.mutate()} />
+        </div>
         {accept.data && (
           <p role="status" className="text-sm text-muted-foreground">
             {t("security.origin.accept.done", { count: accept.data.accepted })}

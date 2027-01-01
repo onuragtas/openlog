@@ -7108,6 +7108,500 @@ class LTr extends L {
   }
 
   @override
+  String get dmarcIntro =>
+      'Alan adlarınız adına kimler e-posta gönderiyor? Alıcılar (e-posta servisleri) bunu her gün, alan adının DMARC kaydındaki rua= adresine bildirir; openlog bu raporları okur.';
+
+  @override
+  String get dmarcDomains => 'Alan adları';
+
+  @override
+  String get dmarcDomainsHint =>
+      'Size ait olduğu doğrulanmış alan adları, son 30 gün. Başka alan adlarıyla ilgili raporlar kullanılmaz.';
+
+  @override
+  String get dmarcNoDomains =>
+      'Henüz doğrulanmış alan adı yok; bu yüzden hiçbir rapor kullanılmıyor.';
+
+  @override
+  String get dmarcPolicy => 'Politika';
+
+  @override
+  String get dmarcMessages => 'E-posta';
+
+  @override
+  String get dmarcPassed => 'DMARC\'tan geçen';
+
+  @override
+  String get dmarcSources => 'Göndericiler';
+
+  @override
+  String get dmarcSourcesHint =>
+      'From alanında bu alan adıyla e-posta gönderen adresler; karar bekleyenler önce. SPF ve DKIM, bu alan adı için geçtiyse sayılır. Rapor, onu gönderenin beyanıdır.';
+
+  @override
+  String get dmarcLastReport => 'Son rapor';
+
+  @override
+  String get dmarcNoReports => '30 gündür rapor yok';
+
+  @override
+  String get dmarcNotCurrent =>
+      '3 gündür rapor yok, bulgular olduğu gibi kalıyor';
+
+  @override
+  String get dmarcReady => 'p=reject için hazır';
+
+  @override
+  String get dmarcLastSeen => 'Son görülme';
+
+  @override
+  String get dmarcAllow => 'İzin ver';
+
+  @override
+  String get dmarcAllowed => 'İzinli';
+
+  @override
+  String get dmarcAllowedHint =>
+      'Haklı nedenle geçemeyen yönlendiriciler ve e-posta listeleri. Bilinmeyen gönderici olarak bildirilmezler; geçemedikleri sürece de daha sıkı politika önerilmez.';
+
+  @override
+  String get dmarcNoAllowed => 'Yok.';
+
+  @override
+  String get dmarcNetwork => 'Adres ya da ağ';
+
+  @override
+  String get dmarcNetworkHint => 'En geniş /16, IPv6 için /32.';
+
+  @override
+  String get dmarcMailbox => 'Raporların geldiği posta kutusu';
+
+  @override
+  String get dmarcMailboxHint =>
+      'Saatte bir, 993 portundan TLS\'li IMAP ile okunur. openlog klasörü salt okunur açar: hiçbir e-posta işaretlenmez, taşınmaz, silinmez. Başka e-posta gelmeyen bir kutu kullanın.';
+
+  @override
+  String get dmarcNoSecretsKey =>
+      'Sunucuda OPENLOG_SECRETS_KEY tanımlı olmadığı için parola saklanamaz. Raporlar yine de dosya olarak yüklenebilir.';
+
+  @override
+  String get dmarcLastRead => 'Son deneme';
+
+  @override
+  String get dmarcReadNow => 'Şimdi oku';
+
+  @override
+  String get dmarcReadAgain => 'Baştan oku';
+
+  @override
+  String get dmarcReadAgainConfirm => 'Bütün e-postaları yeniden oku';
+
+  @override
+  String get dmarcReadRequested => 'Bir dakika içinde okunur.';
+
+  @override
+  String get dmarcAddress => 'Adres';
+
+  @override
+  String get dmarcConfirmDelete => 'İzni sil';
+
+  @override
+  String dmarcUnproven(String domains) {
+    return 'Doğrulanmadığı için kullanılmayan alan adları: $domains.';
+  }
+
+  @override
+  String dmarcPercent(String percent) {
+    return 'e-postaların $percent kadarına';
+  }
+
+  @override
+  String get dmarcStateOk => 'Okundu';
+
+  @override
+  String get dmarcStateFailed => 'Okunamıyor';
+
+  @override
+  String get dmarcStateWaiting => 'Henüz okunmadı';
+
+  @override
+  String get dmarcSourceUnauthorized => 'Bilinmeyen gönderici';
+
+  @override
+  String get dmarcSourceAllowed => 'İzinli';
+
+  @override
+  String get dmarcSourcePasses => 'Geçiyor';
+
+  @override
+  String get dmarcSourcePartly => 'Kısmen geçiyor';
+
+  @override
+  String get dmarcSourceFails => 'Geçmiyor';
+
+  @override
+  String get dmarcFormHost => 'E-posta sunucusu';
+
+  @override
+  String get dmarcFormHostHint =>
+      'Port olmadan yalnızca adı. Boşsa posta kutusu okunmaz.';
+
+  @override
+  String get dmarcFormUsername => 'Kullanıcı adı';
+
+  @override
+  String get dmarcFormPassword => 'Parola';
+
+  @override
+  String get dmarcFormPasswordHint =>
+      'Birçok e-posta servisi uygulama parolası ister. Şifreli saklanır ve bir daha gösterilmez.';
+
+  @override
+  String get dmarcFormPasswordKept => 'Boş bırakırsanız kayıtlı olan kalır.';
+
+  @override
+  String get dmarcFormFolder => 'Klasör';
+
+  @override
+  String get dmarcFormMin => 'Kaç e-postadan sonra bildirilsin';
+
+  @override
+  String get dmarcFormMinHint =>
+      '7 günde bundan fazlasını gönderen ve hiçbiri geçmemiş göndericiler bildirilir.';
+
+  @override
+  String get dmarcFormRemove => 'Posta kutusunu kaldır';
+
+  @override
+  String get dmarcFormRemoveConfirm => 'Kutuyu ve parolayı kaldır';
+
+  @override
+  String get originIntro =>
+      'Sunucularınızda çalışanlar CI\'ınızdan mı geliyor? CI ne ürettiğini, güvenlik sensörü ve altyapı agent\'ı neyin çalıştığını söyler; openlog ikisini karşılaştırır.';
+
+  @override
+  String get originHosts => 'Sunucu';
+
+  @override
+  String get originBuildCount => 'Build';
+
+  @override
+  String get originLastBuild => 'Son build';
+
+  @override
+  String get originNoBuilds =>
+      'CI henüz build göndermedi. Aşağıdaki adımı pipeline\'ınıza ekleyin.';
+
+  @override
+  String get originBuildsSilent =>
+      'CI 30 gündür hiçbir şey göndermedi. Gönderene kadar açık bulgular açık kalır.';
+
+  @override
+  String get originPrograms => 'Çalışanlar';
+
+  @override
+  String get originProgramsHint =>
+      'Servislerin çalıştırdığı programlar (dağıtım paketlerinden gelenler hariç) ve ayarlarda adı geçen container image\'ları.';
+
+  @override
+  String get originUsedBy => 'Çalıştıran';
+
+  @override
+  String get originFrom => 'Geldiği yer';
+
+  @override
+  String get originSince => 'Ne zamandır';
+
+  @override
+  String get originSearchPlaceholder => 'Yol, image, servis';
+
+  @override
+  String get originNotCompared => 'Karşılaştırılmadı';
+
+  @override
+  String originBefore(String build) {
+    return 'Önceki: $build';
+  }
+
+  @override
+  String originAcceptedBy(String who, String reason) {
+    return '$who kabul etti: $reason';
+  }
+
+  @override
+  String get originNoHosts =>
+      'Henüz hiçbir sunucu ne çalıştırdığını bildirmedi. Programlar için güvenlik sensörü, image\'lar için ayarlarda image adı gerekir.';
+
+  @override
+  String get originNoPrograms => 'Eşleşen yok.';
+
+  @override
+  String get originScope =>
+      'Python, Node.js, Java gibi bir yorumlayıcıyla çalışan servisler kontrol edilmez, çünkü kodları tek dosya değildir. Kontrol edilmeleri için image olarak yayınlayın.';
+
+  @override
+  String get originHostTitle => 'Programlar ve geldikleri yer';
+
+  @override
+  String get originHostNone => 'Bu sunucunun programları henüz bilinmiyor.';
+
+  @override
+  String get originBuilds => 'Build\'ler';
+
+  @override
+  String get originBuildsHint =>
+      'Gelen son 10 build. 400 gün, ayrıca onlardan çıkan bir şey çalıştığı sürece saklanırlar.';
+
+  @override
+  String get originVerdict => 'Sonuç';
+
+  @override
+  String get originStateOff => 'Kapalı';
+
+  @override
+  String get originHintOff => 'Hiçbir şey karşılaştırılmaz.';
+
+  @override
+  String get originStatePreview => 'Önizleme';
+
+  @override
+  String get originHintPreview =>
+      'Her şey karşılaştırılıp burada gösterilir, hiçbir şey bildirilmez.';
+
+  @override
+  String get originStateOn => 'Açık';
+
+  @override
+  String get originHintOn => 'Hiçbir build\'den çıkmamış olanlar bulgu olur.';
+
+  @override
+  String get originVerdictChanged => 'Build olmadan değişti';
+
+  @override
+  String get originVerdictUnknown => 'Hiçbir build\'de yok';
+
+  @override
+  String get originVerdictWaiting => 'Yeni, build\'i bekleniyor';
+
+  @override
+  String get originVerdictUnchecked => 'Kontrol edilemiyor';
+
+  @override
+  String get originVerdictMatch => 'Build\'den geliyor';
+
+  @override
+  String get originVerdictOutside => 'Kapsam dışı';
+
+  @override
+  String get originSkippedInterpreter =>
+      'Yorumlayıcıyla çalışıyor: kodu tek dosya değil';
+
+  @override
+  String get originSkippedTooLarge => '512 MB\'tan büyük';
+
+  @override
+  String get originSkippedUnreadable => 'Sensör okuyamadı';
+
+  @override
+  String get originSkippedNoDigest =>
+      'Bu sunucunun agent\'ı digest bildirmiyor; güncelleyin';
+
+  @override
+  String get originAcceptReason => 'Şu an çalışanları kabul et';
+
+  @override
+  String get originAcceptHint =>
+      'Başlangıç için: her şey CI bildirmeye başlamadan önce üretilmişken. Her program olduğu hâliyle kabul edilir; sonraki sürümü diğerleri gibi kontrol edilir.';
+
+  @override
+  String get originAcceptPlaceholder =>
+      'Gerekçe, örneğin: CI bildirmeye başlamadan önce üretildi';
+
+  @override
+  String get originAcceptConfirm => 'Kalıcı olarak kabul et';
+
+  @override
+  String get originFormTitle => 'CI\'dan gelmesi gerekenler';
+
+  @override
+  String get originFormPaths => 'Programlar';
+
+  @override
+  String get originFormPathsHint =>
+      'Her satıra bir yol. * tek bir adın, sondaki /** altındaki her şeyin yerine geçer.';
+
+  @override
+  String get originFormImages => 'Image\'lar';
+
+  @override
+  String get originFormImagesHint =>
+      'Her satıra bir tane: kendi image\'larınızın adı nasıl başlıyor.';
+
+  @override
+  String get originFormState => 'Bulgular';
+
+  @override
+  String get originFormConfirm => 'Aç ve bulguları oluştur';
+
+  @override
+  String get originFormSaved => 'Kaydedildi. Sonuç bir dakika içinde gelir.';
+
+  @override
+  String dmarcUnauthorizedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bilinmeyen gönderici',
+      one: '$count bilinmeyen gönderici',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dmarcResultAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yeni rapor',
+      one: '$count yeni rapor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originWouldReport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count program ya da image bulgu olurdu',
+      one: '$count program ya da image bulgu olurdu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originSilentHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count sunucu 3 saattir ne çalıştırdığını bildirmedi. Oradaki açık bulgular açık kalır.',
+      one:
+          '$count sunucu 3 saattir ne çalıştırdığını bildirmedi. Oradaki açık bulgular açık kalır.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originAcceptAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tanesini kabul et',
+      one: '$count tanesini kabul et',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originAcceptDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tanesi kabul edildi.',
+      one: '$count tanesi kabul edildi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originOpens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Bu, şimdi $count bulgu açar. Elle deploy edilen programları orada gerekçe ve tarihle kabul edin.',
+      one:
+          'Bu, şimdi $count bulgu açar. Elle deploy edilen programı orada gerekçe ve tarihle kabul edin.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originArtifacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count çıktı',
+      one: '$count çıktı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dmarcResultDuplicate(int count) {
+    return '$count zaten biliniyor';
+  }
+
+  @override
+  String dmarcResultOld(int count) {
+    return '$count 30 günden eski';
+  }
+
+  @override
+  String dmarcResultNoReport(int count) {
+    return '$count rapor içermiyor';
+  }
+
+  @override
+  String dmarcResultFull(int count) {
+    return '$count depo dolduğu için alınmadı';
+  }
+
+  @override
+  String dmarcResultUnproven(int count) {
+    return '$count başka alan adlarıyla ilgili';
+  }
+
+  @override
+  String get securityTabOrigin => 'Program kaynağı';
+
+  @override
+  String get securityTabDmarc => 'E-posta göndericileri';
+
+  @override
+  String get roleBuildWriter => 'Build gönderici';
+
+  @override
+  String get roleBuildWriterHint =>
+      'Yalnızca CI\'ın ne ürettiğini bildirir. Hiçbir şey okuyamaz.';
+
+  @override
+  String get dmarcProveHint =>
+      'Alan adını web\'de, tarayıcı sayfasında ekleyip doğrulayın.';
+
+  @override
+  String dmarcSummary(int reports, int reporters) {
+    return '$reporters alıcıdan $reports rapor';
+  }
+
+  @override
+  String get dmarcUploadHint => 'Rapor dosyaları web\'den yüklenebilir.';
+
+  @override
+  String get originStepHint =>
+      'GitHub Actions, GitLab CI ve Jenkins adımları rehberde.';
+
+  @override
+  String get originGuide => 'Rehberi aç';
+
+  @override
+  String get dmarcSettings => 'Posta kutusu ayarları';
+
+  @override
+  String get originSettingsOpen => 'Ayarlar';
+
+  @override
   String get outboundIntro =>
       'Hangi programın nereye bağlanabileceği. Her sunucu önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada önerilir ve kararı siz verirsiniz.';
 

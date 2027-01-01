@@ -9,6 +9,7 @@ import '../roles.dart';
 import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
+import '../security_origin.dart';
 import '../security_sensor.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
@@ -16,6 +17,7 @@ import 'failure_text.dart';
 import 'list_scaffold.dart';
 import 'range_picker.dart';
 import 'security_labels.dart';
+import 'security_origin_body.dart';
 import 'security_section.dart';
 import 'security_sensors_body.dart';
 import 'severity.dart';
@@ -49,6 +51,11 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
     widget.sections.client,
     hostId: widget.sensor.hostId,
   );
+  late final _programs = OriginProgramsController(
+    widget.sections.client,
+    hostId: widget.sensor.hostId,
+    limit: 200,
+  );
   final _search = TextEditingController();
 
   @override
@@ -59,10 +66,12 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
 
   Future<void> _refresh() async {
     final findings = _findings.refresh();
+    final programs = _programs.refresh();
     await widget.sensor.refresh();
     // A host without a sensor has no events to ask for.
     await Future.wait([
       findings,
+      programs,
       if (!widget.sensor.missing) _events.refresh(),
     ]);
   }
@@ -71,6 +80,7 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
   void dispose() {
     _events.dispose();
     _findings.dispose();
+    _programs.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -95,7 +105,12 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
         ],
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([widget.sensor, _events, _findings]),
+        listenable: Listenable.merge([
+          widget.sensor,
+          _events,
+          _findings,
+          _programs,
+        ]),
         builder: (context, _) => RefreshIndicator(
           onRefresh: _refresh,
           child: ListView(
@@ -119,6 +134,9 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
                   _eventList(context, l),
                 ],
               ],
+              // Containers are known without a sensor as well. A server that is
+              // older than this is nothing to tell on every host.
+              if (!_programs.notOffered) _runs(context, l),
             ],
           ),
         ),
@@ -191,6 +209,23 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
       ],
     );
   }
+
+  Widget _runs(BuildContext context, L l) => DetailSection(
+    key: const Key('host-programs'),
+    title: l.originHostTitle,
+    children: [
+      FailureBanner(
+        failure: _programs.failure,
+        baseUrl: widget.session.baseUrl ?? '',
+      ),
+      if (_programs.loadingFirst)
+        const LinearProgressIndicator()
+      else if (_programs.loaded && _programs.items.isEmpty)
+        Text(l.originHostNone),
+      for (final p in _programs.items) OriginProgramCard(program: p),
+      Text(l.originScope, style: _muted(context)),
+    ],
+  );
 
   Widget _noSensor(BuildContext context, L l) => DetailSection(
     key: const Key('host-no-sensor'),

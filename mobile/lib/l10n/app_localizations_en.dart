@@ -7125,6 +7125,499 @@ class LEn extends L {
   }
 
   @override
+  String get dmarcIntro =>
+      'Who sends e-mail in the name of your domains. Receivers such as mail providers report this every day to the address in the rua= part of a domain\'s DMARC record; openlog reads those reports.';
+
+  @override
+  String get dmarcDomains => 'Domains';
+
+  @override
+  String get dmarcDomainsHint =>
+      'The domains you have proven, over the last 30 days. Reports about other domains are not used.';
+
+  @override
+  String get dmarcNoDomains => 'No domain is proven yet, so no report is used.';
+
+  @override
+  String get dmarcPolicy => 'Policy';
+
+  @override
+  String get dmarcMessages => 'Messages';
+
+  @override
+  String get dmarcPassed => 'Passed DMARC';
+
+  @override
+  String get dmarcSources => 'Senders';
+
+  @override
+  String get dmarcSourcesHint =>
+      'Addresses that sent e-mail with this domain in From, those that need a decision first. SPF and DKIM count when they passed for this domain. A report is a claim of whoever sent it.';
+
+  @override
+  String get dmarcLastReport => 'Last report';
+
+  @override
+  String get dmarcNoReports => 'No report in 30 days';
+
+  @override
+  String get dmarcNotCurrent =>
+      'no report for 3 days, findings stay as they are';
+
+  @override
+  String get dmarcReady => 'Ready for p=reject';
+
+  @override
+  String get dmarcLastSeen => 'Last seen';
+
+  @override
+  String get dmarcAllow => 'Allow';
+
+  @override
+  String get dmarcAllowed => 'Allowed';
+
+  @override
+  String get dmarcAllowedHint =>
+      'Forwarders and mailing lists that fail for a good reason. They are never reported as unknown, and a stricter policy is not proposed while they fail.';
+
+  @override
+  String get dmarcNoAllowed => 'None.';
+
+  @override
+  String get dmarcNetwork => 'Address or network';
+
+  @override
+  String get dmarcNetworkHint => 'At most a /16, or a /32 for IPv6.';
+
+  @override
+  String get dmarcMailbox => 'Mailbox with the reports';
+
+  @override
+  String get dmarcMailboxHint =>
+      'Read once an hour over IMAP with TLS on port 993. openlog opens the folder read-only: no e-mail is marked, moved or deleted. Use a mailbox that receives nothing else.';
+
+  @override
+  String get dmarcNoSecretsKey =>
+      'No password can be stored, because OPENLOG_SECRETS_KEY is not set on the server. Reports can still be uploaded.';
+
+  @override
+  String get dmarcLastRead => 'Last tried';
+
+  @override
+  String get dmarcReadNow => 'Read now';
+
+  @override
+  String get dmarcReadAgain => 'Read from the start';
+
+  @override
+  String get dmarcReadAgainConfirm => 'Read every e-mail again';
+
+  @override
+  String get dmarcReadRequested => 'It is read within a minute.';
+
+  @override
+  String get dmarcAddress => 'Address';
+
+  @override
+  String get dmarcConfirmDelete => 'Delete the permission';
+
+  @override
+  String dmarcUnproven(String domains) {
+    return 'Left out, because these domains are not proven: $domains.';
+  }
+
+  @override
+  String dmarcPercent(String percent) {
+    return 'for $percent of messages';
+  }
+
+  @override
+  String get dmarcStateOk => 'Read';
+
+  @override
+  String get dmarcStateFailed => 'Cannot be read';
+
+  @override
+  String get dmarcStateWaiting => 'Not read yet';
+
+  @override
+  String get dmarcSourceUnauthorized => 'Unknown sender';
+
+  @override
+  String get dmarcSourceAllowed => 'Allowed';
+
+  @override
+  String get dmarcSourcePasses => 'Passes';
+
+  @override
+  String get dmarcSourcePartly => 'Passes partly';
+
+  @override
+  String get dmarcSourceFails => 'Fails';
+
+  @override
+  String get dmarcFormHost => 'Mail server';
+
+  @override
+  String get dmarcFormHostHint =>
+      'Name without a port. Empty: no mailbox is read.';
+
+  @override
+  String get dmarcFormUsername => 'User name';
+
+  @override
+  String get dmarcFormPassword => 'Password';
+
+  @override
+  String get dmarcFormPasswordHint =>
+      'Many mail services need an app password. It is stored encrypted and never shown again.';
+
+  @override
+  String get dmarcFormPasswordKept => 'Empty keeps the stored one.';
+
+  @override
+  String get dmarcFormFolder => 'Folder';
+
+  @override
+  String get dmarcFormMin => 'Report a sender from this many messages';
+
+  @override
+  String get dmarcFormMinHint =>
+      'More than this in 7 days, none of which ever passed.';
+
+  @override
+  String get dmarcFormRemove => 'Remove the mailbox';
+
+  @override
+  String get dmarcFormRemoveConfirm => 'Remove mailbox and password';
+
+  @override
+  String get originIntro =>
+      'Does what runs on your hosts come from your CI? The CI says what it built, the security sensor and the infrastructure agent say what runs, and openlog compares the two.';
+
+  @override
+  String get originHosts => 'Hosts';
+
+  @override
+  String get originBuildCount => 'Builds';
+
+  @override
+  String get originLastBuild => 'Last build';
+
+  @override
+  String get originNoBuilds =>
+      'The CI has not sent a build yet. Add the step below to your pipeline.';
+
+  @override
+  String get originBuildsSilent =>
+      'The CI has sent nothing for 30 days. What is open stays open until it does.';
+
+  @override
+  String get originPrograms => 'What runs';
+
+  @override
+  String get originProgramsHint =>
+      'Programs that services run, without those of distribution packages, and the images of containers that the settings name.';
+
+  @override
+  String get originUsedBy => 'Run by';
+
+  @override
+  String get originFrom => 'Comes from';
+
+  @override
+  String get originSince => 'Since';
+
+  @override
+  String get originSearchPlaceholder => 'Path, image, service';
+
+  @override
+  String get originNotCompared => 'Not compared';
+
+  @override
+  String originBefore(String build) {
+    return 'Before: $build';
+  }
+
+  @override
+  String originAcceptedBy(String who, String reason) {
+    return 'Accepted by $who: $reason';
+  }
+
+  @override
+  String get originNoHosts =>
+      'No host has said yet what runs on it. Programs need the security sensor, images need image names in the settings.';
+
+  @override
+  String get originNoPrograms => 'Nothing matches.';
+
+  @override
+  String get originScope =>
+      'Services that run on Python, Node.js, Java or another interpreter are not checked, because their code is not one file. Ship them as an image to have them checked.';
+
+  @override
+  String get originHostTitle => 'Programs and where they come from';
+
+  @override
+  String get originHostNone =>
+      'Nothing is known about this host\'s programs yet.';
+
+  @override
+  String get originBuilds => 'Builds';
+
+  @override
+  String get originBuildsHint =>
+      'The last 10 that arrived. They are kept for 400 days, and as long as something from them runs.';
+
+  @override
+  String get originVerdict => 'Result';
+
+  @override
+  String get originStateOff => 'Off';
+
+  @override
+  String get originHintOff => 'Nothing is compared.';
+
+  @override
+  String get originStatePreview => 'Preview';
+
+  @override
+  String get originHintPreview =>
+      'Everything is compared and shown here, and nothing is reported.';
+
+  @override
+  String get originStateOn => 'On';
+
+  @override
+  String get originHintOn => 'What no build produced becomes a finding.';
+
+  @override
+  String get originVerdictChanged => 'Changed without a build';
+
+  @override
+  String get originVerdictUnknown => 'In no build';
+
+  @override
+  String get originVerdictWaiting => 'New, waiting for the build';
+
+  @override
+  String get originVerdictUnchecked => 'Cannot be checked';
+
+  @override
+  String get originVerdictMatch => 'From a build';
+
+  @override
+  String get originVerdictOutside => 'Not covered';
+
+  @override
+  String get originSkippedInterpreter =>
+      'Runs on an interpreter: its code is not one file';
+
+  @override
+  String get originSkippedTooLarge => 'Larger than 512 MB';
+
+  @override
+  String get originSkippedUnreadable => 'The sensor could not read it';
+
+  @override
+  String get originSkippedNoDigest =>
+      'The agent of this host does not report digests; update it';
+
+  @override
+  String get originAcceptReason => 'Accept what runs now';
+
+  @override
+  String get originAcceptHint =>
+      'For the start, when everything was built before the CI reported. Each program is accepted exactly as it is; the next version is checked like any other.';
+
+  @override
+  String get originAcceptPlaceholder =>
+      'Reason, such as: built before the CI reported';
+
+  @override
+  String get originAcceptConfirm => 'Accept them for good';
+
+  @override
+  String get originFormTitle => 'What has to come from the CI';
+
+  @override
+  String get originFormPaths => 'Programs';
+
+  @override
+  String get originFormPathsHint =>
+      'One path per line. * is one name, /** at the end is everything below.';
+
+  @override
+  String get originFormImages => 'Images';
+
+  @override
+  String get originFormImagesHint =>
+      'One per line: how the names of your own images begin.';
+
+  @override
+  String get originFormState => 'Findings';
+
+  @override
+  String get originFormConfirm => 'Switch on and open them';
+
+  @override
+  String get originFormSaved => 'Saved. The result is there within a minute.';
+
+  @override
+  String dmarcUnauthorizedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unknown senders',
+      one: '$count unknown sender',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dmarcResultAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new reports',
+      one: '$count new report',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originWouldReport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count programs or images would be findings',
+      one: '$count program or image would be a finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originSilentHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count hosts have not said for 3 hours what runs on them. What is open there stays open.',
+      one:
+          '$count host has not said for 3 hours what runs on it. What is open there stays open.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originAcceptAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Accept $count',
+      one: 'Accept $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originAcceptDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accepted.',
+      one: '$count accepted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originOpens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This opens $count findings now. Accept programs that are deployed by hand there, with a reason and a date.',
+      one:
+          'This opens $count finding now. Accept a program that is deployed by hand there, with a reason and a date.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String originArtifacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artifacts',
+      one: '$count artifact',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dmarcResultDuplicate(int count) {
+    return '$count known already';
+  }
+
+  @override
+  String dmarcResultOld(int count) {
+    return '$count older than 30 days';
+  }
+
+  @override
+  String dmarcResultNoReport(int count) {
+    return '$count without a report';
+  }
+
+  @override
+  String dmarcResultFull(int count) {
+    return '$count left out, the storage is full';
+  }
+
+  @override
+  String dmarcResultUnproven(int count) {
+    return '$count about other domains';
+  }
+
+  @override
+  String get securityTabOrigin => 'Program origin';
+
+  @override
+  String get securityTabDmarc => 'E-mail senders';
+
+  @override
+  String get roleBuildWriter => 'Build writer';
+
+  @override
+  String get roleBuildWriterHint => 'Only says what a CI built. Reads nothing.';
+
+  @override
+  String get dmarcProveHint =>
+      'Add and prove a domain on the web, on the scanner page.';
+
+  @override
+  String dmarcSummary(int reports, int reporters) {
+    return '$reports reports from $reporters receivers';
+  }
+
+  @override
+  String get dmarcUploadHint => 'Report files can be uploaded on the web.';
+
+  @override
+  String get originStepHint =>
+      'The guide has the step for GitHub Actions, GitLab CI and Jenkins.';
+
+  @override
+  String get originGuide => 'Open the guide';
+
+  @override
+  String get dmarcSettings => 'Mailbox settings';
+
+  @override
+  String get originSettingsOpen => 'Settings';
+
+  @override
   String get outboundIntro =>
       'Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then proposed here, and you decide.';
 
