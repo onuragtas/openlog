@@ -84,8 +84,12 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/hosts/);
 }
 
-async function expectNoHorizontalOverflow(page: Page, width: string) {
-  for (const route of ROUTES) {
+// One test walks a few screens: all of them in one test take longer than its timeout on a slow machine, and parts run at the same time.
+const PER_TEST = 8;
+const PARTS = Array.from({ length: Math.ceil(ROUTES.length / PER_TEST) }, (_, i) => ROUTES.slice(i * PER_TEST, (i + 1) * PER_TEST));
+
+async function expectNoHorizontalOverflow(page: Page, routes: string[], width: string) {
+  for (const route of routes) {
     await page.goto(route);
     await expect(page.locator("main h1").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -104,11 +108,13 @@ async function expectNoHorizontalOverflow(page: Page, width: string) {
   }
 }
 
-test("main screens fit a 390px wide phone without horizontal scrolling", async ({ page }) => {
-  test.setTimeout(180_000);
-  await signIn(page);
-  await expectNoHorizontalOverflow(page, "390px");
-});
+for (const [i, routes] of PARTS.entries()) {
+  test(`main screens fit a 390px wide phone without horizontal scrolling (${i + 1} of ${PARTS.length})`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page);
+    await expectNoHorizontalOverflow(page, routes, "390px");
+  });
+}
 
 // 768px is the awkward width: `md` classes are on (stacked tables become tables again, hidden columns come
 // back) while the sidebar is still a drawer, so it is the one width where a layout can be wide and
@@ -116,11 +122,13 @@ test("main screens fit a 390px wide phone without horizontal scrolling", async (
 test.describe("tablet", () => {
   test.use({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true });
 
-  test("main screens fit a 768px wide tablet without horizontal scrolling", async ({ page }) => {
-    test.setTimeout(180_000);
-    await signIn(page);
-    await expectNoHorizontalOverflow(page, "768px");
-  });
+  for (const [i, routes] of PARTS.entries()) {
+    test(`main screens fit a 768px wide tablet without horizontal scrolling (${i + 1} of ${PARTS.length})`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await signIn(page);
+      await expectNoHorizontalOverflow(page, routes, "768px");
+    });
+  }
 });
 
 test("navigation drawer and compact top bar", async ({ page }) => {
