@@ -298,6 +298,10 @@ func (s *Sensor) fileLoop(ctx context.Context) {
 
 func (s *Sensor) suidLoop(ctx context.Context) {
 	for {
+		s.stMu.Lock()
+		used := s.cpu
+		s.stMu.Unlock()
+		s.suid.AdaptDeepShare(used, s.cfg.CPUPercent)
 		s.pass(ctx, s.suid, []string{sensorevent.CategorySUID})
 		s.scanned.Store(true)
 		if !sleep(ctx, suidEvery) {

@@ -174,3 +174,28 @@ func TestSUIDDeepWalkIsSpread(t *testing.T) {
 		t.Fatal("crossed into another file system")
 	}
 }
+
+// The walk takes what the rest of the sensor leaves of the budget, and never nothing.
+func TestDeepShareFollowsTheBudget(t *testing.T) {
+	c := &Collector{}
+	for range 30 {
+		c.AdaptDeepShare(0.5, 2)
+	}
+	if c.suid.share != maxDeepShare {
+		t.Fatalf("idle: %v", c.suid.share)
+	}
+	c.AdaptDeepShare(1.3, 2) // between the two thresholds
+	if c.suid.share != maxDeepShare {
+		t.Fatalf("in balance: %v", c.suid.share)
+	}
+	c.AdaptDeepShare(1.9, 2)
+	if c.suid.share != maxDeepShare/2 {
+		t.Fatalf("near the limit: %v", c.suid.share)
+	}
+	for range 10 {
+		c.AdaptDeepShare(5, 2)
+	}
+	if c.suid.share != minDeepShare {
+		t.Fatalf("over the limit: %v", c.suid.share)
+	}
+}
