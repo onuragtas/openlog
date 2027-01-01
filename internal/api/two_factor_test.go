@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,8 +22,11 @@ func TestTwoFactorSignIn(t *testing.T) {
 	}
 	st := memstore.New()
 	svc := auth.NewService(st, auth.Config{CookieSecure: true, Secrets: kr}, quietLog())
-	now := time.Now()
-	svc.SetClock(func() time.Time { return now })
+	// The server also reads the clock in the background.
+	var clock atomic.Int64
+	clock.Store(time.Now().UnixNano())
+	now := func() time.Time { return time.Unix(0, clock.Load()) }
+	svc.SetClock(now)
 	if _, err := svc.Bootstrap(context.Background(), auth.BootstrapSpec{TenantID: "tenant-a", OrgName: "Org A", OwnerEmail: "owner@example.com", OwnerPassword: ownerPassword}); err != nil {
 		t.Fatal(err)
 	}
@@ -38,8 +42,8 @@ func TestTwoFactorSignIn(t *testing.T) {
 	}
 	secret := decode[map[string]string](t, rec)["secret"]
 	code := func() string {
-		now = now.Add(time.Minute) // a code of its own each time
-		c, err := auth.TOTPCode(secret, now)
+		clock.Add(int64(time.Minute)) // a code of its own each time
+		c, err := auth.TOTPCode(secret, now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,7 +119,7 @@ func TestTwoFactorSignIn(t *testing.T) {
 	if rec := owner.do(http.MethodGet, "/api/v1/members", nil); !strings.Contains(rec.Body.String(), `"two_factor":true`) {
 		t.Errorf("members for an owner: %s", rec.Body)
 	}
-	now = now.Add(time.Minute)
+	clock.Add(int64(time.Minute))
 	viewer := e.addMember(t, owner, "viewer@example.com", "viewer")
 	rec = viewer.do(http.MethodGet, "/api/v1/auth/me", nil)
 	if me := decode[meJSON](t, rec); me.Organization != nil || !me.Organizations[0].TwoFactorSetupRequired {

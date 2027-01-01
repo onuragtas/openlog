@@ -2,7 +2,7 @@
 // D-161). Router-free: the page passes the filters of the address and the callbacks.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, Undo2 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SECURITY_LISTS_KEY, securityFindingsQuery, setSecurityFindingStatus, type SecurityFindingSort } from "@/api/security";
 import { ListPager } from "@/components/ListPager";
@@ -26,9 +26,11 @@ export interface FindingsListProps {
   search: FindingsSearch;
   onSearch: (patch: Partial<FindingsSearch>) => void;
   onOpen: (id: string) => void;
+  /** What a person has to know before they take the list, or its emptiness, for an answer. */
+  notice?: (nothingFound: boolean) => ReactNode;
 }
 
-export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
+export function FindingsList({ search, onSearch, onOpen, notice }: FindingsListProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const id = useId();
@@ -112,6 +114,7 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
 
   return (
     <div className="flex flex-col gap-3">
+      {q.isSuccess && notice?.(!filtered && q.data.total === 0)}
       {/* The counters double as filters: the number a person looks at is the thing they click. */}
       <div role="group" aria-label={t("security.findings.summary")} className="flex flex-wrap items-center gap-2" data-testid="security-summary">
         <Button type="button" size="sm" variant={search.severity ? "outline" : "default"} aria-pressed={!search.severity} onClick={() => onSearch({ severity: undefined })}>

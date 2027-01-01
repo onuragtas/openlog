@@ -22,7 +22,7 @@ func TestExploitedPackageText(t *testing.T) {
 	if got := p.text(); !strings.HasSuffix(got, "no update for it.") {
 		t.Errorf("%q", got)
 	}
-	if n := (notifiable{kind: KindState, severity: SeverityHigh, urgent: true}); !n.immediate() {
+	if n := (notifiable{kind: KindState, severity: SeverityHigh, urgent: true}); !n.immediate(SeverityHigh) {
 		t.Error("waits for the digest")
 	}
 }

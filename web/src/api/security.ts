@@ -385,6 +385,62 @@ export async function setSecurityOutboundAlerts(enabled: boolean): Promise<void>
   expectOk(await api.PUT("/api/v1/security/outbound/alerts", { body: { enabled } }));
 }
 
+// ---- What the learning rules know, and what is expected (docs/contracts/security.md §4.1, D-183) ----
+
+export type SecurityLearning = S["SecurityLearning"];
+export type SecurityLearningRule = SecurityLearning["rules"][number];
+export type SecurityLearningHost = S["SecurityLearningHost"];
+export type SecurityLearnedEntry = S["SecurityLearnedEntry"];
+export type SecurityExpectable = S["SecurityExpectable"];
+export type SecurityExpectedEntry = S["SecurityExpectedEntry"];
+export type SecurityExpectedInput = NonNullable<operations["addSecurityExpected"]["requestBody"]>["content"]["application/json"];
+export type SecurityExpectedImport = operations["importSecurityExpected"]["responses"][200]["content"]["application/json"];
+
+export const securityLearningQuery = (hostId?: string) =>
+  queryOptions({
+    queryKey: ["security", "learning", hostId ?? ""],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/learning", { params: { query: { host_id: hostId } }, signal })),
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export async function endSecurityLearning(what: { rule_id?: string; host_id?: string }): Promise<void> {
+  expectOk(await api.POST("/api/v1/security/learning/end", { body: what }));
+}
+
+export async function setSecurityRuleMode(id: string, strict: boolean, severity: string): Promise<void> {
+  expectOk(await api.PUT("/api/v1/security/rules/{id}/mode", { params: { path: { id } }, body: { strict, severity: severity as "" } }));
+}
+
+export const securityLearnedQuery = (ruleId: string, filter: { host_id?: string; q?: string }, page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "learned", ruleId, filter, page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/learned", { params: { query: { rule_id: ruleId, host_id: filter.host_id, q: filter.q, limit: page.limit, offset: page.offset } }, signal })),
+    placeholderData: keepPreviousData,
+  });
+
+export async function removeSecurityLearned(ids: string[]): Promise<number> {
+  return unwrap(await api.POST("/api/v1/security/learned/remove", { body: { ids } })).removed;
+}
+
+export const securityExpectedQuery = (state: "active" | "ended", page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "expected", state, page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/expected", { params: { query: { state, limit: page.limit, offset: page.offset } }, signal })),
+    placeholderData: keepPreviousData,
+  });
+
+export async function addSecurityExpected(input: SecurityExpectedInput) {
+  return unwrap(await api.POST("/api/v1/security/expected", { body: input }));
+}
+
+export async function importSecurityExpected(input: { text: string; reason: string; expires_at?: string; dry_run: boolean }): Promise<SecurityExpectedImport> {
+  return unwrap(await api.POST("/api/v1/security/expected/import", { body: input }));
+}
+
+export async function endSecurityExpected(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/expected/{id}", { params: { path: { id } } }));
+}
+
 // ---- Custom checks (docs/contracts/custom-checks.md, D-175) ----
 
 export type SecurityCheck = S["SecurityCheck"];
