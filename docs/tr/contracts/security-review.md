@@ -4,12 +4,13 @@ Claude bir güvenlik bulgusuna bakıp saldırı olup olmadığını, nedenini ve
 kapatmaz, kabul etmez, değiştirmez.
 
 Bu dosya şunlar için bağlayıcıdır: `security_review*` tabloları (`migrations/postgres/0133_security_reviews.sql`), `internal/security/aireview` paketi,
-`migrations/postgres/0134_security_questions.sql`, `internal/security/review*.go`, `internal/telegrambot/review.go` ve `/api/v1/security/review-settings`, `/review-notes`, `/questions`, `/findings/{id}/reviews` altındaki API
+`migrations/postgres/0134_security_questions.sql`, `0155_security_own_reviewer.sql`, `internal/security/review*.go`, `internal/reviewer`, `cmd/openlog-reviewer`, `internal/telegrambot/review.go` ve `/api/v1/security/review-settings`, `/review-notes`, `/questions`, `/findings/{id}/reviews` altındaki API
 ([openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/contracts/openapi.yaml)). Nasıl kullanıldığı
 [operations/security-review.md](/tr/operations/security-review) sayfasındadır.
 
 **Ne kadar test edildi:** Messages API'nin belgelenmiş biçimine uyan bir taklidine karşı (`internal/security/aireview/aitest`), arkasında gerçek PostgreSQL ve ClickHouse ile. Bu iş yapılırken Anthropic'e
-hiç istek gönderilmedi; bir modelin ne kadar iyi karar verdiği buradan bilinmez (§8).
+hiç istek gönderilmedi; bir modelin ne kadar iyi karar verdiği buradan bilinmez (§8). Kendi inceleyici (§11), Claude Code'un belgelenmiş biçimini konuşan bir taklitle test edildi (`internal/reviewer/reviewertest`, `test/reviewer/run.sh`); seçenekler ve indirme ise
+değiştirilmemiş Claude Code 2.1.352 ile, ağı ve hesabı olmayan bir container'da, Messages API'nin bir taklidine karşı denendi.
 
 ## 1. Bir inceleme {#_1-one-review}
 
@@ -24,7 +25,7 @@ harcardı. İncelemeyi kapatmak bekleyenleri hemen, sürenleri 15 saniye içinde
 
 ## 2. Ayarlar, anahtar ve onay {#_2-settings-key-and-consent}
 
-Ayarlar organizasyonundur ve varsayılan olarak kapalıdır. Değiştirmek için oturum açmış bir admin ya da owner gerekir (`security.review.manage`), cihazda ayrıca [yeniden doğrulama](/tr/contracts/api#step-up-on-a-device); API anahtarı değiştiremez.
+Ayarlar organizasyonundur ve varsayılan olarak kapalıdır. İncelemeyi kimin yapacağını `provider` söyler: bu bölümün anlattığı `api` ya da `own` (§11). Değiştirmek için oturum açmış bir admin ya da owner gerekir (`security.review.manage`), cihazda ayrıca [yeniden doğrulama](/tr/contracts/api#step-up-on-a-device); API anahtarı değiştiremez.
 
 - **Anahtar organizasyonun kendisinindir.** `OPENLOG_SECRETS_KEY` ile şifrelenir ve organizasyona bağlıdır; kopyalanan satır çözülmez. Hiçbir API cevabında, logda, audit olayında ve veri dışa
   aktarımında yoktur. Admin API anahtarları (`sk-ant-admin…`) reddedilir. Bütün kurulum için ortak bir anahtar yoktur ve kütüphaneye ortamdaki `ANTHROPIC_API_KEY` ve benzerlerini
@@ -147,3 +148,67 @@ söylenir.
 - openlog'daki rolü ne olursa olsun cevabı sohbetteki herkes okur. Onay metni bunu söyler.
 
 Botun kendi metinleri düğmeleri gibi İngilizcedir; cevaplar ve cevabın neden olmadığı ayarlardaki dildedir.
+
+## 11. Kendi inceleyicin (D-184) {#_11-a-reviewer-of-your-own-d-184}
+
+`provider: own` ile incelemeleri `openlog-reviewer` yapar: kurulumun, operatörünün oturum açtığı bir aracı (örneğin Claude Code) başlatan bir container'ı. Bu bölüm aksini söylemedikçe sözleşmenin tamamı onun için de geçerlidir.
+
+**Diğerlerinden önce gelen kural.** openlog aracın kimlik bilgisini hiçbir zaman görmez, istemez, saklamaz, iletmez ve onun için oturum açma adımı sunmaz. Anthropic, ürünlerin bunu claude.ai hesaplarıyla yapmasına izin vermez. Bu yüzden hiçbir endpoint'te, ayarda, değişkende ya da
+logda bunun yeri yoktur; inceleyici Claude Code'u değiştirmeden başlatır ve `claude auth status`'tan yalnızca çıkış kodunu öğrenir; aracın yazdıkları, anahtara benzeyen her şey çıkarılarak container'ın logunda kalır, openlog ise `signed_out` gibi bir
+kod alır. Kimlik bilgisine ihtiyaç duyan bir değişiklik bu özelliğin değişikliği değildir.
+
+**Kim kullanabilir.** İnceleyici kurulumundur ve tek bir kişinin hesabıyla çalışır. Bir organizasyon onu, operatör izin verdiyse (`org_saas_state.reviewer_allowed`; `POST /operator/orgs/{org}/allow-reviewer`) ya da kaydolmanın kapalı olduğu bir kurulumdaki tek
+organizasyonsa seçebilir; bu durumda seçmek izni kaydeder, böylece başkaları gelince de kalır. Her inceleme izne yeniden bakar. Onayın kendi metni ve sürümü vardır (`OwnReviewConsentVersion`); birini onaylamak diğeri hakkında bir şey söylemez.
+
+**Kimlik.** `OPENLOG_REVIEWER_TOKEN`'ı install-server.sh üretir ve iki container'a da verir. Yalnızca `/security/reviewer/` altındaki endpoint'leri açar; onları da hiçbir oturum ya da API anahtarı açmaz. Boşsa inceleyici yoktur ve konsol nasıl edinileceğini söyler.
+
+**Bir inceleme.**
+
+1. İnceleyici 5 saniyede bir iş olup olmadığını sorar (hiçbir organizasyon istemiyorken 20 saniyede bir) ve durumunu söyler. Yalnızca `ready` olan iş alır; aynı anda tek inceleme.
+2. §3 ve §4'teki metinleri, cevabın biçimini ve §5'teki soruları açıklamalarıyla alır. 0. adım, çıkmadan önce kaydedilir.
+3. Aracı başlatır. Aracın her sorusu openlog'a gider; openlog cevaplar, anahtarlı bir incelemedeki gibi maskeler, işaretler ve kaydeder. İki soru arasında hatırlanması gereken, satırdadır (`session`), çünkü sonraki soru herhangi bir api pod'una gelebilir.
+4. Cevap §3'teki denetimlerden geçer.
+
+Çalışabilecek kimse yoksa kişiye hemen söylenir: bağlı inceleyici yokken (90 saniyedir ses yok) ya da aracı hazır değilken istek, konsolda ve Telegram'da `409` ile reddedilir. Otomatik inceleme bekler ve 10 dakika inceleyici gelmezse `no_reviewer` ile biter. Süren incelemenin
+bir dakikalık lease'i vardır (`reviewer_gone`); 15 dakikada biter, 11 dakikadan sonra soru cevaplanmaz.
+
+**Araç nasıl başlatılır** (`internal/reviewer/claude.go`): `claude -p`; `--tools ""`, `--permission-mode dontAsk`, `--permission-prompts none`, `--restricted`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence` ile; tek MCP sunucusu olarak da sorular verilir
+ve `--allowedTools` içinde yalnızca onlar vardır. Metin standart girdiden gider. Ortam sıfırdan kurulur; `CLAUDE_CODE_DISABLE_ATTACHMENTS`, bir log satırındaki `@/yol`'un o dosyanın içeriğine dönüşmesini önler. Claude Code'un başlattığı MCP sunucusu, inceleyicinin bir soketine giden köprüden ibarettir; token hiçbir zaman aracın erişimine girmez.
+Çıktı 2 MB ile sınırlıdır. Process en düşük önceliktedir, grubu incelemeyle birlikte biter ve kernel yapabiliyorsa (Linux 6.7) Landlock TCP bağlantılarını 443 portuyla sınırlar.
+
+**Claude Code'un kurulması** (`install.go`). Yeniden dağıtılamadığı için hiçbir openlog image'ında yoktur. Bir organizasyon inceleyiciyi istemeden ya da bir kişi `sign-in` veya `update` çalıştırmadan hiçbir şey indirilmez. Sürüm listesinin imzası, parmak izi hem Anthropic'in belgelerinde hem kodda olan anahtarla denetlenir; listedeki sürüm istenen sürüm olmalı,
+program da listedeki SHA-256'ya uymalıdır.
+
+**Sunucuya maliyeti.** Claude Code 2.1.352 ve API'nin bir taklidiyle, arm64'te ölçüldü: boşta 2-4 MB özel bellek (toplam 10-12 MB); inceleme sırasında yaklaşık 40 MB, programın önbellekteki sayfalarıyla birlikte 340 MB. Kernel bu sayfaları gerektiğinde geri alır: aynı inceleme 256 MB sınırıyla da çalıştı. Gerçek bir konuşma daha uzundur; sınır 768 MB'tır.
+
+**Çalınan bir token ne yapabilir.** `OPENLOG_REVIEWER_TOKEN`'a sahip olup API'ye ulaşan biri inceleyici gibi davranabilir: onu seçmiş organizasyonların incelenecek bulgularını alır, o incelemelerin sorularını sorar (o organizasyonun herhangi bir host'unun log satırları, komut satırları ve girişleri; maskeli ve §5'teki sınırlarla) ve yanlış karar verebilir.
+İnceleme başlatamaz, bir incelemenin dışında hiçbir şey okuyamaz, bulgu değiştiremez. Her soru kaydedilir. Sonlandırmak için `.env`'e yeni bir değer yaz ve iki container'ı yeniden başlat.
+
+**Prompt injection.** Bir log satırı, modeli yanlış bir karara ikna edebilir. Araca bir şey çalıştırtamaz, okutamaz ya da gönderttiremez; çünkü elinde bu incelemenin soruları dışında bunu yapacak bir şey yoktur. Ona ne söylendiği görünür kalır (§4), talimat içeren veriden çıkan zararsız karar `unclear` olur ve hiçbir karar bulguyu değiştirmez. Geriye yanlış bir görüş ve
+verideki metnin aracın sağlayıcısına giden istekte yer alması kalır; o metin zaten oraya gider.
+
+**Güncellemeler.** `openlog-updater` container'ı openlog'un image'ıyla yeniden oluşturur (`followers` adımı); başlamazsa eskisi geri gelir ve openlog'un güncellemesi yine geçerlidir. Kendi image'ına dokunulmaz.
+
+## 12. Herhangi bir komut için protokol {#_12-the-protocol-for-any-command}
+
+`OPENLOG_REVIEWER_TOOL=command`, her inceleme için `OPENLOG_REVIEWER_COMMAND`'ı (shell'siz bir JSON listesi) başlatır. İki taraf da satır başına bir JSON nesnesi yazar. İnceleyici başlar:
+
+```json
+{"type":"review","version":1,"id":"…","kind":"finding","language":"en","system":"…","prompt":"…","answer_schema":{},"questions":[{"name":"timeline","description":"…","input_schema":{}}],"deadline_at":"2027-01-05T14:25:00Z"}
+```
+
+Komut istediği kadar, tek tek ya da birkaçını birden sorar ve her biri için cevap alır:
+
+```json
+{"type":"question","id":"1","name":"timeline","input":{"minutes_before":5}}
+{"type":"reply","id":"1","text":"Check 1:\n…","failed":false}
+```
+
+`answer_schema` biçimindeki cevabıyla biter. `model` ve `usage` isteğe bağlıdır ve yalnızca gösterilir:
+
+```json
+{"type":"answer","answer":{"reasons":[],"summary":"…","verdict":"unclear","confidence":0,"todo":[],"suggested_note":null},"model":"my-model","usage":{"requests":3,"input_tokens":41250,"cached_tokens":0,"output_tokens":2100}}
+```
+
+Kurallar `system`'de, veri `prompt`'tadır; modele de öyle verilmelidir. Başka bir satır, 2 MB'tan fazla çıktı ya da cevapsız bitiş incelemeyi başarısız yapar. Standart hata container'ın loguna gider. Komut; volume'daki `HOME`'u, `PATH`, `LANG`, `TMPDIR` ve kendine ait bir dizin alır, başka
+değişken almaz: kendi ayarların bir dosyaya ya da komutu saran bir betiğe yazılır.

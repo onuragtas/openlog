@@ -190,7 +190,7 @@ const (
 	// which its connections are not reported.
 	ActRunScans Action = "security.scanner.run"
 
-	// ActOperateScannerPermission is allowing an organization to use the scanner (operator.go, D-171). Who is an operator is not a role; the
+	// ActOperateScannerPermission is allowing an organization to use the scanner (operator.go, D-171) or the installation's reviewer (D-184). Who is an operator is not a role; the
 	// handler looks that up. This only says what kind of caller may.
 	ActOperateScannerPermission Action = "operator.scanner_permission"
 

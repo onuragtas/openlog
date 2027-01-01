@@ -1,4 +1,7 @@
-package scanner
+// Package confine is for the parts of openlog that start programs which read what strangers wrote (openlog-scanner, openlog-reviewer): it
+// keeps those programs from what the parent holds, lets them yield to everything else on the machine, and says when the machine is too
+// busy for them.
+package confine
 
 import (
 	"fmt"
@@ -9,12 +12,14 @@ import (
 	"time"
 )
 
-// PressureLimits say when the machine is too busy for a scan: the share of time, in percent, in which something had to wait for a
+// PressureLimits say when the machine is too busy: the share of time, in percent, in which something had to wait for a
 // resource (Linux pressure stall information). /proc/pressure is the whole machine's, inside a container too.
 type PressureLimits struct {
 	CPU, Memory, IO float64
-	// Required: without the information nothing is scanned.
+	// Required: without the information nothing is started.
 	Required bool
+	// Setting names the variable that makes it not required, for the message.
+	Setting string
 }
 
 // idleEnough: with this much of the processors idle, waiting for a processor is not the machine's problem. A container that uses up its
@@ -107,7 +112,7 @@ func (p *Pressure) Busy(running bool) string {
 				if !p.limits.Required {
 					return ""
 				}
-				return "the machine's pressure is not known (" + err.Error() + "); see OPENLOG_SCANNER_PRESSURE_REQUIRED"
+				return "the machine's pressure is not known (" + err.Error() + "); see " + p.limits.Setting
 			}
 			if v > r.limit && (r.name != "cpu" || p.idle < idleEnough) {
 				return fmt.Sprintf("%s pressure is %.0f%% (limit %.0f%%)", r.name, v, r.limit)

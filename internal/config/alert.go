@@ -45,6 +45,8 @@ type Alert struct {
 	// AnthropicBaseURL is the operator's gateway to the Anthropic API for reviews of findings; "" = https://api.anthropic.com
 	// (OPENLOG_ANTHROPIC_BASE_URL, security-review.md §2).
 	AnthropicBaseURL string
+	// ReviewerToken is what openlog-reviewer proves itself with (security-review.md §11); "" = this installation has none.
+	ReviewerToken string
 
 	DispatchWorkers          int
 	DeliveryTimeout          time.Duration
@@ -83,6 +85,7 @@ func loadAlert(p *parser) Alert {
 		EvaluationHistory:          p.bool("OPENLOG_ALERT_EVALUATION_HISTORY", true),
 		SecurityRules:              p.bool("OPENLOG_SECURITY_RULES_ENABLED", true),
 		AnthropicBaseURL:           p.str("OPENLOG_ANTHROPIC_BASE_URL", ""),
+		ReviewerToken:              p.str("OPENLOG_REVIEWER_TOKEN", ""),
 		SecurityLookups:            p.bool("OPENLOG_SECURITY_ADDRESS_LOOKUPS", true),
 		SecurityFeodoURL:           feedURL(p, "OPENLOG_SECURITY_LIST_FEODO_URL", "https://feodotracker.abuse.ch/downloads/ipblocklist.txt"),
 		SecurityDropURL:            feedURL(p, "OPENLOG_SECURITY_LIST_DROP_URL", "https://www.spamhaus.org/drop/drop_v4.json"),
@@ -138,6 +141,9 @@ func (a Alert) validate() []error {
 		if u, err := url.Parse(a.PublicURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			errs = append(errs, fmt.Errorf("OPENLOG_PUBLIC_URL: must be an http(s) URL, got %q", a.PublicURL))
 		}
+	}
+	if a.ReviewerToken != "" && len(a.ReviewerToken) < 32 {
+		errs = append(errs, errors.New("OPENLOG_REVIEWER_TOKEN: must be at least 32 characters (openssl rand -hex 32)"))
 	}
 	if a.AnthropicBaseURL != "" {
 		if u, err := url.Parse(a.AnthropicBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {

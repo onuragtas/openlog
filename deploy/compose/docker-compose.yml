@@ -393,7 +393,8 @@ services:
     image: ${OPENLOG_IMAGE:-openlog:dev}
     # `renderer`: internal network shared only with openlog-renderer (profile renderer, D-097).
     # `scanner`: shared only with openlog-scanner (profile scanner, D-162), which must not reach the databases or Kafka.
-    networks: [default, renderer, scanner]
+    # `reviewer`: shared only with openlog-reviewer (D-184).
+    networks: [default, renderer, scanner, reviewer]
     # It runs as uid 10001 and listens on high ports, so it needs no capability.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -493,6 +494,8 @@ services:
       OPENLOG_ALERT_ENABLED: ${OPENLOG_ALERT_ENABLED:-true}
       OPENLOG_SECRETS_KEY: ${OPENLOG_SECRETS_KEY:-}
       OPENLOG_SECRETS_KEY_PREVIOUS: ${OPENLOG_SECRETS_KEY_PREVIOUS:-}
+      # What openlog-reviewer proves itself with. Empty = this installation has no reviewer.
+      OPENLOG_REVIEWER_TOKEN: ${OPENLOG_REVIEWER_TOKEN:-}
       OPENLOG_PUBLIC_URL: ${OPENLOG_PUBLIC_URL:-http://localhost:8080}
       OPENLOG_ALERT_EVALUATION_DELAY: ${OPENLOG_ALERT_EVALUATION_DELAY:-15s}
       OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS: ${OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS:-false}
@@ -533,6 +536,48 @@ services:
       retries: 30
       start_period: 20s
     stop_grace_period: 40s
+    restart: unless-stopped
+
+  # Reviews of security findings by a tool of the operator's own instead of with an API key (docs/operations/security-review.md, D-184). Part of
+  # every installation, and idle (about 10 MB) until an administrator chooses it under Security -> Settings. Only then, or with the command for
+  # the sign-in, it gets Claude Code from Anthropic into its volume; no image of openlog contains Claude Code. The person signs in to it in
+  # a terminal, with Claude Code's own sign-in:
+  #   docker compose exec openlog-reviewer openlog-reviewer sign-in
+  # It reads what attackers wrote, so it is shut in: no port, no Docker socket, no volume but its own, no route to the databases or Kafka.
+  openlog-reviewer:
+    logging: *logging
+    image: ${OPENLOG_IMAGE:-openlog:dev}
+    entrypoint: ["/usr/local/bin/openlog-reviewer"]
+    networks: [reviewer]
+    environment:
+      OPENLOG_LOG_LEVEL: ${OPENLOG_LOG_LEVEL:-info}
+      OPENLOG_REVIEWER_API_URL: ${OPENLOG_REVIEWER_API_URL:-http://openlog:8080}
+      OPENLOG_REVIEWER_TOKEN: ${OPENLOG_REVIEWER_TOKEN:-}
+      OPENLOG_REVIEWER_TOOL: ${OPENLOG_REVIEWER_TOOL:-claude-code}
+      OPENLOG_REVIEWER_COMMAND: ${OPENLOG_REVIEWER_COMMAND:-}
+      OPENLOG_REVIEWER_MODEL: ${OPENLOG_REVIEWER_MODEL:-}
+      OPENLOG_REVIEWER_PORTS: ${OPENLOG_REVIEWER_PORTS:-443}
+      OPENLOG_REVIEWER_POLL_SECONDS: ${OPENLOG_REVIEWER_POLL_SECONDS:-5}
+      OPENLOG_REVIEWER_MAX_CPU_PRESSURE: ${OPENLOG_REVIEWER_MAX_CPU_PRESSURE:-70}
+      OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE: ${OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE:-10}
+      OPENLOG_REVIEWER_MAX_IO_PRESSURE: ${OPENLOG_REVIEWER_MAX_IO_PRESSURE:-50}
+      GOMEMLIMIT: 64MiB
+    volumes:
+      # Claude Code and its own files, its sign-in among them. Not part of openlog's backups.
+      - reviewer-state:/var/lib/openlog-reviewer
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # It gives way to everything else: an eighth of the normal share of the processors, and the first to end when memory runs out.
+    cpu_shares: 128
+    cpus: ${OPENLOG_REVIEWER_CPUS:-1}
+    mem_limit: ${OPENLOG_REVIEWER_MEMORY:-768m}
+    oom_score_adj: 500
+    pids_limit: 256
+    # Time to say that a review was interrupted.
+    stop_grace_period: 20s
     restart: unless-stopped
 
   # Optional synthetic load: docker compose --profile loadgen up -d loadgen
@@ -884,6 +929,8 @@ networks:
   default:
   # openlog <-> openlog-scanner. Not internal: the scanner has to reach what it scans. The databases and Kafka are not in it.
   scanner:
+  # openlog <-> openlog-reviewer. Not internal: the tool has to reach its provider. The databases and Kafka are not in it.
+  reviewer:
   # openlog-scanner <-> openvasd only.
   openvas-api:
     internal: true
@@ -901,6 +948,7 @@ volumes:
   data-exports:
   source-maps:
   geoip:
+  reviewer-state:
   # Profiles scanner and openvas; empty otherwise.
   scanner-cache:
   scanner-state:

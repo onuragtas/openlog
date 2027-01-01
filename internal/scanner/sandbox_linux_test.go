@@ -6,19 +6,21 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/onuragtas/openlog/internal/confine"
 )
 
 // TestMain lets the test binary stand in for openlog-scanner, which starts its programs through itself.
 func TestMain(m *testing.M) {
 	if len(os.Args) > 2 && os.Args[1] == SandboxArg {
-		_, _ = os.Stderr.WriteString(ExecSandboxed(os.Args[2:]).Error())
+		_, _ = os.Stderr.WriteString(confine.Exec(os.Args[2:]).Error())
 		os.Exit(126)
 	}
 	os.Exit(m.Run())
 }
 
 func TestProgramsCannotReadTheKeyFile(t *testing.T) {
-	if err := CanHide(); err != nil {
+	if err := confine.CanHide(); err != nil {
 		t.Skip(err)
 	}
 	dir := t.TempDir()

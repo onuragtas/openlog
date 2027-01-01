@@ -739,6 +739,28 @@ Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operation
 
 Compose ayrıca şunları okur: `OPENLOG_SCANNER_IMAGE`, `OPENLOG_SCANNER_CPUS`, `OPENLOG_SCANNER_MEMORY`, `OPENLOG_OPENVAS_CPUS`, `OPENLOG_OPENVAS_FEED_IMAGE`, `OPENLOG_OPENVAS_NOTUS_IMAGE` ve `OPENLOG_OPENVAS_STORAGE_KEY` (motor süren taramaları bununla şifreli tutar).
 
+## openlog-reviewer (D-184)
+
+İnceleyici okur ([operations/security-review.md](/tr/operations/security-review#_6-use-a-reviewer-on-your-own-machine)); openlog'un kendisi yalnızca token'ı okur. Kafka, ClickHouse veya PostgreSQL gerektirmez. Hiçbir değişken aracın kimlik bilgisi için değildir: araçta bir kişi oturum açar
+([security-review.md](/tr/contracts/security-review) §11).
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `OPENLOG_REVIEWER_TOKEN` | `` | api ve inceleyici: inceleyicinin kendini kanıtladığı değer, en az 32 karakter (`openssl rand -hex 32`). install-server.sh üretir. Boş = kurulumda inceleyici yok. İnceleyici `OPENLOG_REVIEWER_TOKEN_FILE`'ı da okur |
+| `OPENLOG_REVIEWER_API_URL` | `http://openlog:8080` | openlog'un adresi, `/api/v1` olmadan |
+| `OPENLOG_REVIEWER_INSTANCE` | host adı | Konsoldaki adı. Varsayılan değerle konsol, container için komutu gösterebilir |
+| `OPENLOG_REVIEWER_TOOL` | `claude-code` | `claude-code` ya da kendi programın için `command` ([security-review.md](/tr/contracts/security-review) §12) |
+| `OPENLOG_REVIEWER_COMMAND` | `` | O program, argümanlarıyla birlikte JSON listesi olarak, ör. `["/opt/tool/review","--fast"]`. Tam yol gerekir, shell yoktur |
+| `OPENLOG_REVIEWER_MODEL` | `` | Claude Code'un modeli (`--model`), ör. `opus`; boş = kendi varsayılanı |
+| `OPENLOG_REVIEWER_PORTS` | `443` | Aracın bağlanabileceği TCP portları, virgülle ayrılır (Linux 6.7 ve üstü; eski kernel'ler sınırlamaz) |
+| `OPENLOG_REVIEWER_POLL_SECONDS` | `5` | İstendiğinde ne sıklıkla iş sorduğu (1–60) |
+| `OPENLOG_REVIEWER_MAX_CPU_PRESSURE` | `70` | Bir şeyin işlemci beklediği sürenin yüzdesi; üstünde inceleme başlamaz (1–100) |
+| `OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE` | `10` | Her şeyin bellek beklediği süre için aynısı |
+| `OPENLOG_REVIEWER_MAX_IO_PRESSURE` | `50` | Her şeyin disk beklediği süre için aynısı |
+| `OPENLOG_REVIEWER_STATE_DIR` | `/var/lib/openlog-reviewer` | Volume'u; Claude Code ve aracın home dizini burada |
+
+Compose ayrıca `OPENLOG_REVIEWER_CPUS` (`1`) ve `OPENLOG_REVIEWER_MEMORY` (`768m`) değerlerini okur.
+
 ## Rapor grafik görselleri (`openlog-renderer`, api, allinone; D-097) {#report-chart-images-openlog-renderer-api-allinone-d-097}
 
 Zamanlanmış rapor e-postalarında isteğe bağlı PNG widget görselleri ([operations/reports.md](/tr/operations/reports)).

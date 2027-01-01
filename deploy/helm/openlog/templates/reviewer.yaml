@@ -1,0 +1,179 @@
+{{- /* openlog-reviewer (D-184, docs/operations/security-review.md): reviews of security findings by a tool of the operator's own. */ -}}
+{{- if .Values.reviewer.enabled }}
+{{- $r := .Values.reviewer }}
+{{- $ctx := dict "root" . "component" "reviewer" "values" $r }}
+{{- $apiCtx := dict "root" . "component" "api" }}
+{{- $name := include "openlog.componentName" $ctx }}
+{{- if and $r.token (lt (len $r.token) 32) }}
+{{- fail "reviewer.token must be at least 32 characters" }}
+{{- end }}
+{{- if not $r.existingSecret.name }}
+---
+# What the reviewer proves itself to openlog with. Made here when reviewer.token is empty, and kept by later upgrades.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+type: Opaque
+data:
+  {{- $old := (lookup "v1" "Secret" .Release.Namespace $name).data | default dict }}
+  token: {{ if $r.token }}{{ $r.token | b64enc | quote }}{{ else }}{{ default (randAlphaNum 48 | b64enc) (index $old "token") | quote }}{{ end }}
+{{- end }}
+---
+# Claude Code, which the reviewer gets from Anthropic once it was chosen, and its own files, its sign-in among them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-state
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml $r.persistence.accessModes | nindent 4 }}
+  {{- with $r.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $r.persistence.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "openlog.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "openlog.selectorLabels" $ctx | nindent 8 }}
+        app.kubernetes.io/part-of: openlog
+      annotations:
+        checksum/token: {{ $r.token | sha256sum }}
+        {{- with $r.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml (merge (dict "fsGroup" 10001) .Values.podSecurityContext) | nindent 8 }}
+      {{- with $r.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      {{- with $r.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $r.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $r.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # Time to say that a review was interrupted.
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: reviewer
+          image: {{ default (include "openlog.image" .) $r.image | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/usr/local/bin/openlog-reviewer"]
+          env:
+            - name: OPENLOG_LOG_LEVEL
+              value: {{ default .Values.logLevel $r.logLevel | quote }}
+            - name: GOMEMLIMIT
+              value: "64MiB"
+            - name: OPENLOG_REVIEWER_API_URL
+              value: {{ printf "http://%s:%d" (include "openlog.componentName" $apiCtx) (int .Values.api.service.port) | quote }}
+            {{- include "openlog.reviewer.token" . | nindent 12 }}
+            {{- range $k, $v := $r.config }}
+            - name: {{ $k }}
+              value: {{ $v | toString | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml $r.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: state, mountPath: /var/lib/openlog-reviewer}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+        - name: state
+          persistentVolumeClaim: {claimName: {{ $name }}-state}
+{{- if $r.networkPolicy.enabled }}
+---
+# Nobody connects to the reviewer. It reaches openlog's API, the DNS and HTTPS on the internet, and nothing else of the cluster or its network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "openlog.selectorLabels" $ctx | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "openlog.selectorLabels" $apiCtx | nindent 14 }}
+      ports:
+        - port: 8080
+          protocol: TCP
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+        - ipBlock:
+            cidr: ::/0
+            except: [fc00::/7, fe80::/10]
+      ports:
+        - port: 443
+          protocol: TCP
+    {{- with $r.networkPolicy.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- end }}
+
+{{- /* The token, for the reviewer and for the api pods (included by openlog.env). */ -}}
+{{- define "openlog.reviewer.token" -}}
+{{- $r := .Values.reviewer -}}
+{{- if $r.enabled }}
+- name: OPENLOG_REVIEWER_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ default (include "openlog.componentName" (dict "root" . "component" "reviewer")) $r.existingSecret.name }}
+      key: {{ ternary $r.existingSecret.key "token" (not (empty $r.existingSecret.name)) }}
+{{- end }}
+{{- end -}}

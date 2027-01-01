@@ -226,7 +226,7 @@ prolong it. It ends by itself after ten minutes, and at once by signing out, rev
 | `security.review.manage` | yes | The key goes in and never comes out. What is sent needs the same consent, with the whole text on the screen ([security-review.md](security-review.md)) |
 | `security.scanner.setup` | yes | A code works once, for 30 minutes, and gives a key that can only take scans. What is scanned is not decided here |
 | `security.telegram.link` | yes | Links only the caller's own account, which can then acknowledge findings |
-| `operator.scanner_permission` | yes | Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
+| `operator.scanner_permission` | yes | Letting an organization use the scanner or the installation's reviewer. Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
 | `security.scanner.manage` | no | Agreeing to scans and choosing targets: programs are run against a machine. It is done once, at a desk |
 | members, invitations, two-factor reset | no | They decide who gets in, and outlive the ten minutes |
 | license, browser and API keys, source maps | no | They make credentials that outlive the ten minutes |
@@ -2223,6 +2223,7 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | expected logins and uses of sudo |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest, the severity that is sent at once |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
+| `POST /security/reviewer/poll` · `…/test` · `…/jobs/{id}/heartbeat` · `…/ask` · `…/finish` | `openlog-reviewer` only, with `OPENLOG_REVIEWER_TOKEN` ([security-review.md](security-review.md) §11) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | reviews of a finding; ask for one (`202`); one with what was sent |
 | `GET /security/questions` · `GET …/{id}` | questions from Telegram and their answers; one with what was sent |
 | `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | facts that reviews are given |
@@ -3072,6 +3073,7 @@ All `POST` with `{"reason"}` (trial: see below):
 | `/operator/orgs/{org}/suspend` | Suspend (idempotent). Ingest `403 org_suspended`; members' mutating API requests `403 org_suspended` except sign-in/out, profile, sessions, support access and data export/deletion; queries keep working | `org.suspend` |
 | `/operator/orgs/{org}/unsuspend` | Lift the suspension; `409` when not suspended | `org.unsuspend` |
 | `/operator/orgs/{org}/allow-scanner`, `…/deny-scanner` | The organization may use openlog-scanner although the installation is open to others, or no longer ([scanner.md](scanner.md)) | `org.scanner.allow`, `org.scanner.deny` |
+| `/operator/orgs/{org}/allow-reviewer`, `…/deny-reviewer` | The organization may use the installation's openlog-reviewer, which works with the operator's own account, or no longer ([security-review.md](security-review.md) §11) | `org.reviewer.allow`, `org.reviewer.deny` |
 | `/operator/orgs/{org}/trial` | Body `{"plan_id"?, "days"? (1–365) \| "ends_at"?, "reason"}`. Without a running trial: assigns `plan_id` and starts its trial (`days`/`ends_at`, default the plan's `trial_days`). With one: moves its end (`days` are added to the current end) | `plan.update`, `trial.start` / `trial.extend` |
 | `/operator/orgs/{org}/reset-quota-notifications` | Deletes the current period's `usage_notifications` so threshold e-mails can be sent again; `{"deleted","period"}` | `quota.notifications_reset` |
 | `/operator/orgs/{org}/force-logout` | Revokes every active session of the members (all their organizations), not the operator's; `{"sessions_revoked"}` | `org.force_logout` |

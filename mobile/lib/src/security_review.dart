@@ -59,8 +59,15 @@ class SecurityReviewsController extends DetailController<SecurityReviewList> {
 
   bool get limited => value != null && value!.usedToday >= value!.dailyLimit;
 
+  /// Why nobody would take a review now; empty when somebody would.
+  String get problem => (value?.active ?? false) ? value?.problem ?? '' : '';
+
   bool get canAsk =>
-      (value?.active ?? false) && !busy && !limited && !reviewIsRunning(newest);
+      (value?.active ?? false) &&
+      problem.isEmpty &&
+      !busy &&
+      !limited &&
+      !reviewIsRunning(newest);
 
   @override
   Future<SecurityReviewList> fetch() => _client.securityReviews(findingId);

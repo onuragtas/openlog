@@ -318,6 +318,14 @@ function Actions({ detail }: { detail: Detail }) {
               <p className="text-xs text-muted-foreground">{t("operator.actions.allowScannerHint")}</p>
             </ReasonAction>
           ))}
+        {detail.lifecycle.reviewer_allowed !== undefined &&
+          (detail.lifecycle.reviewer_allowed ? (
+            <ReasonAction label={t("operator.actions.denyReviewer")} onConfirm={act("deny-reviewer")} />
+          ) : (
+            <ReasonAction label={t("operator.actions.allowReviewer")} onConfirm={act("allow-reviewer")}>
+              <p className="text-xs text-muted-foreground">{t("operator.actions.allowReviewerHint")}</p>
+            </ReasonAction>
+          ))}
         <ReasonAction
           label={t("operator.actions.support")}
           disabled={!supportAllowed}

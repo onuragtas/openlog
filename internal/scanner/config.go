@@ -2,7 +2,7 @@
 // back what it found. It decides nothing about targets, time or schedule, opens no port that others can reach, and knows no database.
 //
 // Layout: config.go (OPENLOG_SCANNER_*), identity.go (its key and the code it gets it for), client.go (the API), remote.go (settings from the
-// console), runner.go (the loop, one scan at a time), pressure.go (when not to),
+// console), runner.go (the loop, one scan at a time), internal/confine (when not to, and what its programs cannot open),
 // proxy.go (the only way out for programs that resolve names themselves), and one file per scan: trivy.go, nuclei.go, openvas.go,
 // github.go, domain.go, discovery.go.
 //
@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/onuragtas/openlog/internal/confine"
 )
 
 // Config is parsed from OPENLOG_SCANNER_* (docs/contracts/config.md "openlog-scanner").
@@ -55,7 +57,7 @@ type Config struct {
 	GitHubToken string
 	CTURL       string // "" = certificate logs are not asked
 
-	Pressure PressureLimits
+	Pressure confine.PressureLimits
 }
 
 // LoadConfig parses the configuration. A secret NAME can be given as a file, NAME_FILE.
@@ -115,7 +117,7 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		OpenVASFeedDir: str("OPENLOG_SCANNER_OPENVAS_FEED_DIR", ""),
 		GitHubURL:      webURL("OPENLOG_SCANNER_GITHUB_API_URL", "https://api.github.com", false), GitHubToken: secret("OPENLOG_SCANNER_GITHUB_TOKEN"),
 		CTURL: webURL("OPENLOG_SCANNER_CT_URL", "https://crt.sh", false),
-		Pressure: PressureLimits{CPU: float64(number("OPENLOG_SCANNER_MAX_CPU_PRESSURE", 40, 1, 100)), Memory: float64(number("OPENLOG_SCANNER_MAX_MEMORY_PRESSURE", 5, 1, 100)),
+		Pressure: confine.PressureLimits{Setting: "OPENLOG_SCANNER_PRESSURE_REQUIRED", CPU: float64(number("OPENLOG_SCANNER_MAX_CPU_PRESSURE", 40, 1, 100)), Memory: float64(number("OPENLOG_SCANNER_MAX_MEMORY_PRESSURE", 5, 1, 100)),
 			IO: float64(number("OPENLOG_SCANNER_MAX_IO_PRESSURE", 30, 1, 100)), Required: str("OPENLOG_SCANNER_PRESSURE_REQUIRED", "true") != "false"},
 	}
 	c.PollInterval = time.Duration(number("OPENLOG_SCANNER_POLL_SECONDS", 60, 5, 3600)) * time.Second

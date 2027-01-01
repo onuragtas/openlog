@@ -1,7 +1,7 @@
 // MSW handlers for reviews of findings with AI (internal/api/security_review.go, docs/contracts/security-review.md). A review that is asked
 // for starts at the next poll and is done at the one after. Its texts hold markup, because a model may repeat what an attacker wrote.
 import { http, HttpResponse } from "msw";
-import type { SecurityQuestion, SecurityReview, SecurityReviewNote, SecurityReviewNoteInput, SecurityReviewSettings, SecurityReviewSettingsInput } from "@/api/security-review";
+import type { SecurityOwnReviewer, SecurityQuestion, SecurityReview, SecurityReviewer, SecurityReviewNote, SecurityReviewNoteInput, SecurityReviewSettings, SecurityReviewSettingsInput } from "@/api/security-review";
 import { mockUser } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
 import { admin, fail, json, MOCK_FINDING_IDS, noContent } from "./security";
@@ -35,7 +35,15 @@ const seedSettings = (): SecurityReviewSettings => ({
   models: MODELS,
   secrets_configured: true,
   gateway: false,
+  provider: "api",
+  own: { set_up: true, available: true, problem: "no_reviewer", reviewers: [], consent_version: 0, required_consent_version: 1, consent_email: "", consent_at: null },
 });
+
+/** The installation has a reviewer in this state. */
+export function setMockReviewer(state: string, patch: Partial<SecurityReviewer> = {}, own: Partial<SecurityOwnReviewer> = {}): void {
+  const reviewer: SecurityReviewer = { instance: "4c910fa7e020", version: "0.1.166", tool: "claude-code", tool_version: "2.1.352", state, connected: true, last_seen_at: formatTs(Date.now()), last_job_at: null, test: null, ...patch };
+  db.settings.own = { ...db.settings.own!, problem: state === "ready" ? "" : state, reviewers: [reviewer], ...own };
+}
 
 const question = (n: number, patch: Partial<SecurityQuestion> = {}): SecurityQuestion => ({
   id: `5ec60000-0000-4000-8000-${String(n).padStart(12, "0")}`,
@@ -139,6 +147,7 @@ function advance(r: SecurityReview | undefined) {
 
 const listFor = (findingId: string) => ({
   active: db.settings.active,
+  problem: db.settings.provider === "own" ? db.settings.own!.problem : "",
   used_today: db.settings.used_today,
   daily_limit: db.settings.daily_limit,
   reviews: db.reviews.filter((r) => r.finding_id === findingId),
@@ -167,6 +176,16 @@ export const securityReviewHandlers = [
       if (!/^[\w.-]{20,300}$/.test(input.api_key)) return fail("invalid_argument", "api_key: this is not an API key");
       Object.assign(s, { api_key_set: true, api_key_set_at: formatTs(Date.now()), api_key_set_by_email: mockUser().email });
     }
+    const provider = input.provider ?? s.provider;
+    const own = s.own!;
+    if (provider === "own") {
+      if (input.enabled && !own.set_up) return fail("failed_precondition", "the reviewer is not set up in this installation");
+      if (input.enabled && own.consent_version < 1 && input.consent_version !== 1) return fail("invalid_argument", "consent_version: agree to version 1 of the text about what is sent first");
+      if (input.consent_version === 1) Object.assign(own, { consent_version: 1, consent_email: mockUser().email, consent_at: formatTs(Date.now()) });
+      Object.assign(s, { provider, enabled: input.enabled, active: input.enabled, automatic: input.automatic, questions: input.questions ?? s.questions, model: input.model, language: input.language, daily_limit: input.daily_limit });
+      return HttpResponse.json(s);
+    }
+    s.provider = "api";
     if (input.enabled && !s.api_key_set) return fail("invalid_argument", "api_key: enter the API key of your Anthropic account first");
     if (input.enabled && s.consent_version < 2 && input.consent_version !== 2) return fail("invalid_argument", "consent_version: agree to version 2 of the text about what is sent to Anthropic first");
     if (input.consent_version === 2 && s.consent_version < 2) Object.assign(s, { consent_version: 2, consent_email: mockUser().email, consent_at: formatTs(Date.now()) });
@@ -174,7 +193,14 @@ export const securityReviewHandlers = [
     s.active = s.enabled && s.api_key_set;
     return HttpResponse.json(s);
   })),
-  http.post(`${API}/review-settings/test`, admin(() => HttpResponse.json({ ok: true, model: db.settings.model, milliseconds: 1_230, error_code: "", error: "" }))),
+  http.post(`${API}/review-settings/test`, admin(() => {
+    if (db.settings.provider === "own") {
+      const r = db.settings.own!.reviewers[0]!;
+      r.test = { requested_at: formatTs(Date.now()), finished_at: formatTs(Date.now()), ok: r.state === "ready", error_code: r.state === "ready" ? "" : r.state, model: "claude-opus-5-6", milliseconds: 2_400 };
+      return HttpResponse.json({ ok: false, pending: true, model: "", milliseconds: 0, error_code: "", error: "" });
+    }
+    return HttpResponse.json({ ok: true, model: db.settings.model, milliseconds: 1_230, error_code: "", error: "" });
+  })),
   http.get(`${API}/findings/:id/reviews`, admin(({ params }) => {
     const out = HttpResponse.json(listFor(String(params.id)));
     advance(db.reviews.find((r) => r.finding_id === params.id));

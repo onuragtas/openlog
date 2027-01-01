@@ -247,6 +247,21 @@ void main() {
       findsOneWidget,
     );
 
+    // The reviewer of the installation is not there: said before asking.
+    answer = (200, {...page([]), 'problem': 'no_reviewer'});
+    await c.refresh();
+    await tester.pumpAndSettle();
+    expect(c.canAsk, isFalse);
+    expect(
+      find.text('A review cannot be asked for now. No reviewer is connected.'),
+      findsOneWidget,
+    );
+    answer = (200, {...page([]), 'problem': ''});
+    await c.refresh();
+    await tester.pumpAndSettle();
+    expect(c.canAsk, isTrue);
+    expect(find.byKey(const Key('review-problem')), findsNothing);
+
     answer = (
       404,
       {
@@ -263,7 +278,7 @@ void main() {
   testWidgets('the state of the settings, without a way to change them', (
     tester,
   ) async {
-    final settings = {
+    final settings = <String, Object?>{
       'enabled': true,
       'active': true,
       'automatic': true,
@@ -360,6 +375,27 @@ void main() {
     );
     expect(find.text('Agreed by grace@example.com'), findsOneWidget);
     expect(find.text('Questions from Telegram are answered.'), findsOneWidget);
+
+    settings
+      ..['provider'] = 'own'
+      ..['own'] = {
+        'set_up': true,
+        'available': true,
+        'problem': 'signed_out',
+        'reviewers': <Object?>[],
+        'consent_version': 1,
+        'required_consent_version': 1,
+        'consent_email': 'ada@example.com',
+        'consent_at': null,
+      };
+    await c.refresh();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('On, with a reviewer on the server of openlog'),
+      findsOneWidget,
+    );
+    expect(find.text('Nobody is signed in'), findsOneWidget);
+    expect(find.text('Agreed by ada@example.com'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('review-questions')));
     await tester.pumpAndSettle();

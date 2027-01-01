@@ -21,6 +21,9 @@ func startSecurityReviews(ctx context.Context, cfg config.Config, store *securit
 	o := aireview.Options{BaseURL: cfg.Alert.AnthropicBaseURL, BlockPrivate: cfg.Alert.BlockPrivateDestinations, UserAgent: "openlog/" + version.String()}
 	srv.SetSecurityReviews(o)
 	runner := aireview.NewRunner(store, srv.ReviewSource, aireview.RunnerOptions{Options: o, Owner: instanceID(), Log: log.With("job", "security-reviews"), Registerer: reg})
+	// openlog-reviewer, which starts a tool of the operator's own instead (D-184). Nothing is asked of it until an organization chooses it.
+	store.SetReviewer(cfg.Alert.ReviewerToken != "", cfg.Usage.SaaSMode || cfg.API.Auth.SignupEnabled)
+	srv.SetReviewer(cfg.Alert.ReviewerToken, runner)
 	ctx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() { defer close(done); runner.Run(ctx) }()
