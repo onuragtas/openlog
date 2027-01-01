@@ -7,7 +7,7 @@ set -eu
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d)
 pid=
-trap '[ -z "$pid" ] || { kill "$pid" && wait "$pid"; } 2>/dev/null; rm -rf "$tmp"' EXIT
+trap '[ -z "$pid" ] || { kill "$pid"; wait "$pid"; } 2>/dev/null || true; rm -rf "$tmp"' EXIT
 fail() {
 	echo "FAIL $*" >&2
 	exit 1

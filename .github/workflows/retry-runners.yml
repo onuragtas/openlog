@@ -21,10 +21,14 @@ jobs:
     permissions:
       actions: write
       checks: read
+      contents: read
     env:
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ github.event.workflow_run.id }}
       REPO: ${{ github.repository }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - run: |
           set -euo pipefail
@@ -39,4 +43,9 @@ jobs:
             echo "$name got no machine"
           done < ended.tsv
           sleep 300 # the shortage does not end at once
+          # A run of ci ends the one before it on the same branch. Started again for an old commit, it would end the one of the newest.
+          if [ "$WORKFLOW" = ci ] && [ "$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)" != "$SHA" ]; then
+            echo "$BRANCH has moved on: not run again"
+            exit 0
+          fi
           gh run rerun "$RUN" --repo "$REPO" --failed
