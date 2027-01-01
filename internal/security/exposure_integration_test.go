@@ -121,3 +121,24 @@ func TestWhatTheInternetReaches(t *testing.T) {
 		t.Fatalf("%+v", l)
 	}
 }
+
+// The public addresses of a host, from its newest inventory. Private ones and those of documentation are never asked about.
+func TestPublicAddressesOfHosts(t *testing.T) {
+	e := newSensorEnv(t)
+	put := func(host, snapshot string, at time.Time, data string) {
+		t.Helper()
+		e.must(e.conn.Exec(e.ctx, `INSERT INTO openlog.inventory_items_local (tenant_id, host_id, snapshot_id, snapshot_time, category, item_key, data) VALUES (?, ?, ?, ?, 'network_interface', 'eth0', ?)`,
+			e.tenant, host, snapshot, at, data))
+		e.must(e.conn.Exec(e.ctx, `INSERT INTO openlog.inventory_snapshots_local (tenant_id, host_id, snapshot_id, snapshot_time, item_count) VALUES (?, ?, ?, ?, 1)`, e.tenant, host, snapshot, at))
+	}
+	now := time.Now().UTC()
+	put("h1", "old", now.Add(-time.Hour), `{"name":"eth0","addresses":["9.9.9.9/24"]}`)
+	put("h1", "new", now, `{"name":"eth0","addresses":["8.8.8.8/24","10.0.0.5/24","192.0.2.7/24","2001:4860:4860::8888/64","fe80::1/64"]}`)
+	put("h2", "s", now, `{"name":"eth0","addresses":["10.0.0.6/24"]}`)
+	put("h3", "s", now.Add(-72*time.Hour), `{"name":"eth0","addresses":["1.1.1.1/24"]}`)
+	got, err := ClickHouseOS{DB: e.db}.PublicAddresses(e.ctx, e.tenant, now.Add(-osRecent))
+	e.must(err)
+	if s := fmt.Sprint(got); s != "map[h1:[8.8.8.8 2001:4860:4860::8888] h2:[]]" {
+		t.Fatal(s)
+	}
+}

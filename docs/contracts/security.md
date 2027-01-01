@@ -513,6 +513,8 @@ private images need no password. Of the environment only the version variables o
 An image has at most one of the first three. Left out on purpose: vulnerabilities without a fix, unless attackers use them, because nobody can do anything about them; those of the kernel, which a container does not bring; the system inside when the program itself is unsupported. Projects that end a release every few months (nginx, Traefik,
 Grafana, Kafka, Elasticsearch, Keycloak) count a year after the end, RabbitMQ and HAProxy half a year.
 
+**How much to expect.** Measured on 2027-01-01 with eight images of Docker Hub, pulled the same day or a few weeks before: the three on Debian had no serious vulnerability with a fix, and the five on Ubuntu and Alpine had some, because projects build their images again weeks after the distribution published a fix. That is at most one finding per image, and only in the daily digest.
+
 **When.** The matcher runs every hour, findings are brought up to date every 10 minutes, and close when no container runs the old image any more. When the matcher has not run for 26 hours, or an image could not be read, nothing closes. The dates of the releases are in the code (`internal/security/eol_products.go`), from
 [endoflife.date](https://endoflife.date); nobody is asked.
 

@@ -509,6 +509,7 @@ tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizas
 
 `0126_security_scanner_enrollment` (D-170), `security_scanner_enrollments` tablosunu (SHA-256 olarak tek kullanımlık kodlar ve her birinin karşılığında verilen anahtar) ve `security_scanners`'a `id`, `api_key_id`, `environment` kolonlarını ekler.
 `0127_security_scan_options`, tarayıcıların konsoldan aldığı ayarları ekler. Ayrı bir tablodur; çünkü daha eski bir api `security_scan_settings`'in her kolonunu dışa aktarır ve ayarlardan biri şifreli GitHub token'ıdır.
+`0160_security_scan_facts` (D-187), son taramanın gördüklerini tutan `security_scan_fact_sets` ve `security_scan_facts` tablolarını, `security_scan_jobs`'a `light`, `security_scan_options`'a `nuclei_updates` kolonunu ekler. `0161_security_outside_view`; `container_images` (zafiyet eşleştiricisi tenant'a göre yazar), `security_exposure_settings` ve `security_exposure` tablolarını ekler ([security.md](/tr/contracts/security) §15 ve §16).
 
 `0133_security_reviews` (D-173), `security_review_settings`, `security_reviews`, `security_review_steps` ve `security_review_notes` tablolarını ekler ([security-review.md](/tr/contracts/security-review) §9). İki kural tablolardadır: kayıtlı onay ve anahtar olmadan inceleme açılamaz; bir bulgunun bekleyen ya da süren en çok bir incelemesi olur (kısmi unique index). `0134_security_questions` (D-177), `security_questions` ve `security_question_steps` tablolarını, `questions` ayarını ve `security_reviews`'a birinin altında beklediği Telegram mesajını (`reply_*`) ekler.
 

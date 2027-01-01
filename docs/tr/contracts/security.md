@@ -511,6 +511,8 @@ gizli image'lar parola istemez. Ortam değişkenlerinden yalnızca resmî image'
 Bir image'da ilk üçünden en çok biri olur. Bilerek dışarıda kalanlar: saldırganlar kullanmadıkça düzeltmesi olmayan açıklar, çünkü kimsenin yapabileceği bir şey yoktur; container'ın getirmediği kernel'in açıkları; programın kendisi desteklenmiyorsa içindeki sistem. Birkaç ayda bir sürüm dalı bitiren projeler (nginx, Traefik, Grafana, Kafka,
 Elasticsearch, Keycloak) bitişten bir yıl, RabbitMQ ve HAProxy yarım yıl sonra sayılır.
 
+**Ne kadar bulgu beklenir.** 2027-01-01'de, aynı gün ya da birkaç hafta önce çekilmiş sekiz Docker Hub image'ıyla ölçüldü: Debian tabanlı üç image'da düzeltmesi olan ciddi bir açık yoktu, Ubuntu ve Alpine tabanlı beşinde vardı; çünkü projeler image'larını dağıtımın düzeltmesinden haftalar sonra yeniden derler. Bu, image başına en çok bir bulgudur ve yalnızca günlük özette gelir.
+
 **Ne zaman.** Eşleştirici saatte bir çalışır, bulgular 10 dakikada bir güncellenir ve eski image'ı çalıştıran container kalmayınca kapanır. Eşleştirici 26 saattir çalışmadıysa ya da image okunamadıysa hiçbir şey kapanmaz. Sürüm tarihleri koddadır (`internal/security/eol_products.go`), kaynağı [endoflife.date](https://endoflife.date); kimseye
 sorulmaz.
 

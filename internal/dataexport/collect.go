@@ -69,6 +69,7 @@ var OrgDocuments = []document{
 	// The token that proves a domain is left out: it says who may have the domain scanned.
 	{"security_scan_targets.json", false, `SELECT to_jsonb(t) - 'org_id' - 'created_by' - 'verify_token' FROM security_scan_targets t
 		WHERE t.org_id::text = $1 ORDER BY t.created_at, t.id`},
+	{"security_exposure_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'updated_by' FROM security_exposure_settings x WHERE x.org_id::text = $1`},
 	{"security_scan_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'consent_by' - 'updated_by' FROM security_scan_settings x WHERE x.org_id::text = $1`},
 	// Column by column, so that a secret that is added later stays out like the token that is there now.
 	{"security_scan_options.json", false, `SELECT jsonb_build_object('nuclei_rate', x.nuclei_rate, 'disabled_scans', x.disabled_scans, 'ct_url', x.ct_url,
