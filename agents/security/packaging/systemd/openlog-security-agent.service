@@ -1,0 +1,76 @@
+[Unit]
+Description=openlog security sensor
+Documentation=https://github.com/onuragtas/openlog/agents/security
+# The infra agent publishes the host id and holds the key the sensor signs with. Not Requires=: the sensor keeps watching, and keeps
+# what it saw on the disk, while that agent is restarted or updated.
+After=network-online.target openlog-infra-agent.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=openlog-security
+Group=openlog-security
+# The packages and the infra agent both provide `current`.
+ExecStart=/opt/openlog/security-agent/current/openlog-security-agent
+# Optional: the license key and the endpoint come from /etc/openlog-infra-agent/config.yaml.
+EnvironmentFile=-/etc/openlog-security-agent/openlog-security-agent.env
+Restart=always
+RestartSec=5
+# The configuration is wrong; only a person can change that.
+RestartPreventExitStatus=78
+
+# Not root. CAP_DAC_READ_SEARCH reads the files it compares, whoever owns them; CAP_SYS_PTRACE reads which program a process of another user
+# runs; CAP_BPF and CAP_PERFMON (kernel 5.8 or newer) load the two programs that report processes and connections. None of them can change anything on the host.
+AmbientCapabilities=CAP_DAC_READ_SEARCH CAP_SYS_PTRACE CAP_BPF CAP_PERFMON
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SYS_PTRACE CAP_BPF CAP_PERFMON
+NoNewPrivileges=yes
+# Kernels before 5.11 count eBPF maps against this.
+LimitMEMLOCK=infinity
+
+# The whole host is read-only but for the queue.
+StateDirectory=openlog-security-agent
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=read-only
+# It can read nearly everything; these it has no business with.
+InaccessiblePaths=-/etc/shadow -/etc/shadow- -/etc/gshadow -/etc/gshadow-
+# PrivateTmp is deliberately off: /tmp, /var/tmp and /dev/shm of the host are where a setuid copy of a shell is put. PrivateDevices is off because it
+# replaces /dev/shm; the device policy has the same effect on devices.
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+UMask=0077
+
+# It sends and never listens: binding a port is refused (systemd 249 or newer; older ones ignore the line).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SocketBindDeny=any
+
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @reboot @swap @cpu-emulation @obsolete @raw-io @module @debug
+SystemCallFilter=bpf perf_event_open
+SystemCallErrorNumber=EPERM
+
+# ProcSubset/ProtectProc are not set: it has to see every process.
+# The sensor keeps itself below 100 MB and 2% of a CPU and gives up volume before it goes over (security-sensor.md §5). These are the walls behind that, with
+# room for `rpm`, which it asks about changed files.
+Environment=GOMEMLIMIT=70MiB
+MemoryMax=200M
+CPUQuota=20%
+TasksMax=64
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

@@ -192,8 +192,37 @@ func (s *PGStore) WriteObservations(ctx context.Context, o Observations) error {
 				return fmt.Errorf("failed checks: %w", err)
 			}
 		}
+		if len(o.Sensors) > 0 {
+			keys := sortedKeys(o.Sensors, compareHost)
+			var orgs, hosts, names []string
+			var at []time.Time
+			for _, k := range keys {
+				c := o.Sensors[k]
+				orgs, hosts, names, at = append(orgs, k.OrgID), append(hosts, k.HostID), append(names, c.HostName), append(at, c.At)
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO security_sensors AS s (org_id, host_id, host_name, first_contact_at, last_contact_at)
+				SELECT n.org_id, n.host_id, left(n.name, 300), n.at, n.at
+				FROM unnest($1::uuid[], $2::text[], $3::text[], $4::timestamptz[]) AS n(org_id, host_id, name, at)
+				JOIN organizations o ON o.id = n.org_id
+				ORDER BY n.org_id, n.host_id
+				ON CONFLICT (org_id, host_id) DO UPDATE SET last_contact_at = GREATEST(s.last_contact_at, EXCLUDED.last_contact_at),
+					host_name = CASE WHEN EXCLUDED.host_name <> '' THEN EXCLUDED.host_name ELSE s.host_name END`, orgs, hosts, names, at); err != nil {
+				return fmt.Errorf("sensors: %w", err)
+			}
+		}
 		return nil
 	})
+}
+
+// livenessGap: an ingest process that did not write for longer was not listening in between.
+const livenessGap = time.Minute
+
+// Alive implements LivenessStore.
+func (s *PGStore) Alive(ctx context.Context, instance string, at time.Time) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO ingest_liveness AS l (instance, since, last_at) VALUES ($1, $2, $2)
+		ON CONFLICT (instance) DO UPDATE SET since = CASE WHEN l.last_at < $3 THEN EXCLUDED.since ELSE l.since END, last_at = EXCLUDED.last_at`,
+		instance, at, at.Add(-livenessGap))
+	return err
 }
 
 func compareHost(a, b HostKey) int {

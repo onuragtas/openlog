@@ -18,6 +18,7 @@
 #                         (creates /etc/openlog-infra-agent/no-docker-access) [OPENLOG_AGENT_DOCKER_ACCESS=0]
 #   --no-php-access       do not add PHP-FPM pool users to the openlog-php socket group, now or later
 #                         (creates /etc/openlog-infra-agent/no-php-access) [OPENLOG_AGENT_PHP_ACCESS=0]
+#   --with-security-agent also install openlog-security-agent, the security sensor (deb and rpm; off by default)
 #   --no-ebpf-profiler    do not install openlog-ebpf-profiler (whole-host CPU profiling, on by default on
 #                         Linux deb/rpm; CAP_BPF+CAP_PERFMON). Remembered, like --no-docker-access
 #
@@ -75,6 +76,8 @@ php_access=${OPENLOG_AGENT_PHP_ACCESS:-1}
 PHP_OPT_OUT=$CONFIG_DIR/no-php-access
 ebpf_profiler=${OPENLOG_EBPF_PROFILER:-1}
 EBPF_OPT_OUT=$CONFIG_DIR/no-ebpf-profiler
+# The security sensor reads every file of the host and sees every process, so it is installed only when asked for.
+security_agent=${OPENLOG_SECURITY_AGENT:-0}
 # Asked for by name: then a host that cannot run it is an error rather than something to skip quietly.
 ebpf_explicit=0
 # Empty: neither flag was given, so an earlier opt-out stands.
@@ -86,7 +89,7 @@ die() {
 	log "error: $*"
 	exit 1
 }
-usage() { sed -n '2,38s/^# \{0,1\}//p' "$0" 2>/dev/null || echo "see https://github.com/onuragtas/openlog/blob/master/docs/operations/releasing.md"; }
+usage() { sed -n '2,39s/^# \{0,1\}//p' "$0" 2>/dev/null || echo "see https://github.com/onuragtas/openlog/blob/master/docs/operations/releasing.md"; }
 
 cleanup() { [ -z "$tmpdir" ] || rm -rf "$tmpdir"; }
 trap cleanup EXIT INT TERM
@@ -116,6 +119,11 @@ while [ $# -gt 0 ]; do
 		ebpf_profiler=1
 		ebpf_explicit=1
 		ebpf_opt_out=0
+		shift
+		continue
+		;;
+	--with-security-agent)
+		security_agent=1
 		shift
 		continue
 		;;
@@ -659,6 +667,40 @@ case $ebpf_opt_out in
 esac
 if [ "$ebpf_profiler" = 1 ]; then
 	install_ebpf_profiler
+fi
+
+# --- optional: the security sensor ----------------------------------------------------------------
+# docs/contracts/security-sensor.md §8. Verified against the same signed manifest as the agent. It takes the license key, the endpoint and the host key from
+# the agent, so there is nothing to configure. Asked for by name, so what stops it is an error.
+install_security_agent() {
+	[ "$goos" = linux ] || die "the security sensor is Linux only (this host is $goos)"
+	case $method in
+	deb | rpm) ;;
+	*) die "the security sensor needs the deb or rpm method (this run uses $method); with the tarball method set security_agent.mode: auto in $CONFIG" ;;
+	esac
+	[ -f "$tmpdir/manifest.json" ] || fetch "$manifest_url" "$tmpdir/manifest.json"
+	sec_name=openlog-security-agent_${version}_linux_${arch}.$method
+	# shellcheck disable=SC2020 # split the flat JSON into one line per object
+	sec_artifact=$(json_flat "$tmpdir/manifest.json" | tr '{}' '\n\n' | grep -F "\"name\":\"$sec_name\"" | head -n 1 || true)
+	[ -n "$sec_artifact" ] || die "release $version has no artifact $sec_name"
+	sec_want_sha=$(json_str "$sec_artifact" sha256)
+	sec_url=$(json_str "$sec_artifact" url)
+	[ -z "$base_url" ] || sec_url=$base_url/v$version/$sec_name
+	printf '%s' "$sec_want_sha" | grep -Eq '^[0-9a-f]{64}$' || die "manifest has no valid sha256 for $sec_name"
+	log "downloading $sec_url"
+	fetch "$sec_url" "$tmpdir/$sec_name"
+	sec_got_sha=$(sha256_of "$tmpdir/$sec_name")
+	[ "$sec_got_sha" = "$sec_want_sha" ] || die "$sec_name: sha256 $sec_got_sha does not match the manifest ($sec_want_sha)"
+	log "sha256 verified: $sec_got_sha"
+	case $method in
+	deb) DEBIAN_FRONTEND=noninteractive dpkg --force-confdef --force-confold -i "$tmpdir/$sec_name" >&2 ;;
+	rpm) rpm -U --replacepkgs --oldpackage "$tmpdir/$sec_name" >&2 ;;
+	esac
+	log "openlog-security-agent installed; it can read every file and sees every process on this host, and sends hashes, never contents"
+}
+
+if [ "$security_agent" = 1 ]; then
+	install_security_agent
 fi
 
 bin=$ROOT/current/openlog-infra-agent

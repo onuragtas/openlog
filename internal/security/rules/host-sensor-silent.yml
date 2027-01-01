@@ -1,0 +1,22 @@
+title: Security sensor went silent
+id: openlog.sensor-silent
+status: stable
+description: >-
+  The security sensor of a host has sent nothing for minutes, while openlog was listening. What happens on that host is not seen, and stopping the sensor is
+  the first thing an intruder with root does.
+level: high
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: sensor_silent}
+  condition: selection
+falsepositives:
+  - A host that was shut down on purpose. Remove its sensor on the sensors page when it is gone for good.
+openlog:
+  finding: Security sensor went silent
+  remediation: >-
+    Check whether the host is up, then `systemctl status openlog-security-agent`. The finding closes by itself when the sensor reports again; look then at what
+    it reports about the time in between.
+  tests:
+    - {expect: match, event: {State: sensor_silent}}
+    - {expect: clean, event: {State: sensor_degraded}}

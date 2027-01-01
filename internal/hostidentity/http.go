@@ -11,7 +11,7 @@ import (
 func SetRefused(h http.Header, reason string) {
 	h.Set(wire.RefusedHeader, reason)
 	switch reason {
-	case wire.ReasonKeyMismatch, wire.ReasonRevoked, wire.ReasonClockSkew, wire.ReasonBadSignature, wire.ReasonHostLimit:
+	case wire.ReasonKeyMismatch, wire.ReasonRevoked, wire.ReasonClockSkew, wire.ReasonBadSignature, wire.ReasonHostLimit, wire.ReasonOff:
 		h.Set("Retry-After", "60")
 	}
 }
@@ -36,6 +36,8 @@ func RefusedMessage(reason string) string {
 		return prefix + "the data names another host than the signature"
 	case wire.ReasonUnsigned:
 		return prefix + "this host has a bound key, and the request is not signed"
+	case wire.ReasonOff:
+		return prefix + "security data needs a proven host, and host identity is off for this organization; switch it to observe or enforce (Fleet, Host identity)"
 	case wire.ReasonHostLimit:
 		return prefix + "the organization reached its limit of enrolled hosts"
 	}

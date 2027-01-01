@@ -1750,6 +1750,31 @@ enum SecurityRuleListEvaluationItemStream {
   }
 }
 
+/// SecurityOutboundRulesItemDecision of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityOutboundRulesItemDecision {
+  allow('allow'),
+  reject('reject'),
+  unknown('');
+
+  const SecurityOutboundRulesItemDecision(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityOutboundRulesItemDecision fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// UserLanguage of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -13283,6 +13308,402 @@ class SecurityCompliance {
   final DateTime evaluatedAt;
 }
 
+/// `SecuritySensorDetail` of the openlog API contract.
+class SecuritySensorDetail {
+  const SecuritySensorDetail({
+    required this.hostId,
+    required this.hostName,
+    required this.state,
+    required this.firstContactAt,
+    required this.lastContactAt,
+    this.statusAt,
+    this.learningUntil,
+    required this.openFindings,
+    required this.version,
+    this.kernel,
+    this.startedAt,
+    required this.files,
+    required this.processes,
+    required this.connections,
+    this.reason,
+    required this.shedding,
+    this.sheddingReason,
+    required this.lost,
+    this.lostRecent,
+    this.shed,
+    required this.queueEvents,
+    this.queueBytes,
+    required this.cpuPercent,
+    required this.memoryBytes,
+    required this.categories,
+    required this.changedFiles,
+  });
+
+  factory SecuritySensorDetail.fromJson(
+    Object? json, [
+    String path = 'SecuritySensorDetail',
+  ]) {
+    final m = _obj(json, path);
+    return SecuritySensorDetail(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      state: _req(m, 'state', path, _str),
+      firstContactAt: _req(m, 'first_contact_at', path, _time),
+      lastContactAt: _req(m, 'last_contact_at', path, _time),
+      statusAt: _opt(m, 'status_at', path, _time),
+      learningUntil: _opt(m, 'learning_until', path, _time),
+      openFindings: _req(m, 'open_findings', path, _int),
+      version: _req(m, 'version', path, _str),
+      kernel: _opt(m, 'kernel', path, _str),
+      startedAt: _opt(m, 'started_at', path, _int),
+      files: _req(m, 'files', path, _bool),
+      processes: _req(m, 'processes', path, _bool),
+      connections: _req(m, 'connections', path, _bool),
+      reason: _opt(m, 'reason', path, _str),
+      shedding: _req(m, 'shedding', path, _int),
+      sheddingReason: _opt(m, 'shedding_reason', path, _str),
+      lost: _req(m, 'lost', path, _int),
+      lostRecent: _opt(m, 'lost_recent', path, _int),
+      shed: _opt(m, 'shed', path, _int),
+      queueEvents: _req(m, 'queue_events', path, _int),
+      queueBytes: _opt(m, 'queue_bytes', path, _int),
+      cpuPercent: _req(m, 'cpu_percent', path, _num),
+      memoryBytes: _req(m, 'memory_bytes', path, _int),
+      categories: _req(
+        m,
+        'categories',
+        path,
+        (v, p) => _list<SecuritySensorDetailCategoriesItem>(
+          v,
+          p,
+          (v, p) => SecuritySensorDetailCategoriesItem.fromJson(v, p),
+        ),
+      ),
+      changedFiles: _req(
+        m,
+        'changed_files',
+        path,
+        (v, p) => _list<SecuritySensorDetailChangedFilesItem>(
+          v,
+          p,
+          (v, p) => SecuritySensorDetailChangedFilesItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'state': state,
+    'first_contact_at': firstContactAt.toUtc().toIso8601String(),
+    'last_contact_at': lastContactAt.toUtc().toIso8601String(),
+    if (statusAt != null) 'status_at': statusAt!.toUtc().toIso8601String(),
+    if (learningUntil != null)
+      'learning_until': learningUntil!.toUtc().toIso8601String(),
+    'open_findings': openFindings,
+    'version': version,
+    'kernel': ?kernel,
+    'started_at': ?startedAt,
+    'files': files,
+    'processes': processes,
+    'connections': connections,
+    'reason': ?reason,
+    'shedding': shedding,
+    'shedding_reason': ?sheddingReason,
+    'lost': lost,
+    'lost_recent': ?lostRecent,
+    'shed': ?shed,
+    'queue_events': queueEvents,
+    'queue_bytes': ?queueBytes,
+    'cpu_percent': cpuPercent,
+    'memory_bytes': memoryBytes,
+    'categories': [for (final e in categories) e.toJson()],
+    'changed_files': [for (final e in changedFiles) e.toJson()],
+  };
+
+  final String hostId;
+  final String hostName;
+  final String state;
+  final DateTime firstContactAt;
+  final DateTime lastContactAt;
+  final DateTime? statusAt;
+  final DateTime? learningUntil;
+  final int openFindings;
+  final String version;
+  final String? kernel;
+  final int? startedAt;
+  final bool files;
+  final bool processes;
+  final bool connections;
+  final String? reason;
+  final int shedding;
+  final String? sheddingReason;
+  final int lost;
+  final int? lostRecent;
+  final int? shed;
+  final int queueEvents;
+  final int? queueBytes;
+  final double cpuPercent;
+  final int memoryBytes;
+  final List<SecuritySensorDetailCategoriesItem> categories;
+  final List<SecuritySensorDetailChangedFilesItem> changedFiles;
+}
+
+/// `SecuritySensorDetailCategoriesItem` of the openlog API contract.
+class SecuritySensorDetailCategoriesItem {
+  const SecuritySensorDetailCategoriesItem({
+    required this.category,
+    required this.files,
+    required this.baselineAt,
+    required this.lastAt,
+  });
+
+  factory SecuritySensorDetailCategoriesItem.fromJson(
+    Object? json, [
+    String path = 'SecuritySensorDetailCategoriesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecuritySensorDetailCategoriesItem(
+      category: _req(m, 'category', path, _str),
+      files: _req(m, 'files', path, _int),
+      baselineAt: _req(m, 'baseline_at', path, _time),
+      lastAt: _req(m, 'last_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'files': files,
+    'baseline_at': baselineAt.toUtc().toIso8601String(),
+    'last_at': lastAt.toUtc().toIso8601String(),
+  };
+
+  final String category;
+  final int files;
+  final DateTime baselineAt;
+  final DateTime lastAt;
+}
+
+/// `SecuritySensorDetailChangedFilesItem` of the openlog API contract.
+class SecuritySensorDetailChangedFilesItem {
+  const SecuritySensorDetailChangedFilesItem({
+    required this.category,
+    required this.path,
+    required this.type,
+    required this.mode,
+    required this.owner,
+    required this.package,
+    required this.pristine,
+    required this.changedAt,
+  });
+
+  factory SecuritySensorDetailChangedFilesItem.fromJson(
+    Object? json, [
+    String path = 'SecuritySensorDetailChangedFilesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecuritySensorDetailChangedFilesItem(
+      category: _req(m, 'category', path, _str),
+      path: _req(m, 'path', path, _str),
+      type: _req(m, 'type', path, _str),
+      mode: _req(m, 'mode', path, _str),
+      owner: _req(m, 'owner', path, _str),
+      package: _req(m, 'package', path, _str),
+      pristine: _req(m, 'pristine', path, _bool),
+      changedAt: _req(m, 'changed_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'category': category,
+    'path': path,
+    'type': type,
+    'mode': mode,
+    'owner': owner,
+    'package': package,
+    'pristine': pristine,
+    'changed_at': changedAt.toUtc().toIso8601String(),
+  };
+
+  final String category;
+  final String path;
+  final String type;
+  final String mode;
+  final String owner;
+  final String package;
+  final bool pristine;
+  final DateTime changedAt;
+}
+
+/// `SecurityOutbound` of the openlog API contract.
+class SecurityOutbound {
+  const SecurityOutbound({
+    required this.alertsEnabled,
+    required this.hostsLearning,
+    required this.hostsLearned,
+    required this.rules,
+    required this.proposals,
+  });
+
+  factory SecurityOutbound.fromJson(
+    Object? json, [
+    String path = 'SecurityOutbound',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityOutbound(
+      alertsEnabled: _req(m, 'alerts_enabled', path, _bool),
+      hostsLearning: _req(m, 'hosts_learning', path, _int),
+      hostsLearned: _req(m, 'hosts_learned', path, _int),
+      rules: _req(
+        m,
+        'rules',
+        path,
+        (v, p) => _list<SecurityOutboundRulesItem>(
+          v,
+          p,
+          (v, p) => SecurityOutboundRulesItem.fromJson(v, p),
+        ),
+      ),
+      proposals: _req(
+        m,
+        'proposals',
+        path,
+        (v, p) => _list<SecurityOutboundProposalsItem>(
+          v,
+          p,
+          (v, p) => SecurityOutboundProposalsItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'alerts_enabled': alertsEnabled,
+    'hosts_learning': hostsLearning,
+    'hosts_learned': hostsLearned,
+    'rules': [for (final e in rules) e.toJson()],
+    'proposals': [for (final e in proposals) e.toJson()],
+  };
+
+  final bool alertsEnabled;
+  final int hostsLearning;
+  final int hostsLearned;
+  final List<SecurityOutboundRulesItem> rules;
+  final List<SecurityOutboundProposalsItem> proposals;
+}
+
+/// `SecurityOutboundRulesItem` of the openlog API contract.
+class SecurityOutboundRulesItem {
+  const SecurityOutboundRulesItem({
+    required this.hostId,
+    required this.program,
+    required this.destination,
+    required this.port,
+    required this.decision,
+    required this.note,
+    required this.id,
+    required this.createdByEmail,
+    required this.createdAt,
+  });
+
+  factory SecurityOutboundRulesItem.fromJson(
+    Object? json, [
+    String path = 'SecurityOutboundRulesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityOutboundRulesItem(
+      hostId: _req(m, 'host_id', path, _str),
+      program: _req(m, 'program', path, _str),
+      destination: _req(m, 'destination', path, _str),
+      port: _req(m, 'port', path, _int),
+      decision: _req(
+        m,
+        'decision',
+        path,
+        SecurityOutboundRulesItemDecision.fromJson,
+      ),
+      note: _req(m, 'note', path, _str),
+      id: _req(m, 'id', path, _str),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'program': program,
+    'destination': destination,
+    'port': port,
+    'decision': decision.wire,
+    'note': note,
+    'id': id,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+  };
+
+  final String hostId;
+  final String program;
+  final String destination;
+  final int port;
+  final SecurityOutboundRulesItemDecision decision;
+  final String note;
+  final String id;
+  final String createdByEmail;
+  final DateTime createdAt;
+}
+
+/// `SecurityOutboundProposalsItem` of the openlog API contract.
+class SecurityOutboundProposalsItem {
+  const SecurityOutboundProposalsItem({
+    required this.hostId,
+    required this.program,
+    required this.destination,
+    required this.port,
+    required this.hosts,
+    required this.tool,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+  });
+
+  factory SecurityOutboundProposalsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityOutboundProposalsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityOutboundProposalsItem(
+      hostId: _req(m, 'host_id', path, _str),
+      program: _req(m, 'program', path, _str),
+      destination: _req(m, 'destination', path, _str),
+      port: _req(m, 'port', path, _int),
+      hosts: _req(m, 'hosts', path, _int),
+      tool: _req(m, 'tool', path, _str),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'program': program,
+    'destination': destination,
+    'port': port,
+    'hosts': hosts,
+    'tool': tool,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+  };
+
+  final String hostId;
+  final String program;
+  final String destination;
+  final int port;
+  final int hosts;
+  final String tool;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+}
+
 /// `User` of the openlog API contract.
 class User {
   const User({
@@ -20069,6 +20490,8 @@ class SecurityRule {
     required this.references,
     required this.falsePositives,
     required this.source,
+    this.category,
+    this.tags,
     required this.openFindings,
     required this.error,
     required this.updatedByEmail,
@@ -20098,6 +20521,8 @@ class SecurityRule {
         (v, p) => _list<String>(v, p, _str),
       ),
       source: _req(m, 'source', path, _str),
+      category: _opt(m, 'category', path, _str),
+      tags: _opt(m, 'tags', path, (v, p) => _list<String>(v, p, _str)),
       openFindings: _req(m, 'open_findings', path, _int),
       error: _req(m, 'error', path, _str),
       updatedByEmail: _req(m, 'updated_by_email', path, _str),
@@ -20116,6 +20541,8 @@ class SecurityRule {
     'references': references,
     'false_positives': falsePositives,
     'source': source,
+    'category': ?category,
+    'tags': ?tags,
     'open_findings': openFindings,
     'error': error,
     'updated_by_email': updatedByEmail,
@@ -20132,6 +20559,8 @@ class SecurityRule {
   final List<String> references;
   final List<String> falsePositives;
   final String source;
+  final String? category;
+  final List<String>? tags;
   final int openFindings;
   final String error;
   final String updatedByEmail;
@@ -24662,6 +25091,76 @@ class SecurityScanSuppressedPage {
   final List<SecurityScanSuppressedEvent> events;
 }
 
+/// `SecuritySensorPage` of the openlog API contract.
+class SecuritySensorPage {
+  const SecuritySensorPage({
+    required this.sensors,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecuritySensorPage.fromJson(
+    Object? json, [
+    String path = 'SecuritySensorPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecuritySensorPage(
+      sensors: _req(
+        m,
+        'sensors',
+        path,
+        (v, p) => _list<SecuritySensor>(
+          v,
+          p,
+          (v, p) => SecuritySensor.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'sensors': [for (final e in sensors) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecuritySensor> sensors;
+  final int total;
+  final bool hasMore;
+}
+
+/// `SecurityEventPage` of the openlog API contract.
+class SecurityEventPage {
+  const SecurityEventPage({required this.events, required this.hasMore});
+
+  factory SecurityEventPage.fromJson(
+    Object? json, [
+    String path = 'SecurityEventPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityEventPage(
+      events: _req(
+        m,
+        'events',
+        path,
+        (v, p) =>
+            _list<SecurityEvent>(v, p, (v, p) => SecurityEvent.fromJson(v, p)),
+      ),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'events': [for (final e in events) e.toJson()],
+    'has_more': hasMore,
+  };
+
+  final List<SecurityEvent> events;
+  final bool hasMore;
+}
+
 /// `AlertChannel` of the openlog API contract.
 class AlertChannel {
   const AlertChannel({
@@ -28837,6 +29336,193 @@ class SecurityScanSuppressedEvent {
   final String sourceAddress;
   final DateTime at;
   final String text;
+}
+
+/// `SecuritySensor` of the openlog API contract.
+class SecuritySensor {
+  const SecuritySensor({
+    required this.hostId,
+    required this.hostName,
+    required this.state,
+    required this.firstContactAt,
+    required this.lastContactAt,
+    this.statusAt,
+    this.learningUntil,
+    required this.openFindings,
+    required this.version,
+    this.kernel,
+    this.startedAt,
+    required this.files,
+    required this.processes,
+    required this.connections,
+    this.reason,
+    required this.shedding,
+    this.sheddingReason,
+    required this.lost,
+    this.lostRecent,
+    this.shed,
+    required this.queueEvents,
+    this.queueBytes,
+    required this.cpuPercent,
+    required this.memoryBytes,
+  });
+
+  factory SecuritySensor.fromJson(
+    Object? json, [
+    String path = 'SecuritySensor',
+  ]) {
+    final m = _obj(json, path);
+    return SecuritySensor(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      state: _req(m, 'state', path, _str),
+      firstContactAt: _req(m, 'first_contact_at', path, _time),
+      lastContactAt: _req(m, 'last_contact_at', path, _time),
+      statusAt: _opt(m, 'status_at', path, _time),
+      learningUntil: _opt(m, 'learning_until', path, _time),
+      openFindings: _req(m, 'open_findings', path, _int),
+      version: _req(m, 'version', path, _str),
+      kernel: _opt(m, 'kernel', path, _str),
+      startedAt: _opt(m, 'started_at', path, _int),
+      files: _req(m, 'files', path, _bool),
+      processes: _req(m, 'processes', path, _bool),
+      connections: _req(m, 'connections', path, _bool),
+      reason: _opt(m, 'reason', path, _str),
+      shedding: _req(m, 'shedding', path, _int),
+      sheddingReason: _opt(m, 'shedding_reason', path, _str),
+      lost: _req(m, 'lost', path, _int),
+      lostRecent: _opt(m, 'lost_recent', path, _int),
+      shed: _opt(m, 'shed', path, _int),
+      queueEvents: _req(m, 'queue_events', path, _int),
+      queueBytes: _opt(m, 'queue_bytes', path, _int),
+      cpuPercent: _req(m, 'cpu_percent', path, _num),
+      memoryBytes: _req(m, 'memory_bytes', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'state': state,
+    'first_contact_at': firstContactAt.toUtc().toIso8601String(),
+    'last_contact_at': lastContactAt.toUtc().toIso8601String(),
+    if (statusAt != null) 'status_at': statusAt!.toUtc().toIso8601String(),
+    if (learningUntil != null)
+      'learning_until': learningUntil!.toUtc().toIso8601String(),
+    'open_findings': openFindings,
+    'version': version,
+    'kernel': ?kernel,
+    'started_at': ?startedAt,
+    'files': files,
+    'processes': processes,
+    'connections': connections,
+    'reason': ?reason,
+    'shedding': shedding,
+    'shedding_reason': ?sheddingReason,
+    'lost': lost,
+    'lost_recent': ?lostRecent,
+    'shed': ?shed,
+    'queue_events': queueEvents,
+    'queue_bytes': ?queueBytes,
+    'cpu_percent': cpuPercent,
+    'memory_bytes': memoryBytes,
+  };
+
+  final String hostId;
+  final String hostName;
+  final String state;
+  final DateTime firstContactAt;
+  final DateTime lastContactAt;
+  final DateTime? statusAt;
+  final DateTime? learningUntil;
+  final int openFindings;
+  final String version;
+  final String? kernel;
+  final int? startedAt;
+  final bool files;
+  final bool processes;
+  final bool connections;
+  final String? reason;
+  final int shedding;
+  final String? sheddingReason;
+  final int lost;
+  final int? lostRecent;
+  final int? shed;
+  final int queueEvents;
+  final int? queueBytes;
+  final double cpuPercent;
+  final int memoryBytes;
+}
+
+/// `SecurityEvent` of the openlog API contract.
+class SecurityEvent {
+  const SecurityEvent({
+    required this.id,
+    required this.at,
+    required this.hostId,
+    required this.kind,
+    required this.program,
+    required this.commandLine,
+    required this.parent,
+    required this.user,
+    required this.loginUser,
+    required this.remoteIp,
+    required this.remotePort,
+    required this.container,
+    required this.count,
+  });
+
+  factory SecurityEvent.fromJson(
+    Object? json, [
+    String path = 'SecurityEvent',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityEvent(
+      id: _req(m, 'id', path, _str),
+      at: _req(m, 'at', path, _time),
+      hostId: _req(m, 'host_id', path, _str),
+      kind: _req(m, 'kind', path, _str),
+      program: _req(m, 'program', path, _str),
+      commandLine: _req(m, 'command_line', path, _str),
+      parent: _req(m, 'parent', path, _str),
+      user: _req(m, 'user', path, _str),
+      loginUser: _req(m, 'login_user', path, _str),
+      remoteIp: _req(m, 'remote_ip', path, _str),
+      remotePort: _req(m, 'remote_port', path, _int),
+      container: _req(m, 'container', path, _bool),
+      count: _req(m, 'count', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'at': at.toUtc().toIso8601String(),
+    'host_id': hostId,
+    'kind': kind,
+    'program': program,
+    'command_line': commandLine,
+    'parent': parent,
+    'user': user,
+    'login_user': loginUser,
+    'remote_ip': remoteIp,
+    'remote_port': remotePort,
+    'container': container,
+    'count': count,
+  };
+
+  final String id;
+  final DateTime at;
+  final String hostId;
+  final String kind;
+  final String program;
+  final String commandLine;
+  final String parent;
+  final String user;
+  final String loginUser;
+  final String remoteIp;
+  final int remotePort;
+  final bool container;
+  final int count;
 }
 
 /// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3).

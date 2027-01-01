@@ -11971,6 +11971,678 @@ abstract class L {
   /// **'security digest'**
   String get deliveryKindDigest;
 
+  /// No description provided for @securityTabSensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensors'**
+  String get securityTabSensors;
+
+  /// No description provided for @securityTabOutbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbound'**
+  String get securityTabOutbound;
+
+  /// No description provided for @hostTabSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get hostTabSecurity;
+
+  /// No description provided for @securityOnlySubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Only findings on {subject}'**
+  String securityOnlySubject(String subject);
+
+  /// No description provided for @securityRuleReads.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads: {what}'**
+  String securityRuleReads(String what);
+
+  /// No description provided for @securityRuleProcesses.
+  ///
+  /// In en, this message translates to:
+  /// **'sensor, processes'**
+  String get securityRuleProcesses;
+
+  /// No description provided for @securityRuleConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'sensor, connections'**
+  String get securityRuleConnections;
+
+  /// No description provided for @securityRuleFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'sensor, files'**
+  String get securityRuleFiles;
+
+  /// No description provided for @securityRuleHost.
+  ///
+  /// In en, this message translates to:
+  /// **'the host itself'**
+  String get securityRuleHost;
+
+  /// No description provided for @sensorIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts that run the security sensor. It watches the files that decide who may do what, the programs that are started and the connections they open.'**
+  String get sensorIntro;
+
+  /// No description provided for @sensorSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Host name or id'**
+  String get sensorSearch;
+
+  /// No description provided for @sensorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No host runs the security sensor yet.'**
+  String get sensorEmpty;
+
+  /// No description provided for @sensorEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The sensor is an optional agent, installed next to the infrastructure agent. It reports changes to important files, the programs a host starts and its outgoing connections, and rules turn what is suspicious into findings.'**
+  String get sensorEmptyHint;
+
+  /// No description provided for @sensorDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the security sensor'**
+  String get sensorDocs;
+
+  /// No description provided for @sensorEmptyFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'No host with a sensor matches the search.'**
+  String get sensorEmptyFiltered;
+
+  /// No description provided for @sensorTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} host} other{{count} hosts}}'**
+  String sensorTotal(int count);
+
+  /// No description provided for @sensorStateOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get sensorStateOk;
+
+  /// No description provided for @sensorStateSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get sensorStateSilent;
+
+  /// No description provided for @sensorStateDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Degraded'**
+  String get sensorStateDegraded;
+
+  /// No description provided for @sensorLastContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Last contact'**
+  String get sensorLastContact;
+
+  /// No description provided for @sensorVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get sensorVersion;
+
+  /// No description provided for @sensorLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning outgoing connections until {when}'**
+  String sensorLearning(String when);
+
+  /// No description provided for @sensorLost.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} event lost} other{{count} events lost}}'**
+  String sensorLost(int count);
+
+  /// No description provided for @sensorQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} event waiting on the host} other{{count} events waiting on the host}}'**
+  String sensorQueue(int count);
+
+  /// No description provided for @sensorRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove sensor'**
+  String get sensorRemove;
+
+  /// No description provided for @sensorRemoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a sensor that was uninstalled on purpose. What is known of the host\'s files and connections is deleted; its findings stay. A sensor that reports again starts over.'**
+  String get sensorRemoveHint;
+
+  /// No description provided for @sensorRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the sensor'**
+  String get sensorRemoveConfirm;
+
+  /// No description provided for @sensorBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Take current files as new baseline'**
+  String get sensorBaseline;
+
+  /// No description provided for @sensorBaselineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a host that was reinstalled. The next complete report becomes the new baseline, without findings. It comes within 6 hours or when the sensor is restarted; changes until then are not reported.'**
+  String get sensorBaselineHint;
+
+  /// No description provided for @sensorBaselineConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the new baseline'**
+  String get sensorBaselineConfirm;
+
+  /// No description provided for @sensorBaselineDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The next complete report becomes the baseline.'**
+  String get sensorBaselineDone;
+
+  /// No description provided for @sensorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security sensor'**
+  String get sensorTitle;
+
+  /// No description provided for @sensorNotWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not watched: {what}'**
+  String sensorNotWatched(String what);
+
+  /// No description provided for @sensorWatchFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'files'**
+  String get sensorWatchFiles;
+
+  /// No description provided for @sensorWatchProcesses.
+  ///
+  /// In en, this message translates to:
+  /// **'processes'**
+  String get sensorWatchProcesses;
+
+  /// No description provided for @sensorWatchConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'connections'**
+  String get sensorWatchConnections;
+
+  /// No description provided for @sensorFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched files'**
+  String get sensorFiles;
+
+  /// No description provided for @sensorNoFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'The sensor has not sent a complete report of the files yet.'**
+  String get sensorNoFiles;
+
+  /// No description provided for @sensorFileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} file} other{{count} files}}'**
+  String sensorFileCount(int count);
+
+  /// No description provided for @sensorBaselineAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline taken: {when}'**
+  String sensorBaselineAt(String when);
+
+  /// No description provided for @sensorCategorySshd.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH server'**
+  String get sensorCategorySshd;
+
+  /// No description provided for @sensorCategoryPam.
+  ///
+  /// In en, this message translates to:
+  /// **'PAM'**
+  String get sensorCategoryPam;
+
+  /// No description provided for @sensorCategorySudoers.
+  ///
+  /// In en, this message translates to:
+  /// **'sudo rules'**
+  String get sensorCategorySudoers;
+
+  /// No description provided for @sensorCategoryCron.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled jobs (cron)'**
+  String get sensorCategoryCron;
+
+  /// No description provided for @sensorCategorySystemd.
+  ///
+  /// In en, this message translates to:
+  /// **'systemd units'**
+  String get sensorCategorySystemd;
+
+  /// No description provided for @sensorCategoryPreload.
+  ///
+  /// In en, this message translates to:
+  /// **'Library preloading'**
+  String get sensorCategoryPreload;
+
+  /// No description provided for @sensorCategoryKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH keys'**
+  String get sensorCategoryKeys;
+
+  /// No description provided for @sensorCategorySuid.
+  ///
+  /// In en, this message translates to:
+  /// **'setuid programs'**
+  String get sensorCategorySuid;
+
+  /// No description provided for @sensorChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently changed files'**
+  String get sensorChanged;
+
+  /// No description provided for @sensorChangedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes since the baseline, at most 20, the latest first.'**
+  String get sensorChangedHint;
+
+  /// No description provided for @sensorNoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'No watched file has changed since the baseline.'**
+  String get sensorNoChanged;
+
+  /// No description provided for @sensorPristine.
+  ///
+  /// In en, this message translates to:
+  /// **'as shipped'**
+  String get sensorPristine;
+
+  /// No description provided for @sensorNotPristine.
+  ///
+  /// In en, this message translates to:
+  /// **'differs from the package'**
+  String get sensorNotPristine;
+
+  /// No description provided for @sensorNoPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'No package'**
+  String get sensorNoPackage;
+
+  /// No description provided for @sensorEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs and connections'**
+  String get sensorEvents;
+
+  /// No description provided for @sensorEventsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the host started and connected to in the chosen time range, newest first. Kept for 30 days.'**
+  String get sensorEventsHint;
+
+  /// No description provided for @sensorEventSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Command, program, user or address'**
+  String get sensorEventSearch;
+
+  /// No description provided for @sensorKindProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get sensorKindProcess;
+
+  /// No description provided for @sensorKindConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get sensorKindConnection;
+
+  /// No description provided for @sensorStartedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'started by {parent}'**
+  String sensorStartedBy(String parent);
+
+  /// No description provided for @sensorLoginUser.
+  ///
+  /// In en, this message translates to:
+  /// **'signed in as {user}'**
+  String sensorLoginUser(String user);
+
+  /// No description provided for @sensorInContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'in a container'**
+  String get sensorInContainer;
+
+  /// No description provided for @sensorTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} time} other{{count} times}}'**
+  String sensorTimes(int count);
+
+  /// No description provided for @sensorNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches in this time range.'**
+  String get sensorNoEvents;
+
+  /// No description provided for @sensorShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show up to {count}'**
+  String sensorShowMore(int count);
+
+  /// No description provided for @sensorMoreExist.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the newest {count} are shown. Choose a shorter time range or search to see others.'**
+  String sensorMoreExist(int count);
+
+  /// No description provided for @outboundIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then proposed here, and you decide.'**
+  String get outboundIntro;
+
+  /// No description provided for @outboundAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert on connections outside the allowlist'**
+  String get outboundAlerts;
+
+  /// No description provided for @outboundAlertsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When this is on, a connection that no rule allows becomes a finding. Hosts that are still learning are left out.'**
+  String get outboundAlertsHint;
+
+  /// No description provided for @outboundLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts still learning'**
+  String get outboundLearning;
+
+  /// No description provided for @outboundLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts that have learned (7 days)'**
+  String get outboundLearned;
+
+  /// No description provided for @outboundProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed'**
+  String get outboundProposed;
+
+  /// No description provided for @outboundProposedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections seen while the hosts were learning that no rule covers.'**
+  String get outboundProposedHint;
+
+  /// No description provided for @outboundNoProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting for a decision.'**
+  String get outboundNoProposals;
+
+  /// No description provided for @outboundSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all ({count})'**
+  String outboundSelectAll(int count);
+
+  /// No description provided for @outboundAllowSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow selected'**
+  String get outboundAllowSelected;
+
+  /// No description provided for @outboundRejectSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject selected'**
+  String get outboundRejectSelected;
+
+  /// No description provided for @outboundSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decide one by one'**
+  String get outboundSingle;
+
+  /// No description provided for @outboundSingleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What these programs did while learning says little about what is normal, so they are never selected together with the others.'**
+  String get outboundSingleHint;
+
+  /// No description provided for @outboundToolReason.
+  ///
+  /// In en, this message translates to:
+  /// **'connects to whatever it is told to'**
+  String get outboundToolReason;
+
+  /// No description provided for @outboundToolShell.
+  ///
+  /// In en, this message translates to:
+  /// **'Shell'**
+  String get outboundToolShell;
+
+  /// No description provided for @outboundToolInterpreter.
+  ///
+  /// In en, this message translates to:
+  /// **'Interpreter'**
+  String get outboundToolInterpreter;
+
+  /// No description provided for @outboundToolDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download tool'**
+  String get outboundToolDownload;
+
+  /// No description provided for @outboundAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get outboundAllow;
+
+  /// No description provided for @outboundReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get outboundReject;
+
+  /// No description provided for @outboundAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get outboundAllowed;
+
+  /// No description provided for @outboundRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get outboundRejected;
+
+  /// No description provided for @outboundRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get outboundRules;
+
+  /// No description provided for @outboundRulesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A rejected connection is not proposed again. It is still outside the allowlist.'**
+  String get outboundRulesHint;
+
+  /// No description provided for @outboundNoRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been decided yet.'**
+  String get outboundNoRules;
+
+  /// No description provided for @outboundDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get outboundDelete;
+
+  /// No description provided for @outboundDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this rule?'**
+  String get outboundDeleteTitle;
+
+  /// No description provided for @outboundDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What it covered is proposed again.'**
+  String get outboundDeleteBody;
+
+  /// No description provided for @outboundDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the rule'**
+  String get outboundDeleteConfirm;
+
+  /// No description provided for @outboundAllHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'All hosts'**
+  String get outboundAllHosts;
+
+  /// No description provided for @outboundSeenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'seen on {count}'**
+  String outboundSeenOn(int count);
+
+  /// No description provided for @outboundAnyPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Any port'**
+  String get outboundAnyPort;
+
+  /// No description provided for @outboundInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Own network'**
+  String get outboundInternal;
+
+  /// No description provided for @outboundAnywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Any address'**
+  String get outboundAnywhere;
+
+  /// No description provided for @outboundProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get outboundProgram;
+
+  /// No description provided for @outboundDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get outboundDestination;
+
+  /// No description provided for @outboundPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get outboundPort;
+
+  /// No description provided for @outboundHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get outboundHost;
+
+  /// No description provided for @outboundDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision'**
+  String get outboundDecision;
+
+  /// No description provided for @outboundShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get outboundShowMore;
+
+  /// No description provided for @outboundFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a rule'**
+  String get outboundFormTitle;
+
+  /// No description provided for @outboundProgramHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Full path of the program.'**
+  String get outboundProgramHint;
+
+  /// No description provided for @outboundDestinationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An address, a network, internal (own network) or any (any address).'**
+  String get outboundDestinationHint;
+
+  /// No description provided for @outboundPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 is any port.'**
+  String get outboundPortHint;
+
+  /// No description provided for @outboundHostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or id of a host with a sensor. Empty is all hosts.'**
+  String get outboundHostHint;
+
+  /// No description provided for @outboundUnknownHost.
+  ///
+  /// In en, this message translates to:
+  /// **'No host with a sensor has this name or id, or several share the name.'**
+  String get outboundUnknownHost;
+
+  /// No description provided for @outboundAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get outboundAdd;
+
   /// No description provided for @vulnCovered.
   ///
   /// In en, this message translates to:

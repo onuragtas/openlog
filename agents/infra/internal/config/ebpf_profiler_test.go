@@ -8,7 +8,7 @@ import (
 
 func TestEBPFProfilerValidate(t *testing.T) {
 	def := defaultEBPFProfiler()
-	if errs := def.validate(); len(errs) != 0 {
+	if errs := def.validate("ebpf_profiler"); len(errs) != 0 {
 		t.Fatalf("the default configuration is invalid: %v", errs)
 	}
 	// Auto by default: the profiler is standard equipment (D-149), and the marker file is what keeps it from
@@ -31,7 +31,7 @@ func TestEBPFProfilerValidate(t *testing.T) {
 	} {
 		cfg := def
 		c.mut(&cfg)
-		errs := cfg.validate()
+		errs := cfg.validate("ebpf_profiler")
 		if len(errs) == 0 {
 			t.Errorf("expected an error mentioning %q", c.want)
 			continue

@@ -493,6 +493,13 @@ tables: scanning cannot be on without a recorded consent, and an organization ha
 `0116_security_finding_deployments` adds `is_change`, `deployments` and `deployments_checked_at` to `security_findings`: the deployments near a change
 ([security.md](security.md) §10). They label and sort, and no query filters by them.
 
+## Security sensor (`0115_security_sensor`)
+
+`security_sensors` is a row per host with `openlog-security-agent`; ingest writes its `last_contact_at` directly, and `ingest_liveness` says since when an ingest process has been
+able to. `security_file_heads` and `security_files` are what openlog knows of each host's files, `security_outbound_seen` what programs connected to (90 days), `security_outbound_rules` what
+an administrator decided about it, `security_sensor_streams` who reads the events and how far. `security_settings.outbound_alerts` switches the allowlist rule on. Explained in
+[security-sensor.md](security-sensor.md) §4 and §6.
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

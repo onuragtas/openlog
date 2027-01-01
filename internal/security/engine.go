@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -56,8 +57,8 @@ type EngineOptions struct {
 	Interval time.Duration
 	// Delay keeps the live scan behind now, so that most records have arrived.
 	Delay time.Duration
-	// Verifier is the IDENTITY HOOK, see HostVerifier; nil = hosts are not verified.
-	Verifier HostVerifier
+	// Sensor reads what openlog-security-agent sent; nil = its events are not evaluated.
+	Sensor SensorReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
 	Deployments DeploymentFinder
 	Log         *slog.Logger
@@ -74,9 +75,12 @@ type Engine struct {
 	mu     sync.Mutex
 	chunks map[string]time.Duration // stream key -> how much to read at once, smaller after a query that was too large
 
-	cRuns     *prometheus.CounterVec
-	cFindings *prometheus.CounterVec
-	hLag      prometheus.Histogram
+	sensorSeen seenSet
+
+	cRuns       *prometheus.CounterVec
+	cSensorRuns *prometheus.CounterVec
+	cFindings   *prometheus.CounterVec
+	hLag        prometheus.Histogram
 }
 
 // NewEngine creates an engine.
@@ -87,9 +91,6 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Delay <= 0 {
 		o.Delay = 15 * time.Second
 	}
-	if o.Verifier == nil {
-		o.Verifier = noVerifier{}
-	}
 	if o.Log == nil {
 		o.Log = slog.Default()
 	}
@@ -99,13 +100,15 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
+		cSensorRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_sensor_runs_total",
+			Help: "Evaluations of an organization's security sensor events and host states by result."}, []string{"result"}),
 		cFindings: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_findings_total",
 			Help: "Security findings opened or reopened by the log rules."}, []string{"change"}),
 		hLag: prometheus.NewHistogram(prometheus.HistogramOpts{Name: "openlog_security_rule_lag_seconds",
 			Help: "How far behind now an organization's logs were evaluated.", Buckets: prometheus.ExponentialBuckets(10, 2, 12)}),
 	}
 	if o.Registerer != nil {
-		o.Registerer.MustRegister(e.cRuns, e.cFindings, e.hLag)
+		o.Registerer.MustRegister(e.cRuns, e.cSensorRuns, e.cFindings, e.hLag)
 	}
 	return e
 }
@@ -124,6 +127,14 @@ func (e *Engine) Run(ctx context.Context) {
 		)
 		if !e.o.RulesDisabled {
 			n, err = e.RunOnce(ctx)
+		}
+		if err != nil && ctx.Err() == nil {
+			e.o.Log.Warn("security rules round failed", "err", err)
+		}
+		if !e.o.RulesDisabled {
+			var m int
+			m, err = e.RunSensorOnce(ctx)
+			n += m
 		}
 		if err != nil && ctx.Err() == nil {
 			e.o.Log.Warn("security rules round failed", "err", err)
@@ -217,6 +228,7 @@ func (e *Engine) evaluate(ctx context.Context, st stream, next *stream) (string,
 	if err != nil {
 		return "", err
 	}
+	rules = logRules(rules)
 	now := e.o.Now().UTC()
 	end := now.Add(-e.o.Delay).Truncate(time.Microsecond) // what PostgreSQL keeps of the cursor
 	if st.Cursor.IsZero() || len(rules) == 0 {
@@ -450,7 +462,7 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 		o := h.observation()
 		// A source that was reported once is known: more logins from it update an open finding and do not reopen a closed one.
 		o.KeepResolved = h.rule.Learn != nil && !learned.isNew(h)
-		o.HostVerified = ev.e.o.Verifier.VerifyHost(ev.st.TenantID, h.event.HostID, h.event.At) // IDENTITY HOOK
+		o.HostVerified = h.event.Verified // recorded with the line itself
 		obs = append(obs, o)
 	}
 	for start := 0; start < len(obs); start += MaxFindingsPerWrite {
@@ -468,6 +480,9 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 func (h *hit) observation() Observation {
 	r, e := h.rule, h.event
 	attrs := map[string]string{"program": e.Program, "log.source": e.Fields["source"]}
+	if e.Verified != nil {
+		attrs["host.verified"] = strconv.FormatBool(*e.Verified) // of this sample; the finding shows that of the newest one
+	}
 	for _, k := range []string{"pid", "file.path", "syslog.host"} {
 		if v := e.Fields[k]; v != "" {
 			attrs[k] = v
@@ -654,6 +669,10 @@ func (ev *evaluation) learn(ctx context.Context, hits []hit) (*learnResult, erro
 	if res.known, err = ev.e.store.baselines(ctx, ev.st.OrgID, keys); err != nil {
 		return nil, err
 	}
+	bound, err := ev.e.store.boundHosts(ctx, ev.st.OrgID, hosts)
+	if err != nil {
+		return nil, err
+	}
 	ordered := make([]hit, 0, len(keys))
 	for _, h := range hits {
 		if h.rule.Learn != nil {
@@ -673,6 +692,11 @@ func (ev *evaluation) learn(ctx context.Context, hits []hit) (*learnResult, erro
 				}
 				res.fresh[h.event][h.rule.ID] = true
 			}
+		}
+		if !ok && bound[h.event.HostID] && h.event.Verified != nil && !*h.event.Verified {
+			// This host signs what it sends, and this line is not signed: it is reported, but it teaches nothing. Otherwise whoever
+			// has the license key could make an address familiar first and log in from it later.
+			continue
 		}
 		if h.event.At.Before(b.first) {
 			b.first = h.event.At
@@ -834,6 +858,20 @@ func (s *Store) learning(ctx context.Context, sql, orgID string, names []string)
 	return out, rows.Err()
 }
 
+// boundHosts returns which of the hosts have a key of their own.
+func (s *Store) boundHosts(ctx context.Context, orgID string, hosts []string) (map[string]bool, error) {
+	rows, err := s.pool.Query(ctx, `SELECT host_id FROM host_identities WHERE org_id = $1 AND host_id = ANY($2)`, orgID, hosts)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, err
+}
+
 func (s *Store) saveHostLearning(ctx context.Context, orgID string, since map[string]time.Time) error {
 	b := &pgx.Batch{}
 	for _, h := range sortedKeys(since) {
@@ -907,6 +945,8 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_runs WHERE created_at < $1 AND status <> 'receiving'`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_scan_jobs WHERE started_at < $1 AND status <> 'running'`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
+		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
+		{`DELETE FROM ingest_liveness WHERE last_at < $1`, 24 * time.Hour},
 		{`DELETE FROM security_findings WHERE status = 'resolved' AND resolved_at < $1`, 400 * 24 * time.Hour}, // like alert incidents
 	} {
 		if _, err := s.pool.Exec(ctx, p.sql, now.Add(-p.age)); err != nil {

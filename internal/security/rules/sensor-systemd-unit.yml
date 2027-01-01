@@ -1,0 +1,22 @@
+title: Service definition changed
+id: openlog.sensor-systemd-unit
+status: stable
+description: A systemd unit or a part of one was added, changed or switched on, and the change does not come from a package.
+level: high
+tags: [attack.persistence, attack.privilege_escalation, attack.t1543.002]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: systemd
+    Change: [added, modified, many]
+  condition: selection
+falsepositives:
+  - Services you install yourself, without a package.
+openlog:
+  finding: 'Service definition {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: Read it with `systemctl cat`. Look at ExecStart, and at who installed it.
+  tests:
+    - {expect: match, event: {FileCategory: systemd, Change: added, TargetFilename: /etc/systemd/system/x.service}}
+    - {expect: match, event: {FileCategory: systemd, Change: modified, TargetFilename: /usr/lib/systemd/system/ssh.service, Detail: content}}
+    - {expect: clean, event: {FileCategory: systemd, Change: removed, TargetFilename: /etc/systemd/system/x.service}}

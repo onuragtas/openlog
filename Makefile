@@ -50,6 +50,13 @@ EBPF_LDFLAGS := -s -w \
 	-X $(EBPF_MODULE)/internal/version.Commit=$(COMMIT) \
 	-X $(EBPF_MODULE)/internal/version.Date=$(DATE)
 
+# The security sensor: the same, in its own module.
+SECURITY_MODULE := $(GO_MODULE)/agents/security
+SECURITY_LDFLAGS := -s -w \
+	-X $(SECURITY_MODULE)/internal/version.Version=$(VERSION) \
+	-X $(SECURITY_MODULE)/internal/version.Commit=$(COMMIT) \
+	-X $(SECURITY_MODULE)/internal/version.Date=$(DATE)
+
 GOFMT_DIRS := cmd internal schema migrations libs test web/embed.go agents/infra/cmd agents/infra/internal agents/infra/rules
 
 .PHONY: all build test lint vet fmt fmt-check docker compose-up compose-down compose-logs loadgen clean
@@ -203,6 +210,7 @@ RELEASE_MANIFEST_ARGS = --version $(VERSION) --released-at $(DATE) \
 	--migrations postgres=migrations/postgres --migrations clickhouse=schema/clickhouse
 
 .PHONY: release-local release-tool release-testkeys release-check release-agent release-packages release-ebpf-profiler release-ebpf-packages \
+	release-security-agent release-security-packages \
 	release-backend release-helm release-compose release-manifest release-index release-serve release-clean
 
 # Go agent modules (docs/operations/releasing.md "Go agent modules"). Before tagging vX.Y.Z:
@@ -219,7 +227,7 @@ go-agent-release-check:
 go-agent-verify:
 	scripts/go-agent-release.sh verify
 
-release-local: release-check release-agent release-packages release-ebpf-packages release-backend release-helm release-compose release-manifest release-index
+release-local: release-check release-agent release-packages release-ebpf-packages release-security-packages release-backend release-helm release-compose release-manifest release-index
 	@rm -rf $(RELEASE_STAGE)
 	@echo "release $(VERSION) ready in $(RELEASE_DIR)"; ls -l $(RELEASE_DIR)
 
@@ -297,12 +305,13 @@ release-agent: release-tool
 # ComponentEBPFProfiler from the signed manifest beside its own binary; without them the artifact
 # exists in the release and is invisible where the updater looks. That is why this target now
 # depends on release-ebpf-profiler: the tarballs must exist before the manifest is built.
-release-packages: release-agent release-ebpf-profiler
+release-packages: release-agent release-ebpf-profiler release-security-agent
 	@set -euo pipefail; scripts="$(RELEASE_STAGE)/pkg-scripts"; rm -rf "$$scripts"; mkdir -p "$$scripts"; \
 	for s in packaging/scripts/*.sh; do sed 's/@VERSION@/$(VERSION)/g' "$$s" > "$$scripts/$${s##*/}"; chmod 0755 "$$scripts/$${s##*/}"; done; \
 	emb="$(RELEASE_STAGE)/embedded-manifest"; rm -rf "$$emb"; mkdir -p "$$emb"; \
 	for arch in $(RELEASE_ARCHES); do cp "$(RELEASE_DIR)/openlog-infra-agent_$(VERSION)_linux_$$arch.tar.gz" "$$emb/"; done; \
 	for arch in $(RELEASE_ARCHES); do cp "$(RELEASE_DIR)/openlog-ebpf-profiler_$(VERSION)_linux_$$arch.tar.gz" "$$emb/"; done; \
+	for arch in $(RELEASE_ARCHES); do cp "$(RELEASE_DIR)/openlog-security-agent_$(VERSION)_linux_$$arch.tar.gz" "$$emb/"; done; \
 	$(RELEASE_TOOL) build-manifest $(RELEASE_MANIFEST_ARGS) --dist "$$emb"; \
 	$(RELEASE_TOOL) sign --key-env OPENLOG_RELEASE_SIGNING_KEY "$$emb/manifest.json"; \
 	if [ -n "$${OPENLOG_RELEASE_SIGNING_KEY_2:-}" ]; then $(RELEASE_TOOL) sign --key-env OPENLOG_RELEASE_SIGNING_KEY_2 "$$emb/manifest.json"; fi; \
@@ -346,6 +355,35 @@ release-ebpf-packages: release-ebpf-profiler
 		sed -e 's|$${VERSION}|$(VERSION)|g' -e "s|\$${ARCH}|$$arch|g" \
 			-e "s|\$${STAGE}|$(RELEASE_STAGE)/$$name|g" -e "s|\$${SCRIPTS}|$$scripts|g" \
 			packaging/nfpm/ebpf-profiler.yaml > "$$config"; \
+		for fmt in deb rpm; do \
+			echo "packaging $$name.$$fmt"; \
+			$(NFPM) package --config "$$config" --packager $$fmt --target "$(RELEASE_DIR)/$$name.$$fmt"; \
+		done; \
+	done
+
+# The security sensor (agents/security), staged and packaged like the profiler. The infra agent installs the tarball where security_agent.mode is auto.
+release-security-agent: release-tool
+	@set -euo pipefail; mkdir -p $(RELEASE_DIR); for arch in $(RELEASE_ARCHES); do \
+		name=openlog-security-agent_$(VERSION)_linux_$$arch; stage="$(RELEASE_STAGE)/$$name"; \
+		rm -rf "$$stage"; mkdir -p "$$stage"; \
+		echo "building $$name"; \
+		( cd agents/security && CGO_ENABLED=0 GOOS=linux GOARCH=$$arch go build -trimpath \
+			-ldflags "$(SECURITY_LDFLAGS)" -o "$(CURDIR)/$$stage/openlog-security-agent" ./cmd/openlog-security-agent ); \
+		cp agents/security/LICENSE agents/security/README.md "$$stage/"; \
+		cp -R agents/security/packaging "$$stage/packaging"; \
+		$(RELEASE_TOOL) archive --out "$(RELEASE_DIR)/$$name.tar.gz" --prefix "$$name" "$$stage"; \
+	done
+
+release-security-packages: release-security-agent
+	@set -euo pipefail; scripts="$(RELEASE_STAGE)/security-scripts"; rm -rf "$$scripts"; mkdir -p "$$scripts"; \
+	for s in agents/security/packaging/scripts/*.sh; do \
+		sed 's/@VERSION@/$(VERSION)/g' "$$s" > "$$scripts/security-$${s##*/}"; chmod 0755 "$$scripts/security-$${s##*/}"; \
+	done; \
+	for arch in $(RELEASE_ARCHES); do \
+		name=openlog-security-agent_$(VERSION)_linux_$$arch; config="$(RELEASE_STAGE)/nfpm-security-$$arch.yaml"; \
+		sed -e 's|$${VERSION}|$(VERSION)|g' -e "s|\$${ARCH}|$$arch|g" \
+			-e "s|\$${STAGE}|$(RELEASE_STAGE)/$$name|g" -e "s|\$${SCRIPTS}|$$scripts|g" \
+			packaging/nfpm/security-agent.yaml > "$$config"; \
 		for fmt in deb rpm; do \
 			echo "packaging $$name.$$fmt"; \
 			$(NFPM) package --config "$$config" --packager $$fmt --target "$(RELEASE_DIR)/$$name.$$fmt"; \

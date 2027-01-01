@@ -1,0 +1,20 @@
+title: Host stopped reporting
+id: openlog.host-silent
+status: stable
+description: >-
+  A host that signs what it sends has sent nothing for 15 minutes, while openlog was listening. Its open findings stay as they are: nothing is known to be
+  fixed.
+level: medium
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: host_silent}
+  condition: selection
+falsepositives:
+  - A host that was shut down. Forget its key on the Fleet page (Host identity) when it is gone for good.
+openlog:
+  finding: Host stopped reporting
+  remediation: Check whether the host is up and its infra agent runs. The finding closes by itself when the host reports again.
+  tests:
+    - {expect: match, event: {State: host_silent}}
+    - {expect: clean, event: {State: key_pending}}

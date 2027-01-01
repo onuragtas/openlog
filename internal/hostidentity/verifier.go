@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/singleflight"
 
@@ -65,10 +66,12 @@ func (o *Options) defaults() {
 
 // Verifier checks request signatures on ingest. It is safe for concurrent use.
 type Verifier struct {
-	store  IngestStore
-	o      Options
-	sf     singleflight.Group
-	nonces *nonces
+	store IngestStore
+	// instance names this process in ingest_liveness.
+	instance string
+	o        Options
+	sf       singleflight.Group
+	nonces   *nonces
 
 	mu   sync.RWMutex
 	orgs map[string]*orgState // by tenant id
@@ -88,7 +91,7 @@ type Verifier struct {
 // NewVerifier creates a verifier. Call Run to write what it observes.
 func NewVerifier(store IngestStore, o Options) *Verifier {
 	o.defaults()
-	v := &Verifier{store: store, o: o, orgs: map[string]*orgState{}, nonces: newNonces(o.MaxSkew, o.MaxNonces), obs: newObservations(),
+	v := &Verifier{store: store, instance: uuid.NewString(), o: o, orgs: map[string]*orgState{}, nonces: newNonces(o.MaxSkew, o.MaxNonces), obs: newObservations(),
 		requests: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "openlog_host_identity_requests_total",
 			Help: "Requests checked against the host identity, by organization mode and result: verified, enrolled (first key of a host), or the reason a check failed. In mode enforce the failed ones were refused.",

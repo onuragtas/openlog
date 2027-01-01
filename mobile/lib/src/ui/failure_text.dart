@@ -75,6 +75,8 @@ String? failureText(
       return l.securityNotChanged;
     case 'securityExpiryLimit':
       return l.securityExpiryLimit(maxExceptionDays);
+    case 'securityUnknownHost':
+      return l.outboundUnknownHost;
     case 'alreadyResolved':
       return l.alertsAlreadyResolved;
     case 'detailGone':

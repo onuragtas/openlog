@@ -195,6 +195,8 @@ func run() int {
 	java.Startup()
 	prof := newEBPFProfilerManager(cfg, *configPath, ver, install, mgr, cancel, log) // ebpfprofiler.go
 	prof.Startup()
+	sec := newSecurityAgentManager(cfg, *configPath, ver, install, mgr, cancel, log) // ebpfprofiler.go
+	sec.Startup()
 	syncer := &update.Syncer{
 		Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey, UserAgent: update.AgentName + "/" + ver, Identity: a.Identity(),
 		Client: &http.Client{Timeout: 30 * time.Second}, Log: log.With("component", "sync"),
@@ -227,6 +229,7 @@ func run() int {
 	wg.Go(func() { php.Run(ctx) })
 	wg.Go(func() { java.Run(ctx) })
 	wg.Go(func() { prof.Run(ctx) })
+	wg.Go(func() { sec.Run(ctx) })
 
 	if err := a.Run(ctx); err != nil {
 		log.Error("agent failed", "error", err)

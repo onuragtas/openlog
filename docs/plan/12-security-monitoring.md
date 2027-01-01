@@ -1,6 +1,6 @@
 # 12 — Güvenlik izleme
 
-Durum: **kısmen uygulandı** (2027-01-01, D-157). Faz 1 (D-158), faz 2 (D-159), faz 3 (D-160) ve faz 4 (D-161, `docs/contracts/security.md`) uygulandı.
+Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165.
 
 ## Amaç
 

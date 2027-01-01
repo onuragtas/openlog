@@ -51,7 +51,8 @@ var recordAttributes = []string{attrLogSource, attrLogPath, attrIdentifier, attr
 
 func selectRecords(sc *query.Scope, extra ...string) *query.Select {
 	q := sc.From(query.Logs)
-	cols := []string{"toUnixTimestamp64Nano(timestamp) AS ts", "host_id AS hid", "host_name AS hname", "substringUTF8(body, 1, " + strconv.Itoa(maxBodyRead) + ") AS b"}
+	cols := []string{"toUnixTimestamp64Nano(timestamp) AS ts", "host_id AS hid", "host_name AS hname", "substringUTF8(body, 1, " + strconv.Itoa(maxBodyRead) + ") AS b",
+		"host_verified AS hv"}
 	for i, a := range recordAttributes {
 		name := "attr" + strconv.Itoa(i)
 		cols = append(cols, "attributes[{"+name+":String}] AS a"+strconv.Itoa(i))
@@ -128,14 +129,15 @@ func scanRecord(scan func(...any) error, extra ...any) (LogRecord, error) {
 		ts   int64
 		vals = make([]string, len(recordAttributes))
 	)
-	dest := []any{&ts, &r.HostID, &r.HostName, &r.Body}
+	var proof uint8
+	dest := []any{&ts, &r.HostID, &r.HostName, &r.Body, &proof}
 	for i := range vals {
 		dest = append(dest, &vals[i])
 	}
 	if err := scan(append(dest, extra...)...); err != nil {
 		return r, err
 	}
-	r.At = time.Unix(0, ts).UTC()
+	r.At, r.Verified = time.Unix(0, ts).UTC(), proven(proof)
 	r.Attributes = make(map[string]string, len(vals))
 	for i, a := range recordAttributes {
 		if vals[i] != "" {
@@ -144,6 +146,20 @@ func scanRecord(scan func(...any) error, extra ...any) (LogRecord, error) {
 	}
 	return r, nil
 }
+
+// proven reads logs.host_verified, which the processor wrote from what ingest checked of the request the line came in: nil for a row
+// of an older version, which did not record it.
+func proven(v uint8) *bool {
+	switch v {
+	case 1:
+		return ptr(true)
+	case 2:
+		return ptr(false)
+	}
+	return nil
+}
+
+func ptr[T any](v T) *T { return &v }
 
 // Preceding implements LogReader.
 func (l ClickHouseLogs) Preceding(ctx context.Context, tenantID, hostID string, keywords, values []string, from, to time.Time, limit int) ([]LogRecord, error) {

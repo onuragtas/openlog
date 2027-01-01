@@ -161,7 +161,10 @@ type Observation struct {
 	// Change says that this reports a change on a host, such as a file that is not what it was. The deployments whose window it
 	// happened in are then named next to the finding (deployments.go).
 	Change bool
-	// HostVerified reports whether the host proved its identity (HostVerifier); nil = not checked.
+	// Urgent sends a severe state at once instead of with the digest: it began now, and waiting for the morning is too late.
+	Urgent bool
+	// HostVerified reports whether this observation came in a request that proved the host (docs/contracts/host-identity.md §6);
+	// nil = not known.
 	HostVerified *bool
 }
 
@@ -313,17 +316,3 @@ func (e Evidence) normalize(at time.Time) Evidence {
 	}
 	return out
 }
-
-// HostVerifier says whether the data of a host is known to come from that host.
-//
-// IDENTITY HOOK (docs/plan/12-security-monitoring.md phase 3, D-160): host.id is what the sender claims. When hosts sign what they
-// send, pass an implementation in EngineOptions.Verifier (and use it before Store.Observe in any other host source); this is the
-// only place that needs it. Until then the default answers nil, "not checked", and findings say so.
-type HostVerifier interface {
-	// VerifyHost returns nil when it cannot tell, else whether the host's identity is proven at that time.
-	VerifyHost(tenantID, hostID string, at time.Time) *bool
-}
-
-type noVerifier struct{}
-
-func (noVerifier) VerifyHost(string, string, time.Time) *bool { return nil }

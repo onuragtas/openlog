@@ -499,6 +499,9 @@ schedule, one target at a time and only what an admin allowed. It is off by defa
 **Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
 nothing watches says "Not monitored".
 
+An optional **[security sensor](guide/security-sensor.md)** for Linux sees what logs do not say: changed SSH keys, sudo rules, PAM, cron jobs, services and setuid programs, shells connected to the network, and connections outside an
+allowlist it learns and you approve. It reads only, sends hashes and never contents, and when it goes silent that is a finding too.
+
 ## Alerts
 
 ![Incidents](images/alerts-incidents.png)

@@ -459,6 +459,9 @@ her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar
 **Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
 izlemediği maddede "İzlenmiyor" yazar.
 
+Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, cron işi, servis ve setuid programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
+izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.
+
 ## Alerts {#alerts}
 
 ![Incident'lar](../images/alerts-incidents.png)

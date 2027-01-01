@@ -100,6 +100,28 @@ var checkTitles = map[string]Text{
 	rulePrefix + "log-tampering":              {"System log cleared or turned off", "Sistem logu silindi ya da kapatıldı"},
 	rulePrefix + "journal-reset":              {"Journal rotated on request or replaced", "Journal istekle döndürüldü ya da değişti"},
 	rulePrefix + "suspicious-command":         {"Suspicious command", "Şüpheli komut"},
+	rulePrefix + "sensor-sshd-config":         {"SSH server configuration changed", "SSH sunucusunun ayarı değişti"},
+	rulePrefix + "sensor-pam":                 {"Sign-in modules (PAM) changed", "Oturum açma modülleri (PAM) değişti"},
+	rulePrefix + "sensor-sudoers":             {"sudo rules changed", "sudo kuralları değişti"},
+	rulePrefix + "sensor-cron":                {"Scheduled job changed", "Zamanlanmış iş değişti"},
+	rulePrefix + "sensor-systemd-unit":        {"Service unit changed", "Servis birimi değişti"},
+	rulePrefix + "sensor-preload":             {"Library preloaded into every program", "Her programa yüklenen kütüphane"},
+	rulePrefix + "sensor-ssh-key":             {"SSH key added or changed", "SSH anahtarı eklendi ya da değişti"},
+	rulePrefix + "sensor-setuid-file":         {"New setuid program", "Yeni setuid programı"},
+	rulePrefix + "sensor-setuid-run":          {"Unknown setuid program was run", "Bilinmeyen setuid programı çalıştı"},
+	rulePrefix + "sensor-privilege-gain":      {"Process became root", "Süreç root oldu"},
+	rulePrefix + "sensor-fileless":            {"Program without a file", "Diskte dosyası olmayan program"},
+	rulePrefix + "sensor-temp-program":        {"Program run from a temporary directory", "Geçici dizinden çalışan program"},
+	rulePrefix + "sensor-reverse-shell":       {"Reverse shell", "Ters kabuk bağlantısı"},
+	rulePrefix + "sensor-shell-connection":    {"Shell connected to the internet", "Kabuk internete bağlandı"},
+	rulePrefix + "sensor-suspicious-command":  {"Suspicious command seen by the sensor", "Sensörün gördüğü şüpheli komut"},
+	rulePrefix + "sensor-outbound":            {"Connection not on the allowlist", "İzin listesinde olmayan bağlantı"},
+	rulePrefix + "sensor-silent":              {"Security sensor stopped reporting", "Güvenlik sensörü sustu"},
+	rulePrefix + "sensor-degraded":            {"Security sensor sees only a part", "Güvenlik sensörü eksik görüyor"},
+	rulePrefix + "sensor-events-lost":         {"Security sensor lost events", "Güvenlik sensörü olay kaybetti"},
+	rulePrefix + "host-silent":                {"Host stopped reporting", "Host sustu"},
+	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı hosttan gelmeyen veri"},
+	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni host anahtarı onay bekliyor"},
 }
 
 type controlSpec struct {
@@ -125,31 +147,31 @@ var frameworks = []struct {
 		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, []string{CheckInventory}},
 		{"2.1", Text{"Know the installed software", "Kurulu yazılımı bil"}, []string{CheckInventory}},
 		{"5.1", Text{"Know every account", "Her hesabı bil"}, rules("account-created")},
-		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused")},
+		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-privilege-gain")},
 		{"6.4", Text{"Remote access needs more than a password", "Uzaktan erişim paroladan fazlasını ister"}, rules("ssh-password-login")},
 		{"7.5", Text{"Scan internal systems for vulnerabilities", "İç sistemlerde açık tara"}, []string{CheckHostVulns, CheckScanNetwork, CheckScanImage}},
 		{"7.6", Text{"Scan what the internet can reach", "İnternetten erişilebileni tara"}, []string{CheckScanWeb}},
 		{"7.7", Text{"Fix the vulnerabilities that were found", "Bulunan açıkları kapat"}, []string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}},
-		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset")...)},
+		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
 		{"8.9", Text{"Logs are kept in one place", "Loglar tek yerde toplanıyor"}, []string{CheckSystemLogs}},
 		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("ssh-login-new-source", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
-		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-success-after-failures", "suspicious-command")},
+		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-success-after-failures", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file")},
 		{"16.4", Text{"Know the third-party code in applications", "Uygulamalardaki üçüncü taraf kodu bil"}, []string{CheckAppLibraries}},
 		{"16.5", Text{"Keep third-party code up to date", "Üçüncü taraf kodu güncel tut"}, []string{CheckAppLibraries}},
 		{"16.12", Text{"Check source code for flaws", "Kaynak kodda hata ara"}, []string{CheckScanCode}},
 	}},
 	{"iso-27001-2022", "ISO/IEC 27001:2022 Annex A", 93, []controlSpec{
 		{"A.5.9", Text{"Know the assets", "Varlıkları bil"}, []string{CheckInventory}},
-		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("account-created", "account-root-id")},
-		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login")},
+		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("account-created", "account-root-id", "host-key-pending", "host-identity-mismatch")},
+		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
-		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused")},
+		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain")},
 		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("ssh-login-new-source", "ssh-success-after-failures", "ssh-password-login")},
-		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command")},
+		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload")},
 		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, []string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}},
-		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, []string{CheckInventory}},
-		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset")...)},
-		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command")},
+		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload")...)},
+		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
+		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-ssh-key")},
 		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, []string{CheckInventory}},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
 		{"A.8.29", Text{"Test security before a release", "Güvenliği yayından önce test et"}, []string{CheckScanCode}},
@@ -240,6 +262,33 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 	running := slices.ContainsFunc(streams, func(x StreamStatus) bool {
 		return x.Stream == "builtin" && x.LastError == "" && x.LastRunAt != nil && now.Sub(*x.LastRunAt) < rulesFresh
 	})
+	// The rules of the sensor watch only where one reports, and only what it can see there; those of the host keys need a host that has one.
+	var files, processes, connections, sensor, keys bool
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce(bool_or((status->>'files')::boolean), false), coalesce(bool_or((status->>'processes')::boolean), false),
+			coalesce(bool_or((status->>'connections')::boolean), false), count(*) > 0,
+			EXISTS (SELECT 1 FROM host_identities i WHERE i.org_id = $1 AND i.status = 'active')
+		FROM security_sensors WHERE org_id = $1 AND last_contact_at > $2`, orgID, now.Add(-sensorSilentAfter)).Scan(&files, &processes, &connections, &sensor, &keys); err != nil {
+		return nil, 0, err
+	}
+	hasData := func(r RuleView) bool {
+		name, category := strings.TrimPrefix(r.ID, "openlog."), ""
+		if r.Rule != nil {
+			category = r.Rule.Category
+		}
+		switch {
+		case category == CategoryFile:
+			return files
+		case category == CategoryProcess:
+			return processes
+		case category == CategoryConnection:
+			return connections
+		case strings.HasPrefix(name, "sensor-"):
+			return sensor
+		case strings.HasPrefix(name, "host-"):
+			return keys
+		}
+		return systemLogs
+	}
 	for _, r := range list {
 		if !r.Builtin {
 			continue
@@ -250,7 +299,7 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			st.Reason = IdleDisabled
 		case r.Error != "" || !running:
 			st.Reason = IdleFailing
-		case !systemLogs:
+		case !hasData(r):
 			st.Reason = IdleNoData
 		default:
 			st.Active = true

@@ -51,21 +51,22 @@ func defaultEBPFProfiler() EBPFProfilerConfig {
 	}
 }
 
-func (p *EBPFProfilerConfig) validate() []error {
+// validate checks the section called name.
+func (p *EBPFProfilerConfig) validate(name string) []error {
 	var errs []error
 	switch p.Mode {
 	case EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto:
 	default:
-		errs = append(errs, fmt.Errorf("ebpf_profiler.mode must be %q, %q or %q", EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto))
+		errs = append(errs, fmt.Errorf("%s.mode must be %q, %q or %q", name, EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto))
 	}
 	if p.Version == "" {
-		errs = append(errs, fmt.Errorf("ebpf_profiler.version must be %q or a version", EBPFProfilerVersionAgent))
+		errs = append(errs, fmt.Errorf("%s.version must be %q or a version", name, EBPFProfilerVersionAgent))
 	}
 	if d := time.Duration(p.HealthCheckAfter); d < 10*time.Second {
-		errs = append(errs, fmt.Errorf("ebpf_profiler.health_check_after must be at least 10s"))
+		errs = append(errs, fmt.Errorf("%s.health_check_after must be at least 10s", name))
 	}
 	if p.InstallRoot == "" {
-		errs = append(errs, fmt.Errorf("ebpf_profiler.install_root must not be empty"))
+		errs = append(errs, fmt.Errorf("%s.install_root must not be empty", name))
 	}
 	return errs
 }

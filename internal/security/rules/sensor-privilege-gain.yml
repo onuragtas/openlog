@@ -1,0 +1,21 @@
+title: Process became root without a way to
+id: openlog.sensor-privilege-gain
+status: stable
+description: >-
+  A program runs as root although the process that started it did not, and neither of them is a program that is allowed to change to root. That is what
+  the exploit of a hole in the kernel or in a service looks like.
+level: critical
+tags: [attack.privilege_escalation, attack.t1068]
+logsource: {product: linux, category: process_creation}
+detection:
+  selection: {Gained: 'true', Container: 'false'}
+  condition: selection
+falsepositives:
+  - Programs with file capabilities (cap_setuid) that start others as root.
+openlog:
+  finding: 'Process became root: {Image}, started by {ParentImage}'
+  item: '{Image} from {ParentImage}'
+  remediation: Treat the host as taken over. Update the kernel and the service the parent process belongs to.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/bash, Gained: 'true', Container: 'false', ParentImage: /tmp/exploit, User: root}}
+    - {expect: clean, event: {Image: /usr/bin/bash, Gained: 'false', Container: 'false', ParentImage: /usr/bin/sudo, User: root}}

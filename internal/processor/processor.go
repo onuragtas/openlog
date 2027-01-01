@@ -423,6 +423,7 @@ func (p *Processor) decodeRecord(rows *Rows, rec *kgo.Record) {
 		reject("unknown_topic", nil)
 		return
 	}
+	rows.verifiedHost, _ = queue.HeaderValue(rec, queue.HeaderVerifiedHost) // security.go (D-160, D-163)
 	switch sig {
 	case queue.SignalMetrics:
 		var req colmetrics.ExportMetricsServiceRequest

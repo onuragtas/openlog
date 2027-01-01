@@ -28,7 +28,8 @@ export type Permission =
   | "alerts.manage"
   | "cloud_connections.manage"
   | "disk_space.read"
-  | "security.read";
+  | "security.read"
+  | "security.write";
 
 /** Mirrors internal/auth/roles.go. The server enforces permissions; the UI only hides actions. */
 const MIN_ROLE: Record<Permission, Role> = {
@@ -65,6 +66,7 @@ const MIN_ROLE: Record<Permission, Role> = {
   "disk_space.read": "admin",
   // Findings say where the organization is weak, so members and viewers do not see them (D-161).
   "security.read": "admin",
+  "security.write": "admin",
 };
 
 export function atLeast(role: Role | null | undefined, min: Role): boolean {

@@ -1,0 +1,25 @@
+title: Shell connected to the network
+id: openlog.sensor-reverse-shell
+status: stable
+description: A shell or interpreter was started whose input or output is a network connection. Somebody on the other end is typing.
+level: critical
+tags: [attack.execution, attack.command_and_control, attack.t1059.004]
+logsource: {product: linux, category: process_creation}
+detection:
+  selection:
+    Tool: [shell, interpreter]
+    Socket: 'true'
+  condition: selection
+falsepositives:
+  - Services started by inetd or a systemd socket whose program is a script.
+openlog:
+  finding: 'Shell connected to the network: {Image} as {User}'
+  item: '{Image} from {ParentImage} as {User}'
+  remediation: >-
+    Treat the host as taken over: keep the logs, isolate it, and look at the parent process and the connections of the evidence before the
+    process ends.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/bash, Tool: shell, Socket: 'true', User: www-data, ParentImage: /usr/sbin/php-fpm8.2, CommandLine: bash -i}}
+    - {expect: match, event: {Image: /usr/bin/python3.11, Tool: interpreter, Socket: 'true', User: root, ParentImage: /usr/bin/python3.11}}
+    - {expect: clean, event: {Image: /usr/bin/bash, Tool: shell, Socket: 'false', User: alice, ParentImage: /usr/sbin/sshd, CommandLine: -bash}}
+    - {expect: clean, event: {Image: /usr/sbin/nginx, Tool: '', Socket: 'true', User: www-data, ParentImage: /usr/lib/systemd/systemd}}

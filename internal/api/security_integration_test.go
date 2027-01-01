@@ -103,8 +103,47 @@ func TestSecurityEndToEnd(t *testing.T) {
 	for _, p := range []string{"rules", "settings", "scans", "exceptions?state=ended"} {
 		ok(owner, "GET", "/api/v1/security/"+p, nil, 200)
 	}
+	// The sensor of a host, as ingest and the engine leave it (D-163).
+	if _, err := pool.Exec(ctx, `INSERT INTO security_sensors (org_id, host_id, host_name, first_contact_at, last_contact_at, status, status_at, learning_since)
+		SELECT id, 'h1', 'web-1', now() - interval '8 days', now(), '{"version":"1.0.0","files":true,"processes":false,"connections":true,"reason":"<b>"}', now(), now() - interval '8 days'
+		FROM organizations WHERE tenant_id = $1`, tenant); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO security_outbound_seen (org_id, host_id, program, destination, port, first_seen, last_seen)
+		SELECT id, 'h1', '/opt/app', '203.0.113.7', 443, now(), now() FROM organizations WHERE tenant_id = $1`, tenant); err != nil {
+		t.Fatal(err)
+	}
+	if body := ok(owner, "GET", "/api/v1/security/sensors?q=WEB", nil, 200); !strings.Contains(body, `"state":"degraded"`) || !strings.Contains(body, `"total":1`) {
+		t.Fatal(body)
+	}
+	ok(owner, "GET", "/api/v1/security/sensors/h1", nil, 200)
+	ok(owner, "GET", "/api/v1/security/sensors/h2", nil, 404)
+	ok(scanner, "GET", "/api/v1/security/sensors", nil, 403)
+	ok(scanner, "GET", "/api/v1/security/outbound", nil, 403)
+	ok(owner, "GET", "/api/v1/security/events", nil, 400) // no host
+	ok(owner, "GET", "/api/v1/security/events?host_id=h1&q=203.0.113.7", nil, 200)
+	member := &client{t: t, h: e.h, bearer: createKey(t, owner, "member", "member")}
+	ok(member, "GET", "/api/v1/security/events?host_id=h1", nil, 403)
+	if body := ok(owner, "GET", "/api/v1/security/outbound", nil, 200); !strings.Contains(body, `"program":"/opt/app"`) || !strings.Contains(body, `"alerts_enabled":false`) {
+		t.Fatal(body)
+	}
+	allow := map[string]any{"rules": []any{map[string]any{"host_id": "h1", "program": "/opt/app", "destination": "203.0.113.0/24", "port": 443, "decision": "allow"}}}
+	out := decode[struct {
+		Rules     []outboundRuleJSON
+		Proposals []any
+	}](t, owner.do("POST", "/api/v1/security/outbound/rules", allow))
+	if len(out.Rules) != 1 || len(out.Proposals) != 0 || out.Rules[0].CreatedByEmail != email {
+		t.Fatalf("%+v", out)
+	}
+	ok(owner, "POST", "/api/v1/security/outbound/rules", map[string]any{"rules": []any{map[string]any{"program": "/x", "destination": "example.com", "port": 1, "decision": "allow"}}}, 400)
+	ok(owner, "PUT", "/api/v1/security/outbound/alerts", map[string]any{"enabled": true}, 204)
+	ok(owner, "DELETE", "/api/v1/security/outbound/rules/"+out.Rules[0].ID, nil, 204)
+	ok(owner, "DELETE", "/api/v1/security/outbound/rules/"+out.Rules[0].ID, nil, 404)
+	ok(owner, "POST", "/api/v1/security/sensors/h1/baseline", nil, 204)
+	ok(owner, "DELETE", "/api/v1/security/sensors/h1", nil, 204)
+	ok(owner, "DELETE", "/api/v1/security/sensors/h1", nil, 404)
 	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(DISTINCT action) FROM audit_log a JOIN organizations o ON o.id = a.org_id WHERE o.tenant_id = $1 AND action LIKE 'security.%'`, tenant).Scan(&n); err != nil || n != 5 {
-		t.Fatalf("%d kinds of audit events (%v), want ingest, view, acknowledge, exception create and revoke", n, err)
+	if err := pool.QueryRow(ctx, `SELECT count(DISTINCT action) FROM audit_log a JOIN organizations o ON o.id = a.org_id WHERE o.tenant_id = $1 AND action LIKE 'security.%'`, tenant).Scan(&n); err != nil || n != 10 {
+		t.Fatalf("%d kinds of audit events (%v), want ingest, view, acknowledge, exception create and revoke, outbound allow, alerts and delete, baseline and forget", n, err)
 	}
 }

@@ -6,11 +6,12 @@ import (
 )
 
 func newObservations() Observations {
-	return Observations{Verified: map[HostKey]time.Time{}, Candidates: map[CandidateKey]Tally{}, Failures: map[FailureKey]Tally{}}
+	return Observations{Verified: map[HostKey]time.Time{}, Candidates: map[CandidateKey]Tally{}, Failures: map[FailureKey]Tally{},
+		Sensors: map[HostKey]Contact{}}
 }
 
 func (o Observations) empty() bool {
-	return len(o.Verified) == 0 && len(o.Candidates) == 0 && len(o.Failures) == 0
+	return len(o.Verified) == 0 && len(o.Candidates) == 0 && len(o.Failures) == 0 && len(o.Sensors) == 0
 }
 
 func (t Tally) merge(u Tally) Tally {
@@ -43,6 +44,28 @@ func (v *Verifier) sawFailure(k FailureKey, at time.Time, addr string) {
 	v.obsMu.Lock()
 	defer v.obsMu.Unlock()
 	addTally(v, v.obs.Failures, k, Tally{Count: 1, First: at, Last: at, Addr: addrHost(addr)})
+}
+
+// SawSensor records a sign of life of the security sensor of a verified host.
+func (v *Verifier) SawSensor(res Result, hostName string) {
+	host, ok := res.Verified()
+	if !ok || res.org == nil {
+		return
+	}
+	v.obsMu.Lock()
+	defer v.obsMu.Unlock()
+	v.obs.sensor(HostKey{res.org.org.ID, host}, Contact{At: v.o.Now(), HostName: hostName}, v)
+}
+
+func (o Observations) sensor(h HostKey, c Contact, v *Verifier) {
+	old, ok := o.Sensors[h]
+	if !ok && len(o.Sensors) >= v.o.MaxPending {
+		v.lost.Inc()
+		return
+	}
+	if c.At.After(old.At) {
+		o.Sensors[h] = c
+	}
 }
 
 func (o Observations) verified(h HostKey, at time.Time, v *Verifier) {
@@ -83,6 +106,9 @@ func (v *Verifier) Flush(ctx context.Context) error {
 	for h, at := range o.Verified {
 		v.obs.verified(h, at, v)
 	}
+	for h, c := range o.Sensors {
+		v.obs.sensor(h, c, v)
+	}
 	for k, t := range o.Candidates {
 		addTally(v, v.obs.Candidates, k, t)
 	}
@@ -105,7 +131,12 @@ func (v *Verifier) Run(ctx context.Context) {
 			return
 		case <-t.C:
 			fctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-			if err := v.Flush(fctx); err != nil && ctx.Err() == nil {
+			err := v.Flush(fctx)
+			// After the flush and only when it worked: "listening since" must not cover a time whose contacts are not stored.
+			if s, ok := v.store.(LivenessStore); ok && err == nil {
+				err = s.Alive(fctx, v.instance, v.o.Now())
+			}
+			if err != nil && ctx.Err() == nil {
 				v.storeFailed("write observations", err)
 			}
 			cancel()

@@ -368,3 +368,68 @@ func TestIdentityOverGRPC(t *testing.T) {
 		t.Fatalf("messages = %+v", e.msgs)
 	}
 }
+
+func securityLogs(host string) *collogs.ExportLogsServiceRequest {
+	return &collogs.ExportLogsServiceRequest{ResourceLogs: []*logspb.ResourceLogs{{Resource: res("host.id", host, "host.name", "web-1", "service.name", "x"),
+		ScopeLogs: []*logspb.ScopeLogs{{LogRecords: []*logspb.LogRecord{{Attributes: []*commonpb.KeyValue{strAttr("event.name", "openlog.security.status")}}}}}}}}
+}
+
+// Security data is evidence or it is nothing: without a proven host it is refused in every mode, for bound and unknown hosts alike.
+func TestSecurityEventsNeedAProvenHost(t *testing.T) {
+	for mode, want := range map[hostidentity.Mode]struct {
+		signed string // reason, "" = accepted
+	}{hostidentity.ModeEnforce: {""}, hostidentity.ModeObserve: {""}, hostidentity.ModeOff: {wire.ReasonOff}} {
+		t.Run(string(mode), func(t *testing.T) {
+			e := newIdentityEnv(t, mode)
+			for name, tc := range map[string]struct {
+				msg    *collogs.ExportLogsServiceRequest
+				key    *wire.Key
+				reason string
+			}{
+				"unsigned":      {securityLogs("host-1"), nil, wire.ReasonUnsigned},
+				"unsigned, new": {securityLogs("host-9"), nil, wire.ReasonUnsigned},
+				"signed":        {securityLogs("host-1"), e.key, want.signed},
+			} {
+				e.msgs = nil
+				rec := e.post(t, "/v1/logs", tc.msg, tc.key)
+				if tc.reason == "" {
+					if rec.Code != http.StatusOK || len(e.msgs) != 1 || e.msgs[0].VerifiedHost != "host-1" {
+						t.Errorf("%s: %d, %+v", name, rec.Code, e.msgs)
+					}
+					continue
+				}
+				if rec.Code != http.StatusForbidden || rec.Header().Get(wire.RefusedHeader) != tc.reason || len(e.msgs) != 0 {
+					t.Errorf("%s: %d %q, %d messages", name, rec.Code, rec.Header().Get(wire.RefusedHeader), len(e.msgs))
+				}
+			}
+			if mode == hostidentity.ModeOff {
+				return
+			}
+			// Another host's key, and a request that names two hosts.
+			if rec := e.post(t, "/v1/logs", securityLogs("host-1"), testKey(t, "host-1")); rec.Code != http.StatusForbidden || rec.Header().Get(wire.RefusedHeader) != wire.ReasonKeyMismatch {
+				t.Errorf("another key: %d %q", rec.Code, rec.Header().Get(wire.RefusedHeader))
+			}
+			two := securityLogs("host-1")
+			two.ResourceLogs = append(two.ResourceLogs, securityLogs("host-2").ResourceLogs...)
+			if rec := e.post(t, "/v1/logs", two, e.key); rec.Code != http.StatusForbidden || rec.Header().Get(wire.RefusedHeader) != wire.ReasonPayloadMismatch {
+				t.Errorf("two hosts: %d %q", rec.Code, rec.Header().Get(wire.RefusedHeader))
+			}
+		})
+	}
+}
+
+func TestSecurityEventsAreRemovedAndTheRestIsKept(t *testing.T) {
+	e := newIdentityEnv(t, hostidentity.ModeObserve)
+	msg := securityLogs("host-1")
+	msg.ResourceLogs[0].ScopeLogs[0].LogRecords = append(msg.ResourceLogs[0].ScopeLogs[0].LogRecords, &logspb.LogRecord{SeverityText: "INFO"})
+	if rec := e.post(t, "/v1/logs", msg, nil); rec.Code != http.StatusOK || len(e.msgs) != 1 {
+		t.Fatalf("%d, %d messages", rec.Code, len(e.msgs))
+	}
+	var out collogs.ExportLogsServiceRequest
+	if err := proto.Unmarshal(e.msgs[0].Value, &out); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(out.ResourceLogs[0].ScopeLogs[0].LogRecords); n != 1 {
+		t.Fatalf("%d records left, want 1", n)
+	}
+}

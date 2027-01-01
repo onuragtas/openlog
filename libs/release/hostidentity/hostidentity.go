@@ -54,6 +54,7 @@ const (
 	ReasonPayloadMismatch = "payload_mismatch" // the payload names another host than the signature
 	ReasonUnsigned        = "unsigned"         // host data of a bound host without a signature
 	ReasonHostLimit       = "host_limit"       // the organization reached its limit of enrolled hosts
+	ReasonOff             = "identity_off"     // security data, and the organization has host identities switched off
 	ReasonUnavailable     = "unavailable"      // the identity store cannot be reached
 )
 

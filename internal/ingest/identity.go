@@ -20,6 +20,8 @@ import (
 	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/otlputil"
 	"github.com/onuragtas/openlog/internal/queue"
+	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
+	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
 
 // ReasonHostIdentity is the ErrorInfo reason of data refused because its host identity could not be proven; the HTTP
@@ -70,6 +72,8 @@ type hostDecision struct {
 	gate gateDecision
 	// verified is the proven host, "" when there is none.
 	verified string
+	// reason is why nothing of the request was left; "" = unsigned.
+	reason string
 }
 
 // checkHostIDs compares the host ids in a payload with the identity of the request (contract §5):
@@ -80,6 +84,36 @@ type hostDecision struct {
 //
 // The error is hostidentity.ErrUnavailable.
 func (s *Service) checkHostIDs(ctx context.Context, tenantID string, res *hostidentity.Result, msg proto.Message, remoteAddr string) (hostDecision, error) {
+	hd, err := s.checkHosts(ctx, tenantID, res, msg, remoteAddr)
+	if err != nil || hd.refuse || hd.gate.all {
+		return hd, err
+	}
+	if hd.verified != "" {
+		if name, ok := sensorName(msg); ok {
+			s.identity.SawSensor(*res, name)
+		}
+		return hd, nil
+	}
+	// Security data is evidence about a machine or it is nothing: without proof it is refused in every mode, off included.
+	items, remaining := dropSecurityEvents(msg)
+	if items == 0 {
+		return hd, nil
+	}
+	switch hd.reason = res.Reason; {
+	case !res.Signed:
+		hd.reason = wire.ReasonUnsigned
+	case hd.reason == "":
+		hd.reason = wire.ReasonOff
+	}
+	g := gateDecision{rejectedItems: hd.gate.rejectedItems + items, all: remaining == 0, message: hostidentity.RefusedMessage(hd.reason)}
+	if hd.gate.message != "" {
+		g.message = hd.gate.message + "; " + g.message
+	}
+	hd.gate = g
+	return hd, nil
+}
+
+func (s *Service) checkHosts(ctx context.Context, tenantID string, res *hostidentity.Result, msg proto.Message, remoteAddr string) (hostDecision, error) {
 	if s.identity == nil {
 		return hostDecision{}, nil
 	}
@@ -139,6 +173,58 @@ func hostMetric(m *metricspb.Metric) bool {
 func hostEvent(lr *logspb.LogRecord) bool {
 	return strings.HasPrefix(otlputil.AttrString(lr.GetAttributes(), attrEventName), "openlog.") ||
 		strings.HasPrefix(lr.GetEventName(), "openlog.")
+}
+
+// securityEvent reports whether a record is one of openlog-security-agent.
+func securityEvent(lr *logspb.LogRecord) bool {
+	return strings.HasPrefix(otlputil.AttrString(lr.GetAttributes(), attrEventName), sensorevent.Prefix) ||
+		strings.HasPrefix(lr.GetEventName(), sensorevent.Prefix)
+}
+
+// sensorName returns the host name of a request that carries security events; ok is false when it carries none.
+func sensorName(msg proto.Message) (name string, ok bool) {
+	req, isLogs := msg.(*collogs.ExportLogsServiceRequest)
+	if !isLogs {
+		return "", false
+	}
+	for _, rl := range req.GetResourceLogs() {
+		if anyRecord(rl, securityEvent) {
+			return otlputil.AttrString(rl.GetResource().GetAttributes(), otlputil.AttrHostName), true
+		}
+	}
+	return "", false
+}
+
+// dropSecurityEvents removes the events of the security sensor and returns how many there were and the resources left.
+func dropSecurityEvents(msg proto.Message) (items int64, remaining int) {
+	req, isLogs := msg.(*collogs.ExportLogsServiceRequest)
+	if !isLogs {
+		return 0, 1
+	}
+	kept := req.ResourceLogs[:0]
+	for _, rl := range req.ResourceLogs {
+		if anyRecord(rl, securityEvent) {
+			left := 0
+			for _, sl := range rl.GetScopeLogs() {
+				recs := sl.LogRecords[:0]
+				for _, lr := range sl.LogRecords {
+					if securityEvent(lr) {
+						items++
+						continue
+					}
+					recs = append(recs, lr)
+				}
+				sl.LogRecords = recs
+				left += len(recs)
+			}
+			if left == 0 {
+				continue
+			}
+		}
+		kept = append(kept, rl)
+	}
+	req.ResourceLogs = kept
+	return items, len(kept)
 }
 
 // hostDataClaims returns the distinct host ids msg carries host data of.
@@ -269,4 +355,11 @@ func dropHostData(msg proto.Message, refused map[string]bool) (items int64, rema
 		return items, len(kept)
 	}
 	return 0, 1
+}
+
+func orUnsigned(reason string) string {
+	if reason == "" {
+		return wire.ReasonUnsigned
+	}
+	return reason
 }

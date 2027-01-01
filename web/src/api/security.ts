@@ -1,7 +1,10 @@
-// Security findings, exceptions, log rules, scans and settings (docs/contracts/security.md, D-161). Query factories follow
+// Security findings, exceptions, rules, scans and settings (docs/contracts/security.md, D-161), and the security sensor with its
+// outbound allowlist (docs/contracts/security-sensor.md, D-163). Query factories follow
 // queries.ts; mutations are plain async functions for useMutation. Everything here needs an admin; the server enforces it.
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { ListState } from "@/lib/list";
+import { batches } from "@/lib/security-sensor";
+import { resolveRange, type RangeSpec } from "@/lib/time";
 import { api, expectOk, unwrap } from "./client";
 import type { components, operations } from "./schema.gen";
 
@@ -25,9 +28,16 @@ export type SecurityDeployment = S["SecurityDeployment"];
 export type SecurityTimeline = S["SecurityTimeline"];
 export type SecurityTimelineEvent = S["SecurityTimelineEvent"];
 export type SecurityTimelineSource = S["SecurityTimelineSource"];
+export type SecuritySensor = S["SecuritySensor"];
+export type SecuritySensorDetail = S["SecuritySensorDetail"];
+export type SecurityEvent = S["SecurityEvent"];
+export type SecurityOutbound = S["SecurityOutbound"];
+export type SecurityOutboundRule = SecurityOutbound["rules"][number];
+export type SecurityOutboundProposal = SecurityOutbound["proposals"][number];
+export type SecurityOutboundRuleInput = S["SecurityOutboundRuleInput"];
 
 type FindingsQuery = NonNullable<operations["listSecurityFindings"]["parameters"]["query"]>;
-export type SecurityFindingsFilter = Pick<FindingsQuery, "status" | "severity" | "source" | "kind" | "overdue" | "q">;
+export type SecurityFindingsFilter = Pick<FindingsQuery, "status" | "severity" | "source" | "kind" | "overdue" | "q" | "subject_type" | "subject_id">;
 export type SecurityFindingSort = NonNullable<FindingsQuery["sort"]>;
 
 /** Lists refresh once a minute. A finding itself never does: every read of one is an audit event. */
@@ -229,3 +239,66 @@ export const securityScanSuppressedQuery = (id: string) =>
     queryKey: ["security", "scanner", "suppressed", id],
     queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/scanner/jobs/{id}/suppressed", { params: { path: { id } }, signal })).events,
   });
+// ---- The security sensor ----
+
+export const securitySensorsQuery = (q: string, page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "sensors", q, page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/sensors", { params: { query: { q: q || undefined, limit: page.limit, offset: page.offset } }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+/** The sensor of one host; a 404 means that the host has none, or that the server is older than the sensor. */
+export const securitySensorQuery = (hostId: string) =>
+  queryOptions({
+    queryKey: ["security", "sensor", hostId],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/sensors/{host_id}", { params: { path: { host_id: hostId } }, signal })),
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export async function forgetSecuritySensor(hostId: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/sensors/{host_id}", { params: { path: { host_id: hostId } } }));
+}
+
+export async function resetSecuritySensorBaseline(hostId: string): Promise<void> {
+  expectOk(await api.POST("/api/v1/security/sensors/{host_id}/baseline", { params: { path: { host_id: hostId } } }));
+}
+
+/** Programs a host started and connections it opened in the range, newest first. An empty kind is both. */
+export const securityEventsQuery = (hostId: string, filter: { kind: string; q: string; limit: number }, range: RangeSpec) =>
+  queryOptions({
+    queryKey: ["security", "events", hostId, filter, range],
+    queryFn: async ({ signal }) => {
+      const { from, to } = resolveRange(range, Date.now());
+      return unwrap(
+        await api.GET("/api/v1/security/events", {
+          params: { query: { host_id: hostId, kind: filter.kind || undefined, q: filter.q || undefined, from: String(from), to: String(to), limit: filter.limit } },
+          signal,
+        }),
+      );
+    },
+    placeholderData: keepPreviousData,
+  });
+
+export const securityOutboundQuery = () =>
+  queryOptions({
+    queryKey: ["security", "outbound"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/outbound", { signal })),
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+/** Stores decisions, as many at a time as the server takes, and answers with the allowlist as it is after the last of them. */
+export async function decideSecurityOutbound(rules: readonly SecurityOutboundRuleInput[]): Promise<SecurityOutbound | undefined> {
+  let latest: SecurityOutbound | undefined;
+  for (const batch of batches(rules)) latest = unwrap(await api.POST("/api/v1/security/outbound/rules", { body: { rules: batch } }));
+  return latest;
+}
+
+export async function deleteSecurityOutboundRule(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/outbound/rules/{id}", { params: { path: { id } } }));
+}
+
+export async function setSecurityOutboundAlerts(enabled: boolean): Promise<void> {
+  expectOk(await api.PUT("/api/v1/security/outbound/alerts", { body: { enabled } }));
+}

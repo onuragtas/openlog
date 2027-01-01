@@ -1,0 +1,18 @@
+title: Security events were lost
+id: openlog.sensor-events-lost
+status: stable
+description: >-
+  The security sensor could not deliver its events, and its queue on the disk filled up, or they came faster than it could read them. Some of what
+  happened on the host is missing.
+level: medium
+tags: [attack.defense_evasion, attack.t1562.006]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: events_lost}
+  condition: selection
+openlog:
+  finding: Security events were lost
+  remediation: Look at the time before this finding for an interrupted connection to openlog, or for something that started a great many processes to hide one.
+  tests:
+    - {expect: match, event: {State: events_lost, Detail: '120'}}
+    - {expect: clean, event: {State: sensor_degraded}}

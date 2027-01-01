@@ -1,0 +1,24 @@
+title: SSH server configuration changed
+id: openlog.sensor-sshd-config
+status: stable
+description: >-
+  The configuration of the SSH server changed, and the change does not come from a package. It decides who can log in, with what, and where
+  keys are read from.
+level: high
+tags: [attack.persistence, attack.t1556, attack.t1021.004]
+logsource: {product: linux, category: file_event}
+detection:
+  selection: {FileCategory: sshd}
+  condition: selection
+falsepositives:
+  - Configuration management, cloud-init on the first start.
+openlog:
+  finding: 'SSH server configuration {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: >-
+    Look for PermitRootLogin, PasswordAuthentication, AuthorizedKeysFile, AuthorizedKeysCommand and Match blocks you did not write. `sshd -T`
+    prints what is in force.
+  tests:
+    - {expect: match, event: {FileCategory: sshd, Change: modified, TargetFilename: /etc/ssh/sshd_config, Detail: content}}
+    - {expect: match, event: {FileCategory: sshd, Change: added, TargetFilename: /etc/ssh/sshd_config.d/00-x.conf}}
+    - {expect: clean, event: {FileCategory: pam, Change: modified, TargetFilename: /etc/pam.d/sshd}}

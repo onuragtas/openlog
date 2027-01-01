@@ -2097,6 +2097,9 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | scans; stop one; log lines it caused that were not reported |
 | `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | `openlog-scanner` only: take work, report |
 | `GET /security/compliance` | controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A with what watches them and what is open; [security.md](security.md) §11 |
+| `GET /security/sensors` · `GET`, `DELETE /security/sensors/{host_id}` · `POST …/baseline` | hosts with the security sensor; one of them with its files; remove; take the next report as the new state ([security-sensor.md](security-sensor.md)) |
+| `GET /security/events?host_id=` | programs and connections of a host: `kind`, `q`, `from`, `to`, `limit` (50, max 200) |
+| `GET /security/outbound` · `POST /security/outbound/rules` · `DELETE …/rules/{id}` · `PUT /security/outbound/alerts` | outbound allowlist, its proposals, and whether a connection outside it is a finding |
 | `POST /security/results` · `POST /security/results/sarif` | results of a scanner |
 
 ## Vulnerabilities

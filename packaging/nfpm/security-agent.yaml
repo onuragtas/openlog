@@ -1,0 +1,61 @@
+# nfpm configuration of the openlog-security-agent .deb and .rpm (docs/contracts/security-sensor.md §8). Rendered by `make release-security-packages`, with the
+# placeholders of ebpf-profiler.yaml; the scripts carry a "security-" prefix in the rendered directory.
+name: openlog-security-agent
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: "1"
+section: admin
+priority: optional
+maintainer: openlog maintainers <https://github.com/onuragtas/openlog>
+vendor: openlog
+homepage: https://github.com/onuragtas/openlog
+license: Apache-2.0
+description: |-
+  openlog security sensor.
+  Watches the files that decide who can get in, the programs that are started and the connections they open, and reports
+  them to openlog. Optional; runs next to openlog-infra-agent, listens on nothing and takes no commands.
+# Not "depends": hosts installed from the tarball have the infra agent without its package.
+recommends:
+  - openlog-infra-agent
+
+contents:
+  - dst: /opt/openlog
+    type: dir
+    file_info: {mode: 0755}
+  - dst: /opt/openlog/security-agent
+    type: dir
+    file_info: {mode: 0755, owner: root, group: root}
+  - src: ${STAGE}/openlog-security-agent
+    dst: /opt/openlog/security-agent/openlog-security-agent
+    file_info: {mode: 0755, owner: root, group: root}
+  # The unit starts current/…, which the infra agent's installation switches between versions. A package has one version.
+  - src: /opt/openlog/security-agent
+    dst: /opt/openlog/security-agent/current
+    type: symlink
+  - src: ${STAGE}/LICENSE
+    dst: /opt/openlog/security-agent/LICENSE
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: ${STAGE}/README.md
+    dst: /opt/openlog/security-agent/README.md
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: /opt/openlog/security-agent/openlog-security-agent
+    dst: /usr/bin/openlog-security-agent
+    type: symlink
+  - src: ${STAGE}/packaging/systemd/openlog-security-agent.service
+    dst: /usr/lib/systemd/system/openlog-security-agent.service
+    file_info: {mode: 0644}
+  - dst: /etc/openlog-security-agent
+    type: dir
+    file_info: {mode: 0755}
+  - src: ${STAGE}/packaging/openlog-security-agent.env.example
+    dst: /etc/openlog-security-agent/openlog-security-agent.env
+    type: config|noreplace
+    file_info: {mode: 0640, owner: root, group: openlog-security}
+
+scripts:
+  preinstall: ${SCRIPTS}/security-preinstall.sh
+  postinstall: ${SCRIPTS}/security-postinstall.sh
+  preremove: ${SCRIPTS}/security-preremove.sh
+  postremove: ${SCRIPTS}/security-postremove.sh

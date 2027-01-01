@@ -1,0 +1,21 @@
+title: Another key claims to be this host
+id: openlog.host-key-pending
+status: stable
+description: >-
+  Somebody signs as this host with a key that is not the host's. Either the host was reinstalled, or it was cloned, or somebody with your license key tries to
+  speak for it.
+level: high
+tags: [attack.defense_evasion, attack.t1036, attack.t1078]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: key_pending}
+  condition: selection
+openlog:
+  finding: Another key claims to be this host
+  item: '{Detail}'
+  remediation: >-
+    Run `openlog-infra-agent -identity` on the host and compare the fingerprint. Approve the key on the Fleet page only when they are equal; reject it
+    otherwise and replace the license key.
+  tests:
+    - {expect: match, event: {State: key_pending, Detail: 0a1b}}
+    - {expect: clean, event: {State: identity_mismatch, Reason: unsigned}}

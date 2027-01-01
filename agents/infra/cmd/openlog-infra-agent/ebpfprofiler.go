@@ -21,6 +21,15 @@ import (
 )
 
 func newEBPFProfilerManager(cfg *config.Config, configPath, ver string, install update.Install, mgr *update.Manager, restart func(), log *slog.Logger) *ebpfprofiler.Manager {
+	return newComponentManager(ebpfprofiler.Profiler, cfg.EBPFProfiler, cfg, configPath, ver, install, mgr, restart, log)
+}
+
+// newSecurityAgentManager keeps the security sensor current where security_agent.mode is auto (docs/contracts/security-sensor.md §8).
+func newSecurityAgentManager(cfg *config.Config, configPath, ver string, install update.Install, mgr *update.Manager, restart func(), log *slog.Logger) *ebpfprofiler.Manager {
+	return newComponentManager(ebpfprofiler.SecurityAgent, cfg.SecurityAgent, cfg, configPath, ver, install, mgr, restart, log)
+}
+
+func newComponentManager(c ebpfprofiler.Component, settings config.EBPFProfilerConfig, cfg *config.Config, configPath, ver string, install update.Install, mgr *update.Manager, restart func(), log *slog.Logger) *ebpfprofiler.Manager {
 	keys, err := release.TrustedKeys(cfg.Release.TrustedKeysFile)
 	if err != nil {
 		keys = nil
@@ -28,7 +37,7 @@ func newEBPFProfilerManager(cfg *config.Config, configPath, ver string, install 
 	capable, reason := install.VersionDir != "" && len(keys) > 0 && install.Apply != nil, ""
 	switch {
 	case runtime.GOOS != "linux":
-		capable, reason = false, "the profiler is built for Linux only"
+		capable, reason = false, "the "+c.Title+" is built for Linux only"
 	case install.Method == update.MethodContainer || install.Method == update.MethodDev:
 		capable, reason = false, install.Reason
 	case len(keys) == 0:
@@ -40,8 +49,8 @@ func newEBPFProfilerManager(cfg *config.Config, configPath, ver string, install 
 	}
 	versionDir := filepath.Join(install.InstallRoot, "versions", install.VersionDir)
 	return ebpfprofiler.NewManager(ebpfprofiler.Options{
-		Config: cfg.EBPFProfiler, StateDir: cfg.StateDir, StatusDir: install.InstallRoot, AgentVersion: ver,
-		OptOutFile: filepath.Join(filepath.Dir(configPath), ebpfprofiler.OptOutFile),
+		Component: c, Config: settings, StateDir: cfg.StateDir, StatusDir: install.InstallRoot, AgentVersion: ver,
+		OptOutFile: c.OptOut(filepath.Dir(configPath)),
 		Trusted:    keys, Capable: capable, Reason: reason,
 		OwnManifest: func() ([]byte, []byte, error) {
 			m, err := update.ReadLimited(filepath.Join(versionDir, update.ManifestFile), 1<<20)
@@ -70,7 +79,7 @@ func newEBPFProfilerManager(cfg *config.Config, configPath, ver string, install 
 	})
 }
 
-// runEBPFProfilerApply is the profiler part of "-apply" (Linux, after the Java agent step).
+// runEBPFProfilerApply is the profiler and security sensor part of "-apply" (Linux, after the Java agent step).
 func runEBPFProfilerApply(sys *update.Sys, cfg *config.Config, configPath string, install update.Install, keys []ed25519.PublicKey, log *slog.Logger) {
 	if runtime.GOOS != "linux" || install.VersionDir == "" || install.InstallRoot == "" {
 		return
@@ -80,4 +89,6 @@ func runEBPFProfilerApply(sys *update.Sys, cfg *config.Config, configPath string
 	ebpfprofiler.Apply(ctx, ebpfprofiler.ApplyOptions{Sys: sys, StateDir: cfg.StateDir, StatusDir: install.InstallRoot,
 		OptOutFile: filepath.Join(filepath.Dir(configPath), ebpfprofiler.OptOutFile),
 		Config:     cfg.EBPFProfiler, Trusted: keys, Log: log})
+	ebpfprofiler.Apply(ctx, ebpfprofiler.ApplyOptions{Component: ebpfprofiler.SecurityAgent, Sys: sys, StateDir: cfg.StateDir, StatusDir: install.InstallRoot,
+		OptOutFile: ebpfprofiler.SecurityAgent.OptOut(filepath.Dir(configPath)), Config: cfg.SecurityAgent, Trusted: keys, Log: log})
 }

@@ -1,0 +1,25 @@
+title: Unknown setuid program was run
+id: openlog.sensor-setuid-run
+status: stable
+description: >-
+  Somebody started a program that runs as root whoever starts it, and that is not in the list of such programs this host reported. It was created
+  after the last look at the disk, or somewhere the sensor does not look.
+level: critical
+tags: [attack.privilege_escalation, attack.t1548.001]
+logsource: {product: linux, category: process_creation}
+detection:
+  selection:
+    Setuid: 'true'
+    SetuidKnown: 'false'
+    Container: 'false'
+  condition: selection
+falsepositives:
+  - Software installed without a package a moment ago.
+openlog:
+  finding: 'Unknown setuid program was run: {Image}'
+  item: '{Image}'
+  remediation: Find out where the program comes from. If nobody installed it on purpose, treat the host as taken over.
+  tests:
+    - {expect: match, event: {Image: /var/lib/x/sh, Setuid: 'true', SetuidKnown: 'false', Container: 'false', User: www-data}}
+    - {expect: clean, event: {Image: /usr/bin/sudo, Setuid: 'true', SetuidKnown: 'true', Container: 'false', User: alice}}
+    - {expect: clean, event: {Image: /usr/bin/sudo, Setuid: 'true', SetuidKnown: '', Container: 'false', User: alice}}

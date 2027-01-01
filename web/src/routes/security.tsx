@@ -1,5 +1,5 @@
-// Security screens (/security/…): findings of the log rules and of external scanners, accepted risks, rules and settings
-// (docs/contracts/security.md, D-161). Notifications link to /security/findings/<id>.
+// Security screens (/security/…): findings of the log rules and of external scanners, accepted risks, security sensors
+// and their outbound allowlist, rules and settings (docs/contracts/security.md, D-161; docs/contracts/security-sensor.md, D-163). Notifications link to /security/findings/<id>.
 import { getRouteApi, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -12,19 +12,24 @@ import { ExceptionsList } from "@/components/security/ExceptionsList";
 import { FindingDetail } from "@/components/security/FindingDetail";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
+import { OutboundAllowlist } from "@/components/security/OutboundAllowlist";
 import { RulesManager } from "@/components/security/RulesManager";
 import { ScannerPanel } from "@/components/security/ScannerPanel";
 import { ScansTable } from "@/components/security/ScansTable";
+import { SensorsList } from "@/components/security/SensorsList";
 import { EmptyState, LoadingState } from "@/components/StateViews";
 import type { FindingsSearch } from "@/lib/security";
 
 const findingsRoute = getRouteApi("/app/security/findings");
 const findingRoute = getRouteApi("/app/security/findings/$id");
 const exceptionsRoute = getRouteApi("/app/security/exceptions");
+const sensorsRoute = getRouteApi("/app/security/sensors");
 
 const TABS = [
   { to: "/security/findings", label: "security.tabs.findings" },
   { to: "/security/exceptions", label: "security.tabs.exceptions" },
+  { to: "/security/sensors", label: "security.tabs.sensors" },
+  { to: "/security/outbound", label: "security.tabs.outbound" },
   { to: "/security/rules", label: "security.tabs.rules" },
   { to: "/security/scanner", label: "security.tabs.scanner" },
   { to: "/security/compliance", label: "security.tabs.compliance" },
@@ -103,6 +108,16 @@ export function SecurityExceptionsPage() {
       onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
     />
   );
+}
+
+export function SecuritySensorsPage() {
+  const { q } = sensorsRoute.useSearch();
+  const navigate = useNavigate({ from: "/security/sensors" });
+  return <SensorsList search={q ?? ""} onSearch={(next) => void navigate({ search: (prev) => ({ ...prev, q: next || undefined }), replace: true })} />;
+}
+
+export function SecurityOutboundPage() {
+  return <OutboundAllowlist />;
 }
 
 export function SecurityRulesPage() {

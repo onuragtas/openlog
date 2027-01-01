@@ -42,6 +42,8 @@ type Rule struct {
 	Learn          *Learn
 	Correlate      *Correlate
 	Builtin        bool
+	// Category is set for a rule over the events of the security sensor instead of the log (sensor_rules.go).
+	Category string
 
 	programs []string // lower case; nil = any
 	extract  []*regexp.Regexp
@@ -88,6 +90,7 @@ type ruleYAML struct {
 type logSourceYAML struct {
 	Product    string `yaml:"product"`
 	Service    string `yaml:"service"`
+	Category   string `yaml:"category"`
 	Definition string `yaml:"definition"`
 }
 
@@ -118,6 +121,8 @@ type ruleTest struct {
 	// Before are earlier events, for correlate. Known are values already learned, for learn.
 	Before []sample `yaml:"before"`
 	Known  []string `yaml:"known"`
+	// Event are the fields of a sensor event, for a rule with a category.
+	Event map[string]string `yaml:"event"`
 }
 
 // sample is either a line of a syslog file or a journald record.
@@ -141,7 +146,7 @@ var services = map[string][]string{
 
 var (
 	ruleIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,99}$`)
-	placeholder   = regexp.MustCompile(`\{([a-z_.]+)\}`)
+	placeholder   = regexp.MustCompile(`\{([A-Za-z_.]+)\}`)
 )
 
 // builtinPrefix is reserved for the rules that come with openlog.
@@ -176,6 +181,11 @@ func ParseRule(src []byte) (*Rule, error) {
 	if p := y.LogSource.Product; p != "" && p != "linux" {
 		return nil, invalid("logsource.product", "only linux is supported")
 	}
+	if r.Category = y.LogSource.Category; r.Category != "" {
+		if err := r.checkCategory(&y); err != nil {
+			return nil, err
+		}
+	}
 	if svc := y.LogSource.Service; svc != "" {
 		programs, ok := services[svc]
 		if !ok {
@@ -202,8 +212,10 @@ func ParseRule(src []byte) (*Rule, error) {
 	if r.match, err = parseCondition(cond.Value, c.named); err != nil {
 		return nil, invalid("detection.condition", "%v", err)
 	}
-	if r.keywords, err = usableKeywords("detection", r.match); err != nil {
-		return nil, err
+	if r.Category == "" { // sensor events are few and are all read
+		if r.keywords, err = usableKeywords("detection", r.match); err != nil {
+			return nil, err
+		}
 	}
 	if err := r.compileExtras(&y.Openlog, c, correlated); err != nil {
 		return nil, err
@@ -275,6 +287,15 @@ func (r *Rule) checkTemplate(name, tpl string) error {
 	}
 	for _, m := range placeholder.FindAllStringSubmatch(tpl, -1) {
 		f := m[1]
+		if r.Category != "" {
+			if err := checkSensorField(name, r.Category, f); err != nil {
+				return err
+			}
+			continue
+		}
+		if strings.ToLower(f) != f {
+			continue // text: the fields of a log line are in lower case
+		}
 		switch f {
 		case "program", "unit", "host.name", "command", "file.path":
 			continue
@@ -296,6 +317,9 @@ func captures(res []*regexp.Regexp, name string) bool {
 
 // Match reports whether the event matches, and the fields extracted from it.
 func (r *Rule) Match(e *Event) (map[string]string, bool) {
+	if r.Category != e.Category {
+		return nil, false
+	}
 	if r.programs != nil && !slices.Contains(r.programs, strings.ToLower(e.Program)) {
 		return nil, false
 	}
@@ -340,7 +364,13 @@ func matchWith(m matcher, extract []*regexp.Regexp, e *Event) (map[string]string
 }
 
 func fill(tpl string, fields map[string]string) string {
-	return placeholder.ReplaceAllStringFunc(tpl, func(p string) string { return fields[p[1:len(p)-1]] })
+	return placeholder.ReplaceAllStringFunc(tpl, func(p string) string {
+		name := p[1 : len(p)-1]
+		if v, ok := fields[name]; ok || strings.ToLower(name) == name {
+			return v
+		}
+		return p
+	})
 }
 
 // ---- detection ----
@@ -764,6 +794,9 @@ func (r *Rule) runTests() error {
 func (r *Rule) testSample(t ruleTest) bool {
 	now := time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)
 	e := t.event(now)
+	if r.Category != "" {
+		e = sensorSample(r.Category, t.Event, now)
+	}
 	fields, ok := r.Match(&e)
 	if !ok {
 		return false

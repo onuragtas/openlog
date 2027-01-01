@@ -163,6 +163,15 @@ in `enforce`. `false` means "not proven", not "forged". Ingest writes the same a
 `openlog-verified-host` ([kafka.md](kafka.md)), where consumers read it with `queue.HeaderValue`. **Anything that treats data as evidence
 about a machine must require it**, whatever the organization's mode is.
 
+`openlog-processor` writes it down per log record (`logs.host_verified`: 1 proven, 2 not proven, 0 written by an older version), after comparing the
+record's `host.id` with the header once more. Security findings take it from there ([security.md](security.md) §1).
+
+**Security data** (`openlog.security.*`, [security-sensor.md](security-sensor.md)) is refused without a proven host in **every** mode: `403` with the reason of the failed
+check, `unsigned`, or `identity_off` when the organization's mode is `off`. Other records of such a request are accepted as §5 says.
+
+Another key that waits, failed checks and hosts that sign and then go silent are findings (`openlog.host-key-pending`, `openlog.host-identity-mismatch`,
+`openlog.host-silent`).
+
 Metrics of `openlog-ingest`:
 
 | Metric | Meaning |

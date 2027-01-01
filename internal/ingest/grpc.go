@@ -23,7 +23,6 @@ import (
 	"github.com/onuragtas/openlog/internal/queue"
 	"github.com/onuragtas/openlog/internal/tenant"
 	"github.com/onuragtas/openlog/internal/version"
-	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
 )
 
 func (s *Service) newGRPCServer() *grpc.Server {
@@ -107,7 +106,7 @@ func (s *Service) grpcExport(ctx context.Context, sig queue.Signal, msg proto.Me
 		return prepared{}, unavailableError()
 	}
 	if hd.gate.all {
-		return prepared{}, grpcErrorInfo(codes.PermissionDenied, hostidentity.RefusedMessage(wire.ReasonUnsigned), ReasonHostIdentity, 0)
+		return prepared{}, grpcErrorInfo(codes.PermissionDenied, hostidentity.RefusedMessage(orUnsigned(hd.reason)), ReasonHostIdentity, 0)
 	}
 	if d, ok := s.checkLimit(tenantID, sig, proto.Size(msg)); !ok { // tenant quota (limit.go)
 		return prepared{}, resourceExhaustedError(d)

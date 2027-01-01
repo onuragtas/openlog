@@ -1649,6 +1649,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/sensors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Hosts that run openlog-security-agent, by name (security-sensor.md §7). Admin or higher. */
+        get: operations["listSecuritySensors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/sensors/{host_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The sensor of one host, what is known of the host's files and which of them changed last. 404 when the host has no sensor. Admin or higher. */
+        get: operations["getSecuritySensor"];
+        put?: never;
+        post?: never;
+        /** @description Removes a sensor that was uninstalled on purpose, with everything known of the host's files and connections. Findings stay. A sensor that reports again starts with a new baseline. Admin or higher; audit event security.sensor.forget. */
+        delete: operations["forgetSecuritySensor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/sensors/{host_id}/baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Takes the next complete report of the host's files as their new state, without findings; for a host that was reinstalled. The report comes within 6 hours or when the sensor is restarted. Admin or higher; audit event security.sensor.reset_baseline. */
+        post: operations["resetSecuritySensorBaseline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Programs a host started and connections it opened, newest first; kept for 30 days. Admin or higher. */
+        get: operations["listSecurityEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/outbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The outbound allowlist, and what hosts connected to while they were learning and no rule covers (security-sensor.md §6). Admin or higher. */
+        get: operations["getSecurityOutbound"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/outbound/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Allows or rejects connections, up to 500 at once. A decision about the same host, program, destination and port replaces the one before. Admin or higher; audit events security.outbound.allow and .reject. */
+        post: operations["decideSecurityOutbound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/outbound/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Removes a decision; what it covered is proposed again. Admin or higher; audit event security.outbound.delete. */
+        delete: operations["deleteSecurityOutboundRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/outbound/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Says whether a connection outside the allowlist is a finding. Hosts that are still learning are left out. Admin or higher; audit event security.outbound.alerts. */
+        put: operations["setSecurityOutboundAlerts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scanner": {
         parameters: {
             query?: never;
@@ -6271,6 +6414,10 @@ export interface components {
             references: string[];
             false_positives: string[];
             source: string;
+            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself */
+            category?: string;
+            /** @description Such as attack.t1098.004, a MITRE ATT&CK technique */
+            tags?: string[];
             open_findings: number;
             /** @description Why a stored rule is not evaluated; empty = it is */
             error: string;
@@ -6580,6 +6727,148 @@ export interface components {
             next_due_at: string | null;
             /** @description The announced next run has not come */
             overdue: boolean;
+        };
+        SecuritySensor: {
+            host_id: string;
+            host_name: string;
+            /** @description ok; silent = nothing for 3.5 minutes; degraded = it does not watch everything */
+            state: string;
+            /** Format: date-time */
+            first_contact_at: string;
+            /** Format: date-time */
+            last_contact_at: string;
+            /**
+             * Format: date-time
+             * @description Time of the newest status report
+             */
+            status_at: string | null;
+            /**
+             * Format: date-time
+             * @description Until when outbound connections are only learned; null = not watched
+             */
+            learning_until: string | null;
+            open_findings: number;
+            version: string;
+            kernel?: string;
+            /**
+             * Format: int64
+             * @description Unix seconds
+             */
+            started_at?: number;
+            files: boolean;
+            processes: boolean;
+            connections: boolean;
+            /** @description Why something is not watched */
+            reason?: string;
+            /** @description 0 normal; 1 repeated events are folded harder; 2 processes and connections are off for a while */
+            shedding: number;
+            shedding_reason?: string;
+            /**
+             * Format: int64
+             * @description Events dropped before they could be sent since the sensor was installed
+             */
+            lost: number;
+            /** Format: int64 */
+            lost_recent?: number;
+            /** Format: int64 */
+            shed?: number;
+            /** @description Events waiting on the host's disk */
+            queue_events: number;
+            /** Format: int64 */
+            queue_bytes?: number;
+            /** @description Of one CPU */
+            cpu_percent: number;
+            /** Format: int64 */
+            memory_bytes: number;
+        };
+        SecuritySensorDetail: components["schemas"]["SecuritySensor"] & {
+            categories: {
+                /** @description sshd, pam, sudoers, cron, systemd, preload, authorized_keys or suid */
+                category: string;
+                files: number;
+                /** Format: date-time */
+                baseline_at: string;
+                /** Format: date-time */
+                last_at: string;
+            }[];
+            /** @description At most 20, the latest first */
+            changed_files: {
+                category: string;
+                path: string;
+                type: string;
+                mode: string;
+                owner: string;
+                /** @description Package the path belongs to; empty = none */
+                package: string;
+                /** @description The file is what its package shipped */
+                pristine: boolean;
+                /** Format: date-time */
+                changed_at: string;
+            }[];
+        };
+        SecurityEvent: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            host_id: string;
+            /** @description process or connection */
+            kind: string;
+            program: string;
+            /** @description Masked on the host */
+            command_line: string;
+            parent: string;
+            user: string;
+            /** @description Who logged in at the start of the session; empty = a service */
+            login_user: string;
+            remote_ip: string;
+            remote_port: number;
+            container: boolean;
+            /**
+             * Format: int64
+             * @description How many equal events this one stands for
+             */
+            count: number;
+        };
+        SecurityOutboundRuleInput: {
+            /** @description Empty = every host */
+            host_id?: string;
+            /** @description Path of the executable */
+            program: string;
+            /** @description An address, a network such as 203.0.113.0/24, internal or any */
+            destination: string;
+            /** @description 0 = every port */
+            port: number;
+            /** @enum {string} */
+            decision: "allow" | "reject";
+            note?: string;
+        };
+        SecurityOutbound: {
+            alerts_enabled: boolean;
+            hosts_learning: number;
+            hosts_learned: number;
+            rules: (components["schemas"]["SecurityOutboundRuleInput"] & {
+                /** Format: uuid */
+                id: string;
+                host_id: string;
+                note: string;
+                created_by_email: string;
+                /** Format: date-time */
+                created_at: string;
+            })[];
+            proposals: {
+                /** @description The only host it was seen on; empty = several */
+                host_id: string;
+                program: string;
+                destination: string;
+                port: number;
+                hosts: number;
+                /** @description shell, interpreter or download: such a program connects to what it is told to, so decide one by one; empty = other */
+                tool: string;
+                /** Format: date-time */
+                first_seen_at: string;
+                /** Format: date-time */
+                last_seen_at: string;
+            }[];
         };
         SecurityResults: {
             run: {
@@ -16258,6 +16547,252 @@ export interface operations {
                         scans: components["schemas"]["SecurityScan"][];
                     };
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecuritySensors: {
+        parameters: {
+            query?: {
+                /** @description Substring of the host's name or id, ignoring case */
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of sensors */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sensors: components["schemas"]["SecuritySensor"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecuritySensor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sensor */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySensorDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    forgetSecuritySensor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    resetSecuritySensorBaseline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The next complete report is the baseline */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityEvents: {
+        parameters: {
+            query: {
+                host_id: string;
+                /** @description process or connection, or both comma-separated (default) */
+                kind?: string;
+                /** @description Substring of the command line or program, or a whole user name or address */
+                q?: string;
+                /** @description RFC 3339 or unix milliseconds; default one hour before to */
+                from?: string;
+                to?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events: components["schemas"]["SecurityEvent"][];
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    getSecurityOutbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Allowlist and proposals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityOutbound"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    decideSecurityOutbound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rules: components["schemas"]["SecurityOutboundRuleInput"][];
+                };
+            };
+        };
+        responses: {
+            /** @description The allowlist as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityOutbound"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteSecurityOutboundRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSecurityOutboundAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];

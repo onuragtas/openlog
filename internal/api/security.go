@@ -64,6 +64,16 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("GET /api/v1/security/settings", auth.ActReadSecurity, s.getSecuritySettings)
 	route("PUT /api/v1/security/settings", auth.ActWriteSecurity, s.updateSecuritySettings)
 	route("GET /api/v1/security/scans", auth.ActReadSecurity, s.listSecurityScans)
+	// security_sensor.go (D-163)
+	route("GET /api/v1/security/sensors", auth.ActReadSecurity, s.listSensors)
+	route("GET /api/v1/security/sensors/{host_id}", auth.ActReadSecurity, s.getSensor)
+	route("DELETE /api/v1/security/sensors/{host_id}", auth.ActWriteSecurity, s.forgetSensor)
+	route("POST /api/v1/security/sensors/{host_id}/baseline", auth.ActWriteSecurity, s.resetSensorBaseline)
+	mux.Handle("GET /api/v1/security/events", s.wrap("GET /api/v1/security/events", s.listSensorEvents)) // reads ClickHouse; checks security.read itself
+	route("GET /api/v1/security/outbound", auth.ActReadSecurity, s.getOutbound)
+	route("POST /api/v1/security/outbound/rules", auth.ActWriteSecurity, s.decideOutbound)
+	route("DELETE /api/v1/security/outbound/rules/{id}", auth.ActWriteSecurity, s.deleteOutbound)
+	route("PUT /api/v1/security/outbound/alerts", auth.ActWriteSecurity, s.setOutboundAlerts)
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
 	s.scannerRoutes(route) // scanner.go
@@ -410,11 +420,14 @@ func (s *Server) revokeSecurityException(w http.ResponseWriter, r *http.Request,
 // ---- rules ----
 
 type securityRuleJSON struct {
-	ID             string   `json:"id"`
-	Title          string   `json:"title"`
-	Description    string   `json:"description"`
-	Severity       string   `json:"severity"`
-	Builtin        bool     `json:"builtin"`
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Severity    string `json:"severity"`
+	Builtin     bool   `json:"builtin"`
+	// Category is empty for a rule over the log, else the kind of sensor events it reads. Tags name ATT&CK techniques.
+	Category       string   `json:"category"`
+	Tags           []string `json:"tags"`
 	Enabled        bool     `json:"enabled"`
 	LearnDays      int      `json:"learn_days"`
 	References     []string `json:"references"`
@@ -429,8 +442,9 @@ type securityRuleJSON struct {
 
 func ruleResponse(v *security.RuleView) securityRuleJSON {
 	out := securityRuleJSON{ID: v.ID, Title: v.ID, Builtin: v.Builtin, Enabled: v.Enabled, Source: v.Source, OpenFindings: v.Findings, Error: v.Error,
-		UpdatedByEmail: v.UpdatedByEmail, UpdatedAt: optTime(v.UpdatedAt), References: []string{}, FalsePositives: []string{}}
+		UpdatedByEmail: v.UpdatedByEmail, UpdatedAt: optTime(v.UpdatedAt), References: []string{}, FalsePositives: []string{}, Tags: []string{}}
 	if r := v.Rule; r != nil {
+		out.Category, out.Tags = r.Category, append(out.Tags, r.Tags...)
 		out.Title, out.Description, out.Severity = r.Title, r.Description, r.Severity
 		out.References, out.FalsePositives = append(out.References, r.References...), append(out.FalsePositives, r.FalsePositives...)
 		if r.Learn != nil {

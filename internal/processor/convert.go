@@ -4,6 +4,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cespare/xxhash/v2"
@@ -63,6 +64,10 @@ type Rows struct {
 	exemplarCounts map[exemplarKey]int
 	// patterns derives the log pattern of every log body (D-128); nil leaves the pattern columns empty.
 	patterns *logpattern.Store
+	// verifiedHost is the host the current Kafka record proved to come from, "" = none (security.go).
+	verifiedHost string
+	// SecurityEvents are what openlog-security-agent saw (security.go).
+	SecurityEvents []SecurityEventRow
 }
 
 // SetPatterns makes AddLogs derive log patterns with s, the processor's store (its LRU spans chunks).
@@ -96,6 +101,8 @@ func (r *Rows) Len(table string) int {
 		return len(r.DBQueryPlans)
 	case TableServicePackages:
 		return len(r.ServicePackages)
+	case TableSecurityEvents:
+		return len(r.SecurityEvents)
 	case TableRelinkQueue:
 		return len(r.RelinkQueue)
 	case TableProfiles:
@@ -185,6 +192,11 @@ func (r *Rows) Values(table string) [][]any {
 		out = make([][]any, len(r.ServicePackages))
 		for i := range r.ServicePackages {
 			out[i] = r.ServicePackages[i].Values()
+		}
+	case TableSecurityEvents:
+		out = make([][]any, len(r.SecurityEvents))
+		for i := range r.SecurityEvents {
+			out[i] = r.SecurityEvents[i].Values()
 		}
 	case TableRelinkQueue:
 		out = make([][]any, len(r.RelinkQueue))
@@ -465,6 +477,10 @@ func (r *Rows) AddLogs(tenant string, receivedAt time.Time, req *collogs.ExportL
 					r.addAppPackages(tenant, ri, ts, receivedAt, lr.GetAttributes(), otlputil.AnyValueString(lr.GetBody()))
 					continue
 				}
+				if strings.HasPrefix(event, SecurityEventPrefix) {
+					r.addSecurityEvent(tenant, ri, ts, event, lr.GetAttributes(), otlputil.AnyValueString(lr.GetBody()))
+					continue
+				}
 				sev := lr.GetSeverityNumber()
 				if sev < 0 || sev > 255 {
 					sev = 0
@@ -478,6 +494,7 @@ func (r *Rows) AddLogs(tenant string, receivedAt time.Time, req *collogs.ExportL
 					ServiceName:        ri.serviceName,
 					HostID:             ri.hostID,
 					HostName:           ri.hostName,
+					HostVerified:       r.proof(ri.hostID),
 					SeverityText:       lr.GetSeverityText(),
 					SeverityNumber:     uint8(sev),
 					TraceID:            otlputil.HexID(lr.GetTraceId()),

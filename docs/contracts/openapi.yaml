@@ -2794,6 +2794,176 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/sensors:
+    get:
+      tags: [security]
+      operationId: listSecuritySensors
+      description: Hosts that run openlog-security-agent, by name (security-sensor.md §7). Admin or higher.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Substring of the host's name or id, ignoring case" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: A page of sensors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sensors, total, has_more]
+                properties:
+                  sensors: { type: array, items: { $ref: "#/components/schemas/SecuritySensor" } }
+                  total: { type: integer }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/sensors/{host_id}:
+    parameters:
+      - { name: host_id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecuritySensor
+      description: The sensor of one host, what is known of the host's files and which of them changed last. 404 when the host has no sensor. Admin or higher.
+      responses:
+        "200":
+          description: Sensor
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecuritySensorDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [security]
+      operationId: forgetSecuritySensor
+      description: >-
+        Removes a sensor that was uninstalled on purpose, with everything known of the host's files and connections. Findings stay. A sensor that reports
+        again starts with a new baseline. Admin or higher; audit event security.sensor.forget.
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/sensors/{host_id}/baseline:
+    parameters:
+      - { name: host_id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: resetSecuritySensorBaseline
+      description: >-
+        Takes the next complete report of the host's files as their new state, without findings; for a host that was reinstalled. The report comes within 6 hours or
+        when the sensor is restarted. Admin or higher; audit event security.sensor.reset_baseline.
+      responses:
+        "204": { description: The next complete report is the baseline }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/events:
+    get:
+      tags: [security]
+      operationId: listSecurityEvents
+      description: Programs a host started and connections it opened, newest first; kept for 30 days. Admin or higher.
+      parameters:
+        - { name: host_id, in: query, required: true, schema: { type: string } }
+        - { name: kind, in: query, schema: { type: string }, description: "process or connection, or both comma-separated (default)" }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Substring of the command line or program, or a whole user name or address" }
+        - { name: from, in: query, schema: { type: string }, description: "RFC 3339 or unix milliseconds; default one hour before to" }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events, has_more]
+                properties:
+                  events: { type: array, items: { $ref: "#/components/schemas/SecurityEvent" } }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/security/outbound:
+    get:
+      tags: [security]
+      operationId: getSecurityOutbound
+      description: The outbound allowlist, and what hosts connected to while they were learning and no rule covers (security-sensor.md §6). Admin or higher.
+      responses:
+        "200":
+          description: Allowlist and proposals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityOutbound" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/outbound/rules:
+    post:
+      tags: [security]
+      operationId: decideSecurityOutbound
+      description: >-
+        Allows or rejects connections, up to 500 at once. A decision about the same host, program, destination and port replaces the one before. Admin or higher; audit events
+        security.outbound.allow and .reject.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rules]
+              properties:
+                rules: { type: array, minItems: 1, maxItems: 500, items: { $ref: "#/components/schemas/SecurityOutboundRuleInput" } }
+      responses:
+        "200":
+          description: The allowlist as it is now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityOutbound" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/outbound/rules/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityOutboundRule
+      description: Removes a decision; what it covered is proposed again. Admin or higher; audit event security.outbound.delete.
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/outbound/alerts:
+    put:
+      tags: [security]
+      operationId: setSecurityOutboundAlerts
+      description: Says whether a connection outside the allowlist is a finding. Hosts that are still learning are left out. Admin or higher; audit event security.outbound.alerts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/security/scanner:
     get:
       tags: [security]
@@ -9914,6 +10084,8 @@ components:
         references: { type: array, items: { type: string } }
         false_positives: { type: array, items: { type: string } }
         source: { type: string }
+        category: { type: string, description: "Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself" }
+        tags: { type: array, items: { type: string }, description: "Such as attack.t1098.004, a MITRE ATT&CK technique" }
         open_findings: { type: integer }
         error: { type: string, description: "Why a stored rule is not evaluated; empty = it is" }
         updated_by_email: { type: string }
@@ -10205,6 +10377,127 @@ components:
         last_complete_at: { type: [string, "null"], format: date-time, description: Start of the latest complete run }
         next_due_at: { type: [string, "null"], format: date-time, description: Null when unknown and once a missed run was reported }
         overdue: { type: boolean, description: The announced next run has not come }
+    SecuritySensor:
+      type: object
+      required: [host_id, host_name, state, first_contact_at, last_contact_at, status_at, learning_until, open_findings, version, files, processes, connections,
+        shedding, lost, queue_events, cpu_percent, memory_bytes]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        state: { type: string, description: "ok; silent = nothing for 3.5 minutes; degraded = it does not watch everything" }
+        first_contact_at: { type: string, format: date-time }
+        last_contact_at: { type: string, format: date-time }
+        status_at: { type: [string, "null"], format: date-time, description: Time of the newest status report }
+        learning_until: { type: [string, "null"], format: date-time, description: Until when outbound connections are only learned; null = not watched }
+        open_findings: { type: integer }
+        version: { type: string }
+        kernel: { type: string }
+        started_at: { type: integer, format: int64, description: Unix seconds }
+        files: { type: boolean }
+        processes: { type: boolean }
+        connections: { type: boolean }
+        reason: { type: string, description: Why something is not watched }
+        shedding: { type: integer, description: "0 normal; 1 repeated events are folded harder; 2 processes and connections are off for a while" }
+        shedding_reason: { type: string }
+        lost: { type: integer, format: int64, description: Events dropped before they could be sent since the sensor was installed }
+        lost_recent: { type: integer, format: int64 }
+        shed: { type: integer, format: int64 }
+        queue_events: { type: integer, description: Events waiting on the host's disk }
+        queue_bytes: { type: integer, format: int64 }
+        cpu_percent: { type: number, description: Of one CPU }
+        memory_bytes: { type: integer, format: int64 }
+    SecuritySensorDetail:
+      allOf:
+        - { $ref: "#/components/schemas/SecuritySensor" }
+        - type: object
+          required: [categories, changed_files]
+          properties:
+            categories:
+              type: array
+              items:
+                type: object
+                required: [category, files, baseline_at, last_at]
+                properties:
+                  category: { type: string, description: "sshd, pam, sudoers, cron, systemd, preload, authorized_keys or suid" }
+                  files: { type: integer }
+                  baseline_at: { type: string, format: date-time }
+                  last_at: { type: string, format: date-time }
+            changed_files:
+              type: array
+              description: At most 20, the latest first
+              items:
+                type: object
+                required: [category, path, type, mode, owner, package, pristine, changed_at]
+                properties:
+                  category: { type: string }
+                  path: { type: string }
+                  type: { type: string }
+                  mode: { type: string }
+                  owner: { type: string }
+                  package: { type: string, description: Package the path belongs to; empty = none }
+                  pristine: { type: boolean, description: The file is what its package shipped }
+                  changed_at: { type: string, format: date-time }
+    SecurityEvent:
+      type: object
+      required: [id, at, host_id, kind, program, command_line, parent, user, login_user, remote_ip, remote_port, container, count]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        host_id: { type: string }
+        kind: { type: string, description: process or connection }
+        program: { type: string }
+        command_line: { type: string, description: Masked on the host }
+        parent: { type: string }
+        user: { type: string }
+        login_user: { type: string, description: Who logged in at the start of the session; empty = a service }
+        remote_ip: { type: string }
+        remote_port: { type: integer }
+        container: { type: boolean }
+        count: { type: integer, format: int64, description: How many equal events this one stands for }
+    SecurityOutboundRuleInput:
+      type: object
+      required: [program, destination, port, decision]
+      properties:
+        host_id: { type: string, description: Empty = every host }
+        program: { type: string, maxLength: 512, description: Path of the executable }
+        destination: { type: string, description: "An address, a network such as 203.0.113.0/24, internal or any" }
+        port: { type: integer, minimum: 0, maximum: 65535, description: 0 = every port }
+        decision: { type: string, enum: [allow, reject] }
+        note: { type: string, maxLength: 1000 }
+    SecurityOutbound:
+      type: object
+      required: [alerts_enabled, hosts_learning, hosts_learned, rules, proposals]
+      properties:
+        alerts_enabled: { type: boolean }
+        hosts_learning: { type: integer }
+        hosts_learned: { type: integer }
+        rules:
+          type: array
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/SecurityOutboundRuleInput" }
+              - type: object
+                required: [id, host_id, note, created_by_email, created_at]
+                properties:
+                  id: { type: string, format: uuid }
+                  host_id: { type: string }
+                  note: { type: string }
+                  created_by_email: { type: string }
+                  created_at: { type: string, format: date-time }
+        proposals:
+          type: array
+          items:
+            type: object
+            required: [host_id, program, destination, port, hosts, tool, first_seen_at, last_seen_at]
+            properties:
+              host_id: { type: string, description: The only host it was seen on; empty = several, and it is proposed for every host }
+              program: { type: string }
+              destination: { type: string }
+              port: { type: integer }
+              hosts: { type: integer }
+              tool: { type: string, description: "shell, interpreter or download: such a program connects to what it is told to, so decide one by one; empty = other" }
+              first_seen_at: { type: string, format: date-time }
+              last_seen_at: { type: string, format: date-time }
     SecurityResults:
       type: object
       required: [run]

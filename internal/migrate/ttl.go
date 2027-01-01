@@ -92,6 +92,8 @@ var TTLTables = []TTLTable{
 	// Inventory changes (0105_inventory_changes, D-159): 90 days in the same class. They are the only record of what a host
 	// looked like once the snapshots they came from are gone.
 	{"inventory_changes_local", "alerts", "toDateTime(time)", 90},
+	// Events of the security sensor (0107_security_sensor, D-163), in the same class: 30 days to look back from a finding.
+	{"security_events_local", "alerts", "toDateTime(inserted_at)", 30},
 }
 
 // TTLOptions are the inputs of the TTL plan.

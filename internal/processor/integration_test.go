@@ -143,6 +143,9 @@ func testRows(tenant string, n int, now time.Time) map[string][][]any {
 		sp := ServicePackagesRow{TenantID: tenant, ServiceName: svc, Environment: "prod", HostID: host + "-" + strconv.Itoa(i), Ecosystem: "npm",
 			ReportedAt: ts, Names: []string{"a", "b"}, Versions: []string{"1", "2"}, Loaded: []uint8{1, 0}}
 		rows[TableServicePackages] = append(rows[TableServicePackages], sp.Values())
+		se := SecurityEventRow{TenantID: tenant, HostID: host, HostName: host, Timestamp: ts, EventID: "e" + strconv.Itoa(i), Kind: "process",
+			Program: "/bin/true", CommandLine: "true", UserName: "root", Count: 1, Detail: "{}"}
+		rows[TableSecurityEvents] = append(rows[TableSecurityEvents], se.Values())
 	}
 	return rows
 }
