@@ -507,7 +507,7 @@ func (s *Store) Learning(ctx context.Context, orgID, hostID string) (*Learning, 
 	sortHosts(out.Hosts)
 	out.Hosts = out.Hosts[:min(len(out.Hosts), learningHostsMax)]
 
-	rows, err = s.pool.Query(ctx, `SELECT x.host_id, x.host_name FROM agent_hosts x WHERE x.org_id = $1 AND ($2 = '' OR x.host_id = $2) AND x.last_sync_at > $3
+	rows, err = s.pool.Query(ctx, `SELECT x.host_id, x.host_name FROM agent_hosts x WHERE x.org_id = $1 AND ($2 = '' OR x.host_id = $2) AND x.last_sync_at > $3 AND x.agent_os IN ('', 'linux')
 		AND NOT EXISTS (SELECT 1 FROM security_learning l WHERE l.org_id = x.org_id AND l.rule_id = '' AND l.host_id = x.host_id) LIMIT $4`, orgID, hostID, now.Add(-24*time.Hour), learningHostsMax)
 	if err != nil {
 		return nil, err

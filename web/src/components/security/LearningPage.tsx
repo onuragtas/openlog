@@ -106,9 +106,11 @@ function Status({ learning: l }: { learning: SecurityLearning }) {
       </ul>
       <FormError error={end.error} />
       {learning.length > 1 && (
-        <SecurityWrite>
-          <ConfirmAction label={t("security.learning.endAll")} confirmLabel={t("security.learning.confirmEnd")} pending={end.isPending} onConfirm={() => end.mutate({})} />
-        </SecurityWrite>
+        <div>
+          <SecurityWrite>
+            <ConfirmAction label={t("security.learning.endAll")} confirmLabel={t("security.learning.confirmEnd")} pending={end.isPending} onConfirm={() => end.mutate({})} />
+          </SecurityWrite>
+        </div>
       )}
       {hosts.length > 0 && (
         <details>

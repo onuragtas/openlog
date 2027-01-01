@@ -149,9 +149,9 @@ export function SecurityFindingsPage() {
   return (
     <div className="flex flex-col gap-3">
       <FindingsNav />
-      <LearningNotice />
       <FindingsList
         search={search}
+        notice={(nothingFound) => <LearningNotice nothingFound={nothingFound} />}
         onSearch={(patch: Partial<FindingsSearch>) => void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })}
         onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
       />

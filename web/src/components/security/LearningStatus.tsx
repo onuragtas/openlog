@@ -45,7 +45,7 @@ export function RuleLearningText({ rule: r }: { rule: SecurityLearningRule }) {
 }
 
 /** Above the findings: an empty list in the first week is not a quiet week. */
-export function LearningNotice() {
+export function LearningNotice({ nothingFound }: { nothingFound: boolean }) {
   const { t } = useTranslation();
   const title = useRuleTitle();
   const q = useQuery({ ...securityLearningQuery(), retry: false });
@@ -53,7 +53,8 @@ export function LearningNotice() {
   const rules = stillLearning(q.data);
   const until = learningUntil(rules);
   const silent = q.data.hosts_without_log.length;
-  if (rules.length === 0 && silent === 0) return null;
+  // Many hosts send no log on purpose. That matters while there is nothing else to see, and not on every day after.
+  if (rules.length === 0 && (silent === 0 || !nothingFound)) return null;
   return (
     <div role="note" className="flex gap-3 rounded-xl border border-warning/60 bg-warning/10 p-3 text-sm" data-testid="learning-notice">
       <GraduationCap className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
