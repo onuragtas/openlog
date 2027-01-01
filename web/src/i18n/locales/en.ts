@@ -4416,6 +4416,7 @@ export const en = {
     },
     checks: {
       intro: "Rules of your own about your own data: a query that a host runs on its database, or a watch over who uses a database. openlog never changes a database. What a query may read is decided in the configuration of the host and by the rights of its database account.",
+      guide: "How to set it up",
       newQuery: "New query",
       newWatch: "New database watch",
       empty: "There is no custom check yet.",

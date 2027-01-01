@@ -58,7 +58,7 @@ function CheckForm({ check, name, setName, definition, children, after, onDone, 
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id={`${id}-name`} label={t("security.checks.form.name")} hint={t("security.checks.form.nameHint")}>
+        <Field id={`${id}-name`} label={t("security.checks.form.name")} hint={definition().query ? t("security.checks.form.nameHint") : undefined}>
           <Input id={`${id}-name`} required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         {!check && (

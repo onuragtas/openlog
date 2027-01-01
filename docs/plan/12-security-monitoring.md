@@ -141,6 +141,7 @@ Yeni, isteğe bağlı bileşen: `openlog-security-agent` (`agents/security`). Ay
 - **Deploy'u bilen tespit:** deploy penceresindeki beklenen değişiklik ile dışındaki değişiklik ayrılır.
 - **Uygulama kütüphaneleri:** dil agent'ları yüklü paket listesini bildirir; npm, PyPI, Go ve Composer açıkları eşlenir.
 - **İş kuralı alarmı:** kullanıcı kendi değişmezini OQL ya da salt okunur sorgu olarak tanımlar.
+- **Özel kontroller (D-175):** satırları gösteren, bulgu açan sorgular ve veritabanı izlemesi; tanımlar organizasyonun verisidir ([sözleşme](../contracts/custom-checks.md)).
 - **AI incelemesi:** MCP'ye salt okunur `list_findings`, `host_changes`, `finding_timeline`. Log metni güvenilmeyen veridir; araçlar
   bulguyu kapatamaz.
 - **Uyum görünümü:** bulguların CIS ve ISO 27001 teknik maddelerine eşlenmesi.

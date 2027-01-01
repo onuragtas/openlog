@@ -2,7 +2,7 @@
 // result, and for each its history and versions.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { deleteSecurityCheck, enableSecurityCheck, restoreSecurityCheck, SECURITY_LISTS_KEY, securityCheckQuery, securityChecksQuery, type SecurityCheck, type SecurityCheckDefinition } from "@/api/security";
 import { ConfirmAction } from "@/components/fleet/ConfirmAction";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/format";
-import { databaseOf, decoyTablesText } from "@/lib/security-checks";
+import { checksDocsUrl, databaseOf, decoyTablesText } from "@/lib/security-checks";
 import { CheckError, CheckResult, CheckStatusBadge } from "./CheckResult";
 import { QueryCheckForm, WatchForm } from "./CustomCheckForm";
 import { OutsideText, SecurityLoadError, SecuritySeverityBadge, SecurityWrite } from "./parts";
@@ -33,7 +33,6 @@ function DefinitionText({ d }: { d: SecurityCheckDefinition }) {
     : [
         [t("security.checks.form.sql"), d.query?.sql || t("security.checks.sqlOnHost")],
         [t("security.checks.form.columns"), (d.query?.columns ?? []).map((c) => (c.mask ? `${c.name} (${c.mask})` : c.name)).join(", ")],
-        [t("security.detail.remediation"), d.remediation ?? ""],
       ];
   return (
     <dl className="grid gap-2 sm:grid-cols-2">
@@ -60,7 +59,7 @@ function CheckDetail({ id, canManage }: { id: string; canManage: boolean }) {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const c = q.data;
   return (
-    <div className="mt-3 flex min-w-0 flex-col gap-4" data-testid="check-detail">
+    <div className="flex min-w-0 flex-col gap-4 py-1" data-testid="check-detail">
       {c.definition.description && <OutsideText>{c.definition.description}</OutsideText>}
       <CheckResult state={c.state} columns={c.definition.query?.columns ?? []} />
       {c.state.last_line_at && (
@@ -69,6 +68,12 @@ function CheckDetail({ id, canManage }: { id: string; canManage: boolean }) {
         </p>
       )}
       <DefinitionText d={c.definition} />
+      {c.definition.remediation && (
+        <div>
+          <h4 className="mb-1 text-xs font-medium text-muted-foreground">{t("security.detail.remediation")}</h4>
+          <OutsideText>{c.definition.remediation}</OutsideText>
+        </div>
+      )}
       <div>
         <h4 className="mb-1 text-xs font-medium text-muted-foreground">{t("security.checks.history")}</h4>
         {c.runs.length === 0 && <p className="text-sm text-muted-foreground">{t("security.checks.noHistory")}</p>}
@@ -135,7 +140,12 @@ export function CustomChecks() {
   const Form = editing?.type === "database_watch" ? WatchForm : QueryCheckForm;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">{t("security.checks.intro")}</p>
+      <p className="text-sm text-muted-foreground">
+        {t("security.checks.intro")}{" "}
+        <a href={checksDocsUrl(locale)} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+          {t("security.checks.guide")}
+        </a>
+      </p>
       {editing ? (
         <Form key={editing.check?.id ?? "new"} check={editing.check} onDone={() => setEditing(null)} />
       ) : (
@@ -179,64 +189,72 @@ export function CustomChecks() {
             </TableHeader>
             <TableBody>
               {checks.map((c) => (
-                <TableRow key={c.id} data-testid="security-check-row" className="align-top">
-                  <TableCell className="max-w-xl">
-                    <button type="button" className="text-left font-medium [overflow-wrap:anywhere] hover:underline" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
-                      {c.definition.name}
-                    </button>
-                    <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                      {c.definition.severity && <SecuritySeverityBadge severity={c.definition.severity} />}
-                      <Badge variant="muted">{c.type === "query" ? t("security.checks.types.query") : t("security.checks.types.watch")}</Badge>
-                      {c.origin === "host" && <Badge variant="outline">{t("security.checks.onHost")}</Badge>}
-                    </p>
-                    {open === c.id && <CheckDetail id={c.id} canManage={canManage} />}
-                  </TableCell>
-                  <TableCell label={t("security.checks.columns.where")} className="[overflow-wrap:anywhere]">
-                    {c.host_name || c.definition.host_id}
-                    <span className="block text-xs text-muted-foreground">{databaseOf(c.definition)}</span>
-                  </TableCell>
-                  <TableCell>
-                    {c.enabled ? <CheckStatusBadge status={c.state.status} /> : <Badge variant="muted">{t("security.rules.off")}</Badge>}
-                    {c.state.last_run_at && (
-                      <span className="mt-1 block text-xs text-muted-foreground">
-                        <DateTimeText value={c.state.last_run_at} relative />
-                      </span>
-                    )}
-                    {c.enabled && <CheckError state={c.state} />}
-                  </TableCell>
-                  <TableCell label={t("security.rules.columns.openFindings")} className="text-right tabular-nums">
-                    {formatNumber(c.open_findings, locale)}
-                  </TableCell>
-                  <TableCell>
-                    <SecurityWrite>
-                      <label className="inline-flex min-h-8 items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          aria-label={t("security.rules.toggle", { title: c.definition.name })}
-                          checked={c.enabled}
-                          disabled={enable.isPending || (!c.enabled && !canManage)}
-                          onChange={(e) => enable.mutate({ id: c.id, enabled: e.target.checked })}
-                        />
-                        {c.enabled ? t("security.rules.on") : t("security.rules.off")}
-                      </label>
-                    </SecurityWrite>
-                  </TableCell>
-                  <TableCell>
-                    {canManage && (
-                      <WriteGuard>
-                        <span className="flex flex-wrap justify-end gap-2 max-md:justify-start">
-                          {c.origin === "console" && (
-                            <Button type="button" variant="outline" size="sm" onClick={() => setEditing({ type: c.type as Editing["type"], check: c })}>
-                              {t("security.rules.edit")}
-                            </Button>
-                          )}
-                          <ConfirmAction label={t("security.rules.delete")} confirmLabel={t("security.rules.confirmDelete")} destructive pending={remove.isPending && remove.variables === c.id} onConfirm={() => remove.mutate(c.id)} />
+                <Fragment key={c.id}>
+                  <TableRow data-testid="security-check-row" className="align-top">
+                    <TableCell className="max-w-xl">
+                      <button type="button" className="text-left font-medium [overflow-wrap:anywhere] hover:underline" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
+                        {c.definition.name}
+                      </button>
+                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        {c.definition.severity && <SecuritySeverityBadge severity={c.definition.severity} />}
+                        <Badge variant="muted">{c.type === "query" ? t("security.checks.types.query") : t("security.checks.types.watch")}</Badge>
+                        {c.origin === "host" && <Badge variant="outline">{t("security.checks.onHost")}</Badge>}
+                      </p>
+                    </TableCell>
+                    <TableCell label={t("security.checks.columns.where")} className="[overflow-wrap:anywhere]">
+                      {c.host_name || c.definition.host_id}
+                      <span className="block text-xs text-muted-foreground">{databaseOf(c.definition)}</span>
+                    </TableCell>
+                    <TableCell>
+                      {c.enabled ? <CheckStatusBadge status={c.state.status} /> : <Badge variant="muted">{t("security.rules.off")}</Badge>}
+                      {c.state.last_run_at && (
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          <DateTimeText value={c.state.last_run_at} relative />
                         </span>
-                      </WriteGuard>
-                    )}
-                  </TableCell>
-                </TableRow>
+                      )}
+                      {c.enabled && <CheckError state={c.state} />}
+                    </TableCell>
+                    <TableCell label={t("security.rules.columns.openFindings")} className="text-right tabular-nums">
+                      {formatNumber(c.open_findings, locale)}
+                    </TableCell>
+                    <TableCell>
+                      <SecurityWrite>
+                        <label className="inline-flex min-h-8 items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            aria-label={t("security.rules.toggle", { title: c.definition.name })}
+                            checked={c.enabled}
+                            disabled={enable.isPending || (!c.enabled && !canManage)}
+                            onChange={(e) => enable.mutate({ id: c.id, enabled: e.target.checked })}
+                          />
+                          {c.enabled ? t("security.rules.on") : t("security.rules.off")}
+                        </label>
+                      </SecurityWrite>
+                    </TableCell>
+                    <TableCell>
+                      {canManage && (
+                        <WriteGuard>
+                          <span className="flex flex-wrap justify-end gap-2 max-md:justify-start">
+                            {c.origin === "console" && (
+                              <Button type="button" variant="outline" size="sm" onClick={() => setEditing({ type: c.type as Editing["type"], check: c })}>
+                                {t("security.rules.edit")}
+                              </Button>
+                            )}
+                            <ConfirmAction label={t("security.rules.delete")} confirmLabel={t("security.rules.confirmDelete")} destructive pending={remove.isPending && remove.variables === c.id} onConfirm={() => remove.mutate(c.id)} />
+                          </span>
+                        </WriteGuard>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                  {open === c.id && (
+                    <TableRow>
+                      <TableCell colSpan={6}>
+                        <CheckDetail id={c.id} canManage={canManage} />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
               ))}
             </TableBody>
           </Table>

@@ -4417,6 +4417,7 @@ export const tr: Messages = {
     },
     checks: {
       intro: "Kendi veriniz hakkında kendi kurallarınız: bir sunucunun kendi veritabanında çalıştırdığı bir sorgu ya da bir veritabanını kimin kullandığının izlenmesi. openlog hiçbir veritabanını değiştirmez. Bir sorgunun neyi okuyabileceğini sunucunun ayarı ve veritabanı hesabının yetkileri belirler.",
+      guide: "Nasıl kurulur",
       newQuery: "Yeni sorgu",
       newWatch: "Yeni veritabanı izlemesi",
       empty: "Henüz özel kontrol yok.",

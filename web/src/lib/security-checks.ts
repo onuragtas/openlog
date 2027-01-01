@@ -7,6 +7,9 @@ export const CHECK_OPERATORS = [">", ">=", "<", "<=", "=", "!="] as const;
 export const COLUMN_MASKS = ["", "partial", "hash"] as const;
 export const MAX_COLUMNS = 8;
 
+/** The guide, in the language of the console. */
+export const checksDocsUrl = (language: string): string => `https://github.com/onuragtas/openlog/blob/master/docs/${language.startsWith("tr") ? "tr/" : ""}guide/custom-checks.md`;
+
 /** The id of a new check: its name in the letters an id may have. */
 export function checkId(name: string): string {
   return name
