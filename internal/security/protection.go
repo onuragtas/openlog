@@ -779,7 +779,8 @@ func (s *Store) undo(ctx context.Context, orgID, kind, target string, undo map[s
 		return change(`UPDATE security_scan_targets SET enabled = true, updated_at = now() WHERE org_id = $1 AND id::text = $2`, "security.scanner.target.update", "security_scan_target",
 			map[string]any{"enabled": true}, orgID, target)
 	case ProtectionReviewOff:
-		return change(`UPDATE security_review_settings SET enabled = true, automatic = $2, updated_at = now() WHERE org_id = $1 AND api_key <> ''`, "security.review.settings.update", "security_review",
+		return change(`UPDATE security_review_settings SET enabled = provider <> 'own', own_enabled = provider = 'own', automatic = $2, updated_at = now()
+			WHERE org_id = $1 AND (provider = 'own' OR api_key <> '')`, "security.review.settings.update", "security_review",
 			map[string]any{"enabled": true, "automatic": undo["automatic"] == true}, orgID, undo["automatic"] == true)
 	case ProtectionOriginOff:
 		return change(`UPDATE security_origin_settings SET state = 'on', updated_at = now() WHERE org_id = $1`, "security.origin.settings.update", "security_origin", map[string]any{"state": OriginOn}, orgID)

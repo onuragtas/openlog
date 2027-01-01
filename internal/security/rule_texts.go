@@ -3,8 +3,10 @@ package security
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/onuragtas/openlog/internal/alert/notify"
 	"github.com/onuragtas/openlog/web/src/i18n"
@@ -89,6 +91,36 @@ func findingTitle(l notify.Lang, ruleID, title string) string {
 		})
 	}
 	return title // reworded since, or cut because it was too long
+}
+
+// rulesSaying are the built-in rules whose Turkish texts have a phrase in them, whatever the rule filled into the sentence.
+func rulesSaying(phrase string) []string {
+	out := []string{}
+	lower := func(s string) string { return strings.ToLowerSpecial(unicode.TurkishCase, s) }
+	if phrase = lower(strings.TrimSpace(phrase)); len(phrase) < 3 {
+		return out
+	}
+	for id, t := range ruleTexts() {
+		texts := []string{t.Title}
+		for _, s := range []string{t.Finding, t.Strict} {
+			if !strings.Contains(s, "{Change}") {
+				texts = append(texts, s)
+				continue
+			}
+			for _, w := range changeWords {
+				texts = append(texts, strings.ReplaceAll(s, "{Change}", w))
+			}
+		}
+		for _, s := range texts {
+			// A phrase across a filled-in word is not found; one before, after or between them is.
+			if slices.ContainsFunc(ruleWord.Split(lower(s), -1), func(part string) bool { return strings.Contains(part, phrase) }) {
+				out = append(out, id)
+				break
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // RuleTitle is the title of a finding in a language, for the bot.

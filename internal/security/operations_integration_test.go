@@ -535,6 +535,19 @@ func TestCoverageTellsWhatIsWatched(t *testing.T) {
 	if x := a[AreaSensors]; x.State != CoverageOn || x.Reason != WhySomeHosts || x.On != 1 || x.Total != 2 {
 		t.Fatalf("%+v", x)
 	}
+	if a[AreaReview].State != CoverageWaiting {
+		t.Fatalf("%+v", a[AreaReview])
+	}
+	// Reviews by a reviewer of one's own are reviews too, and switched off they can be put back.
+	e.exec(`INSERT INTO security_review_settings (org_id, provider, own_enabled, own_consent_version) VALUES ($1, 'own', true, 1)`, e.org)
+	if _, b := cover(CoverageInput{}); b[AreaReview].State != CoverageOn {
+		t.Fatalf("%+v", b[AreaReview])
+	}
+	e.exec(`UPDATE security_review_settings SET own_enabled = false WHERE org_id = $1`, e.org)
+	e.must(e.s.undo(e.ctx, e.org, ProtectionReviewOff, "", map[string]any{"automatic": true}, e.actor))
+	if x, err := e.s.ReviewSettings(e.ctx, e.org); err != nil || !x.Enabled || !x.Automatic || x.Provider != ProviderOwn {
+		t.Fatalf("%+v %v", x, err)
+	}
 	if a[AreaChannels].State != CoverageOn || a[AreaDecoySSH].State != CoverageOn {
 		t.Fatalf("%+v", a)
 	}

@@ -185,7 +185,9 @@ func (f Filter) where(orgID string) (string, []any) {
 		conds = append(conds, overdueExpr)
 	}
 	if f.Query != "" {
-		add(`strpos(lower(f.title || ' ' || f.item || ' ' || f.rule_id || ' ' || f.subject_id || ' ' || f.subject_name), lower(?)) > 0`, f.Query)
+		// Titles are stored in English; people also search for what the console shows them.
+		args = append(args, rulesSaying(f.Query))
+		add(fmt.Sprintf(`(f.rule_id = ANY($%d) OR strpos(lower(f.title || ' ' || f.item || ' ' || f.rule_id || ' ' || f.subject_id || ' ' || f.subject_name), lower(?)) > 0)`, len(args)), f.Query)
 	}
 	return " WHERE " + strings.Join(conds, " AND "), args
 }

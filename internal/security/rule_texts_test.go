@@ -1,6 +1,7 @@
 package security
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/onuragtas/openlog/internal/alert/notify"
@@ -22,6 +23,21 @@ func TestFindingTitlesInTurkish(t *testing.T) {
 		}
 		if en := findingTitle(notify.LangEN, tc.rule, tc.title); en != tc.title {
 			t.Errorf("%q in English is %q", tc.title, en)
+		}
+	}
+}
+
+// What a person reads on the page is what they search for.
+func TestRulesAreFoundByTheirTurkishTexts(t *testing.T) {
+	for phrase, rule := range map[string]string{"sistem logunu": "openlog.log-tampering", "ZAMANLANMIŞ İŞ EKLENDİ": "openlog.sensor-cron", "Yeni dinleyen port": "openlog.host-new-port",
+		"Beklenmeyen SSH": "openlog.ssh-login-new-source"} {
+		if got := rulesSaying(phrase); !slices.Contains(got, rule) || len(got) > 12 {
+			t.Errorf("%q: %q", phrase, got)
+		}
+	}
+	for _, phrase := range []string{"", "a", "  ", "{User}", "no such words here"} {
+		if got := rulesSaying(phrase); len(got) != 0 {
+			t.Errorf("%q: %q", phrase, got)
 		}
 	}
 }

@@ -127,7 +127,7 @@ func TestALoginInTheFirstWeekIsExplainedAndInStrictModeReported(t *testing.T) {
 	}
 	note, err := e.s.LearningNote(e.ctx, e.org, "UTC", notify.LangEN)
 	e.must(err)
-	if !strings.HasPrefix(note, "Still learning until "+l.rule(ruleSSH).LastUntil.Format("2006-01-02")) {
+	if !strings.HasPrefix(note, "Still learning until "+l.rule(ruleSSH).LastUntil.UTC().Format("2006-01-02")) {
 		t.Fatal(note)
 	}
 

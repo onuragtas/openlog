@@ -328,7 +328,7 @@ func (s *Store) coverageAreas(ctx context.Context, orgID string, in CoverageInpu
 			EXISTS (SELECT 1 FROM security_checks c WHERE c.org_id = o.id AND c.enabled AND c.type = 'database_watch'),
 			EXISTS (SELECT 1 FROM security_origin_settings g WHERE g.org_id = o.id AND g.state = 'on'),
 			EXISTS (SELECT 1 FROM security_dmarc_reports d WHERE d.org_id = o.id AND d.end_at > $2),
-			EXISTS (SELECT 1 FROM security_review_settings r WHERE r.org_id = o.id AND r.enabled),
+			EXISTS (SELECT 1 FROM security_review_settings r WHERE r.org_id = o.id AND (r.enabled OR r.own_enabled)),
 			EXISTS (SELECT 1 FROM security_firewalls f WHERE f.org_id = o.id AND f.enabled),
 			EXISTS (SELECT 1 FROM security_scan_settings c WHERE c.org_id = o.id AND c.enabled),
 			(SELECT count(*) FROM security_port_hosts p WHERE p.org_id = o.id AND p.snapshot_at > $3),
