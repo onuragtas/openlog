@@ -568,10 +568,15 @@ type securitySettingsJSON struct {
 	DigestEnabled  bool           `json:"digest_enabled"`
 	DigestHour     int            `json:"digest_hour"`
 	DigestTimezone string         `json:"digest_timezone"`
+	// Left out by consoles that do not know them, which changes nothing.
+	DigestDaily *bool     `json:"digest_daily"`
+	DecoyUsers  *[]string `json:"decoy_users"`
+	Language    *string   `json:"language"`
 }
 
 func securitySettingsResponse(x *security.Settings) securitySettingsJSON {
-	return securitySettingsJSON{FixDays: x.FixDays, ChannelIDs: x.ChannelIDs, DigestEnabled: x.DigestEnabled, DigestHour: x.DigestHour, DigestTimezone: x.DigestTimezone}
+	return securitySettingsJSON{FixDays: x.FixDays, ChannelIDs: x.ChannelIDs, DigestEnabled: x.DigestEnabled, DigestHour: x.DigestHour, DigestTimezone: x.DigestTimezone,
+		DigestDaily: &x.DigestDaily, DecoyUsers: &x.DecoyUsers, Language: &x.Language}
 }
 
 func (s *Server) getSecuritySettings(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -588,8 +593,22 @@ func (s *Server) updateSecuritySettings(w http.ResponseWriter, r *http.Request, 
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	x, err := s.security.UpdateSettings(r.Context(), p.OrgID, security.Settings{FixDays: in.FixDays, ChannelIDs: in.ChannelIDs,
-		DigestEnabled: in.DigestEnabled, DigestHour: in.DigestHour, DigestTimezone: in.DigestTimezone}, s.securityActor(r, p))
+	old, err := s.security.Settings(r.Context(), p.OrgID)
+	if err != nil {
+		return err
+	}
+	set := security.Settings{FixDays: in.FixDays, ChannelIDs: in.ChannelIDs, DigestEnabled: in.DigestEnabled, DigestHour: in.DigestHour, DigestTimezone: in.DigestTimezone,
+		DigestDaily: old.DigestDaily, DecoyUsers: old.DecoyUsers, Language: old.Language}
+	if in.DigestDaily != nil {
+		set.DigestDaily = *in.DigestDaily
+	}
+	if in.DecoyUsers != nil {
+		set.DecoyUsers = *in.DecoyUsers
+	}
+	if in.Language != nil {
+		set.Language = *in.Language
+	}
+	x, err := s.security.UpdateSettings(r.Context(), p.OrgID, set, s.securityActor(r, p))
 	if err != nil {
 		return err
 	}

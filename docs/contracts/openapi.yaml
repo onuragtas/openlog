@@ -12164,6 +12164,9 @@ components:
         digest_enabled: { type: boolean }
         digest_hour: { type: integer, minimum: 0, maximum: 23 }
         digest_timezone: { type: string, description: Time zone of the digest and of the times in every security message }
+        digest_daily: { type: boolean, description: Send the digest also when nothing is new. Left out of a request it stays as it is; missing from older servers }
+        decoy_users: { type: array, maxItems: 20, items: { type: string, maxLength: 64 }, description: SSH accounts that exist nowhere; an attempt to log in with one is a critical finding. Left out of a request they stay as they are; missing from older servers }
+        language: { type: string, enum: ["", en, tr], description: Language of messages where the channel has none of its own; empty is the language of the organization. Left out of a request it stays as it is; missing from older servers }
     SecurityReviewVerdict: { type: string, enum: ["", attack, suspicious, likely_authorized, false_positive, unclear], description: Empty until the review is done }
     SecurityReviewNoteScope: { type: string, enum: [organization, host, rule, address] }
     SecurityReviewModel:

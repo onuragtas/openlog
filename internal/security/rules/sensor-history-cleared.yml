@@ -1,0 +1,27 @@
+title: Shell history cleared or turned off
+id: openlog.sensor-history-cleared
+status: stable
+description: >-
+  A command was run that deletes the history of a shell or keeps the shell from writing one. What is typed into a shell that is already open, such as
+  "history -c", starts no program and is not seen.
+level: high
+tags: [attack.defense_evasion, attack.t1070.003]
+logsource: {product: linux, category: process_creation}
+detection:
+  off:
+    CommandLine|re: '\bunset\s+HISTFILE\b|\bHISTFILE=(/dev/null|\s|$)|\bHIST(FILE)?SIZE=0\b|\bset\s+\+o\s+history\b|\bhistory\s+-[cw]\b'
+  file:
+    CommandLine|re: '\b(rm|shred|truncate|ln|unlink)\b.*[/\s]\.(bash|zsh|ash|sh)_history\b'
+  host: {Container: 'false'}
+  condition: (off or file) and host
+falsepositives:
+  - Somebody who typed a password by mistake and removes it from the history.
+openlog:
+  finding: '{User} cleared the shell history'
+  item: '{User}: {Image}'
+  remediation: Ask the user why. If they cannot say, look at what ran on the host in the hours before; openlog has the commands that the sensor saw.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/ln, User: root, Container: 'false', CommandLine: 'ln -sf /dev/null /root/.bash_history'}}
+    - {expect: match, event: {Image: /usr/bin/bash, User: root, Container: 'false', CommandLine: 'bash -c unset HISTFILE; id'}}
+    - {expect: clean, event: {Image: /usr/bin/less, User: root, Container: 'false', CommandLine: 'less /root/.bash_history'}}
+    - {expect: clean, event: {Image: /usr/bin/rm, User: root, Container: 'true', CommandLine: 'rm -f /root/.bash_history'}}

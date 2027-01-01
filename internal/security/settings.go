@@ -18,12 +18,17 @@ type Settings struct {
 	DigestEnabled  bool
 	DigestHour     int
 	DigestTimezone string
+	// DigestDaily sends the digest also when nothing is new, so that its absence says something.
+	DigestDaily bool
+	// DecoyUsers are SSH accounts that exist for an intruder only; Language that of the messages, "" = the organization's (options.go).
+	DecoyUsers []string
+	Language   string
 }
 
 // DefaultSettings are used until an organization changes them.
 func DefaultSettings() *Settings {
 	return &Settings{FixDays: map[string]int{SeverityCritical: 1, SeverityHigh: 7, SeverityMedium: 30, SeverityLow: 90}, ChannelIDs: []string{},
-		DigestEnabled: true, DigestHour: 8, DigestTimezone: "UTC"}
+		DigestEnabled: true, DigestHour: 8, DigestTimezone: "UTC", DecoyUsers: []string{}}
 }
 
 // Settings returns the organization's settings.
@@ -39,7 +44,7 @@ func (s *Store) Settings(ctx context.Context, orgID string) (*Settings, error) {
 		return nil, err
 	}
 	out.FixDays = map[string]int{SeverityCritical: c, SeverityHigh: h, SeverityMedium: m, SeverityLow: l}
-	return out, nil
+	return out, s.loadOptions(ctx, orgID, out)
 }
 
 // UpdateSettings replaces the organization's settings.
@@ -57,6 +62,9 @@ func (s *Store) UpdateSettings(ctx context.Context, orgID string, in Settings, a
 	}
 	if _, err := time.LoadLocation(in.DigestTimezone); err != nil || in.DigestTimezone == "Local" {
 		return nil, invalid("digest_timezone", "unknown IANA time zone")
+	}
+	if err := in.normalizeOptions(); err != nil {
+		return nil, err
 	}
 	ids := slices.Clone(in.ChannelIDs)
 	slices.Sort(ids)
@@ -89,8 +97,10 @@ func (s *Store) UpdateSettings(ctx context.Context, orgID string, in Settings, a
 			updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
 			orgID, in.FixDays[SeverityCritical], in.FixDays[SeverityHigh], in.FixDays[SeverityMedium], in.FixDays[SeverityLow], ids, in.DigestEnabled,
 			in.DigestHour, in.DigestTimezone, nullID(a.UserID), s.clock())
+		in.queueOptions(b, orgID)
 		audit(b, orgID, a, "security.settings.update", "organization", orgID, map[string]any{"fix_days": in.FixDays, "channel_ids": ids,
-			"digest_enabled": in.DigestEnabled, "digest_hour": in.DigestHour, "digest_timezone": in.DigestTimezone})
+			"digest_enabled": in.DigestEnabled, "digest_hour": in.DigestHour, "digest_timezone": in.DigestTimezone, "digest_daily": in.DigestDaily,
+			"decoy_users": in.DecoyUsers, "language": in.Language})
 		return tx.SendBatch(ctx, b).Close()
 	})
 	if err != nil {

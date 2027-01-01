@@ -119,6 +119,13 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-setuid-file`, `openlog.sensor-setuid-run` | T1548.001 | kritik |
 | `openlog.sensor-reverse-shell` girişi ağ bağlantısı olan shell | T1059.004 | kritik |
 | `openlog.sensor-suspicious-command` | T1059.004, T1105, T1027 | kritik |
+| `openlog.sensor-web-account-shell` web sunucusunun hesabı, oturum olmadan kabuk, indirme aracı ya da yorumlayıcı başlattı | T1505.003, T1059.004 | kritik |
+| `openlog.sensor-database-shell` veritabanı sunucusunun kendisi kabuk başlattı | T1059.004, T1190 | kritik |
+| `openlog.sensor-log-tampering` bir program sistem logunu siliyor ya da loglamayı veya bir agent'ı durduruyor; kimin çalıştırdığı fark etmez | T1070.002, T1562.001 | kritik |
+| `openlog.sensor-crypto-miner` kripto madenci | T1496 | kritik |
+| `openlog.sensor-defences-off` güvenlik duvarı, SELinux ya da AppArmor kapatıldı | T1562.004 | yüksek |
+| `openlog.sensor-history-cleared` kabuk geçmişi silindi ya da kapatıldı | T1070.003 | yüksek |
+| `openlog.sensor-service-download` bir kişi ya da cron değil, bir servis sunucuda curl, wget ya da netcat başlatıyor | T1105 | orta |
 | `openlog.sensor-fileless` dosyası olmayan program | T1620 | kritik |
 | `openlog.sensor-privilege-gain` sudo, su ya da setuid olmadan root | T1068 | kritik |
 | `openlog.sensor-temp-program` `/tmp`, `/dev/shm` içinden program | T1059, T1036.005 | orta |
@@ -218,7 +225,7 @@ edilebilir.
 | `sudo` saatte bir | `openlog.posture-sudo-nopasswd`: root olarak `NOPASSWD: ALL` ya da `!authenticate` | yüksek |
 | `secrets` saatte bir | `openlog.posture-secret-arguments`: 10 dakikadır çalışan bir programın argümanlarında parola ya da token var | yüksek |
 | `packages` 6 saatte bir | `openlog.posture-package-file`: sshd, sudo, PAM, libc, coreutils, procps, systemd… programı ya da kütüphanesi paketinin kurduğu değil · `-pam-unowned`: hiçbir paketin kurmadığı PAM modülü | kritik |
-| `kernel` saatte bir | `openlog.posture-kernel-module`: kernel'in dışından ve hiçbir paketten gelmeyen modül · `-kernel-hidden`: böyle birinin izi var, kendisi görünmüyor | yüksek |
+| `kernel` saatte bir | `openlog.posture-kernel-module`: kernel'in dışından ve hiçbir paketten gelmeyen modül · `-kernel-hidden`: böyle birinin izi var, kendisi görünmüyor | yüksek; gizlisi kritik, hemen bildirilir |
 | `container_code` 6 saatte bir | `openlog.posture-container-code`: başladıktan sonra çalışan bir container'a yazılan kod | yüksek |
 | `webshells` 6 saatte bir | `openlog.posture-webshell`: web dizinlerinde webshell; `/tmp`, `/var/tmp`, `/dev/shm` içinde bunlar ve ters kabuklar; sunucuda ve container'larda, volume'lar dahil | kritik |
 | `backups` saatte bir | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: 7 günden uzun süredir veri tutan veritabanı var, yedeğe benzeyen bir şey yok | yüksek · orta |

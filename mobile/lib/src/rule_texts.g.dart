@@ -742,4 +742,94 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Kimin değiştirdiğini hemen öğrenin. Kimse değiştirmediyse sunucuya girilmiş sayın: programın bir kopyasını saklayın, sunucuyu ağdan ayırın ve CI\'ın sürümünü temiz bir sunucuya deploy edin. Yerinde bir build\'den çıkan program çalışınca bulgu kendiliğinden kapanır.',
   },
+  'openlog.sensor-web-account-shell': {
+    'title': 'Web sunucusu hesabı kabuk başlattı',
+    'finding_en': 'Web server account {User} started {Image}',
+    'finding': 'Web sunucusu hesabı {User}, {Image} başlattı',
+    'description':
+        'Web sunucusunun hesabı, kimse oturum açmamışken bir kabuk, indirme aracı ya da yorumlayıcı başlattı. Bu, bir webshell\'in ya da sitede komut çalıştıran bir açığın ilk izidir. cron\'un, bir servisin ya da container\'ın bu hesapla başlattıkları, PHP\'nin e-posta fonksiyonu ve Laravel işçileri dışarıda bırakılır.',
+    'remediation':
+        'Süreç zincirine ve o dakikanın isteklerine bakın. Site bunu kendisi yapmıyorsa siteyi yayından alın ve dizinlerine son zamanda yazılan dosyaları arayın.',
+  },
+  'openlog.sensor-database-shell': {
+    'title': 'Veritabanı sunucusu kabuk başlattı',
+    'finding_en': 'Database server {ParentImage} started {Image}',
+    'finding': 'Veritabanı sunucusu {ParentImage}, {Image} başlattı',
+    'description':
+        'Bir veritabanı sunucusunun kendisi kabuk, indirme aracı ya da yorumlayıcı başlattı. Geniş yetkili bir veritabanı rolü olan biri böyle komut çalıştırabilir, örneğin PostgreSQL\'de COPY ... FROM PROGRAM ile. Write-ahead log\'u arşivleyen ve geri yükleyen komutlar ile yeni veritabanı dizini oluşturulurken PostgreSQL\'in çalıştırdıkları dışarıda bırakılır.',
+    'remediation':
+        'Komut kanıtta. Hangi rolün çalıştırdığını bulun (pg_stat_activity, veritabanının logu), rolü kilitleyin ve parolasını değiştirin. Ekipten kimse yapmadıysa sunucuyu ele geçirilmiş sayın.',
+  },
+  'openlog.sensor-log-tampering': {
+    'title': 'Bir program sistem logunu sildi ya da kapattı',
+    'finding_en': '{User} cleared a system log or turned logging off',
+    'finding': '{User} bir sistem logunu sildi ya da loglamayı kapattı',
+    'description':
+        'Sistemin bir logunu ya da bir openlog agent\'ını silen, boşaltan ya da durduran bir program başlatıldı; kimin başlattığı fark etmez. openlog.log-tampering sudo ve cron logunu okur; bu kural zaten root olan birinin yazdıklarını da görür. openlog\'a daha önce gönderilen kayıtlar etkilenmez.',
+    'remediation':
+        'Kullanıcıya nedenini sorun. Açıklayamıyorsa sunucuyu ele geçirilmiş sayın. Daha önce gönderilenler openlog\'da durur, bu yüzden önceki saatlerin girişlerine ve komutlarına bakın.',
+  },
+  'openlog.sensor-crypto-miner': {
+    'title': 'Kripto madenci başlatıldı',
+    'finding_en': 'Crypto miner started by {User}: {Image}',
+    'finding': '{User} kripto madenci başlattı: {Image}',
+    'description':
+        'Kripto para hesaplayan ya da böyle programların seçeneklerini ve protokolünü kullanan bir program başlatıldı. Ele geçirilen sunucuların çoğu bunun için kullanılır.',
+    'remediation':
+        'Sunucuyu ele geçirilmiş sayın. Durdurmadan önce programın ve komut satırının bir kopyasını saklayın, sonra nasıl geldiğini bulun: çalıştığı hesap hangi servisten girildiğini söyler.',
+  },
+  'openlog.sensor-service-download': {
+    'title': 'Bir servis indirme aracı başlattı',
+    'finding_en': '{User} started {Image} without a login',
+    'finding': '{User}, oturum açılmadan {Image} başlattı',
+    'description':
+        'Sunucuda curl, wget, netcat ya da benzeri bir araç, kimsenin oturum açmadığı bir yerden başlatıldı. Bir uygulama üzerinden komut çalıştırabilen biri araçlarını böyle indirir. cron işlerinin oturumu vardır ve onlar, container\'lar ve sunucunun kendisine yapılan istekler dışarıda bırakılır.',
+    'remediation':
+        'Komuta ve süreç zincirine bakın. Bu sunucuda bunu yapan bilinen bir servis yoksa bu kullanıcıyla hangi uygulamanın çalıştığını bulun ve isteklerine bakın.',
+  },
+  'openlog.sensor-defences-off': {
+    'title': 'Güvenlik duvarı ya da erişim denetimi kapatıldı',
+    'finding_en': '{User} turned off a protection of the host',
+    'finding': '{User} sunucunun bir korumasını kapattı',
+    'description':
+        'Sunucunun güvenlik duvarını kapatan ya da boşaltan, SELinux\'u ya da AppArmor\'ı kapatan bir komut çalıştırıldı. Docker, ufw ve fail2ban\'ın yaptığı gibi tek bir zinciri boşaltmak ve sunucu kapanırken duran servisler dışarıda bırakılır.',
+    'remediation':
+        'Kimin yaptığını sorun ve yeniden açın: ufw enable, systemctl start nftables, setenforce 1. Kimse yapmadıysa sunucuyu ele geçirilmiş sayın.',
+  },
+  'openlog.sensor-history-cleared': {
+    'title': 'Kabuk geçmişi silindi ya da kapatıldı',
+    'finding_en': '{User} cleared the shell history',
+    'finding': '{User} kabuk geçmişini sildi',
+    'description':
+        'Bir kabuğun geçmişini silen ya da yazılmasını engelleyen bir komut çalıştırıldı. Açık bir kabuğa yazılan "history -c" gibi komutlar program başlatmaz ve görülmez.',
+    'remediation':
+        'Kullanıcıya nedenini sorun. Açıklayamıyorsa önceki saatlerde sunucuda ne çalıştığına bakın; sensörün gördüğü komutlar openlog\'dadır.',
+  },
+  'openlog.account-shell': {
+    'title': 'Girişe kapalı hesaba kabuk verildi',
+    'finding_en': 'Account that was closed for logins has a shell now: {user}',
+    'finding': 'Girişe kapalı hesabın artık kabuğu var: {user}',
+    'description':
+        'Kabuğu nologin ya da false olduğu için kimsenin giremediği bir hesabın artık giriş kabuğu var. Servis hesapları böyle gizli bir kapıya çevrilir: hep orada olan bir hesabı kimse fark etmez.',
+    'remediation':
+        'Kimin, ne için yaptığını sorun. Geri almak için: usermod -s /usr/sbin/nologin AD. Hesaba verilmiş SSH anahtarı ve parola olup olmadığına bakın.',
+  },
+  'openlog.account-changed': {
+    'title': 'Hesap silindi, kilidi açıldı ya da değişti',
+    'finding_en': 'Account changed: {what}',
+    'finding': 'Hesap değişti: {what}',
+    'description':
+        'Bir hesap silindi, kilidi açıldı ya da kullanıcı kimliği veya kabuğu değişti. Yeni hesapların, yetkili grupların, parolaların ve kabuk verilen kapalı hesapların kendi kuralları vardır. Sıradan gruplar sunucunun değişiklikler sayfasındadır.',
+    'remediation':
+        'Kimin, neden yaptığını öğrenin. Kilidi açılan ya da kullanıcı kimliği değişen bir hesap geri dönmek için kullanılabilir.',
+  },
+  'openlog.ssh-decoy-account': {
+    'title': 'Yem SSH hesabı denendi',
+    'finding_en': 'The decoy SSH account {user} was tried from {src_ip}',
+    'finding': 'Yem SSH hesabı {user}, {src_ip} adresinden denendi',
+    'description':
+        'Biri, openlog ayarları ve bir saldırganın bulması için bıraktığınız yer dışında hiçbir yerde olmayan bir adla SSH girişi denedi. Bu adı kimse tesadüfen bilemez; deneyen, okumaması gereken bir şeyi okumuş. Yem adlarını Güvenlik, Ayarlar altında yazın; yoksa bu kural hiçbir şey bildirmez.',
+    'remediation':
+        'Adın nerede yazılı olduğunu bulun: deneyen kişi o dosyayı, sayfayı ya da posta kutusunu okuyabiliyor. Adresten başka neler geldiğine bakın ve yemin yanındaki parolaları ve anahtarları değiştirin.',
+  },
 };

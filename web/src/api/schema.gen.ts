@@ -8001,6 +8001,15 @@ export interface components {
             digest_hour: number;
             /** @description Time zone of the digest and of the times in every security message */
             digest_timezone: string;
+            /** @description Send the digest also when nothing is new. Left out of a request it stays as it is; missing from older servers */
+            digest_daily?: boolean;
+            /** @description SSH accounts that exist nowhere; an attempt to log in with one is a critical finding. Left out of a request they stay as they are; missing from older servers */
+            decoy_users?: string[];
+            /**
+             * @description Language of messages where the channel has none of its own; empty is the language of the organization. Left out of a request it stays as it is; missing from older servers
+             * @enum {string}
+             */
+            language?: "" | "en" | "tr";
         };
         /**
          * @description Empty until the review is done

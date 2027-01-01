@@ -146,12 +146,15 @@ openlog wrote itself in Turkish too, by the id of the rule (`web/src/i18n/rules.
 | `openlog.ssh-password-login` SSH login with a password | medium |
 | `openlog.ssh-login-listed` SSH login from an address on a list of malware control servers or criminal networks (§13) | critical |
 | `openlog.ssh-login-tor` SSH login through Tor; one finding per account | high |
+| `openlog.ssh-decoy-account` somebody tried a decoy SSH account ([security-operations.md](security-operations.md) §1); off until one is named | critical |
 | `openlog.sudo-new-user` first use of sudo by a user | medium |
 | `openlog.sudo-refused` sudo refused, or 3 wrong passwords | high |
 | `openlog.account-created` account with a login shell created | high |
 | `openlog.account-root-id` second account with user id 0 | critical |
 | `openlog.privileged-group` member added to sudo, wheel, docker… | high |
 | `openlog.password-changed` password changed | medium |
+| `openlog.account-shell` an account that was closed for logins was given a shell | high |
+| `openlog.account-changed` account deleted or unlocked, or its user id or shell changed | medium |
 | `openlog.log-tampering` system log cleared, emptied or turned off with sudo or cron | critical |
 | `openlog.journal-reset` journal rotated on request, or damaged and replaced | medium |
 | `openlog.suspicious-command` download piped to a shell, network shell, hidden payload, cron job in /tmp | critical |

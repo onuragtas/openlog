@@ -146,12 +146,15 @@ openlog'un kendi yazdığı metinleri kural id'siyle Türkçe de gösterir (`web
 | `openlog.ssh-password-login` parolayla SSH girişi | medium |
 | `openlog.ssh-login-listed` zararlı yazılım yöneten sunucular ya da suç ağları listesindeki (§13) bir adresten SSH girişi | critical |
 | `openlog.ssh-login-tor` Tor üzerinden SSH girişi; hesap başına tek bulgu | high |
+| `openlog.ssh-decoy-account` yem SSH hesabı denendi ([security-operations.md](security-operations.md) §1); ad yazılana kadar kapalı | critical |
 | `openlog.sudo-new-user` bir kullanıcının ilk sudo kullanımı | medium |
 | `openlog.sudo-refused` sudo reddedildi ya da 3 yanlış parola | high |
 | `openlog.account-created` login shell'i olan hesap oluşturuldu | high |
 | `openlog.account-root-id` kullanıcı id'si 0 olan ikinci hesap | critical |
 | `openlog.privileged-group` sudo, wheel, docker… grubuna üye eklendi | high |
 | `openlog.password-changed` parola değişti | medium |
+| `openlog.account-shell` girişe kapalı bir hesaba kabuk verildi | high |
+| `openlog.account-changed` hesap silindi, kilidi açıldı ya da kullanıcı kimliği veya kabuğu değişti | medium |
 | `openlog.log-tampering` sistem logu sudo ya da cron ile silindi, boşaltıldı veya kapatıldı | critical |
 | `openlog.journal-reset` journal istek üzerine döndürüldü ya da bozulup yenilendi | medium |
 | `openlog.suspicious-command` shell'e aktarılan indirme, ağa bağlı shell, gizlenmiş içerik, /tmp'den çalışan cron işi | critical |

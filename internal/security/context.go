@@ -239,4 +239,4 @@ func (r *Rule) phase(fields map[string]string) string {
 }
 
 // accessPrograms write about logins and accounts.
-var accessPrograms = []string{"sshd", "sshd-session", "useradd", "adduser", "usermod", "groupadd", "gpasswd", "passwd", "chpasswd", "chage"}
+var accessPrograms = []string{"sshd", "sshd-session", "useradd", "adduser", "usermod", "userdel", "chsh", "groupadd", "gpasswd", "passwd", "chpasswd", "chage"}

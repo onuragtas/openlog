@@ -1,0 +1,36 @@
+title: Somebody tried a decoy SSH account
+id: openlog.ssh-decoy-account
+status: stable
+description: >-
+  Somebody tried to log in over SSH with a name that exists nowhere except in the settings of openlog and where you left it for an intruder to find. Nobody can know
+  it by chance, so whoever tries it has read something they should not have. Name the decoys under Security, Settings; without one this rule reports nothing.
+level: critical
+tags: [attack.credential_access, attack.t1078]
+logsource:
+  product: linux
+  service: sshd
+detection:
+  attempt:
+    message|contains: ['invalid user ', 'failed ', 'accepted ', ' not allowed because ']
+  decoy:
+    user_decoy: 'true'
+  condition: attempt and decoy
+falsepositives:
+  - A name that is easy to guess, such as backup or test. Programs that try names from a list find it. Choose one that nobody would think of.
+openlog:
+  finding: 'The decoy SSH account {user} was tried from {src_ip}'
+  item: '{user} from {src_net}'
+  remediation: >-
+    Find out where the name was written down: whoever tried it can read that file, page or mailbox. Look at what else came from the address, and change the
+    passwords and keys that lie next to the decoy.
+  extract:
+    - '^(?:Failed|Accepted) \S+ for (?:invalid user )?(?P<user>.*) from (?P<src_ip>\S+) port \d+'
+    - '^Invalid user (?P<user>.*) from (?P<src_ip>\S+)'
+    - '^User (?P<user>\S+) from (?P<src_ip>\S+) not allowed because '
+  tests:
+    - {os: debian, expect: match, decoys: [vault-sync-7], program: sshd, message: 'Invalid user vault-sync-7 from 203.0.113.7 port 50122'}
+    - {os: ubuntu, expect: match, decoys: [vault-sync-7], line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[4242]: Failed password for invalid user vault-sync-7 from 203.0.113.7 port 50122 ssh2'}
+    - {os: rhel, expect: match, decoys: [vault-sync-7], path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sshd[4242]: User vault-sync-7 from 203.0.113.7 not allowed because not listed in AllowUsers'}
+    - {os: debian, expect: clean, program: sshd, message: 'Invalid user vault-sync-7 from 203.0.113.7 port 50122'}
+    - {os: ubuntu, expect: clean, decoys: [vault-sync-7], line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[4242]: Failed password for invalid user oracle from 203.0.113.7 port 50122 ssh2'}
+    - {os: rhel, expect: clean, decoys: [vault-sync-7], path: /var/log/secure, line: 'Jan  5 10:11:12 web-1 sshd[4242]: Accepted publickey for alice from 203.0.113.7 port 50122 ssh2'}

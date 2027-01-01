@@ -120,6 +120,13 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-setuid-file`, `openlog.sensor-setuid-run` | T1548.001 | critical |
 | `openlog.sensor-reverse-shell` shell whose input is a network connection | T1059.004 | critical |
 | `openlog.sensor-suspicious-command` | T1059.004, T1105, T1027 | critical |
+| `openlog.sensor-web-account-shell` the account of a web server started a shell, a download tool or an interpreter without a login | T1505.003, T1059.004 | critical |
+| `openlog.sensor-database-shell` a database server itself started a shell | T1059.004, T1190 | critical |
+| `openlog.sensor-log-tampering` a program clears a system log, or stops logging or an agent, whoever runs it | T1070.002, T1562.001 | critical |
+| `openlog.sensor-crypto-miner` crypto miner | T1496 | critical |
+| `openlog.sensor-defences-off` firewall, SELinux or AppArmor turned off | T1562.004 | high |
+| `openlog.sensor-history-cleared` shell history deleted or turned off | T1070.003 | high |
+| `openlog.sensor-service-download` a service, not a person or cron, starts curl, wget or netcat on the host | T1105 | medium |
 | `openlog.sensor-fileless` program without a file | T1620 | critical |
 | `openlog.sensor-privilege-gain` root without sudo, su or setuid | T1068 | critical |
 | `openlog.sensor-temp-program` program in `/tmp`, `/dev/shm` | T1059, T1036.005 | medium |
@@ -219,7 +226,7 @@ like any other.
 | `sudo` every hour | `openlog.posture-sudo-nopasswd`: `NOPASSWD: ALL` as root, or `!authenticate` | high |
 | `secrets` every hour | `openlog.posture-secret-arguments`: a program that has run for 10 minutes has a password or token in its arguments | high |
 | `packages` every 6 hours | `openlog.posture-package-file`: a program or library of sshd, sudo, PAM, libc, coreutils, procps, systemd… is not the one its package installed · `-pam-unowned`: a PAM module no package installed | critical |
-| `kernel` every hour | `openlog.posture-kernel-module`: a module from outside the kernel and no package · `-kernel-hidden`: the trace of one, and none to be seen | high |
+| `kernel` every hour | `openlog.posture-kernel-module`: a module from outside the kernel and no package · `-kernel-hidden`: the trace of one, and none to be seen | high; critical for the hidden one, sent at once |
 | `container_code` every 6 hours | `openlog.posture-container-code`: code written into a running container after it started | high |
 | `webshells` every 6 hours | `openlog.posture-webshell`: web shells in web directories, and those and reverse shells in `/tmp`, `/var/tmp`, `/dev/shm`; on the host and in containers, volumes included | critical |
 | `backups` every hour | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: a database with data for more than 7 days and nothing that looks like a backup | high · medium |

@@ -442,6 +442,8 @@ type evaluation struct {
 	span     time.Duration // the longest correlation
 	// activated is when each learning rule was switched on for this organization.
 	activated map[string]time.Time
+	// decoys are the names of the decoy SSH accounts.
+	decoys []string
 	// watch is set for the stream of the database watches, whose lines are read by database_watch.go.
 	watch *watchRun
 }
@@ -463,6 +465,9 @@ func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
 	slices.Sort(ev.keywords)
 	ev.keywords = slices.Compact(ev.keywords)
 	var err error
+	if ev.decoys, err = ev.e.store.decoyUsers(ctx, ev.st.OrgID); err != nil {
+		return err
+	}
 	ev.activated, err = ev.e.store.learningSince(ctx, ev.st.OrgID, learning, activation)
 	return err
 }
@@ -522,7 +527,7 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 	}
 	for i := range recs {
 		e := ParseEvent(recs[i])
-		e.listed = listed
+		e.listed, e.decoys = listed, ev.decoys
 		for _, r := range ev.rules {
 			if fields, ok := r.Match(&e); ok {
 				hits = append(hits, hit{r, &e, fields})

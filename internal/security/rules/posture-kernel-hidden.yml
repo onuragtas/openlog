@@ -4,7 +4,7 @@ status: stable
 description: >-
   The kernel remembers that an unsigned or foreign module was loaded since the last boot, and no loaded module is one. Either it was unloaded, or it
   hides.
-level: high
+level: critical
 tags: [attack.defense_evasion, attack.t1014]
 logsource: {product: linux, category: posture}
 detection:

@@ -1,0 +1,37 @@
+title: Firewall or access control turned off
+id: openlog.sensor-defences-off
+status: stable
+description: >-
+  A command was run that turns off or empties the firewall of the host, or turns off SELinux or AppArmor. Emptying a single chain, as Docker, ufw and
+  fail2ban do, and a service that stops when the host shuts down are left out.
+level: high
+tags: [attack.defense_evasion, attack.t1562.004, attack.t1562.001]
+logsource: {product: linux, category: process_creation}
+detection:
+  firewall:
+    CommandLine|re: '(^|[\s/])(ufw\s+(--force\s+)?disable|nft\s+flush\s+ruleset)(\s|;|$)'
+  flush:
+    CommandLine|re: '(^|[\s/])ip6?tables(-legacy|-nft)?\s+(-w\s+(\d+\s+)?|--wait\s+)?(-t\s+filter\s+)?(-F|--flush)(\s+INPUT)?\s*(;|$)'
+  policy:
+    CommandLine|re: '(^|[\s/])ip6?tables(-legacy|-nft)?\s+(-w\s+(\d+\s+)?|--wait\s+)?(-t\s+filter\s+)?(-P|--policy)\s+INPUT\s+ACCEPT\b'
+    LogonUser|re: '.'
+  service:
+    CommandLine|re: '\bsystemctl\s+(-\S+\s+)*(stop|disable|mask)\s+(-\S+\s+)*(\S+\s+)*(ufw|firewalld|nftables|iptables|netfilter-persistent|apparmor)(\.service)?(\s|;|$)'
+  control: {CommandLine|re: '(^|[\s/])(setenforce\s+(0|permissive)|aa-teardown)(\s|;|$)'}
+  package: {ParentImage|re: '/(systemd|perl[0-9.]*|dpkg|rpm|dnf|yum|ufw|fail2ban-server)$'}
+  condition: (firewall or flush or policy or service or control) and not package
+falsepositives:
+  - Somebody who loads the rules again during maintenance.
+openlog:
+  finding: '{User} turned off a protection of the host'
+  item: '{User}: {Image}'
+  remediation: 'Ask who did it and switch it on again: ufw enable, systemctl start nftables, setenforce 1. If nobody did, treat the host as taken over.'
+  tests:
+    - {expect: match, event: {Image: /usr/sbin/nft, ParentImage: /usr/bin/bash, User: root, CommandLine: 'nft flush ruleset'}}
+    - {expect: match, event: {Image: /usr/bin/python3.12, ParentImage: /usr/bin/bash, User: root, CommandLine: '/usr/bin/python3 /usr/sbin/ufw disable'}}
+    - {expect: match, event: {Image: /usr/sbin/xtables-nft-multi, ParentImage: /usr/bin/bash, User: root, CommandLine: 'iptables -F'}}
+    - {expect: match, event: {Image: /usr/bin/systemctl, ParentImage: /usr/bin/bash, User: root, CommandLine: 'systemctl disable --now ufw'}}
+    - {expect: clean, event: {Image: /usr/sbin/nft, ParentImage: /usr/bin/bash, User: root, CommandLine: 'nft list ruleset'}}
+    - {expect: clean, event: {Image: /usr/sbin/nft, ParentImage: /usr/lib/systemd/systemd, User: root, CommandLine: '/usr/sbin/nft flush ruleset'}}
+    - {expect: clean, event: {Image: /usr/sbin/xtables-nft-multi, ParentImage: /usr/bin/dockerd, User: root, CommandLine: '/usr/sbin/iptables --wait -t filter -F DOCKER-USER'}}
+    - {expect: clean, event: {Image: /usr/sbin/xtables-nft-multi, ParentImage: /usr/bin/dash, User: root, CommandLine: 'iptables -P INPUT ACCEPT'}}

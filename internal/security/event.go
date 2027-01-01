@@ -58,6 +58,8 @@ type Event struct {
 	context map[string]string
 	// listed says which kind of public list an address is on, "" = none (address_lists.go); nil = not known.
 	listed func(address string) string
+	// decoys are the names of the organization's decoy SSH accounts.
+	decoys []string
 	key    [16]byte
 }
 
