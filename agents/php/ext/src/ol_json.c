@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 #include "ol.h"
+#include "ol_composer.h"
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -560,5 +561,35 @@ void ol_emit_light(const ol_wtx *t)
 		OLG(p_send_errors)++;
 		OLG(c_dropped_messages)++;
 		OLG(p_dropped_messages)++;
+	}
+}
+
+/* The Composer packages (contract §2.4): a message of its own, without a trace. */
+void ol_emit_packages(const char *installed_json, size_t n)
+{
+	ol_w w;
+	uint32_t count;
+	bool truncated;
+
+	w.p = OLG(out);
+	w.len = 0;
+	w.cap = OL_DGRAM_MAX - OL_TAIL_RESERVE;
+	w.ok = true;
+	OL_W_LIT(&w, "{\"v\":1,\"pid\":");
+	ol_w_u64(&w, (uint64_t) getpid());
+	OL_W_LIT(&w, ",");
+	w_resource(&w);
+	OL_W_LIT(&w, ",\"packages\":");
+	if (!ol_composer_list(&w, installed_json, n, &count, &truncated) || count == 0) {
+		return;
+	}
+	w.cap = OL_DGRAM_MAX;
+	if (truncated) {
+		OL_W_LIT(&w, ",\"packages_truncated\":true");
+	}
+	OL_W_LIT(&w, "}");
+	OLG(retry_budget) = 20;
+	if (w.ok) {
+		(void) ol_send(w.p, w.len); /* not counted: the next start sends it again */
 	}
 }

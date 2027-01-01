@@ -226,7 +226,8 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 			Socket: pc.Socket, SocketGroup: pc.SocketGroup, SocketMode: pc.Mode(), UDPListen: pc.UDPListen,
 			MaxPendingTraces: pc.MaxPendingTraces, ReassemblyTimeout: pc.ReassemblyTimeout.D(),
 			MaxBatchBytes: cfg.Export.MaxRequestBytes / 2, HostResource: a.res, Stats: a.stats, Log: phpLog,
-			Emit: func(td *tracepb.TracesData, spans int) { a.enqueue(exporter.SignalTraces, spans, td) },
+			Emit:     func(td *tracepb.TracesData, spans int) { a.enqueue(exporter.SignalTraces, spans, td) },
+			EmitLogs: func(ld *logspb.LogsData) { a.enqueue(exporter.SignalLogs, 1, ld) },
 		})}
 		lc := cfg.Logs
 		// Container logs need container support (containers.enabled).

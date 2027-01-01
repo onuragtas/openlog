@@ -12,6 +12,7 @@ import (
 
 	"github.com/onuragtas/openlog/agents/infra/internal/selfmon"
 
+	logspb "go.opentelemetry.io/proto/otlp/logs/v1"
 	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 )
@@ -34,10 +35,12 @@ type Options struct {
 	HostResource *resourcepb.Resource
 	// Emit receives finished payloads (called serially, never concurrently). It must not retain td after enqueueing
 	// a serialized copy.
-	Emit  func(td *tracepb.TracesData, spans int)
-	Stats *selfmon.Stats
-	Log   *slog.Logger
-	Now   func() time.Time
+	Emit func(td *tracepb.TracesData, spans int)
+	// EmitLogs receives package lists (packages.go); nil: they are dropped.
+	EmitLogs func(ld *logspb.LogsData)
+	Stats    *selfmon.Stats
+	Log      *slog.Logger
+	Now      func() time.Time
 
 	// LookupGroup replaces user.LookupGroup (tests).
 	LookupGroup func(string) (*user.Group, error)
@@ -53,6 +56,8 @@ type Forwarder struct {
 
 	emitMu sync.Mutex // guards batch and serializes Emit
 	batch  *batcher
+	// sentPackages is what was last sent per service, also under emitMu.
+	sentPackages map[string]sentPackages
 
 	lastReceived atomic.Int64 // unix nanoseconds of the last valid message
 
@@ -96,7 +101,12 @@ func New(o Options) *Forwarder {
 	if o.Emit == nil {
 		o.Emit = func(*tracepb.TracesData, int) {}
 	}
+	if o.EmitLogs == nil {
+		o.EmitLogs = func(*logspb.LogsData) {}
+	}
 	return &Forwarder{
+		sentPackages: map[string]sentPackages{},
+
 		o:     o,
 		asm:   newAssembler(o.ReassemblyTimeout, o.MaxPendingTraces),
 		batch: newBatcher(hostAttributes(o.HostResource), o.MaxBatchBytes),
@@ -282,6 +292,11 @@ func (f *Forwarder) Handle(b []byte) {
 	}
 	now := f.o.Now()
 	f.lastReceived.Store(now.UnixNano())
+	if m.packages != nil {
+		f.o.Stats.AddPHPMessages("accepted", 1)
+		f.forwardPackages(m.packages, now)
+		return
+	}
 	f.mu.Lock()
 	t := f.asm.add(m, now)
 	dropped := f.asm.takeDropped()

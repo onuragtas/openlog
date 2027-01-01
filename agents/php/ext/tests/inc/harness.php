@@ -173,6 +173,7 @@ function ol_run($code, array $opts = [])
     @unlink($script);
 
     $msgs = [];
+    $packages = [];
     $invalid = [];
     foreach ($raw as $i => $d) {
         $m = json_decode($d, true);
@@ -180,12 +181,16 @@ function ol_run($code, array $opts = [])
             $invalid[] = "datagram $i: invalid JSON";
             continue;
         }
+        if (isset($m['packages'])) { /* php-agent.md §2.4: no trace */
+            $packages[] = $m;
+            continue;
+        }
         foreach (ol_validate($d, $m) as $problem) {
             $invalid[] = "datagram $i: $problem";
         }
         $msgs[] = $m;
     }
-    return ['raw' => $raw, 'msgs' => $msgs, 'out' => $out, 'err' => $err, 'exit' => $exit, 'invalid' => $invalid];
+    return ['raw' => $raw, 'msgs' => $msgs, 'packages' => $packages, 'out' => $out, 'err' => $err, 'exit' => $exit, 'invalid' => $invalid];
 }
 
 /* The forwarder's validation rules (php-agent.md §6). */

@@ -130,6 +130,9 @@ func start(ctx context.Context, lookup lookupFunc, diagOut io.Writer, opts []Opt
 			}
 		}
 	}
+	if cfg.ReportPackages {
+		reportPackages(ctx, lp)
+	}
 	running = true
 
 	log.Info("started", "service.name", cfg.ServiceName, "endpoint", cfg.Endpoint, "protocol", cfg.Protocol,

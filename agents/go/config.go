@@ -55,7 +55,10 @@ type Config struct {
 	ResourceAttributes map[string]string
 	HostID             string // explicit host.id; empty = detect
 	RuntimeMetrics     bool
-	MetricInterval     time.Duration
+	// ReportPackages sends the modules this binary was built from once per start, so that openlog can find known
+	// vulnerabilities in them (packages.go). On by default.
+	ReportPackages bool
+	MetricInterval time.Duration
 	// Profiling exports a CPU profile of this process on an interval (profiler.go). On by default: a service
 	// nobody profiled is a service whose slow span has no answer, and the sampling cost is a few percent of
 	// one core. OPENLOG_PROFILING=false turns it off — which matters because Go allows one CPU profile per
@@ -139,6 +142,10 @@ func WithHostID(id string) Option { return func(c *Config) { c.HostID = id } }
 // WithRuntimeMetrics enables or disables Go runtime metrics (default enabled).
 func WithRuntimeMetrics(enabled bool) Option { return func(c *Config) { c.RuntimeMetrics = enabled } }
 
+// WithReportPackages enables or disables sending the names and versions of the modules this binary was built from, once per
+// start (default enabled).
+func WithReportPackages(enabled bool) Option { return func(c *Config) { c.ReportPackages = enabled } }
+
 // WithMetricInterval sets the metric export interval (default 60s).
 func WithMetricInterval(d time.Duration) Option { return func(c *Config) { c.MetricInterval = d } }
 
@@ -175,6 +182,7 @@ func loadConfig(lookup lookupFunc, opts []Option) (*Config, []string, error) {
 		LogLevel:           slog.LevelWarn,
 		ResourceAttributes: map[string]string{},
 		RuntimeMetrics:     true,
+		ReportPackages:     true,
 		MetricInterval:     defaultMetricInterval,
 		Profiling:          true,
 		ProfileInterval:    defaultProfileInterval,
@@ -314,6 +322,7 @@ func loadConfig(lookup lookupFunc, opts []Option) (*Config, []string, error) {
 		c.HostID = v
 	}
 	boolVar(&c.RuntimeMetrics, "OPENLOG_RUNTIME_METRICS")
+	boolVar(&c.ReportPackages, "OPENLOG_REPORT_PACKAGES")
 	durVar(&c.MetricInterval, "OPENLOG_METRIC_EXPORT_INTERVAL")
 	boolVar(&c.Profiling, "OPENLOG_PROFILING")
 	durVar(&c.ProfileInterval, "OPENLOG_PROFILE_INTERVAL")

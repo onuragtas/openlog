@@ -13,12 +13,13 @@ import { bridgeConsole, type ConsoleBridge } from './console';
 import { Diag, RateLimitedDiagLogger, toDiagLogLevel, type Write } from './diag';
 import { createExporters } from './exporters';
 import { createInstrumentations } from './instrumentations';
+import { reportPackages } from './packages';
 import { DbStatementProcessor, RouteProcessor } from './processors';
 import { buildResource } from './resource';
 import { startProfiler, type Profiler } from './profiles/profiler';
 import { startRuntimeMetrics, type RuntimeMetrics } from './runtime-metrics';
 import { createSampler, RandomFlagTracerProvider } from './sampler';
-import { VERSION } from './version';
+import { DISTRO_NAME, VERSION } from './version';
 
 export { ConfigError, LICENSE_KEY_HEADER, loadConfig, PROTOCOL_GRPC, PROTOCOL_HTTP } from './config';
 export type { Config, DbQueryTextMode, OpenlogOptions, Protocol } from './config';
@@ -63,6 +64,7 @@ export interface StartInternals {
   env?: Env;
   diagWrite?: Write;
   instrumentations?: Instrumentation[];
+  packagesDelayMs?: number;
 }
 
 function withTimeout(p: Promise<unknown>, ms: number, what: string): Promise<void> {
@@ -182,6 +184,10 @@ export function start(options: OpenlogOptions = {}, internals: StartInternals = 
   let consoleBridge: ConsoleBridge | undefined;
   if (cfg.logsConsole) consoleBridge = bridgeConsole(loggerProvider);
 
+  const packages = cfg.reportPackages
+    ? reportPackages(loggerProvider.getLogger(DISTRO_NAME, VERSION), (err) => log.debug('package list not sent', { error: err }), internals.packagesDelayMs)
+    : undefined;
+
   log.info('started', {
     'service.name': cfg.serviceName,
     endpoint: cfg.endpoint,
@@ -208,6 +214,7 @@ export function start(options: OpenlogOptions = {}, internals: StartInternals = 
           consoleBridge?.restore();
           runtime?.stop();
           profiler?.stop();
+          packages?.stop();
           const results = await Promise.allSettled([
             withTimeout(tracerProvider.shutdown(), cfg.shutdownTimeoutMs, 'trace shutdown'),
             withTimeout(meterProvider.shutdown(), cfg.shutdownTimeoutMs, 'metric shutdown'),

@@ -11,6 +11,7 @@
  * Build/run: ext/fuzz/run.sh (clang, -fsanitize=fuzzer,address,undefined).
  * SPDX-License-Identifier: Apache-2.0
  */
+#include "ol_composer.h"
 #include "ol_text.h"
 
 #include <inttypes.h>
@@ -177,7 +178,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	s = (const char *) data + 2;
 	n = size - 2;
 
-	switch (sel % 7) {
+	switch (sel % 8) {
 		case 0:
 			fuzz_clean_json(s, n, param);
 			break;
@@ -230,6 +231,22 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 				CHECK(ol_parse_traceparent(tp, 55, tid2, &parent2, &flags2));
 				CHECK(memcmp(tid, tid2, 16) == 0 && parent == parent2 && flags == flags2);
 			}
+			break;
+		}
+		case 6: { /* arbitrary text as vendor/composer/installed.json: read in bounds, and the list is closed when it is one */
+			size_t cap = (size_t) param * 9u;
+			char *dst = malloc(cap ? cap : 1), *in = malloc(n ? n : 1);
+			uint32_t count;
+			bool truncated;
+			ol_w w;
+			memcpy(in, s, n); /* of its exact size, so that one byte too far is seen */
+			w.p = dst; w.len = 0; w.cap = cap; w.ok = true;
+			if (ol_composer_list(&w, in, n, &count, &truncated)) {
+				CHECK(w.len >= 2 && w.len <= cap && dst[0] == '[' && dst[w.len - 1] == ']');
+				CHECK((count == 0) == (w.len == 2));
+			}
+			CHECK(w.len <= cap);
+			free(dst); free(in);
 			break;
 		}
 		default:

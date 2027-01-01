@@ -82,6 +82,8 @@ export interface OpenlogOptions {
   instrumentationConfig?: Record<string, Record<string, unknown>>;
   /** OPENLOG_HTTP_IGNORE_PATHS: incoming request paths without spans (exact match, e.g. /healthz). */
   httpIgnorePaths?: string[];
+  /** OPENLOG_REPORT_PACKAGES: send the names and versions of the installed packages once per start, to find known vulnerabilities (default true). */
+  reportPackages?: boolean;
   /** OPENLOG_SHUTDOWN_ON_SIGNAL: the register entry point flushes on SIGTERM/SIGINT (default true). */
   shutdownOnSignal?: boolean;
 }
@@ -118,6 +120,7 @@ export interface Config {
   disabledInstrumentations: string[];
   instrumentationConfig: Record<string, Record<string, unknown>>;
   httpIgnorePaths: string[];
+  reportPackages: boolean;
   shutdownOnSignal: boolean;
 }
 
@@ -243,6 +246,7 @@ export function loadConfig(env: Env = process.env, opts: OpenlogOptions = {}): {
     disabledInstrumentations: [],
     instrumentationConfig: {},
     httpIgnorePaths: [],
+    reportPackages: true,
     shutdownOnSignal: true,
   };
   let protocol = '';
@@ -333,6 +337,7 @@ export function loadConfig(env: Env = process.env, opts: OpenlogOptions = {}): {
   boolVar((b) => (c.logsExport = b), 'OPENLOG_LOGS_EXPORT');
   if ((g = get('OPENLOG_INSTRUMENTATIONS_DISABLED'))) c.disabledInstrumentations = list(g[0]);
   if ((g = get('OPENLOG_HTTP_IGNORE_PATHS'))) c.httpIgnorePaths = list(g[0]);
+  boolVar((b) => (c.reportPackages = b), 'OPENLOG_REPORT_PACKAGES');
   boolVar((b) => (c.shutdownOnSignal = b), 'OPENLOG_SHUTDOWN_ON_SIGNAL');
 
   // ---- options ----
@@ -368,6 +373,7 @@ export function loadConfig(env: Env = process.env, opts: OpenlogOptions = {}): {
   if (o.disabledInstrumentations !== undefined) c.disabledInstrumentations = [...o.disabledInstrumentations];
   if (o.instrumentationConfig !== undefined) c.instrumentationConfig = { ...o.instrumentationConfig };
   if (o.httpIgnorePaths !== undefined) c.httpIgnorePaths = [...o.httpIgnorePaths];
+  if (o.reportPackages !== undefined) c.reportPackages = o.reportPackages;
   if (o.shutdownOnSignal !== undefined) c.shutdownOnSignal = o.shutdownOnSignal;
 
   // ---- normalize and validate ----
