@@ -649,8 +649,38 @@ func TestQuestionsInTheChat(t *testing.T) {
 	if j = e.claim(); len(j.Question.Earlier) != 1 || j.Question.Earlier[0].Answer != "deploy." {
 		t.Errorf("%+v", j.Question)
 	}
-	if n := e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action = 'security.question.ask' AND actor_user_id = $2`, e.org, e.user); n != 2 {
+	e.must(e.findings.FinishReview(t.Context(), j, security.ReviewResult{Answer: security.ReviewAnswer{Summary: "web-1."}, Usage: security.ReviewUsage{Requests: 1}}))
+	e.deliver()
+	out = e.tg.sent("sendMessage")
+	e.tg.replyTo(chat, alice, 52, "and when?", "openlog_test_bot", out[len(out)-1]["text"].(string)) // an answer needs no command
+	e.eventually("the question without a command", func() bool {
+		return e.count(`SELECT count(*) FROM security_questions WHERE org_id = $1 AND question = 'and when?'`, e.org) == 1
+	})
+	if n := e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action = 'security.question.ask' AND actor_user_id = $2`, e.org, e.user); n != 3 {
 		t.Errorf("%d audit events", n)
+	}
+}
+
+// Alone with the bot, whatever a linked person writes gets an answer.
+func TestPrivateChat(t *testing.T) {
+	e := newEnv(t, true)
+	e.exec(`UPDATE alert_channels SET config = jsonb_set(config, '{telegram,chat_id}', to_jsonb($2::text)) WHERE org_id = $1`, e.org, fmt.Sprint(alice))
+	stop := e.start(1)
+	defer stop()
+	e.listening()
+	e.link()
+	e.tg.write(alice, alice, "/start")
+	e.said("the help", "/findings [host] - ")
+	e.tg.write(alice, alice, "who are you?")
+	e.said("that questions are off", "Questions are switched off")
+	e.enable(true, 5)
+	e.tg.write(alice, alice, "who is there?")
+	e.said("that it was taken", "The answer comes as a reply")
+	before := e.state().Ignored
+	e.tg.write(stranger, stranger, "who is there?")
+	e.ignored(before + 1)
+	if n := e.count(`SELECT count(*) FROM security_questions WHERE org_id = $1 AND question = 'who is there?'`, e.org); n != 1 {
+		t.Errorf("%d questions", n)
 	}
 }
 

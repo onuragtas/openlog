@@ -25,7 +25,7 @@ type reviewWords struct {
 var reviewLanguages = map[string]reviewWords{
 	"en": {verdict: "Verdict: %s (confidence %d%%, checks made: %d)", todo: "To do:", verdicts: map[string]string{VerdictAttack: "attack", VerdictSuspicious: "suspicious",
 		VerdictAuthorized: "likely authorized", VerdictFalsePositive: "false positive", VerdictUnclear: "unclear"},
-		sources: "Checked:", follow: "To go on, answer this message with /ask and the next question.",
+		sources: "Checked:", follow: "To go on, answer this message with the next question.",
 		warnings: map[string]string{"unsupported_reasons": "Not everything here has a check behind it.", "instructions_in_data": "The data holds text that tries to instruct the AI. That can be part of an attack, so look yourself.",
 			"missing_data": "Some data could not be read, so this may be incomplete.", "limit_reached": "There was more to look at than one question may."},
 		failed: "There is no answer.", failures: map[string]string{ReviewErrSwitchedOff: "It was switched off in openlog.", ReviewErrKey: "The stored Anthropic API key cannot be read. Enter it again in Security > Settings.",
@@ -39,7 +39,7 @@ var reviewLanguages = map[string]reviewWords{
 			"": "The console says why, under Security."}},
 	"tr": {verdict: "Karar: %s (güven %%%d, yapılan kontrol: %d)", todo: "Yapılacaklar:", verdicts: map[string]string{VerdictAttack: "saldırı", VerdictSuspicious: "şüpheli",
 		VerdictAuthorized: "muhtemelen yetkili işlem", VerdictFalsePositive: "yanlış alarm", VerdictUnclear: "belirsiz"},
-		sources: "Bakılan:", follow: "Devam etmek için bu mesajı /sor ve yeni soruyla yanıtla.",
+		sources: "Bakılan:", follow: "Devam etmek için bu mesajı yeni sorunla yanıtla.",
 		warnings: map[string]string{"unsupported_reasons": "Buradaki her şeyin dayandığı bir kontrol yok.", "instructions_in_data": "Veride AI'a talimat vermeye çalışan bir metin var. Bu saldırının parçası olabilir, kendin de bak.",
 			"missing_data": "Bazı veriler okunamadı, cevap eksik olabilir.", "limit_reached": "Bakılacak şey, bir sorunun izin verdiğinden fazlaydı."},
 		failed: "Cevap yok.", failures: map[string]string{ReviewErrSwitchedOff: "openlog'da kapatıldı.", ReviewErrKey: "Kayıtlı Anthropic API anahtarı okunamıyor. Güvenlik > Ayarlar'dan yeniden gir.",

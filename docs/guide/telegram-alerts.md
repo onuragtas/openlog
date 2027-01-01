@@ -112,7 +112,7 @@ Claude can answer questions about your hosts and findings in the chat:
 1. Switch on [reviews with AI](/operations/security-review) under **Security → Settings**. It needs an Anthropic API key of your organization, or a reviewer on your own machine.
 2. On the same page tick **Answer questions from Telegram**, and agree to what is sent to Anthropic.
 
-The answer comes as a reply within a minute or two and names what was checked. To go on, answer that message and begin with `/ask` again: Claude then knows the last three questions and answers.
+The answer comes as a reply within a minute or two and names what was checked. To go on, answer that message with the next question: Claude then knows the last three questions and answers. In a private chat with the bot you need no command at all: whatever you write is a question.
 
 - One question is answered at a time. Questions count towards the same daily limit as reviews, because each costs your organization money.
 - "Last night" is read in the time zone of the daily digest.

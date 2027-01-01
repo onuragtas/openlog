@@ -65,13 +65,17 @@ func refusal(l notify.Lang, err error) string {
 	return ""
 }
 
+// follows is the question whose answer this message answers; "" = none.
+func follows(m *notify.TelegramIncoming, me string) string {
+	if r := m.ReplyTo; r != nil && r.From != nil && r.From.IsBot && strings.EqualFold(r.From.Username, me) {
+		return security.ParseQuestionRef(r.Text)
+	}
+	return ""
+}
+
 // ask queues a question of a linked person in the chat of a channel. In a chat of two organizations it is for the first that answers questions: one
 // question costs money once.
 func (b *Bots) ask(ctx context.Context, here []alert.Channel, m *notify.TelegramIncoming, me, question string, answer func(string)) (ignored bool, err error) {
-	follows := ""
-	if r := m.ReplyTo; r != nil && r.From != nil && r.From.IsBot && strings.EqualFold(r.From.Username, me) {
-		follows = security.ParseQuestionRef(r.Text)
-	}
 	said := ""
 	for _, c := range here {
 		l, err := b.language(ctx, c)
@@ -85,7 +89,7 @@ func (b *Bots) ask(ctx context.Context, here []alert.Channel, m *notify.Telegram
 		if !ok {
 			continue
 		}
-		err = b.o.Findings.AskQuestion(ctx, c.OrgID, question, follows, security.ReplyTo{ChannelID: c.ID, MessageID: m.MessageID, ThreadID: m.ThreadID}, actor)
+		err = b.o.Findings.AskQuestion(ctx, c.OrgID, question, follows(m, me), security.ReplyTo{ChannelID: c.ID, MessageID: m.MessageID, ThreadID: m.ThreadID}, actor)
 		if err == nil {
 			answer("[openlog] " + l.T("Claude is looking. The answer comes as a reply."))
 			return false, nil
@@ -119,7 +123,7 @@ func (b *Bots) helpText(ctx context.Context, orgID string, l notify.Lang) (strin
 		l.T("/backups [host] - whether the backups run")}
 	if set.QuestionsActive() {
 		lines = append(lines, l.T("/ask <question> - ask Claude about your hosts and findings, for example: /ask who logged in to web-1 last night? (/sor does the same)"),
-			l.T("To go on, answer the message with the answer and begin with /ask again."))
+			l.T("To go on, answer the message with the answer. In a private chat with this bot a question needs no command."))
 	}
 	under := l.T("Under a finding: Acknowledge")
 	if set.Active() {

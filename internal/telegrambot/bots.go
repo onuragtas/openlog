@@ -367,14 +367,6 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 	if m == nil || m.From == nil || m.From.IsBot || time.Since(time.Unix(m.Date, 0)) > commandTTL {
 		return true, nil
 	}
-	name, arg := strings.TrimSpace(m.Text), ""
-	if i := strings.IndexAny(name, " \n\t"); i > 0 {
-		name, arg = name[:i], strings.TrimSpace(name[i:])
-	}
-	name, to, addressed := strings.Cut(name, "@")
-	if !strings.HasPrefix(name, "/") || (addressed && !strings.EqualFold(to, me)) {
-		return true, nil
-	}
 	here := inChat(channels, m.Chat)
 	answer := func(text string) {
 		// An answer that does not arrive is asked for again by whoever waits for it.
@@ -382,9 +374,29 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 			b.o.Log.Warn("cannot answer in Telegram", "err", res.Err)
 		}
 	}
-	switch cmd := commandOf(name); cmd {
+	private := m.Chat.Type == "private"
+	name, arg := strings.TrimSpace(m.Text), ""
+	if name != "" && !strings.HasPrefix(name, "/") {
+		// Alone with the bot, and in an answer to what Claude said, a question needs no command. Elsewhere people talk to each other.
+		if private || follows(m, me) != "" {
+			return b.ask(ctx, here, m, me, name, answer)
+		}
+		return true, nil
+	}
+	if i := strings.IndexAny(name, " \n\t"); i > 0 {
+		name, arg = name[:i], strings.TrimSpace(name[i:])
+	}
+	name, to, addressed := strings.Cut(name, "@")
+	if !strings.HasPrefix(name, "/") || (addressed && !strings.EqualFold(to, me)) {
+		return true, nil
+	}
+	cmd := commandOf(name)
+	if cmd == "" && private {
+		cmd = cmdHelp // also "/start", which Telegram sends when a chat with a bot is opened
+	}
+	switch cmd {
 	case cmdLink:
-		if m.Chat.Type != "private" && len(here) == 0 {
+		if !private && len(here) == 0 {
 			return true, nil
 		}
 		ids := make([]string, len(channels))

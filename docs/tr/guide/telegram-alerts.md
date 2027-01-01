@@ -111,7 +111,7 @@ Claude, host'ların ve bulguların hakkındaki soruları sohbette cevaplayabilir
 1. **Güvenlik → Ayarlar** altında [AI ile incelemeyi](/tr/operations/security-review) aç. Organizasyonunun bir Anthropic API anahtarı ya da kendi makinendeki bir inceleyici gerekir.
 2. Aynı sayfada **Telegram'dan gelen soruları cevapla**'yı işaretle ve Anthropic'e ne gönderildiğini onayla.
 
-Cevap bir iki dakika içinde yanıt olarak gelir ve neye bakıldığını söyler. Devam etmek için o mesajı yanıtla ve yine `/sor` ile başla: Claude son üç soruyu ve cevabı bilir.
+Cevap bir iki dakika içinde yanıt olarak gelir ve neye bakıldığını söyler. Devam etmek için o mesajı yeni sorunla yanıtla: Claude son üç soruyu ve cevabı bilir. Botla özel sohbette komuta hiç gerek yoktur: yazdığın her şey sorudur.
 
 - Aynı anda tek soru cevaplanır. Sorular incelemelerle aynı günlük sınıra dahildir, çünkü her biri organizasyonuna para harcatır.
 - "Dün gece" günlük özetin saat dilimine göre anlaşılır.

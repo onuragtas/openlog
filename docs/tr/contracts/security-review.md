@@ -137,7 +137,7 @@ Anahtar dışındaki ayarlar, incelemeler, sorular ve notlar veri dışa aktarı
 hatırlar ve onu kim bitirirse kararı aynı transaction'da, o mesaja yanıt olarak outbox'a koyar. Bu yüzden yeniden başlatma bir şey kaybettirmez: process'i giden inceleme de bununla yanıtlanır. Dolan sınır, zaten süren inceleme ve kapatılmış incelemeler hemen
 söylenir.
 
-**Sorular.** Kanalın sohbetinde `/ask <soru>` ya da `/sor`. Ayrı bir ayardır (`questions`) ve varsayılan olarak kapalıdır.
+**Sorular.** Kanalın sohbetinde `/ask <soru>` ya da `/sor`. Botla özel sohbette ve bir cevaba yanıt olarak komutsuz da sorulur; gruptaki diğer yazılar yok sayılır. Ayrı bir ayardır (`questions`) ve varsayılan olarak kapalıdır.
 
 - Soru, incelemenin `security_reviews`'dan geçtiği gibi `security_questions`'dan geçer: aynı process, anahtar, onay, maskeleme, işaretleme, sınırlar (§5) ve günlük sınır. Bekleyen incelemelerden önce alınır. Organizasyonun aynı anda tek açık sorusu olur (kısmi unique index) ve
   aynı mesaj iki kez sorulmaz.

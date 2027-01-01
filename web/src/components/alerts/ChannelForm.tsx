@@ -58,7 +58,8 @@ export function ChannelForm({ channel: initial, onDone, onGenerated, onSaved }: 
   const [chatId, setChatId] = useState(tg0?.chat_id ?? "");
   const [threadId, setThreadId] = useState(tg0?.message_thread_id ? String(tg0.message_thread_id) : "");
   const language0 = channel?.config.language ?? "";
-  const [language, setLanguage] = useState(language0);
+  // Nobody who reads the console in Turkish expects a new channel to write English.
+  const [language, setLanguage] = useState(channel ? language0 : i18n.language.startsWith("tr") ? "tr" : language0);
   const [buttons, setButtons] = useState(tg0?.buttons ?? false);
   const id = (n: string) => `${uid}-${n}`;
 

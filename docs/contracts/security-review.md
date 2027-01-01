@@ -137,7 +137,7 @@ Both need a Telegram channel with buttons ([alerting.md](alerting.md) §5.3), a 
 remembers the message, and whoever finishes it puts the verdict into the outbox as a reply to it, in one transaction. A restart therefore loses nothing: a review whose process is gone is answered with that. A limit that is reached, a review that
 runs already and reviews that were switched off are said at once.
 
-**Questions.** `/ask <question>` or `/sor`, in the chat of the channel. They are a setting of their own (`questions`), off by default.
+**Questions.** `/ask <question>` or `/sor`, in the chat of the channel. Without the command too: in a private chat with the bot, and as a reply to an answer. Other text in a group is ignored. They are a setting of their own (`questions`), off by default.
 
 - The question goes through `security_questions` like a review through `security_reviews`: same process, key, consent, masking, marking, limits (§5) and daily limit. It is taken before waiting reviews. An organization has one open question at a time (partial unique index), and the
   same message is never asked twice.
