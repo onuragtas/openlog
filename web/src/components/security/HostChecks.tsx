@@ -42,7 +42,7 @@ export function HostChecks({ checks }: { checks: SecuritySensorDetail["checks"] 
               <TableRow key={c.check} className="align-top">
                 <TableCell className="max-w-160 whitespace-normal">
                   <p className="font-medium">{translateOptional(`security.host.checks.names.${c.check}`, c.check)}</p>
-                  {c.error && <OutsideText className="text-xs text-warning">{c.error}</OutsideText>}
+                  {c.error && <OutsideText className="text-xs">{c.error}</OutsideText>}
                   {c.notes.map((n) => (
                     <OutsideText key={n} className="text-xs text-muted-foreground">
                       {n}
