@@ -91,10 +91,31 @@ func (t *tracker) pass(ctx context.Context, r files.Result, db packages, now tim
 		}
 		slices.Sort(gone)
 	}
-	if len(differ) == 0 && len(gone) == 0 {
+	var fleeting []string
+	if r.Err == nil {
+		for p, h := range t.held {
+			if _, known := t.known[p]; !known && !there[p] && !h.removed {
+				fleeting = append(fleeting, p)
+			}
+		}
+		slices.Sort(fleeting)
+	}
+	if len(differ) == 0 && len(gone) == 0 && len(fleeting) == 0 {
 		return changed, removed
 	}
 	busy := db.Busy()
+	for _, p := range fleeting {
+		// It came and went while it was held back. Once it is said that it was there, the next pass finds it gone.
+		h := t.held[p]
+		if busy && now.Sub(h.since) < holdFor {
+			continue
+		}
+		delete(t.held, p)
+		if !files.Unpacking(p) {
+			t.known[p] = h.file
+			changed = append(changed, h.file)
+		}
+	}
 	wait := func(p string) (since time.Time, hold bool) {
 		h, held := t.held[p]
 		if !held {

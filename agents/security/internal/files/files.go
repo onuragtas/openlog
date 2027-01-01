@@ -18,6 +18,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -161,11 +162,17 @@ func (r *reader) read(p string, deep bool, depth int) {
 	}
 }
 
+var unpacking = regexp.MustCompile(`\.dpkg-(new|tmp)$|;[0-9a-f]{8}$`)
+
+// Unpacking reports whether a name is one dpkg or rpm gives a file before it is moved to its place. dpkg leaves configuration files under it between its two steps, when
+// it is not running. Nothing that reads the watched directories takes files of that name. A setuid program of that name can be run, and is reported like any other.
+func Unpacking(p string) bool { return unpacking.MatchString(p) }
+
 // notJobs are files at(1) keeps for itself next to its jobs.
 var notJobs = []string{"/var/spool/cron/atjobs/.SEQ", "/var/spool/cron/atjobs/.lockfile"}
 
 func (r *reader) add(p string, fi fs.FileInfo) {
-	if slices.Contains(notJobs, p) || strings.HasPrefix(p, "/var/spool/cron/atspool/") {
+	if Unpacking(p) || slices.Contains(notJobs, p) || strings.HasPrefix(p, "/var/spool/cron/atspool/") {
 		return
 	}
 	if len(p) > sensorevent.MaxPath || strings.ContainsRune(p, 0) {

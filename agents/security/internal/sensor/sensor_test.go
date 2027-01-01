@@ -95,6 +95,13 @@ func TestTracker(t *testing.T) {
 	db.busy = false
 	want("and is back", result("/p=2", "/q=1", "/a=4"), "/a=4 false")
 
+	db.busy = true
+	want("came", result("/p=2", "/q=1", "/a=4", "/tmp=1", "/x.dpkg-new=1"))
+	want("and went", result("/p=2", "/q=1", "/a=4"))
+	db.busy = false
+	want("said", result("/p=2", "/q=1", "/a=4"), "/tmp=1 false")
+	want("and gone", result("/p=2", "/q=1", "/a=4"), "-/tmp false")
+
 	delete(db.shipped, "/q")
 	want("a package was removed", result("/p=2", "/a=4"), "-/q true")
 	want("a file was deleted", result("/a=4"), "-/p false")
