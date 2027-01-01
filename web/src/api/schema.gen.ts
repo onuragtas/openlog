@@ -3280,6 +3280,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Listening ports that are not new (security-operations.md §7), those that a person expects first. What a host learned is also in /security/learned with the rule openlog.host-new-port. Admin or higher. Older servers answer 404. */
+        get: operations["listSecurityPorts"];
+        put?: never;
+        /** @description Marks a port as expected on a host or on every host; an open finding about it closes within minutes. One about the same is replaced. Admin or higher; audit event security.port.expect. */
+        post: operations["expectSecurityPort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/ports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Takes a port back. While something listens on it there, it is a new finding within minutes, also while the host still learns. Of one for every host only that is removed; a host that had learned the port by itself keeps it. Admin or higher; audit event security.port.remove. */
+        delete: operations["removeSecurityPort"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/import": {
         parameters: {
             query?: never;
@@ -8466,6 +8503,31 @@ export interface components {
             has_more: boolean;
             keep_days: number;
         };
+        SecurityPort: {
+            /** Format: uuid */
+            id: string;
+            /** @description Empty = every host */
+            host_id: string;
+            host_name: string;
+            /** @enum {string} */
+            protocol: "tcp" | "udp";
+            /** @description 0 = every port above 32767 that the program takes */
+            port: number;
+            /** @description Path of the executable with # for its numbers, or image:<repository>; empty = it could not be read */
+            program: string;
+            /**
+             * @description reported: it was new and is or was a finding. expected: a person decided
+             * @enum {string}
+             */
+            state: "learned" | "reported" | "expected";
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** @description Empty unless a person decided */
+            decided_by_email: string;
+            note: string;
+        };
         /** @description Hosts are named by id or name; empty or `*` is every host. Times are a day or RFC 3339. A field that is not listed here is an error. */
         SecurityImportFile: {
             /** @enum {string} */
@@ -8512,6 +8574,7 @@ export interface components {
                  * @enum {string}
                  */
                 protocol: "tcp" | "udp";
+                /** @description 0 = every port above 32767 */
                 port: number;
                 /** @description The executable, or image:<repository> for a container */
                 program: string;
@@ -23119,6 +23182,106 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             504: components["responses"]["Timeout"];
+        };
+    };
+    listSecurityPorts: {
+        parameters: {
+            query?: {
+                /** @description Absent = all three */
+                state?: "learned" | "reported" | "expected";
+                /** @description Its own */
+                host_id?: string;
+                /** @description Substring of port, program, host or note, ignoring case */
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of ports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ports: components["schemas"]["SecurityPort"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    expectSecurityPort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Empty = every host */
+                    host_id?: string;
+                    /**
+                     * @default tcp
+                     * @enum {string}
+                     */
+                    protocol?: "tcp" | "udp";
+                    /** @description 0, or any above 32767, is every port above 32767 that the program takes */
+                    port: number;
+                    /** @description Path of the executable, or image:<repository> for a container */
+                    program: string;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityPort"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    removeSecurityPort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     importSecurity: {

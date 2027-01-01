@@ -566,14 +566,34 @@ export const securityCoverageQuery = () =>
     refetchInterval: SECURITY_REFRESH_MS,
   });
 
-/** One page of the kept log lines; the next one ends where this one did. */
-export const securityLogQuery = (filter: { host_id?: string; q?: string; from: string; to?: string }) =>
+export const SECURITY_LOG_PAGE = 100;
+
+/** One page of the kept log lines. A further page is asked with the `to` of the first answer, so that lines that arrive meanwhile move nothing. */
+export const securityLogQuery = (filter: { host_id?: string; q?: string; from: string; to?: string; offset: number }) =>
   queryOptions({
     queryKey: ["security", "log", filter],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/log", { params: { query: { ...filter, limit: 100 } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/log", { params: { query: { ...filter, limit: SECURITY_LOG_PAGE } }, signal })),
     placeholderData: keepPreviousData,
   });
 
 export async function importSecurity(file: SecurityImportFile, dryRun: boolean): Promise<SecurityImportReport> {
   return unwrap(await api.POST("/api/v1/security/import", { body: { file, dry_run: dryRun } }));
+}
+
+export type SecurityPort = S["SecurityPort"];
+export type SecurityPortInput = NonNullable<operations["expectSecurityPort"]["requestBody"]>["content"]["application/json"];
+
+export const securityPortsQuery = (filter: { state?: SecurityPort["state"]; host_id?: string; q?: string }, page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "ports", filter, page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/ports", { params: { query: { ...filter, limit: page.limit, offset: page.offset } }, signal })),
+    placeholderData: keepPreviousData,
+  });
+
+export async function expectSecurityPort(input: SecurityPortInput): Promise<SecurityPort> {
+  return unwrap(await api.POST("/api/v1/security/ports", { body: input }));
+}
+
+export async function removeSecurityPort(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/ports/{id}", { params: { path: { id } } }));
 }

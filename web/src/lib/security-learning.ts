@@ -5,6 +5,7 @@ import type { SecurityExpectable, SecurityLearning, SecurityLearningRule } from 
 export const SSH_RULE = "openlog.ssh-login-new-source";
 export const SUDO_RULE = "openlog.sudo-new-user";
 export const OUTBOUND_RULE = "openlog.sensor-outbound";
+export const PORT_RULE = "openlog.host-new-port";
 
 /** strict: reports everything that is not expected. silent: reports nothing whatever it sees. waiting: no host sends what it reads. */
 export type LearningState = "strict" | "silent" | "learning" | "learned" | "waiting";

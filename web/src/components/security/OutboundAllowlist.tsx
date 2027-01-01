@@ -377,13 +377,14 @@ function Alerts({ outbound }: { outbound: SecurityOutbound }) {
   const locale = i18n.resolvedLanguage ?? "en";
   const queryClient = useQueryClient();
   const save = useMutation({
-    mutationFn: (enabled: boolean) => setSecurityOutboundAlerts(enabled),
-    onSuccess: (_, enabled) => queryClient.setQueryData(securityOutboundQuery().queryKey, (o) => o && { ...o, alerts_enabled: enabled }),
+    mutationFn: setSecurityOutboundAlerts,
+    onSuccess: (_, set) => queryClient.setQueryData(securityOutboundQuery().queryKey, (o) => o && { ...o, alerts_enabled: set.enabled, ...(o.learned_counts === undefined ? {} : { learned_counts: set.learned_counts }) }),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY }),
   });
+  const counts = outbound.learned_counts; // missing from older servers, where nothing that was learned counts
   const toggle = (
     <label className="flex w-fit items-center gap-2 text-sm font-medium">
-      <input type="checkbox" role="switch" checked={outbound.alerts_enabled} disabled={save.isPending} onChange={(e) => save.mutate(e.target.checked)} />
+      <input type="checkbox" role="switch" checked={outbound.alerts_enabled} disabled={save.isPending} onChange={(e) => save.mutate({ enabled: e.target.checked, ...(counts === undefined ? {} : { learned_counts: counts }) })} />
       {t("security.outbound.alerts")}
     </label>
   );
@@ -391,6 +392,17 @@ function Alerts({ outbound }: { outbound: SecurityOutbound }) {
     <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
       <SecurityWrite>{toggle}</SecurityWrite>
       <p className="text-sm text-muted-foreground">{t("security.outbound.alertsHint")}</p>
+      {counts !== undefined && (
+        <SecurityWrite>
+          <div className="flex flex-col gap-1">
+            <label className="flex w-fit items-center gap-2 text-sm font-medium">
+              <input type="checkbox" role="switch" checked={counts} disabled={save.isPending || !outbound.alerts_enabled} onChange={(e) => save.mutate({ enabled: outbound.alerts_enabled, learned_counts: e.target.checked })} />
+              {t("security.outbound.learnedCounts")}
+            </label>
+            <p className="text-sm text-muted-foreground">{t("security.outbound.learnedCountsHint")}</p>
+          </div>
+        </SecurityWrite>
+      )}
       <FormError error={save.error} />
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm" data-testid="outbound-hosts">
         {(["learning", "learned"] as const).map((k) => (

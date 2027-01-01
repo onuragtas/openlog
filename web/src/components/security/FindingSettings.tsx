@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FIX_SEVERITIES } from "@/lib/security";
+import { decoyNames } from "@/lib/security-operations";
 
 const MAX_CHANNELS = 20;
 
@@ -39,6 +40,11 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
   const [digest, setDigest] = useState(settings.digest_enabled);
   const [hour, setHour] = useState(settings.digest_hour);
   const [timezone, setTimezone] = useState(settings.digest_timezone);
+  // The rest is missing from older servers, and then neither shown nor sent.
+  const [daily, setDaily] = useState(settings.digest_daily);
+  const [language, setLanguage] = useState(settings.language);
+  const [decoys, setDecoys] = useState(() => settings.decoy_users?.join("\n"));
+  const [keepDays, setKeepDays] = useState(() => settings.log_keep_days?.toString());
   const save = useMutation({
     mutationFn: (input: SecuritySettings) => updateSecuritySettings(input),
     onSuccess: (next) => {
@@ -62,6 +68,10 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
           digest_hour: hour,
           digest_timezone: timezone.trim(),
           ...(from ? { notify_severity: from } : {}),
+          ...(daily !== undefined ? { digest_daily: daily } : {}),
+          ...(language !== undefined ? { language } : {}),
+          ...(decoys !== undefined ? { decoy_users: decoyNames(decoys) } : {}),
+          ...(keepDays !== undefined ? { log_keep_days: Number(keepDays) } : {}),
         });
       }}
     >
@@ -121,6 +131,17 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
           <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} />
           {t("security.settings.digestEnabled")}
         </label>
+        {daily !== undefined && (
+          <div className="flex flex-col gap-1">
+            <label className="flex w-fit items-center gap-2 text-sm">
+              <input type="checkbox" checked={daily} disabled={!digest} onChange={(e) => setDaily(e.target.checked)} aria-describedby={`${id}-daily-hint`} />
+              {t("security.settings.digestDaily")}
+            </label>
+            <p id={`${id}-daily-hint`} className="max-w-prose text-xs text-muted-foreground">
+              {t("security.settings.digestDailyHint")}
+            </p>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id={`${id}-hour`} label={t("security.settings.digestHour")}>
             <NativeSelect id={`${id}-hour`} disabled={!digest} value={String(hour)} onChange={(e) => setHour(Number(e.target.value))}>
@@ -136,6 +157,44 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
           </Field>
         </div>
       </Section>
+
+      {language !== undefined && (
+        <Section title={t("security.settings.language")} description={t("security.settings.languageHint")}>
+          <Field id={`${id}-language`} label={t("security.settings.language")} className="sm:w-80">
+            <NativeSelect id={`${id}-language`} value={language} onChange={(e) => setLanguage(e.target.value as typeof language)}>
+              <option value="">{t("security.settings.languageOrg")}</option>
+              <option value="en">English</option>
+              <option value="tr">Türkçe</option>
+            </NativeSelect>
+          </Field>
+        </Section>
+      )}
+
+      {decoys !== undefined && (
+        <Section title={t("security.settings.decoys")} description={t("security.settings.decoysHint")}>
+          <Field id={`${id}-decoys`} label={t("security.settings.decoyNames")} hint={t("security.settings.decoyNamesHint")} className="sm:w-96">
+            <textarea
+              id={`${id}-decoys`}
+              rows={3}
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder="svc-archive-old"
+              className="rounded-md border border-input bg-background px-3 py-2 font-mono text-sm shadow-xs"
+              value={decoys}
+              onChange={(e) => setDecoys(e.target.value)}
+              aria-describedby={`${id}-decoys-hint`}
+            />
+          </Field>
+        </Section>
+      )}
+
+      {keepDays !== undefined && (
+        <Section title={t("security.settings.logKeep")} description={t("security.settings.logKeepHint")}>
+          <Field id={`${id}-keep`} label={t("security.settings.logKeepDays")} hint={t("security.settings.logKeepDaysHint")} className="sm:w-80">
+            <Input id={`${id}-keep`} type="number" inputMode="numeric" required min={14} max={365} step={1} value={keepDays} onChange={(e) => setKeepDays(e.target.value)} aria-describedby={`${id}-keep-hint`} />
+          </Field>
+        </Section>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <WriteGuard>
