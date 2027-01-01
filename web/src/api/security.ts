@@ -381,8 +381,8 @@ export async function deleteSecurityOutboundRule(id: string): Promise<void> {
   expectOk(await api.DELETE("/api/v1/security/outbound/rules/{id}", { params: { path: { id } } }));
 }
 
-export async function setSecurityOutboundAlerts(enabled: boolean): Promise<void> {
-  expectOk(await api.PUT("/api/v1/security/outbound/alerts", { body: { enabled } }));
+export async function setSecurityOutboundAlerts(input: { enabled: boolean; learned_counts?: boolean }): Promise<void> {
+  expectOk(await api.PUT("/api/v1/security/outbound/alerts", { body: input }));
 }
 
 // ---- What the learning rules know, and what is expected (docs/contracts/security.md §4.1, D-183) ----
@@ -507,4 +507,73 @@ export async function testSecurityCheck(hostId: string, query: SecurityCheckQuer
     test = unwrap(await api.GET("/api/v1/security/checks/tests/{test_id}", { params: { path: { test_id: test.id } } }));
   }
   return test;
+}
+
+// ---- Watching the watcher (docs/contracts/security-operations.md, D-185). An older server answers 404. ----
+
+export type SecurityExceptionPattern = S["SecurityExceptionPattern"];
+export type SecurityExceptionPatternInput = S["SecurityExceptionPatternInput"];
+export type SecurityProtectionChange = S["SecurityProtectionChange"];
+export type SecurityCoverage = S["SecurityCoverage"];
+export type SecurityCoverageArea = SecurityCoverage["areas"][number];
+export type SecurityCoverageHost = SecurityCoverage["hosts"][number];
+export type SecurityLog = S["SecurityLog"];
+export type SecurityImportFile = S["SecurityImportFile"];
+export type SecurityImportReport = S["SecurityImportReport"];
+
+export const securityPatternsQuery = (state: "active" | "ended", page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "patterns", state, page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/exception-patterns", { params: { query: { state, limit: page.limit, offset: page.offset } }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export async function createSecurityPattern(input: SecurityExceptionPatternInput): Promise<{ accepted: number }> {
+  return unwrap(await api.POST("/api/v1/security/exception-patterns", { body: input }));
+}
+
+/** How many open findings a pattern would accept; nothing is stored. */
+export async function previewSecurityPattern(input: { rule_id: string; host_id: string; item: string }): Promise<{ findings: number; examples: string[] }> {
+  return unwrap(await api.POST("/api/v1/security/exception-patterns/preview", { body: input }));
+}
+
+export async function endSecurityPattern(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/exception-patterns/{id}", { params: { path: { id } } }));
+}
+
+/** "This is expected" for a port or a connection; answers how many findings that closed. */
+export async function allowSecurityFinding(id: string, input: { every_host: boolean; note: string }): Promise<number> {
+  return unwrap(await api.POST("/api/v1/security/findings/{id}/allow", { params: { path: { id } }, body: input })).closed;
+}
+
+export const securityProtectionQuery = (page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "protection", page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/protection/changes", { params: { query: page }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export async function undoSecurityProtection(id: string): Promise<SecurityProtectionChange> {
+  return unwrap(await api.POST("/api/v1/security/protection/changes/{id}/undo", { params: { path: { id } } }));
+}
+
+export const securityCoverageQuery = () =>
+  queryOptions({
+    queryKey: ["security", "coverage"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/coverage", { signal })),
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+/** One page of the kept log lines; the next one ends where this one did. */
+export const securityLogQuery = (filter: { host_id?: string; q?: string; from: string; to?: string }) =>
+  queryOptions({
+    queryKey: ["security", "log", filter],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/log", { params: { query: { ...filter, limit: 100 } }, signal })),
+    placeholderData: keepPreviousData,
+  });
+
+export async function importSecurity(file: SecurityImportFile, dryRun: boolean): Promise<SecurityImportReport> {
+  return unwrap(await api.POST("/api/v1/security/import", { body: { file, dry_run: dryRun } }));
 }
