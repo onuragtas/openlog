@@ -279,7 +279,7 @@ func (s *Store) RemoveScanner(ctx context.Context, orgID, id string, a Actor) (r
 }
 
 // scannerEnvironment are the settings a scanner can have from its environment, as it reports them.
-var scannerEnvironment = []string{"api_key", "scans", "nuclei_rate", "ct_url", "github_api_url", "github_token"}
+var scannerEnvironment = []string{"api_key", "scans", "nuclei_rate", "ct_url", "nuclei_templates_url", "github_api_url", "github_token"}
 
 // normalizeEnvironment keeps what is known. The value of a secret is never kept, even if a scanner sent it.
 func normalizeEnvironment(in map[string]string) map[string]string {

@@ -60,6 +60,7 @@ type scannerGitHubJSON struct {
 
 type scannerOptionsJSON struct {
 	NucleiRate    int               `json:"nuclei_rate"`
+	NucleiUpdates bool              `json:"nuclei_updates"`
 	DisabledScans []string          `json:"disabled_scans"`
 	CTURL         string            `json:"ct_url"`
 	GitHub        scannerGitHubJSON `json:"github"`
@@ -68,7 +69,7 @@ type scannerOptionsJSON struct {
 }
 
 func (s *Server) scannerOptionsResponse(x *security.ScannerConfig) scannerOptionsJSON {
-	out := scannerOptionsJSON{NucleiRate: x.NucleiRate, DisabledScans: x.DisabledScans, CTURL: x.CTURL, SecretsConfigured: s.security.SecretsConfigured(),
+	out := scannerOptionsJSON{NucleiRate: x.NucleiRate, NucleiUpdates: x.NucleiUpdates, DisabledScans: x.DisabledScans, CTURL: x.CTURL, SecretsConfigured: s.security.SecretsConfigured(),
 		GitHub: scannerGitHubJSON{APIURL: x.GitHubURL(), TokenSet: x.TokenSet, TokenSetAt: optTime(x.TokenSetAt), TokenSetByEmail: x.TokenEmail, TokenUnreadable: x.TokenUnreadable}}
 	if out.NucleiRate == 0 {
 		out.NucleiRate = security.DefaultNucleiRate
@@ -130,7 +131,9 @@ func (s *Server) removeScanner(w http.ResponseWriter, r *http.Request, p *auth.P
 
 func (s *Server) updateScannerOptions(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
 	var in struct {
-		NucleiRate    int      `json:"nuclei_rate"`
+		NucleiRate int `json:"nuclei_rate"`
+		// NucleiUpdates: absent = on. A console from before it does not send it.
+		NucleiUpdates *bool    `json:"nuclei_updates"`
 		DisabledScans []string `json:"disabled_scans"`
 		CTURL         string   `json:"ct_url"`
 		GitHubAPIURL  string   `json:"github_api_url"`
@@ -140,7 +143,7 @@ func (s *Server) updateScannerOptions(w http.ResponseWriter, r *http.Request, p 
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	x, err := s.security.UpdateScannerConfig(r.Context(), p.OrgID, security.ScannerConfig{NucleiRate: in.NucleiRate, DisabledScans: in.DisabledScans, CTURL: in.CTURL,
+	x, err := s.security.UpdateScannerConfig(r.Context(), p.OrgID, security.ScannerConfig{NucleiRate: in.NucleiRate, NucleiUpdates: in.NucleiUpdates == nil || *in.NucleiUpdates, DisabledScans: in.DisabledScans, CTURL: in.CTURL,
 		GitHubAPIURL: in.GitHubAPIURL}, in.GitHubToken, s.securityActor(r, p))
 	if errors.Is(err, security.ErrNoSecretsKey) {
 		return &apiError{http.StatusConflict, "failed_precondition", err.Error()}
@@ -202,7 +205,7 @@ func (s *Server) scannerConfig(w http.ResponseWriter, r *http.Request, p *auth.P
 		return err
 	}
 	o := s.scannerOptionsResponse(&x.ScannerConfig)
-	writeJSON(w, http.StatusOK, map[string]any{"revision": x.RevisionName(), "organization": p.OrgName, "instance": x.Instance, "nuclei_rate": o.NucleiRate, "ct_url": o.CTURL,
+	writeJSON(w, http.StatusOK, map[string]any{"revision": x.RevisionName(), "organization": p.OrgName, "instance": x.Instance, "nuclei_rate": o.NucleiRate, "nuclei_updates": o.NucleiUpdates, "ct_url": o.CTURL,
 		"github": map[string]any{"api_url": o.GitHub.APIURL, "token": x.Token, "token_withheld": x.Withheld}})
 	return nil
 }

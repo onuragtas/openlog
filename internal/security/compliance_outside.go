@@ -36,6 +36,7 @@ var outsideRules = []struct {
 	{"domain-certificate-name", Text{"Certificate for a new name", "Yeni bir ad için sertifika"}, []string{"9.5"}, []string{"A.5.14"}},
 	{"domain-lookalike-active", Text{"Similar domain name in use", "Kullanılan benzer alan adı"}, []string{"9.5"}, []string{"A.5.14"}},
 	{"domain-lookalike-registered", Text{"Similar domain name registered", "Kaydedilen benzer alan adı"}, []string{"9.5"}, []string{"A.5.14"}},
+	{"machine-port-new", Text{"New port on a machine without an agent", "Agent'ı olmayan makinede yeni port"}, []string{"1.1"}, []string{"A.5.9"}},
 	{"app-exploited-library", Text{"Application library with an exploited flaw", "Açığı istismar edilen uygulama kütüphanesi"}, []string{"7.7", "16.5"}, []string{"A.8.8"}},
 	{"exposure-sensitive-port", Text{"Database or admin service open to the internet", "İnternete açık veritabanı ya da yönetim servisi"}, []string{"7.6", "4.1"}, []string{"A.8.9"}},
 	{"exposure-port", Text{"Unexpected port open to the internet", "İnternete açık beklenmeyen port"}, []string{"7.6", "4.1"}, []string{"A.8.9"}},
@@ -87,9 +88,11 @@ func compareControls(a, b string) int {
 
 // outsideData says which of these rules have something to look at.
 func (s *Store) outsideData(ctx context.Context, orgID string, now time.Time) (func(name, category string) bool, error) {
-	var github, domain, apps, images, exposure bool
-	if err := s.pool.QueryRow(ctx, `SELECT coalesce(bool_or(scan = $3), false), coalesce(bool_or(scan = $4), false) FROM security_scan_fact_sets WHERE org_id = $1 AND seen_at > $2`,
-		orgID, now.Add(-48*time.Hour), scantarget.ScanGitHub, scantarget.ScanDomain).Scan(&github, &domain); err != nil {
+	var github, domain, apps, images, exposure, ports bool
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce(bool_or(scan = $3), false), coalesce(bool_or(scan = $4), false),
+			EXISTS (SELECT 1 FROM security_scan_fact_sets f JOIN network_discovery d ON d.org_id = f.org_id AND d.alert_new WHERE f.org_id = $1 AND f.kind = $5 AND f.seen_at > $6)
+		FROM security_scan_fact_sets WHERE org_id = $1 AND seen_at > $2`, orgID, now.Add(-48*time.Hour), scantarget.ScanGitHub, scantarget.ScanDomain, FactMachinePort, now.Add(-scanFresh)).
+		Scan(&github, &domain, &ports); err != nil {
 		return nil, err
 	}
 	// The libraries are matched once their advisories were downloaded, which begins with the first application that lists any.
@@ -114,6 +117,9 @@ func (s *Store) outsideData(ctx context.Context, orgID string, now time.Time) (f
 		}
 		if category == CategoryScanChange && strings.HasPrefix(name, "github-") {
 			return github
+		}
+		if name == "machine-port-new" {
+			return ports
 		}
 		return category == CategoryScanChange && domain
 	}, nil

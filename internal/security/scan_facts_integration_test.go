@@ -222,3 +222,37 @@ func TestACompleteRunKeepsWhatItDidNotJudge(t *testing.T) {
 		t.Fatalf("%+v %s", res, got)
 	}
 }
+
+func TestNewPortsOfMachinesWithoutAnAgent(t *testing.T) {
+	e := newEnv(t)
+	key := e.scanning()
+	_, err := e.s.AddScanTarget(e.ctx, e.org, ScanTarget{Kind: "network", Ref: "192.168.10.0/24", Name: "192.168.10.0/24", IntervalDays: 1}, e.actor)
+	e.must(err)
+	look := func(machines ...ProbedMachine) string {
+		t.Helper()
+		target, scan, reason, err := e.s.ScanDue(e.ctx, e.org, []string{"discovery"}, nil)
+		e.must(err)
+		if target == nil {
+			t.Fatal(reason)
+		}
+		j, err := e.s.StartScan(e.ctx, e.org, target, scan, "s1", key, []string{"192.168.10.0/24"}, false)
+		e.must(err)
+		e.must(e.s.SaveProbe(e.ctx, e.org, j.ID, key, nil, machines))
+		e.finish(j, key, RunComplete)
+		e.advance(24 * time.Hour)
+		return e.openTitles()
+	}
+	m := func(address string, ports ...int) ProbedMachine { return ProbedMachine{Address: address, Ports: ports} }
+	look(m("192.168.10.5", 22))
+	if got := look(m("192.168.10.5", 22, 80)); got != "" {
+		t.Fatalf("reported although new machines are not: %s", got)
+	}
+	e.exec(`INSERT INTO network_discovery (org_id, alert_new) VALUES ($1, true) ON CONFLICT (org_id) DO UPDATE SET alert_new = true`, e.org)
+	// A machine that answers for the first time has no new ports, and one that is gone has none either.
+	if got := look(m("192.168.10.5", 22, 80, 23), m("192.168.10.6", 445)); got != "machine-port-new:medium:New open port on 192.168.10.5: 23" {
+		t.Fatal(got)
+	}
+	if got := look(m("192.168.10.6", 445)); got != "machine-port-new:medium:New open port on 192.168.10.5: 23" {
+		t.Fatal(got)
+	}
+}

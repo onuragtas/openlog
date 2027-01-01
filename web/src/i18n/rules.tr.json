@@ -1090,5 +1090,15 @@
     "false_positives": [
       "Dağıtımın sürümü değiştirmeden düzelttiği bir paket."
     ]
+  },
+  "openlog.machine-port-new": {
+    "title": "Agent'ı olmayan bir makinede yeni açık port",
+    "finding_en": "New open port on {Where}: {Object}",
+    "finding": "{Where} makinesinde yeni açık port: {Object}",
+    "description": "Agent'ı olmayan bir makine, ağının son keşfinde kapalı olan bir porttan cevap veriyor. Yalnız yeni makinelerin bildirilmesi açıksa bildirilir; bu ayar agent'ı olmayan makineler sayfasındadır.",
+    "remediation": "Makinenin ne olduğunu ve kimin değiştirdiğini bulun. Agent'ı olmayan makineler sayfası bütün açık portlarını gösterir. Sizin bir sunucunuzsa agent kurun.",
+    "false_positives": [
+      "Adres artık başka bir cihazın."
+    ]
   }
 }

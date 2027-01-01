@@ -38,6 +38,9 @@ const (
 	FactMailServers     = "mail_servers"
 	FactCertificateName = "certificate_name"
 	FactLookalike       = "lookalike"
+
+	// FactMachinePort is an open port of a machine without an agent, by its address. openlog makes this list itself, from what a discovery sends.
+	FactMachinePort = "machine_port"
 )
 
 // Values of a fact that mean something to the rules.
@@ -171,7 +174,7 @@ func access(v string) int {
 func (c *factChange) state() string {
 	added, changed := c.what == factAdded, c.what == factChanged
 	switch c.kind {
-	case FactAccessKey, FactSigningKey, FactEmail, FactApp, FactMember, FactDeployKey, FactCertificateName, FactCloneSpike:
+	case FactAccessKey, FactSigningKey, FactEmail, FactApp, FactMember, FactDeployKey, FactCertificateName, FactCloneSpike, FactMachinePort:
 		if added {
 			return c.kind + "_new"
 		}

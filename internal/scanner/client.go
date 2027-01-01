@@ -86,7 +86,9 @@ type RemoteConfig struct {
 	Organization string `json:"organization"`
 	NucleiRate   int    `json:"nuclei_rate"`
 	CTURL        string `json:"ct_url"` // "off" = none
-	GitHub       struct {
+	// NucleiUpdates is missing from an older openlog.
+	NucleiUpdates *bool `json:"nuclei_updates"`
+	GitHub        struct {
 		APIURL string `json:"api_url"`
 		Token  string `json:"token"`
 		// Withheld says why there is no token although one is stored.

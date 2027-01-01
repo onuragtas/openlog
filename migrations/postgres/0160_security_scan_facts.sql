@@ -35,5 +35,7 @@ CREATE TABLE IF NOT EXISTS security_scan_facts (
 
 -- A scan that only reads public records or an API: it runs several times a day, outside the time window and while the machine is busy.
 ALTER TABLE security_scan_jobs ADD COLUMN IF NOT EXISTS light boolean NOT NULL DEFAULT false;
+-- Newer templates of Nuclei are fetched without waiting for a release of openlog.
+ALTER TABLE security_scan_options ADD COLUMN IF NOT EXISTS nuclei_updates boolean NOT NULL DEFAULT true;
 -- Accounts and domains that wait for their next night are looked at now. An older api pod still waits for the window.
 UPDATE security_scan_checks SET next_run_at = now() WHERE scan IN ('github', 'domain') AND next_run_at > now();

@@ -44,6 +44,8 @@ type Config struct {
 	TrivyPath       string
 	NucleiPath      string
 	NucleiTemplates string
+	// TemplatesURL is where newer templates come from, "" = nowhere (templates.go).
+	TemplatesURL string
 	// NucleiRate is requests per second.
 	NucleiRate int
 
@@ -110,8 +112,9 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		LogLevel: str("OPENLOG_LOG_LEVEL", "info"), WorkDir: str("OPENLOG_SCANNER_WORK_DIR", os.TempDir()), CacheDir: str("OPENLOG_SCANNER_CACHE_DIR", os.TempDir()),
 		AliveFile: str("OPENLOG_SCANNER_ALIVE_FILE", os.TempDir()+"/openlog-scanner-alive"),
 		TrivyPath: str("OPENLOG_SCANNER_TRIVY_PATH", ""), NucleiPath: str("OPENLOG_SCANNER_NUCLEI_PATH", ""), NucleiTemplates: str("OPENLOG_SCANNER_NUCLEI_TEMPLATES", ""),
-		NucleiRate: number("OPENLOG_SCANNER_NUCLEI_RATE", 30, 1, 500),
-		OpenVASURL: webURL("OPENLOG_SCANNER_OPENVAS_URL", "", false), OpenVASKey: secret("OPENLOG_SCANNER_OPENVAS_API_KEY"),
+		TemplatesURL: webURL("OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL", DefaultTemplatesURL, false),
+		NucleiRate:   number("OPENLOG_SCANNER_NUCLEI_RATE", 30, 1, 500),
+		OpenVASURL:   webURL("OPENLOG_SCANNER_OPENVAS_URL", "", false), OpenVASKey: secret("OPENLOG_SCANNER_OPENVAS_API_KEY"),
 		OpenVASFeedDir: str("OPENLOG_SCANNER_OPENVAS_FEED_DIR", ""),
 		GitHubURL:      webURL("OPENLOG_SCANNER_GITHUB_API_URL", "https://api.github.com", false), GitHubToken: secret("OPENLOG_SCANNER_GITHUB_TOKEN"),
 		CTURL: webURL("OPENLOG_SCANNER_CT_URL", "https://crt.sh", false),
@@ -122,7 +125,7 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 	c.EnrollCode, c.StateDir = secret("OPENLOG_SCANNER_ENROLL_CODE"), str("OPENLOG_SCANNER_STATE_DIR", "/var/lib/openlog-scanner")
 	c.Environment = map[string]string{}
 	for key, name := range map[string]string{"scans": "OPENLOG_SCANNER_SCANS", "nuclei_rate": "OPENLOG_SCANNER_NUCLEI_RATE", "ct_url": "OPENLOG_SCANNER_CT_URL",
-		"github_api_url": "OPENLOG_SCANNER_GITHUB_API_URL"} {
+		"nuclei_templates_url": "OPENLOG_SCANNER_NUCLEI_TEMPLATES_URL", "github_api_url": "OPENLOG_SCANNER_GITHUB_API_URL"} {
 		if v := str(name, ""); v != "" {
 			c.Environment[key] = v
 		}
