@@ -49,6 +49,7 @@ func newEngines(cfg Config, remote *RemoteConfig) map[string]Engine {
 	gh := githubEngine(cfg, remote)
 	add("github", gh, gh != nil)
 	add("domain", NewDomain(nil, ct), true)
+	add("discovery", NewDiscovery(rate), true)
 	return engines
 }
 

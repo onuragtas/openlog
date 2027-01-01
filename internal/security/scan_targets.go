@@ -62,7 +62,7 @@ func (s *Store) ScanTarget(ctx context.Context, orgID, id string) (*ScanTarget, 
 func (s *Store) AddScanTarget(ctx context.Context, orgID string, in ScanTarget, a Actor) (*ScanTarget, error) {
 	scans := scantarget.Scans[in.Kind]
 	if len(scans) == 0 {
-		return nil, invalid("kind", "must be host, domain, image or github")
+		return nil, invalid("kind", "must be host, domain, image, github or network")
 	}
 	if in.IntervalDays < 1 || in.IntervalDays > 90 {
 		return nil, invalid("interval_days", "must be between 1 and 90")

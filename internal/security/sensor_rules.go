@@ -40,6 +40,7 @@ const (
 	StateSensorDegraded   = "sensor_degraded"
 	StateEventsLost       = "events_lost"
 	StatePackageExploited = "package_exploited"
+	StateMachineNew       = "machine_new"
 )
 
 // What happens at the sign-in (field State).

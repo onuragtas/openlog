@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -100,6 +101,9 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 		for _, o := range s.match(&e, now[i].text) {
 			o.Kind, o.Scope, o.HostVerified, o.ObservedAt = KindState, "host-state:"+state, nil, s.now
 			o.Urgent = state == StateSensorSilent || state == StateKeyPending || state == StatePackageExploited
+			if network, ok := strings.CutPrefix(o.Subject.ID, NetworkObserver); ok {
+				o.Subject.Type, o.Subject.ID = "network", network // the scanner saw it, not a host
+			}
 			obs = append(obs, o)
 		}
 	}

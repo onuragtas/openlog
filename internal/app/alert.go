@@ -161,6 +161,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	findings := security.NewEngine(security.NewStore(pool, a.PublicURL), security.ClickHouseLogs{DB: db}, security.EngineOptions{
 		Sensor:   security.ClickHouseSensor{DB: db},
 		Vulns:    security.ClickHouseVulns{DB: db},
+		Machines: security.ClickHouseMachines{DB: db},
 		Instance: instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
 	go func() { defer wg.Done(); findings.Run(ctx) }()

@@ -126,6 +126,7 @@ var checkTitles = map[string]Text{
 	rulePrefix + "host-silent":                {"Host stopped reporting", "Sunucu veri göndermeyi bıraktı"},
 	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı sunucudan gelmeyen veri"},
 	rulePrefix + "host-exploited-package":     {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
+	rulePrefix + "machine-new":                {"New machine on the network", "Ağda yeni makine"},
 	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni sunucu anahtarı onay bekliyor"},
 	rulePrefix + "signin-failures":            {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
 	rulePrefix + "signin-after-failures":      {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
@@ -153,7 +154,7 @@ var frameworks = []struct {
 	controls []controlSpec
 }{
 	{"cis-v8", "CIS Controls v8", 153, []controlSpec{
-		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, []string{CheckInventory}},
+		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, append([]string{CheckInventory}, rules("machine-new")...)},
 		{"2.1", Text{"Know the installed software", "Kurulu yazılımı bil"}, []string{CheckInventory}},
 		{"5.1", Text{"Know every account", "Her hesabı bil"}, rules("account-created")},
 		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-privilege-gain")},
@@ -170,7 +171,7 @@ var frameworks = []struct {
 		{"16.12", Text{"Check source code for flaws", "Kaynak kodda hata ara"}, []string{CheckScanCode}},
 	}},
 	{"iso-27001-2022", "ISO/IEC 27001:2022 Annex A", 93, []controlSpec{
-		{"A.5.9", Text{"Know the assets", "Varlıkları bil"}, []string{CheckInventory}},
+		{"A.5.9", Text{"Know the assets", "Varlıkları bil"}, append([]string{CheckInventory}, rules("machine-new")...)},
 		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("account-created", "account-root-id", "host-key-pending", "host-identity-mismatch")},
 		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
@@ -227,8 +228,9 @@ const (
 
 // scanCheck says what a scope is, by its prefix and else by what the scanner is known for; "" when neither tells.
 func scanCheck(scanner, scope string) string {
-	// These look at mail and certificate records, and at the settings of an account: neither is a scan of a web service or of code.
-	if scanner == ScannerName(scantarget.ScanDomain) || scanner == ScannerName(scantarget.ScanGitHub) {
+	// These look at mail and certificate records, at the settings of an account, and at who is on a network: none is a scan of a web
+	// service, of code, or for vulnerabilities.
+	if scanner == ScannerName(scantarget.ScanDomain) || scanner == ScannerName(scantarget.ScanDiscovery) || scanner == ScannerName(scantarget.ScanGitHub) {
 		return ""
 	}
 	kind, _, _ := strings.Cut(strings.ToLower(scope), ":")
@@ -279,12 +281,18 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		FROM security_sensors WHERE org_id = $1 AND last_contact_at > $2`, orgID, now.Add(-sensorSilentAfter)).Scan(&files, &processes, &connections, &sensor, &keys); err != nil {
 		return nil, 0, err
 	}
+	discovery, err := s.Discovery(ctx, orgID)
+	if err != nil {
+		return nil, 0, err
+	}
 	hasData := func(r RuleView) bool {
 		name, category := strings.TrimPrefix(r.ID, "openlog."), ""
 		if r.Rule != nil {
 			category = r.Rule.Category
 		}
 		switch {
+		case name == ruleMachineNew:
+			return discovery.Observers > 0
 		case category == CategorySignIn:
 			return true // openlog counts its own sign-ins
 		case category == CategoryFile:
@@ -306,7 +314,7 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		}
 		st := CheckState{}
 		switch {
-		case !r.Enabled:
+		case !r.Enabled, r.ID == rulePrefix+ruleMachineNew && !discovery.AlertNew: // it has a switch of its own
 			st.Reason = IdleDisabled
 		case r.Error != "" || !running:
 			st.Reason = IdleFailing

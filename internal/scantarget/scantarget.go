@@ -21,6 +21,8 @@ const (
 	KindDomain = "domain"
 	KindImage  = "image"
 	KindGitHub = "github"
+	// KindNetwork is a private network in which machines without an agent are looked for (network.go).
+	KindNetwork = "network"
 )
 
 // Scans.
@@ -30,15 +32,18 @@ const (
 	ScanDomain  = "domain"
 	ScanTrivy   = "trivy"
 	ScanGitHub  = "github"
+	// ScanDiscovery looks who is there and for no holes.
+	ScanDiscovery = "discovery"
 )
 
 // Scans lists what may be run against each kind. Network services of a domain are not in it: its address often belongs to a CDN or a
 // hosting company, and proving the name does not prove the address.
 var Scans = map[string][]string{
-	KindHost:   {ScanOpenVAS},
-	KindDomain: {ScanNuclei, ScanDomain},
-	KindImage:  {ScanTrivy},
-	KindGitHub: {ScanGitHub},
+	KindHost:    {ScanOpenVAS},
+	KindDomain:  {ScanNuclei, ScanDomain},
+	KindImage:   {ScanTrivy},
+	KindGitHub:  {ScanGitHub},
+	KindNetwork: {ScanDiscovery},
 }
 
 func prefixes(list ...string) []netip.Prefix {

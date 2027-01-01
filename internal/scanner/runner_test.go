@@ -28,6 +28,7 @@ type fakeOpenlog struct {
 	beats      int
 	claims     []Claim
 	results    []security.Results
+	machines   []string // bodies, while there is no result yet
 	failFirst  int
 	resultCode int
 }
@@ -56,6 +57,12 @@ func newFakeOpenlog(t *testing.T, j *Job) *fakeOpenlog {
 		case strings.HasSuffix(r.URL.Path, "/heartbeat"):
 			f.beats++
 			_ = json.NewEncoder(w).Encode(map[string]any{"stop": f.stop != "", "reason": f.stop})
+		case strings.HasSuffix(r.URL.Path, "/machines"):
+			b, _ := io.ReadAll(r.Body)
+			if len(f.results) == 0 {
+				f.machines = append(f.machines, string(b))
+			}
+			_, _ = io.WriteString(w, "{}")
 		case strings.HasSuffix(r.URL.Path, "/results"):
 			if f.failFirst > 0 {
 				f.failFirst--

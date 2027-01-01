@@ -42,6 +42,11 @@ type Job struct {
 	MinQoD     int                  `json:"min_qod"`
 	StartedAt  time.Time            `json:"started_at"`
 	DeadlineAt time.Time            `json:"deadline_at"`
+	// Exclude are addresses of a network that have an agent already, which a discovery leaves alone.
+	Exclude []string `json:"exclude"`
+
+	// machines are what a discovery found.
+	machines []security.ProbedMachine
 }
 
 // Claim is what the scanner says when it asks for work.
@@ -156,6 +161,22 @@ func (c *Client) Heartbeat(ctx context.Context, id, phase string, progress int) 
 	}
 	err := c.post(ctx, "/scanner/jobs/"+url.PathEscape(id)+"/heartbeat", map[string]any{"phase": phase, "progress": progress}, &out)
 	return out.Reason, err
+}
+
+// SendMachines sends the machines that a discovery found, before the scan is ended.
+func (c *Client) SendMachines(ctx context.Context, j *Job) error {
+	for wait := time.Second; ; wait = min(2*wait, 30*time.Second) {
+		var out struct{}
+		err := c.post(ctx, "/scanner/jobs/"+url.PathEscape(j.ID)+"/machines", map[string]any{"machines": j.machines}, &out)
+		if err == nil || final(err) || ctx.Err() != nil {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(wait):
+		}
+	}
 }
 
 // resultsPart is how many findings go into one request.

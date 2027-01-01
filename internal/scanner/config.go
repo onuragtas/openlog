@@ -4,7 +4,7 @@
 // Layout: config.go (OPENLOG_SCANNER_*), identity.go (its key and the code it gets it for), client.go (the API), remote.go (settings from the
 // console), runner.go (the loop, one scan at a time), pressure.go (when not to),
 // proxy.go (the only way out for programs that resolve names themselves), and one file per scan: trivy.go, nuclei.go, openvas.go,
-// github.go, domain.go.
+// github.go, domain.go, discovery.go.
 //
 // Everything a scan reads was written by the machine that was scanned. The programs run with an environment of their own, without the
 // API key, and what they print is bounded before it is parsed.
@@ -139,7 +139,7 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		c.Scans = map[string]bool{}
 		for _, name := range strings.Split(v, ",") {
 			switch name = strings.TrimSpace(name); name {
-			case "trivy", "nuclei", "openvas", "github", "domain":
+			case "trivy", "nuclei", "openvas", "github", "domain", "discovery":
 				c.Scans[name] = true
 			default:
 				errs = append(errs, fmt.Errorf("OPENLOG_SCANNER_SCANS: unknown scan %q", name))
