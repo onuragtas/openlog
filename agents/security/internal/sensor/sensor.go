@@ -69,6 +69,8 @@ type Sensor struct {
 	started  time.Time
 	// scanned: the first walk for setuid programs is over.
 	scanned atomic.Bool
+	// hashed: programs without a package, and the files the configuration names, were hashed for the first time.
+	hashed atomic.Bool
 
 	identityMu sync.Mutex
 	hostID     string
@@ -331,6 +333,7 @@ func (s *Sensor) largeLoop(ctx context.Context) {
 	for {
 		s.pass(ctx, s.watched, []string{sensorevent.CategoryWatched})
 		s.pass(ctx, s.programs, []string{sensorevent.CategoryPrograms})
+		s.hashed.Store(true)
 		if !sleep(ctx, suidEvery) {
 			return
 		}
@@ -769,7 +772,7 @@ func (s *Sensor) shedLevel() int {
 // starting reports whether the sensor is still reading the host for the first time.
 func (s *Sensor) starting(now time.Time) bool {
 	up := now.Sub(s.started)
-	return up < startGrace || !s.scanned.Load() && up < scanGrace
+	return up < startGrace || !(s.scanned.Load() && s.hashed.Load()) && up < scanGrace
 }
 
 func (s *Sensor) budgetLoop(ctx context.Context) {
