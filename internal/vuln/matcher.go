@@ -38,9 +38,11 @@ type MatcherOptions struct {
 	// Exploits is where the KEV and EPSS feeds are stored, and ExploitFeeds downloads them (nil: what is stored is used).
 	Exploits     ExploitCatalog
 	ExploitFeeds *ExploitFetcher
-	Log          *slog.Logger
-	Registerer   prometheus.Registerer
-	Now          func() time.Time
+	// Images is where the images of containers are kept (images.go); nil = they are not looked at.
+	Images     ImageStore
+	Log        *slog.Logger
+	Registerer prometheus.Registerer
+	Now        func() time.Time
 }
 
 // Matcher runs the feed sync and the matching.
@@ -149,7 +151,19 @@ func (m *Matcher) once(ctx context.Context) error {
 	if err != nil || len(hosts) == 0 {
 		return err
 	}
-	wanted := Wanted{Releases: HostReleases(hosts)}
+	// Reading or matching the images may fail without taking the hosts with it.
+	var (
+		images    []Image
+		imagesErr error
+	)
+	releases := slices.Clone(hosts)
+	if m.o.Images != nil {
+		images, imagesErr = m.images(ctx)
+		for i := range images {
+			releases = append(releases, Host{Release: images[i].host.Release})
+		}
+	}
+	wanted := Wanted{Releases: HostReleases(releases)}
 	if wanted.Kernels, err = m.kernelSources(ctx); err != nil {
 		return err
 	}
@@ -179,6 +193,12 @@ func (m *Matcher) once(ctx context.Context) error {
 	if err := m.resolveGone(ctx, hosts, now); err != nil {
 		return err
 	}
+	if m.o.Images != nil && imagesErr == nil {
+		imagesErr = m.matchImages(ctx, images, stored, index, now)
+	}
+	if imagesErr != nil {
+		return fmt.Errorf("images of containers: %w", imagesErr)
+	}
 	for _, s := range Severities {
 		m.cFindings.WithLabelValues(s).Set(float64(t.severities[s]))
 	}
@@ -188,7 +208,7 @@ func (m *Matcher) once(ctx context.Context) error {
 	m.cRuns.WithLabelValues("ok").Inc()
 	m.cDuration.Observe(time.Since(start).Seconds())
 	m.o.Log.Info("vulnerability match complete", "hosts", len(hosts), "covered", t.coverage[Covered], "partial", t.coverage[Partial],
-		"not_covered", t.coverage[NotCovered], "findings", t.findings, "written", t.written, "resolved", t.resolved,
+		"not_covered", t.coverage[NotCovered], "images", len(images), "findings", t.findings, "written", t.written, "resolved", t.resolved,
 		"advisories", index.Size(), "duration", time.Since(start).Round(time.Millisecond))
 	return nil
 }

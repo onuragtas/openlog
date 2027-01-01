@@ -158,6 +158,8 @@ type Containers struct {
 	DockerSocket string `yaml:"docker_socket"`
 	// CRISockets are host paths of CRI runtime sockets (containerd, CRI-O); empty disables CRI listing.
 	CRISockets []string `yaml:"cri_sockets"`
+	// Images reads, once per image, which packages the images of the running Docker containers contain.
+	Images bool `yaml:"images"`
 }
 
 // LogsConfig configures log collection from files and journald.
@@ -323,7 +325,7 @@ func DefaultFor(goos string) *Config {
 		Export:    ExportConfig{Timeout: Duration(15 * time.Second), MaxRequestBytes: 4 << 20},
 
 		ProcessMetrics: ProcessMetrics{Enabled: true, TopNCPU: 20, TopNMemory: 20},
-		Containers: Containers{Enabled: true, DockerSocket: "/var/run/docker.sock",
+		Containers: Containers{Enabled: true, Images: true, DockerSocket: "/var/run/docker.sock",
 			CRISockets: []string{"/run/containerd/containerd.sock", "/run/k3s/containerd/containerd.sock", "/var/run/crio/crio.sock"}},
 		Logs: LogsConfig{
 			Enabled: true, ParseSeverity: true, PollInterval: Duration(time.Second), StartAt: "end",

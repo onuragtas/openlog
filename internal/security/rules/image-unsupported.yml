@@ -1,0 +1,25 @@
+title: Image of a version without security updates
+id: openlog.image-unsupported
+status: stable
+description: >-
+  A container runs a version of a program whose release line has ended. Its project publishes no fixes for it any more, so flaws that are found from now
+  on stay open however often the image is pulled.
+references:
+  - https://endoflife.date
+level: high
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: openlog, category: container_image}
+detection:
+  selection: {State: product_ended}
+  condition: selection
+falsepositives:
+  - An image of a company that sells extended support.
+openlog:
+  finding: '{Product} in the image {Image} gets no security updates'
+  item: '{Product}'
+  remediation: >-
+    Plan the move to a supported version, and read its notes on upgrading first. Make a backup before you upgrade a database: a newer version often cannot
+    be undone.
+  tests:
+    - {expect: match, event: {State: 'product_ended', Image: 'postgres:16', Product: 'PostgreSQL 12'}}
+    - {expect: clean, event: {State: 'packages_high', Image: 'postgres:16'}}

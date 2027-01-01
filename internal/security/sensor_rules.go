@@ -79,7 +79,7 @@ var sensorFields = map[string]map[string]bool{
 	CategoryOrigin:     {"State": true, "Kind": true, "Program": true},
 	CategoryScanChange: {"State": true, "Object": true, "Where": true, "Value": true, "Before": true, "Stranger": true},
 	CategoryExposure:   {"State": true, "Port": true, "Service": true, "Address": true},
-	CategoryImage:      {"State": true, "Product": true, "Packages": false, "Until": true},
+	CategoryImage:      {"State": true, "Product": true, "Image": true},
 }
 
 func (r *Rule) checkCategory(y *ruleYAML) error {

@@ -176,7 +176,7 @@ func (s *Store) syncStatesIn(ctx context.Context, orgID, source, scope string, h
 	if err := rows.Err(); err != nil {
 		return res, err
 	}
-	if hosts == nil {
+	if hosts == nil && !strings.HasPrefix(scope, imageScope) { // what is wrong with an image changes while it is open
 		groups = slices.DeleteFunc(groups, func(g *group) bool { return open[g.fp] != "" })
 	}
 	for _, g := range groups { // the same words every hour are no evidence

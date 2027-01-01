@@ -999,5 +999,65 @@
     "false_positives": [
       "Uygulamanın kullanmadığı bir parçadaki açık. Riski gerekçe ve tarihle kabul edin."
     ]
+  },
+  "openlog.image-exploited-package": {
+    "title": "Saldırganların kullandığı bir açığı olan imaj",
+    "finding_en": "Attackers use a vulnerability in the image {Image}",
+    "finding": "Saldırganlar {Image} imajındaki bir açığı kullanıyor",
+    "description": "Bir container, CISA'nın istismar edildiği bilinen açıklar listesindeki bir açığı taşıyan paketle çalışıyor: saldırı yalnız mümkün değil, yapılmış. Container ve paket sayısı ne olursa olsun imaj başına tek bulgu açılır.",
+    "remediation": "İmajın en yeni halini çekin (docker compose pull && docker compose up -d); kendi imajınızı --pull ile yeniden derleyin ki yeni bir temelden başlasın. Eskisini çalıştıran container kalmayınca bulgu yaklaşık bir saat içinde kapanır.",
+    "false_positives": [
+      "İmajdaki programın hiç kullanmadığı bir paket."
+    ]
+  },
+  "openlog.image-critical-packages": {
+    "title": "Kritik açıkları olan imaj",
+    "finding_en": "Critical vulnerabilities with a fix in the image {Image}",
+    "finding": "{Image} imajında düzeltmesi olan kritik açıklar",
+    "description": "Bir container, kritik açığı olan paketler içeren bir imajla çalışıyor ve dağıtım bu paketlerin düzeltilmiş sürümlerini yayınlamış. Düzeltmesi olmayan açıklar bildirilmez. İmaj başına tek bulgu açılır.",
+    "remediation": "İmajın en yeni halini çekin (docker compose pull && docker compose up -d); kendi imajınızı --pull ile yeniden derleyin ki yeni bir temelden başlasın. Eskisini çalıştıran container kalmayınca bulgu yaklaşık bir saat içinde kapanır.",
+    "false_positives": [
+      "İmaj yeniden çekildi ama en yeni halinde de eski paket var. Proje yenisini yayınlayana kadar riski kabul edin.",
+      "İmajdaki programın hiç kullanmadığı bir paket."
+    ]
+  },
+  "openlog.image-outdated-packages": {
+    "title": "Ciddi açıkları olan imaj",
+    "finding_en": "Serious vulnerabilities with a fix in the image {Image}",
+    "finding": "{Image} imajında düzeltmesi olan ciddi açıklar",
+    "description": "Bir container, önemi yüksek açığı olan paketler içeren bir imajla çalışıyor ve dağıtım bu paketlerin düzeltilmiş sürümlerini yayınlamış. Düzeltmesi olmayan açıklar bildirilmez. İmaj başına tek bulgu açılır.",
+    "remediation": "İmajın en yeni halini çekin (docker compose pull && docker compose up -d); kendi imajınızı --pull ile yeniden derleyin ki yeni bir temelden başlasın. Bunu ayda bir her imaj için yapmak bu listeyi kısa tutar.",
+    "false_positives": [
+      "İmaj yeniden çekildi ama en yeni halinde de eski paket var. Proje yenisini yayınlayana kadar riski kabul edin.",
+      "İmajdaki programın hiç kullanmadığı bir paket."
+    ]
+  },
+  "openlog.image-unsupported": {
+    "title": "Güvenlik güncellemesi almayan bir sürümün imajı",
+    "finding_en": "{Product} in the image {Image} gets no security updates",
+    "finding": "{Image} imajındaki {Product} güvenlik güncellemesi almıyor",
+    "description": "Bir container, sürüm dalının desteği bitmiş bir programı çalıştırıyor. Proje bu dal için artık düzeltme yayınlamıyor; bundan sonra bulunan açıklar imaj ne kadar sık çekilirse çekilsin açık kalır.",
+    "remediation": "Desteklenen bir sürüme geçişi planlayın ve önce yükseltme notlarını okuyun. Veritabanını yükseltmeden önce yedek alın: yeni sürümden geri dönmek çoğu zaman mümkün değildir.",
+    "false_positives": [
+      "Uzatılmış desteği satan bir firmanın imajı."
+    ]
+  },
+  "openlog.image-os-unsupported": {
+    "title": "Güvenlik güncellemesi almayan bir sistem üzerindeki imaj",
+    "finding_en": "{Product} in the image {Image} gets no security updates",
+    "finding": "{Image} imajındaki {Product} güvenlik güncellemesi almıyor",
+    "description": "İmajın içindeki dağıtım artık ücretsiz güvenlik güncellemesi almıyor. Kimse onun için duyuru yazmadığından paketlerinin açık listesi olduğundan boş görünür.",
+    "remediation": "İmajın daha yeni bir sürümünü ya da başka bir türevini kullanın; kendi imajınızı desteklenen bir temel üzerine derleyin.",
+    "false_positives": []
+  },
+  "openlog.image-go-unsupported": {
+    "title": "Eski bir Go sürümüyle derlenmiş program",
+    "finding_en": "The program in the image {Image} was built with {Product}",
+    "finding": "{Image} imajındaki program {Product} ile derlenmiş",
+    "description": "İmajdaki program, en az yarım yıldır güvenlik güncellemesi almayan bir Go sürümüyle derlenmiş. Go'nun standart kütüphanesindeki açıklar (TLS ve HTTP gibi) program yeniden derlenene kadar içinde kalır.",
+    "remediation": "Kendi programınızsa desteklenen bir Go sürümüyle derleyin. Değilse imajın daha yeni bir sürümünü kullanın.",
+    "false_positives": [
+      "Programın kullanmadığı bir kütüphane parçasındaki açıklar."
+    ]
   }
 }

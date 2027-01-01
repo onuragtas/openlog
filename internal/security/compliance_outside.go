@@ -37,6 +37,12 @@ var outsideRules = []struct {
 	{"domain-lookalike-active", Text{"Similar domain name in use", "Kullanılan benzer alan adı"}, []string{"9.5"}, []string{"A.5.14"}},
 	{"domain-lookalike-registered", Text{"Similar domain name registered", "Kaydedilen benzer alan adı"}, []string{"9.5"}, []string{"A.5.14"}},
 	{"app-exploited-library", Text{"Application library with an exploited flaw", "Açığı istismar edilen uygulama kütüphanesi"}, []string{"7.7", "16.5"}, []string{"A.8.8"}},
+	{"image-exploited-package", Text{"Image with an exploited flaw", "Açığı istismar edilen imaj"}, []string{"7.5", "7.7"}, []string{"A.8.8"}},
+	{"image-critical-packages", Text{"Image with critical vulnerabilities", "Kritik açıkları olan imaj"}, []string{"7.5", "7.7"}, []string{"A.8.8"}},
+	{"image-outdated-packages", Text{"Image with serious vulnerabilities", "Ciddi açıkları olan imaj"}, []string{"7.5", "7.7"}, []string{"A.8.8"}},
+	{"image-unsupported", Text{"Image of an unsupported version", "Desteklenmeyen sürümün imajı"}, []string{"2.2"}, []string{"A.8.8"}},
+	{"image-os-unsupported", Text{"Image on an unsupported system", "Desteklenmeyen sistem üzerindeki imaj"}, []string{"2.2"}, []string{"A.8.8"}},
+	{"image-go-unsupported", Text{"Program built with an old Go", "Eski Go ile derlenmiş program"}, []string{"2.2"}, []string{"A.8.8"}},
 }
 
 // outsideControls are controls that nothing else watches.
@@ -78,7 +84,7 @@ func compareControls(a, b string) int {
 
 // outsideData says which of these rules have something to look at.
 func (s *Store) outsideData(ctx context.Context, orgID string, now time.Time) (func(name, category string) bool, error) {
-	var github, domain, apps bool
+	var github, domain, apps, images bool
 	if err := s.pool.QueryRow(ctx, `SELECT coalesce(bool_or(scan = $3), false), coalesce(bool_or(scan = $4), false) FROM security_scan_fact_sets WHERE org_id = $1 AND seen_at > $2`,
 		orgID, now.Add(-48*time.Hour), scantarget.ScanGitHub, scantarget.ScanDomain).Scan(&github, &domain); err != nil {
 		return nil, err
@@ -87,7 +93,13 @@ func (s *Store) outsideData(ctx context.Context, orgID string, now time.Time) (f
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM vulnerability_sync WHERE source = 'osv-apps' AND succeeded_at > $1)`, now.Add(-7*24*time.Hour)).Scan(&apps); err != nil {
 		return nil, err
 	}
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM container_images c JOIN organizations o ON o.tenant_id = c.tenant_id WHERE o.id = $1 AND c.matched_at > $2)`, orgID, now.Add(-imageFresh)).Scan(&images); err != nil {
+		return nil, err
+	}
 	return func(name, category string) bool {
+		if category == CategoryImage {
+			return images
+		}
 		if strings.HasPrefix(name, "app-") {
 			return apps
 		}

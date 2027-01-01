@@ -1,0 +1,24 @@
+title: Image with critical vulnerabilities
+id: openlog.image-critical-packages
+status: stable
+description: >-
+  A container runs an image with packages that have critical vulnerabilities, and the distribution has published fixed versions of them. Vulnerabilities
+  without a fix are left out. There is one finding per image.
+level: high
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: openlog, category: container_image}
+detection:
+  selection: {State: packages_critical}
+  condition: selection
+falsepositives:
+  - The image was pulled again and its newest version still has the old package. Accept the risk until the project publishes a new one.
+  - A package that the program in the image never uses.
+openlog:
+  finding: 'Critical vulnerabilities with a fix in the image {Image}'
+  item: 'packages'
+  remediation: >-
+    Pull the newest version of the image (docker compose pull && docker compose up -d), or build your own image again with --pull, so that it starts from
+    a new base. The finding closes within about an hour after no container runs the old one.
+  tests:
+    - {expect: match, event: {State: 'packages_critical', Image: 'postgres:16'}}
+    - {expect: clean, event: {State: 'packages_high', Image: 'postgres:16'}}
