@@ -62,7 +62,7 @@ func TestToolsAreTenantScoped(t *testing.T) {
 			t.Fatalf("%s: %v", c.name, err)
 		}
 	}
-	if len(api.requests) != len(calls)+1 { // service_summary reads overview and transactions
+	if len(api.requests) != len(calls)+3 { // service_summary reads two things, and two security tools ask for the permission first
 		t.Fatalf("%d requests for %d tools", len(api.requests), len(calls))
 	}
 	for i, r := range api.requests {

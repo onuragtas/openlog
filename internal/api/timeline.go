@@ -179,13 +179,21 @@ func (s *Server) findingTimeline(w http.ResponseWriter, r *http.Request, sc *que
 		applies bool
 		read    func(context.Context) ([]timelineEventJSON, bool, error)
 	}
-	onServices := x.hostID != "" || len(x.services) > 0
+	// A service whose lookup failed still applies; its sources say that they failed and not that there is nothing to look at.
+	lost := x.hostID == "" && servicesErr != nil
+	onServices := x.hostID != "" || len(x.services) > 0 || lost
+	needsServices := func(read func(context.Context) ([]timelineEventJSON, bool, error)) func(context.Context) ([]timelineEventJSON, bool, error) {
+		if !lost {
+			return read
+		}
+		return func(context.Context) ([]timelineEventJSON, bool, error) { return nil, false, servicesErr }
+	}
 	readers := []reader{
 		{tlFindings, true, func(ctx context.Context) ([]timelineEventJSON, bool, error) {
 			return s.timelineFindings(ctx, p.OrgID, f, x)
 		}},
-		{tlRequests, onServices || len(x.addresses) > 0, x.requests},
-		{tlErrors, onServices, x.errors},
+		{tlRequests, onServices || len(x.addresses) > 0, needsServices(x.requests)},
+		{tlErrors, onServices, needsServices(x.errors)},
 		{tlLogins, x.hostID != "", func(ctx context.Context) ([]timelineEventJSON, bool, error) { return s.timelineLogins(ctx, x) }},
 		{tlChanges, x.hostID != "", x.changes},
 		{tlDeployments, onServices, func(ctx context.Context) ([]timelineEventJSON, bool, error) {

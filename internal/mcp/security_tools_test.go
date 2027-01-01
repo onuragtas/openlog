@@ -54,8 +54,10 @@ func TestSecurityToolsOnlyReadAndMarkForeignText(t *testing.T) {
 				t.Fatal(err)
 			}
 			r := api.last()
-			if len(api.requests) != 1 || r.Method != http.MethodGet {
-				t.Errorf("%d requests, the last %s: these tools only read", len(api.requests), r.Method)
+			for i, q := range api.requests {
+				if q.Method != http.MethodGet || (i < len(api.requests)-1 && q.URL.Path != "/api/v1/security/findings") {
+					t.Errorf("%s %s: these tools only read", q.Method, q.URL.Path)
+				}
 			}
 			if r.URL.EscapedPath() != c.path {
 				t.Errorf("path %q, want %q", r.URL.EscapedPath(), c.path)
@@ -97,7 +99,21 @@ func TestSecurityToolArguments(t *testing.T) {
 	}
 	// A key without security.read is told so by the API, and the tool passes that on.
 	api.status, api.body = http.StatusForbidden, `{"error":{"code":"permission_denied","message":"requires role admin"}}`
-	if _, err := s.listFindings(ctx, callerCreds, listFindingsArgs{}); err == nil || !strings.Contains(err.Error(), "requires role admin") {
-		t.Errorf("%v", err)
+	for name, call := range map[string]func() (json.RawMessage, error){
+		"list_findings": func() (json.RawMessage, error) { return s.listFindings(ctx, callerCreds, listFindingsArgs{}) },
+		"host_changes":  func() (json.RawMessage, error) { return s.hostChanges(ctx, callerCreds, hostChangesArgs{HostID: "h"}) },
+		"list_vulnerabilities": func() (json.RawMessage, error) {
+			return s.listVulnerabilities(ctx, callerCreds, listVulnerabilitiesArgs{})
+		},
+	} {
+		if _, err := call(); err == nil || !strings.Contains(err.Error(), "requires role admin") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// The API itself would answer a viewer's key for these two, so they must not get as far as asking.
+	for _, r := range api.requests {
+		if r.URL.Path != "/api/v1/security/findings" {
+			t.Errorf("%s was read without security.read", r.URL.Path)
+		}
 	}
 }

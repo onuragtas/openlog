@@ -29,11 +29,11 @@ func TestAddLogsAppPackages(t *testing.T) {
 			rec(`[["express","4.18.2",1],["@scope/x","1.0.0"],["express","4.18.2"],["express","3.0.0"],["","1"],["a","b\nc"],["short"],[1,2],["`+strings.Repeat("n", 300)+`","1"]]`, eco),
 			rec("["+strings.Join(many, ",")+"]", eco),
 			rec("[]", eco, &commonpb.KeyValue{Key: "app.packages.truncated", Value: &commonpb.AnyValue{Value: &commonpb.AnyValue_BoolValue{BoolValue: true}}}),
-			rec("not json", eco), rec("[]", s("app.packages.ecosystem", "Debian")), rec("[]"), rec(strings.Repeat(" ", 1<<20)+"[]", eco),
+			rec("not json", eco), rec(`[["",""],[1]]`, eco), rec("[]", s("app.packages.ecosystem", "Debian")), rec("[]"), rec(strings.Repeat(" ", 1<<20)+"[]", eco),
 		}}}},
 		{Resource: hostResource(), ScopeLogs: []*logspb.ScopeLogs{{LogRecords: []*logspb.LogRecord{rec("[]", eco)}}}}, // no service
 	}})
-	if len(r.Logs) != 0 || len(r.ServicePackages) != 3 || r.Dropped["invalid_app_packages"] != 5 {
+	if len(r.Logs) != 0 || len(r.ServicePackages) != 3 || r.Dropped["invalid_app_packages"] != 6 {
 		t.Fatalf("%d logs, %d lists, dropped %v", len(r.Logs), len(r.ServicePackages), r.Dropped)
 	}
 	p := r.ServicePackages[0]

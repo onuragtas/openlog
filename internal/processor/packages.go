@@ -107,5 +107,10 @@ func (r *Rows) addAppPackages(tenant string, ri resourceInfo, ts, receivedAt tim
 		seen[[2]string{name, version}] = len(row.Names)
 		row.Names, row.Versions, row.Loaded = append(row.Names, name), append(row.Versions, version), append(row.Loaded, loaded)
 	}
+	// An empty list says that there is nothing any more; one of which nothing can be read says nothing and must not replace the last.
+	if len(list) > 0 && len(row.Names) == 0 {
+		r.Dropped["invalid_app_packages"]++
+		return
+	}
 	r.ServicePackages = append(r.ServicePackages, row)
 }
