@@ -154,7 +154,7 @@ type env struct {
 	base, root, state, infra string
 	cfg                      config.EBPFProfilerConfig
 	now                      time.Time
-	goos, goarch             string
+	goos, goarch, optOut     string
 	// runLog records every system command; failActive makes "is-active" fail while that version is current.
 	runLog     []string
 	failActive string
@@ -244,7 +244,7 @@ func (e *env) apply(action, version string) *Status {
 	}
 	e.now = e.now.Add(time.Minute)
 	now := e.now
-	return Apply(context.Background(), ApplyOptions{Sys: e.sys(), StateDir: e.state, StatusDir: e.infra, Config: e.cfg,
+	return Apply(context.Background(), ApplyOptions{Sys: e.sys(), StateDir: e.state, StatusDir: e.infra, OptOutFile: e.optOut, Config: e.cfg,
 		Trusted: []ed25519.PublicKey{e.key.pub}, OS: e.goos, Arch: e.goarch, Now: func() time.Time { return now }})
 }
 

@@ -33,11 +33,13 @@ type ApplyOptions struct {
 	StateDir string
 	// StatusDir is the infra agent's install root, where the root-owned status file goes.
 	StatusDir string
-	Config    config.EBPFProfilerConfig
-	Trusted   []ed25519.PublicKey
-	OS, Arch  string
-	Now       func() time.Time
-	Log       *slog.Logger
+	// OptOutFile is the operator's opt-out marker; while it exists nothing is installed.
+	OptOutFile string
+	Config     config.EBPFProfilerConfig
+	Trusted    []ed25519.PublicKey
+	OS, Arch   string
+	Now        func() time.Time
+	Log        *slog.Logger
 }
 
 // Apply handles one request left by the agent and returns the status it wrote, or nil when there was
@@ -144,6 +146,10 @@ func (a *applier) handle(ctx context.Context, req Request) {
 	exists, fleet := a.ownership()
 	switch req.Action {
 	case ActionInstall:
+		if optedOut(a.o.OptOutFile) {
+			a.reject("%s exists: this host opted out of the profiler", a.o.OptOutFile)
+			return
+		}
 		if exists && !fleet {
 			a.reject("%s exists and was not installed by this agent; leaving it alone", a.root)
 			return

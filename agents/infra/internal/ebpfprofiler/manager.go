@@ -33,6 +33,9 @@ type Options struct {
 	Config config.EBPFProfilerConfig
 	// StateDir is state_dir; StatusDir the infra agent's install root (StatusFile).
 	StateDir, StatusDir string
+	// OptOutFile is the marker install.sh --no-ebpf-profiler leaves (OptOutFile next to config.yaml). While it exists
+	// the mode is off, whatever config.yaml or the fleet says: the host's operator has the last word.
+	OptOutFile string
 	// AgentVersion is the running infra agent's version (ebpf_profiler.version: agent).
 	AgentVersion string
 	OS           string
@@ -119,6 +122,19 @@ func NewManager(o Options) *Manager {
 	}
 	m.loadInstall(context.Background())
 	return m
+}
+
+// OptOutFile is the name of the opt-out marker in the configuration directory.
+const OptOutFile = "no-ebpf-profiler"
+
+// optedOut reports whether the marker exists. One that cannot be looked at counts as present: installing a privileged
+// component against the operator's choice is the worse mistake.
+func optedOut(path string) bool {
+	if path == "" {
+		return false
+	}
+	_, err := os.Lstat(path)
+	return !errors.Is(err, fs.ErrNotExist)
 }
 
 // unitActive asks systemd; any error means "not running" (also on hosts without systemctl).
@@ -241,6 +257,9 @@ type effective struct {
 
 func (m *Manager) effectiveLocked() effective {
 	c := m.o.Config
+	if optedOut(m.o.OptOutFile) {
+		return effective{mode: config.EBPFProfilerModeOff, source: SourceLocal}
+	}
 	if m.remote != nil && c.RemoteConfig {
 		return effective{mode: m.remote.Mode, target: m.remote.TargetVersion, source: SourceRemote, remote: m.remote}
 	}

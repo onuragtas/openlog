@@ -193,7 +193,7 @@ func run() int {
 	php.Startup()
 	java := newJavaAgentManager(cfg, ver, install, mgr, cancel, log) // javaagent.go
 	java.Startup()
-	prof := newEBPFProfilerManager(cfg, ver, install, mgr, cancel, log) // ebpfprofiler.go
+	prof := newEBPFProfilerManager(cfg, *configPath, ver, install, mgr, cancel, log) // ebpfprofiler.go
 	prof.Startup()
 	syncer := &update.Syncer{
 		Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey, UserAgent: update.AgentName + "/" + ver, Identity: a.Identity(),

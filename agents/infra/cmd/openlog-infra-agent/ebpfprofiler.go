@@ -20,7 +20,7 @@ import (
 	"github.com/onuragtas/openlog/agents/infra/internal/update"
 )
 
-func newEBPFProfilerManager(cfg *config.Config, ver string, install update.Install, mgr *update.Manager, restart func(), log *slog.Logger) *ebpfprofiler.Manager {
+func newEBPFProfilerManager(cfg *config.Config, configPath, ver string, install update.Install, mgr *update.Manager, restart func(), log *slog.Logger) *ebpfprofiler.Manager {
 	keys, err := release.TrustedKeys(cfg.Release.TrustedKeysFile)
 	if err != nil {
 		keys = nil
@@ -41,7 +41,8 @@ func newEBPFProfilerManager(cfg *config.Config, ver string, install update.Insta
 	versionDir := filepath.Join(install.InstallRoot, "versions", install.VersionDir)
 	return ebpfprofiler.NewManager(ebpfprofiler.Options{
 		Config: cfg.EBPFProfiler, StateDir: cfg.StateDir, StatusDir: install.InstallRoot, AgentVersion: ver,
-		Trusted: keys, Capable: capable, Reason: reason,
+		OptOutFile: filepath.Join(filepath.Dir(configPath), ebpfprofiler.OptOutFile),
+		Trusted:    keys, Capable: capable, Reason: reason,
 		OwnManifest: func() ([]byte, []byte, error) {
 			m, err := update.ReadLimited(filepath.Join(versionDir, update.ManifestFile), 1<<20)
 			if err != nil {
@@ -70,12 +71,13 @@ func newEBPFProfilerManager(cfg *config.Config, ver string, install update.Insta
 }
 
 // runEBPFProfilerApply is the profiler part of "-apply" (Linux, after the Java agent step).
-func runEBPFProfilerApply(sys *update.Sys, cfg *config.Config, install update.Install, keys []ed25519.PublicKey, log *slog.Logger) {
+func runEBPFProfilerApply(sys *update.Sys, cfg *config.Config, configPath string, install update.Install, keys []ed25519.PublicKey, log *slog.Logger) {
 	if runtime.GOOS != "linux" || install.VersionDir == "" || install.InstallRoot == "" {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), applyBudget)
 	defer cancel()
 	ebpfprofiler.Apply(ctx, ebpfprofiler.ApplyOptions{Sys: sys, StateDir: cfg.StateDir, StatusDir: install.InstallRoot,
-		Config: cfg.EBPFProfiler, Trusted: keys, Log: log})
+		OptOutFile: filepath.Join(filepath.Dir(configPath), ebpfprofiler.OptOutFile),
+		Config:     cfg.EBPFProfiler, Trusted: keys, Log: log})
 }

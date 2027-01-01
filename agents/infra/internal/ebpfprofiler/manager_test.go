@@ -186,6 +186,12 @@ func TestManagerDoesNotActWhenItShouldNot(t *testing.T) {
 		{"not capable", func(e *env, o *Options) { o.Capable = false }},
 		{"mode manual", func(e *env, o *Options) { e.cfg.Mode = config.EBPFProfilerModeManual; o.Config = e.cfg }},
 		{"mode off and nothing installed", func(e *env, o *Options) { e.cfg.Mode = config.EBPFProfilerModeOff; o.Config = e.cfg }},
+		{"the host opted out, whatever the fleet says", func(e *env, o *Options) {
+			o.OptOutFile = filepath.Join(t.TempDir(), OptOutFile)
+			if err := os.WriteFile(o.OptOutFile, nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}},
 		{"a self-update is running", func(e *env, o *Options) { o.CanRestart = func() bool { return false } }},
 		{"no release for this platform", func(e *env, o *Options) { o.OwnManifest = nil }},
 	}

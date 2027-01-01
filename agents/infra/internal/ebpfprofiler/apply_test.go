@@ -360,3 +360,19 @@ func TestApplyIgnoresWhatIsNotItsJob(t *testing.T) {
 		t.Fatal("something was installed")
 	}
 }
+
+func TestApplyRefusesAnInstallationOnAnOptedOutHost(t *testing.T) {
+	skipUnsupported(t)
+	e := newEnv(t)
+	e.optOut = filepath.Join(t.TempDir(), OptOutFile)
+	if err := os.WriteFile(e.optOut, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e.stage("1.0.0", "")
+	if st := e.apply(ActionInstall, "1.0.0"); st.Result != ResultRejected || !strings.Contains(st.Error, "opted out") {
+		t.Fatalf("status = %+v", st)
+	}
+	if _, err := os.Stat(e.root); !os.IsNotExist(err) {
+		t.Fatalf("something was installed: %v", err)
+	}
+}

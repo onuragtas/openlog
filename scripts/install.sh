@@ -218,6 +218,11 @@ if [ "$php_access" = 0 ] && [ "$goos" = linux ]; then
 	OPENLOG_AGENT_PHP_ACCESS=0
 	export OPENLOG_AGENT_PHP_ACCESS
 fi
+if [ "$ebpf_opt_out" = 1 ] && [ "$goos" = linux ]; then
+	# Before the agent starts for the first time: the fleet's profiler policy would install it right away.
+	mkdir -p "$CONFIG_DIR"
+	touch "$EBPF_OPT_OUT"
+fi
 
 # --- helpers ------------------------------------------------------------------------------------
 fetch() { # url dest
