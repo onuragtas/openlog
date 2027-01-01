@@ -271,10 +271,11 @@ func TestAScannerReportsOnlyTheScanItHolds(t *testing.T) {
 	e.hostTarget("h1", "10.0.0.1")
 	e.hostTarget("h2", "10.0.0.2")
 	j := e.start(key)
+	neighbour := map[string]string{"h1": "host:h2", "h2": "host:h1"}[j.Ref]
 	good := Run{Scanner: "openlog-openvas", Key: j.ID, Scopes: []string{j.Scope}, Status: RunComplete, StartedAt: e.clock().Add(-24 * time.Hour)}
 	for name, change := range map[string]func(*Run){
-		"another scope":  func(r *Run) { r.Scopes = []string{"host:h2"} },
-		"a second scope": func(r *Run) { r.Scopes = append(r.Scopes, "host:h2") },
+		"another scope":  func(r *Run) { r.Scopes = []string{neighbour} },
+		"a second scope": func(r *Run) { r.Scopes = append(r.Scopes, neighbour) },
 		"another tool":   func(r *Run) { r.Scanner = "trivy" },
 		"another scan":   func(r *Run) { r.Scanner = "openlog-trivy" },
 		"another id":     func(r *Run) { r.Key = uuid.NewString() },

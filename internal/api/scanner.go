@@ -256,7 +256,7 @@ func (s *Server) addScanTarget(w http.ResponseWriter, r *http.Request, p *auth.P
 	case scantarget.KindHost:
 		var a netip.Addr
 		if a, err = scantarget.HostAddr(in.Address); err == nil {
-			sc, serr := s.db.Scope(p.TenantID)
+			sc, serr := s.scannerScope(p)
 			if serr != nil {
 				return serr
 			}
@@ -374,6 +374,10 @@ type addressedHost struct {
 	Addresses []string `json:"addresses"`
 }
 
+// scannerScope reads the inventory of the authenticated principal's organization. wrap does the same for everybody who may read
+// telemetry; the scanner's key may not, and its answer contains no more of the inventory than that a target is still what it was.
+func (s *Server) scannerScope(p *auth.Principal) (*query.Scope, error) { return s.db.Scope(p.TenantID) }
+
 // hostAddresses returns the scannable addresses that hosts reported in their latest inventory.
 func (s *Server) hostAddresses(ctx context.Context, sc *query.Scope) ([]addressedHost, error) {
 	latest := sc.From(query.InventorySnapshots).Columns("host_id", "argMax(snapshot_id, snapshot_time)").GroupBy("host_id").
@@ -472,7 +476,7 @@ func (e *detailedError) Unwrap() error { return e.err }
 
 // scanCandidates lists what can be added without typing: hosts with their addresses, and images that containers run.
 func (s *Server) scanCandidates(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	sc, err := s.db.Scope(p.TenantID)
+	sc, err := s.scannerScope(p)
 	if err != nil {
 		return err
 	}
@@ -617,7 +621,7 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		if t == nil {
 			return idle(reason)
 		}
-		addresses, refusal, err := s.checkScanTarget(ctx, p, t)
+		addresses, refusal, err := s.checkScanTarget(ctx, p, t, s.securityActor(r, p))
 		if err != nil {
 			return err
 		}
@@ -649,14 +653,14 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 
 // checkScanTarget checks a target the way it was checked when it was added, now, and returns the addresses the scanner may connect to.
 // A refusal is a reason for people; an error is a failure of openlog itself.
-func (s *Server) checkScanTarget(ctx context.Context, p *auth.Principal, t *security.ScanTarget) (addresses []string, refusal string, err error) {
+func (s *Server) checkScanTarget(ctx context.Context, p *auth.Principal, t *security.ScanTarget, actor security.Actor) (addresses []string, refusal string, err error) {
 	switch t.Kind {
 	case scantarget.KindHost:
 		a, err := scantarget.HostAddr(t.Address)
 		if err != nil {
 			return nil, err.Error(), nil
 		}
-		sc, err := s.db.Scope(p.TenantID)
+		sc, err := s.scannerScope(p)
 		if err != nil {
 			return nil, "", err
 		}
@@ -669,12 +673,12 @@ func (s *Server) checkScanTarget(ctx context.Context, p *auth.Principal, t *secu
 	case scantarget.KindDomain:
 		method, err := s.scanner.prover.Prove(ctx, t.Ref, t.VerifyToken)
 		if errors.Is(err, scantarget.ErrNoProof) {
-			err = errors.Join(err, s.security.SetScanVerification(ctx, p.OrgID, t.ID, "", err.Error(), security.Actor{}))
+			err = errors.Join(err, s.security.SetScanVerification(ctx, p.OrgID, t.ID, "", err.Error(), actor))
 		}
 		if err != nil {
 			return nil, "the domain could not be proven again: " + err.Error(), nil
 		}
-		if err := s.security.SetScanVerification(ctx, p.OrgID, t.ID, method, "", security.Actor{}); err != nil {
+		if err := s.security.SetScanVerification(ctx, p.OrgID, t.ID, method, "", actor); err != nil {
 			return nil, "", err
 		}
 		list, err := s.scanner.prover.Resolve(ctx, t.Ref)

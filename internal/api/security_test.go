@@ -2,10 +2,12 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/config"
+	"github.com/onuragtas/openlog/internal/scantarget"
 	"github.com/onuragtas/openlog/internal/security"
 	"time"
 )
@@ -17,6 +19,11 @@ var securityEndpoints = []struct{ method, path string }{
 	{"POST", "/api/v1/security/rules"}, {"PUT", "/api/v1/security/rules/x"}, {"PUT", "/api/v1/security/rules/x/enabled"},
 	{"DELETE", "/api/v1/security/rules/x"}, {"GET", "/api/v1/security/settings"}, {"PUT", "/api/v1/security/settings"}, {"GET", "/api/v1/security/scans"},
 	{"POST", "/api/v1/security/results"}, {"POST", "/api/v1/security/results/sarif"},
+	{"GET", "/api/v1/security/scanner"}, {"PUT", "/api/v1/security/scanner/settings"}, {"GET", "/api/v1/security/scanner/candidates"},
+	{"GET", "/api/v1/security/scanner/targets"}, {"POST", "/api/v1/security/scanner/targets"}, {"PUT", "/api/v1/security/scanner/targets/x"},
+	{"DELETE", "/api/v1/security/scanner/targets/x"}, {"POST", "/api/v1/security/scanner/targets/x/verify"}, {"POST", "/api/v1/security/scanner/targets/x/run"},
+	{"GET", "/api/v1/security/scanner/jobs"}, {"GET", "/api/v1/security/scanner/jobs/x/suppressed"}, {"POST", "/api/v1/security/scanner/jobs/x/cancel"},
+	{"POST", "/api/v1/security/scanner/claim"}, {"POST", "/api/v1/security/scanner/jobs/x/heartbeat"},
 }
 
 // Whoever may not see where an organization is weak is refused before anything is read: the store of this test has no database.
@@ -25,6 +32,7 @@ func TestSecurityEndpointsAreForAdminsAndScanners(t *testing.T) {
 	s := New(config.API{QueryTimeout: time.Second, MaxRows: 1000}, query.New(e.conn, "openlog", time.Second), e.svc, quietLog(), nil)
 	s.SetAccounts(e.svc)
 	s.SetSecurity(security.NewStore(nil, ""))
+	s.SetScanner(true, scantarget.NewProver(nil))
 	e.h = s.srv.Handler
 	owner := e.login(t, "owner@example.com", ownerPassword)
 	member := e.addMember(t, owner, "member@example.com", "member")
@@ -52,5 +60,16 @@ func TestSecurityEndpointsAreForAdminsAndScanners(t *testing.T) {
 	}
 	if rec := member.do(http.MethodPost, "/api/v1/api-keys", map[string]any{"name": "x", "role": "findings_writer"}); rec.Code != http.StatusForbidden {
 		t.Errorf("a member created a key that writes findings: %d", rec.Code)
+	}
+}
+
+// The feed's licence asks for the notice wherever a finding made from it is shown.
+func TestTheFeedNotice(t *testing.T) {
+	f := security.Finding{Source: "openlog-openvas"}
+	if n := findingResponse(&f).Notice; !strings.Contains(n, "Greenbone") || !strings.Contains(n, "https://opendatacommons.org/licenses/odbl/1-0/") {
+		t.Errorf("%q", n)
+	}
+	if f.Source = "rules"; findingDetailResponse(&f).Notice != "" {
+		t.Error("the notice is on every finding")
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/onuragtas/openlog/internal/auth"
+	"github.com/onuragtas/openlog/internal/scantarget"
 	"github.com/onuragtas/openlog/internal/security"
 )
 
@@ -141,6 +142,18 @@ type findingJSON struct {
 	DueAt          *string                `json:"due_at"`
 	Overdue        bool                   `json:"overdue"`
 	Exception      *securityExceptionJSON `json:"exception"`
+	// Notice has to be shown with the finding: the licence of the data it was made from asks for it.
+	Notice string `json:"notice,omitempty"`
+}
+
+// openVASNotice is what the Open Database License (§4.3) asks of whoever shows something made from the database. Keep the link.
+const openVASNotice = "Contains information from the Greenbone Community Feed by Greenbone AG, which is made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/"
+
+func findingNotice(source string) string {
+	if source == security.ScannerName(scantarget.ScanOpenVAS) {
+		return openVASNotice
+	}
+	return ""
 }
 
 type findingDetailJSON struct {
@@ -177,7 +190,7 @@ func findingResponse(f *security.Finding) findingJSON {
 	return findingJSON{ID: f.ID, Source: f.Source, RuleID: f.RuleID, Kind: f.Kind, Severity: f.Severity, Title: f.Title, Subject: f.Subject, Item: f.Item,
 		Status: f.Status, AssigneeUserID: f.AssigneeID, AssigneeEmail: f.AssigneeEmail, FirstSeenAt: formatTime(f.FirstSeenAt),
 		LastSeenAt: formatTime(f.LastSeenAt), Occurrences: f.Occurrences, OpenedAt: formatTime(f.OpenedAt), DueAt: optTime(f.DueAt), Overdue: f.Overdue,
-		Exception: exceptionResponse(f.Exception)}
+		Exception: exceptionResponse(f.Exception), Notice: findingNotice(f.Source)}
 }
 
 func findingDetailResponse(f *security.Finding) findingDetailJSON {
