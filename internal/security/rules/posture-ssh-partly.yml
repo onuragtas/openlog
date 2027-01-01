@@ -1,0 +1,22 @@
+title: SSH is more open for some connections
+id: openlog.posture-ssh-partly
+status: stable
+description: >-
+  A Match block lets root or passwords in for connections that match it, while the rest of the configuration does not. Often that is on purpose; the
+  block says for whom.
+level: low
+tags: [attack.credential_access, attack.t1110]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: ssh_partly}
+  condition: selection
+falsepositives:
+  - Backup and deployment servers with an address of their own.
+openlog:
+  finding: 'SSH is more open for some connections: {Object}'
+  item: '{Object} {Reason}'
+  remediation: >-
+    Read the block and make sure that it is still needed and as narrow as it can be.
+  tests:
+    - {expect: match, event: {State: ssh_partly, Object: 'Match Address 192.0.2.0/24', Reason: root}}
+    - {expect: clean, event: {State: ssh_root_login, Object: x}}

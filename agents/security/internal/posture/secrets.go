@@ -40,7 +40,7 @@ func (h *Host) secrets(_ context.Context, r *result) error {
 			where = " in container " + c.name
 		}
 		for _, option := range secretArgs(p.args) {
-			r.add(sensorevent.StateSecretInArguments, program(p)+where, option, "%s%s runs with %s in its arguments (the value is not shown); everybody who can list the processes of the host reads it", program(p), where, option)
+			r.add(sensorevent.StateSecretInArguments, program(p)+where, option, "%s%s was started with a secret in its arguments, in %q (the value is not shown); everybody who can list the processes of the host can read it", program(p), where, option)
 		}
 	}
 	return nil

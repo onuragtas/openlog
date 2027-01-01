@@ -1,0 +1,22 @@
+title: Operating system with paid updates only
+id: openlog.host-os-extended
+status: stable
+description: >-
+  The free security updates of this release have ended. There are more only with a subscription, such as Ubuntu Pro, Debian ELTS or Red Hat ELS.
+  openlog does not know whether this host has one.
+level: medium
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: os_extended}
+  condition: selection
+falsepositives:
+  - Hosts with the subscription.
+openlog:
+  finding: 'Security updates only with a subscription: {Detail}'
+  item: '{Detail}'
+  remediation: >-
+    Plan the upgrade to a newer release. If the host has the subscription, accept the finding until then.
+  tests:
+    - {expect: match, event: {State: os_extended, Detail: 'ubuntu 20.04'}}
+    - {expect: clean, event: {State: os_unsupported, Detail: x}}

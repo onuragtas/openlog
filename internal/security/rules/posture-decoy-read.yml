@@ -1,0 +1,24 @@
+title: Decoy file was opened
+id: openlog.posture-decoy-read
+status: stable
+description: >-
+  Somebody opened a file that nobody has a reason to open. Who looks for passwords in a place like this is usually an intruder. The kernel does not
+  say which program it was; the evidence names programs that were started just before with the name of the file.
+level: critical
+tags: [attack.collection, attack.credential_access, attack.t1005]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: decoy_read}
+  condition: selection
+falsepositives:
+  - A backup or a virus scanner that reads every file. Leave the decoy out of it.
+  - The person who created the file.
+openlog:
+  finding: 'Decoy file was opened: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Look at who was logged in at that time and what ran: the processes and connections of the host, and the timeline of this finding. Treat the host
+    as taken over until you know.
+  tests:
+    - {expect: match, event: {State: decoy_read, Object: '/root/old-passwords.txt'}}
+    - {expect: clean, event: {State: decoy_missing, Object: x}}

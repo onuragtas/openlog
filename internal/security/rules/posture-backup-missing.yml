@@ -1,0 +1,23 @@
+title: Database without a backup
+id: openlog.posture-backup-missing
+status: stable
+description: >-
+  A database on this host holds data for more than a week, and nothing on the host looks like a backup: no timer, no cron job, no directory. A backup
+  another machine makes, or a snapshot of the provider, is not seen from here.
+level: medium
+tags: [attack.impact, attack.t1490]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: backup_missing}
+  condition: selection
+falsepositives:
+  - Backups made by another machine or by the hosting provider.
+  - A database for tests.
+openlog:
+  finding: 'No backup found for {Object}'
+  item: '{Object}'
+  remediation: >-
+    Set up a daily backup that is copied to another place. If there is one elsewhere, accept the finding and say where.
+  tests:
+    - {expect: match, event: {State: backup_missing, Object: 'PostgreSQL'}}
+    - {expect: clean, event: {State: backup_failed, Object: x}}

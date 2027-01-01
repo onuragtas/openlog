@@ -1,0 +1,24 @@
+title: Web shell
+id: openlog.posture-webshell
+status: stable
+description: >-
+  A file runs commands that come with a web request, hides what it runs, or opens a shell on a connection. It lies in a web directory or in a
+  directory everybody can write to.
+level: critical
+tags: [attack.persistence, attack.t1505.003]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: webshell}
+  condition: selection
+falsepositives:
+  - Commercial PHP extensions that pack their code.
+  - Files of a security tool or an exercise.
+openlog:
+  finding: 'Web shell: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Somebody could run commands here. Keep a copy of the file and the access log, take the application off the network, and find out how the file got
+    there before you delete it.
+  tests:
+    - {expect: match, event: {State: webshell, Object: '/var/www/html/uploads/a.php'}}
+    - {expect: clean, event: {State: container_code, Object: x}}

@@ -15,6 +15,8 @@ const (
 	CategoryFile       = "file_event"
 	// CategoryHostState are conditions of the host itself: its identity, and whether it and its sensor still report. Built-in rules only.
 	CategoryHostState = "host_state"
+	// CategoryPosture is how a host is set up, as the sensor's checks found it (posture.go). Built-in rules only.
+	CategoryPosture = "posture"
 	// CategorySignIn is what happens at the sign-in of openlog itself (signin.go). Built-in rules only.
 	CategorySignIn = "sign_in"
 )
@@ -40,6 +42,8 @@ const (
 	StateSensorDegraded   = "sensor_degraded"
 	StateEventsLost       = "events_lost"
 	StatePackageExploited = "package_exploited"
+	StateOSUnsupported    = "os_unsupported"
+	StateOSExtended       = "os_extended"
 )
 
 // What happens at the sign-in (field State).
@@ -58,6 +62,7 @@ var sensorFields = map[string]map[string]bool{
 		"Tool": true, "Container": true, "Allowed": true, "ProcessId": false},
 	CategoryFile:      {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true},
 	CategoryHostState: {"State": true, "Reason": true, "Detail": true},
+	CategoryPosture:   {"Check": true, "State": true, "Object": true, "Reason": true},
 	CategorySignIn:    {"State": true, "Source": true},
 }
 

@@ -1,0 +1,22 @@
+title: Kernel module from outside
+id: openlog.posture-kernel-module
+status: stable
+description: >-
+  A kernel module is loaded that is not part of the kernel and that no package installed. Code in the kernel can hide anything from every program.
+  Modules from a package, and those DKMS builds from one, are not reported.
+level: high
+tags: [attack.persistence, attack.t1547.006]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: kernel_module}
+  condition: selection
+falsepositives:
+  - Drivers and security products that install their module themselves.
+openlog:
+  finding: 'Kernel module from outside: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Find out which product it belongs to. modinfo shows its file and author. If nobody knows it, treat the host as taken over.
+  tests:
+    - {expect: match, event: {State: kernel_module, Object: 'rootkit'}}
+    - {expect: clean, event: {State: kernel_taint_unexplained, Object: x}}

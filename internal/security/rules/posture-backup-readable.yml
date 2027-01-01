@@ -1,0 +1,22 @@
+title: Backups everybody can read
+id: openlog.posture-backup-readable
+status: stable
+description: >-
+  Every user of the host can read the backups in this directory, and so can every program an intruder gets into. A backup of a database holds all of
+  its data.
+level: high
+tags: [attack.collection, attack.t1005]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: backup_readable}
+  condition: selection
+falsepositives:
+  - Backups that hold nothing confidential.
+openlog:
+  finding: 'Backups everybody can read: {Object}'
+  item: '{Object}'
+  remediation: >-
+    chmod 700 the directory, and set umask 077 in the job.
+  tests:
+    - {expect: match, event: {State: backup_readable, Object: '/srv/backup'}}
+    - {expect: clean, event: {State: backup_stale, Object: x}}

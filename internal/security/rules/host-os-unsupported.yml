@@ -1,0 +1,20 @@
+title: Operating system without security updates
+id: openlog.host-os-unsupported
+status: stable
+description: >-
+  The release this host runs gets no security updates any more. Flaws that are found from now on stay open, and the list of vulnerabilities looks
+  emptier than it is, because nobody writes advisories for it.
+level: high
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: os_unsupported}
+  condition: selection
+openlog:
+  finding: 'Operating system without security updates: {Detail}'
+  item: '{Detail}'
+  remediation: >-
+    Upgrade to a release that is supported, or move what runs here to a new host.
+  tests:
+    - {expect: match, event: {State: os_unsupported, Detail: 'debian 10'}}
+    - {expect: clean, event: {State: os_extended, Detail: x}}

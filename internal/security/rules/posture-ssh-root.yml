@@ -1,0 +1,23 @@
+title: root may log in over SSH
+id: openlog.posture-ssh-root
+status: stable
+description: >-
+  The SSH server lets root log in directly (PermitRootLogin yes). The name of the account is known to everybody, and the log does not say which person
+  it was.
+level: high
+tags: [attack.persistence, attack.t1021.004]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: ssh_root_login}
+  condition: selection
+falsepositives:
+  - Images of some hosting providers, which are set up that way.
+openlog:
+  finding: 'root may log in over SSH'
+  item: '{Object}'
+  remediation: >-
+    Set PermitRootLogin to no, or to prohibit-password if a tool needs root with a key. Look at the files in sshd_config.d too, because the first
+    value counts. Check with sshd -T, and keep a session open while you reload.
+  tests:
+    - {expect: match, event: {State: ssh_root_login, Object: 'sshd'}}
+    - {expect: clean, event: {State: ssh_partly, Object: x}}
