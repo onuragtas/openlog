@@ -137,6 +137,13 @@ export const securityScansQuery = () =>
     refetchInterval: SECURITY_REFRESH_MS,
   });
 
+export const securityComplianceQuery = () =>
+  queryOptions({
+    queryKey: ["security", "compliance"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/compliance", { signal })),
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
 export const securitySettingsQuery = () =>
   queryOptions({
     queryKey: ["security", "settings"],

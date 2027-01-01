@@ -64,6 +64,7 @@ const SecurityFindingsPage = lazyRouteComponent(() => import("@/routes/security"
 const SecurityFindingPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingPage");
 const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
+const SecurityCompliancePage = lazyRouteComponent(() => import("@/routes/security"), "SecurityCompliancePage");
 const FindingSettingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySettingsPage");
 const RumPage = lazyRouteComponent(() => import("@/routes/rum"), "RumPage");
 const ProfilesPage = lazyRouteComponent(() => import("@/routes/profiles"), "ProfilesPage");
@@ -810,6 +811,7 @@ const securityExceptionsRoute = createRoute({
   component: SecurityExceptionsPage,
 });
 const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, path: "/rules", component: SecurityRulesPage });
+const securityComplianceRoute = createRoute({ getParentRoute: () => securityRoute, path: "/compliance", component: SecurityCompliancePage });
 const securitySettingsRoute = createRoute({ getParentRoute: () => securityRoute, path: "/settings", component: FindingSettingsPage });
 
 // ---- Real user monitoring (routes/rum.tsx, docs/contracts/rum.md §7, D-136) ----
@@ -1249,6 +1251,7 @@ export const routeTree = rootRoute.addChildren([
       securityFindingRoute,
       securityExceptionsRoute,
       securityRulesRoute,
+      securityComplianceRoute,
       securitySettingsRoute,
     ]),
     rumRoute,

@@ -2794,6 +2794,22 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/compliance:
+    get:
+      tags: [security]
+      operationId: getSecurityCompliance
+      description: >-
+        Which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A something in openlog watches, and whether it has an open finding
+        (security.md §11). Not an assessment and no certification. Admin or higher.
+      responses:
+        "200":
+          description: Controls
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCompliance" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/security/results:
     post:
       tags: [security]
@@ -9671,6 +9687,48 @@ components:
         digest_enabled: { type: boolean }
         digest_hour: { type: integer, minimum: 0, maximum: 23 }
         digest_timezone: { type: string }
+    SecurityCompliance:
+      type: object
+      required: [frameworks, unmapped_open, evaluated_at]
+      properties:
+        frameworks: { type: array, items: { $ref: "#/components/schemas/ComplianceFramework" } }
+        unmapped_open: { type: integer, description: Open findings that belong to none of the controls }
+        evaluated_at: { type: string, format: date-time }
+    ComplianceFramework:
+      type: object
+      required: [id, name, total, controls]
+      properties:
+        id: { type: string, description: cis-v8 or iso-27001-2022 }
+        name: { type: string }
+        total: { type: integer, description: How many controls the document has. openlog watches nothing of those that are not listed }
+        controls: { type: array, items: { $ref: "#/components/schemas/ComplianceControl" } }
+    ComplianceControl:
+      type: object
+      required: [id, title, status, open, accepted, checks]
+      properties:
+        id: { type: string, description: "The control's number, e.g. 7.5 or A.8.8" }
+        title: { $ref: "#/components/schemas/LocalizedText" }
+        status: { type: string, description: "no_open_findings (something watches and has nothing open), open_findings or not_monitored" }
+        open: { type: integer, description: Open and acknowledged findings }
+        accepted: { type: integer, description: Findings whose risk was accepted }
+        checks: { type: array, items: { $ref: "#/components/schemas/ComplianceCheck" } }
+    ComplianceCheck:
+      type: object
+      required: [id, title, active, reason, open, accepted]
+      properties:
+        id: { type: string }
+        title: { $ref: "#/components/schemas/LocalizedText" }
+        active: { type: boolean, description: It watches now }
+        reason: { type: string, description: "Why it does not: disabled, no_data, failing or outdated; empty when active" }
+        open: { type: integer }
+        accepted: { type: integer }
+    LocalizedText:
+      type: object
+      required: [en, tr]
+      description: openlog's own wording in the languages of the consoles
+      properties:
+        en: { type: string }
+        tr: { type: string }
     SecurityScan:
       type: object
       required: [scanner, scope, last_status, last_started_at, last_finished_at, last_complete_at, next_due_at, overdue]

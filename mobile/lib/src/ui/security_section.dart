@@ -1,5 +1,5 @@
-// Security, as one section with four tabs: the findings, the risks somebody
-// accepted, the log rules and the scans.
+// Security, as one section with five tabs: the findings, the risks somebody
+// accepted, the log rules, the scans and the controls of CIS and ISO 27001.
 //
 // Writing rules and settings stays on the web. What is here is the daily part:
 // seeing what was found, taking it, closing it.
@@ -44,7 +44,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this)
+    _tabs = TabController(length: 5, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -83,6 +83,10 @@ class _SecuritySectionState extends State<SecuritySection>
             ),
             Tab(key: const Key('security-tab-rules'), text: l.securityTabRules),
             Tab(key: const Key('security-tab-scans'), text: l.securityTabScans),
+            Tab(
+              key: const Key('security-tab-compliance'),
+              text: l.securityTabCompliance,
+            ),
           ],
         ),
         Expanded(
@@ -101,6 +105,11 @@ class _SecuritySectionState extends State<SecuritySection>
               ),
               _RulesBody(session: session, sections: sections, active: on(2)),
               _ScansBody(session: session, sections: sections, active: on(3)),
+              _ComplianceBody(
+                session: session,
+                sections: sections,
+                active: on(4),
+              ),
             ],
           ),
         ),
@@ -1104,6 +1113,126 @@ class _ScansBodyState extends _TabState<_ScansBody> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What openlog watches of each control. It never says "compliant": a control
+/// also asks for things no telemetry shows.
+class _ComplianceBody extends _TabBody {
+  const _ComplianceBody({
+    required super.session,
+    required super.sections,
+    required super.active,
+  });
+
+  @override
+  State<_ComplianceBody> createState() => _ComplianceBodyState();
+}
+
+class _ComplianceBodyState extends _TabState<_ComplianceBody> {
+  @override
+  void loadIfNeeded() {
+    final c = widget.sections.securityCompliance;
+    if (!c.loaded && !c.loadingFirst) c.refresh();
+  }
+
+  String _text(BuildContext context, LocalizedText t) =>
+      Localizations.localeOf(context).languageCode == 'tr' ? t.tr : t.en;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final c = widget.sections.securityCompliance;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => DetailBody<SecurityCompliance>(
+        controller: c,
+        baseUrl: widget.session.baseUrl ?? '',
+        builder: (context, data) => [
+          Text(l.securityComplianceHint, style: muted),
+          if (data.unmappedOpen > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l.securityComplianceUnmapped(data.unmappedOpen),
+                style: muted,
+              ),
+            ),
+          for (final f in data.frameworks) ...[
+            const SizedBox(height: 16),
+            Text(f.name, style: theme.textTheme.titleMedium),
+            Text(
+              l.securityComplianceListed(f.controls.length, f.total),
+              style: muted,
+            ),
+            const SizedBox(height: 4),
+            for (final x in f.controls) _control(context, l, f.id, x),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _control(
+    BuildContext context,
+    L l,
+    String framework,
+    ComplianceControl x,
+  ) {
+    final (status, level) = switch (x.status) {
+      'no_open_findings' => (l.securityComplianceCovered, SeverityLevel.good),
+      'open_findings' => (
+        l.securityComplianceOpen(x.open),
+        SeverityLevel.warning,
+      ),
+      _ => (l.securityComplianceNotMonitored, SeverityLevel.unknown),
+    };
+    return Card(
+      key: Key('control-$framework-${x.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        title: Text('${x.id}  ${_text(context, x.title)}'),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Tag(label: status, level: level),
+              if (x.accepted > 0)
+                Tag(
+                  label: l.securityComplianceAccepted(x.accepted),
+                  level: SeverityLevel.unknown,
+                ),
+            ],
+          ),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        children: [
+          for (final check in x.checks)
+            KeyValue(
+              name: _text(context, check.title),
+              value: [
+                if (check.active)
+                  l.securityComplianceWatching
+                else
+                  switch (check.reason) {
+                    'disabled' => l.securityComplianceDisabled,
+                    'failing' => l.securityComplianceFailing,
+                    'outdated' => l.securityComplianceOutdated,
+                    _ => l.securityComplianceNoData,
+                  },
+                if (check.open > 0) l.securityComplianceOpen(check.open),
+              ].join(' · '),
+            ),
+        ],
       ),
     );
   }

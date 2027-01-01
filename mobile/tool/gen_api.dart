@@ -126,6 +126,7 @@ const schemaTargets = <String>[
   'ServicePackageList', // and what a service runs with
   'SecurityTimeline', // and what else happened around it
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
+  'SecurityCompliance', // which controls something watches
 ];
 
 /// Schema names that would collide with something Flutter already owns.

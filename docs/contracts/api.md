@@ -2090,6 +2090,7 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest |
 | `GET /security/scans` | latest run per scanner and scope |
+| `GET /security/compliance` | controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A with what watches them and what is open; [security.md](security.md) §11 |
 | `POST /security/results` · `POST /security/results/sarif` | results of a scanner |
 
 ## Vulnerabilities

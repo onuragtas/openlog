@@ -11071,6 +11071,84 @@ abstract class L {
   /// **'Scans'**
   String get securityTabScans;
 
+  /// No description provided for @securityTabCompliance.
+  ///
+  /// In en, this message translates to:
+  /// **'Compliance'**
+  String get securityTabCompliance;
+
+  /// No description provided for @securityComplianceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What openlog watches of each control, and what it found. This is no assessment and no certification: a control also asks for processes and evidence that openlog cannot see.'**
+  String get securityComplianceHint;
+
+  /// No description provided for @securityComplianceListed.
+  ///
+  /// In en, this message translates to:
+  /// **'{listed} of {total} controls have a check in openlog. All others are not monitored.'**
+  String securityComplianceListed(int listed, int total);
+
+  /// No description provided for @securityComplianceUnmapped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open finding belongs to none of these controls.} other{{count} open findings belong to none of these controls.}}'**
+  String securityComplianceUnmapped(int count);
+
+  /// No description provided for @securityComplianceCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched, nothing open'**
+  String get securityComplianceCovered;
+
+  /// No description provided for @securityComplianceOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open'**
+  String securityComplianceOpen(int count);
+
+  /// No description provided for @securityComplianceAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} accepted'**
+  String securityComplianceAccepted(int count);
+
+  /// No description provided for @securityComplianceNotMonitored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not monitored'**
+  String get securityComplianceNotMonitored;
+
+  /// No description provided for @securityComplianceWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get securityComplianceWatching;
+
+  /// No description provided for @securityComplianceDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get securityComplianceDisabled;
+
+  /// No description provided for @securityComplianceNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data arrives'**
+  String get securityComplianceNoData;
+
+  /// No description provided for @securityComplianceFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not run'**
+  String get securityComplianceFailing;
+
+  /// No description provided for @securityComplianceOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last result is too old'**
+  String get securityComplianceOutdated;
+
   /// No description provided for @securitySearch.
   ///
   /// In en, this message translates to:

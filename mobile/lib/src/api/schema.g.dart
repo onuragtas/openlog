@@ -12853,6 +12853,46 @@ class SecurityRuleListEvaluationItem {
   final String lastError;
 }
 
+/// `SecurityCompliance` of the openlog API contract.
+class SecurityCompliance {
+  const SecurityCompliance({
+    required this.frameworks,
+    required this.unmappedOpen,
+    required this.evaluatedAt,
+  });
+
+  factory SecurityCompliance.fromJson(
+    Object? json, [
+    String path = 'SecurityCompliance',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCompliance(
+      frameworks: _req(
+        m,
+        'frameworks',
+        path,
+        (v, p) => _list<ComplianceFramework>(
+          v,
+          p,
+          (v, p) => ComplianceFramework.fromJson(v, p),
+        ),
+      ),
+      unmappedOpen: _req(m, 'unmapped_open', path, _int),
+      evaluatedAt: _req(m, 'evaluated_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'frameworks': [for (final e in frameworks) e.toJson()],
+    'unmapped_open': unmappedOpen,
+    'evaluated_at': evaluatedAt.toUtc().toIso8601String(),
+  };
+
+  final List<ComplianceFramework> frameworks;
+  final int unmappedOpen;
+  final DateTime evaluatedAt;
+}
+
 /// `User` of the openlog API contract.
 class User {
   const User({
@@ -19704,6 +19744,50 @@ class SecurityRule {
   final DateTime? updatedAt;
 }
 
+/// `ComplianceFramework` of the openlog API contract.
+class ComplianceFramework {
+  const ComplianceFramework({
+    required this.id,
+    required this.name,
+    required this.total,
+    required this.controls,
+  });
+
+  factory ComplianceFramework.fromJson(
+    Object? json, [
+    String path = 'ComplianceFramework',
+  ]) {
+    final m = _obj(json, path);
+    return ComplianceFramework(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      total: _req(m, 'total', path, _int),
+      controls: _req(
+        m,
+        'controls',
+        path,
+        (v, p) => _list<ComplianceControl>(
+          v,
+          p,
+          (v, p) => ComplianceControl.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'total': total,
+    'controls': [for (final e in controls) e.toJson()],
+  };
+
+  final String id;
+  final String name;
+  final int total;
+  final List<ComplianceControl> controls;
+}
+
 /// 0 or absent = unlimited (retention_days absent = table default)
 class PlanLimits {
   const PlanLimits({
@@ -20580,6 +20664,58 @@ class SloBudget {
   final bool met;
 }
 
+/// `ComplianceControl` of the openlog API contract.
+class ComplianceControl {
+  const ComplianceControl({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.open,
+    required this.accepted,
+    required this.checks,
+  });
+
+  factory ComplianceControl.fromJson(
+    Object? json, [
+    String path = 'ComplianceControl',
+  ]) {
+    final m = _obj(json, path);
+    return ComplianceControl(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, (v, p) => LocalizedText.fromJson(v, p)),
+      status: _req(m, 'status', path, _str),
+      open: _req(m, 'open', path, _int),
+      accepted: _req(m, 'accepted', path, _int),
+      checks: _req(
+        m,
+        'checks',
+        path,
+        (v, p) => _list<ComplianceCheck>(
+          v,
+          p,
+          (v, p) => ComplianceCheck.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title.toJson(),
+    'status': status,
+    'open': open,
+    'accepted': accepted,
+    'checks': [for (final e in checks) e.toJson()],
+  };
+
+  final String id;
+  final LocalizedText title;
+  final String status;
+  final int open;
+  final int accepted;
+  final List<ComplianceCheck> checks;
+}
+
 /// `PlanQueryLimits` of the openlog API contract.
 class PlanQueryLimits {
   const PlanQueryLimits({
@@ -20681,6 +20817,70 @@ class DashboardWidgetOptions {
 
   final bool? stacked;
   final bool? legend;
+}
+
+/// openlog's own wording in the languages of the consoles
+class LocalizedText {
+  const LocalizedText({required this.en, required this.tr});
+
+  factory LocalizedText.fromJson(
+    Object? json, [
+    String path = 'LocalizedText',
+  ]) {
+    final m = _obj(json, path);
+    return LocalizedText(
+      en: _req(m, 'en', path, _str),
+      tr: _req(m, 'tr', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'en': en, 'tr': tr};
+
+  final String en;
+  final String tr;
+}
+
+/// `ComplianceCheck` of the openlog API contract.
+class ComplianceCheck {
+  const ComplianceCheck({
+    required this.id,
+    required this.title,
+    required this.active,
+    required this.reason,
+    required this.open,
+    required this.accepted,
+  });
+
+  factory ComplianceCheck.fromJson(
+    Object? json, [
+    String path = 'ComplianceCheck',
+  ]) {
+    final m = _obj(json, path);
+    return ComplianceCheck(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, (v, p) => LocalizedText.fromJson(v, p)),
+      active: _req(m, 'active', path, _bool),
+      reason: _req(m, 'reason', path, _str),
+      open: _req(m, 'open', path, _int),
+      accepted: _req(m, 'accepted', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title.toJson(),
+    'active': active,
+    'reason': reason,
+    'open': open,
+    'accepted': accepted,
+  };
+
+  final String id;
+  final LocalizedText title;
+  final bool active;
+  final String reason;
+  final int open;
+  final int accepted;
 }
 
 /// `DeviceSession` of the openlog API contract.

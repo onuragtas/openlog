@@ -14,6 +14,7 @@ import type {
   SecurityTimeline,
   SecurityTimelineEvent,
 } from "@/api/security";
+import type { components } from "@/api/schema.gen";
 import { authenticate, mockMembers, mockUser } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
 import { pageOf } from "./list";
@@ -157,6 +158,27 @@ function seed(): MockSecurity {
 }
 
 let db = seed();
+
+/** One control in every status; the real lists are longer (internal/security/compliance.go). */
+function mockCompliance(): components["schemas"]["SecurityCompliance"] {
+  const check = (id: string, en: string, tr: string, x: { reason?: string; open?: number } = {}) => ({ id, title: { en, tr }, active: !x.reason, reason: x.reason ?? "", open: x.open ?? 0, accepted: 0 });
+  const control = (id: string, en: string, tr: string, status: string, checks: ReturnType<typeof check>[], accepted = 0) => ({ id, title: { en, tr }, status, open: checks.reduce((n, c) => n + c.open, 0), accepted, checks });
+  const vulns = check("host_vulnerabilities", "Known vulnerabilities in host packages", "Host paketlerindeki bilinen açıklar", { open: 3 });
+  const images = check("scan_image", "Scans of container images", "Container image taramaları", { reason: "outdated" });
+  const inventory = check("host_inventory", "Host inventory and its changes", "Host envanteri ve değişiklikleri");
+  return {
+    frameworks: [
+      { id: "cis-v8", name: "CIS Controls v8", total: 153, controls: [
+        control("1.1", "Know every server", "Her sunucuyu bil", "no_open_findings", [inventory]),
+        control("7.5", "Scan internal systems for vulnerabilities", "İç sistemlerde açık tara", "open_findings", [vulns, images], 1),
+        control("16.12", "Check source code for flaws", "Kaynak kodda hata ara", "not_monitored", [check("scan_code", "Scans of repositories", "Repo taramaları", { reason: "no_data" })]),
+      ] },
+      { id: "iso-27001-2022", name: "ISO/IEC 27001:2022 Annex A", total: 93, controls: [control("A.8.8", "Manage technical vulnerabilities", "Teknik açıkları yönet", "open_findings", [vulns, images])] },
+    ],
+    unmapped_open: 1,
+    evaluated_at: formatTs(Date.now()),
+  };
+}
 
 /** Restores the seed data (Vitest). */
 /** A break-in as a timeline would show it: a probe that was answered, guessed passwords, the login, and what changed after it. */
@@ -414,6 +436,7 @@ export const securityHandlers = [
   })),
 
   http.get(`${API}/scans`, admin(() => HttpResponse.json({ scans: db.scans }))),
+  http.get(`${API}/compliance`, admin(() => HttpResponse.json(mockCompliance()))),
   http.get(`${API}/settings`, admin(() => HttpResponse.json(db.settings))),
   http.put(`${API}/settings`, admin(async ({ request }) => {
     const b = (await json<SecuritySettings>(request)) as SecuritySettings;

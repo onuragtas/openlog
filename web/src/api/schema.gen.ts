@@ -1649,6 +1649,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/compliance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A something in openlog watches, and whether it has an open finding (security.md §11). Not an assessment and no certification. Admin or higher. */
+        get: operations["getSecurityCompliance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/results": {
         parameters: {
             query?: never;
@@ -6071,6 +6088,48 @@ export interface components {
             digest_enabled: boolean;
             digest_hour: number;
             digest_timezone: string;
+        };
+        SecurityCompliance: {
+            frameworks: components["schemas"]["ComplianceFramework"][];
+            /** @description Open findings that belong to none of the controls */
+            unmapped_open: number;
+            /** Format: date-time */
+            evaluated_at: string;
+        };
+        ComplianceFramework: {
+            /** @description cis-v8 or iso-27001-2022 */
+            id: string;
+            name: string;
+            /** @description How many controls the document has. openlog watches nothing of those that are not listed */
+            total: number;
+            controls: components["schemas"]["ComplianceControl"][];
+        };
+        ComplianceControl: {
+            /** @description The control's number, e.g. 7.5 or A.8.8 */
+            id: string;
+            title: components["schemas"]["LocalizedText"];
+            /** @description no_open_findings (something watches and has nothing open), open_findings or not_monitored */
+            status: string;
+            /** @description Open and acknowledged findings */
+            open: number;
+            /** @description Findings whose risk was accepted */
+            accepted: number;
+            checks: components["schemas"]["ComplianceCheck"][];
+        };
+        ComplianceCheck: {
+            id: string;
+            title: components["schemas"]["LocalizedText"];
+            /** @description It watches now */
+            active: boolean;
+            /** @description Why it does not: disabled, no_data, failing or outdated; empty when active */
+            reason: string;
+            open: number;
+            accepted: number;
+        };
+        /** @description openlog's own wording in the languages of the consoles */
+        LocalizedText: {
+            en: string;
+            tr: string;
         };
         SecurityScan: {
             scanner: string;
@@ -15720,6 +15779,28 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityCompliance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Controls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCompliance"];
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
         };

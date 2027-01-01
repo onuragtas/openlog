@@ -7,6 +7,7 @@ import { useMe } from "@/api/account";
 import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
+import { ComplianceView } from "@/components/security/ComplianceView";
 import { ExceptionsList } from "@/components/security/ExceptionsList";
 import { FindingDetail } from "@/components/security/FindingDetail";
 import { FindingSettings } from "@/components/security/FindingSettings";
@@ -24,6 +25,7 @@ const TABS = [
   { to: "/security/findings", label: "security.tabs.findings" },
   { to: "/security/exceptions", label: "security.tabs.exceptions" },
   { to: "/security/rules", label: "security.tabs.rules" },
+  { to: "/security/compliance", label: "security.tabs.compliance" },
   { to: "/security/settings", label: "security.tabs.settings" },
 ] as const;
 
@@ -112,4 +114,8 @@ export function SecurityRulesPage() {
 
 export function SecuritySettingsPage() {
   return <FindingSettings />;
+}
+
+export function SecurityCompliancePage() {
+  return <ComplianceView />;
 }

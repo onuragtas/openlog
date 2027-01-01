@@ -6197,6 +6197,60 @@ class LEn extends L {
   String get securityTabScans => 'Scans';
 
   @override
+  String get securityTabCompliance => 'Compliance';
+
+  @override
+  String get securityComplianceHint =>
+      'What openlog watches of each control, and what it found. This is no assessment and no certification: a control also asks for processes and evidence that openlog cannot see.';
+
+  @override
+  String securityComplianceListed(int listed, int total) {
+    return '$listed of $total controls have a check in openlog. All others are not monitored.';
+  }
+
+  @override
+  String securityComplianceUnmapped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings belong to none of these controls.',
+      one: '1 open finding belongs to none of these controls.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityComplianceCovered => 'Watched, nothing open';
+
+  @override
+  String securityComplianceOpen(int count) {
+    return '$count open';
+  }
+
+  @override
+  String securityComplianceAccepted(int count) {
+    return '$count accepted';
+  }
+
+  @override
+  String get securityComplianceNotMonitored => 'Not monitored';
+
+  @override
+  String get securityComplianceWatching => 'Watching';
+
+  @override
+  String get securityComplianceDisabled => 'Switched off';
+
+  @override
+  String get securityComplianceNoData => 'No data arrives';
+
+  @override
+  String get securityComplianceFailing => 'Does not run';
+
+  @override
+  String get securityComplianceOutdated => 'Last result is too old';
+
+  @override
   String get securitySearch => 'Title, item, rule or subject';
 
   @override

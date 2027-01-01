@@ -287,6 +287,82 @@ void main() {
     expect(find.text('Overdue'), findsNothing);
   });
 
+  testWidgets('a control nobody watches says so', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Map<String, Object> text(String s) => {'en': s, 'tr': 'TR $s'};
+    Map<String, Object> control(
+      String id,
+      String status, {
+      int open = 0,
+      bool active = true,
+      String reason = '',
+    }) => {
+      'id': id,
+      'title': text('Control $id'),
+      'status': status,
+      'open': open,
+      'accepted': 0,
+      'checks': [
+        {
+          'id': 'c$id',
+          'title': text('Check $id'),
+          'active': active,
+          'reason': reason,
+          'open': open,
+          'accepted': 0,
+        },
+      ],
+    };
+    final (sections, requests) = sectionsAnswering(
+      (r) => r.url.path.endsWith('/compliance')
+          ? (
+              200,
+              {
+                'frameworks': [
+                  {
+                    'id': 'cis-v8',
+                    'name': 'CIS Controls v8',
+                    'total': 153,
+                    'controls': [
+                      control('1.1', 'no_open_findings'),
+                      control('7.5', 'open_findings', open: 3),
+                      control(
+                        '7.6',
+                        'not_monitored',
+                        active: false,
+                        reason: 'outdated',
+                      ),
+                    ],
+                  },
+                ],
+                'unmapped_open': 2,
+                'evaluated_at': '2027-01-01T00:00:00Z',
+              },
+            )
+          : (200, findingPage([])),
+    );
+    await show(tester, section(sections));
+    await tester.pumpAndSettle();
+    expect(requests.where((r) => r.url.path.endsWith('/compliance')), isEmpty);
+    final tab = find.byKey(const Key('security-tab-compliance'));
+    await tester.ensureVisible(tab);
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+    expect(find.text('Watched, nothing open'), findsOneWidget);
+    expect(find.text('3 open'), findsOneWidget);
+    expect(find.text('Not monitored'), findsOneWidget);
+    expect(find.textContaining('3 of 153 controls'), findsOneWidget);
+    expect(find.textContaining('no certification'), findsOneWidget);
+    expect(
+      find.textContaining('2 open findings belong to none'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('control-cis-v8-7.6')));
+    await tester.pumpAndSettle();
+    expect(find.text('Last result is too old'), findsOneWidget);
+  });
+
   testWidgets('markup from an attacker is drawn as text, not as a link', (
     tester,
   ) async {

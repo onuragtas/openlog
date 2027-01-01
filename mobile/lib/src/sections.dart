@@ -408,6 +408,8 @@ class Sections {
   late final SecurityScansController securityScans = SecurityScansController(
     client,
   );
+  late final SecurityComplianceController securityCompliance =
+      SecurityComplianceController(client);
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
   AppVulnerabilitiesController appVulnerabilities({String service = ''}) =>
@@ -684,6 +686,7 @@ class Sections {
     securityExceptions,
     securityRules,
     securityScans,
+    securityCompliance,
     logs,
     logPatterns,
     logVolume,

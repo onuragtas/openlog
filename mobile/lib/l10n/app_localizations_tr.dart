@@ -6186,6 +6186,60 @@ class LTr extends L {
   String get securityTabScans => 'Taramalar';
 
   @override
+  String get securityTabCompliance => 'Uyum';
+
+  @override
+  String get securityComplianceHint =>
+      'openlog\'un her maddede neyi izlediği ve ne bulduğu. Bu bir denetim ya da sertifika değildir: maddeler openlog\'un göremediği süreçleri ve kanıtları da ister.';
+
+  @override
+  String securityComplianceListed(int listed, int total) {
+    return '$total maddenin $listed tanesi için openlog\'da kontrol var. Diğerleri izlenmiyor.';
+  }
+
+  @override
+  String securityComplianceUnmapped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count açık bulgu bu maddelerin hiçbirine girmiyor.',
+      one: '1 açık bulgu bu maddelerin hiçbirine girmiyor.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityComplianceCovered => 'İzleniyor, açık bulgu yok';
+
+  @override
+  String securityComplianceOpen(int count) {
+    return '$count açık';
+  }
+
+  @override
+  String securityComplianceAccepted(int count) {
+    return '$count kabul edildi';
+  }
+
+  @override
+  String get securityComplianceNotMonitored => 'İzlenmiyor';
+
+  @override
+  String get securityComplianceWatching => 'İzliyor';
+
+  @override
+  String get securityComplianceDisabled => 'Kapalı';
+
+  @override
+  String get securityComplianceNoData => 'Veri gelmiyor';
+
+  @override
+  String get securityComplianceFailing => 'Çalışmıyor';
+
+  @override
+  String get securityComplianceOutdated => 'Son sonuç çok eski';
+
+  @override
   String get securitySearch => 'Başlık, öğe, kural veya konu';
 
   @override

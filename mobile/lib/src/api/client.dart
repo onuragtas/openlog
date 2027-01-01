@@ -3197,6 +3197,12 @@ class OpenlogClient {
   Future<SecurityScanPage> securityScans() async =>
       SecurityScanPage.fromJson(await _send('GET', '/api/v1/security/scans'));
 
+  /// Which controls of CIS and ISO 27001 something watches.
+  Future<SecurityCompliance> securityCompliance() async =>
+      SecurityCompliance.fromJson(
+        await _send('GET', '/api/v1/security/compliance'),
+      );
+
   /// Who is in the organization.
   Future<MemberPage> members() async =>
       MemberPage.fromJson(await _send('GET', '/api/v1/members'));

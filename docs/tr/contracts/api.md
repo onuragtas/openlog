@@ -2048,6 +2048,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
 | `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
+| `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
 | `POST /security/results` · `POST /security/results/sarif` | tarayıcı sonuçları |
 
 ## Güvenlik açıkları {#vulnerabilities}

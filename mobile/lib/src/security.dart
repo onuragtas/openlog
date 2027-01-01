@@ -479,3 +479,19 @@ class SecurityScansController extends DetailController<List<SecurityScan>> {
   Future<List<SecurityScan>> fetch() async =>
       (await _client.securityScans()).scans;
 }
+
+class SecurityComplianceController
+    extends DetailController<SecurityCompliance> {
+  SecurityComplianceController(this._client);
+
+  final OpenlogClient _client;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  @override
+  Future<SecurityCompliance> fetch() => _client.securityCompliance();
+}
