@@ -47,3 +47,15 @@ dosyaları silmek hiçbir şey yazmaz.
 
 Bildirilmeyenler: bir günden eski kayıt (agent açıldıktan sonra bir saatten eski) ve journal'ını yalnız bellekte tutan bir sunucunun yeniden başlaması.
 Infra agent'ın bu sürümü ve `logs.journald` gerekir.
+
+## 4. Korumanın kendisi durursa
+
+openlog, kimse değerlendirmezken de veri kabul edip saklayabilir. Bu yüzden dışarıdaki servise giden [heartbeat](../operations/server-health.md) şu durumlarda da kesilir:
+
+- bir organizasyonun yerleşik kuralları 10 dakikadır değerlendirilmedi ya da 10 dakika geride;
+- güvenlik sensörlerinin olayları 10 dakikadır değerlendirilmedi;
+- gönderilecek bir güvenlik bulgusu ya da zamanı gelmiş bir bildirim 15 dakikadır bekliyor. Başarısız olup daha sonra yeniden denenecek olan ve bir susturmanın beklettiği
+  sayılmaz.
+
+Aynı durum art arda üç dakika sürerse, mesajlar hâlâ gidebiliyorsa, openlog'un kendisi hakkında bir mesaj olur ("openlog does not watch for attacks"). Konsol nedeni
+**Ayarlar → Sunucu → Heartbeat** altında gösterir. `OPENLOG_SECURITY_RULES_ENABLED=false` iken yalnız bildirimlerin gönderilmesine bakılır.

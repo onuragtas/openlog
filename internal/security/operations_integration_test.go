@@ -4,6 +4,7 @@ package security
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -110,4 +111,52 @@ func TestAHostWithoutASystemLogIsAFinding(t *testing.T) {
 	if f := e.list1(rule, ""); f.Status != StatusResolved {
 		t.Fatalf("judged without any data: %+v", f)
 	}
+}
+
+func TestAProtectionThatStandsStillIsNoticed(t *testing.T) {
+	e := newSensorEnv(t)
+	// Other tests leave rows behind; only this organization counts here.
+	e.exec(`DELETE FROM organizations WHERE id <> $1`, e.org)
+	e.exec(`DELETE FROM alert_notifications`)
+	stalled := func(want string) {
+		t.Helper()
+		got, err := e.s.Stalled(e.ctx, true)
+		e.must(err)
+		if (want == "") != (got == "") || !strings.Contains(got, want) {
+			t.Fatalf("%q, want %q", got, want)
+		}
+	}
+	both := func(d time.Duration) {
+		e.tick(e.en, d)
+		e.contact("h1")
+		e.run()
+	}
+	both(0)
+	both(time.Minute)
+	stalled("")
+	e.advance(9 * time.Minute)
+	stalled("")
+	e.advance(2 * time.Minute)
+	stalled("security rules are not evaluated")
+	e.tick(e.en, 0)
+	stalled("events of the security sensors are not evaluated")
+	if got, err := e.s.Stalled(e.ctx, false); err != nil || got != "" {
+		t.Fatalf("rules that are switched off: %q %v", got, err)
+	}
+	both(0)
+	stalled("")
+	// A finding that nobody sends, and then a message that nobody delivers.
+	channel := e.channel("telegram")
+	e.useChannels(channel)
+	e.observe(e.event("x", "a", SeverityCritical))
+	both(16 * time.Minute)
+	stalled("security findings are not sent")
+	e.tell()
+	e.exec(`UPDATE alert_notifications SET next_attempt_at = $1`, e.clock().Add(-time.Minute))
+	stalled("")
+	both(15 * time.Minute)
+	stalled("notifications are not delivered")
+	// One that failed and is tried again later is no standstill.
+	e.exec(`UPDATE alert_notifications SET next_attempt_at = $1`, e.clock().Add(time.Hour))
+	stalled("")
 }

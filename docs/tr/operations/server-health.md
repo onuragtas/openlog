@@ -31,7 +31,8 @@ Adres `OPENLOG_SECRETS_KEY` ile şifreli saklanır ve bir daha gösterilmez; kon
 - en az bir ingest süreci hazırdır, yani veri kabul edilir;
 - her processor okuduğunu yazar. 2 dakika boyunca başarısız olan yazmalar ya da Kafka'da 5 dakika bekleyip hiç yazılmayan veri istekleri durdurur.
   Hiç veri almayan bir kurulum sorun sayılmaz;
-- PostgreSQL ve ClickHouse cevap verir.
+- PostgreSQL ve ClickHouse cevap verir;
+- güvenlik kuralları ve güvenlik sensörlerinin olayları değerlendiriliyor, mesajlar gönderiliyordur ([ayrıntı](/tr/contracts/security-operations)).
 
 İsteği kurulum başına tek bir süreç atar: api süreçlerinin lideri, kaç replica olursa olsun. Ayrı servislerde bunun için ingest ve processor'da
 `OPENLOG_POSTGRES_DSN` gerekir; Helm chart'ı bunu ayarlar.
@@ -44,6 +45,7 @@ Adres `OPENLOG_SECRETS_KEY` ile şifreli saklanır ve bir daha gösterilmez; kon
 |---|---|---|
 | Bir ClickHouse diski doluyor | uyarı seviyesine, sonra kritik seviyeye gelince ([disk-space.md](/tr/operations/disk-space)) | warning, critical |
 | Veri yazılamıyor | yazmalar 2 dakikadır başarısızsa ya da bekleyen veri 5 dakikadır yazılmıyorsa | critical |
+| Koruma çalışmıyor | güvenlik kuralları ya da sensör olayları 10 dakikadır değerlendirilmediyse ya da mesajlar 15 dakikadır bekliyorsa | critical |
 | Son iyi yedek çok eski | yedek ya da S3'teki kopyası 50 saatten eskiyse | warning |
 
 Her biri başlayınca bir, bitince bir kez gider. Düzelen ama henüz uyarı seviyesinin altına inmeyen bir disk mesaj göndermez.

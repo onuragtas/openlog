@@ -31,7 +31,8 @@ A request is made only while the installation does its work:
 - at least one ingest process is ready, so data is accepted;
 - every processor stores what it reads. Inserts that fail for 2 minutes, or data that waits in Kafka for 5 minutes with nothing stored, stop
   the requests. An installation that receives nothing is fine;
-- PostgreSQL and ClickHouse answer.
+- PostgreSQL and ClickHouse answer;
+- the security rules and the events of the security sensors are evaluated, and messages are delivered ([details](../contracts/security-operations.md)).
 
 One process per installation sends it, the leader among the api processes, however many replicas run. With separate services this needs
 `OPENLOG_POSTGRES_DSN` on ingest and processor, which the Helm chart sets.
@@ -44,6 +45,7 @@ One process per installation sends it, the leader among the api processes, howev
 |---|---|---|
 | A ClickHouse disk fills | it reaches the warning level, and again at the critical level ([disk-space.md](disk-space.md)) | warning, critical |
 | Data cannot be stored | inserts fail for 2 minutes, or waiting data is not stored for 5 | critical |
+| The protection stands still | security rules or sensor events were not evaluated for 10 minutes, or messages wait for 15 | critical |
 | The last good backup is too old | older than 50 hours, or the copy to S3 is | warning |
 
 Each goes out once when it begins and once when it is over. A disk that gets better but is not below the warning level yet sends nothing.

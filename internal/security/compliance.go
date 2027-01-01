@@ -182,8 +182,8 @@ var checkTitles = map[string]Text{
 	rulePrefix + "account-shell":              {"Closed account was given a shell", "Kapalı hesaba kabuk verildi"},
 	rulePrefix + "account-changed":            {"Account deleted, unlocked or changed", "Hesap silindi, açıldı ya da değişti"},
 	rulePrefix + "ssh-decoy-account":          {"Decoy SSH account tried", "Yem SSH hesabı denendi"},
-	rulePrefix + "host-no-system-log": {"No system log arrives", "Sistem logu gelmiyor"},
-	rulePrefix + "journal-lost": {"Journal entries disappeared", "Journal kayıtları yok oldu"},
+	rulePrefix + "host-no-system-log":         {"No system log arrives", "Sistem logu gelmiyor"},
+	rulePrefix + "journal-lost":               {"Journal entries disappeared", "Journal kayıtları yok oldu"},
 	rulePrefix + "signin-many-accounts":       {"One address tries many openlog accounts", "Tek adresten çok sayıda openlog hesabı deneniyor"},
 }
 

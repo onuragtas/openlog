@@ -21,6 +21,7 @@ import (
 	"github.com/onuragtas/openlog/internal/diskspace"
 	"github.com/onuragtas/openlog/internal/heartbeat"
 	"github.com/onuragtas/openlog/internal/processor"
+	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/serversettings"
 	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/internal/sysnotice"
@@ -69,6 +70,8 @@ func startServerSettings(cfg config.Config, pool *pgxpool.Pool, svc *auth.Servic
 		}})
 	w := &serverWatch{env: cfg.Server, keys: kr, store: store, pool: pool, adm: adm, notices: notifier, ping: heartbeat.Ping,
 		log: log.With("job", "server-health")}
+	protection := security.NewStore(pool, cfg.Alert.PublicURL)
+	w.stalled = func(ctx context.Context) (string, error) { return protection.Stalled(ctx, cfg.Alert.SecurityRules) }
 	w.register(adm.Registry())
 	tasks := []leaderTask{{"server-health", w.run}}
 	if days := cfg.Server.AuditRetentionDays; days > 0 {
@@ -87,6 +90,10 @@ type serverWatch struct {
 	notices *sysnotice.Notifier
 	ping    func(ctx context.Context, url string) error
 	log     *slog.Logger
+	// stalled says what of the protection stands still (security.Store.Stalled).
+	stalled func(ctx context.Context) (string, error)
+	// stalledFor counts the minutes in a row that something did.
+	stalledFor int
 
 	beat      heartbeat.State
 	loaded    bool
@@ -142,9 +149,42 @@ func (w *serverWatch) once(ctx context.Context) {
 	cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	problem := installationProblem(instances, w.adm.Problem(cctx))
 	cancel()
+	stalled := w.protection(ctx)
+	if problem == "" {
+		problem = stalled
+	}
 	w.heartbeat(ctx, problem)
 	w.writes(ctx, instances)
 	w.backup(ctx)
+}
+
+// protection says what of the rules, the evaluation of the sensors and the delivery of messages stands still, and tells people about it: the delivery may be what
+// still works.
+func (w *serverWatch) protection(ctx context.Context) string {
+	if w.stalled == nil {
+		return ""
+	}
+	sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	msg, err := w.stalled(sctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			w.log.Warn("cannot tell whether the security rules are evaluated", "err", err)
+		}
+		return ""
+	}
+	// After openlog itself was down it catches up within a minute or two; that is no reason for a message.
+	if msg == "" {
+		w.stalledFor = 0
+	} else if w.stalledFor++; w.stalledFor < 3 {
+		return msg
+	}
+	n := sysnotice.Notice{Title: "openlog does not watch for attacks", Critical: true, Path: "/settings/server", Summary: "Security rules are evaluated and messages are delivered again."}
+	if msg != "" {
+		n.Level, n.Summary = 1, strings.ToUpper(msg[:1])+msg[1:]+". Look at the log of openlog-alert."
+	}
+	w.set(ctx, "protection", n)
+	return msg
 }
 
 // installationProblem says why the installation does not work, "" when it does: data is accepted, and it is stored. One ready ingest

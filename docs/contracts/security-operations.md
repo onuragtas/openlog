@@ -47,3 +47,15 @@ writes about a rotation; removing the files writes nothing.
 
 Not reported: an entry older than a day (an hour after a start of the agent), and a reboot of a host that keeps its journal in memory only.
 Needs an infra agent of this version and `logs.journald`.
+
+## 4. When the protection itself stands still
+
+openlog can accept and store data while nobody evaluates it. The [heartbeat](../operations/server-health.md) to an outside service therefore also stops when
+
+- the built-in rules of an organization were not evaluated for 10 minutes, or are 10 minutes behind;
+- the events of security sensors were not evaluated for 10 minutes;
+- a security finding that is to be sent, or a notification that is due, has been waiting for 15 minutes. One that failed and is tried again later, or that a mute holds
+  back, does not count.
+
+After three minutes in a row the same is a message about openlog itself ("openlog does not watch for attacks"), as far as messages still go out. The console shows the reason
+under **Settings → Server → Heartbeat**. With `OPENLOG_SECURITY_RULES_ENABLED=false` only the delivery of notifications is looked at.
