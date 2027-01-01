@@ -120,16 +120,3 @@ func (s *Store) AllowFinding(ctx context.Context, orgID, id string, everyHost bo
 	closed, err := s.SetStatus(ctx, orgID, ids, StatusResolved, orDefault(Clean(note, 1000), "expected"), a)
 	return len(closed), err
 }
-
-// expectPort marks a port as expected on a host, or on every host ("").
-func (s *Store) expectPort(ctx context.Context, orgID, host string, k knownPort, note string, a Actor) error {
-	now, note := s.clock(), Clean(note, 1000)
-	return s.inTx(ctx, func(tx pgx.Tx) error {
-		b := &pgx.Batch{}
-		b.Queue(`INSERT INTO security_ports (org_id, host_id, protocol, port, program, state, first_seen, last_seen, decided_by, note) VALUES ($1, $2, $3, $4, $5, 'expected', $6, $6, $7, $8)
-			ON CONFLICT (org_id, host_id, protocol, port, program) DO UPDATE SET state = 'expected', decided_by = EXCLUDED.decided_by, note = EXCLUDED.note`,
-			orgID, host, k.protocol, k.port, k.program, now, nullID(a.UserID), note)
-		audit(b, orgID, a, "security.port.expect", "host", orDefault(host, "*"), map[string]any{"port": k.label(k.program), "note": Clean(note, 500)})
-		return tx.SendBatch(ctx, b).Close()
-	})
-}

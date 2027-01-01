@@ -209,7 +209,7 @@ func (s *Store) Learned(ctx context.Context, orgID string, f LearnedFilter) ([]L
 	}
 	if f.RuleID == RuleNewPort {
 		known = `SELECT o.host_id, '' AS value, '' AS item, '' AS user_name, '' AS source, '' AS target, o.program, o.protocol AS destination, o.port, '' AS tool, o.first_seen, o.last_seen,
-			0::bigint AS occurrences, o.state = 'reported' AS reported FROM security_ports o WHERE o.org_id = $1 AND o.host_id <> '' AND o.state <> 'expected' AND $2 <> ''`
+			0::bigint AS occurrences, o.state = 'reported' AS reported FROM security_ports o WHERE o.org_id = $1 AND o.host_id <> '' AND o.state IN ('learned', 'reported') AND $2 <> ''`
 	}
 	from := ` FROM (` + known + `) k LEFT JOIN agent_hosts h ON h.org_id = $1 AND h.host_id = k.host_id WHERE ($3 = '' OR k.host_id = $3) AND ($4 = '' OR position(lower($4) IN
 		lower(concat_ws(' ', k.value, k.item, k.program, k.destination, k.host_id, h.host_name))) > 0)`
@@ -319,7 +319,8 @@ func (s *Store) ForgetLearned(ctx context.Context, orgID string, ids []string, a
 			details := map[string]any{"rule_id": k.Rule, "host_id": k.Host}
 			name := orDefault(k.Item, k.Value)
 			if k.Rule == RuleNewPort {
-				tag, err := tx.Exec(ctx, `DELETE FROM security_ports WHERE org_id = $1 AND host_id = $2 AND protocol = $3 AND port = $4 AND program = $5 AND state <> 'expected'`, orgID, k.Host, k.Dest, k.Port, k.Program)
+				tag, err := tx.Exec(ctx, `UPDATE security_ports SET state = 'removed' WHERE org_id = $1 AND host_id = $2 AND protocol = $3 AND port = $4 AND program = $5
+					AND state IN ('learned', 'reported')`, orgID, k.Host, k.Dest, k.Port, k.Program)
 				if err != nil {
 					return err
 				}
@@ -327,6 +328,7 @@ func (s *Store) ForgetLearned(ctx context.Context, orgID string, ids []string, a
 					continue
 				}
 				name = knownPort{protocol: k.Dest, port: k.Port}.label(k.Program)
+				lookAgain(b, orgID, k.Host)
 			} else if k.Rule == RuleOutbound {
 				tag, err := tx.Exec(ctx, `DELETE FROM security_outbound_seen WHERE org_id = $1 AND host_id = $2 AND program = $3 AND destination = $4 AND port = $5`,
 					orgID, k.Host, k.Program, k.Dest, k.Port)

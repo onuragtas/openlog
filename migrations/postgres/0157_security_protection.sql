@@ -67,12 +67,13 @@ CREATE INDEX IF NOT EXISTS security_exceptions_pattern_idx ON security_exception
 -- Listening ports that other machines can reach (§7). host_id '' = expected on every host. program is the executable without its version numbers, or "image:<repository>" of
 -- the container that publishes the port. port 0 stands for every port above 32767, which programs choose anew at each start.
 CREATE TABLE IF NOT EXISTS security_ports (
+    id         uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE, -- names the row towards the API
     org_id     uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
     host_id    text NOT NULL CHECK (length(host_id) <= 256),
     protocol   text NOT NULL CHECK (protocol IN ('tcp', 'udp')),
     port       integer NOT NULL CHECK (port BETWEEN 0 AND 65535),
     program    text NOT NULL CHECK (length(program) <= 600),
-    state      text NOT NULL CHECK (state IN ('learned', 'reported', 'expected')),
+    state      text NOT NULL CHECK (state IN ('learned', 'reported', 'expected', 'removed')), -- removed: a person took it back, so the next time it is seen it is new,
     first_seen timestamptz NOT NULL,
     last_seen  timestamptz NOT NULL,
     decided_by uuid REFERENCES users (id) ON DELETE SET NULL,
