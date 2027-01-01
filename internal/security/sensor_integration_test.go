@@ -168,6 +168,39 @@ func TestTheFirstStatusCanArriveBeforeTheContactIsWritten(t *testing.T) {
 	}
 }
 
+// After an outage the reports of two sessions are stored at the same instant, more of them than one page holds.
+func TestAQueueThatArrivesAtOnceIsReadInOrder(t *testing.T) {
+	e := newSensorEnv(t)
+	const rule = "openlog.sensor-setuid-file"
+	e.files("h1", 1, suid("/usr/bin/sudo"))
+	e.sensorTick(10 * time.Second)
+	stored := e.clock()
+	send := func(session, seq int64, rep sensorevent.Files) {
+		rep.Session, rep.Seq = session, seq
+		e.sendAt("h1", sensorevent.KindFiles, rep, stored.Add(-time.Hour+time.Duration(session*1000+seq)*time.Second), stored)
+	}
+	var want []string
+	seq := int64(1)
+	for i := range sensorFilePage {
+		p := fmt.Sprintf("/tmp/%02d", i)
+		want = append(want, "h1 "+p+" x1")
+		seq++
+		send(1, seq, sensorevent.Files{Category: sensorevent.CategorySUID, Entries: suid(p).Entries})
+		seq++
+		send(1, seq, sensorevent.Files{Category: sensorevent.CategorySUID, Removed: []sensorevent.RemovedFile{{Path: p}}})
+	}
+	send(2, 1, suid("/usr/bin/sudo")) // restarted: everything is as it was
+	e.sensorTick(10 * time.Second)
+	e.want(rule, want...)
+	if n := e.count(`SELECT count(*) FROM security_files WHERE org_id = $1`, e.org); n != 1 {
+		t.Fatalf("%d files are left, want 1", n)
+	}
+	e.en = e.newEngine() // and reading it all again changes nothing
+	e.exec(`UPDATE security_sensor_streams SET cursor_at = cursor_at - interval '1 hour' WHERE org_id = $1`, e.org)
+	e.sensorTick(time.Minute)
+	e.want(rule, want...)
+}
+
 func TestSensorEventsThatWaitedInTheQueueAreFound(t *testing.T) {
 	e := newSensorEnv(t)
 	e.sensorTick(time.Hour)

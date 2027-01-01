@@ -226,11 +226,11 @@ outage() {
 load() {
 	local c id
 	ready "$1"
-	docker exec "$c" sh /test/inside.sh usage | head -1
+	docker exec "$c" sh /test/inside.sh usage | sed -n 1p
 	docker exec -d "$c" sh /test/inside.sh load 480
 	for _ in $(seq 9); do
 		sleep 60
-		docker exec "$c" sh /test/inside.sh usage | head -1
+		docker exec "$c" sh /test/inside.sh usage | sed -n 1p
 		sql "SELECT 'status: shedding ' || (status->>'shedding') || ', cpu ' || round((status->>'cpu_percent')::numeric, 1) || '%, memory ' || ((status->>'memory_bytes')::bigint >> 20) ||
 			' MB, lost ' || (status->>'lost') || ', shed ' || (status->>'shed') || ' ' || coalesce(status->>'shedding_reason', '') FROM security_sensors WHERE host_id = '$id'"
 	done

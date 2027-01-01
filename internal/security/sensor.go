@@ -47,10 +47,11 @@ type SensorRow struct {
 	Detail     string
 }
 
-// SensorPosition is a place in the order of Events; the zero value is the start.
+// SensorPosition is a place in the order of Events; the zero value is the start. It orders rows stored together by the host's clock: after an outage a whole queue can arrive at one instant.
 type SensorPosition struct {
 	InsertedAt time.Time
 	HostID     string
+	At         time.Time
 	EventID    string
 }
 
@@ -80,10 +81,10 @@ func (c ClickHouseSensor) Events(ctx context.Context, tenantID string, files boo
 		Param("t_from", from.UnixMilli()).Param("t_to", to.UnixMilli()).
 		Where("kind "+op+" {files:String}").Param("files", sensorevent.KindFiles)
 	if !after.InsertedAt.IsZero() {
-		q.Where("(toUnixTimestamp64Milli(inserted_at), host_id, event_id) > ({after_ms:Int64}, {after_host:String}, {after_id:String})").
-			Param("after_ms", after.InsertedAt.UnixMilli()).Param("after_host", after.HostID).Param("after_id", after.EventID)
+		q.Where("(toUnixTimestamp64Milli(inserted_at), host_id, toUnixTimestamp64Nano(timestamp), event_id) > ({after_ms:Int64}, {after_host:String}, {after_ts:Int64}, {after_id:String})").
+			Param("after_ms", after.InsertedAt.UnixMilli()).Param("after_host", after.HostID).Param("after_ts", after.At.UnixNano()).Param("after_id", after.EventID)
 	}
-	rows, err := sc.Query(ctx, q.OrderBy("ins", "hid", "eid").Limit(limit))
+	rows, err := sc.Query(ctx, q.OrderBy("ins", "hid", "ts", "eid").Limit(limit))
 	if err != nil {
 		return nil, err
 	}
@@ -265,7 +266,7 @@ func (s *sensorRun) read(ctx context.Context, files bool, from, to time.Time) (t
 			return to, nil
 		}
 		last := rows[len(rows)-1]
-		pos = SensorPosition{InsertedAt: last.InsertedAt, HostID: last.HostID, EventID: last.EventID}
+		pos = SensorPosition{InsertedAt: last.InsertedAt, HostID: last.HostID, At: last.At, EventID: last.EventID}
 	}
 	return pos.InsertedAt, nil
 }
@@ -409,10 +410,10 @@ func (s *sensorRun) fileReports(ctx context.Context, rows []SensorRow) ([]string
 	for _, host := range sortedKeys(byHost) {
 		items := byHost[host]
 		slices.SortStableFunc(items, func(a, b item) int {
-			// Rows come in the order they were stored, which is right between sessions: the session number is the host's clock, and
-			// that can be set back.
+			// Between sessions the time they were stored decides: the session number is the host's clock, and that can be set back. Those of two
+			// sessions that were stored at one instant, as after an outage, have only the number.
 			if a.rep.Session != b.rep.Session {
-				return a.row.InsertedAt.Compare(b.row.InsertedAt)
+				return cmp.Or(a.row.InsertedAt.Compare(b.row.InsertedAt), cmp.Compare(a.rep.Session, b.rep.Session))
 			}
 			return cmp.Compare(a.rep.Seq, b.rep.Seq)
 		})

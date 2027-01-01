@@ -140,7 +140,7 @@ type fileHead struct{ Session, Seq int64 }
 // lastFileReport is the newest report applied for a host, of any category.
 func (s *Store) lastFileReport(ctx context.Context, orgID, host string) (fileHead, error) {
 	var h fileHead
-	err := s.pool.QueryRow(ctx, `SELECT session, seq FROM security_file_heads WHERE org_id = $1 AND host_id = $2 ORDER BY seen_at DESC, seq DESC LIMIT 1`,
+	err := s.pool.QueryRow(ctx, `SELECT session, seq FROM security_file_heads WHERE org_id = $1 AND host_id = $2 ORDER BY seen_at DESC, session DESC, seq DESC LIMIT 1`,
 		orgID, host).Scan(&h.Session, &h.Seq)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil
@@ -163,7 +163,7 @@ func (s *Store) knownFiles(ctx context.Context, orgID string, r *SensorRow, rep 
 		return nil, rep.Complete || rep.Error != "", nil
 	case err != nil:
 		return nil, false, err
-	case h.Session == rep.Session && rep.Seq <= h.Seq, h.Session != rep.Session && !r.InsertedAt.After(seen):
+	case h.Session == rep.Session && rep.Seq <= h.Seq, h.Session != rep.Session && (r.InsertedAt.Before(seen) || r.InsertedAt.Equal(seen) && rep.Session < h.Session):
 		return nil, false, nil
 	}
 	rows, err := s.pool.Query(ctx, `SELECT data FROM security_files WHERE org_id = $1 AND host_id = $2 AND category = $3`, orgID, r.HostID, rep.Category)
