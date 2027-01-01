@@ -314,7 +314,7 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		}
 		st := CheckState{}
 		switch {
-		case !r.Enabled, r.ID == rulePrefix+ruleMachineNew && !discovery.AlertNew: // it has a switch of its own
+		case !r.Enabled, r.ID == "openlog."+ruleMachineNew && !discovery.AlertNew: // it has a switch of its own
 			st.Reason = IdleDisabled
 		case r.Error != "" || !running:
 			st.Reason = IdleFailing

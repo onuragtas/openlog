@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { inventorySearchQuery } from "@/api/queries";
 import { PageHeader } from "@/components/AppShell";
 import { InventoryTable } from "@/components/InventoryTable";
+import { InventoryTabs } from "@/components/machines/InventoryTabs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,7 @@ export function InventorySearchPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t("inventorySearch.title")} subtitle={t("inventorySearch.subtitle")} />
+      <InventoryTabs />
       <SearchForm
         key={`${category}\n${q}`}
         id={id}

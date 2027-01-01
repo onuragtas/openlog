@@ -3570,6 +3570,7 @@ enum SecurityScanName {
   domain('domain'),
   trivy('trivy'),
   github('github'),
+  discovery('discovery'),
   unknown('');
 
   const SecurityScanName(this.wire);
@@ -3597,6 +3598,7 @@ enum SecurityScanKind {
   domain('domain'),
   image('image'),
   github('github'),
+  network('network'),
   unknown('');
 
   const SecurityScanKind(this.wire);

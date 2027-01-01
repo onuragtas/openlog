@@ -146,6 +146,9 @@ func TestDiscoveryLive(t *testing.T) {
 	t.Logf("%d machines in %s", len(j.machines), time.Since(began).Round(time.Second))
 	for _, m := range j.machines {
 		t.Logf("%+v", m)
+		if ownAddresses()[netip.MustParseAddr(m.Address)] {
+			t.Errorf("the scanner found itself at %s", m.Address)
+		}
 		if m.Address == os.Getenv("OPENLOG_TEST_EXCLUDE") {
 			t.Errorf("%s was not left out", m.Address)
 		}

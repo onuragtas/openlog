@@ -81,7 +81,8 @@ func (d *Discovery) Scan(ctx context.Context, j *Job, report func(string, int)) 
 		return nil, err
 	}
 	all := scantarget.NetworkAddrs(network)
-	targets := slices.DeleteFunc(slices.Clone(all), func(a netip.Addr) bool { return slices.Contains(j.Exclude, a.String()) })
+	self := ownAddresses()
+	targets := slices.DeleteFunc(slices.Clone(all), func(a netip.Addr) bool { return self[a] || slices.Contains(j.Exclude, a.String()) })
 	answers, err := d.knock(ctx, targets, func(done int) {
 		report("looking for machines in "+network.String(), 2+done*68/max(1, len(targets)*len(d.ports)))
 	})
@@ -150,6 +151,18 @@ func (d *Discovery) Scan(ctx context.Context, j *Job, report func(string, int)) 
 	close(next)
 	wg.Wait()
 	return nil, problem
+}
+
+// ownAddresses are the scanner's own: it would find itself.
+func ownAddresses() map[netip.Addr]bool {
+	out := map[netip.Addr]bool{}
+	list, _ := net.InterfaceAddrs()
+	for _, a := range list {
+		if p, err := netip.ParsePrefix(a.String()); err == nil {
+			out[p.Addr().Unmap()] = true
+		}
+	}
+	return out
 }
 
 // knock connects to every port of every address, port by port, so that one machine does not get all its connections at once.

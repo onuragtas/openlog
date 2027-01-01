@@ -354,8 +354,8 @@ func (s *Store) Machines(ctx context.Context, orgID string, f MachineFilter) (*M
 		return nil, err
 	}
 	where := ` FROM network_machines m WHERE m.org_id = $1 AND (m.host_id <> '') = $3 AND (cardinality($4::text[]) = 0 OR ` + machineState + ` = ANY($4))
-		AND ($5 = '' OR strpos(lower(m.name || ' ' || m.mac || ' ' || m.addresses::text || ' ' || (m.evidence->>'ssh_banner')), lower($5)) > 0
-			OR strpos(host(m.address), $5) > 0 OR strpos(lower(m.name), lower($5)) > 0 OR strpos(m.mac, lower($5)) > 0)`
+		AND ($5 = '' OR strpos(lower(concat_ws(' ', m.name, m.mac, host(m.address), (SELECT string_agg(a->>'address', ' ') FROM jsonb_array_elements(m.addresses) a),
+			m.evidence->>'ssh_banner')), lower($5)) > 0)`
 	args := []any{orgID, now, f.Closed, jsonList(f.States), f.Query}
 	if err := s.pool.QueryRow(ctx, `SELECT count(*)`+where, args...).Scan(&out.Total); err != nil {
 		return nil, err

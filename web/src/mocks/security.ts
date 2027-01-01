@@ -408,7 +408,7 @@ export const securityHandlers = [
     return HttpResponse.json(db.scanOptions);
   })),
   http.get(`${API}/scanner/candidates`, admin(() =>
-    HttpResponse.json({ hosts: [{ host_id: "host-db-1", host_name: "db-1", addresses: ["10.0.0.12"] }], images: ["ghcr.io/acme/shop:1.4"] }))),
+    HttpResponse.json({ hosts: [{ host_id: "host-db-1", host_name: "db-1", addresses: ["10.0.0.12"] }], images: ["ghcr.io/acme/shop:1.4"], networks: [{ network: "10.0.0.0/24", hosts: 2 }] }))),
   http.get(`${API}/scanner/targets`, admin(() => HttpResponse.json({ targets: db.scanTargets }))),
   http.post(`${API}/scanner/targets`, admin(async ({ request }) => {
     const b = (await json<SecurityScanTargetInput>(request)) as SecurityScanTargetInput;
