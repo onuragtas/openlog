@@ -146,3 +146,4 @@ POST /api/v1/security/scanner/targets/{}/run  # Starting a scan needs a browser 
 POST /api/v1/security/scanner/targets/{}/verify  # Choosing what is scanned needs a browser session.
 PUT /api/v1/security/scanner/settings  # Agreeing to scans and their time window needs a browser session.
 PUT /api/v1/security/scanner/targets/{}  # Choosing what is scanned needs a browser session.
+params GET /api/v1/security/scanner/jobs  # Both page by limit and offset; the web passes them as one object, which the script does not see.

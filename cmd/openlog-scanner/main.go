@@ -21,6 +21,10 @@ import (
 )
 
 func main() {
+	if err := scanner.Protect(); err != nil { // before anything else: the health check has the key in its environment too
+		fmt.Fprintf(os.Stderr, "openlog-scanner: cannot hide its memory from the programs it starts: %v\n", err)
+		os.Exit(1)
+	}
 	healthcheck := flag.Bool("healthcheck", false, "check that the running scanner moves")
 	printVersion := flag.Bool("version", false, "print the version")
 	flag.Parse()
@@ -41,10 +45,6 @@ func main() {
 		return
 	}
 	log := logging.New(cfg.LogLevel, "openlog-scanner")
-	if err := scanner.Protect(); err != nil {
-		log.Error("cannot hide the scanner's memory from the programs it starts", "err", err)
-		os.Exit(1)
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	log.Info("scanner started", "version", version.String(), "api", cfg.APIURL, "instance", cfg.Instance)

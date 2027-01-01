@@ -128,7 +128,7 @@ RUN set -eu; mkdir -p /out/bin /out/nuclei-templates /out/licenses /tmp/dl; cd /
     echo "$NUCLEI_TEMPLATES_VERSION" > /out/nuclei-templates/VERSION; chmod 0755 /out/bin/*
 
 FROM alpine:3.22 AS scanner
-RUN apk add --no-cache ca-certificates tzdata tini \
+RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S -g 10001 openlog && adduser -S -D -H -u 10001 -G openlog openlog \
     && mkdir -p /var/cache/openlog-scanner && chown 10001:10001 /var/cache/openlog-scanner
 COPY --from=scanner-tools /out/licenses /usr/share/licenses/openlog-scanner
@@ -141,7 +141,8 @@ ENV OPENLOG_SCANNER_TRIVY_PATH=/usr/local/bin/trivy \
     OPENLOG_SCANNER_CACHE_DIR=/var/cache/openlog-scanner
 USER 10001:10001
 HEALTHCHECK --interval=60s --timeout=10s --start-period=120s CMD ["/usr/local/bin/openlog-scanner", "-healthcheck"]
-ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/openlog-scanner"]
+# No tini: an init process would carry the API key in an environment that the programs the scanner starts can read (scanner.Protect).
+ENTRYPOINT ["/usr/local/bin/openlog-scanner"]
 
 # Default target: openlog backend binaries.
 FROM alpine:3.22
