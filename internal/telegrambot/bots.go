@@ -52,6 +52,8 @@ type Press struct {
 	Name string
 	// Target is what the button was made for, and not yet checked to belong to the organization.
 	Target string
+	// Message is the one with the button, for an answer that another process sends later (security.ReplyTo).
+	Message security.ReplyTo
 	// Reply writes a message under the one with the button. An action that takes longer than a moment returns first and replies later, on a
 	// context of its own: updates are handled one after the other.
 	Reply func(ctx context.Context, text string) error
@@ -338,9 +340,10 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 			if !ok {
 				continue
 			}
-			done, err := action(ctx, Press{OrgID: c.OrgID, Actor: actor, Name: q.From.Name(), Target: target, Reply: func(ctx context.Context, text string) error {
-				return api.Send(ctx, q.Message.Chat, q.Message.ThreadID, q.Message.MessageID, text).Err
-			}})
+			done, err := action(ctx, Press{OrgID: c.OrgID, Actor: actor, Name: q.From.Name(), Target: target,
+				Message: security.ReplyTo{ChannelID: c.ID, MessageID: q.Message.MessageID, ThreadID: q.Message.ThreadID}, Reply: func(ctx context.Context, text string) error {
+					return api.Send(ctx, q.Message.Chat, q.Message.ThreadID, q.Message.MessageID, text).Err
+				}})
 			if errors.Is(err, security.ErrNotFound) {
 				continue
 			}
@@ -356,7 +359,10 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 	if m == nil || m.From == nil || m.From.IsBot || time.Since(time.Unix(m.Date, 0)) > commandTTL {
 		return true, nil
 	}
-	name, arg, _ := strings.Cut(strings.TrimSpace(m.Text), " ")
+	name, arg := strings.TrimSpace(m.Text), ""
+	if i := strings.IndexAny(name, " \n\t"); i > 0 {
+		name, arg = name[:i], strings.TrimSpace(name[i:])
+	}
 	name, to, addressed := strings.Cut(name, "@")
 	if !strings.HasPrefix(name, "/") || (addressed && !strings.EqualFold(to, me)) {
 		return true, nil
@@ -381,9 +387,11 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 		if err != nil || !ok {
 			return !ok, err
 		}
-		answer("[openlog] Linked. You can now use the buttons under the security findings of " + org + ", and /status and /findings in its chat.")
+		answer("[openlog] Linked. You can now use the buttons under the security findings of " + org + ", and the commands in its chat. Send /help there to see them.")
 		return false, nil
-	case "/status", "/findings":
+	case "/ask", "/sor":
+		return b.ask(ctx, here, m, me, arg, answer)
+	case "/status", "/findings", "/help":
 		ignored = true
 		for _, c := range here {
 			if _, ok, err := b.o.Store.actor(ctx, c.OrgID, m.From.ID); err != nil {
@@ -391,7 +399,15 @@ func (b *Bots) handle(ctx context.Context, api *notify.TelegramBot, me string, c
 			} else if !ok {
 				continue
 			}
-			text, err := b.statusText(ctx, c.OrgID, name == "/findings")
+			var (
+				text string
+				err  error
+			)
+			if name == "/help" {
+				text, err = b.helpText(ctx, c.OrgID)
+			} else {
+				text, err = b.statusText(ctx, c.OrgID, name == "/findings")
+			}
 			if err != nil {
 				return false, err
 			}

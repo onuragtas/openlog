@@ -2170,6 +2170,7 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/settings` · `PUT` | fix targets, channels, digest |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | reviews of a finding; ask for one (`202`); one with what was sent |
+| `GET /security/questions` · `GET …/{id}` | questions from Telegram and their answers; one with what was sent |
 | `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | facts that reviews are given |
 | `GET /security/scans` | latest run per scanner and scope |
 | `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | findings that belong to one attack: `status`, `host_id`; one of them with its findings and timeline; acknowledge, reopen or resolve all of them; [security.md](security.md) §14 |

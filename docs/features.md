@@ -511,7 +511,7 @@ schedule, one target at a time and only what an admin allowed. It is off by defa
 [Security scanner](operations/scanner.md).
 
 **Review with AI** asks Claude to look at a finding: what happened before and after it on the host, whether the address was seen elsewhere, what was decided earlier. You get a verdict, the reasons with the check
-behind each, and what to do. It is off by default, uses your own Anthropic API key, only reads, and never changes a finding. See [Review findings with AI](operations/security-review.md).
+behind each, and what to do. It is off by default, uses your own Anthropic API key, only reads, and never changes a finding. In Telegram a button asks for a review, and `/ask` answers questions such as "who logged in to web-1 last night?". See [Review findings with AI](operations/security-review.md).
 
 **Block address** on a finding blocks the address at your firewall for an hour up to 7 days: through a list the firewall fetches, pfSense or Cloudflare. A person approves each block with their password; openlog never blocks by itself and never acts on a host. Your own
 addresses, big proxies and what you protect are refused. Off until you set up a firewall. See [Block an address at the firewall](operations/blocking.md).

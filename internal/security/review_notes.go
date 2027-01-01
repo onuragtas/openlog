@@ -131,6 +131,25 @@ func (s *Store) NotesFor(ctx context.Context, orgID string, f *Finding) ([]Revie
 	return out[:min(len(out), maxMatchingNotes)], nil
 }
 
+// NotesForQuestion returns the notes that an answer to a question is given: it is not known yet what it is about, so the newest of every kind, those
+// about everything first.
+func (s *Store) NotesForQuestion(ctx context.Context, orgID string) ([]ReviewNote, error) {
+	all, err := s.ReviewNotes(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(all, func(a, b ReviewNote) int {
+		rank := func(n ReviewNote) int {
+			if n.Scope == NoteOrganization {
+				return 0
+			}
+			return 1
+		}
+		return rank(a) - rank(b)
+	})
+	return all[:min(len(all), maxMatchingNotes)], nil
+}
+
 // SaveReviewNote adds a note (ID "") or changes the scope and text of one.
 func (s *Store) SaveReviewNote(ctx context.Context, orgID string, n ReviewNote, a Actor) (*ReviewNote, error) {
 	if err := n.normalize(); err != nil {

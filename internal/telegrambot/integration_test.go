@@ -160,6 +160,13 @@ func (f *fakeTelegram) write(chat, from int64, text string) {
 		"from": map[string]any{"id": from, "first_name": "Somebody"}, "text": text}})
 }
 
+// replyTo writes an answer to a message of somebody.
+func (f *fakeTelegram) replyTo(chat, from, id int64, text, botName, original string) {
+	f.push(map[string]any{"message": map[string]any{"message_id": id, "message_thread_id": 3, "date": time.Now().Unix(), "chat": map[string]any{"id": chat, "type": "supergroup"},
+		"from": map[string]any{"id": from, "first_name": "Somebody"}, "text": text,
+		"reply_to_message": map[string]any{"message_id": 77, "from": map[string]any{"id": 1, "is_bot": true, "username": botName}, "text": original}}})
+}
+
 // press presses the button with this data under a message that has all of markup.
 func (f *fakeTelegram) press(chat, from int64, data string, markup any) {
 	f.push(map[string]any{"callback_query": map[string]any{"id": "q", "data": data, "from": map[string]any{"id": from, "username": "alice_t"},
@@ -259,9 +266,10 @@ func (e *env) start(n int) (stop func()) {
 	for i := range n {
 		b := New(Options{Instance: fmt.Sprintf("pod-%d", i), Store: e.store, Findings: e.findings, Sender: e.sender, PublicURL: "https://apm.example.com", Log: quiet(), LongPoll: time.Second,
 			Rescan: 50 * time.Millisecond})
-		b.Handle("review", func(ctx context.Context, p Press) (Done, error) {
+		b.Handle("other", func(ctx context.Context, p Press) (Done, error) {
 			return Done{Toast: "Looking"}, p.Reply(ctx, "review of "+p.Target)
 		})
+		b.Handle(ButtonReview, b.review)
 		wg.Add(1)
 		go func() { defer wg.Done(); b.Run(ctx) }()
 	}
@@ -378,19 +386,19 @@ func TestOnlyALinkedPersonInTheChatCanAcknowledge(t *testing.T) {
 		t.Fatal("acknowledged from elsewhere")
 	}
 
-	kb := notify.TelegramKeyboard([]notify.Button{{ID: "ack", Label: "Acknowledge", Target: id}, {ID: "review", Label: "Review", Target: id}, {Label: "Open", URL: "https://apm.example.com/x"}})
+	kb := notify.TelegramKeyboard([]notify.Button{{ID: "ack", Label: "Acknowledge", Target: id}, {ID: "other", Label: "Review", Target: id}, {Label: "Open", URL: "https://apm.example.com/x"}})
 	e.tg.press(chat, alice, ack, kb)
 	e.eventually("the acknowledgement", func() bool { return e.status(id) == security.StatusAcknowledged })
 	e.eventually("the edited message", func() bool { return len(e.tg.sent("editMessageText")) == 1 })
 	edited, _ := json.Marshal(e.tg.sent("editMessageText")[0])
-	if s := string(edited); !strings.Contains(s, "@alice_t acknowledged") || strings.Contains(s, "v1:ack") || !strings.Contains(s, "v1:review") {
+	if s := string(edited); !strings.Contains(s, "@alice_t acknowledged") || strings.Contains(s, "v1:ack") || !strings.Contains(s, "v1:other") {
 		t.Errorf("%s", s)
 	}
 	if n := e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action = 'security.finding.acknowledge' AND actor_user_id = $2 AND details->>'note' = 'from Telegram'`, e.org, e.user); n != 1 {
 		t.Errorf("%d audit events", n)
 	}
 	// A button that was added calls its function.
-	e.tg.press(chat, alice, "v1:review:"+id, kb)
+	e.tg.press(chat, alice, "v1:other:"+id, kb)
 	e.eventually("the review", func() bool {
 		return slices.ContainsFunc(e.tg.sent("sendMessage"), func(m map[string]any) bool { return m["text"] == "review of "+id })
 	})
@@ -483,4 +491,165 @@ func TestTheReasonWhyABotCannotBeReadIsSaid(t *testing.T) {
 		x := e.state()
 		return !x.Listening && x.Bot == "openlog_test_bot" && strings.Contains(x.Error, "webhook") && !strings.Contains(x.Error, e.tg.token)
 	})
+}
+
+// enable switches reviews, and perhaps questions, on.
+func (e *env) enable(questions bool, limit int) {
+	e.Helper()
+	e.findings.SetKeys(e.keys)
+	key := "sk-ant-api03-0123456789-0123456789"
+	_, err := e.findings.UpdateReviewSettings(e.Context(), e.org, security.ReviewSettings{Enabled: true, Questions: questions, Model: "claude-opus-5-6", Language: "en", DailyLimit: limit}, &key,
+		security.ReviewConsentVersion, e.actor)
+	e.must(err)
+}
+
+func (e *env) said(what string, text string) {
+	e.Helper()
+	e.eventually(what, func() bool {
+		return slices.ContainsFunc(e.tg.sent("sendMessage"), func(m map[string]any) bool { return strings.Contains(m["text"].(string), text) })
+	})
+}
+
+// deliver sends what waits in the outbox, as openlog-alert does.
+func (e *env) deliver() {
+	e.Helper()
+	rows, err := e.pool.Query(e.Context(), `DELETE FROM alert_notifications WHERE org_id = $1 AND idempotency_key LIKE 'reply-%' RETURNING payload`, e.org)
+	e.must(err)
+	defer rows.Close()
+	for rows.Next() {
+		var raw []byte
+		var ev notify.Event
+		e.must(rows.Scan(&raw))
+		e.must(json.Unmarshal(raw, &ev))
+		if res := e.sender.Send(e.Context(), notify.Target{Type: notify.TypeTelegram, Key: e.tg.token, Telegram: &notify.TelegramConfig{ChatID: fmt.Sprint(chat), MessageThreadID: 99, Buttons: true}}, ev, ""); !res.OK() {
+			e.Fatal(res.Err)
+		}
+	}
+}
+
+func (e *env) claim() *security.ReviewJob {
+	e.Helper()
+	j, err := e.findings.ClaimReview(e.Context(), "api-1")
+	e.must(err)
+	if j == nil || j.OrgID != e.org {
+		e.Fatalf("%+v", j)
+	}
+	return j
+}
+
+func TestReviewButton(t *testing.T) {
+	e := newEnv(t, true)
+	b := New(Options{Store: e.store, Findings: e.findings, Sender: e.sender, Log: quiet()})
+	b.OfferReviews()
+	// The button is there only where reviews are switched on.
+	buttons := func(item string) string {
+		e.finding(item, security.SeverityCritical)
+		e.now = e.now.Add(time.Hour)
+		ctx, cancel := context.WithCancel(t.Context())
+		engine := security.NewEngine(e.findings, nil, security.EngineOptions{RulesDisabled: true, Log: quiet()})
+		done := make(chan struct{})
+		go func() { defer close(done); engine.Run(ctx) }()
+		defer func() { cancel(); <-done }()
+		var raw string
+		e.eventually("the message about "+item, func() bool {
+			return e.pool.QueryRow(t.Context(), `SELECT coalesce(payload->>'buttons', '') FROM alert_notifications WHERE org_id = $1 AND payload->'incident'->>'summary' LIKE '%' || $2`, e.org, item).Scan(&raw) == nil
+		})
+		return raw
+	}
+	if raw := buttons("before"); strings.Contains(raw, "review") || !strings.Contains(raw, "ack") {
+		t.Errorf("switched off: %s", raw)
+	}
+	e.enable(false, 2)
+	if raw := buttons("after"); !strings.Contains(raw, `"id": "review"`) {
+		t.Errorf("switched on: %s", raw)
+	}
+
+	stop := e.start(2)
+	defer stop()
+	e.listening()
+	e.link()
+	id := e.finding("c", security.SeverityCritical)
+	toast := func(want string) {
+		e.Helper()
+		e.eventually(want, func() bool {
+			return slices.ContainsFunc(e.tg.sent("answerCallbackQuery"), func(m map[string]any) bool { return strings.Contains(m["text"].(string), want) })
+		})
+	}
+	e.tg.press(chat, stranger, "v1:review:"+id, nil)
+	e.tg.press(chat, alice, "v1:review:"+id, nil)
+	toast("The verdict comes as a reply")
+	e.tg.press(chat, alice, "v1:review:"+id, nil)
+	toast("reviewed already")
+	if n := e.count(`SELECT count(*) FROM security_reviews WHERE org_id = $1 AND requested_by = $2 AND NOT automatic`, e.org, e.user); n != 1 {
+		t.Fatalf("%d reviews", n)
+	}
+	e.must(e.findings.FinishReview(t.Context(), e.claim(), security.ReviewResult{Verdict: security.VerdictSuspicious, Confidence: 70, Answer: security.ReviewAnswer{Summary: "A test."}, Usage: security.ReviewUsage{Requests: 1}}))
+	e.deliver()
+	out := e.tg.sent("sendMessage")
+	last := out[len(out)-1]
+	if raw, _ := json.Marshal(last["reply_parameters"]); !strings.Contains(string(raw), `"message_id":9`) || last["message_thread_id"] != nil || !strings.Contains(last["text"].(string), "Verdict: suspicious") {
+		t.Errorf("%+v", last)
+	}
+	e.tg.press(chat, alice, "v1:review:"+id, nil)
+	e.eventually("the second review", func() bool { return e.count(`SELECT count(*) FROM security_reviews WHERE org_id = $1`, e.org) == 2 })
+	e.must(e.findings.FinishReview(t.Context(), e.claim(), security.ReviewResult{ErrorCode: "timeout", Usage: security.ReviewUsage{Requests: 1}}))
+	e.tg.press(chat, alice, "v1:review:"+id, nil)
+	toast("limit of reviews and questions")
+	e.exec(`UPDATE security_review_settings SET enabled = false WHERE org_id = $1`, e.org)
+	e.tg.press(chat, alice, "v1:review:"+id, nil)
+	toast("switched off")
+}
+
+func TestQuestionsInTheChat(t *testing.T) {
+	e := newEnv(t, true)
+	stop := e.start(2)
+	defer stop()
+	e.listening()
+	e.link()
+	e.tg.write(chat, alice, "/ask who is there?")
+	e.said("that questions are off", "Questions are switched off")
+	e.tg.write(chat, alice, "/help")
+	e.said("the help", "/findings - ")
+	for _, m := range e.tg.sent("sendMessage") {
+		if strings.Contains(m["text"].(string), "/ask <question>") {
+			t.Error("the help offers what is switched off")
+		}
+	}
+	e.enable(true, 5)
+	e.tg.write(chat, alice, "/help@openlog_test_bot")
+	e.said("the help", "/ask <question>")
+	e.tg.write(chat, alice, "/ask")
+	e.said("how to ask", "Write the question after the command")
+	before := e.state().Ignored
+	e.tg.write(chat, stranger, "/ask who is there?")
+	e.tg.write(-5, alice, "/ask who is there?") // another chat
+	e.tg.write(chat, alice, "who is there?")    // no command
+	e.ignored(before + 3)
+	if n := e.count(`SELECT count(*) FROM security_questions WHERE org_id = $1`, e.org); n != 0 {
+		t.Fatalf("%d questions", n)
+	}
+
+	e.tg.replyTo(chat, alice, 50, "/sor\nkim girdi?", "another_bot", "x\nQ-00000000")
+	e.said("that it was taken", "The answer comes as a reply")
+	j := e.claim()
+	if j.Question == nil || j.Question.Text != "kim girdi?" {
+		t.Fatalf("%+v", j.Question)
+	}
+	e.tg.write(chat, alice, "/ask another one")
+	e.said("that it is busy", "Another question is being answered")
+	e.must(e.findings.FinishReview(t.Context(), j, security.ReviewResult{Answer: security.ReviewAnswer{Summary: "deploy."}, Usage: security.ReviewUsage{Requests: 1}}))
+	e.deliver()
+	out := e.tg.sent("sendMessage")
+	last := out[len(out)-1]
+	if raw, _ := json.Marshal(last["reply_parameters"]); !strings.Contains(string(raw), `"message_id":50`) || last["message_thread_id"] != float64(3) || last["parse_mode"] != nil {
+		t.Errorf("%+v", last)
+	}
+	e.tg.replyTo(chat, alice, 51, "/ask from where?", "openlog_test_bot", last["text"].(string))
+	e.eventually("the next question", func() bool { return e.count(`SELECT count(*) FROM security_questions WHERE org_id = $1`, e.org) == 2 })
+	if j = e.claim(); len(j.Question.Earlier) != 1 || j.Question.Earlier[0].Answer != "deploy." {
+		t.Errorf("%+v", j.Question)
+	}
+	if n := e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action = 'security.question.ask' AND actor_user_id = $2`, e.org, e.user); n != 2 {
+		t.Errorf("%d audit events", n)
+	}
 }

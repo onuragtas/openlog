@@ -11,7 +11,7 @@ import type { SecurityReviewNoteInput, SecurityReviewSettingsInput } from "@/api
 import { ThemeProvider } from "@/lib/theme";
 import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
 import { MOCK_FINDING_IDS, mockFindingViews, resetMockSecurity } from "@/mocks/security";
-import { enableMockReviews, mockSentReads, resetMockReviews } from "@/mocks/security-review";
+import { askMockQuestions, enableMockReviews, mockSentReads, resetMockReviews } from "@/mocks/security-review";
 import { server } from "@/mocks/server";
 import { routeTree } from "@/router";
 
@@ -60,13 +60,15 @@ describe("review settings", () => {
     const save = within(form).getByRole("button", { name: "Save review settings" });
     expect(within(form).getByRole("button", { name: "Test the connection" })).toBeDisabled();
     await user.click(within(form).getByLabelText("Allow reviews with AI"));
+    await user.click(within(form).getByLabelText("Answer questions from Telegram"));
+    expect(screen.getByTestId("review-consent")).toHaveTextContent("When questions from Telegram are switched on");
     expect(screen.getByTestId("review-consent")).toHaveTextContent("log lines, command lines, user names, addresses");
     await user.type(within(form).getByLabelText("Anthropic API key"), "sk-ant-api03-0123456789abcdef");
     expect(save).toBeDisabled();
     await user.click(within(form).getByLabelText(/I understand this/));
     await user.click(save);
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toEqual({ enabled: true, automatic: false, model: "claude-opus-5-6", language: "en", daily_limit: 20, api_key: "sk-ant-api03-0123456789abcdef", consent_version: 1 });
+    expect(sent[0]).toEqual({ enabled: true, automatic: false, model: "claude-opus-5-6", language: "en", daily_limit: 20, questions: true, api_key: "sk-ant-api03-0123456789abcdef", consent_version: 2 });
     const stored = await screen.findByTestId("review-key-stored");
     expect(stored).toHaveTextContent(`Entered by ${MOCK_EMAIL}`);
     expect(screen.queryByTestId("review-consent")).toBeNull();
@@ -102,6 +104,33 @@ describe("review settings", () => {
     await user.click(screen.getByRole("button", { name: "Save note" }));
     expect(await within(screen.getByTestId("review-notes")).findByText("An address: 192.0.2.0/28")).toBeInTheDocument();
     expect(sent).toEqual([{ scope: "address", scope_value: "192.0.2.0/28", text: "192.0.2.0/28 is our pentest company.", suggested: false }]);
+  });
+});
+
+describe("questions from Telegram", () => {
+  it("are listed with their answers as text, and what was sent is read on request", async () => {
+    enableMockReviews({ questions: true });
+    askMockQuestions(27);
+    const { user } = await open("/security/settings");
+    const list = await screen.findByTestId("questions", {}, { timeout: 10_000 });
+    expect(within(list).getAllByTestId("question")).toHaveLength(25);
+    const [first, second] = within(list).getAllByTestId("question");
+    expect(first!).toHaveTextContent("<b>412</b> attempts");
+    expect(first!).toHaveTextContent("tries to instruct the AI");
+    expect(second!).toHaveTextContent("There was no answer. It needed more than one review or question may use.");
+    expect(mockSentReads()).toBe(0);
+    await user.click(within(first!).getByRole("button", { name: /Show what it rests on/ }));
+    expect(await within(first!).findByText(/<i>deploy<\/i>/)).toBeInTheDocument();
+    expect(first!).toHaveTextContent("1. Logins");
+    expect(mockSentReads()).toBe(1);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(within(list).getAllByTestId("question")).toHaveLength(2));
+  });
+
+  it("take no room where nobody asks", async () => {
+    await open("/security/settings");
+    await screen.findByTestId("review-settings", {}, { timeout: 10_000 });
+    await waitFor(() => expect(screen.queryByText("Questions from Telegram")).toBeNull());
   });
 });
 

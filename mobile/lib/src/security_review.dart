@@ -6,6 +6,8 @@ import 'dart:async';
 import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'detail.dart';
+import 'list_controller.dart';
+import 'databases.dart' show OlderServerList;
 import 'security.dart';
 import 'session.dart';
 
@@ -150,4 +152,50 @@ class SecurityReviewSettingsController
 
   @override
   Future<SecurityReviewSettings> fetch() => _client.securityReviewSettings();
+}
+
+/// What people asked Claude in Telegram chats. Read-only: questions are asked
+/// there.
+class SecurityQuestionsController extends PagedListController<SecurityQuestion>
+    with OlderServerList<SecurityQuestion> {
+  SecurityQuestionsController(this._client) : super(sort: 'asked');
+
+  final OpenlogClient _client;
+
+  /// What was sent, by question, once somebody opened it.
+  final sent = <String, List<SecurityReviewStep>>{};
+  bool busy = false;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  Future<ListPage<SecurityQuestion>> fetchPage(int offset) =>
+      readOrNotOffered(() async {
+        final page = await _client.securityQuestions(
+          limit: limit,
+          offset: offset,
+        );
+        return ListPage(page.questions, hasMore: page.hasMore);
+      });
+
+  /// Reads what was sent; every read is an audit event, so it is kept.
+  Future<void> showSent(String id) async {
+    if (busy) return;
+    busy = true;
+    failure = null;
+    notifyListeners();
+    try {
+      sent[id] ??= (await _client.securityQuestion(id)).steps ?? [];
+    } on ApiUnreachable {
+      failure = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      failure = securityFailureOf(e);
+    } on ApiShapeError catch (e) {
+      failure = SessionFailure('unexpected', e.toString());
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
 }

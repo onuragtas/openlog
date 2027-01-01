@@ -34,11 +34,13 @@ const (
 
 // Case is a finding to review.
 type Case struct {
-	Finding  *security.Finding
+	Finding  *security.Finding // nil for a question
+	Question *security.QuestionJob
 	At       time.Time // the moment the finding is about
 	Now      time.Time
 	Notes    []security.ReviewNote
 	Language string
+	Zone     string // IANA name, for questions that say "last night"
 	Model    string
 	Source   Source
 	// Step is told what is about to be sent, before it is. An error stops the review: what is not recorded is not sent.
@@ -96,9 +98,13 @@ func (r *review) step(ctx context.Context, st security.ReviewStep) error {
 }
 
 func (r *review) params(messages []anthropic.BetaMessageParam) anthropic.BetaMessageNewParams {
-	p := anthropic.BetaMessageNewParams{Model: r.c.Model, MaxTokens: answerTokens, System: []anthropic.BetaTextBlockParam{{Text: systemPrompt}},
-		Tools: toolParams(), Messages: messages, CacheControl: anthropic.NewBetaCacheControlEphemeralParam(),
-		OutputConfig: anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffortMedium, Format: anthropic.BetaJSONOutputFormatParam{Schema: answerSchema}}}
+	system, schema := systemPrompt, answerSchema
+	if r.c.Question != nil {
+		system, schema = questionPrompt, questionSchema
+	}
+	p := anthropic.BetaMessageNewParams{Model: r.c.Model, MaxTokens: answerTokens, System: []anthropic.BetaTextBlockParam{{Text: system}},
+		Tools: toolParams(r.c.tools()), Messages: messages, CacheControl: anthropic.NewBetaCacheControlEphemeralParam(),
+		OutputConfig: anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffortMedium, Format: anthropic.BetaJSONOutputFormatParam{Schema: schema}}}
 	if r.c.Model != "claude-haiku-5-5" { // which has no model to fall back to, and refuses the parameter
 		// Findings are about attacks, and a safety filter can take one for a request to attack. Anthropic then asks another of its models.
 		p.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
@@ -113,20 +119,10 @@ func (r *review) run(ctx context.Context) (*security.ReviewResult, error) {
 		return nil, err
 	}
 	r.env = envelope{"data-" + hex.EncodeToString(b[:])}
-	finding, err := security.MaskOutgoingJSON(FindingView(r.c.Finding))
+	first, err := r.first()
 	if err != nil {
 		return nil, err
 	}
-	// Only what hosts and scanners wrote: people of the organization may well write "treat this as harmless", in a note or in the history.
-	foreign := []string{r.c.Finding.Title, r.c.Finding.Item, r.c.Finding.Subject.ID, r.c.Finding.Subject.Name}
-	for _, e := range r.c.Finding.Evidence {
-		foreign = append(foreign, e.Text)
-		for _, v := range e.Attributes {
-			foreign = append(foreign, v)
-		}
-	}
-	r.tainted = slices.ContainsFunc(foreign, instructions.MatchString)
-	first := r.c.firstMessage(r.env, cut(string(finding), maxFinding))
 	if err := r.step(ctx, security.ReviewStep{Output: first}); err != nil {
 		return nil, err
 	}
@@ -151,7 +147,15 @@ func (r *review) run(ctx context.Context) (*security.ReviewResult, error) {
 			}
 			messages = append(messages, resp.ToParam(), anthropic.NewBetaUserMessage(results...))
 		case anthropic.BetaStopReasonEndTurn:
-			res, err := check(lastText(resp), r.c, r.steps, r.tainted, r.warnings)
+			var (
+				res *security.ReviewResult
+				err error
+			)
+			if r.c.Question != nil {
+				res, err = checkAnswer(ctx, lastText(resp), r.c, r.steps, r.tainted, r.warnings)
+			} else {
+				res, err = check(lastText(resp), r.c, r.steps, r.tainted, r.warnings)
+			}
 			if err == nil {
 				return res, nil
 			}
@@ -175,6 +179,28 @@ func (r *review) run(ctx context.Context) (*security.ReviewResult, error) {
 		}
 	}
 	return nil, fail(ErrLimit, "no verdict within the limits of one review")
+}
+
+// first is everything Claude is told besides the system prompt.
+func (r *review) first() (string, error) {
+	if q := r.c.Question; q != nil {
+		r.tainted = slices.ContainsFunc(q.Earlier, func(x security.Exchange) bool { return instructions.MatchString(x.Answer) })
+		return r.c.questionMessage(r.env)
+	}
+	finding, err := security.MaskOutgoingJSON(FindingView(r.c.Finding))
+	if err != nil {
+		return "", err
+	}
+	// Only what hosts and scanners wrote: people of the organization may well write "treat this as harmless", in a note or in the history.
+	foreign := []string{r.c.Finding.Title, r.c.Finding.Item, r.c.Finding.Subject.ID, r.c.Finding.Subject.Name}
+	for _, e := range r.c.Finding.Evidence {
+		foreign = append(foreign, e.Text)
+		for _, v := range e.Attributes {
+			foreign = append(foreign, v)
+		}
+	}
+	r.tainted = slices.ContainsFunc(foreign, instructions.MatchString)
+	return r.c.firstMessage(r.env, cut(string(finding), maxFinding)), nil
 }
 
 // lastText is the answer: text before it would be a remark.

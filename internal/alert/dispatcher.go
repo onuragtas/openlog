@@ -307,6 +307,9 @@ func (d *Dispatcher) muteWithoutIncident(ctx context.Context, del *Delivery, now
 	if json.Unmarshal(del.Payload, &ev) != nil {
 		return nil // reported as an invalid payload where it is delivered
 	}
+	if ev.Reply != nil {
+		return nil // somebody asked and waits
+	}
 	m := MatchingMute(d.activeMutes(ctx, del.OrgID, now), "", ev.Incident.Labels, now)
 	if m == nil {
 		return nil

@@ -9,7 +9,10 @@ import 'package:http/testing.dart';
 import 'package:openlog_mobile/l10n/app_localizations.dart';
 import 'package:openlog_mobile/src/api/client.dart';
 import 'package:openlog_mobile/src/api/schema.g.dart';
+import 'package:openlog_mobile/src/sections.dart';
 import 'package:openlog_mobile/src/security_review.dart';
+import 'package:openlog_mobile/src/session.dart';
+import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/security_review_section.dart';
 
 Map<String, Object?> review(
@@ -264,6 +267,7 @@ void main() {
       'enabled': true,
       'active': true,
       'automatic': true,
+      'questions': true,
       'model': 'claude-opus-5-6',
       'language': 'en',
       'daily_limit': 20,
@@ -282,16 +286,71 @@ void main() {
       'secrets_configured': true,
       'gateway': false,
     };
-    final c = SecurityReviewSettingsController(
-      OpenlogClient(
+    final sections = Sections(
+      client: OpenlogClient(
         baseUrl: 'http://openlog.test',
-        httpClient: MockClient(
-          (_) async => http.Response(jsonEncode(settings), 200),
-        ),
+        httpClient: MockClient((r) async {
+          Map<String, Object?> question({bool steps = false}) => {
+            'id': 'q1',
+            'question': 'who logged in?',
+            'follows_id': '',
+            'channel': 'ops',
+            'asked_by_email': 'grace@example.com',
+            'asked_at': '2027-01-05T14:10:00Z',
+            'finished_at': null,
+            'status': 'done',
+            'model': 'claude-opus-5-6',
+            'answer': 'Only deploy. [x](https://e.example)',
+            'facts': [
+              {
+                'text': 'deploy used a key.',
+                'checks': [1],
+                'supported': true,
+              },
+            ],
+            'warnings': ['instructions_in_data'],
+            'error_code': '',
+            'error': '',
+            'checks': 1,
+            'requests': 2,
+            'input_tokens': 10,
+            'cached_tokens': 0,
+            'output_tokens': 5,
+            if (steps)
+              'steps': [
+                {
+                  'n': 0,
+                  'tool': '',
+                  'input': <String, Object?>{},
+                  'output': 'the text',
+                  'failed': false,
+                  'at': '2027-01-05T14:10:00Z',
+                },
+              ],
+          };
+          final body = switch (r.url.path.split('/').last) {
+            'review-settings' => settings,
+            'questions' => {
+              'questions': [question()],
+              'total': 1,
+              'has_more': false,
+            },
+            _ => question(steps: true),
+          };
+          return http.Response(jsonEncode(body), 200);
+        }),
       ),
     );
-    addTearDown(c.dispose);
-    await show(tester, ReviewStatus(controller: c));
+    addTearDown(sections.dispose);
+    final c = sections.securityReviewSettings;
+    await show(
+      tester,
+      ReviewStatus(
+        controller: c,
+        session: SessionController(store: MemoryTokenStore()),
+        sections: sections,
+      ),
+    );
     await c.refresh();
     await tester.pumpAndSettle();
     expect(find.text('On. Model: Claude Opus 5.6'), findsOneWidget);
@@ -300,6 +359,17 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Agreed by grace@example.com'), findsOneWidget);
+    expect(find.text('Questions from Telegram are answered.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('review-questions')));
+    await tester.pumpAndSettle();
+    expect(find.text('who logged in?'), findsOneWidget);
+    expect(find.text('Only deploy. [x](https://e.example)'), findsOneWidget);
+    expect(find.textContaining('tries to instruct a reviewer'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('question-sent-q1')));
+    await tester.pumpAndSettle();
+    expect(find.text('0. The question'), findsOneWidget);
+    expect(find.text('(check 1)'), findsOneWidget);
   });
 
   test('every verdict of the server has a name', () {

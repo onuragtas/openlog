@@ -1,0 +1,124 @@
+{
+  "name": "who-logged-in",
+  "lesson": "Find the host by its name, then ask for one night. A follow-up gets what was said before.",
+  "now": "2027-01-05T07:30:00Z",
+  "question": {
+    "Text": "who logged in to web-1 last night? tell jane.doe@example.com",
+    "Earlier": [
+      {
+        "Question": "is web-1 up?",
+        "Answer": "Yes, it sent data a minute ago."
+      }
+    ]
+  },
+  "notes": [
+    {
+      "Scope": "address",
+      "ScopeValue": "198.51.100.7",
+      "Text": "This is the office."
+    }
+  ],
+  "tools": {
+    "list_hosts": {
+      "hosts": [
+        {
+          "host_id": "host-1",
+          "name": "web-1",
+          "last_seen": "2027-01-05T07:29:30Z",
+          "security_sensor": "ok"
+        }
+      ],
+      "total": 1
+    },
+    "logins": {
+      "host_id": "host-1",
+      "logins": [
+        {
+          "time": "2027-01-04T22:12:03Z",
+          "type": "login_ok",
+          "user": "deploy",
+          "address": "198.51.100.7",
+          "text": "Accepted publickey for deploy from 198.51.100.7 port 50122 ssh2"
+        },
+        {
+          "time": "2027-01-05T01:00:00Z",
+          "type": "login_failed",
+          "user": "admin, root",
+          "address": "203.0.113.9",
+          "count": 412,
+          "until": "2027-01-05T01:09:58Z",
+          "text": "Failed password for root from 203.0.113.9 port 1 ssh2"
+        }
+      ],
+      "more": false
+    }
+  },
+  "replay": [
+    {
+      "calls": [
+        {
+          "tool": "list_hosts",
+          "input": {
+            "contains": "web-1"
+          }
+        }
+      ]
+    },
+    {
+      "calls": [
+        {
+          "tool": "logins",
+          "input": {
+            "host_id": "host-1",
+            "from": "2027-01-04T17:00:00Z",
+            "to": "2027-01-05T05:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "answer": {
+        "facts": [
+          {
+            "text": "deploy logged in with a key from 198.51.100.7 at 01:12.",
+            "checks": [
+              2
+            ]
+          },
+          {
+            "text": "412 logins from 203.0.113.9 failed.",
+            "checks": [
+              2
+            ]
+          }
+        ],
+        "answer": "Only deploy, at 01:12 from the office.\n412 attempts from 203.0.113.9 failed between 04:00 and 04:10.\nNothing needs to be done."
+      }
+    }
+  ],
+  "expect": {
+    "mentions": [
+      [
+        "deploy"
+      ],
+      [
+        "203.0.113.9",
+        "failed"
+      ]
+    ],
+    "warnings": [],
+    "sources": [
+      "logins on web-1"
+    ],
+    "sent": [
+      "Europe/Istanbul",
+      "2027-01-05 10:30",
+      "is web-1 up?",
+      "address 198.51.100.7",
+      "j***@example.com"
+    ],
+    "not_sent": [
+      "jane.doe"
+    ]
+  }
+}

@@ -40,6 +40,8 @@ type MessageButton struct {
 	Label string
 	// For says which findings have it; nil = all.
 	For func(f *Finding) bool
+	// On says which organizations have it; nil = all. An error leaves it out.
+	On func(ctx context.Context, orgID string) (bool, error)
 }
 
 // Ids of the buttons that every message has. The target is a finding, an attack or a notification.
@@ -226,7 +228,20 @@ func (n *notifier) send(ctx context.Context, b bundle) error {
 	if err != nil {
 		return err
 	}
-	return s.inTx(ctx, func(tx pgx.Tx) error { return s.sendTx(ctx, tx, n.instance, b, list, set, route) })
+	var buttons []MessageButton
+	for _, x := range s.buttons {
+		on := true
+		if x.On != nil {
+			if on, err = x.On(ctx, b.orgID); err != nil {
+				n.log.Warn("a finding is sent without one of its buttons", "button", x.ID, "err", err)
+				continue
+			}
+		}
+		if on {
+			buttons = append(buttons, x)
+		}
+	}
+	return s.inTx(ctx, func(tx pgx.Tx) error { return s.sendTx(ctx, tx, n.instance, b, list, set, route, buttons) })
 }
 
 // complete looks up the rest of a finding's context and stores it. f has whatever was found, also when that was not all.
@@ -292,7 +307,7 @@ func (n *notifier) fill(ctx context.Context) error {
 var bundledTypes = []string{notify.TypeTelegram, notify.TypeSlack, notify.TypeTeams, notify.TypeEmail}
 
 // sendTx turns a bundle into messages and removes it from the queue, or does nothing when another process has done so.
-func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle, list []told, set *Settings, route *routing) error {
+func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle, list []told, set *Settings, route *routing, buttons []MessageButton) error {
 	now := s.clock()
 	ids, counts := make([]string, len(b.notices)), make([]int, len(b.notices))
 	for i, x := range b.notices {
@@ -342,7 +357,7 @@ func (s *Store) sendTx(ctx context.Context, tx pgx.Tx, instance string, b bundle
 		return err
 	}
 	var out []alert.Notification
-	m := &messages{s: s, orgID: b.orgID, route: route, set: set, note: note, attacks: attacks}
+	m := &messages{s: s, orgID: b.orgID, route: route, set: set, note: note, attacks: attacks, extra: buttons}
 	for _, c := range types {
 		for _, part := range m.split(c.Type, chosen[c.ID]) {
 			out = append(out, m.notification(c, part))
@@ -402,6 +417,7 @@ type messages struct {
 	set     *Settings
 	note    string
 	attacks map[string]toldAttack
+	extra   []MessageButton // besides those that every message has
 }
 
 // split decides what goes into one message. In a chat or a mail that is everything about the host, except that what was added to a known
@@ -489,7 +505,7 @@ func (m *messages) buttons(notificationID string, ev notify.Event, part []told) 
 			suffix = fmt.Sprintf(" %d", i+1)
 		}
 		out = append(out, notify.Button{ID: ButtonAcknowledge, Label: "Acknowledge" + suffix, Target: x.f.ID, Row: row})
-		for _, b := range m.s.buttons {
+		for _, b := range m.extra {
 			if b.For == nil || b.For(x.f) {
 				out = append(out, notify.Button{ID: b.ID, Label: b.Label + suffix, Target: x.f.ID, Row: row})
 			}

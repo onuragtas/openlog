@@ -81,7 +81,7 @@ Off by default. With them, an administrator can acknowledge a finding from the c
 3. Open **Security → Settings → Telegram buttons** and press **Link my Telegram account**. Send the line it shows, `/link …`, to the bot, in a private chat or in the channel's chat. It works once, within 10 minutes. Every administrator does this for
    themselves, signed in to the web console.
 
-In a group, the bot sees `/link`, `/status` and `/findings` without being an administrator, and nothing else people write there, as long as its privacy mode is on. That is the default.
+In a group, the bot sees commands such as `/status` without being an administrator, and replies to its own messages, but nothing else people write there, as long as its privacy mode is on. That is the default. openlog acts on commands only. In a group with several bots, write `/status@your_bot`.
 
 In a Telegram *channel*, where only administrators post, the buttons work and the commands do not. Link your account in a private chat with the bot there.
 
@@ -90,12 +90,35 @@ In a Telegram *channel*, where only administrators post, the buttons work and th
 | **Acknowledge** | Acknowledges the finding as you. The message then says who did it |
 | **Acknowledge all** | The same for every finding of the attack, or of the message |
 | **Open** | Opens the finding in openlog. Shown when `OPENLOG_PUBLIC_URL` is an address on the internet |
+| **Review with AI** | Asks Claude to look at the finding. The verdict comes as a reply. Shown when [reviews with AI](/operations/security-review) are switched on |
 | `/status` | Open findings by severity, and hosts that went silent |
 | `/findings` | The 10 most severe open findings |
+| `/ask <question>` | Asks Claude a question. See [below](#ask-a-question). `/sor` does the same |
+| `/help` | What this chat offers |
 
 Only people who linked their account and may change findings can do this, only in the chat of the channel. Anybody else gets no answer. Nothing in the chat can block, stop or change anything on a host.
 
 Whoever takes over your Telegram account can acknowledge findings in your name. Protect it with two-step verification, and unlink it in the settings when you lose a phone.
+
+## Ask a question
+
+Claude can answer questions about your hosts and findings in the chat:
+
+```text
+/ask who logged in to web-1 last night?
+/ask are there open critical findings, and what should I do first?
+```
+
+1. Switch on [reviews with AI](/operations/security-review) under **Security → Settings**. It needs an Anthropic API key of your organization.
+2. On the same page tick **Answer questions from Telegram**, and agree to what is sent to Anthropic.
+
+The answer comes as a reply within a minute or two and names what was checked. To go on, answer that message and begin with `/ask` again: Claude then knows the last three questions and answers.
+
+- One question is answered at a time. Questions count towards the same daily limit as reviews, because each costs your organization money.
+- "Last night" is read in the time zone of the daily digest.
+- Claude can only read. It cannot acknowledge a finding, and nothing on a host.
+- Everybody in the chat can read the answer, also people who may not open openlog's security pages. Ask in a chat whose members may know.
+- An answer can be wrong. Under **Security → Settings → Questions from Telegram** you see what each one rests on and what was sent, for 90 days.
 
 ## When it fails
 

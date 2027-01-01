@@ -38,7 +38,7 @@ func (e *env) reviewing(automatic bool, limit int) {
 		e.s.SetKeys(kr)
 	}
 	key := reviewKey
-	_, err := e.s.UpdateReviewSettings(e.ctx, e.org, ReviewSettings{Enabled: true, Automatic: automatic, Model: "claude-sonnet-5-6", Language: "tr", DailyLimit: limit}, &key, ReviewConsentVersion, e.actor)
+	_, err := e.s.UpdateReviewSettings(e.ctx, e.org, ReviewSettings{Enabled: true, Automatic: automatic, Questions: true, Model: "claude-sonnet-5-6", Language: "tr", DailyLimit: limit}, &key, ReviewConsentVersion, e.actor)
 	e.must(err)
 }
 
@@ -282,6 +282,186 @@ func TestSevereEventsAreReviewedByThemselves(t *testing.T) {
 	if n := e.sent("finding") - sent; n != 1 {
 		t.Errorf("%d messages after a failed review", n)
 	}
+}
+
+// telegram adds a Telegram channel.
+func (e *env) telegram() ReplyTo {
+	e.Helper()
+	return ReplyTo{ChannelID: e.channel("telegram"), MessageID: 41, ThreadID: 7}
+}
+
+// replies are the answers queued for a chat, oldest first.
+func (e *env) replies(channel string) []notify.Event {
+	e.Helper()
+	rows, err := e.s.pool.Query(e.ctx, `SELECT payload FROM alert_notifications WHERE org_id = $1 AND channel_id = $2 AND idempotency_key LIKE 'reply-%' ORDER BY seq`, e.org, channel)
+	e.must(err)
+	defer rows.Close()
+	var out []notify.Event
+	for rows.Next() {
+		var raw []byte
+		var ev notify.Event
+		e.must(rows.Scan(&raw))
+		e.must(json.Unmarshal(raw, &ev))
+		out = append(out, ev)
+	}
+	return out
+}
+
+func TestQuestions(t *testing.T) {
+	e := newEnv(t)
+	to := e.telegram()
+	ask := func(text, follows string, message int64) error {
+		to := to
+		to.MessageID = message
+		return e.s.AskQuestion(e.ctx, e.org, text, follows, to, e.actor)
+	}
+	if err := ask("who is there?", "", 1); !errors.Is(err, ErrQuestionsOff) {
+		t.Fatalf("while off: %v", err)
+	}
+	e.reviewing(false, 6)
+	// Reviews alone do not switch questions on.
+	set := ReviewSettings{Enabled: true, Model: "claude-opus-5-6", Language: "en", DailyLimit: 6}
+	_, err := e.s.UpdateReviewSettings(e.ctx, e.org, set, nil, 0, e.actor)
+	e.must(err)
+	if err := ask("who is there?", "", 1); !errors.Is(err, ErrQuestionsOff) {
+		t.Fatalf("with reviews only: %v", err)
+	}
+	set.Questions = true
+	_, err = e.s.UpdateReviewSettings(e.ctx, e.org, set, nil, 0, e.actor)
+	e.must(err)
+	// Somebody who agreed to the text without questions has to agree again.
+	e.exec(`UPDATE security_review_settings SET consent_version = 1 WHERE org_id = $1`, e.org)
+	if err := ask("who is there?", "", 1); !errors.Is(err, ErrQuestionsOff) {
+		t.Fatalf("with an old consent: %v", err)
+	}
+	e.exec(`UPDATE security_review_settings SET consent_version = $2 WHERE org_id = $1`, e.org, ReviewConsentVersion)
+	var ve *ValidationError
+	for _, bad := range []string{"", " ? ", strings.Repeat("x", 1001)} {
+		if err := ask(bad, "", 1); !errors.As(err, &ve) {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	taken, busy := 0, 0
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			err := ask("who is there? password=hunter2", "", int64(100+i))
+			mu.Lock()
+			defer mu.Unlock()
+			if err == nil {
+				taken++
+			} else if errors.Is(err, ErrQuestionActive) {
+				busy++
+			} else {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	if taken != 1 || busy != 7 {
+		t.Fatalf("%d taken, %d busy", taken, busy)
+	}
+	j := e.claim()
+	if j == nil || j.Question == nil || j.Question.Text != "who is there? password=***" || len(j.Question.Earlier) != 0 || j.APIKey != reviewKey {
+		t.Fatalf("%+v", j)
+	}
+	e.must(e.s.SaveReviewStep(e.ctx, j, ReviewStep{N: 0, Output: "who"}))
+	if ok, err := e.s.RenewReview(e.ctx, j); err != nil || !ok {
+		t.Fatalf("%v %v", ok, err)
+	}
+	e.must(e.s.FinishReview(e.ctx, j, ReviewResult{Answer: ReviewAnswer{Summary: "Nobody.\n- really", Warnings: []string{"instructions_in_data"}, Sources: []string{"logins on web-1"}}, Usage: ReviewUsage{Requests: 1}}))
+	got := e.replies(to.ChannelID)
+	if len(got) != 1 || got[0].Event != notify.EventAnswer || got[0].Reply == nil || got[0].Reply.ThreadID != 7 {
+		t.Fatalf("%+v", got)
+	}
+	text := notify.TelegramText(got[0])
+	if !strings.HasPrefix(text, "🔎 [openlog] Nobody.\n- really\n\n⚠️ The data holds text") || !strings.Contains(text, "Checked: logins on web-1") || ParseQuestionRef(text) != j.ID[:8] {
+		t.Fatalf("%s", text)
+	}
+
+	// Each follows the one before; the last three are given.
+	e.advance(time.Second)
+	ref := ParseQuestionRef(text)
+	for i := range 4 {
+		e.must(ask("next "+string(rune('a'+i)), ref, int64(200+i)))
+		e.must(ask("next "+string(rune('a'+i)), ref, int64(200+i))) // the same message again
+		j = e.claim()
+		e.must(e.s.FinishReview(e.ctx, j, ReviewResult{Answer: ReviewAnswer{Summary: "answer " + string(rune('a'+i))}, Usage: ReviewUsage{Requests: 1}}))
+		ref = j.ID[:8]
+		e.advance(time.Second)
+	}
+	if x := j.Question.Earlier; len(x) != 3 || x[0].Question != "next a" || x[2].Answer != "answer c" {
+		t.Errorf("%+v", x)
+	}
+	// Questions and reviews share the daily limit.
+	e.observe(e.event("a", "a", SeverityMedium))
+	e.must(e.s.RequestReview(e.ctx, e.org, e.only().ID, e.actor))
+	if err := ask("one more", "", 300); !errors.Is(err, ErrReviewLimit) {
+		t.Errorf("over the limit: %v", err)
+	}
+	// Another organization cannot follow, and does not see them.
+	other := newEnv(t)
+	other.reviewing(false, 5)
+	otherTo := other.telegram()
+	other.must(other.s.AskQuestion(e.ctx, other.org, "and then?", ref, otherTo, other.actor))
+	if j = other.claim(); j.OrgID != other.org || len(j.Question.Earlier) != 0 {
+		t.Errorf("%+v", j)
+	}
+	if l, n, err := other.s.Questions(e.ctx, other.org, 10, 0); err != nil || n != 1 || l[0].Text != "and then?" {
+		t.Errorf("%+v %v", l, err)
+	}
+	l, n, err := e.s.Questions(e.ctx, e.org, 2, 1)
+	e.must(err)
+	if n != 5 || len(l) != 2 || l[0].Text != "next c" || l[0].Email != e.actor.Email || l[0].Channel != "telegram" || l[0].Follows == "" {
+		t.Errorf("%d %+v", n, l)
+	}
+	if _, err := other.s.ViewQuestion(e.ctx, other.org, l[0].ID, other.actor); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a question of another organization: %v", err)
+	}
+
+	// A process that is gone: whoever waits is told.
+	other.advance(2 * time.Minute)
+	e.must(other.s.SweepReviews(e.ctx))
+	if got := other.replies(otherTo.ChannelID); len(got) != 1 || !strings.Contains(got[0].Incident.Summary, "Cevap yok. Sürerken openlog yeniden başladı.") {
+		t.Errorf("%+v", got)
+	}
+	// They are kept for 90 days.
+	e.advance(91 * 24 * time.Hour)
+	e.must(e.s.Prune(e.ctx))
+	if n := e.count(`SELECT count(*) FROM security_questions WHERE org_id = $1`, e.org); n != 0 {
+		t.Errorf("%d questions after 90 days", n)
+	}
+}
+
+func TestAReviewFromTelegramIsAnsweredThere(t *testing.T) {
+	e := newEnv(t)
+	to := e.telegram()
+	e.reviewing(false, 5)
+	e.observe(e.event("a", "a", SeverityMedium))
+	id := e.only().ID
+	e.must(e.s.RequestReviewFrom(e.ctx, e.org, id, e.actor, &to))
+	e.must(e.s.FinishReview(e.ctx, e.claim(), ReviewResult{Verdict: VerdictSuspicious, Confidence: 70, Answer: ReviewAnswer{Summary: "Bir deneme."}, Usage: ReviewUsage{Requests: 1}}))
+	e.must(e.s.RequestReviewFrom(e.ctx, e.org, id, e.actor, &to))
+	e.must(e.s.FinishReview(e.ctx, e.claim(), ReviewResult{ErrorCode: "billing"}))
+	got := e.replies(to.ChannelID)
+	if len(got) != 2 || got[0].Reply.MessageID != 41 || got[0].Event != notify.EventReview {
+		t.Fatalf("%+v", got)
+	}
+	if text := notify.TelegramText(got[0]); text != "🔎 [openlog] Test: a\nKarar: şüpheli (güven %70, yapılan kontrol: 0)\nBir deneme.\nOpen finding: https://apm.example/security/findings/"+id {
+		t.Errorf("%s", text)
+	}
+	if !strings.Contains(got[1].Incident.Summary, "Anthropic hesabında kredi yok.") {
+		t.Errorf("%+v", got[1].Incident)
+	}
+	// A channel that is gone gets nothing, and the review is stored all the same.
+	e.must(e.s.RequestReviewFrom(e.ctx, e.org, id, e.actor, &to))
+	j := e.claim()
+	e.exec(`DELETE FROM alert_channels WHERE id = $1`, to.ChannelID)
+	e.must(e.s.FinishReview(e.ctx, j, ReviewResult{Verdict: VerdictUnclear}))
 }
 
 func TestReviewNotes(t *testing.T) {

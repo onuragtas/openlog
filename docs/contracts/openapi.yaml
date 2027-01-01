@@ -2887,6 +2887,42 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/security/questions:
+    get:
+      tags: [security]
+      operationId: listSecurityQuestions
+      description: Questions that people asked in Telegram chats and their answers, newest first, for 90 days (security-review.md §10). An older server answers 404.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: A page of questions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityQuestionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/questions/{id}:
+    get:
+      tags: [security]
+      operationId: getSecurityQuestion
+      description: "One question with what was sent for it. Needs the permission to read logs as well. Audit event security.question.view."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The question
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityQuestion" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/review-notes:
     get:
       tags: [security]
@@ -11839,10 +11875,11 @@ components:
         enabled: { type: boolean }
         active: { type: boolean, description: "Switched on, agreed to and with a readable key: a review can be asked for" }
         automatic: { type: boolean, description: Critical and high events are reviewed by themselves }
+        questions: { type: boolean, description: Questions from Telegram chats are answered. Missing from older servers }
         model: { type: string }
         language: { type: string, description: en or tr }
         daily_limit: { type: integer }
-        used_today: { type: integer, description: Reviews of the last 24 hours }
+        used_today: { type: integer, description: Reviews and questions of the last 24 hours }
         api_key_set: { type: boolean }
         api_key_set_at: { type: [string, "null"], format: date-time }
         api_key_set_by_email: { type: string }
@@ -11860,6 +11897,7 @@ components:
       properties:
         enabled: { type: boolean }
         automatic: { type: boolean }
+        questions: { type: boolean, description: Missing = unchanged }
         model: { type: string }
         language: { type: string, description: en or tr }
         daily_limit: { type: integer, minimum: 1, maximum: 500 }
@@ -11930,6 +11968,37 @@ components:
         cached_tokens: { type: integer, description: The part of input_tokens that came from the cache }
         output_tokens: { type: integer }
         steps: { type: array, items: { $ref: "#/components/schemas/SecurityReviewStep" }, description: Only in the answer about one review }
+    SecurityQuestion:
+      type: object
+      required: [id, question, follows_id, channel, asked_by_email, asked_at, finished_at, status, model, answer, facts, warnings, error_code, error, checks, requests, input_tokens, cached_tokens, output_tokens]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string }
+        follows_id: { type: string, description: The question whose answer it was a reply to; empty when there is none }
+        channel: { type: string, description: Name of the Telegram channel; empty when it was deleted }
+        asked_by_email: { type: string, description: Empty when the account was deleted }
+        asked_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        status: { type: string, enum: [queued, running, done, failed] }
+        model: { type: string }
+        answer: { type: string, description: Written by a model; show it as plain text }
+        facts: { type: array, items: { $ref: "#/components/schemas/SecurityReviewReason" }, description: What the answer rests on }
+        warnings: { type: array, items: { type: string }, description: See SecurityReview.warnings }
+        error_code: { type: string, description: See SecurityReview.error_code }
+        error: { type: string }
+        checks: { type: integer }
+        requests: { type: integer }
+        input_tokens: { type: integer }
+        cached_tokens: { type: integer }
+        output_tokens: { type: integer }
+        steps: { type: array, items: { $ref: "#/components/schemas/SecurityReviewStep" }, description: Only in the answer about one question }
+    SecurityQuestionList:
+      type: object
+      required: [questions, total, has_more]
+      properties:
+        questions: { type: array, items: { $ref: "#/components/schemas/SecurityQuestion" } }
+        total: { type: integer }
+        has_more: { type: boolean }
     SecurityReviewNote:
       type: object
       required: [id, scope, scope_value, host_name, text, suggested, created_by_email, created_at, updated_at]

@@ -28,6 +28,8 @@ func (s *Server) reviewRoutes(route func(pattern string, act auth.Action, h acco
 	route("GET /api/v1/security/findings/{id}/reviews", auth.ActReadSecurity, s.listReviews)
 	route("POST /api/v1/security/findings/{id}/reviews", auth.ActWriteSecurity, s.requestReview)
 	route("GET /api/v1/security/findings/{id}/reviews/{review_id}", auth.ActReadSecurity, s.getReview)
+	route("GET /api/v1/security/questions", auth.ActReadSecurity, s.listQuestions)
+	route("GET /api/v1/security/questions/{id}", auth.ActReadSecurity, s.getQuestion)
 	route("GET /api/v1/security/review-notes", auth.ActReadSecurity, s.listReviewNotes)
 	route("POST /api/v1/security/review-notes", auth.ActManageReviews, s.createReviewNote)
 	route("PUT /api/v1/security/review-notes/{id}", auth.ActManageReviews, s.updateReviewNote)
@@ -53,9 +55,11 @@ type reviewModelJSON struct {
 }
 
 type reviewSettingsJSON struct {
-	Enabled    bool   `json:"enabled"`
-	Active     bool   `json:"active"`
-	Automatic  bool   `json:"automatic"`
+	Enabled   bool `json:"enabled"`
+	Active    bool `json:"active"`
+	Automatic bool `json:"automatic"`
+	// Questions: people may ask questions in Telegram chats.
+	Questions  bool   `json:"questions"`
 	Model      string `json:"model"`
 	Language   string `json:"language"`
 	DailyLimit int    `json:"daily_limit"`
@@ -80,7 +84,7 @@ type reviewSettingsJSON struct {
 }
 
 func (s *Server) reviewSettingsResponse(x *security.ReviewSettings) reviewSettingsJSON {
-	out := reviewSettingsJSON{Enabled: x.Enabled, Active: x.Active() && !x.KeyUnreadable, Automatic: x.Automatic, Model: x.Model, Language: x.Language, DailyLimit: x.DailyLimit,
+	out := reviewSettingsJSON{Enabled: x.Enabled, Active: x.Active() && !x.KeyUnreadable, Automatic: x.Automatic, Questions: x.Questions, Model: x.Model, Language: x.Language, DailyLimit: x.DailyLimit,
 		UsedToday: x.Used, APIKeySet: x.KeySet, APIKeySetAt: optTime(x.KeySetAt), APIKeySetByEmail: x.KeyEmail, APIKeyUnreadable: x.KeyUnreadable,
 		ConsentVersion: x.ConsentVersion, RequiredConsentVersion: security.ReviewConsentVersion, ConsentEmail: x.ConsentEmail, ConsentAt: optTime(x.ConsentAt),
 		Models: []reviewModelJSON{}, SecretsConfigured: s.security.SecretsConfigured(), Gateway: s.reviews.BaseURL != ""}
@@ -103,6 +107,7 @@ func (s *Server) updateReviewSettings(w http.ResponseWriter, r *http.Request, p 
 	var in struct {
 		Enabled        bool    `json:"enabled"`
 		Automatic      bool    `json:"automatic"`
+		Questions      *bool   `json:"questions"`
 		Model          string  `json:"model"`
 		Language       string  `json:"language"`
 		DailyLimit     int     `json:"daily_limit"`
@@ -112,7 +117,17 @@ func (s *Server) updateReviewSettings(w http.ResponseWriter, r *http.Request, p 
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	x, err := s.security.UpdateReviewSettings(r.Context(), p.OrgID, security.ReviewSettings{Enabled: in.Enabled, Automatic: in.Automatic, Model: in.Model,
+	questions := false
+	if in.Questions != nil {
+		questions = *in.Questions
+	} else { // a console that does not know the setting leaves it as it is
+		old, err := s.security.ReviewSettings(r.Context(), p.OrgID)
+		if err != nil {
+			return err
+		}
+		questions = old.Questions
+	}
+	x, err := s.security.UpdateReviewSettings(r.Context(), p.OrgID, security.ReviewSettings{Enabled: in.Enabled, Automatic: in.Automatic, Questions: questions, Model: in.Model,
 		Language: in.Language, DailyLimit: in.DailyLimit}, in.APIKey, in.ConsentVersion, s.securityActor(r, p))
 	if err != nil {
 		return reviewError(err)
@@ -185,8 +200,13 @@ func reviewResponse(x *security.Review) reviewJSON {
 		Summary: x.Answer.Summary, Reasons: nonNil(x.Answer.Reasons), Todo: nonNil(x.Answer.Todo), Warnings: nonNil(x.Answer.Warnings), StatedVerdict: x.Answer.StatedVerdict,
 		StatedConfidence: x.Answer.StatedConfidence, SuggestedNote: x.Answer.SuggestedNote, ErrorCode: x.ErrorCode, Error: x.Error, Checks: x.Checks,
 		Requests: x.Usage.Requests, InputTokens: x.Usage.InputTokens, CachedTokens: x.Usage.CachedTokens, OutputTokens: x.Usage.OutputTokens}
-	for _, st := range x.Steps {
-		out.Steps = append(out.Steps, reviewStepJSON{N: st.N, Tool: st.Tool, Input: st.Input, Output: st.Output, Failed: st.Failed, At: formatTime(st.At)})
+	out.Steps = reviewStepsResponse(x.Steps)
+	return out
+}
+
+func reviewStepsResponse(steps []security.ReviewStep) (out []reviewStepJSON) {
+	for _, st := range steps {
+		out = append(out, reviewStepJSON{N: st.N, Tool: st.Tool, Input: st.Input, Output: st.Output, Failed: st.Failed, At: formatTime(st.At)})
 	}
 	return out
 }
@@ -315,5 +335,69 @@ func (s *Server) deleteReviewNote(w http.ResponseWriter, r *http.Request, p *aut
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// ---- questions ----
+
+// questionJSON is a question that somebody asked in Telegram, and its answer (security-review.md §10).
+type questionJSON struct {
+	ID           string                  `json:"id"`
+	Question     string                  `json:"question"`
+	FollowsID    string                  `json:"follows_id"`
+	Channel      string                  `json:"channel"`
+	AskedByEmail string                  `json:"asked_by_email"`
+	AskedAt      string                  `json:"asked_at"`
+	FinishedAt   *string                 `json:"finished_at"`
+	Status       string                  `json:"status"`
+	Model        string                  `json:"model"`
+	Answer       string                  `json:"answer"`
+	Facts        []security.ReviewReason `json:"facts"`
+	Warnings     []string                `json:"warnings"`
+	ErrorCode    string                  `json:"error_code"`
+	Error        string                  `json:"error"`
+	Checks       int                     `json:"checks"`
+	Requests     int                     `json:"requests"`
+	InputTokens  int64                   `json:"input_tokens"`
+	CachedTokens int64                   `json:"cached_tokens"`
+	OutputTokens int64                   `json:"output_tokens"`
+	Steps        []reviewStepJSON        `json:"steps,omitempty"`
+}
+
+func questionResponse(x *security.Question) questionJSON {
+	return questionJSON{ID: x.ID, Question: x.Text, FollowsID: x.Follows, Channel: x.Channel, AskedByEmail: x.Email, AskedAt: formatTime(x.AskedAt), FinishedAt: optTime(x.Finished),
+		Status: x.Status, Model: x.Model, Answer: x.Answer.Summary, Facts: nonNil(x.Answer.Reasons), Warnings: nonNil(x.Answer.Warnings), ErrorCode: x.ErrCode, Error: x.Error,
+		Checks: x.Checks, Requests: x.Usage.Requests, InputTokens: x.Usage.InputTokens, CachedTokens: x.Usage.CachedTokens, OutputTokens: x.Usage.OutputTokens,
+		Steps: reviewStepsResponse(x.Steps)}
+}
+
+var questionList = listSpec{columns: map[string]string{"asked": "asked"}, sort: "asked", limit: 10, maxLimit: 100}
+
+func (s *Server) listQuestions(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	l, err := questionList.parse(r, s.cfg.MaxRows)
+	if err != nil {
+		return err
+	}
+	list, total, err := s.security.Questions(r.Context(), p.OrgID, l.limit, l.offset)
+	if err != nil {
+		return err
+	}
+	out := make([]questionJSON, 0, len(list))
+	for i := range list {
+		out = append(out, questionResponse(&list[i]))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"questions": out, "total": total, "has_more": l.offset+len(out) < total})
+	return nil
+}
+
+func (s *Server) getQuestion(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	if ae := authorize(p, auth.ActReadTelemetry); ae != nil {
+		return ae // as for what was sent for a review
+	}
+	x, err := s.security.ViewQuestion(r.Context(), p.OrgID, r.PathValue("id"), s.securityActor(r, p))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, questionResponse(x))
 	return nil
 }

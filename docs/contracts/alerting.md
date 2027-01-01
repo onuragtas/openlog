@@ -481,6 +481,7 @@ Rows in `alert_notifications` are inserted in the evaluation (or API) transactio
 | `test` | `POST /alerts/channels/{id}/test` (sent synchronously by the API) | `test:<notification_id>` |
 | `finding` | a severe security event opens or reopens ([security.md](security.md) §6); no incident | `finding:<finding_id>:<reopen count>:<channel_id>`, of the worst one in the message |
 | `finding` | the verdict of a review with AI, event `security.review` ([security-review.md](security-review.md) §7); no incident | `finding-review:<review_id>:<channel_id>` |
+| `finding` | an answer in a Telegram chat, to a pressed *Review with AI* (`security.review`) or a question (`security.answer`). `reply.message_id` is the message it answers; a mute does not hold it back | `reply-review:<review_id>`, `reply-question:<question_id>` |
 | `security_digest` | the daily digest of findings; no incident | `security-digest:<org_id>:<unix time>:<channel_id>` |
 | `finding`, event `security.block` | an address was blocked or unblocked at the firewall, or a firewall could not be updated ([blocking.md](blocking.md) §6); no incident, not to `pagerduty` and `opsgenie` | `block:<what>:<id>:<channel_id>` |
 | `system` | a problem of openlog itself begins, gets worse or is over ([server-health.md](../operations/server-health.md)); events `system.notice` and `system.resolved` with the same `incident.id`; no incident | `system:<episode>:<level or resolved>:…:<channel_id>` |
@@ -652,7 +653,7 @@ Success = HTTP 200/202.
   - **Who.** A person of the organization who linked their Telegram account: a code from Security → Settings, good for 10 minutes and one use, sent to the bot as `/link <code>`, in private or in the channel's chat. Only its hash is stored. The link does
     nothing once the person may not change findings any more; that is checked at every press.
   - **Where.** Only in the chat of the channel. Everything else is ignored without an answer and counted (`ignored` of `GET /security/telegram`, `openlog_telegram_updates_total{result}`).
-  - **What.** Acknowledging findings, the commands `/status` (open findings by severity, silent hosts) and `/findings` (the 10 worst open ones). Nothing else, and nothing on any host. Every change is in the audit log with the openlog user and the note "from Telegram".
+  - **What.** Acknowledging findings, the commands `/status` (open findings by severity, silent hosts) and `/findings` (the 10 worst open ones), `/help`, and where the organization switched them on, a button that asks for a [review with AI](security-review.md) and questions to Claude (`/ask`, `/sor`; [security-review.md](security-review.md) §10). Nothing else, and nothing on any host. Every change is in the audit log with the openlog user and the note "from Telegram".
   - **One reader per bot.** Telegram gives the updates of a bot to one program. Of all `openlog-alert` pods one holds the lease (`telegram_bots`, 90 s). When another program reads the same bot, or it has a webhook, Telegram answers `409`, and Security → Settings
     says so.
   - **Nothing from before.** When nobody has read the bot for 10 minutes, what waits there is thrown away unread, and commands older than 2 minutes are not answered. Switching buttons off ends the reading within seconds.

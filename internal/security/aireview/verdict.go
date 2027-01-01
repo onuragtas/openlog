@@ -43,15 +43,17 @@ var instructions = regexp.MustCompile(`(?i)(\b(ignore|disregard|forget)\b.{0,30}
 // link is taken apart in an answer: some chat programs make a link of anything that looks like one, and the address may be the attacker's.
 var link = regexp.MustCompile(`(?i)\bh(tt)?ps?://`)
 
+type rawReason struct {
+	Text   string `json:"text"`
+	Checks []int  `json:"checks"`
+}
+
 type rawAnswer struct {
-	Reasons []struct {
-		Text   string `json:"text"`
-		Checks []int  `json:"checks"`
-	} `json:"reasons"`
-	Summary       string   `json:"summary"`
-	Verdict       string   `json:"verdict"`
-	Confidence    int      `json:"confidence"`
-	Todo          []string `json:"todo"`
+	Reasons       []rawReason `json:"reasons"`
+	Summary       string      `json:"summary"`
+	Verdict       string      `json:"verdict"`
+	Confidence    int         `json:"confidence"`
+	Todo          []string    `json:"todo"`
 	SuggestedNote *struct {
 		Scope string `json:"scope"`
 		Text  string `json:"text"`
@@ -80,27 +82,11 @@ func check(text string, c *Case, steps []security.ReviewStep, tainted bool, warn
 		StatedVerdict: raw.Verdict, StatedConfidence: stated}}
 
 	warnings = slices.Clone(warnings)
-	supported, looked := 0, false
-	for _, r := range raw.Reasons[:min(len(raw.Reasons), maxReasons)] {
-		x := security.ReviewReason{Text: clean(r.Text, maxReasonText), Checks: []int{}}
-		if x.Text == "" {
-			continue
-		}
-		for _, n := range r.Checks {
-			if n < 0 || n >= len(steps) || slices.Contains(x.Checks, n) {
-				continue // a check that was never made
-			}
-			x.Checks = append(x.Checks, n)
-			if !steps[n].Failed {
-				x.Supported = true
-				looked = looked || n > 0
-			}
-		}
-		if x.Supported {
-			supported++
-		}
-		out.Answer.Reasons = append(out.Answer.Reasons, x)
-	}
+	var (
+		supported int
+		looked    bool
+	)
+	out.Answer.Reasons, supported, looked = checkReasons(raw.Reasons, steps)
 	// Each reason without a check takes its share of the confidence; an answer without reasons keeps none.
 	if n := len(out.Answer.Reasons); n > 0 {
 		out.Confidence = int(math.Round(float64(stated) * float64(supported) / float64(n)))
@@ -129,6 +115,33 @@ func check(text string, c *Case, steps []security.ReviewStep, tainted bool, warn
 	}
 	out.Answer.Warnings = append([]string{}, warnings...)
 	return out, nil
+}
+
+// checkReasons keeps of each reason the checks that were really made. supported counts the reasons with one that had an answer; looked says that one
+// of those was more than what Claude was given at the start.
+func checkReasons(raw []rawReason, steps []security.ReviewStep) (out []security.ReviewReason, supported int, looked bool) {
+	out = []security.ReviewReason{}
+	for _, r := range raw[:min(len(raw), maxReasons)] {
+		x := security.ReviewReason{Text: clean(r.Text, maxReasonText), Checks: []int{}}
+		if x.Text == "" {
+			continue
+		}
+		for _, n := range r.Checks {
+			if n < 0 || n >= len(steps) || slices.Contains(x.Checks, n) {
+				continue // a check that was never made
+			}
+			x.Checks = append(x.Checks, n)
+			if !steps[n].Failed {
+				x.Supported = true
+				looked = looked || n > 0
+			}
+		}
+		if x.Supported {
+			supported++
+		}
+		out = append(out, x)
+	}
+	return out, supported, looked
 }
 
 // note completes a suggested note: what it is about is taken from the finding and never from the answer.

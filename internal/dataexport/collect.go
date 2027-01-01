@@ -95,11 +95,13 @@ var OrgDocuments = []document{
 	{"network_discovery.json", false, `SELECT jsonb_build_object('alert_new', d.alert_new, 'updated_at', d.updated_at) FROM network_discovery d WHERE d.org_id::text = $1`},
 	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
 	// Without the key of the Anthropic account.
-	{"security_review_settings.json", false, `SELECT jsonb_build_object('enabled', x.enabled, 'automatic', x.automatic, 'model', x.model, 'language', x.language,
+	{"security_review_settings.json", false, `SELECT jsonb_build_object('enabled', x.enabled, 'automatic', x.automatic, 'questions', x.questions, 'model', x.model, 'language', x.language,
 		'daily_limit', x.daily_limit, 'api_key_set', x.api_key <> '', 'consent_version', x.consent_version, 'consent_at', x.consent_at, 'updated_at', x.updated_at)
 		FROM security_review_settings x WHERE x.org_id::text = $1`},
-	{"security_reviews.json", false, `SELECT to_jsonb(r) - 'org_id' - 'requested_by' - 'owner' - 'lease_until' FROM security_reviews r
+	{"security_reviews.json", false, `SELECT to_jsonb(r) - 'org_id' - 'requested_by' - 'owner' - 'lease_until' - 'reply_channel_id' - 'reply_message_id' - 'reply_thread_id' FROM security_reviews r
 		WHERE r.org_id::text = $1 ORDER BY r.requested_at, r.id LIMIT 100000`},
+	{"security_questions.json", false, `SELECT to_jsonb(q) - 'org_id' - 'asked_by' - 'owner' - 'lease_until' - 'reply_channel_id' - 'reply_message_id' - 'reply_thread_id'
+		FROM security_questions q WHERE q.org_id::text = $1 ORDER BY q.asked_at, q.id LIMIT 100000`},
 	{"security_review_notes.json", false, `SELECT to_jsonb(n) - 'org_id' - 'created_by' - 'updated_by' FROM security_review_notes n
 		WHERE n.org_id::text = $1 ORDER BY n.created_at, n.id`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.

@@ -1051,6 +1051,7 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_runs WHERE created_at < $1 AND status <> 'receiving'`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_scan_jobs WHERE started_at < $1 AND status <> 'running'`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_review_steps WHERE at < $1`, reviewStepsKept},
+		{`DELETE FROM security_questions WHERE asked_at < $1 AND status IN ('done', 'failed')`, reviewStepsKept},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
 		{`DELETE FROM network_machines WHERE last_seen_at < $1`, machineKeep},

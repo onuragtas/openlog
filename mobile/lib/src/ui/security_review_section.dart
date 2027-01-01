@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../sections.dart';
 import '../security_review.dart';
+import '../session.dart';
 import '../usage.dart' show formatCount;
 import 'detail_scaffold.dart';
 import 'failure_text.dart';
 import 'security_labels.dart';
+import 'security_questions_screen.dart';
 import 'severity.dart';
 import 'theme.dart';
 
@@ -57,7 +60,10 @@ String reviewWarning(L l, String code) => switch (code) {
 };
 
 String reviewTool(L l, String tool) => switch (tool) {
-  '' => l.reviewToolFinding,
+  'list_hosts' => l.reviewToolListHosts,
+  'search_findings' => l.reviewToolSearchFindings,
+  'get_finding' => l.reviewToolGetFinding,
+  'logins' => l.reviewToolLogins,
   'timeline' => l.reviewToolTimeline,
   'search_logs' => l.reviewToolSearchLogs,
   'sensor_events' => l.reviewToolSensorEvents,
@@ -67,6 +73,71 @@ String reviewTool(L l, String tool) => switch (tool) {
   'openlog_activity' => l.reviewToolOpenlogActivity,
   _ => tool,
 };
+
+class ReviewWarning extends StatelessWidget {
+  const ReviewWarning({super.key, required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.warning_amber_outlined,
+          size: 16,
+          color: Theme.of(context).colorScheme.error,
+        ),
+        const SizedBox(width: 6),
+        Expanded(child: Text(reviewWarning(L.of(context), code))),
+      ],
+    ),
+  );
+}
+
+/// Exactly what was sent, in order; [first] names step 0.
+class ReviewSteps extends StatelessWidget {
+  const ReviewSteps({
+    super.key,
+    required this.id,
+    required this.steps,
+    required this.first,
+  });
+
+  final String id;
+  final List<SecurityReviewStep> steps;
+  final String first;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (steps.isEmpty) Text(l.reviewSentGone, style: muted),
+        for (final s in steps)
+          ExpansionTile(
+            key: Key('review-step-$id-${s.n}'),
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              '${s.n}. ${s.tool.isEmpty ? first : reviewTool(l, s.tool)}',
+              style: theme.textTheme.bodyMedium,
+            ),
+            subtitle: s.input.isEmpty ? null : Text('${s.input}', style: muted),
+            children: [
+              SelectableText(s.output, style: mono(theme.textTheme.bodySmall)),
+            ],
+          ),
+      ],
+    );
+  }
+}
 
 class ReviewSection extends StatelessWidget {
   const ReviewSection({super.key, required this.controller});
@@ -192,22 +263,7 @@ class ReviewSection extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               SelectableText(r.summary),
-              for (final w in r.warnings)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.warning_amber_outlined,
-                        size: 16,
-                        color: theme.colorScheme.error,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(reviewWarning(l, w))),
-                    ],
-                  ),
-                ),
+              for (final w in r.warnings) ReviewWarning(code: w),
               if (r.statedVerdict != r.verdict.wire)
                 Text(
                   l.reviewStated(
@@ -289,26 +345,8 @@ class ReviewSection extends StatelessWidget {
                   child: Text(l.reviewShowSent),
                 ),
               ),
-            if (sent != null && sent.isEmpty)
-              Text(l.reviewSentGone, style: muted),
-            for (final s in sent ?? const <SecurityReviewStep>[])
-              ExpansionTile(
-                key: Key('review-step-${r.id}-${s.n}'),
-                tilePadding: EdgeInsets.zero,
-                title: Text(
-                  '${s.n}. ${reviewTool(l, s.tool)}',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                subtitle: s.input.isEmpty
-                    ? null
-                    : Text('${s.input}', style: muted),
-                children: [
-                  SelectableText(
-                    s.output,
-                    style: mono(theme.textTheme.bodySmall),
-                  ),
-                ],
-              ),
+            if (sent != null)
+              ReviewSteps(id: r.id, steps: sent, first: l.reviewToolFinding),
           ],
         ),
       ),
@@ -336,9 +374,16 @@ class ReviewSection extends StatelessWidget {
 
 /// Whether reviews run, where the phone shows what watches the hosts.
 class ReviewStatus extends StatelessWidget {
-  const ReviewStatus({super.key, required this.controller});
+  const ReviewStatus({
+    super.key,
+    required this.controller,
+    required this.session,
+    required this.sections,
+  });
 
   final SecurityReviewSettingsController controller;
+  final SessionController session;
+  final Sections sections;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -362,6 +407,8 @@ class ReviewStatus extends StatelessWidget {
         else ...[
           l.reviewStateOn(name ?? v.model),
           v.automatic ? l.reviewStateAutomatic : l.reviewStateManual,
+          if (v.questions != null)
+            v.questions! ? l.reviewStateQuestions : l.reviewStateNoQuestions,
           l.reviewUsed(v.usedToday, v.dailyLimit),
           if (v.consentEmail.isNotEmpty) l.reviewStateConsent(v.consentEmail),
         ],
@@ -375,6 +422,20 @@ class ReviewStatus extends StatelessWidget {
           children: [
             Text(l.reviewTitle, style: theme.textTheme.titleMedium),
             for (final x in lines) Text(x, style: theme.textTheme.bodySmall),
+            // A server that does not know the setting has no questions either.
+            if (v.questions != null)
+              TextButton(
+                key: const Key('review-questions'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SecurityQuestionsScreen(
+                      session: session,
+                      sections: sections,
+                    ),
+                  ),
+                ),
+                child: Text(l.questionsTitle),
+              ),
           ],
         ),
       );

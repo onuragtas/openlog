@@ -171,10 +171,11 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 		Machines:  security.ClickHouseMachines{DB: db},
 		Instance:  instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
-	go func() { defer wg.Done(); findings.Run(ctx) }()
 	// Telegram channels with buttons (D-174); without one it only looks whether there is one.
 	bots := telegrambot.New(telegrambot.Options{Instance: instance, Store: telegrambot.NewStore(pool, kr), Findings: findingStore, Sender: alertSender(cfg),
 		PublicURL: a.PublicURL, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
+	bots.OfferReviews() // reviews and questions with AI (D-177); openlog-api answers them
+	go func() { defer wg.Done(); findings.Run(ctx) }()
 	go func() { defer wg.Done(); bots.Run(ctx) }()
 	go func() { defer wg.Done(); disp.Run(ctx) }()
 	log.Info("alert evaluator and dispatcher started", "instance_id", instance, "lease_ttl", a.LeaseTTL,

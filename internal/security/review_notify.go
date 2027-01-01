@@ -13,14 +13,52 @@ import (
 )
 
 // reviewWords are the few words of openlog's own around a review in a message, in the language of the review.
-var reviewWords = map[string]struct {
-	verdict, todo string
-	verdicts      map[string]string
-}{
-	"en": {"Verdict: %s (confidence %d%%, checks made: %d)", "To do:", map[string]string{VerdictAttack: "attack", VerdictSuspicious: "suspicious",
-		VerdictAuthorized: "likely authorized", VerdictFalsePositive: "false positive", VerdictUnclear: "unclear"}},
-	"tr": {"Karar: %s (güven %%%d, yapılan kontrol: %d)", "Yapılacaklar:", map[string]string{VerdictAttack: "saldırı", VerdictSuspicious: "şüpheli",
-		VerdictAuthorized: "muhtemelen yetkili işlem", VerdictFalsePositive: "yanlış alarm", VerdictUnclear: "belirsiz"}},
+type reviewWords struct {
+	verdict, todo   string
+	verdicts        map[string]string
+	sources, follow string
+	warnings        map[string]string
+	failed          string
+	failures        map[string]string // "" = any other
+}
+
+var reviewLanguages = map[string]reviewWords{
+	"en": {verdict: "Verdict: %s (confidence %d%%, checks made: %d)", todo: "To do:", verdicts: map[string]string{VerdictAttack: "attack", VerdictSuspicious: "suspicious",
+		VerdictAuthorized: "likely authorized", VerdictFalsePositive: "false positive", VerdictUnclear: "unclear"},
+		sources: "Checked:", follow: "To go on, answer this message with /ask and the next question.",
+		warnings: map[string]string{"unsupported_reasons": "Not everything here has a check behind it.", "instructions_in_data": "The data holds text that tries to instruct the AI. That can be part of an attack, so look yourself.",
+			"missing_data": "Some data could not be read, so this may be incomplete.", "limit_reached": "There was more to look at than one question may."},
+		failed: "There is no answer.", failures: map[string]string{ReviewErrSwitchedOff: "It was switched off in openlog.", ReviewErrKey: "The stored Anthropic API key cannot be read. Enter it again in Security > Settings.",
+			ReviewErrInterrupted: "openlog was restarted while it ran. Ask again.", "auth": "Anthropic does not accept the API key.", "billing": "The Anthropic account has no credit.",
+			"model": "The Anthropic account cannot use the chosen model.", "rate_limited": "Anthropic's rate limit was reached. Try again later.", "overloaded": "Anthropic has a problem at the moment. Try again later.",
+			"refused": "A safety filter of Anthropic stopped the answer. Ask in other words.", "timeout": "It took too long.", "limit": "It needed more than one question may use. Ask about a shorter time or one host.",
+			"": "The console says why, under Security."}},
+	"tr": {verdict: "Karar: %s (güven %%%d, yapılan kontrol: %d)", todo: "Yapılacaklar:", verdicts: map[string]string{VerdictAttack: "saldırı", VerdictSuspicious: "şüpheli",
+		VerdictAuthorized: "muhtemelen yetkili işlem", VerdictFalsePositive: "yanlış alarm", VerdictUnclear: "belirsiz"},
+		sources: "Bakılan:", follow: "Devam etmek için bu mesajı /sor ve yeni soruyla yanıtla.",
+		warnings: map[string]string{"unsupported_reasons": "Buradaki her şeyin dayandığı bir kontrol yok.", "instructions_in_data": "Veride AI'a talimat vermeye çalışan bir metin var. Bu saldırının parçası olabilir, kendin de bak.",
+			"missing_data": "Bazı veriler okunamadı, cevap eksik olabilir.", "limit_reached": "Bakılacak şey, bir sorunun izin verdiğinden fazlaydı."},
+		failed: "Cevap yok.", failures: map[string]string{ReviewErrSwitchedOff: "openlog'da kapatıldı.", ReviewErrKey: "Kayıtlı Anthropic API anahtarı okunamıyor. Güvenlik > Ayarlar'dan yeniden gir.",
+			ReviewErrInterrupted: "Sürerken openlog yeniden başladı. Yeniden sor.", "auth": "Anthropic API anahtarını kabul etmiyor.", "billing": "Anthropic hesabında kredi yok.",
+			"model": "Anthropic hesabı seçilen modeli kullanamıyor.", "rate_limited": "Anthropic'in hız sınırına ulaşıldı. Daha sonra yeniden dene.", "overloaded": "Anthropic'te şu anda sorun var. Daha sonra yeniden dene.",
+			"refused": "Anthropic'in güvenlik filtresi cevabı durdurdu. Başka kelimelerle sor.", "timeout": "Çok uzun sürdü.", "limit": "Bir sorunun kullanabileceğinden fazlası gerekti. Daha kısa bir süreyi ya da tek bir host'u sor.",
+			"": "Nedeni konsolda, Güvenlik altında yazıyor."}},
+}
+
+func wordsIn(language string) reviewWords {
+	if w, ok := reviewLanguages[language]; ok {
+		return w
+	}
+	return reviewLanguages["en"]
+}
+
+func failureText(language, code string) string {
+	w := wordsIn(language)
+	why, ok := w.failures[code]
+	if !ok {
+		why = w.failures[""]
+	}
+	return w.failed + " " + why
 }
 
 const (
@@ -30,10 +68,7 @@ const (
 
 // reviewText is the body of the message: the verdict, two or three sentences, what to do.
 func reviewText(language string, r *ReviewResult, checks int) string {
-	w, ok := reviewWords[language]
-	if !ok {
-		w = reviewWords["en"]
-	}
+	w := wordsIn(language)
 	lines := []string{fmt.Sprintf(w.verdict, w.verdicts[r.Verdict], r.Confidence, checks), oneLine(r.Answer.Summary, maxReviewSummary)}
 	for i, t := range r.Answer.Todo {
 		if i == 0 {

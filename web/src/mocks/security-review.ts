@@ -1,7 +1,7 @@
 // MSW handlers for reviews of findings with AI (internal/api/security_review.go, docs/contracts/security-review.md). A review that is asked
 // for starts at the next poll and is done at the one after. Its texts hold markup, because a model may repeat what an attacker wrote.
 import { http, HttpResponse } from "msw";
-import type { SecurityReview, SecurityReviewNote, SecurityReviewNoteInput, SecurityReviewSettings, SecurityReviewSettingsInput } from "@/api/security-review";
+import type { SecurityQuestion, SecurityReview, SecurityReviewNote, SecurityReviewNoteInput, SecurityReviewSettings, SecurityReviewSettingsInput } from "@/api/security-review";
 import { mockUser } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
 import { admin, fail, json, MOCK_FINDING_IDS, noContent } from "./security";
@@ -19,6 +19,7 @@ const seedSettings = (): SecurityReviewSettings => ({
   enabled: false,
   active: false,
   automatic: false,
+  questions: false,
   model: MODELS[0]!.id,
   language: "en",
   daily_limit: 20,
@@ -28,7 +29,7 @@ const seedSettings = (): SecurityReviewSettings => ({
   api_key_set_by_email: "",
   api_key_unreadable: false,
   consent_version: 0,
-  required_consent_version: 1,
+  required_consent_version: 2,
   consent_email: "",
   consent_at: null,
   models: MODELS,
@@ -36,7 +37,35 @@ const seedSettings = (): SecurityReviewSettings => ({
   gateway: false,
 });
 
-const seed = () => ({ settings: seedSettings(), reviews: [] as SecurityReview[], notes: [] as SecurityReviewNote[], next: 1, sentReads: 0 });
+const question = (n: number, patch: Partial<SecurityQuestion> = {}): SecurityQuestion => ({
+  id: `5ec60000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+  question: `who logged in to web-${n} last night?`,
+  follows_id: "",
+  channel: "ops",
+  asked_by_email: mockUser().email,
+  asked_at: formatTs(Date.now() - n * 3_600_000),
+  finished_at: formatTs(Date.now() - n * 3_600_000 + 40_000),
+  status: "done",
+  model: MODELS[0]!.id,
+  answer: "Only deploy, at 01:12 from the office.\n<b>412</b> attempts from 203.0.113.9 failed.",
+  facts: [{ text: "deploy logged in with a key at 01:12.", checks: [1], supported: true }],
+  warnings: [],
+  error_code: "",
+  error: "",
+  checks: 2,
+  requests: 3,
+  input_tokens: 21_000,
+  cached_tokens: 12_000,
+  output_tokens: 900,
+  ...patch,
+});
+
+/** As if people had asked n questions; the newest one met a log line that speaks to the reader, the second failed. */
+export function askMockQuestions(n: number): void {
+  db.questions = Array.from({ length: n }, (_, i) => question(i + 1, i === 0 ? { warnings: ["instructions_in_data"] } : i === 1 ? { status: "failed", answer: "", facts: [], error_code: "limit" } : {}));
+}
+
+const seed = () => ({ questions: [] as SecurityQuestion[], settings: seedSettings(), reviews: [] as SecurityReview[], notes: [] as SecurityReviewNote[], next: 1, sentReads: 0 });
 let db = seed();
 
 export function resetMockReviews(): void {
@@ -45,7 +74,7 @@ export function resetMockReviews(): void {
 
 /** Switched on, with a key. */
 export function enableMockReviews(patch: Partial<SecurityReviewSettings> = {}): void {
-  Object.assign(db.settings, { enabled: true, active: true, api_key_set: true, api_key_set_by_email: mockUser().email, api_key_set_at: formatTs(Date.now()), consent_version: 1, consent_email: mockUser().email, consent_at: formatTs(Date.now()) }, patch);
+  Object.assign(db.settings, { enabled: true, active: true, api_key_set: true, api_key_set_by_email: mockUser().email, api_key_set_at: formatTs(Date.now()), consent_version: 2, consent_email: mockUser().email, consent_at: formatTs(Date.now()) }, patch);
 }
 
 /** How often what was sent was read; each is an audit event. */
@@ -139,9 +168,9 @@ export const securityReviewHandlers = [
       Object.assign(s, { api_key_set: true, api_key_set_at: formatTs(Date.now()), api_key_set_by_email: mockUser().email });
     }
     if (input.enabled && !s.api_key_set) return fail("invalid_argument", "api_key: enter the API key of your Anthropic account first");
-    if (input.enabled && s.consent_version < 1 && input.consent_version !== 1) return fail("invalid_argument", "consent_version: agree to version 1 of the text about what is sent to Anthropic first");
-    if (input.consent_version === 1 && s.consent_version < 1) Object.assign(s, { consent_version: 1, consent_email: mockUser().email, consent_at: formatTs(Date.now()) });
-    Object.assign(s, { enabled: input.enabled, automatic: input.automatic, model: input.model, language: input.language, daily_limit: input.daily_limit });
+    if (input.enabled && s.consent_version < 2 && input.consent_version !== 2) return fail("invalid_argument", "consent_version: agree to version 2 of the text about what is sent to Anthropic first");
+    if (input.consent_version === 2 && s.consent_version < 2) Object.assign(s, { consent_version: 2, consent_email: mockUser().email, consent_at: formatTs(Date.now()) });
+    Object.assign(s, { enabled: input.enabled, automatic: input.automatic, questions: input.questions ?? s.questions, model: input.model, language: input.language, daily_limit: input.daily_limit });
     s.active = s.enabled && s.api_key_set;
     return HttpResponse.json(s);
   })),
@@ -171,6 +200,17 @@ export const securityReviewHandlers = [
         { n: 1, tool: "search_logs", input: { contains: "deploy" }, output: '{"lines":[{"program":"sudo","text":"DB_PASSWORD=*** <b>x</b>"}]}', failed: false, at: r.requested_at },
       ],
     });
+  })),
+  http.get(`${API}/questions`, admin(({ request }) => {
+    const p = new URL(request.url).searchParams;
+    const [limit, offset] = [Number(p.get("limit") ?? 10), Number(p.get("offset") ?? 0)];
+    return HttpResponse.json({ questions: db.questions.slice(offset, offset + limit), total: db.questions.length, has_more: offset + limit < db.questions.length });
+  })),
+  http.get(`${API}/questions/:id`, admin(({ params }) => {
+    const x = db.questions.find((q) => q.id === params.id);
+    if (!x) return fail("not_found", "not found");
+    db.sentReads++;
+    return HttpResponse.json({ ...x, steps: [{ n: 1, tool: "logins", input: { host_id: "h1" }, output: '{"logins":["<i>deploy</i>"]}', failed: false, at: x.asked_at }] });
   })),
   http.get(`${API}/review-notes`, admin(() => HttpResponse.json({ notes: db.notes, max_notes: 500 }))),
   http.post(`${API}/review-notes`, admin(async ({ request }) => {

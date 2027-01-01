@@ -7011,7 +7011,7 @@ class LEn extends L {
 
   @override
   String get reviewErrorLimit =>
-      'There was no verdict within the limits of one review.';
+      'It needed more than one review or question may use.';
 
   @override
   String get reviewErrorInternal =>
@@ -7135,6 +7135,44 @@ class LEn extends L {
 
   @override
   String get reviewStateWeb => 'Reviews and their notes are set up on the web.';
+
+  @override
+  String get reviewStateQuestions => 'Questions from Telegram are answered.';
+
+  @override
+  String get reviewStateNoQuestions =>
+      'Questions from Telegram are not answered.';
+
+  @override
+  String get questionsTitle => 'Questions from Telegram';
+
+  @override
+  String get questionsHint =>
+      'What people asked Claude with /ask, and what it answered. Kept for 90 days.';
+
+  @override
+  String get questionsEmpty => 'Nobody has asked anything yet.';
+
+  @override
+  String get questionsFailed => 'There was no answer.';
+
+  @override
+  String get questionsShow => 'Show what was sent';
+
+  @override
+  String get reviewToolQuestion => 'The question';
+
+  @override
+  String get reviewToolListHosts => 'Hosts';
+
+  @override
+  String get reviewToolSearchFindings => 'Findings';
+
+  @override
+  String get reviewToolGetFinding => 'One finding';
+
+  @override
+  String get reviewToolLogins => 'Logins';
 
   @override
   String get reviewHistoryAsked => 'Review with AI requested';

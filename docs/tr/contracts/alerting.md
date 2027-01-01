@@ -478,6 +478,7 @@ unique index `alert_incidents_open_uniq (rule_id, series_key) WHERE state <> 're
 | `test` | `POST /alerts/channels/{id}/test` (API tarafından eşzamanlı gönderilir) | `test:<notification_id>` |
 | `finding` | ciddi bir güvenlik olayı açılır ya da yeniden açılır ([security.md](/tr/contracts/security) §6); incident yoktur | mesajdaki en ciddi bulgunun `finding:<finding_id>:<yeniden açılma sayısı>:<channel_id>` değeri |
 | `finding` | AI incelemesinin kararı, olay `security.review` ([security-review.md](/tr/contracts/security-review) §7); incident yoktur | `finding-review:<review_id>:<channel_id>` |
+| `finding` | Telegram sohbetinde bir yanıt: basılan *Review with AI* düğmesine (`security.review`) ya da bir soruya (`security.answer`). `reply.message_id` yanıtlanan mesajdır; mute onu bekletmez | `reply-review:<review_id>`, `reply-question:<question_id>` |
 | `security_digest` | bulguların günlük özeti; incident yoktur | `security-digest:<org_id>:<unix zamanı>:<channel_id>` |
 | `finding`, olay `security.block` | bir adres güvenlik duvarında engellendi, engeli kaldırıldı ya da güvenlik duvarı güncellenemedi ([blocking.md](/tr/contracts/blocking) §6); incident yoktur, `pagerduty` ve `opsgenie` kanallarına gitmez | `block:<ne>:<id>:<channel_id>` |
 | `system` | openlog'un kendisindeki bir sorun başlar, kötüleşir ya da biter ([server-health.md](/tr/operations/server-health)); aynı `incident.id` ile `system.notice` ve `system.resolved` event'leri; incident yoktur | `system:<episode>:<seviye ya da resolved>:…:<channel_id>` |
@@ -649,7 +650,7 @@ Başarı = HTTP 200/202.
   - **Kim.** Organizasyonun, Telegram hesabını bağlamış bir üyesi: Güvenlik → Ayarlar'dan alınan, 10 dakika geçerli ve tek kullanımlık kod, bota özel sohbette ya da kanalın sohbetinde `/link <kod>` olarak gönderilir. Yalnızca özeti saklanır. Kişi artık bulguları
     değiştiremiyorsa bağlantı bir işe yaramaz; bu her basışta denetlenir.
   - **Nerede.** Yalnızca kanalın sohbetinde. Gerisi cevapsız yok sayılır ve sayılır (`GET /security/telegram` içinde `ignored`, `openlog_telegram_updates_total{result}`).
-  - **Ne.** Bulguları üstlenmek, `/status` (öneme göre açık bulgular, sessiz host'lar) ve `/findings` (en ciddi 10 açık bulgu) komutları. Başka bir şey yok, hiçbir host'ta işlem yok. Her değişiklik denetim kaydında openlog kullanıcısı ve "from Telegram" notuyla durur.
+  - **Ne.** Bulguları üstlenmek, `/status` (öneme göre açık bulgular, sessiz host'lar) ve `/findings` (en ciddi 10 açık bulgu) ve `/help` komutları; organizasyon açtıysa [AI ile inceleme](/tr/contracts/security-review) isteyen düğme ve Claude'a sorular (`/ask`, `/sor`; [security-review.md](/tr/contracts/security-review) §10). Başka bir şey yok, hiçbir host'ta işlem yok. Her değişiklik denetim kaydında openlog kullanıcısı ve "from Telegram" notuyla durur.
   - **Bot başına tek okuyucu.** Telegram bir botun güncellemelerini tek programa verir. Bütün `openlog-alert` pod'larından biri kirayı tutar (`telegram_bots`, 90 sn). Aynı botu başka bir program okuyorsa ya da botun webhook'u varsa Telegram `409` döner ve Güvenlik → Ayarlar
     bunu yazar.
   - **Öncekiler okunmaz.** Botu 10 dakikadır kimse okumadıysa orada bekleyenler okunmadan atılır, 2 dakikadan eski komutlara cevap verilmez. Düğmeler kapatılınca okuma saniyeler içinde durur.

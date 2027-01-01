@@ -29,6 +29,8 @@ Bir bulguyu aç ve **AI ile incele**'ye bas. Bir iki dakika sürer. Şunları g�
 
 Karar bir görüştür ve yanlış olabilir. Ona dayanarak bulgu kapatmadan önce gerekçelere bak. Saldırgan loglarına yazabilir, inceleyeni etkilemek için de yazabilir; openlog buna benzeyen metni belirtir.
 
+**Telegram'dan:** bulgunun altındaki *Review with AI* düğmesi aynısını ister ve karar yanıt olarak gelir. **Telegram'dan gelen soruları cevapla**'yı açarsan orada [soru da sorabilirsin](/tr/guide/telegram-alerts#ask-a-question).
+
 ## 3. Bildiklerini söyle {#_3-tell-it-what-you-know}
 
 Aynı ayar sayfasındaki **İnceleme notları**'na incelemenin göremeyeceği gerçekleri yazarsın: "03:00'teki rsync yedek işidir", "192.0.2.0/28 pentest firmamız". Not; her şey, bir host, bir kural ya da bir
@@ -36,7 +38,7 @@ adres hakkındadır. Notlara parola yazma: Anthropic'e gönderilir. İnceleme no
 
 ## 4. Maliyet {#_4-costs}
 
-Anthropic hesabın token başına öder. Günlük sınır inceleme sayısını sınırlar, tutarını değil: bir inceleme birkaç yüz bin token'a kadar okuyabilir; çoğu Anthropic'in önbelleğinden gelir. Claude Console'da da
+Anthropic hesabın token başına öder. Günlük sınır inceleme ve soru sayısını sınırlar, tutarını değil: bir inceleme birkaç yüz bin token'a kadar okuyabilir; çoğu Anthropic'in önbelleğinden gelir. Claude Console'da da
 bir harcama sınırı koy.
 
 ## 5. Sorunlar {#_5-problems}

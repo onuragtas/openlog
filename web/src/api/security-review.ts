@@ -1,5 +1,5 @@
 // Reviews of findings with AI (docs/contracts/security-review.md, D-173): the settings, the reviews of a finding and the notes they are given.
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api, expectOk, unwrap } from "./client";
 import type { components } from "./schema.gen";
 
@@ -13,12 +13,13 @@ export type SecurityReviewSettingsInput = S["SecurityReviewSettingsInput"];
 export type SecurityReviewTest = S["SecurityReviewTest"];
 export type SecurityReviewNote = S["SecurityReviewNote"];
 export type SecurityReviewNoteInput = S["SecurityReviewNoteInput"];
+export type SecurityQuestion = S["SecurityQuestion"];
 export type SecurityReviewNoteScope = S["SecurityReviewNoteScope"];
 
 /** A review takes a minute or two; each question it asks is shown. */
 export const REVIEW_POLL_MS = 3_000;
 
-export const reviewIsRunning = (r: SecurityReview | undefined) => r?.status === "queued" || r?.status === "running";
+export const reviewIsRunning = (r: Pick<SecurityReview, "status"> | undefined) => r?.status === "queued" || r?.status === "running";
 
 export const securityReviewsKey = (findingId: string) => ["security-reviews", findingId] as const;
 
@@ -61,6 +62,29 @@ export async function updateSecurityReviewSettings(input: SecurityReviewSettings
 export async function testSecurityReviewSettings(): Promise<SecurityReviewTest> {
   return unwrap(await api.POST("/api/v1/security/review-settings/test"));
 }
+
+/** Questions from Telegram, newest first. */
+export const securityQuestionsQuery = (page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "questions", page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/questions", { params: { query: page }, signal })),
+    placeholderData: keepPreviousData,
+    retry: false,
+    refetchInterval: (q) => (reviewIsRunning(q.state.data?.questions[0]) ? REVIEW_POLL_MS : false),
+  });
+
+/** One question with what was sent for it; an audit event, like securityReviewQuery. */
+export const securityQuestionQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["security-question", id],
+    queryFn: async () => unwrap(await api.GET("/api/v1/security/questions/{id}", { params: { path: { id } } })),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { autoRefresh: false },
+  });
 
 export const securityReviewNotesQuery = () =>
   queryOptions({

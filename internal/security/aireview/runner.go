@@ -21,7 +21,7 @@ const (
 	maxErrorLog = 300
 )
 
-// Sources makes the source of a review: what may be read is decided by the organization and the finding, never by Claude.
+// Sources makes the source of a review, or with f = nil of a question: what may be read is decided by the organization, never by Claude.
 type Sources func(orgID, tenantID string, f *security.Finding) (Source, error)
 
 // RunnerOptions configure a Runner.
@@ -116,6 +116,9 @@ func (r *Runner) Do(ctx context.Context, j *security.ReviewJob) {
 		res.Usage.Requests = max(res.Usage.Requests, 1)
 	}
 	result := res.Verdict
+	if j.Question != nil {
+		result = "answered"
+	}
 	if res.ErrorCode != "" {
 		result = "failed"
 		r.o.Log.Warn("a security review failed", "org_id", j.OrgID, "review_id", j.ID, "code", res.ErrorCode, "detail", security.Clean(res.Error, maxErrorLog))
@@ -155,6 +158,23 @@ func (r *Runner) review(ctx context.Context, j *security.ReviewJob) security.Rev
 			r.o.Log.Warn("cannot prepare a security review", "org_id", j.OrgID, "review_id", j.ID, "err", err)
 		}
 		return security.ReviewResult{ErrorCode: ErrInternal}
+	}
+	if j.Question != nil {
+		notes, err := r.store.NotesForQuestion(ctx, j.OrgID)
+		if err != nil {
+			return internal(err)
+		}
+		src, err := r.sources(j.OrgID, j.TenantID, nil)
+		if err != nil {
+			return internal(err)
+		}
+		set, err := r.store.Settings(ctx, j.OrgID)
+		if err != nil {
+			return internal(err)
+		}
+		now := time.Now()
+		return Review(ctx, r.o.Options, j.APIKey, &Case{Question: j.Question, At: now, Now: now, Notes: notes, Language: j.Language, Zone: set.DigestTimezone, Model: j.Model, Source: src,
+			Step: func(ctx context.Context, st security.ReviewStep) error { return r.store.SaveReviewStep(ctx, j, st) }})
 	}
 	f, err := r.store.Get(ctx, j.OrgID, j.FindingID)
 	if err != nil {
