@@ -7819,4 +7819,93 @@ class LEn extends L {
 
   @override
   String get vulnSearch => 'Package or CVE';
+
+  @override
+  String get navGroupInfrastructure => 'Infrastructure';
+
+  @override
+  String get navGroupApplications => 'Applications';
+
+  @override
+  String get navGroupExplore => 'Explore';
+
+  @override
+  String get navGroupChecks => 'Checks';
+
+  @override
+  String get navGroupSecurity => 'Security';
+
+  @override
+  String get navGroupManage => 'Administration';
+
+  @override
+  String get navAlertRules => 'Alert rules and channels';
+
+  @override
+  String get navFindings => 'Findings';
+
+  @override
+  String navOpenIncidents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open incidents',
+      one: '1 open incident',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String incidentTitleAbove(String metric, String value, String limit) {
+    return '$metric $value (limit $limit)';
+  }
+
+  @override
+  String incidentTitleBelow(String metric, String value, String limit) {
+    return '$metric $value (at least $limit)';
+  }
+
+  @override
+  String get incidentMetricCpu => 'CPU';
+
+  @override
+  String get incidentMetricMemory => 'memory';
+
+  @override
+  String get incidentMetricDisk => 'disk';
+
+  @override
+  String get incidentMetricErrorRate => 'error rate';
+
+  @override
+  String get incidentMetricThroughput => 'throughput';
+
+  @override
+  String get incidentMetricErrors => 'errors';
+
+  @override
+  String get incidentMetricAvg => 'average duration';
+
+  @override
+  String get incidentMetricP95 => 'p95 duration';
+
+  @override
+  String get incidentMetricP99 => 'p99 duration';
+
+  @override
+  String incidentChart(String metric) {
+    return '$metric and its limit';
+  }
+
+  @override
+  String get incidentChartNone => 'No evaluations are kept for this time.';
+
+  @override
+  String get incidentOpenHost => 'Open the host';
+
+  @override
+  String get incidentLogsThen => 'Logs at that moment';
+
+  @override
+  String get incidentChangesThen => 'Changes before it';
 }

@@ -19,6 +19,7 @@ import { usePermissions } from "@/lib/org-writable";
 import { ConfirmButton } from "./ConfirmButton";
 import { DateTimeText, FormError, SettingsSection } from "./common";
 import { SecretReveal } from "./SecretReveal";
+import { formatPercent } from "@/lib/format";
 
 const DEFAULT_RATE_LIMIT = 6000;
 
@@ -334,7 +335,7 @@ export function BrowserKeysSettings() {
                       {k.kind === "mobile" ? k.app_ids.join(", ") : k.origins.join(", ")}
                     </TableCell>
                     <TableCell label={t("settings.browserKeys.sampleRate")} className="hidden md:table-cell text-right tabular-nums">
-                      {Math.round(k.sample_rate * 100)}%
+                      {formatPercent(k.sample_rate)}
                     </TableCell>
                     <TableCell label={t("settings.columns.lastUsed")} className="hidden md:table-cell">
                       <DateTimeText value={k.last_used_at} relative />

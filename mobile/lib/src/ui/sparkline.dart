@@ -12,6 +12,8 @@ class Sparkline extends StatelessWidget {
     required this.color,
     this.minimum,
     this.maximum,
+    this.limit,
+    this.limitColor,
   });
 
   final List<double> values;
@@ -23,20 +25,41 @@ class Sparkline extends StatelessWidget {
   final double? minimum;
   final double? maximum;
 
+  /// A horizontal line to read the values against, such as an alert's
+  /// threshold. It is always within the scale.
+  final double? limit;
+  final Color? limitColor;
+
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _SparklinePainter(values, color, minimum, maximum),
+    painter: _SparklinePainter(
+      values,
+      color,
+      minimum,
+      maximum,
+      limit,
+      limitColor ?? color,
+    ),
     size: Size.infinite,
   );
 }
 
 class _SparklinePainter extends CustomPainter {
-  _SparklinePainter(this.values, this.color, this.minimum, this.maximum);
+  _SparklinePainter(
+    this.values,
+    this.color,
+    this.minimum,
+    this.maximum,
+    this.limit,
+    this.limitColor,
+  );
 
   final List<double> values;
   final Color color;
   final double? minimum;
   final double? maximum;
+  final double? limit;
+  final Color limitColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -50,6 +73,11 @@ class _SparklinePainter extends CustomPainter {
         if (maximum == null && v > max) max = v;
       }
     }
+    final line = limit;
+    if (line != null) {
+      if (line < min) min = line;
+      if (line > max) max = line;
+    }
     // A flat line is drawn through the middle rather than at the bottom: a
     // constant series is not the same as a series at zero.
     final span = max - min;
@@ -61,6 +89,16 @@ class _SparklinePainter extends CustomPainter {
       i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
     }
 
+    if (line != null && span > 0) {
+      final y = size.height * (1 - (line - min) / span);
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        Paint()
+          ..strokeWidth = 1.5
+          ..color = limitColor,
+      );
+    }
     canvas.drawPath(
       path,
       Paint()
@@ -77,5 +115,6 @@ class _SparklinePainter extends CustomPainter {
       old.color != color ||
       !identical(old.values, values) ||
       old.minimum != minimum ||
-      old.maximum != maximum;
+      old.maximum != maximum ||
+      old.limit != limit;
 }

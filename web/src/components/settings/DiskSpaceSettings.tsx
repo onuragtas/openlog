@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatPercent } from "@/lib/format";
 import { FormError, SettingsSection } from "./common";
 
 type Draft = {
@@ -59,7 +59,7 @@ function DiskRow({ disk, high }: { disk: DiskStatus; high: number }) {
     <tr className="border-t">
       <td className="py-2 pr-3 font-medium break-all">{disk.host}</td>
       <td className="py-2 pr-3 break-all">{disk.disk}</td>
-      <td className="py-2 pr-3 text-right tabular-nums">{Math.round(disk.used_percent)}%</td>
+      <td className="py-2 pr-3 text-right tabular-nums">{formatPercent(disk.used_percent / 100)}</td>
       <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{formatBytes(disk.free_bytes)}</td>
       <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{formatBytes(disk.total_bytes)}</td>
       <td className="py-2">

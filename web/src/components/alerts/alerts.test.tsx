@@ -11,6 +11,7 @@ import { setSelectedOrg } from "@/api/auth";
 import { applyPrefill, createAlertSearch } from "@/lib/alerts";
 import { ThemeProvider } from "@/lib/theme";
 import { MOCK_EMAIL, MOCK_PASSWORD, MOCK_STAGING_ORG_ID } from "@/mocks/account";
+import { HOST_IDS } from "@/mocks/fixtures";
 import { MOCK_ALERT_IDS, resetMockAlerts } from "@/mocks/alerts";
 import { server } from "@/mocks/server";
 import { ChannelsManager } from "./ChannelsManager";
@@ -108,9 +109,16 @@ describe("alerting UI", () => {
     unmount();
 
     renderUi(<IncidentDetail id={MOCK_ALERT_IDS.incidents.cpu} />);
-    expect(await screen.findByTestId("incident-summary")).toHaveTextContent("web-1");
+    expect(await screen.findByTestId("incident-summary")).toHaveTextContent("web-1: CPU 94% (limit 90%)");
     expect(screen.getAllByTestId("delivery-row")).toHaveLength(3);
+    expect(await screen.findByTestId("incident-chart")).toBeInTheDocument();
+    const links = within(screen.getByTestId("incident-links"));
+    expect(links.getByRole("link", { name: "Open the host" })).toHaveAttribute("href", expect.stringContaining(`/hosts/${HOST_IDS.web}?from=`));
+    expect(links.getByRole("link", { name: "Logs at that moment" }).getAttribute("href")).toContain(`host=${HOST_IDS.web}`);
+    expect(links.getByRole("link", { name: "Changes before it" }).getAttribute("href")).toContain("tab=changes");
     await user.click(screen.getByRole("button", { name: "Acknowledge" }));
+    // The focused button goes away; the keyboard goes on with the next one.
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Resolve" })).toHaveFocus());
     expect(await screen.findByText("acknowledged by admin@openlog.local")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Note"), "Restarted the batch job.");
     await user.click(screen.getByRole("button", { name: "Add note" }));

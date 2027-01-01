@@ -7,10 +7,12 @@ import '../api/schema.g.dart';
 import '../host_changes.dart';
 import '../sections.dart';
 import '../session.dart';
+import '../time_range.dart';
 import 'infra_sort.dart';
 import 'inventory_screen.dart' show inventoryCategoryLabel;
 import 'list_paging.dart';
 import 'list_scaffold.dart';
+import 'range_picker.dart' show rangeChipLabel;
 import 'severity.dart';
 import 'theme.dart';
 
@@ -29,6 +31,7 @@ class HostChangesScreen extends StatefulWidget {
     required this.sections,
     required this.hostId,
     required this.hostName,
+    this.window,
   });
 
   final SessionController session;
@@ -36,12 +39,19 @@ class HostChangesScreen extends StatefulWidget {
   final String hostId;
   final String hostName;
 
+  /// Opens on this window instead of the last days.
+  final TimeRange? window;
+
   @override
   State<HostChangesScreen> createState() => _HostChangesScreenState();
 }
 
 class _HostChangesScreenState extends State<HostChangesScreen> {
-  late final _c = HostChangesController(widget.sections.client, widget.hostId);
+  late final _c = HostChangesController(
+    widget.sections.client,
+    widget.hostId,
+    window: widget.window,
+  );
   final _search = TextEditingController();
 
   @override
@@ -118,7 +128,8 @@ class _HostChangesScreenState extends State<HostChangesScreen> {
           spacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            pick('changes-days', _c.days, [
+            pick('changes-days', _c.window == null ? _c.days : 0, [
+              if (_c.window != null) (0, rangeChipLabel(l, _c.window!)),
               for (final d in changeDays) (d, l.changesLastDays(d)),
             ], (v) => _c.filter(days: v)),
             pick('changes-category', _c.category, [

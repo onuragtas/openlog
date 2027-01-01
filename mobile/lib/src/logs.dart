@@ -4,6 +4,7 @@ import 'api/schema.g.dart';
 import 'fields.dart';
 import 'list_controller.dart';
 import 'log_fields.dart';
+import 'time_range.dart';
 
 class LogsController extends PagedListController<LogQueryRow> {
   LogsController(
@@ -13,6 +14,8 @@ class LogsController extends PagedListController<LogQueryRow> {
     this.containerId = '',
     this.transaction = '',
     this.transactionService = '',
+    this.hostId = '',
+    this.window,
   });
 
   final OpenlogClient _client;
@@ -53,6 +56,11 @@ class LogsController extends PagedListController<LogQueryRow> {
   final String traceId;
   final String podUid;
   final String containerId;
+  final String hostId;
+
+  /// A window of its own, such as the moment an alert opened, instead of the
+  /// one the app is set to.
+  final TimeRange? window;
 
   /// One APM transaction of one service: the records of its traces. The
   /// server reads these two together and has no condition for them.
@@ -64,6 +72,8 @@ class LogsController extends PagedListController<LogQueryRow> {
       traceId.isNotEmpty ||
       podUid.isNotEmpty ||
       containerId.isNotEmpty ||
+      hostId.isNotEmpty ||
+      window != null ||
       transaction.isNotEmpty;
 
   @override
@@ -76,7 +86,9 @@ class LogsController extends PagedListController<LogQueryRow> {
   /// a stream that is still being written would repeat lines.
   @override
   Future<ListPage<LogQueryRow>> fetchPage(int offset) async {
-    if (offset == 0) _range = _client.windowQuery();
+    if (offset == 0) {
+      _range = window?.query(DateTime.now()) ?? _client.windowQuery();
+    }
     final page = await _client.logs(
       q: query.trim(),
       filters: _conditions(),
@@ -125,6 +137,7 @@ class LogsController extends PagedListController<LogQueryRow> {
         'op': '=',
         'value': containerId.toLowerCase(),
       },
+    if (hostId.isNotEmpty) {'key': 'host.id', 'op': '=', 'value': hostId},
   ];
 }
 

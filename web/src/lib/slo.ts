@@ -1,6 +1,7 @@
 // Pure helpers for the SLO screens (docs/contracts/slo.md): budget levels, formatting and the burndown
 // path. Rendering-independent and unit-tested through the component tests.
 import type { Slo, SloBudget, SloInput, SloPoint } from "@/api/slos";
+import { formatPercent } from "@/lib/format";
 
 export type BudgetLevel = "healthy" | "warning" | "exhausted" | "none";
 
@@ -31,8 +32,7 @@ export function budgetBadgeVariant(level: BudgetLevel): "success" | "warning" | 
 
 /** A 0..1 ratio as a percentage; budgets need more digits than a rounded percent (99.9 % ≠ 100 %). */
 export function formatRatio(v: number | null | undefined, locale?: string, digits = 2): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return "–";
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(v * 100)}%`;
+  return formatPercent(v, locale, digits);
 }
 
 /** Burn rate as a multiple ("14.4×"); null without requests. */
@@ -49,7 +49,7 @@ export function formatRequests(v: number | null | undefined, locale?: string): s
 
 /** Objective as it is written ("99.9%"), with up to three decimals. */
 export function formatObjective(objective: number, locale?: string): string {
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(objective)}%`;
+  return formatPercent(objective / 100, locale, 3);
 }
 
 /** "checkout (prod)" / "checkout · shop (prod)" — namespace and environment only when the SLO fixes them. */

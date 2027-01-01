@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
 import '../discovery.dart';
+import '../percent.dart';
 import '../roles.dart';
 import '../sections.dart';
 import '../security_sensor.dart';
@@ -92,7 +93,7 @@ class _HostScreenState extends State<HostScreen> {
     );
     final u = host.usage;
 
-    String pct(double? v) => v == null ? '-' : '${(v * 100).round()}%';
+    String pct(double? v) => v == null ? '-' : formatPercent(v);
     Color? hot(double? v) => v != null && v >= 0.9
         ? severityTextColor(context, SeverityLevel.critical)
         : v != null && v >= 0.75

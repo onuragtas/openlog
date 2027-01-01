@@ -8,6 +8,7 @@ import '../api/schema.g.dart';
 import '../app_libraries.dart';
 import '../detail.dart';
 import '../errors.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../services.dart';
 import '../session.dart';
@@ -349,8 +350,9 @@ class _ServiceScreenState extends State<ServiceScreen>
           Expanded(
             child: Stat(
               label: l.serviceErrors,
-              value:
-                  '${errorPercent.toStringAsFixed(errorPercent >= 10 ? 0 : 1)}%',
+              value: percentText(
+                errorPercent.toStringAsFixed(errorPercent >= 10 ? 0 : 1),
+              ),
               // The web colours an error rate rather than leaving the reader to
               // compare it: anything above a percent is worth looking at.
               color: errorPercent >= 1

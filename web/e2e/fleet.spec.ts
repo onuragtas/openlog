@@ -82,6 +82,7 @@ test("fleet: policy change starts a rollout that progresses; pause, resume, roll
 test("fleet: viewers cannot change the policy", async ({ page }) => {
   await signIn(page, "/fleet");
   await page.getByLabel("Organization", { exact: true }).selectOption({ label: "Staging" });
+  await page.getByRole("button", { name: "Administration" }).click();
   await page.getByRole("link", { name: "Fleet" }).click();
   await expect(page.getByText("Only admins can change the update policy and rollouts.")).toBeVisible();
   await expect(page.getByLabel("Waves (%)")).toBeDisabled();

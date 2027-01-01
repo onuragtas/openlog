@@ -12055,6 +12055,22 @@ export interface components {
             resolved_by_email: string | null;
             resolve_reason: components["schemas"]["AlertResolveReason"] | null;
             channel_ids: string[];
+            /** @description What it happened on (a host, a service, a mount point of a host), '' for a rule over everything. Missing from older servers. */
+            subject?: string;
+            /** @description The value that was compared with the limit; null for a rule without one. Missing from older servers. */
+            measure?: components["schemas"]["AlertMeasure"] | null;
+        };
+        AlertMeasure: {
+            metric: string;
+            /** @description '' for an APM metric, which has it in its name */
+            aggregation: string;
+            /** @enum {string} */
+            operator: "gt" | "gte" | "lt" | "lte";
+            /**
+             * @description percent: value, last_value and threshold are shares of one
+             * @enum {string}
+             */
+            unit: "percent" | "ms" | "";
         };
         AlertIncidentEvent: {
             id: number;

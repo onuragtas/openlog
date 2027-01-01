@@ -1,6 +1,11 @@
 # openlog neler yapar {#what-openlog-does}
 
-Ürünün ekran ekran turu: her menü ve her sekme, kenar çubuğundaki sırayla. Burada anlatılan her şey mevcut sürümde yapılmış ve yayınlanmış durumda.
+Ürünün ekran ekran turu: her menü ve her sekme.
+
+Konsol ve mobil uygulama **olaylarla** açılır; menü, henüz kimsenin üstlenmediği olayları sayar. Menünün geri kalanı yedi maddedir: Altyapı, Uygulamalar, Keşfet, Kontroller,
+Güvenlik, Panolar ve Yönetim. Bir grup açılınca ekranları görünür ve siz kapatana kadar açık kalır.
+
+Burada anlatılan her şey mevcut sürümde yapılmış ve yayınlanmış durumda.
 Bilerek dışarıda bırakılanlar sonda adıyla sayılıyor, çünkü yalnızca başarıları sıralayan bir özellik listesine bakarak plan yapamazsın.
 
 openlog **OTLP** konuşur, başka bir şey değil: ajanlar OpenTelemetry dağıtımlarıdır, yani gönderdiğin veri taşınabilir ve platformun seni kilitleyecek
@@ -470,13 +475,13 @@ izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içeri
 
 ![Incident'lar](../images/alerts-incidents.png)
 
-Durum, önem derecesi, onları açan koşul ve ne kadar süredir açık olduklarıyla incident'lar. Incident başlığı değerlendirmenin *kendisidir*
-(`system.cpu.utilization avg over 5m is 0.94 (> 0.9) on web-1`), yani liste bir satır açmadan okunur.
+Durum, önem derecesi, onları açan koşul ve ne kadar süredir açık olduklarıyla incident'lar. Başlık neyin nerede olduğunu kendi dilinizde
+söyler: *web-1: CPU %94 (sınır %90)*; yani liste bir satır açmadan okunur.
 
 ![Incident](../images/alerts-incident.png)
 
-Tek bir incident: açıldığı andaki değer ve eşik, güncel değer, etiketler, not ekleyebileceğin bir zaman çizelgesi ve başarısız olup yeniden denenenler dahil
-kanal başına teslim denemeleri.
+Tek bir incident: önce **Üstlen**, sonra sınır çizgisiyle birlikte değerin grafiği ve sunucuya, o andaki loglara ve önceki bir günde sunucuda değişenlere giden bağlantılar. Altında
+onunla birlikte değişen metrikler, not ekleyebileceğiniz bir zaman çizelgesi ve başarısız olup yeniden denenenler dahil kanal başına teslim denemeleri var.
 
 ![Kurallar](../images/alerts-rules.png)
 

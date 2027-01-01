@@ -78,11 +78,14 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await show(tester, drawer(role), locale: 'tr');
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('nav-Güvenlik')));
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('nav-Güvenlik')),
+        find.byKey(const Key('nav-Bulgular')),
         offered ? findsOneWidget : findsNothing,
       );
       expect(find.byKey(const Key('nav-Güvenlik açıkları')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('nav-Güvenlik')));
     });
   }
 

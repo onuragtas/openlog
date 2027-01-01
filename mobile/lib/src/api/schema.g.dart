@@ -2339,6 +2339,59 @@ enum SSOConnectionDefaultRole {
   }
 }
 
+/// AlertMeasureOperator of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AlertMeasureOperator {
+  gt('gt'),
+  gte('gte'),
+  lt('lt'),
+  lte('lte'),
+  unknown('');
+
+  const AlertMeasureOperator(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AlertMeasureOperator fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AlertMeasureUnit of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AlertMeasureUnit {
+  percent('percent'),
+  ms('ms'),
+  empty(''),
+  unknown('');
+
+  const AlertMeasureUnit(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AlertMeasureUnit fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// AlertIncidentEventKind of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -7004,6 +7057,8 @@ class AlertIncident {
     this.resolvedByEmail,
     this.resolveReason,
     required this.channelIds,
+    this.subject,
+    this.measure,
   });
 
   factory AlertIncident.fromJson(
@@ -7043,6 +7098,8 @@ class AlertIncident {
         path,
         (v, p) => _list<String>(v, p, _str),
       ),
+      subject: _opt(m, 'subject', path, _str),
+      measure: _opt(m, 'measure', path, (v, p) => AlertMeasure.fromJson(v, p)),
     );
   }
 
@@ -7070,6 +7127,8 @@ class AlertIncident {
     'resolved_by_email': ?resolvedByEmail,
     if (resolveReason != null) 'resolve_reason': resolveReason!.wire,
     'channel_ids': channelIds,
+    'subject': ?subject,
+    if (measure != null) 'measure': measure!.toJson(),
   };
 
   final String id;
@@ -7093,6 +7152,8 @@ class AlertIncident {
   final String? resolvedByEmail;
   final AlertResolveReason? resolveReason;
   final List<String> channelIds;
+  final String? subject;
+  final AlertMeasure? measure;
 }
 
 /// `AlertIncidentDetail` of the openlog API contract.
@@ -7119,6 +7180,8 @@ class AlertIncidentDetail {
     this.resolvedByEmail,
     this.resolveReason,
     required this.channelIds,
+    this.subject,
+    this.measure,
     required this.events,
     required this.deliveries,
   });
@@ -7160,6 +7223,8 @@ class AlertIncidentDetail {
         path,
         (v, p) => _list<String>(v, p, _str),
       ),
+      subject: _opt(m, 'subject', path, _str),
+      measure: _opt(m, 'measure', path, (v, p) => AlertMeasure.fromJson(v, p)),
       events: _req(
         m,
         'events',
@@ -7204,6 +7269,8 @@ class AlertIncidentDetail {
     'resolved_by_email': ?resolvedByEmail,
     if (resolveReason != null) 'resolve_reason': resolveReason!.wire,
     'channel_ids': channelIds,
+    'subject': ?subject,
+    if (measure != null) 'measure': measure!.toJson(),
     'events': [for (final e in events) e.toJson()],
     'deliveries': [for (final e in deliveries) e.toJson()],
   };
@@ -7229,6 +7296,8 @@ class AlertIncidentDetail {
   final String? resolvedByEmail;
   final AlertResolveReason? resolveReason;
   final List<String> channelIds;
+  final String? subject;
+  final AlertMeasure? measure;
   final List<AlertIncidentEvent> events;
   final List<AlertDelivery> deliveries;
 }
@@ -15934,6 +16003,38 @@ class SSOConnectionLastTest {
   final bool current;
   final String error;
   final Map<String, Object?> details;
+}
+
+/// `AlertMeasure` of the openlog API contract.
+class AlertMeasure {
+  const AlertMeasure({
+    required this.metric,
+    required this.aggregation,
+    required this.operator,
+    required this.unit,
+  });
+
+  factory AlertMeasure.fromJson(Object? json, [String path = 'AlertMeasure']) {
+    final m = _obj(json, path);
+    return AlertMeasure(
+      metric: _req(m, 'metric', path, _str),
+      aggregation: _req(m, 'aggregation', path, _str),
+      operator: _req(m, 'operator', path, AlertMeasureOperator.fromJson),
+      unit: _req(m, 'unit', path, AlertMeasureUnit.fromJson),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'metric': metric,
+    'aggregation': aggregation,
+    'operator': operator.wire,
+    'unit': unit.wire,
+  };
+
+  final String metric;
+  final String aggregation;
+  final AlertMeasureOperator operator;
+  final AlertMeasureUnit unit;
 }
 
 /// `AlertIncidentEvent` of the openlog API contract.

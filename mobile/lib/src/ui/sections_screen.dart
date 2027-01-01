@@ -11,6 +11,7 @@ import '../api/schema.g.dart';
 import '../apm_format.dart';
 import '../databases.dart';
 import '../infra_detail.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'list_scaffold.dart';
@@ -279,7 +280,7 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-String _pct(double? v) => v == null ? '—' : '${(v * 100).toStringAsFixed(0)}%';
+String _pct(double? v) => v == null ? '—' : formatPercent(v);
 
 /// A usage number is only worth colouring when it is high: colouring every row
 /// makes the colour mean nothing on the row that matters.
@@ -396,7 +397,7 @@ Widget sloCard(BuildContext context, SloListItem s, {VoidCallback? onOpen}) {
     stats: [
       (
         label: l.statObjective,
-        value: '${s.objective.toStringAsFixed(2)}%',
+        value: percentText(s.objective.toStringAsFixed(2)),
         emphasis: null,
       ),
       (

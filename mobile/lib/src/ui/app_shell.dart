@@ -57,18 +57,18 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
-  /// Alerts, which is the last-but-one entry. The order of the list is the
-  /// web's; where the app opens is this app's own answer, and an on-call app
-  /// opens on what is firing.
-  ///
-  /// Counted from the end rather than written as a number: this was 11, then
-  /// 12, 13, 14 as sections were added in the middle, and each time it was one
-  /// more chance to open the app on the wrong screen.
-  int _tab = navItems.length - 2;
+  /// The app opens on what is firing, as the web does. Asked by name rather
+  /// than written as a number, which was wrong twice as sections were added.
+  int _tab = navIndex(NavId.alerts);
 
   /// Which tab of the alerts section is open, so the app bar's refresh
   /// button reloads that one rather than all six.
   int _alertsTab = 0;
+
+  final _openGroups = <int>{};
+
+  /// The tab the drawer asks the alerts section for.
+  final _askAlertsTab = ValueNotifier<int?>(null);
 
   /// The same for the security section.
   int _securityTab = 0;
@@ -106,6 +106,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer.stop();
+    _askAlertsTab.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _auto.removeListener(_retime);
     widget.sections.range.removeListener(_retime);
@@ -250,12 +251,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ),
         ],
       ),
-      drawer: NavDrawer(
-        selected: _tab,
-        onSelect: (i) => setState(() => _tab = i),
-        onSignOut: session.signOut,
-        signOutEnabled: !session.busy,
-        role: session.me?.role,
+      // The count in the drawer is of the alerts list, which is only as fresh
+      // as its last load. Not on the section itself: a reload would take the
+      // pages away that somebody is reading.
+      onDrawerChanged: (open) {
+        if (open && navItems[_tab].id != NavId.alerts) s.alerts.refresh();
+      },
+      drawer: ListenableBuilder(
+        listenable: s.alerts,
+        builder: (context, _) => NavDrawer(
+          selected: _tab,
+          opened: _openGroups,
+          openIncidents: s.alerts.counts?.open ?? 0,
+          alertRules: navItems[_tab].id == NavId.alerts && _alertsTab > 0,
+          onAlertRules: () => setState(() {
+            _tab = navIndex(NavId.alerts);
+            _askAlertsTab.value = 1;
+          }),
+          onSelect: (i) => setState(() {
+            _tab = i;
+            if (navItems[i].id == NavId.alerts) _askAlertsTab.value = 0;
+          }),
+          onSignOut: session.signOut,
+          signOutEnabled: !session.busy,
+          role: session.me?.role,
+        ),
       ),
       // IndexedStack, not a switch: moving between sections must not reload
       // the list or lose where the person had scrolled to, which on an on-call
@@ -469,6 +489,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         session: session,
         sections: s,
         active: active,
+        ask: _askAlertsTab,
         onTab: (i) => setState(() => _alertsTab = i),
       ),
     );

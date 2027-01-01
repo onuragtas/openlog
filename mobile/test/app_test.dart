@@ -19,6 +19,7 @@ import 'package:openlog_mobile/src/services.dart';
 import 'package:openlog_mobile/src/session.dart';
 import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/list_scaffold.dart';
+import 'package:openlog_mobile/src/ui/nav_drawer.dart';
 
 AuthConfig config({
   bool signup = true,
@@ -645,21 +646,41 @@ Future<void> openDrawer(WidgetTester tester) async {
 /// default test surface is 600 points tall, so the last few are not built
 /// until the list is scrolled -- which looked exactly like "Settings is
 /// missing from the drawer".
+/// The drawer's groups, closed unless the screen on view is in one.
+const drawerGroups = [
+  'Infrastructure',
+  'Applications',
+  'Explore',
+  'Checks',
+  'Security',
+  'Administration',
+];
+
 Future<void> goTo(WidgetTester tester, String label) async {
   await openDrawer(tester);
   final item = find.byKey(Key('nav-$label'));
-  if (item.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      item,
-      120,
-      scrollable: find
-          .descendant(
-            of: find.byType(Drawer),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+  Future<void> show(Finder f) => tester.scrollUntilVisible(
+    f,
+    120,
+    scrollable: find
+        .descendant(of: find.byType(Drawer), matching: find.byType(Scrollable))
+        .first,
+  );
+  for (final g in drawerGroups) {
+    if (item.evaluate().isNotEmpty) break;
+    final group = find.byKey(Key('nav-$g'));
+    if (group.evaluate().isEmpty) await show(group);
+    await tester.ensureVisible(group);
+    await tester.pumpAndSettle();
+    await tester.tap(group);
+    await tester.pumpAndSettle();
+    if (item.evaluate().isEmpty) {
+      // Not in this one: closed again, so the next is where it was.
+      await tester.tap(group);
+      await tester.pumpAndSettle();
+    }
   }
+  if (item.evaluate().isEmpty) await show(item);
   // scrollUntilVisible stops as soon as the entry exists in the tree, which
   // can leave it half off the bottom edge -- and a tap there lands on
   // whatever is above it. This puts it fully on screen first.
@@ -1063,6 +1084,13 @@ void main() {
     expect(detail.calls, contains('refresh'));
     expect(detail.id, 'i1');
     expect(find.byKey(const Key('event-1')), findsOneWidget);
+    // Who was told is the last thing on the page.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('delivery-d1')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('delivery-d1')), findsOneWidget);
     // A notification that failed is the difference between "nobody was told"
     // and "nobody looked", so the error has to be on screen.
@@ -1370,7 +1398,7 @@ void main() {
       // Back to the first tab: an IndexedStack keeps it built, so the list is
       // still there and was not reloaded, which on an on-call screen is the
       // difference between checking two things and losing one.
-      await goTo(tester, 'Alerts');
+      await goTo(tester, 'Incidents');
       expect(find.byKey(const Key('incident-i1')), findsOneWidget);
       expect(services.calls.where((c) => c.startsWith('refresh')).length, 1);
     },
@@ -1541,7 +1569,7 @@ void main() {
     expect(hosts.calls, ['refresh']);
 
     // And not again on the way back.
-    await goTo(tester, 'Alerts');
+    await goTo(tester, 'Incidents');
     await goTo(tester, 'Hosts');
     expect(hosts.calls, ['refresh']);
   });
@@ -1705,7 +1733,7 @@ void main() {
       'Synthetics': Key('synthetics-search'),
       'Job monitoring': Key('jobs-search'),
       'Vulnerabilities': Key('vuln-work-body'),
-      'Security': Key('security-body'),
+      'Findings': Key('security-body'),
       'Logs': Key('logs-search'),
       'Traces': Key('traces-search'),
       'Metrics': Key('metrics-search'),
@@ -1715,7 +1743,7 @@ void main() {
       'Dashboards': Key('dashboards-search'),
       'Inventory search': Key('inventory-category'),
       'Fleet': Key('fleet-search'),
-      'Alerts': Key('alerts-body'),
+      'Incidents': Key('alerts-body'),
       'Settings': Key('signed-in-as'),
     };
 
@@ -1724,7 +1752,11 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.text(entry.key),
+          // Two screens hold more than the entry that opens them.
+          matching: find.text(
+            const {'Findings': 'Security', 'Incidents': 'Alerts'}[entry.key] ??
+                entry.key,
+          ),
         ),
         findsOneWidget,
         reason: 'the app bar does not say ${entry.key}',
@@ -1764,7 +1796,7 @@ void main() {
     final s = ScriptedSession(stage: SessionStage.signedIn)..me = me();
     await tester.pumpWidget(signedInApp(s));
     await tester.pumpAndSettle();
-    await goTo(tester, 'Alerts');
+    await goTo(tester, 'Incidents');
 
     // The web keeps all of this on one /alerts page. Four of these were
     // drawer sections of their own here, which made the same product read
@@ -1789,7 +1821,7 @@ void main() {
     final r = ScriptedRules([rule('r1', openIncidents: 3)]);
     await tester.pumpWidget(signedInApp(s, rules: r));
     await tester.pumpAndSettle();
-    await goTo(tester, 'Alerts');
+    await goTo(tester, 'Incidents');
     // Rules are a tab of the alerts section, as on the web.
     await tester.tap(find.byKey(const Key('alerts-tab-rules')));
     await tester.pumpAndSettle();
@@ -1815,7 +1847,7 @@ void main() {
     final r = ScriptedRules([rule('r1')]);
     await tester.pumpWidget(signedInApp(s, rules: r));
     await tester.pumpAndSettle();
-    await goTo(tester, 'Alerts');
+    await goTo(tester, 'Incidents');
     // Rules are a tab of the alerts section, as on the web.
     await tester.tap(find.byKey(const Key('alerts-tab-rules')));
     await tester.pumpAndSettle();
@@ -1921,57 +1953,108 @@ void main() {
     );
   });
 
-  testWidgets('the drawer lists every section the app has, in the web order', (
+  testWidgets('the drawer has the web\'s eight entries, in the web order', (
     tester,
   ) async {
     // Tall enough for every entry to be built at once: this reads the drawn
     // order, so an entry that is merely off-screen would look like one that is
     // in the wrong place.
-    await tester.binding.setSurfaceSize(const Size(420, 1600));
+    await tester.binding.setSurfaceSize(const Size(420, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final session = ScriptedSession(stage: SessionStage.signedIn)..me = me();
-    await tester.pumpWidget(signedInApp(session));
+    await tester.pumpWidget(
+      signedInApp(
+        session,
+        alerts: ScriptedAlerts(
+          counts: const IncidentPageCounts(
+            open: 2,
+            acknowledged: 3,
+            resolved: 0,
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await openDrawer(tester);
 
     // The order as it is drawn, not "is each of these somewhere": the list
-    // mirrors web/src/components/AppShell.tsx, and an entry inserted in the
-    // wrong place is exactly the mistake this is here to catch. It also keeps
-    // the drawer honest about the tab indices behind it -- the shell's
-    // IndexedStack is this list, in this order.
-    final drawn = <String>[
+    // mirrors web/src/lib/nav.ts.
+    List<String> drawn() => <String>[
       for (final e in find.byType(InkWell).evaluate())
         if ((e.widget.key as ValueKey<String>?)?.value case final String k
             when k.startsWith('nav-'))
           k.substring(4),
     ];
 
-    expect(drawn, const [
-      'Add data',
+    expect(drawn(), const [
+      'Incidents',
+      'Infrastructure',
+      'Applications',
+      'Explore',
+      'Checks',
+      'Security',
+      'Dashboards',
+      'Administration',
+    ]);
+    // Only what nobody has taken counts.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('open-incidents')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
+
+    for (final g in drawerGroups) {
+      await tester.tap(find.byKey(Key('nav-$g')));
+      await tester.pumpAndSettle();
+    }
+    expect(drawn(), const [
+      'Incidents',
+      'Infrastructure',
       'Hosts',
       'Containers',
-      'Costs',
       'Kubernetes',
+      'Databases',
       'Integrations',
+      'Applications',
       'APM',
       'Browser',
       'Profiling',
-      'Databases',
-      'SLOs',
-      'Synthetics',
-      'Job monitoring',
-      'Vulnerabilities',
-      'Security',
+      'Explore',
       'Logs',
       'Traces',
       'Metrics',
       'Query',
-      'Dashboards',
       'Inventory search',
+      'Checks',
+      'SLOs',
+      'Synthetics',
+      'Job monitoring',
+      'Security',
+      'Vulnerabilities',
+      'Findings',
+      'Dashboards',
+      'Administration',
+      'Add data',
       'Fleet',
-      'Alerts',
+      'Costs',
       'Settings',
+      'Alert rules and channels',
     ]);
+    // Every screen the shell builds can be reached.
+    expect({
+      for (final n in navTree) ...[?n.id, ...n.ids],
+    }, NavId.values.toSet());
+
+    // The tabs that are set up once are an entry of their own.
+    await tester.tap(find.byKey(const Key('nav-Alert rules and channels')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('alerts-tab-rules')), findsOneWidget);
+    expect(
+      tester.widget<TabBar>(find.byType(TabBar).first).controller!.index,
+      1,
+    );
   });
 }

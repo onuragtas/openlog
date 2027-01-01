@@ -11,6 +11,7 @@ import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'detail.dart';
 import 'list_controller.dart';
+import 'percent.dart';
 
 // ---- SLOs ----
 
@@ -40,7 +41,7 @@ String _trimmed(double v, int digits) {
 /// A 0..1 ratio as a percentage. Budgets need more digits than a rounded
 /// percent: 99.9% is not 100%.
 String formatRatio(double? v, {int digits = 2}) =>
-    v == null || !v.isFinite ? '–' : '${_trimmed(v * 100, digits)}%';
+    v == null || !v.isFinite ? '–' : percentText(_trimmed(v * 100, digits));
 
 /// A burn rate as a multiple; "–" without requests.
 String formatBurnRate(double? v) =>
@@ -50,7 +51,7 @@ String formatBurnRate(double? v) =>
 String formatRequests(double? v) =>
     v == null || !v.isFinite ? '–' : v.toStringAsFixed(0);
 
-String formatObjective(double objective) => '${_trimmed(objective, 3)}%';
+String formatObjective(double objective) => percentText(_trimmed(objective, 3));
 
 /// "checkout · shop (prod)": namespace and environment only when fixed.
 String sloTarget({
@@ -193,8 +194,8 @@ String builtPackages(VulnFinding f) {
 /// An EPSS score as the probability it is; "–" without one, which is not 0%.
 String formatEpss(double? epss) {
   if (epss == null || !epss.isFinite) return '–';
-  if (epss > 0 && epss < 0.001) return '<0.1%';
-  return '${(epss * 100).toStringAsFixed(1)}%';
+  if (epss > 0 && epss < 0.001) return '<${percentText('0.1')}';
+  return percentText((epss * 100).toStringAsFixed(1));
 }
 
 /// The advisory's own id and the CVE, without repeating one that is both.

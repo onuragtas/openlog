@@ -237,6 +237,16 @@ type alertIncidentJSON struct {
 	ResolvedByEmail     *string           `json:"resolved_by_email"`
 	ResolveReason       *string           `json:"resolve_reason"`
 	ChannelIDs          []string          `json:"channel_ids"`
+	// Subject and Measure are the parts of a title in the reader's language (alert.Headline).
+	Subject string            `json:"subject"`
+	Measure *alertMeasureJSON `json:"measure"`
+}
+
+type alertMeasureJSON struct {
+	Metric      string `json:"metric"`
+	Aggregation string `json:"aggregation"`
+	Operator    string `json:"operator"`
+	Unit        string `json:"unit"`
 }
 
 func alertIncidentResponse(i *alert.Incident) alertIncidentJSON {
@@ -247,6 +257,12 @@ func alertIncidentResponse(i *alert.Incident) alertIncidentJSON {
 		ResolveReason: optString(i.ResolveReason), ChannelIDs: i.ChannelIDs}
 	if out.ChannelIDs == nil {
 		out.ChannelIDs = []string{}
+	}
+	h := alert.HeadlineOf(i)
+	out.Subject = h.Subject
+	if h.Measure != nil {
+		m := alertMeasureJSON(*h.Measure)
+		out.Measure = &m
 	}
 	return out
 }

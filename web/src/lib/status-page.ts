@@ -1,4 +1,5 @@
 // Presentation helpers of the public status page (routes/status.tsx, docs/contracts/api.md "Status page").
+import { formatPercent } from "@/lib/format";
 
 export type ComponentStatus = "operational" | "degraded" | "partial_outage" | "major_outage" | "maintenance" | "unknown";
 export type DayStatus = "operational" | "degraded" | "outage" | "no_data";
@@ -38,9 +39,9 @@ export function dayTone(status: string): string {
 /** Uptime percentage with two decimals below 100 % ("99.95%"), "100%" and "—" without data. */
 export function formatUptime(pct: number | null | undefined, locale = "en"): string {
   if (pct === null || pct === undefined || !Number.isFinite(pct)) return "—";
-  if (pct >= 100) return "100%";
+  if (pct >= 100) return formatPercent(1, locale);
   const floored = Math.floor(pct * 100) / 100;
-  return `${floored.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  return formatPercent(floored / 100, locale, { min: 2, max: 2 });
 }
 
 /** The last n days (default 30) of a 90-day history for narrow screens. */

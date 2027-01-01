@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { SortableHead, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { versionLabel } from "@/lib/deployments";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber, formatPercent } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import { apiTimeMs } from "@/lib/rum";
 import type { RangeSpec } from "@/lib/time";
@@ -22,7 +22,7 @@ import type { RangeSpec } from "@/lib/time";
 function Rate({ rate }: { rate: number }) {
   const variant = rate >= 0.99 ? "success" : rate >= 0.95 ? "warning" : "destructive";
   // One decimal, because 99.6% rounded to a whole number would read as a release with no problems at all.
-  return <Badge variant={variant}>{(rate * 100).toFixed(1)}%</Badge>;
+  return <Badge variant={variant}>{formatPercent(rate, undefined, { min: 1, max: 1 })}</Badge>;
 }
 
 function CrashFree({ release }: { release: RumRelease }) {

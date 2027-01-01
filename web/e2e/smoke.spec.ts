@@ -13,7 +13,11 @@ test("login → hosts → host detail", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("openlog-dev-password");
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page).toHaveURL(/\/hosts/);
+  // The console opens on what is wrong; the count of open incidents is in the menu.
+  await expect(page).toHaveURL(/\/alerts\/incidents/);
+  await expect(page.getByTestId("open-incidents")).toContainText("1");
+  await page.getByRole("button", { name: "Infrastructure" }).click();
+  await page.getByRole("link", { name: "Hosts", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Hosts" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open host web-1" })).toBeVisible();
   await expect(page.getByText("team=payments")).toBeVisible();

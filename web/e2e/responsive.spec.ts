@@ -134,6 +134,7 @@ test("navigation drawer and compact top bar", async ({ page }) => {
   await expect(drawer).toHaveCount(0);
 
   await openMenu.click();
+  await drawer.getByRole("button", { name: "Explore" }).click();
   await drawer.getByRole("link", { name: "Logs" }).click();
   await expect(page).toHaveURL(/\/logs/);
   await expect(drawer).toHaveCount(0);

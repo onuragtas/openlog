@@ -15,7 +15,7 @@ import { useHostHasSensor } from "@/components/security/useHostHasSensor";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { hostHasContainers } from "@/lib/host-os";
 import { useNow } from "@/lib/hooks";
-import { parseTimeParam } from "@/lib/time";
+import { isCustomRange, parseTimeParam, resolveRange } from "@/lib/time";
 import { HostVulnerabilities } from "@/components/vulnerabilities/HostVulnerabilities";
 import { HOST_TABS, type HostTab } from "@/router";
 import { HostContainersTab } from "./host/containers-tab";
@@ -117,7 +117,13 @@ export function HostDetailPage() {
         <TabsContent value="inventory">
           <HostInventoryTab hostId={hostId} />
         </TabsContent>
-        <TabsContent value="changes">{tab === "changes" && <HostChanges hostId={hostId} />}</TabsContent>
+        <TabsContent value="changes">{tab === "changes" && (
+            <HostChanges
+              hostId={hostId}
+              window={isCustomRange(search) ? resolveRange(search, now) : undefined}
+              onClearWindow={() => void navigate({ search: (prev) => ({ ...prev, from: undefined, to: undefined, range: undefined }), replace: true })}
+            />
+          )}</TabsContent>
         {/* What is installed and what is dangerous about it are two tabs of the same screen (D-142). */}
         <TabsContent value="vulnerabilities">
           {tab === "vulnerabilities" && (

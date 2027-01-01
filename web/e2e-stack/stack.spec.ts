@@ -10,7 +10,7 @@ function env(name: string): string {
 }
 
 async function signIn(page: Page) {
-  await page.goto("/");
+  await page.goto("/login?redirect=%2Fhosts");
   await expect(page).toHaveURL(/\/login/);
   await page.getByLabel("Email", { exact: true }).fill(env("E2E_OWNER_EMAIL"));
   await page.getByLabel("Password", { exact: true }).fill(env("E2E_OWNER_PASSWORD"));

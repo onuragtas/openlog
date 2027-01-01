@@ -9,7 +9,9 @@ async function signIn(page: Page, redirect = "/apm") {
 
 test("APM: services → service tabs → trace with logs", async ({ page }) => {
   await signIn(page, "/hosts");
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "APM" }).click();
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await nav.getByRole("button", { name: "Applications" }).click();
+  await nav.getByRole("link", { name: "APM" }).click();
   await expect(page).toHaveURL(/\/apm$|\/apm\?/);
   await expect(page.getByRole("heading", { name: "APM", exact: true })).toBeVisible();
   const services = page.getByTestId("apm-services");

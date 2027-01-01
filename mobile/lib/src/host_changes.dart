@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'list_controller.dart';
+import 'time_range.dart';
 
 /// The categories a change can have, in the order of the web's filter.
 const changeCategories = [
@@ -69,7 +70,7 @@ List<FieldChange> fieldChanges(
 String packageName(String key) => key.substring(key.indexOf(':') + 1);
 
 class HostChangesController extends PagedListController<InventoryChange> {
-  HostChangesController(this._client, this.hostId)
+  HostChangesController(this._client, this.hostId, {this.window})
     : super(
         sort: 'time',
         ascendingSorts: const {'category', 'key', 'kind', 'relevance'},
@@ -79,6 +80,9 @@ class HostChangesController extends PagedListController<InventoryChange> {
   final String hostId;
 
   int days = 7;
+
+  /// Instead of the days: the window of an incident, until days are picked.
+  TimeRange? window;
 
   /// Empty is all of them.
   String category = '';
@@ -101,6 +105,7 @@ class HostChangesController extends PagedListController<InventoryChange> {
     bool? unexplained,
     String? query,
   }) {
+    if (days != null) window = null;
     this.days = days ?? this.days;
     this.category = category ?? this.category;
     this.kind = kind ?? this.kind;
@@ -114,7 +119,8 @@ class HostChangesController extends PagedListController<InventoryChange> {
     try {
       final page = await _client.hostChanges(
         hostId,
-        from: DateTime.now().subtract(Duration(days: days)),
+        from: window?.from ?? DateTime.now().subtract(Duration(days: days)),
+        to: window?.to,
         category: category,
         kind: kind,
         unexplained: unexplained,

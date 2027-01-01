@@ -199,7 +199,8 @@ const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/hosts" });
+    // What is on fire comes first, as on the phone (D-167).
+    throw redirect({ to: "/alerts/incidents" });
   },
 });
 

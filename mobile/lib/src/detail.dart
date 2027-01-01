@@ -1,9 +1,12 @@
 // One record, loaded because someone tapped a row.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'discovery.dart';
+import 'incident_title.dart';
 import 'list_controller.dart';
 import 'session.dart';
 
@@ -102,8 +105,58 @@ class IncidentController extends DetailController<AlertIncidentDetail> {
   @override
   String get forbiddenKind => 'alertsForbidden';
 
+  /// The values the rule compared around this incident, for the line on its
+  /// page. Null when there are none to show: the rule is gone, or the server
+  /// keeps no history. It supports the page and never fails it.
+  List<double>? history;
+  bool historyLoading = false;
+
   @override
-  Future<AlertIncidentDetail> fetch() => _client.incident(id);
+  Future<AlertIncidentDetail> fetch() async {
+    final incident = await _client.incident(id);
+    unawaited(_loadHistory(incident));
+    return incident;
+  }
+
+  Future<void> _loadHistory(AlertIncidentDetail i) async {
+    final rule = i.ruleId;
+    if (rule == null || rule.isEmpty) return;
+    historyLoading = history == null;
+    try {
+      final window = incidentChartWindow(
+        i.openedAt,
+        i.resolvedAt,
+        DateTime.now().toUtc(),
+      );
+      final page = await _client.alertRuleEvaluations(
+        rule,
+        from: window.from,
+        to: window.to,
+      );
+      history = [
+        for (final s in page.series)
+          if (s.seriesKey == i.seriesKey)
+            for (final p in s.points)
+              if (p.$2 != null) p.$2!,
+      ];
+    } on ApiUnreachable {
+      history = null;
+    } on ApiException {
+      history = null;
+    } on ApiShapeError {
+      history = null;
+    }
+    historyLoading = false;
+    if (!_disposed) notifyListeners();
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   /// Asks what else changed while this was firing.
   Future<void> loadCorrelations() async {
@@ -134,6 +187,12 @@ class IncidentController extends DetailController<AlertIncidentDetail> {
       correlationsLoading = false;
       notifyListeners();
     }
+  }
+
+  /// The host this incident is about, when it is about one.
+  String? get hostId {
+    final id = value?.labels['host.id'];
+    return id == null || id.isEmpty ? null : id;
   }
 
   /// The service this incident is about, when the rule was about a service.

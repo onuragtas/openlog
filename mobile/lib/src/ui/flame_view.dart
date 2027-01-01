@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../percent.dart';
 import 'profiles_screen.dart' show formatProfileValue;
 
 /// Below this many logical pixels a block is neither readable nor tappable,
@@ -225,7 +226,7 @@ class _Block extends StatelessWidget {
     final l = L.of(context);
     final label =
         '${row.node.name} · ${formatProfileValue(row.node.value, unit)} · '
-        '${(share * 100).toStringAsFixed(1)}%';
+        '${percentText((share * 100).toStringAsFixed(1))}';
 
     return Tooltip(
       // The whole label, for the block too narrow to carry its own name --

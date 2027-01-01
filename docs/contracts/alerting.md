@@ -743,6 +743,14 @@ their rule is deleted (`rule_id` becomes null). Resolved incidents older than 40
 
 Incident labels = series labels + rule `labels` + `alert.severity`, `alert.rule_name`.
 
+**Title (D-167).** `summary` is one English sentence, written when the incident opens, and notifications carry it. For the consoles the API also takes the incident apart, so
+that each can say it in the reader's language ("web-1: CPU 94% (limit 90%)"): `subject` is what it happened on, from the series' own labels, and `measure` is
+`{"metric", "aggregation", "operator", "unit"}` for `metric_threshold` and `apm` rules, `null` for the others. With `unit` `percent` the values are shares of one. Both
+are derived when an incident is read, so older incidents have them too.
+
+The incident page shows the rule's own evaluation history (§3.6) of the series with the threshold, from an hour before the incident opened. Its links carry the time: the logs of
+15 minutes before and after, and the host's inventory changes of the day before.
+
 ## 7. API roles
 
 | Operation | viewer | member | admin, owner |

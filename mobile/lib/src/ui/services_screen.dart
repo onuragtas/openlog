@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../apm_format.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../services.dart';
 import '../session.dart';
@@ -185,8 +186,9 @@ class _ServiceCard extends StatelessWidget {
                   ),
                   _Stat(
                     label: l.svcErrorRate,
-                    value:
-                        '${errorPercent.toStringAsFixed(errorPercent >= 10 ? 0 : 1)}%',
+                    value: percentText(
+                      errorPercent.toStringAsFixed(errorPercent >= 10 ? 0 : 1),
+                    ),
                     // Red only when there are errors: colouring every row red
                     // because the column is called "errors" makes the colour
                     // mean nothing on the row that actually has them.

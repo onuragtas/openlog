@@ -1,6 +1,9 @@
 # What openlog does
 
-A tour of the product, screen by screen — every menu and every tab, in the order the sidebar lists them.
+A tour of the product, screen by screen — every menu and every tab.
+
+The console and the mobile app open on the **incidents**, and the menu counts the ones nobody has taken yet. The rest of the menu is seven more entries: Infrastructure,
+Applications, Explore, Checks, Security, Dashboards and Administration. A group opens to its screens, and stays open if you leave it so.
 Everything here is built and shipped in the current release; the things deliberately left out are named at the
 end, because a feature list that only lists wins is not one you can plan against.
 
@@ -511,13 +514,13 @@ allowlist it learns and you approve. It reads only, sends hashes and never conte
 ![Incidents](images/alerts-incidents.png)
 
 Incidents with state, severity, the condition that opened them and how long they have been open. The
-incident title *is* the evaluation — `system.cpu.utilization avg over 5m is 0.94 (> 0.9) on web-1` — so the
-list reads without opening a row.
+title says what happened where, *web-1: CPU 94% (limit 90%)*, in your language, so the list reads without opening a row.
 
 ![Incident](images/alerts-incident.png)
 
-One incident: the value at open against the threshold, the current value, labels, a timeline you can annotate,
-and the delivery attempts per channel including the ones that failed and were retried.
+One incident: **Acknowledge** first, then the value as a chart with its limit, and links to the host, to the logs of that moment and to what changed on the host
+in the day before it. Below that are the metrics that changed with it, a timeline you can annotate, and the delivery attempts per channel, including the ones that failed
+and were retried.
 
 ![Rules](images/alerts-rules.png)
 

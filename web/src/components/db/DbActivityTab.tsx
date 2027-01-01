@@ -11,7 +11,7 @@ import { TimeSeriesChart } from "@/components/TimeSeriesChart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SortableHead, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { WAIT_ORDER } from "@/lib/db";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatPercent } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import type { RangeSpec } from "@/lib/time";
 
@@ -44,7 +44,7 @@ function Waits({ instance, range }: { instance: string; range: RangeSpec }) {
                 {w.event || "–"}
               </TableCell>
               <TableCell label={t("db.columns.share")} className="text-right tabular-nums">
-                {formatNumber(w.share * 100, locale)} %
+                {formatPercent(w.share, locale, 1)}
               </TableCell>
             </TableRow>
           ))}

@@ -13690,6 +13690,156 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Package or CVE'**
   String get vulnSearch;
+
+  /// No description provided for @navGroupInfrastructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Infrastructure'**
+  String get navGroupInfrastructure;
+
+  /// No description provided for @navGroupApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get navGroupApplications;
+
+  /// No description provided for @navGroupExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get navGroupExplore;
+
+  /// No description provided for @navGroupChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks'**
+  String get navGroupChecks;
+
+  /// No description provided for @navGroupSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get navGroupSecurity;
+
+  /// No description provided for @navGroupManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get navGroupManage;
+
+  /// No description provided for @navAlertRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert rules and channels'**
+  String get navAlertRules;
+
+  /// No description provided for @navFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get navFindings;
+
+  /// No description provided for @navOpenIncidents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open incident} other{{count} open incidents}}'**
+  String navOpenIncidents(int count);
+
+  /// No description provided for @incidentTitleAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'{metric} {value} (limit {limit})'**
+  String incidentTitleAbove(String metric, String value, String limit);
+
+  /// No description provided for @incidentTitleBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'{metric} {value} (at least {limit})'**
+  String incidentTitleBelow(String metric, String value, String limit);
+
+  /// No description provided for @incidentMetricCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU'**
+  String get incidentMetricCpu;
+
+  /// No description provided for @incidentMetricMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'memory'**
+  String get incidentMetricMemory;
+
+  /// No description provided for @incidentMetricDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'disk'**
+  String get incidentMetricDisk;
+
+  /// No description provided for @incidentMetricErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'error rate'**
+  String get incidentMetricErrorRate;
+
+  /// No description provided for @incidentMetricThroughput.
+  ///
+  /// In en, this message translates to:
+  /// **'throughput'**
+  String get incidentMetricThroughput;
+
+  /// No description provided for @incidentMetricErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'errors'**
+  String get incidentMetricErrors;
+
+  /// No description provided for @incidentMetricAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'average duration'**
+  String get incidentMetricAvg;
+
+  /// No description provided for @incidentMetricP95.
+  ///
+  /// In en, this message translates to:
+  /// **'p95 duration'**
+  String get incidentMetricP95;
+
+  /// No description provided for @incidentMetricP99.
+  ///
+  /// In en, this message translates to:
+  /// **'p99 duration'**
+  String get incidentMetricP99;
+
+  /// No description provided for @incidentChart.
+  ///
+  /// In en, this message translates to:
+  /// **'{metric} and its limit'**
+  String incidentChart(String metric);
+
+  /// No description provided for @incidentChartNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No evaluations are kept for this time.'**
+  String get incidentChartNone;
+
+  /// No description provided for @incidentOpenHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the host'**
+  String get incidentOpenHost;
+
+  /// No description provided for @incidentLogsThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs at that moment'**
+  String get incidentLogsThen;
+
+  /// No description provided for @incidentChangesThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes before it'**
+  String get incidentChangesThen;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../infra_detail.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'container_screen.dart' show formatBytes;
@@ -88,7 +89,7 @@ String hostChartTitle(L l, String id) => switch (id) {
 String formatChartValue(HostChartUnit unit, double? v) {
   if (v == null) return '–';
   return switch (unit) {
-    HostChartUnit.percent => '${(v * 100).toStringAsFixed(1)}%',
+    HostChartUnit.percent => percentText((v * 100).toStringAsFixed(1)),
     HostChartUnit.number => formatNumber(v),
     HostChartUnit.bytes => formatBytes(v),
     HostChartUnit.bytesPerSecond => '${formatBytes(v)}/s',

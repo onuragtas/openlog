@@ -300,7 +300,8 @@ describe("roles", () => {
   it("is in the navigation of an admin", async () => {
     setMockRole("admin");
     await open("/security/findings");
-    expect(await screen.findByRole("link", { name: "Security" })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("link", { name: "Findings" })).some((l) => l.getAttribute("aria-current") === "page")).toBe(true);
     expect(await screen.findByTestId("security-findings")).toBeInTheDocument();
   });
 });

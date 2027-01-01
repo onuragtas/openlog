@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../analytics.dart' show formatCount;
 import '../api/schema.g.dart';
+import '../percent.dart';
 import '../rum.dart';
 import '../sections.dart';
 import '../session.dart';
@@ -168,7 +169,7 @@ class _Rate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tag(
-    label: '${(rate * 100).toStringAsFixed(1)}%',
+    label: percentText((rate * 100).toStringAsFixed(1)),
     level: rate >= 0.99
         ? SeverityLevel.good
         : rate >= 0.95

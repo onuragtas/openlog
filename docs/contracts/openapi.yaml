@@ -16466,6 +16466,21 @@ components:
         channel_ids:
           type: array
           items: { type: string }
+        subject:
+          type: string
+          description: "What it happened on (a host, a service, a mount point of a host), '' for a rule over everything. Missing from older servers."
+        measure:
+          description: The value that was compared with the limit; null for a rule without one. Missing from older servers.
+          anyOf: [{ $ref: "#/components/schemas/AlertMeasure" }, { type: "null" }]
+
+    AlertMeasure:
+      type: object
+      required: [metric, aggregation, operator, unit]
+      properties:
+        metric: { type: string }
+        aggregation: { type: string, description: "'' for an APM metric, which has it in its name" }
+        operator: { type: string, enum: [gt, gte, lt, lte] }
+        unit: { type: string, enum: [percent, ms, ""], description: "percent: value, last_value and threshold are shares of one" }
 
     AlertIncidentEvent:
       type: object

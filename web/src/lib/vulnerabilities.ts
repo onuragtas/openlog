@@ -1,5 +1,6 @@
 // Pure helpers for the Vulnerabilities screens (docs/contracts/api.md "Vulnerabilities", D-142).
 import type { VulnFinding, VulnGroup, VulnSeverity } from "@/api/vulnerabilities";
+import { formatPercent } from "@/lib/format";
 
 /** Severities in the order the screens show them: most serious first. */
 export const SEVERITIES: VulnSeverity[] = ["critical", "high", "medium", "low", "none"];
@@ -32,8 +33,8 @@ export function formatScore(score: number | null | undefined): string {
 /** An EPSS score as the probability it is ("97.1%"); "–" without one, which is not 0%. */
 export function formatEpss(epss: number | null | undefined): string {
   if (epss === null || epss === undefined || !Number.isFinite(epss)) return "–";
-  if (epss > 0 && epss < 0.001) return "<0.1%";
-  return `${(epss * 100).toFixed(1)}%`;
+  if (epss > 0 && epss < 0.001) return `<${formatPercent(0.001, undefined, 1)}`;
+  return formatPercent(epss, undefined, { min: 1, max: 1 });
 }
 
 /** The advisory's own id and the CVE it is known by, without repeating one that is both. */

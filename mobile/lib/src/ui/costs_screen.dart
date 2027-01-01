@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'cost_host_screen.dart';
@@ -110,7 +111,7 @@ class _CostsBodyState extends State<CostsBody> {
           Expanded(
             child: Stat(
               label: l.costsIdle,
-              value: '${(s.idleShare * 100).round()}%',
+              value: formatPercent(s.idleShare),
               // Idle capacity is the number somebody can act on, and past a
               // third of the bill it is worth looking at.
               color: s.idleShare >= 0.33

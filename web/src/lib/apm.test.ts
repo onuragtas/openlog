@@ -44,7 +44,7 @@ describe("formatting", () => {
     expect(formatRate(0.0052, "en")).toBe("0.52%");
     expect(formatRate(0.123, "en")).toBe("12.3%");
     expect(formatRate(0, "en")).toBe("0%");
-    expect(formatRate(0.5, "tr")).toBe("50%");
+    expect(formatRate(0.5, "tr")).toBe("%50");
     expect(formatApdex(0.9, "en")).toBe("0.90");
     expect(formatApdex(null)).toBe("–");
   });

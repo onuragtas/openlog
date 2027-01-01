@@ -1,18 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
-import { Activity, Bell, Boxes, CalendarClock, Container, Database, Flame, LayoutDashboard, LineChart, LogOut, Menu, MonitorSmartphone, MoreVertical, Plug, PlusCircle, Radar, Rocket, ScrollText, SearchCode, Server, Settings, ShieldAlert, ShieldHalf, Ship, Target, Waypoints, Wallet, X } from "lucide-react";
+import { Outlet, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
+import { LogOut, Menu, MoreVertical, X } from "lucide-react";
 import { AddDataButton } from "@/components/onboarding/AddDataButton";
 import { Popover } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { logout, useMe } from "@/api/account";
-import { can } from "@/api/roles";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
+import { MainNav, navItemClass } from "@/components/MainNav";
 import { AccountLanguageSwitch } from "@/components/LanguageSwitch";
 import { UserLanguageSync } from "@/components/UserLanguageSync";
 import { OrgSwitcher } from "@/components/settings/OrgSwitcher";
 import { StorageBanner } from "@/components/settings/StorageBanner";
 import { UsageBanner } from "@/components/settings/UsageBanner";
-import { OperatorNavLink } from "@/components/operator/OperatorNavLink";
 import { SaaSBanner } from "@/components/operator/SaaSBanner";
 import { SsoSignOutButton } from "@/components/SsoSignOutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -28,34 +27,6 @@ import { useNavDrawer } from "@/lib/nav-drawer";
 import { usesTimeRange } from "@/lib/page-range";
 import { isCustomRange, type RangeSpec } from "@/lib/time";
 import { useState } from "react";
-
-/** An entry with a `permission` is shown only to roles that have it; without one everybody sees it. */
-const NAV = [
-  { to: "/add-data", icon: PlusCircle, label: "addData.nav" },
-  { to: "/hosts", icon: Server, label: "nav.hosts" },
-  { to: "/containers", icon: Container, label: "nav.containers" },
-  { to: "/costs", icon: Wallet, label: "nav.costs" },
-  { to: "/kubernetes", icon: Ship, label: "nav.kubernetes" },
-  { to: "/integrations", icon: Plug, label: "nav.integrations" },
-  { to: "/apm", icon: Activity, label: "nav.apm" },
-  { to: "/rum", icon: MonitorSmartphone, label: "nav.rum" },
-  { to: "/profiles", icon: Flame, label: "nav.profiles" },
-  { to: "/databases", icon: Database, label: "nav.databases" },
-  { to: "/slos", icon: Target, label: "nav.slos" },
-  { to: "/synthetics", icon: Radar, label: "nav.synthetics" },
-  { to: "/jobs", icon: CalendarClock, label: "nav.jobs" },
-  { to: "/vulnerabilities", icon: ShieldAlert, label: "nav.vulnerabilities" },
-  { to: "/security", icon: ShieldHalf, label: "nav.security", permission: "security.read" },
-  { to: "/logs", icon: ScrollText, label: "nav.logs" },
-  { to: "/traces", icon: Waypoints, label: "nav.traces" },
-  { to: "/metrics", icon: LineChart, label: "nav.metrics" },
-  { to: "/query", icon: SearchCode, label: "nav.query" },
-  { to: "/dashboards", icon: LayoutDashboard, label: "nav.dashboards" },
-  { to: "/inventory", icon: Boxes, label: "nav.inventorySearch" },
-  { to: "/fleet", icon: Rocket, label: "nav.fleet" },
-  { to: "/alerts", icon: Bell, label: "nav.alerts" },
-  { to: "/settings", icon: Settings, label: "nav.settings" },
-] as const;
 
 /** Range picker bound to the URL (`range` / `from` / `to` on every route). */
 export function UrlTimeRangePicker() {
@@ -99,15 +70,11 @@ export function UrlAutoRefreshControl() {
   );
 }
 
-const itemClass =
-  "flex min-h-10 items-center gap-3 rounded-md px-2.5 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground data-[status=active]:bg-accent data-[status=active]:font-medium data-[status=active]:text-accent-foreground";
-
 /** Logo, navigation and sign-out; rendered in the desktop sidebar and in the mobile drawer. */
 function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; closeButton?: React.ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const role = useMe().data?.role;
   return (
     <>
       <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
@@ -115,21 +82,7 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
         <span className="mr-auto text-base font-semibold tracking-tight">{t("app.name")}</span>
         {closeButton}
       </div>
-      <nav aria-label={t("nav.main")} className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
-        {NAV.filter((item) => !("permission" in item) || can(role, item.permission)).map(({ to, icon: Icon, label }) => (
-          <Link
-            key={to}
-            to={to}
-            search={(prev: Record<string, unknown>) => ({ range: prev.range, from: prev.from, to: prev.to }) as never}
-            onClick={onNavigate}
-            className={itemClass}
-          >
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t(label)}</span>
-          </Link>
-        ))}
-        <OperatorNavLink className={itemClass} onNavigate={onNavigate} />
-      </nav>
+      <MainNav onNavigate={onNavigate} />
       <div className="border-t p-2">
         <button
           type="button"
@@ -142,12 +95,12 @@ function SidebarContent({ onNavigate, closeButton }: { onNavigate?: () => void; 
                 void navigate({ to: "/login" });
               });
           }}
-          className={`${itemClass} w-full`}
+          className={`${navItemClass} w-full`}
         >
           <LogOut className="size-4 shrink-0" aria-hidden="true" />
           <span>{t("nav.signOut")}</span>
         </button>
-        <SsoSignOutButton className={`${itemClass} w-full`} onBeforeSignOut={onNavigate} goToLogin={() => void navigate({ to: "/login" })} />
+        <SsoSignOutButton className={`${navItemClass} w-full`} onBeforeSignOut={onNavigate} goToLogin={() => void navigate({ to: "/login" })} />
       </div>
     </>
   );

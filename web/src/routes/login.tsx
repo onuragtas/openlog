@@ -32,7 +32,7 @@ export function LoginPage() {
   const authConfig = useQuery(authConfigQuery()).data;
   const signupEnabled = authConfig?.signup_enabled === true;
   const ssoEnabled = authConfig?.sso_enabled === true;
-  const target = search.redirect && search.redirect.startsWith("/") && !search.redirect.startsWith("//") ? search.redirect : "/hosts";
+  const target = search.redirect && search.redirect.startsWith("/") && !search.redirect.startsWith("//") ? search.redirect : "/alerts/incidents";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

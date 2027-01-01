@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../alerts.dart';
 import '../api/schema.g.dart';
+import '../incident_title.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'incident_screen.dart';
@@ -159,20 +160,15 @@ class _IncidentCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(incident.ruleName, style: text.titleMedium),
-              if (incident.summary.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(incident.summary, style: text.bodyMedium),
-              ],
-              if (incident.seriesKey.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  incident.seriesKey,
-                  style: text.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              Text(
+                incidentTitle(l, IncidentFacts.of(incident)),
+                style: text.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                incident.ruleName,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
               const SizedBox(height: 10),
               Text(
                 l.alertsOpened(relativeTimeOf(l, incident.openedAt)),

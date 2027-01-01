@@ -7785,4 +7785,87 @@ class LTr extends L {
 
   @override
   String get vulnSearch => 'Paket veya CVE';
+
+  @override
+  String get navGroupInfrastructure => 'Altyapı';
+
+  @override
+  String get navGroupApplications => 'Uygulamalar';
+
+  @override
+  String get navGroupExplore => 'Keşfet';
+
+  @override
+  String get navGroupChecks => 'Kontroller';
+
+  @override
+  String get navGroupSecurity => 'Güvenlik';
+
+  @override
+  String get navGroupManage => 'Yönetim';
+
+  @override
+  String get navAlertRules => 'Alarm kuralları ve kanallar';
+
+  @override
+  String get navFindings => 'Bulgular';
+
+  @override
+  String navOpenIncidents(int count) {
+    return '$count açık olay';
+  }
+
+  @override
+  String incidentTitleAbove(String metric, String value, String limit) {
+    return '$metric $value (sınır $limit)';
+  }
+
+  @override
+  String incidentTitleBelow(String metric, String value, String limit) {
+    return '$metric $value (en az $limit olmalı)';
+  }
+
+  @override
+  String get incidentMetricCpu => 'CPU';
+
+  @override
+  String get incidentMetricMemory => 'bellek';
+
+  @override
+  String get incidentMetricDisk => 'disk';
+
+  @override
+  String get incidentMetricErrorRate => 'hata oranı';
+
+  @override
+  String get incidentMetricThroughput => 'istek hızı';
+
+  @override
+  String get incidentMetricErrors => 'hata sayısı';
+
+  @override
+  String get incidentMetricAvg => 'ortalama süre';
+
+  @override
+  String get incidentMetricP95 => 'p95 süre';
+
+  @override
+  String get incidentMetricP99 => 'p99 süre';
+
+  @override
+  String incidentChart(String metric) {
+    return '$metric ve sınırı';
+  }
+
+  @override
+  String get incidentChartNone => 'Bu zaman için saklanan değerlendirme yok.';
+
+  @override
+  String get incidentOpenHost => 'Sunucuyu aç';
+
+  @override
+  String get incidentLogsThen => 'O andaki loglar';
+
+  @override
+  String get incidentChangesThen => 'Öncesindeki değişiklikler';
 }

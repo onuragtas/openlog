@@ -1146,6 +1146,7 @@ class OpenlogClient {
   Future<HostChangePage> hostChanges(
     String hostId, {
     required DateTime from,
+    DateTime? to,
     String category = '',
     String kind = '',
     bool unexplained = false,
@@ -1162,6 +1163,7 @@ class OpenlogClient {
         q,
         extra: {
           'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
           if (category.isNotEmpty) 'category': category,
           if (kind.isNotEmpty) 'kind': kind,
           if (unexplained) 'explained': 'false',

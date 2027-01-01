@@ -2,6 +2,7 @@
 // of a check, formatting, the latency sparkline and the form's parsing and validation. Rendering-independent
 // and unit-tested through the component tests.
 import type { SyntheticCheck, SyntheticCheckInput, SyntheticLocationStatus, SyntheticSummary } from "@/api/synthetics";
+import { formatPercent } from "@/lib/format";
 
 export type CheckState = "up" | "down" | "paused" | "unknown";
 
@@ -37,7 +38,7 @@ export function lastRunAt(status: SyntheticLocationStatus[]): string | null {
 /** Uptime as a percentage ("99.95%"); null without runs in the range. */
 export function formatUptime(v: number | null | undefined, locale?: string): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "–";
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(v)}%`;
+  return formatPercent(v / 100, locale, 2);
 }
 
 /** A duration in milliseconds, with fewer digits the larger it gets. */

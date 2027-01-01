@@ -20,6 +20,8 @@ export interface ChangeFilters {
   /** Leave out what a package installation, upgrade or removal explains. */
   unexplained: boolean;
   q: string;
+  /** Instead of the days: a range from the address, such as an incident's link. Unix ms. */
+  window?: { from: number; to: number };
 }
 
 export const hostChangesQuery = (hostId: string, filters: ChangeFilters, list: ListState<ChangeSort>) =>
@@ -33,7 +35,7 @@ export const hostChangesQuery = (hostId: string, filters: ChangeFilters, list: L
             path: { host_id: hostId },
             query: {
               ...list,
-              from,
+              ...(filters.window ? { from: new Date(filters.window.from).toISOString(), to: new Date(filters.window.to).toISOString() } : { from }),
               ...(filters.category ? { category: filters.category } : {}),
               ...(filters.kind ? { kind: filters.kind } : {}),
               ...(filters.unexplained ? { explained: false } : {}),

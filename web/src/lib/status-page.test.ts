@@ -7,7 +7,7 @@ describe("status page helpers", () => {
     expect(formatUptime(99.999)).toBe("99.99%");
     expect(formatUptime(98.5)).toBe("98.50%");
     expect(formatUptime(null)).toBe("—");
-    expect(formatUptime(99.5, "tr")).toBe("99,50%");
+    expect(formatUptime(99.5, "tr")).toBe("%99,50");
   });
 
   it("maps statuses to tones", () => {
