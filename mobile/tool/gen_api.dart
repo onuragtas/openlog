@@ -123,6 +123,8 @@ const schemaTargets = <String>[
   'SecurityFindingList', // what the log rules and the scanners found
   'SecurityFindingDetail', // one finding with its evidence and its history
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
+  'SecuritySensorDetail', // the security sensor of one host and its files
+  'SecurityOutbound', // where programs may connect to, and what is proposed
 ];
 
 /// Schema names that would collide with something Flutter already owns.
@@ -230,6 +232,8 @@ const responseTargets = <String>[
   'post /api/v1/security/findings/status 200 SecurityStatusChange',
   'get /api/v1/security/exceptions 200 SecurityExceptionPage',
   'get /api/v1/security/scans 200 SecurityScanPage',
+  'get /api/v1/security/sensors 200 SecuritySensorPage',
+  'get /api/v1/security/events 200 SecurityEventPage',
 ];
 
 void main(List<String> args) {
@@ -743,6 +747,14 @@ Map<String, T> _map<T>(Object? v, String path, T Function(Object?, String) read)
       }
       _queue(name);
       return DartType(dartName(name), nullable: nullable);
+    }
+
+    // An object composed in place, like an outbound rule: what a person sends
+    // plus what the server adds. `_unwrapNullable` took the one-branch wrappers.
+    if (node['allOf'] is YamlList) {
+      final name = _className(context);
+      _emit(name, node);
+      return DartType(name, nullable: nullable);
     }
 
     final type = node['type'];

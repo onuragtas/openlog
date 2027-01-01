@@ -23,6 +23,9 @@ export interface FindingsSearch {
   kind?: FindingKind;
   overdue?: boolean;
   q?: string;
+  /** Only what was found on one subject; the host page links here with type host. Both or neither. */
+  subject_type?: string;
+  subject_id?: string;
 }
 
 const oneOf = <T extends string>(values: readonly T[], v: unknown): T | undefined => values.find((x) => x === v);
@@ -34,6 +37,8 @@ const text = (v: unknown, max: number): string | undefined => {
 /** Normalizes the untrusted address of the findings list. */
 export function parseFindingsSearch(s: Record<string, unknown>): FindingsSearch {
   const status = oneOf(STATUS_FILTERS, s.status);
+  const subjectType = text(s.subject_type, 64);
+  const subjectId = text(s.subject_id, 512);
   return {
     status: status === "active" ? undefined : status,
     severity: oneOf(SECURITY_SEVERITIES, s.severity),
@@ -41,6 +46,7 @@ export function parseFindingsSearch(s: Record<string, unknown>): FindingsSearch 
     kind: oneOf(FINDING_KINDS, s.kind),
     overdue: s.overdue === true || s.overdue === "true" ? true : undefined,
     q: text(s.q, 200),
+    ...(subjectType && subjectId ? { subject_type: subjectType, subject_id: subjectId } : {}),
   };
 }
 
@@ -54,6 +60,8 @@ export function findingsFilter(s: FindingsSearch): SecurityFindingsFilter {
     kind: s.kind,
     overdue: s.overdue,
     q: s.q,
+    subject_type: s.subject_type,
+    subject_id: s.subject_id,
   };
 }
 

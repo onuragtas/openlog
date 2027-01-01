@@ -83,7 +83,9 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
 
   const summary = q.data?.summary;
   const active = summary ? SECURITY_SEVERITIES.reduce((n, s) => n + (summary.by_severity[s] ?? 0), 0) : 0;
-  const filtered = !!(search.status || search.severity || search.source || search.kind || search.overdue || search.q);
+  const filtered = !!(search.status || search.severity || search.source || search.kind || search.overdue || search.q || search.subject_id);
+  // The address holds the id; the findings know the name.
+  const shownSubject = subjectText(findings.find((f) => f.subject.id === search.subject_id)?.subject ?? { type: search.subject_type ?? "host", id: search.subject_id ?? "", name: "" });
   // A source in the address that no finding has any more must still be shown as the filter that empties the list.
   const sources = [...new Set([...(summary?.sources ?? []), ...(search.source ? [search.source] : [])])].sort();
 
@@ -149,6 +151,15 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
           </NativeSelect>
         </div>
       </div>
+
+      {search.subject_id && (
+        <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="subject-filter">
+          <span className="[overflow-wrap:anywhere]">{t("security.findings.onlySubject", { subject: shownSubject })}</span>
+          <Button type="button" size="sm" variant="outline" onClick={() => onSearch({ subject_type: undefined, subject_id: undefined })}>
+            {t("security.findings.allSubjects")}
+          </Button>
+        </p>
+      )}
 
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2" data-testid="bulk-actions">

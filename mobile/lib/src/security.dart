@@ -78,7 +78,9 @@ Uri? referenceUri(String reference) {
   return uri.isScheme('https') || uri.isScheme('http') ? uri : null;
 }
 
-SessionFailure _failureOf(ApiException e) => switch (e.status) {
+/// What a refused change says; the message of the server when it is one this
+/// app has no words for.
+SessionFailure securityFailureOf(ApiException e) => switch (e.status) {
   403 => const SessionFailure('sectionForbidden', ''),
   404 => const SessionFailure('detailGone', ''),
   409 => const SessionFailure('securityConflict', ''),
@@ -95,13 +97,16 @@ class SecurityBulkResult {
 
 class SecurityFindingsController extends PagedListController<SecurityFinding>
     with OlderServerList<SecurityFinding> {
-  SecurityFindingsController(this._client)
+  SecurityFindingsController(this._client, {this.hostId = ''})
     : super(
         sort: 'severity',
         ascendingSorts: const {'due', 'title', 'subject'},
       );
 
   final OpenlogClient _client;
+
+  /// Only the findings on this host; empty is all of them.
+  final String hostId;
 
   String query = '';
 
@@ -147,6 +152,8 @@ class SecurityFindingsController extends PagedListController<SecurityFinding>
           ],
           kind: kind,
           source: source,
+          subjectType: hostId.isEmpty ? '' : 'host',
+          subjectId: hostId,
           overdue: overdue,
           q: query.trim(),
           sort: sort,
@@ -195,7 +202,7 @@ class SecurityFindingsController extends PagedListController<SecurityFinding>
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');
     } on ApiException catch (e) {
-      failure = _failureOf(e);
+      failure = securityFailureOf(e);
     } on ApiShapeError catch (e) {
       failure = SessionFailure('unexpected', e.toString());
     } finally {
@@ -318,7 +325,7 @@ class SecurityFindingController
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');
     } on ApiException catch (e) {
-      failure = _failureOf(e);
+      failure = securityFailureOf(e);
     } on ApiShapeError catch (e) {
       failure = SessionFailure('unexpected', e.toString());
     } finally {
@@ -377,7 +384,7 @@ class SecurityExceptionsController
     } on ApiUnreachable {
       reported = const SessionFailure('unreachable', '');
     } on ApiException catch (e) {
-      reported = _failureOf(e);
+      reported = securityFailureOf(e);
     }
     // Reloaded either way: a refusal means the row was already out of date.
     await refresh();

@@ -38,6 +38,7 @@ import 'analytics.dart';
 import 'rum.dart';
 import 'sampling.dart';
 import 'security.dart';
+import 'security_sensor.dart';
 import 'saved_views.dart';
 import 'status.dart';
 import 'synthetics.dart';
@@ -396,7 +397,7 @@ class Sections {
     client,
   );
 
-  /// The security section: its four lists, and one finding per screen.
+  /// The security section: its six lists, and one finding per screen.
   late final SecurityFindingsController securityFindings =
       SecurityFindingsController(client);
   late final SecurityExceptionsController securityExceptions =
@@ -407,6 +408,10 @@ class Sections {
   late final SecurityScansController securityScans = SecurityScansController(
     client,
   );
+  late final SecuritySensorsController securitySensors =
+      SecuritySensorsController(client);
+  late final SecurityOutboundController securityOutbound =
+      SecurityOutboundController(client);
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
 
@@ -677,6 +682,8 @@ class Sections {
     securityExceptions,
     securityRules,
     securityScans,
+    securitySensors,
+    securityOutbound,
     logs,
     logPatterns,
     logVolume,

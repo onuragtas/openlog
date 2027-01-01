@@ -1,5 +1,6 @@
-// Security, as one section with four tabs: the findings, the risks somebody
-// accepted, the log rules and the scans.
+// Security, as one section with six tabs: the findings, the risks somebody
+// accepted, the security sensors, the outbound allowlist, the rules and the
+// scans.
 //
 // Writing rules and settings stays on the web. What is here is the daily part:
 // seeing what was found, taking it, closing it.
@@ -9,12 +10,15 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../sections.dart';
 import '../security.dart';
+import '../security_sensor.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
+import 'security_outbound_body.dart';
+import 'security_sensors_body.dart';
 import 'severity.dart';
 
 class SecuritySection extends StatefulWidget {
@@ -44,7 +48,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this)
+    _tabs = TabController(length: 6, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -81,6 +85,14 @@ class _SecuritySectionState extends State<SecuritySection>
               key: const Key('security-tab-exceptions'),
               text: l.securityTabExceptions,
             ),
+            Tab(
+              key: const Key('security-tab-sensors'),
+              text: l.securityTabSensors,
+            ),
+            Tab(
+              key: const Key('security-tab-outbound'),
+              text: l.securityTabOutbound,
+            ),
             Tab(key: const Key('security-tab-rules'), text: l.securityTabRules),
             Tab(key: const Key('security-tab-scans'), text: l.securityTabScans),
           ],
@@ -99,8 +111,18 @@ class _SecuritySectionState extends State<SecuritySection>
                 sections: sections,
                 active: on(1),
               ),
-              _RulesBody(session: session, sections: sections, active: on(2)),
-              _ScansBody(session: session, sections: sections, active: on(3)),
+              SecuritySensorsBody(
+                session: session,
+                sections: sections,
+                active: on(2),
+              ),
+              SecurityOutboundBody(
+                session: session,
+                sections: sections,
+                active: on(3),
+              ),
+              _RulesBody(session: session, sections: sections, active: on(4)),
+              _ScansBody(session: session, sections: sections, active: on(5)),
             ],
           ),
         ),
@@ -111,12 +133,13 @@ class _SecuritySectionState extends State<SecuritySection>
 
 /// Opens one finding, and brings the list behind it up to date when something
 /// was changed there.
-Future<void> _openFinding(
+Future<void> openSecurityFinding(
   BuildContext context,
   SessionController session,
   Sections sections,
-  String id,
-) async {
+  String id, {
+  SecurityFindingsController? list,
+}) async {
   var changed = false;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -133,10 +156,73 @@ Future<void> _openFinding(
   final exceptions = sections.securityExceptions;
   if (findings.loaded) await findings.refresh();
   if (exceptions.loaded) await exceptions.refresh();
+  if (list != null && list != findings) await list.refresh();
 }
 
-abstract class _TabBody extends StatefulWidget {
-  const _TabBody({
+/// The findings of one host, which its Security page opens.
+class HostFindingsScreen extends StatefulWidget {
+  const HostFindingsScreen({
+    super.key,
+    required this.session,
+    required this.sections,
+    required this.hostId,
+    required this.hostName,
+  });
+
+  final SessionController session;
+  final Sections sections;
+  final String hostId;
+  final String hostName;
+
+  @override
+  State<HostFindingsScreen> createState() => _HostFindingsScreenState();
+}
+
+class _HostFindingsScreenState extends State<HostFindingsScreen> {
+  late final _c = SecurityFindingsController(
+    widget.sections.client,
+    hostId: widget.hostId,
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.securityTabFindings)),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              l.securityOnlySubject(widget.hostName),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          Expanded(
+            child: _FindingsBody(
+              session: widget.session,
+              sections: widget.sections,
+              active: true,
+              controller: _c,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One tab of the section. Public for the tabs that have a file of their own.
+abstract class SecurityTabBody extends StatefulWidget {
+  const SecurityTabBody({
+    super.key,
     required this.session,
     required this.sections,
     required this.active,
@@ -148,7 +234,7 @@ abstract class _TabBody extends StatefulWidget {
 }
 
 /// Loads a tab the first time it is looked at, like every section.
-abstract class _TabState<W extends _TabBody> extends State<W> {
+abstract class SecurityTabState<W extends SecurityTabBody> extends State<W> {
   void loadIfNeeded();
 
   @override
@@ -158,8 +244,8 @@ abstract class _TabState<W extends _TabBody> extends State<W> {
   }
 
   @override
-  void didUpdateWidget(W old) {
-    super.didUpdateWidget(old);
+  void didUpdateWidget(W oldWidget) {
+    super.didUpdateWidget(oldWidget);
     if (widget.active) _schedule();
   }
 
@@ -168,25 +254,29 @@ abstract class _TabState<W extends _TabBody> extends State<W> {
   });
 }
 
-class _FindingsBody extends _TabBody {
+class _FindingsBody extends SecurityTabBody {
   const _FindingsBody({
     required super.session,
     required super.sections,
     required super.active,
+    this.controller,
   });
+
+  /// A list of its own, for a page about one host. Null is the section's.
+  final SecurityFindingsController? controller;
 
   @override
   State<_FindingsBody> createState() => _FindingsBodyState();
 }
 
-class _FindingsBodyState extends _TabState<_FindingsBody> {
-  late final _search = TextEditingController(
-    text: widget.sections.securityFindings.query,
-  );
+class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
+  late final SecurityFindingsController _c =
+      widget.controller ?? widget.sections.securityFindings;
+  late final _search = TextEditingController(text: _c.query);
 
   @override
   void loadIfNeeded() {
-    final c = widget.sections.securityFindings;
+    final c = _c;
     if (!c.loaded && !c.loadingFirst) c.refresh();
   }
 
@@ -197,7 +287,7 @@ class _FindingsBodyState extends _TabState<_FindingsBody> {
   }
 
   Future<void> _filter() async {
-    final c = widget.sections.securityFindings;
+    final c = _c;
     final picked = await showModalBottomSheet<_Filters>(
       context: context,
       isScrollControlled: true,
@@ -221,7 +311,7 @@ class _FindingsBodyState extends _TabState<_FindingsBody> {
   }
 
   void _toggle(String id) {
-    if (widget.sections.securityFindings.toggle(id)) return;
+    if (_c.toggle(id)) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(L.of(context).securitySelectLimit(maxBulkFindings)),
@@ -232,7 +322,7 @@ class _FindingsBodyState extends _TabState<_FindingsBody> {
   Future<void> _bulk(String status) async {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final c = widget.sections.securityFindings;
+    final c = _c;
     if (status == 'resolved' &&
         !await confirmSecurity(
           context,
@@ -259,7 +349,7 @@ class _FindingsBodyState extends _TabState<_FindingsBody> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final c = widget.sections.securityFindings;
+    final c = _c;
 
     return ListenableBuilder(
       listenable: c,
@@ -286,11 +376,12 @@ class _FindingsBodyState extends _TabState<_FindingsBody> {
                   finding: f,
                   selected: c.selected.contains(f.id),
                   onSelect: c.busy ? null : () => _toggle(f.id),
-                  onOpen: () => _openFinding(
+                  onOpen: () => openSecurityFinding(
                     context,
                     widget.session,
                     widget.sections,
                     f.id,
+                    list: _c,
                   ),
                 );
               },
@@ -732,7 +823,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 }
 
-class _ExceptionsBody extends _TabBody {
+class _ExceptionsBody extends SecurityTabBody {
   const _ExceptionsBody({
     required super.session,
     required super.sections,
@@ -743,7 +834,7 @@ class _ExceptionsBody extends _TabBody {
   State<_ExceptionsBody> createState() => _ExceptionsBodyState();
 }
 
-class _ExceptionsBodyState extends _TabState<_ExceptionsBody> {
+class _ExceptionsBodyState extends SecurityTabState<_ExceptionsBody> {
   @override
   void loadIfNeeded() {
     final c = widget.sections.securityExceptions;
@@ -874,7 +965,7 @@ class _ExceptionsBodyState extends _TabState<_ExceptionsBody> {
               children: [
                 TextButton(
                   key: Key('exception-open-${e.id}'),
-                  onPressed: () => _openFinding(
+                  onPressed: () => openSecurityFinding(
                     context,
                     widget.session,
                     widget.sections,
@@ -897,7 +988,7 @@ class _ExceptionsBodyState extends _TabState<_ExceptionsBody> {
   }
 }
 
-class _RulesBody extends _TabBody {
+class _RulesBody extends SecurityTabBody {
   const _RulesBody({
     required super.session,
     required super.sections,
@@ -908,7 +999,7 @@ class _RulesBody extends _TabBody {
   State<_RulesBody> createState() => _RulesBodyState();
 }
 
-class _RulesBodyState extends _TabState<_RulesBody> {
+class _RulesBodyState extends SecurityTabState<_RulesBody> {
   @override
   void loadIfNeeded() {
     final c = widget.sections.securityRules;
@@ -996,8 +1087,21 @@ class _RulesBodyState extends _TabState<_RulesBody> {
                   ),
                 if (r.openFindings > 0)
                   Tag(label: l.securityRuleOpen(r.openFindings)),
+                for (final id in attackTechniques(r.tags)) Tag(label: id),
               ],
             ),
+            if ((r.category ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l.securityRuleReads(
+                    securityRuleCategoryLabel(l, r.category!),
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             if (r.error.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -1015,7 +1119,7 @@ class _RulesBodyState extends _TabState<_RulesBody> {
   }
 }
 
-class _ScansBody extends _TabBody {
+class _ScansBody extends SecurityTabBody {
   const _ScansBody({
     required super.session,
     required super.sections,
@@ -1026,7 +1130,7 @@ class _ScansBody extends _TabBody {
   State<_ScansBody> createState() => _ScansBodyState();
 }
 
-class _ScansBodyState extends _TabState<_ScansBody> {
+class _ScansBodyState extends SecurityTabState<_ScansBody> {
   @override
   void loadIfNeeded() {
     final c = widget.sections.securityScans;

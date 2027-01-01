@@ -5,7 +5,6 @@
 // an attacker's own words, so it is drawn as plain text and nothing in it is
 // tappable. The references are the one exception, and only as http or https.
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart' as launcher;
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
@@ -20,11 +19,6 @@ import 'security_labels.dart';
 import 'severity.dart';
 import 'theme.dart';
 
-/// In the browser and never inside the app, where a page could pass for part
-/// of it.
-Future<bool> _openInBrowser(Uri uri) =>
-    launcher.launchUrl(uri, mode: launcher.LaunchMode.externalApplication);
-
 class SecurityFindingScreen extends StatefulWidget {
   const SecurityFindingScreen({
     super.key,
@@ -32,7 +26,7 @@ class SecurityFindingScreen extends StatefulWidget {
     required this.sections,
     required this.id,
     this.onChanged,
-    this.openLink = _openInBrowser,
+    this.openLink = openInBrowser,
   });
 
   final SessionController session;

@@ -6650,4 +6650,414 @@ class LTr extends L {
 
   @override
   String get deliveryKindDigest => 'güvenlik özeti';
+
+  @override
+  String get securityTabSensors => 'Sensörler';
+
+  @override
+  String get securityTabOutbound => 'Giden bağlantılar';
+
+  @override
+  String get hostTabSecurity => 'Güvenlik';
+
+  @override
+  String securityOnlySubject(String subject) {
+    return 'Yalnızca $subject bulguları';
+  }
+
+  @override
+  String securityRuleReads(String what) {
+    return 'Okuduğu veri: $what';
+  }
+
+  @override
+  String get securityRuleProcesses => 'sensör, süreçler';
+
+  @override
+  String get securityRuleConnections => 'sensör, bağlantılar';
+
+  @override
+  String get securityRuleFiles => 'sensör, dosyalar';
+
+  @override
+  String get securityRuleHost => 'host\'un kendisi';
+
+  @override
+  String get sensorIntro =>
+      'Güvenlik sensörü çalışan host\'lar. Sensör, kimin ne yapabileceğini belirleyen dosyaları, başlatılan programları ve açtıkları bağlantıları izler.';
+
+  @override
+  String get sensorSearch => 'Host adı veya id';
+
+  @override
+  String get sensorEmpty =>
+      'Henüz hiçbir host\'ta güvenlik sensörü çalışmıyor.';
+
+  @override
+  String get sensorEmptyHint =>
+      'Sensör, altyapı ajanının yanına kurulan isteğe bağlı bir ajandır. Önemli dosyalardaki değişiklikleri, host\'un başlattığı programları ve giden bağlantılarını bildirir; kurallar da şüpheli olanlardan bulgu açar.';
+
+  @override
+  String get sensorDocs => 'Güvenlik sensörünü kur';
+
+  @override
+  String get sensorEmptyFiltered => 'Aramaya uyan sensörlü host yok.';
+
+  @override
+  String sensorTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorStateOk => 'Çalışıyor';
+
+  @override
+  String get sensorStateSilent => 'Ses yok';
+
+  @override
+  String get sensorStateDegraded => 'Kısıtlı';
+
+  @override
+  String get sensorLastContact => 'Son bağlantı';
+
+  @override
+  String get sensorVersion => 'Sürüm';
+
+  @override
+  String sensorLearning(String when) {
+    return 'Giden bağlantıları öğreniyor, bitiş: $when';
+  }
+
+  @override
+  String sensorLost(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count olay kayboldu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sensorQueue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count olay host\'ta gönderilmeyi bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorRemove => 'Sensörü kaldır';
+
+  @override
+  String get sensorRemoveHint =>
+      'Bilerek kaldırılan bir sensör içindir. Host\'un dosyaları ve bağlantıları hakkında bilinenler silinir, bulguları kalır. Yeniden veri gönderen sensör baştan başlar.';
+
+  @override
+  String get sensorRemoveConfirm => 'Sensörü kaldır';
+
+  @override
+  String get sensorBaseline => 'Şu anki dosyaları yeni referans al';
+
+  @override
+  String get sensorBaselineHint =>
+      'Yeniden kurulan bir host içindir. Sıradaki eksiksiz rapor, bulgu açılmadan yeni referans olur. Rapor 6 saat içinde veya sensör yeniden başlatıldığında gelir; o zamana kadarki değişiklikler bildirilmez.';
+
+  @override
+  String get sensorBaselineConfirm => 'Yeni referansı al';
+
+  @override
+  String get sensorBaselineDone => 'Sıradaki eksiksiz rapor referans olacak.';
+
+  @override
+  String get sensorTitle => 'Güvenlik sensörü';
+
+  @override
+  String sensorNotWatched(String what) {
+    return 'İzlenmiyor: $what';
+  }
+
+  @override
+  String get sensorWatchFiles => 'dosyalar';
+
+  @override
+  String get sensorWatchProcesses => 'süreçler';
+
+  @override
+  String get sensorWatchConnections => 'bağlantılar';
+
+  @override
+  String get sensorFiles => 'İzlenen dosyalar';
+
+  @override
+  String get sensorNoFiles =>
+      'Sensör henüz dosyaların eksiksiz raporunu göndermedi.';
+
+  @override
+  String sensorFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dosya',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sensorBaselineAt(String when) {
+    return 'Referans alındı: $when';
+  }
+
+  @override
+  String get sensorCategorySshd => 'SSH sunucusu';
+
+  @override
+  String get sensorCategoryPam => 'PAM';
+
+  @override
+  String get sensorCategorySudoers => 'sudo kuralları';
+
+  @override
+  String get sensorCategoryCron => 'Zamanlanmış işler (cron)';
+
+  @override
+  String get sensorCategorySystemd => 'systemd birimleri';
+
+  @override
+  String get sensorCategoryPreload => 'Kütüphane ön yüklemesi';
+
+  @override
+  String get sensorCategoryKeys => 'SSH anahtarları';
+
+  @override
+  String get sensorCategorySuid => 'setuid programları';
+
+  @override
+  String get sensorChanged => 'Son değişen dosyalar';
+
+  @override
+  String get sensorChangedHint =>
+      'Referanstan sonraki değişiklikler; en fazla 20 dosya, en yenisi önce.';
+
+  @override
+  String get sensorNoChanged =>
+      'Referanstan beri izlenen hiçbir dosya değişmedi.';
+
+  @override
+  String get sensorPristine => 'paketteki haliyle';
+
+  @override
+  String get sensorNotPristine => 'paketteki halinden farklı';
+
+  @override
+  String get sensorNoPackage => 'Paketi yok';
+
+  @override
+  String get sensorEvents => 'Programlar ve bağlantılar';
+
+  @override
+  String get sensorEventsHint =>
+      'Seçili zaman aralığında host\'un başlattığı programlar ve açtığı bağlantılar, en yenisi önce. 30 gün saklanır.';
+
+  @override
+  String get sensorEventSearch => 'Komut, program, kullanıcı veya adres';
+
+  @override
+  String get sensorKindProcess => 'Program';
+
+  @override
+  String get sensorKindConnection => 'Bağlantı';
+
+  @override
+  String sensorStartedBy(String parent) {
+    return 'başlatan: $parent';
+  }
+
+  @override
+  String sensorLoginUser(String user) {
+    return 'oturum açan: $user';
+  }
+
+  @override
+  String get sensorInContainer => 'container içinde';
+
+  @override
+  String sensorTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorNoEvents => 'Bu zaman aralığında eşleşen bir şey yok.';
+
+  @override
+  String sensorShowMore(int count) {
+    return 'En fazla $count satır göster';
+  }
+
+  @override
+  String sensorMoreExist(int count) {
+    return 'Yalnızca en yeni $count satır gösteriliyor. Diğerleri için daha kısa bir zaman aralığı seçin veya arama yapın.';
+  }
+
+  @override
+  String get outboundIntro =>
+      'Hangi programın nereye bağlanabileceği. Her host önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada önerilir ve kararı siz verirsiniz.';
+
+  @override
+  String get outboundAlerts => 'İzin listesi dışındaki bağlantılarda alarm ver';
+
+  @override
+  String get outboundAlertsHint =>
+      'Açıkken, hiçbir kuralın izin vermediği bağlantı bulguya dönüşür. Hâlâ öğrenen host\'lar hariç tutulur.';
+
+  @override
+  String get outboundLearning => 'Hâlâ öğrenen host';
+
+  @override
+  String get outboundLearned => 'Öğrenmesi biten host (7 gün)';
+
+  @override
+  String get outboundProposed => 'Önerilenler';
+
+  @override
+  String get outboundProposedHint =>
+      'Host\'lar öğrenirken görülen ve hiçbir kuralın kapsamadığı bağlantılar.';
+
+  @override
+  String get outboundNoProposals => 'Karar bekleyen bağlantı yok.';
+
+  @override
+  String outboundSelectAll(int count) {
+    return 'Tümünü seç ($count)';
+  }
+
+  @override
+  String get outboundAllowSelected => 'Seçilenlere izin ver';
+
+  @override
+  String get outboundRejectSelected => 'Seçilenleri reddet';
+
+  @override
+  String get outboundSingle => 'Tek tek karar verin';
+
+  @override
+  String get outboundSingleHint =>
+      'Bu programların öğrenme sırasında yaptıkları neyin normal olduğunu pek göstermez; bu yüzden diğerleriyle birlikte seçilmezler.';
+
+  @override
+  String get outboundToolReason => 'nereye denirse oraya bağlanır';
+
+  @override
+  String get outboundToolShell => 'Shell';
+
+  @override
+  String get outboundToolInterpreter => 'Yorumlayıcı';
+
+  @override
+  String get outboundToolDownload => 'İndirme aracı';
+
+  @override
+  String get outboundAllow => 'İzin ver';
+
+  @override
+  String get outboundReject => 'Reddet';
+
+  @override
+  String get outboundAllowed => 'İzin verildi';
+
+  @override
+  String get outboundRejected => 'Reddedildi';
+
+  @override
+  String get outboundRules => 'Kurallar';
+
+  @override
+  String get outboundRulesHint =>
+      'Reddedilen bağlantı yeniden önerilmez ama izin listesinin dışında kalır.';
+
+  @override
+  String get outboundNoRules => 'Henüz bir karar verilmedi.';
+
+  @override
+  String get outboundDelete => 'Sil';
+
+  @override
+  String get outboundDeleteTitle => 'Bu kural silinsin mi?';
+
+  @override
+  String get outboundDeleteBody => 'Kapsadığı bağlantılar yeniden önerilir.';
+
+  @override
+  String get outboundDeleteConfirm => 'Kuralı sil';
+
+  @override
+  String get outboundAllHosts => 'Tüm host\'lar';
+
+  @override
+  String outboundSeenOn(int count) {
+    return '$count host\'ta görüldü';
+  }
+
+  @override
+  String get outboundAnyPort => 'Tüm portlar';
+
+  @override
+  String get outboundInternal => 'Kendi ağınız';
+
+  @override
+  String get outboundAnywhere => 'Tüm adresler';
+
+  @override
+  String get outboundProgram => 'Program';
+
+  @override
+  String get outboundDestination => 'Hedef';
+
+  @override
+  String get outboundPort => 'Port';
+
+  @override
+  String get outboundHost => 'Host';
+
+  @override
+  String get outboundDecision => 'Karar';
+
+  @override
+  String get outboundShowMore => 'Daha fazla göster';
+
+  @override
+  String get outboundFormTitle => 'Kural ekle';
+
+  @override
+  String get outboundProgramHint => 'Programın tam yolu.';
+
+  @override
+  String get outboundDestinationHint =>
+      'Bir adres, bir ağ, internal (kendi ağınız) veya any (tüm adresler).';
+
+  @override
+  String get outboundPortHint => '0, tüm portlar demektir.';
+
+  @override
+  String get outboundHostHint =>
+      'Sensörlü bir host\'un adı veya id\'si. Boşsa tüm host\'lar.';
+
+  @override
+  String get outboundUnknownHost =>
+      'Bu ada veya id\'ye sahip sensörlü bir host yok ya da aynı adı birden fazla host kullanıyor.';
+
+  @override
+  String get outboundAdd => 'Kuralı ekle';
 }

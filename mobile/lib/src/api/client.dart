@@ -3016,6 +3016,8 @@ class OpenlogClient {
     String kind = '',
     String source = '',
     String ruleId = '',
+    String subjectType = '',
+    String subjectId = '',
     bool overdue = false,
     String q = '',
     String sort = 'severity',
@@ -3029,6 +3031,8 @@ class OpenlogClient {
       if (kind.isNotEmpty) 'kind': kind,
       if (source.isNotEmpty) 'source': source,
       if (ruleId.isNotEmpty) 'rule_id': ruleId,
+      if (subjectType.isNotEmpty) 'subject_type': subjectType,
+      if (subjectId.isNotEmpty) 'subject_id': subjectId,
       if (overdue) 'overdue': 'true',
       if (q.isNotEmpty) 'q': q,
       'sort': sort,
@@ -3131,6 +3135,102 @@ class OpenlogClient {
   /// The latest run of every external scanner and scope.
   Future<SecurityScanPage> securityScans() async =>
       SecurityScanPage.fromJson(await _send('GET', '/api/v1/security/scans'));
+
+  /// One page of the hosts that run the security sensor, by name.
+  Future<SecuritySensorPage> securitySensors({
+    String q = '',
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (q.isNotEmpty) 'q': q,
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return SecuritySensorPage.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/sensors?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// The sensor of one host and its files. A 404 is a host without one.
+  Future<SecuritySensorDetail> securitySensor(String hostId) async =>
+      SecuritySensorDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/sensors/${Uri.encodeComponent(hostId)}',
+        ),
+      );
+
+  /// Forgets a sensor that was uninstalled on purpose; its findings stay.
+  Future<void> forgetSecuritySensor(String hostId) => _send(
+    'DELETE',
+    '/api/v1/security/sensors/${Uri.encodeComponent(hostId)}',
+  );
+
+  /// Takes the host's next complete report as its new state.
+  Future<void> resetSecuritySensorBaseline(String hostId) => _send(
+    'POST',
+    '/api/v1/security/sensors/${Uri.encodeComponent(hostId)}/baseline',
+  );
+
+  /// Programs a host started and connections it opened in the chosen window,
+  /// newest first. An empty [kind] is both.
+  Future<SecurityEventPage> securityEvents(
+    String hostId, {
+    String kind = '',
+    String q = '',
+    int limit = 50,
+  }) async {
+    final query = <String, String>{
+      'host_id': hostId,
+      if (kind.isNotEmpty) 'kind': kind,
+      if (q.isNotEmpty) 'q': q,
+      'limit': '$limit',
+      // Named here: the contract spells this window out for the endpoint, which
+      // [pathTakesRange] does not see.
+      ...?windowQuery(),
+    };
+    return SecurityEventPage.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/events?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// The outbound allowlist and what is proposed for it.
+  Future<SecurityOutbound> securityOutbound() async =>
+      SecurityOutbound.fromJson(
+        await _send('GET', '/api/v1/security/outbound'),
+      );
+
+  /// Allows or rejects connections, up to 500 at once. Answers with the
+  /// allowlist as it is then.
+  Future<SecurityOutbound> decideSecurityOutbound(
+    List<Map<String, Object?>> rules,
+  ) async => SecurityOutbound.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/outbound/rules',
+      body: {'rules': rules},
+    ),
+  );
+
+  /// Removes a decision; what it covered is proposed again.
+  Future<void> deleteSecurityOutboundRule(String id) => _send(
+    'DELETE',
+    '/api/v1/security/outbound/rules/${Uri.encodeComponent(id)}',
+  );
+
+  /// Whether a connection outside the allowlist is a finding.
+  Future<void> setSecurityOutboundAlerts(bool enabled) => _send(
+    'PUT',
+    '/api/v1/security/outbound/alerts',
+    body: {'enabled': enabled},
+  );
 
   /// Who is in the organization.
   Future<MemberPage> members() async =>

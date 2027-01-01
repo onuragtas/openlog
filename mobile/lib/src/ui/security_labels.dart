@@ -1,9 +1,15 @@
 // What the security screens call things, once.
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart' as launcher;
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import 'severity.dart';
+
+/// In the browser and never inside the app, where a page could pass for part
+/// of it.
+Future<bool> openInBrowser(Uri uri) =>
+    launcher.launchUrl(uri, mode: launcher.LaunchMode.externalApplication);
 
 /// A severity by its wire value, since the rules and the exceptions carry it as
 /// a plain string. One this build has never heard of reads as the server
@@ -47,6 +53,58 @@ String securitySortLabel(L l, String sort) => switch (sort) {
   'title' => l.securitySortTitle,
   'subject' => l.securitySortSubject,
   _ => l.securitySortSeverity,
+};
+
+/// What a rule reads when it is not the log; the raw name for a category this
+/// build has never heard of.
+String securityRuleCategoryLabel(L l, String category) => switch (category) {
+  'process_creation' => l.securityRuleProcesses,
+  'network_connection' => l.securityRuleConnections,
+  'file_event' => l.securityRuleFiles,
+  'host_state' => l.securityRuleHost,
+  _ => category,
+};
+
+(String, SeverityLevel) sensorStateLabel(L l, String state) => switch (state) {
+  'ok' => (l.sensorStateOk, SeverityLevel.good),
+  'silent' => (l.sensorStateSilent, SeverityLevel.critical),
+  'degraded' => (l.sensorStateDegraded, SeverityLevel.warning),
+  _ => (state, SeverityLevel.unknown),
+};
+
+String sensorCategoryLabel(L l, String category) => switch (category) {
+  'sshd' => l.sensorCategorySshd,
+  'pam' => l.sensorCategoryPam,
+  'sudoers' => l.sensorCategorySudoers,
+  'cron' => l.sensorCategoryCron,
+  'systemd' => l.sensorCategorySystemd,
+  'preload' => l.sensorCategoryPreload,
+  'authorized_keys' => l.sensorCategoryKeys,
+  'suid' => l.sensorCategorySuid,
+  _ => category,
+};
+
+String sensorEventKindLabel(L l, String kind) => switch (kind) {
+  'process' => l.sensorKindProcess,
+  'connection' => l.sensorKindConnection,
+  _ => kind,
+};
+
+String outboundDestinationLabel(L l, String destination) =>
+    switch (destination) {
+      'internal' => l.outboundInternal,
+      'any' => l.outboundAnywhere,
+      _ => destination,
+    };
+
+String outboundPortLabel(L l, int port) =>
+    port == 0 ? l.outboundAnyPort : '$port';
+
+String outboundToolLabel(L l, String tool) => switch (tool) {
+  'shell' => l.outboundToolShell,
+  'interpreter' => l.outboundToolInterpreter,
+  'download' => l.outboundToolDownload,
+  _ => tool,
 };
 
 /// "web-1" for a host, "image: acme/shop:1.2" for anything else, as on the web.

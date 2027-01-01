@@ -24,8 +24,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { translateOptional } from "@/i18n/dynamic";
 import { formatNumber } from "@/lib/format";
 import { RULE_STARTER } from "@/lib/security";
+import { attackTechniques } from "@/lib/security-sensor";
 import { OutsideText, ReferenceList, SecuritySeverityBadge } from "./parts";
 
 const MAX_RULE_LENGTH = 65_536;
@@ -153,6 +155,23 @@ function RuleDetails({ rule }: { rule: SecurityRule }) {
   );
 }
 
+/** What a rule reads when it is not the log, and the ATT&CK techniques it is about. Older servers send neither. */
+function RuleFacts({ rule }: { rule: SecurityRule }) {
+  const { t } = useTranslation();
+  const techniques = attackTechniques(rule.tags);
+  if (!rule.category && techniques.length === 0) return null;
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" data-testid="rule-facts">
+      {rule.category && <span>{t("security.rules.reads", { what: translateOptional(`security.rules.categories.${rule.category}`, rule.category) })}</span>}
+      {techniques.map((id) => (
+        <Badge key={id} variant="outline" className="font-mono" title={t("security.rules.technique")}>
+          {id}
+        </Badge>
+      ))}
+    </p>
+  );
+}
+
 export function RulesManager() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
@@ -208,6 +227,7 @@ export function RulesManager() {
                   </button>
                   <p className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{r.id}</p>
                   {r.learn_days > 0 && <p className="text-xs text-muted-foreground">{t("security.rules.learns", { count: r.learn_days })}</p>}
+                  <RuleFacts rule={r} />
                   {r.error && <OutsideText className="text-destructive-text">{r.error}</OutsideText>}
                   {open === r.id && (
                     <div className="mt-3">

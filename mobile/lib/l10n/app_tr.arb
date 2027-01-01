@@ -3769,5 +3769,229 @@
   "deliveryKindRenotify": "yeniden bildirim",
   "deliveryKindTest": "test",
   "deliveryKindFinding": "güvenlik bulgusu",
-  "deliveryKindDigest": "güvenlik özeti"
+  "deliveryKindDigest": "güvenlik özeti",
+  "securityTabSensors": "Sensörler",
+  "securityTabOutbound": "Giden bağlantılar",
+  "hostTabSecurity": "Güvenlik",
+  "securityOnlySubject": "Yalnızca {subject} bulguları",
+  "@securityOnlySubject": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "securityRuleReads": "Okuduğu veri: {what}",
+  "@securityRuleReads": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "securityRuleProcesses": "sensör, süreçler",
+  "securityRuleConnections": "sensör, bağlantılar",
+  "securityRuleFiles": "sensör, dosyalar",
+  "securityRuleHost": "host'un kendisi",
+  "sensorIntro": "Güvenlik sensörü çalışan host'lar. Sensör, kimin ne yapabileceğini belirleyen dosyaları, başlatılan programları ve açtıkları bağlantıları izler.",
+  "sensorSearch": "Host adı veya id",
+  "sensorEmpty": "Henüz hiçbir host'ta güvenlik sensörü çalışmıyor.",
+  "sensorEmptyHint": "Sensör, altyapı ajanının yanına kurulan isteğe bağlı bir ajandır. Önemli dosyalardaki değişiklikleri, host'un başlattığı programları ve giden bağlantılarını bildirir; kurallar da şüpheli olanlardan bulgu açar.",
+  "sensorDocs": "Güvenlik sensörünü kur",
+  "sensorEmptyFiltered": "Aramaya uyan sensörlü host yok.",
+  "sensorTotal": "{count, plural, other{{count} host}}",
+  "@sensorTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorStateOk": "Çalışıyor",
+  "sensorStateSilent": "Ses yok",
+  "sensorStateDegraded": "Kısıtlı",
+  "sensorLastContact": "Son bağlantı",
+  "sensorVersion": "Sürüm",
+  "sensorLearning": "Giden bağlantıları öğreniyor, bitiş: {when}",
+  "@sensorLearning": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorLost": "{count, plural, other{{count} olay kayboldu}}",
+  "@sensorLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorQueue": "{count, plural, other{{count} olay host'ta gönderilmeyi bekliyor}}",
+  "@sensorQueue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorRemove": "Sensörü kaldır",
+  "sensorRemoveHint": "Bilerek kaldırılan bir sensör içindir. Host'un dosyaları ve bağlantıları hakkında bilinenler silinir, bulguları kalır. Yeniden veri gönderen sensör baştan başlar.",
+  "sensorRemoveConfirm": "Sensörü kaldır",
+  "sensorBaseline": "Şu anki dosyaları yeni referans al",
+  "sensorBaselineHint": "Yeniden kurulan bir host içindir. Sıradaki eksiksiz rapor, bulgu açılmadan yeni referans olur. Rapor 6 saat içinde veya sensör yeniden başlatıldığında gelir; o zamana kadarki değişiklikler bildirilmez.",
+  "sensorBaselineConfirm": "Yeni referansı al",
+  "sensorBaselineDone": "Sıradaki eksiksiz rapor referans olacak.",
+  "sensorTitle": "Güvenlik sensörü",
+  "sensorNotWatched": "İzlenmiyor: {what}",
+  "@sensorNotWatched": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorWatchFiles": "dosyalar",
+  "sensorWatchProcesses": "süreçler",
+  "sensorWatchConnections": "bağlantılar",
+  "sensorFiles": "İzlenen dosyalar",
+  "sensorNoFiles": "Sensör henüz dosyaların eksiksiz raporunu göndermedi.",
+  "sensorFileCount": "{count, plural, other{{count} dosya}}",
+  "@sensorFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorBaselineAt": "Referans alındı: {when}",
+  "@sensorBaselineAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorCategorySshd": "SSH sunucusu",
+  "sensorCategoryPam": "PAM",
+  "sensorCategorySudoers": "sudo kuralları",
+  "sensorCategoryCron": "Zamanlanmış işler (cron)",
+  "sensorCategorySystemd": "systemd birimleri",
+  "sensorCategoryPreload": "Kütüphane ön yüklemesi",
+  "sensorCategoryKeys": "SSH anahtarları",
+  "sensorCategorySuid": "setuid programları",
+  "sensorChanged": "Son değişen dosyalar",
+  "sensorChangedHint": "Referanstan sonraki değişiklikler; en fazla 20 dosya, en yenisi önce.",
+  "sensorNoChanged": "Referanstan beri izlenen hiçbir dosya değişmedi.",
+  "sensorPristine": "paketteki haliyle",
+  "sensorNotPristine": "paketteki halinden farklı",
+  "sensorNoPackage": "Paketi yok",
+  "sensorEvents": "Programlar ve bağlantılar",
+  "sensorEventsHint": "Seçili zaman aralığında host'un başlattığı programlar ve açtığı bağlantılar, en yenisi önce. 30 gün saklanır.",
+  "sensorEventSearch": "Komut, program, kullanıcı veya adres",
+  "sensorKindProcess": "Program",
+  "sensorKindConnection": "Bağlantı",
+  "sensorStartedBy": "başlatan: {parent}",
+  "@sensorStartedBy": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorLoginUser": "oturum açan: {user}",
+  "@sensorLoginUser": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorInContainer": "container içinde",
+  "sensorTimes": "{count, plural, other{{count} kez}}",
+  "@sensorTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorNoEvents": "Bu zaman aralığında eşleşen bir şey yok.",
+  "sensorShowMore": "En fazla {count} satır göster",
+  "@sensorShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorMoreExist": "Yalnızca en yeni {count} satır gösteriliyor. Diğerleri için daha kısa bir zaman aralığı seçin veya arama yapın.",
+  "@sensorMoreExist": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outboundIntro": "Hangi programın nereye bağlanabileceği. Her host önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada önerilir ve kararı siz verirsiniz.",
+  "outboundAlerts": "İzin listesi dışındaki bağlantılarda alarm ver",
+  "outboundAlertsHint": "Açıkken, hiçbir kuralın izin vermediği bağlantı bulguya dönüşür. Hâlâ öğrenen host'lar hariç tutulur.",
+  "outboundLearning": "Hâlâ öğrenen host",
+  "outboundLearned": "Öğrenmesi biten host (7 gün)",
+  "outboundProposed": "Önerilenler",
+  "outboundProposedHint": "Host'lar öğrenirken görülen ve hiçbir kuralın kapsamadığı bağlantılar.",
+  "outboundNoProposals": "Karar bekleyen bağlantı yok.",
+  "outboundSelectAll": "Tümünü seç ({count})",
+  "@outboundSelectAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outboundAllowSelected": "Seçilenlere izin ver",
+  "outboundRejectSelected": "Seçilenleri reddet",
+  "outboundSingle": "Tek tek karar verin",
+  "outboundSingleHint": "Bu programların öğrenme sırasında yaptıkları neyin normal olduğunu pek göstermez; bu yüzden diğerleriyle birlikte seçilmezler.",
+  "outboundToolReason": "nereye denirse oraya bağlanır",
+  "outboundToolShell": "Shell",
+  "outboundToolInterpreter": "Yorumlayıcı",
+  "outboundToolDownload": "İndirme aracı",
+  "outboundAllow": "İzin ver",
+  "outboundReject": "Reddet",
+  "outboundAllowed": "İzin verildi",
+  "outboundRejected": "Reddedildi",
+  "outboundRules": "Kurallar",
+  "outboundRulesHint": "Reddedilen bağlantı yeniden önerilmez ama izin listesinin dışında kalır.",
+  "outboundNoRules": "Henüz bir karar verilmedi.",
+  "outboundDelete": "Sil",
+  "outboundDeleteTitle": "Bu kural silinsin mi?",
+  "outboundDeleteBody": "Kapsadığı bağlantılar yeniden önerilir.",
+  "outboundDeleteConfirm": "Kuralı sil",
+  "outboundAllHosts": "Tüm host'lar",
+  "outboundSeenOn": "{count} host'ta görüldü",
+  "@outboundSeenOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outboundAnyPort": "Tüm portlar",
+  "outboundInternal": "Kendi ağınız",
+  "outboundAnywhere": "Tüm adresler",
+  "outboundProgram": "Program",
+  "outboundDestination": "Hedef",
+  "outboundPort": "Port",
+  "outboundHost": "Host",
+  "outboundDecision": "Karar",
+  "outboundShowMore": "Daha fazla göster",
+  "outboundFormTitle": "Kural ekle",
+  "outboundProgramHint": "Programın tam yolu.",
+  "outboundDestinationHint": "Bir adres, bir ağ, internal (kendi ağınız) veya any (tüm adresler).",
+  "outboundPortHint": "0, tüm portlar demektir.",
+  "outboundHostHint": "Sensörlü bir host'un adı veya id'si. Boşsa tüm host'lar.",
+  "outboundUnknownHost": "Bu ada veya id'ye sahip sensörlü bir host yok ya da aynı adı birden fazla host kullanıyor.",
+  "outboundAdd": "Kuralı ekle"
 }

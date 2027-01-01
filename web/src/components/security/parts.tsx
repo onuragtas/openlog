@@ -1,8 +1,14 @@
 // Small pieces the Security screens share. Text of a finding comes from attackers and scanners: every piece renders it as a text node,
 // and nothing but ReferenceList makes a link.
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useMe } from "@/api/account";
+import { ApiError } from "@/api/client";
+import { can } from "@/api/roles";
 import type { SecurityFindingStatus } from "@/api/security";
+import { WriteGuard } from "@/components/ReadOnly";
 import { DateTimeText } from "@/components/settings/common";
+import { EmptyState, ErrorState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { translateOptional } from "@/i18n/dynamic";
 import { safeReference, securitySeverityVariant } from "@/lib/security";
@@ -55,4 +61,17 @@ export function ReferenceList({ references }: { references: readonly string[] })
       })}
     </ul>
   );
+}
+
+/** A change in this area: hidden from a role that may not make it, disabled with the reason in a read-only organization. */
+export function SecurityWrite({ children, block }: { children: ReactNode; block?: boolean }) {
+  const me = useMe();
+  return can(me.data?.role, "security.write") ? <WriteGuard block={block}>{children}</WriteGuard> : null;
+}
+
+/** Why a list is not there. A server that is older than the list answers 404, and trying again will not change that. */
+export function SecurityLoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useTranslation();
+  if (error instanceof ApiError && error.status === 404) return <EmptyState>{t("security.notOffered")}</EmptyState>;
+  return <ErrorState error={error} onRetry={onRetry} />;
 }

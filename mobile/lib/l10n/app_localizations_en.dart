@@ -6666,4 +6666,419 @@ class LEn extends L {
 
   @override
   String get deliveryKindDigest => 'security digest';
+
+  @override
+  String get securityTabSensors => 'Sensors';
+
+  @override
+  String get securityTabOutbound => 'Outbound';
+
+  @override
+  String get hostTabSecurity => 'Security';
+
+  @override
+  String securityOnlySubject(String subject) {
+    return 'Only findings on $subject';
+  }
+
+  @override
+  String securityRuleReads(String what) {
+    return 'Reads: $what';
+  }
+
+  @override
+  String get securityRuleProcesses => 'sensor, processes';
+
+  @override
+  String get securityRuleConnections => 'sensor, connections';
+
+  @override
+  String get securityRuleFiles => 'sensor, files';
+
+  @override
+  String get securityRuleHost => 'the host itself';
+
+  @override
+  String get sensorIntro =>
+      'Hosts that run the security sensor. It watches the files that decide who may do what, the programs that are started and the connections they open.';
+
+  @override
+  String get sensorSearch => 'Host name or id';
+
+  @override
+  String get sensorEmpty => 'No host runs the security sensor yet.';
+
+  @override
+  String get sensorEmptyHint =>
+      'The sensor is an optional agent, installed next to the infrastructure agent. It reports changes to important files, the programs a host starts and its outgoing connections, and rules turn what is suspicious into findings.';
+
+  @override
+  String get sensorDocs => 'Install the security sensor';
+
+  @override
+  String get sensorEmptyFiltered => 'No host with a sensor matches the search.';
+
+  @override
+  String sensorTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorStateOk => 'Working';
+
+  @override
+  String get sensorStateSilent => 'Silent';
+
+  @override
+  String get sensorStateDegraded => 'Degraded';
+
+  @override
+  String get sensorLastContact => 'Last contact';
+
+  @override
+  String get sensorVersion => 'Version';
+
+  @override
+  String sensorLearning(String when) {
+    return 'Learning outgoing connections until $when';
+  }
+
+  @override
+  String sensorLost(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events lost',
+      one: '$count event lost',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sensorQueue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events waiting on the host',
+      one: '$count event waiting on the host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorRemove => 'Remove sensor';
+
+  @override
+  String get sensorRemoveHint =>
+      'For a sensor that was uninstalled on purpose. What is known of the host\'s files and connections is deleted; its findings stay. A sensor that reports again starts over.';
+
+  @override
+  String get sensorRemoveConfirm => 'Remove the sensor';
+
+  @override
+  String get sensorBaseline => 'Take current files as new baseline';
+
+  @override
+  String get sensorBaselineHint =>
+      'For a host that was reinstalled. The next complete report becomes the new baseline, without findings. It comes within 6 hours or when the sensor is restarted; changes until then are not reported.';
+
+  @override
+  String get sensorBaselineConfirm => 'Take the new baseline';
+
+  @override
+  String get sensorBaselineDone =>
+      'The next complete report becomes the baseline.';
+
+  @override
+  String get sensorTitle => 'Security sensor';
+
+  @override
+  String sensorNotWatched(String what) {
+    return 'Not watched: $what';
+  }
+
+  @override
+  String get sensorWatchFiles => 'files';
+
+  @override
+  String get sensorWatchProcesses => 'processes';
+
+  @override
+  String get sensorWatchConnections => 'connections';
+
+  @override
+  String get sensorFiles => 'Watched files';
+
+  @override
+  String get sensorNoFiles =>
+      'The sensor has not sent a complete report of the files yet.';
+
+  @override
+  String sensorFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '$count file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sensorBaselineAt(String when) {
+    return 'Baseline taken: $when';
+  }
+
+  @override
+  String get sensorCategorySshd => 'SSH server';
+
+  @override
+  String get sensorCategoryPam => 'PAM';
+
+  @override
+  String get sensorCategorySudoers => 'sudo rules';
+
+  @override
+  String get sensorCategoryCron => 'Scheduled jobs (cron)';
+
+  @override
+  String get sensorCategorySystemd => 'systemd units';
+
+  @override
+  String get sensorCategoryPreload => 'Library preloading';
+
+  @override
+  String get sensorCategoryKeys => 'SSH keys';
+
+  @override
+  String get sensorCategorySuid => 'setuid programs';
+
+  @override
+  String get sensorChanged => 'Recently changed files';
+
+  @override
+  String get sensorChangedHint =>
+      'Changes since the baseline, at most 20, the latest first.';
+
+  @override
+  String get sensorNoChanged =>
+      'No watched file has changed since the baseline.';
+
+  @override
+  String get sensorPristine => 'as shipped';
+
+  @override
+  String get sensorNotPristine => 'differs from the package';
+
+  @override
+  String get sensorNoPackage => 'No package';
+
+  @override
+  String get sensorEvents => 'Programs and connections';
+
+  @override
+  String get sensorEventsHint =>
+      'What the host started and connected to in the chosen time range, newest first. Kept for 30 days.';
+
+  @override
+  String get sensorEventSearch => 'Command, program, user or address';
+
+  @override
+  String get sensorKindProcess => 'Program';
+
+  @override
+  String get sensorKindConnection => 'Connection';
+
+  @override
+  String sensorStartedBy(String parent) {
+    return 'started by $parent';
+  }
+
+  @override
+  String sensorLoginUser(String user) {
+    return 'signed in as $user';
+  }
+
+  @override
+  String get sensorInContainer => 'in a container';
+
+  @override
+  String sensorTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '$count time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sensorNoEvents => 'Nothing matches in this time range.';
+
+  @override
+  String sensorShowMore(int count) {
+    return 'Show up to $count';
+  }
+
+  @override
+  String sensorMoreExist(int count) {
+    return 'Only the newest $count are shown. Choose a shorter time range or search to see others.';
+  }
+
+  @override
+  String get outboundIntro =>
+      'Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then proposed here, and you decide.';
+
+  @override
+  String get outboundAlerts => 'Alert on connections outside the allowlist';
+
+  @override
+  String get outboundAlertsHint =>
+      'When this is on, a connection that no rule allows becomes a finding. Hosts that are still learning are left out.';
+
+  @override
+  String get outboundLearning => 'Hosts still learning';
+
+  @override
+  String get outboundLearned => 'Hosts that have learned (7 days)';
+
+  @override
+  String get outboundProposed => 'Proposed';
+
+  @override
+  String get outboundProposedHint =>
+      'Connections seen while the hosts were learning that no rule covers.';
+
+  @override
+  String get outboundNoProposals => 'Nothing is waiting for a decision.';
+
+  @override
+  String outboundSelectAll(int count) {
+    return 'Select all ($count)';
+  }
+
+  @override
+  String get outboundAllowSelected => 'Allow selected';
+
+  @override
+  String get outboundRejectSelected => 'Reject selected';
+
+  @override
+  String get outboundSingle => 'Decide one by one';
+
+  @override
+  String get outboundSingleHint =>
+      'What these programs did while learning says little about what is normal, so they are never selected together with the others.';
+
+  @override
+  String get outboundToolReason => 'connects to whatever it is told to';
+
+  @override
+  String get outboundToolShell => 'Shell';
+
+  @override
+  String get outboundToolInterpreter => 'Interpreter';
+
+  @override
+  String get outboundToolDownload => 'Download tool';
+
+  @override
+  String get outboundAllow => 'Allow';
+
+  @override
+  String get outboundReject => 'Reject';
+
+  @override
+  String get outboundAllowed => 'Allowed';
+
+  @override
+  String get outboundRejected => 'Rejected';
+
+  @override
+  String get outboundRules => 'Rules';
+
+  @override
+  String get outboundRulesHint =>
+      'A rejected connection is not proposed again. It is still outside the allowlist.';
+
+  @override
+  String get outboundNoRules => 'Nothing has been decided yet.';
+
+  @override
+  String get outboundDelete => 'Delete';
+
+  @override
+  String get outboundDeleteTitle => 'Delete this rule?';
+
+  @override
+  String get outboundDeleteBody => 'What it covered is proposed again.';
+
+  @override
+  String get outboundDeleteConfirm => 'Delete the rule';
+
+  @override
+  String get outboundAllHosts => 'All hosts';
+
+  @override
+  String outboundSeenOn(int count) {
+    return 'seen on $count';
+  }
+
+  @override
+  String get outboundAnyPort => 'Any port';
+
+  @override
+  String get outboundInternal => 'Own network';
+
+  @override
+  String get outboundAnywhere => 'Any address';
+
+  @override
+  String get outboundProgram => 'Program';
+
+  @override
+  String get outboundDestination => 'Destination';
+
+  @override
+  String get outboundPort => 'Port';
+
+  @override
+  String get outboundHost => 'Host';
+
+  @override
+  String get outboundDecision => 'Decision';
+
+  @override
+  String get outboundShowMore => 'Show more';
+
+  @override
+  String get outboundFormTitle => 'Add a rule';
+
+  @override
+  String get outboundProgramHint => 'Full path of the program.';
+
+  @override
+  String get outboundDestinationHint =>
+      'An address, a network, internal (own network) or any (any address).';
+
+  @override
+  String get outboundPortHint => '0 is any port.';
+
+  @override
+  String get outboundHostHint =>
+      'Name or id of a host with a sensor. Empty is all hosts.';
+
+  @override
+  String get outboundUnknownHost =>
+      'No host with a sensor has this name or id, or several share the name.';
+
+  @override
+  String get outboundAdd => 'Add rule';
 }

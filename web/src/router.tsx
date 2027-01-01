@@ -63,6 +63,8 @@ const SecurityLayout = lazyRouteComponent(() => import("@/routes/security"), "Se
 const SecurityFindingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingsPage");
 const SecurityFindingPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityFindingPage");
 const SecurityExceptionsPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityExceptionsPage");
+const SecuritySensorsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySensorsPage");
+const SecurityOutboundPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityOutboundPage");
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
 const FindingSettingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySettingsPage");
 const RumPage = lazyRouteComponent(() => import("@/routes/rum"), "RumPage");
@@ -210,7 +212,7 @@ const hostsRoute = createRoute({
   component: HostsPage,
 });
 
-export const HOST_TABS = ["overview", "services", "containers", "inventory", "changes", "vulnerabilities", "logs"] as const;
+export const HOST_TABS = ["overview", "services", "containers", "inventory", "changes", "vulnerabilities", "security", "logs"] as const;
 export type HostTab = (typeof HOST_TABS)[number];
 
 export interface HostDetailSearch extends EmbeddedLogsSearch {
@@ -806,6 +808,19 @@ const securityExceptionsRoute = createRoute({
   validateSearch: (s: Record<string, unknown>): SecurityExceptionsSearch => ({ state: s.state === "ended" ? "ended" : undefined }),
   component: SecurityExceptionsPage,
 });
+
+export interface SecuritySensorsSearch {
+  /** part of a host's name or id */
+  q?: string;
+}
+
+const securitySensorsRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/sensors",
+  validateSearch: (s: Record<string, unknown>): SecuritySensorsSearch => ({ q: str(s.q)?.slice(0, 200) }),
+  component: SecuritySensorsPage,
+});
+const securityOutboundRoute = createRoute({ getParentRoute: () => securityRoute, path: "/outbound", component: SecurityOutboundPage });
 const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, path: "/rules", component: SecurityRulesPage });
 const securitySettingsRoute = createRoute({ getParentRoute: () => securityRoute, path: "/settings", component: FindingSettingsPage });
 
@@ -1245,6 +1260,8 @@ export const routeTree = rootRoute.addChildren([
       securityFindingsRoute,
       securityFindingRoute,
       securityExceptionsRoute,
+      securitySensorsRoute,
+      securityOutboundRoute,
       securityRulesRoute,
       securitySettingsRoute,
     ]),

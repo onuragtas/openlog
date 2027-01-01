@@ -10,6 +10,8 @@ import { HostCostCard } from "@/components/costs/HostCostCard";
 import { AttributeChips } from "@/components/AttributeChips";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HostSecurity } from "@/components/security/HostSecurity";
+import { useHostHasSensor } from "@/components/security/useHostHasSensor";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { hostHasContainers } from "@/lib/host-os";
 import { useNow } from "@/lib/hooks";
@@ -34,7 +36,8 @@ export function HostDetailPage() {
   const host = useQuery(hostQuery(hostId));
   // Containers: Linux (inventory, metrics, logs) and macOS (Docker inventory); none on Windows (D-104, D-112).
   const osType = host.data?.resource_attributes?.["os.type"];
-  const tabs = HOST_TABS.filter((k) => k !== "containers" || hostHasContainers(osType));
+  const hasSensor = useHostHasSensor(hostId, search.tab === "security");
+  const tabs = HOST_TABS.filter((k) => (k !== "containers" || hostHasContainers(osType)) && (k !== "security" || hasSensor));
   const tab: HostTab = search.tab && tabs.includes(search.tab) ? search.tab : "overview";
 
   if (host.isPending) return <LoadingState />;
@@ -119,6 +122,9 @@ export function HostDetailPage() {
           {tab === "vulnerabilities" && (
             <HostVulnerabilities hostId={hostId} onOpen={(vulnId) => void navigate({ to: "/vulnerabilities/$vulnId", params: { vulnId } })} />
           )}
+        </TabsContent>
+        <TabsContent value="security">
+          {tab === "security" && <HostSecurity hostId={hostId} range={{ range: search.range, from: search.from, to: search.to }} />}
         </TabsContent>
         <TabsContent value="logs">
           <HostLogsTab hostId={hostId} />

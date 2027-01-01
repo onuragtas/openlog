@@ -8,12 +8,15 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
 import '../discovery.dart';
+import '../roles.dart';
 import '../sections.dart';
+import '../security_sensor.dart';
 import '../session.dart';
 import 'cost_host_screen.dart';
 import 'detail_scaffold.dart';
 import 'host_changes_screen.dart';
 import 'host_identity_screen.dart';
+import 'host_security_screen.dart';
 import 'host_tabs.dart';
 import 'list_scaffold.dart';
 import 'service_screen.dart';
@@ -43,16 +46,26 @@ class HostScreen extends StatefulWidget {
 class _HostScreenState extends State<HostScreen> {
   late final HostController _c;
 
+  /// Asked only for people who may see it, as on the web.
+  SecuritySensorController? _sensor;
+
   @override
   void initState() {
     super.initState();
     _c = widget.sections.host(widget.hostId);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refresh());
+    if (can(widget.session.me?.role, 'security.read')) {
+      _sensor = SecuritySensorController(widget.sections.client, widget.hostId);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _c.refresh();
+      _sensor?.refresh();
+    });
   }
 
   @override
   void dispose() {
     _c.dispose();
+    _sensor?.dispose();
     super.dispose();
   }
 
@@ -61,7 +74,7 @@ class _HostScreenState extends State<HostScreen> {
     final l = L.of(context);
 
     return ListenableBuilder(
-      listenable: _c,
+      listenable: Listenable.merge([_c, _sensor]),
       builder: (context, _) => DetailScreen<Host>(
         controller: _c,
         baseUrl: widget.session.baseUrl ?? '',
@@ -216,6 +229,18 @@ class _HostScreenState extends State<HostScreen> {
                 hostName: host.hostName,
               ),
             ),
+            if (_sensor case final sensor? when sensor.offered)
+              (
+                'host-open-security',
+                l.hostTabSecurity,
+                Icons.security_outlined,
+                HostSecurityScreen(
+                  session: widget.session,
+                  sections: widget.sections,
+                  sensor: sensor,
+                  hostName: host.hostName.isEmpty ? host.hostId : host.hostName,
+                ),
+              ),
           ])
         ListTile(
           key: Key(key),

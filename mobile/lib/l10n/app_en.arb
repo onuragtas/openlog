@@ -3866,5 +3866,229 @@
   "deliveryKindRenotify": "re-notify",
   "deliveryKindTest": "test",
   "deliveryKindFinding": "security finding",
-  "deliveryKindDigest": "security digest"
+  "deliveryKindDigest": "security digest",
+  "securityTabSensors": "Sensors",
+  "securityTabOutbound": "Outbound",
+  "hostTabSecurity": "Security",
+  "securityOnlySubject": "Only findings on {subject}",
+  "@securityOnlySubject": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "securityRuleReads": "Reads: {what}",
+  "@securityRuleReads": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "securityRuleProcesses": "sensor, processes",
+  "securityRuleConnections": "sensor, connections",
+  "securityRuleFiles": "sensor, files",
+  "securityRuleHost": "the host itself",
+  "sensorIntro": "Hosts that run the security sensor. It watches the files that decide who may do what, the programs that are started and the connections they open.",
+  "sensorSearch": "Host name or id",
+  "sensorEmpty": "No host runs the security sensor yet.",
+  "sensorEmptyHint": "The sensor is an optional agent, installed next to the infrastructure agent. It reports changes to important files, the programs a host starts and its outgoing connections, and rules turn what is suspicious into findings.",
+  "sensorDocs": "Install the security sensor",
+  "sensorEmptyFiltered": "No host with a sensor matches the search.",
+  "sensorTotal": "{count, plural, one{{count} host} other{{count} hosts}}",
+  "@sensorTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorStateOk": "Working",
+  "sensorStateSilent": "Silent",
+  "sensorStateDegraded": "Degraded",
+  "sensorLastContact": "Last contact",
+  "sensorVersion": "Version",
+  "sensorLearning": "Learning outgoing connections until {when}",
+  "@sensorLearning": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorLost": "{count, plural, one{{count} event lost} other{{count} events lost}}",
+  "@sensorLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorQueue": "{count, plural, one{{count} event waiting on the host} other{{count} events waiting on the host}}",
+  "@sensorQueue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorRemove": "Remove sensor",
+  "sensorRemoveHint": "For a sensor that was uninstalled on purpose. What is known of the host's files and connections is deleted; its findings stay. A sensor that reports again starts over.",
+  "sensorRemoveConfirm": "Remove the sensor",
+  "sensorBaseline": "Take current files as new baseline",
+  "sensorBaselineHint": "For a host that was reinstalled. The next complete report becomes the new baseline, without findings. It comes within 6 hours or when the sensor is restarted; changes until then are not reported.",
+  "sensorBaselineConfirm": "Take the new baseline",
+  "sensorBaselineDone": "The next complete report becomes the baseline.",
+  "sensorTitle": "Security sensor",
+  "sensorNotWatched": "Not watched: {what}",
+  "@sensorNotWatched": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorWatchFiles": "files",
+  "sensorWatchProcesses": "processes",
+  "sensorWatchConnections": "connections",
+  "sensorFiles": "Watched files",
+  "sensorNoFiles": "The sensor has not sent a complete report of the files yet.",
+  "sensorFileCount": "{count, plural, one{{count} file} other{{count} files}}",
+  "@sensorFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorBaselineAt": "Baseline taken: {when}",
+  "@sensorBaselineAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorCategorySshd": "SSH server",
+  "sensorCategoryPam": "PAM",
+  "sensorCategorySudoers": "sudo rules",
+  "sensorCategoryCron": "Scheduled jobs (cron)",
+  "sensorCategorySystemd": "systemd units",
+  "sensorCategoryPreload": "Library preloading",
+  "sensorCategoryKeys": "SSH keys",
+  "sensorCategorySuid": "setuid programs",
+  "sensorChanged": "Recently changed files",
+  "sensorChangedHint": "Changes since the baseline, at most 20, the latest first.",
+  "sensorNoChanged": "No watched file has changed since the baseline.",
+  "sensorPristine": "as shipped",
+  "sensorNotPristine": "differs from the package",
+  "sensorNoPackage": "No package",
+  "sensorEvents": "Programs and connections",
+  "sensorEventsHint": "What the host started and connected to in the chosen time range, newest first. Kept for 30 days.",
+  "sensorEventSearch": "Command, program, user or address",
+  "sensorKindProcess": "Program",
+  "sensorKindConnection": "Connection",
+  "sensorStartedBy": "started by {parent}",
+  "@sensorStartedBy": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorLoginUser": "signed in as {user}",
+  "@sensorLoginUser": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorInContainer": "in a container",
+  "sensorTimes": "{count, plural, one{{count} time} other{{count} times}}",
+  "@sensorTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorNoEvents": "Nothing matches in this time range.",
+  "sensorShowMore": "Show up to {count}",
+  "@sensorShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sensorMoreExist": "Only the newest {count} are shown. Choose a shorter time range or search to see others.",
+  "@sensorMoreExist": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outboundIntro": "Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then proposed here, and you decide.",
+  "outboundAlerts": "Alert on connections outside the allowlist",
+  "outboundAlertsHint": "When this is on, a connection that no rule allows becomes a finding. Hosts that are still learning are left out.",
+  "outboundLearning": "Hosts still learning",
+  "outboundLearned": "Hosts that have learned (7 days)",
+  "outboundProposed": "Proposed",
+  "outboundProposedHint": "Connections seen while the hosts were learning that no rule covers.",
+  "outboundNoProposals": "Nothing is waiting for a decision.",
+  "outboundSelectAll": "Select all ({count})",
+  "@outboundSelectAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outboundAllowSelected": "Allow selected",
+  "outboundRejectSelected": "Reject selected",
+  "outboundSingle": "Decide one by one",
+  "outboundSingleHint": "What these programs did while learning says little about what is normal, so they are never selected together with the others.",
+  "outboundToolReason": "connects to whatever it is told to",
+  "outboundToolShell": "Shell",
+  "outboundToolInterpreter": "Interpreter",
+  "outboundToolDownload": "Download tool",
+  "outboundAllow": "Allow",
+  "outboundReject": "Reject",
+  "outboundAllowed": "Allowed",
+  "outboundRejected": "Rejected",
+  "outboundRules": "Rules",
+  "outboundRulesHint": "A rejected connection is not proposed again. It is still outside the allowlist.",
+  "outboundNoRules": "Nothing has been decided yet.",
+  "outboundDelete": "Delete",
+  "outboundDeleteTitle": "Delete this rule?",
+  "outboundDeleteBody": "What it covered is proposed again.",
+  "outboundDeleteConfirm": "Delete the rule",
+  "outboundAllHosts": "All hosts",
+  "outboundSeenOn": "seen on {count}",
+  "@outboundSeenOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "outboundAnyPort": "Any port",
+  "outboundInternal": "Own network",
+  "outboundAnywhere": "Any address",
+  "outboundProgram": "Program",
+  "outboundDestination": "Destination",
+  "outboundPort": "Port",
+  "outboundHost": "Host",
+  "outboundDecision": "Decision",
+  "outboundShowMore": "Show more",
+  "outboundFormTitle": "Add a rule",
+  "outboundProgramHint": "Full path of the program.",
+  "outboundDestinationHint": "An address, a network, internal (own network) or any (any address).",
+  "outboundPortHint": "0 is any port.",
+  "outboundHostHint": "Name or id of a host with a sensor. Empty is all hosts.",
+  "outboundUnknownHost": "No host with a sensor has this name or id, or several share the name.",
+  "outboundAdd": "Add rule"
 }

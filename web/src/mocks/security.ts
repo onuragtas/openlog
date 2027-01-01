@@ -22,7 +22,7 @@ const HOUR = 3_600_000;
 const GRACE_ID = "7c1e2d9a-3b4f-4e5a-8b6c-000000000002";
 
 const STATUS = { invalid_argument: 400, permission_denied: 403, not_found: 404, failed_precondition: 409, already_exists: 409 } as const;
-const fail = (code: keyof typeof STATUS, message: string) => HttpResponse.json({ error: { code, message } }, { status: STATUS[code] });
+export const fail = (code: keyof typeof STATUS, message: string) => HttpResponse.json({ error: { code, message } }, { status: STATUS[code] });
 
 const fid = (n: number) => `5ec00000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export const MOCK_FINDING_IDS = { login: fid(1), hostile: fid(2), image: fid(3), sudo: fid(4), accepted: fid(5), resolved: fid(6), stale: fid(7) };
@@ -142,6 +142,12 @@ function seed(): MockSecurity {
         id: "custom.backup-account-login", title: "Backup account signed in over SSH", description: "", severity: "high", builtin: false, enabled: false, learn_days: 0, references: [], false_positives: [],
         source: OWN_RULE, open_findings: 0, error: "", updated_by_email: "admin@openlog.local", updated_at: ago(5 * DAY),
       },
+      {
+        // The rules above answer as an older server does: without category and tags.
+        id: "openlog.sensor-ssh-key", title: "SSH key added to an account", description: "An authorized_keys file got a new key.", severity: "high", builtin: true, enabled: true, learn_days: 0, references: [],
+        false_positives: [], source: "title: SSH key added to an account\nid: openlog.sensor-ssh-key\n", category: "file_event", tags: ["attack.persistence", "attack.t1098.004"], open_findings: 0, error: "",
+        updated_by_email: "", updated_at: null,
+      },
     ],
     scans: [
       { scanner: "image-scan", scope: "registry:shop", last_status: "failed", last_started_at: ago(30 * HOUR), last_finished_at: ago(30 * HOUR - 60_000), last_complete_at: ago(54 * HOUR), next_due_at: null, overdue: true },
@@ -172,7 +178,7 @@ export function mockSecuritySettings(): SecuritySettings {
 type Info = Parameters<HttpResponseResolver>[0];
 
 /** Every endpoint of this area needs an admin (internal/auth/roles.go security.read, security.write). */
-function admin(fn: (info: Info) => Response | Promise<Response>): HttpResponseResolver {
+export function admin(fn: (info: Info) => Response | Promise<Response>): HttpResponseResolver {
   return (info) => {
     const ctx = authenticate(info.request);
     if (ctx instanceof Response) return ctx;
@@ -182,14 +188,14 @@ function admin(fn: (info: Info) => Response | Promise<Response>): HttpResponseRe
 }
 
 const idOf = (info: Info) => String(info.params.id ?? "");
-async function json<T>(request: Request): Promise<Partial<T>> {
+export async function json<T>(request: Request): Promise<Partial<T>> {
   try {
     return ((await request.json()) as Partial<T>) ?? {};
   } catch {
     return {};
   }
 }
-const noContent = () => new HttpResponse(null, { status: 204 });
+export const noContent = () => new HttpResponse(null, { status: 204 });
 
 const RANK: Record<string, number> = { info: 1, low: 2, medium: 3, high: 4, critical: 5 };
 const FROM: Record<string, SecurityFindingStatus[]> = { acknowledged: ["open"], open: ["acknowledged", "resolved"], resolved: ["open", "acknowledged", "accepted"] };
@@ -232,6 +238,7 @@ export const securityHandlers = [
     const text = (p.get("q") ?? "").toLowerCase();
     const rows = db.findings.filter(
       (f) => among("status", f.status) && among("severity", f.severity) && among("kind", f.kind) && among("source", f.source) && (p.get("overdue") !== "true" || f.overdue) &&
+        among("subject_type", f.subject.type) && among("subject_id", f.subject.id) &&
         [f.title, f.item, f.rule_id, f.subject.id, f.subject.name ?? ""].some((x) => x.toLowerCase().includes(text)),
     );
     const list = pageOf(url, rows, {

@@ -120,3 +120,128 @@ Map<String, Object?> scan(
   'next_due_at': due,
   'overdue': overdue,
 };
+
+Map<String, Object?> sensor(
+  String id,
+  String name, {
+  String state = 'ok',
+  String? reason,
+  Object? learning,
+  int findings = 0,
+  int lost = 0,
+  int queued = 0,
+}) => {
+  'host_id': id,
+  'host_name': name,
+  'state': state,
+  'first_contact_at': _t,
+  'last_contact_at': _t,
+  'status_at': _t,
+  'learning_until': learning,
+  'open_findings': findings,
+  'version': '0.3.0',
+  'started_at': 1796000000,
+  'files': true,
+  'processes': state != 'degraded',
+  'connections': state != 'degraded',
+  'reason': ?reason,
+  'shedding': 0,
+  'lost': lost,
+  'lost_recent': 0,
+  'shed': 0,
+  'queue_events': queued,
+  'queue_bytes': 0,
+  'cpu_percent': 0.4,
+  'memory_bytes': 41000000,
+};
+
+Map<String, Object?> sensorPage(
+  List<Map<String, Object?>> rows, {
+  bool more = false,
+  int? total,
+}) => {'sensors': rows, 'total': total ?? rows.length, 'has_more': more};
+
+Map<String, Object?> sensorDetail(
+  String id,
+  String name, {
+  int findings = 0,
+  String path = '/etc/ssh/sshd_config',
+}) => {
+  ...sensor(id, name, findings: findings),
+  'categories': [
+    {'category': 'sshd', 'files': 3, 'baseline_at': _t, 'last_at': _t},
+  ],
+  'changed_files': [
+    {
+      'category': 'sshd',
+      'path': path,
+      'type': 'file',
+      'mode': '0644',
+      'owner': 'root',
+      'package': 'openssh-server',
+      'pristine': false,
+      'changed_at': _t,
+    },
+  ],
+};
+
+Map<String, Object?> proposal(
+  String program, {
+  String tool = '',
+  String hostId = '',
+  String destination = 'internal',
+  int port = 443,
+}) => {
+  'host_id': hostId,
+  'program': program,
+  'destination': destination,
+  'port': port,
+  'hosts': hostId.isEmpty ? 2 : 1,
+  'tool': tool,
+  'first_seen_at': _t,
+  'last_seen_at': _t,
+};
+
+Map<String, Object?> outboundRule(String id, String program) => {
+  'id': id,
+  'host_id': '',
+  'program': program,
+  'destination': 'any',
+  'port': 0,
+  'decision': 'reject',
+  'note': '',
+  'created_by_email': 'owner@example.com',
+  'created_at': _t,
+};
+
+Map<String, Object?> outbound({
+  bool alerts = false,
+  List<Map<String, Object?>> rules = const [],
+  List<Map<String, Object?>> proposals = const [],
+}) => {
+  'alerts_enabled': alerts,
+  'hosts_learning': 1,
+  'hosts_learned': 2,
+  'rules': rules,
+  'proposals': proposals,
+};
+
+Map<String, Object?> sensorEvent(
+  String id, {
+  String kind = 'process',
+  String command = '',
+}) => {
+  'id': id,
+  'at': _t,
+  'host_id': 'h1',
+  'kind': kind,
+  'program': '/usr/bin/curl',
+  'command_line': command,
+  'parent': '/bin/bash',
+  'user': 'root',
+  'login_user': 'alice',
+  'remote_ip': kind == 'connection' ? '203.0.113.7' : '',
+  'remote_port': kind == 'connection' ? 443 : 0,
+  'container': false,
+  'count': 3,
+};

@@ -1,0 +1,334 @@
+// The Security tab of a host: its sensor, the files it watches, and what the
+// host started and connected to. Paths, command lines, users and programs are
+// chosen on the host, where an attacker may be, so they are only shown as text.
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../api/schema.g.dart';
+import '../roles.dart';
+import '../sections.dart';
+import '../security_sensor.dart';
+import '../session.dart';
+import 'detail_scaffold.dart';
+import 'failure_text.dart';
+import 'list_scaffold.dart';
+import 'range_picker.dart';
+import 'security_labels.dart';
+import 'security_section.dart';
+import 'security_sensors_body.dart';
+import 'severity.dart';
+
+class HostSecurityScreen extends StatefulWidget {
+  const HostSecurityScreen({
+    super.key,
+    required this.session,
+    required this.sections,
+    required this.sensor,
+    required this.hostName,
+  });
+
+  final SessionController session;
+  final Sections sections;
+
+  /// The host page's own, so that it hears when the sensor was removed.
+  final SecuritySensorController sensor;
+  final String hostName;
+
+  @override
+  State<HostSecurityScreen> createState() => _HostSecurityScreenState();
+}
+
+class _HostSecurityScreenState extends State<HostSecurityScreen> {
+  late final _events = SecurityEventsController(
+    widget.sections.client,
+    widget.sensor.hostId,
+  );
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  Future<void> _refresh() =>
+      Future.wait([widget.sensor.refresh(), _events.refresh()]);
+
+  @override
+  void dispose() {
+    _events.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _remove() async {
+    final navigator = Navigator.of(context);
+    final done = await widget.sensor.forget();
+    if (done && mounted) navigator.pop();
+    return done;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          '${l.hostTabSecurity} · ${widget.hostName}',
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          RangeChip(
+            controller: widget.sections.range,
+            onPick: () {
+              widget.sections.markRangeStale();
+              _events.refresh();
+            },
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([widget.sensor, _events]),
+        builder: (context, _) => DetailBody<SecuritySensorDetail>(
+          controller: widget.sensor,
+          baseUrl: widget.session.baseUrl ?? '',
+          onRefresh: _refresh,
+          builder: (context, s) => [
+            ..._sensor(context, l, s),
+            _changed(context, l, s),
+            _eventList(context, l),
+          ],
+        ),
+      ),
+    );
+  }
+
+  TextStyle? _muted(BuildContext context) => Theme.of(context)
+      .textTheme
+      .bodySmall
+      ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+
+  List<Widget> _sensor(BuildContext context, L l, SecuritySensorDetail s) {
+    final off = [
+      if (!s.files) l.sensorWatchFiles,
+      if (!s.processes) l.sensorWatchProcesses,
+      if (!s.connections) l.sensorWatchConnections,
+    ];
+    return [
+      DetailSection(
+        title: l.sensorTitle,
+        children: [
+          SensorStatus.ofDetail(s),
+          if (off.isNotEmpty) Text(l.sensorNotWatched(off.join(', '))),
+          const SizedBox(height: 8),
+          KeyValue(
+            name: l.sensorLastContact,
+            value: relativeTimeOf(l, s.lastContactAt),
+          ),
+          KeyValue(
+            name: l.sensorVersion,
+            value: s.version.isEmpty ? '–' : s.version,
+          ),
+          TextButton(
+            key: const Key('host-security-findings'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => HostFindingsScreen(
+                  session: widget.session,
+                  sections: widget.sections,
+                  hostId: s.hostId,
+                  hostName: widget.hostName,
+                ),
+              ),
+            ),
+            child: Text(l.securityRuleOpen(s.openFindings)),
+          ),
+          if (can(widget.session.me?.role, 'security.write'))
+            SensorActions(
+              hostId: s.hostId,
+              onBaseline: widget.sensor.busy
+                  ? null
+                  : widget.sensor.resetBaseline,
+              onRemove: widget.sensor.busy ? null : _remove,
+            ),
+        ],
+      ),
+      DetailSection(
+        title: l.sensorFiles,
+        children: [
+          if (s.categories.isEmpty)
+            Text(l.sensorNoFiles, style: _muted(context)),
+          for (final c in s.categories)
+            KeyValue(
+              name: sensorCategoryLabel(l, c.category),
+              value: [
+                l.sensorFileCount(c.files),
+                l.sensorBaselineAt(securityMoment(c.baselineAt)),
+              ].join(' · '),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  Widget _changed(BuildContext context, L l, SecuritySensorDetail s) {
+    final muted = _muted(context);
+    return DetailSection(
+      title: l.sensorChanged,
+      children: [
+        Text(
+          s.changedFiles.isEmpty ? l.sensorNoChanged : l.sensorChangedHint,
+          style: muted,
+        ),
+        for (final f in s.changedFiles)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(f.path, style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  [
+                    relativeTimeOf(l, f.changedAt),
+                    sensorCategoryLabel(l, f.category),
+                    if (f.owner.isNotEmpty || f.mode.isNotEmpty)
+                      '${f.owner} ${f.mode}'.trim(),
+                    f.package.isEmpty
+                        ? l.sensorNoPackage
+                        : '${f.package} · '
+                              '${f.pristine ? l.sensorPristine : l.sensorNotPristine}',
+                  ].join(' · '),
+                  style: muted,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _eventList(BuildContext context, L l) {
+    final muted = _muted(context);
+    final page = _events.value;
+    return DetailSection(
+      title: l.sensorEvents,
+      children: [
+        Text(l.sensorEventsHint, style: muted),
+        const SizedBox(height: 8),
+        SearchField(
+          fieldKey: const Key('event-search'),
+          controller: _search,
+          hint: l.sensorEventSearch,
+          onSubmitted: (v) {
+            _events.query = v;
+            _events.refresh();
+          },
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final k in ['', ...sensorEventKinds])
+              ChoiceChip(
+                key: Key('event-kind-${k.isEmpty ? 'all' : k}'),
+                label: Text(
+                  k.isEmpty ? l.securityAll : sensorEventKindLabel(l, k),
+                ),
+                selected: _events.kind == k,
+                onSelected: (_) {
+                  _events.kind = k;
+                  _events.refresh();
+                },
+              ),
+          ],
+        ),
+        FailureBanner(
+          failure: _events.failure,
+          baseUrl: widget.session.baseUrl ?? '',
+        ),
+        if (_events.loadingFirst)
+          const Center(child: CircularProgressIndicator())
+        else if (_events.notOffered)
+          const NotOfferedNote()
+        else if (page != null) ...[
+          if (page.events.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(l.sensorNoEvents),
+            ),
+          for (final e in page.events) _EventRow(event: e),
+          if (page.hasMore && _events.limit < sensorEventLimits.last)
+            TextButton(
+              key: const Key('event-more'),
+              onPressed: () {
+                _events.limit = sensorEventLimits.last;
+                _events.refresh();
+              },
+              child: Text(l.sensorShowMore(sensorEventLimits.last)),
+            )
+          else if (page.hasMore)
+            Text(l.sensorMoreExist(sensorEventLimits.last), style: muted),
+        ],
+      ],
+    );
+  }
+}
+
+class _EventRow extends StatelessWidget {
+  const _EventRow({required this.event});
+
+  final SecurityEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final e = event;
+    final connection = e.kind == 'connection';
+    final main = connection
+        ? [
+            if (e.program.isNotEmpty) e.program,
+            if (e.remoteIp.isNotEmpty) remoteAddress(e.remoteIp, e.remotePort),
+          ].join(' → ')
+        : e.commandLine.isEmpty
+        ? e.program
+        : e.commandLine;
+    return Padding(
+      key: Key('event-${e.id}'),
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(main, style: theme.textTheme.bodyMedium),
+          if (!connection && e.commandLine.isNotEmpty && e.program.isNotEmpty)
+            Text(e.program, style: muted),
+          const SizedBox(height: 2),
+          Wrap(
+            spacing: 8,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Tag(
+                label: sensorEventKindLabel(l, e.kind),
+                level: connection ? SeverityLevel.info : SeverityLevel.unknown,
+              ),
+              for (final x in [
+                securityMoment(e.at),
+                if (e.user.isNotEmpty) e.user,
+                if (e.loginUser.isNotEmpty && e.loginUser != e.user)
+                  l.sensorLoginUser(e.loginUser),
+                if (e.parent.isNotEmpty) l.sensorStartedBy(e.parent),
+                if (e.container) l.sensorInContainer,
+                if (e.count > 1) l.sensorTimes(e.count),
+              ])
+                Text(x, style: muted),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

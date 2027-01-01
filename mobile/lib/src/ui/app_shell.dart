@@ -92,7 +92,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       busy: () =>
           _refreshing ||
           (navItems[_tab].permission == 'security.read' &&
-              widget.sections.securityFindings.selected.isNotEmpty),
+              (widget.sections.securityFindings.selected.isNotEmpty ||
+                  widget.sections.securityOutbound.selected.isNotEmpty)),
     );
     WidgetsBinding.instance.addObserver(this);
     _auto.addListener(_retime);
@@ -155,8 +156,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Future<void> Function() _securityRefresher(Sections s) =>
       switch (_securityTab) {
         1 => s.securityExceptions.refresh,
-        2 => s.securityRules.refresh,
-        3 => s.securityScans.refresh,
+        2 => s.securitySensors.refresh,
+        3 => s.securityOutbound.refresh,
+        4 => s.securityRules.refresh,
+        5 => s.securityScans.refresh,
         _ => s.securityFindings.refresh,
       };
 
