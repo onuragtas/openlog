@@ -214,7 +214,7 @@ func ownNamespace(o Offsets, ns Namespace) asm.Instructions {
 			asm.JNE.Reg(asm.R9, asm.R1, "discard"),
 			asm.Ja.Label("ours"),
 			asm.Mov.Reg(asm.R1, asm.R7).WithSymbol("discard"),
-			asm.Mov.Imm(asm.R2, 0),
+			asm.Mov.Imm(asm.R2, 1), // BPF_RB_NO_WAKEUP: what others start must not cost the sensor a look each time
 			asm.FnRingbufDiscard.Call(),
 			asm.Ja.Label("out"),
 			asm.Mov.Imm(asm.R0, 0).WithSymbol("ours"),
