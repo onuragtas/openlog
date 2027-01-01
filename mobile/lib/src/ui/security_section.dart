@@ -19,6 +19,7 @@ import 'detail_scaffold.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
 import 'scanner_status.dart';
+import 'security_attacks_screen.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
 import 'security_outbound_body.dart';
@@ -368,6 +369,20 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
     await c.refresh();
   }
 
+  Future<void> _attacks() async {
+    var changed = false;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SecurityAttacksScreen(
+          session: widget.session,
+          sections: widget.sections,
+          onChanged: () => changed = true,
+        ),
+      ),
+    );
+    if (changed) await _c.refresh();
+  }
+
   void _toggle(String id) {
     if (_c.toggle(id)) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -483,6 +498,14 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
             icon: const Icon(Icons.filter_alt_outlined, size: 18),
             label: Text(l.securityFilters),
           ),
+          // The list of a host or a rule is a part; attacks are about all.
+          if (widget.controller == null)
+            TextButton.icon(
+              key: const Key('security-attacks'),
+              onPressed: _attacks,
+              icon: const Icon(Icons.hub_outlined, size: 18),
+              label: Text(l.attacksTitle),
+            ),
           const SizedBox(width: 8),
           Expanded(
             child: ListSortBar(
@@ -691,6 +714,8 @@ class _FindingCard extends StatelessWidget {
                           ),
                         if ((f.deployments ?? const []).isNotEmpty)
                           Tag(label: l.changeDuringDeployment),
+                        if ((f.attackId ?? '').isNotEmpty)
+                          Tag(label: l.attackOne),
                         if (f.assigneeEmail.isNotEmpty)
                           Tag(
                             label: f.assigneeEmail,

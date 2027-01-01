@@ -108,6 +108,59 @@ String outboundToolLabel(L l, String tool) => switch (tool) {
   _ => tool,
 };
 
+/// The name of a part of a finding's context; its own name when this build has
+/// never heard of it.
+String contextKeyLabel(L l, String key) => switch (key) {
+  'process' => l.contextProcess,
+  'command_line' => l.contextCommand,
+  'parent' => l.contextParent,
+  'process_chain' => l.contextChain,
+  'pid' => l.contextPid,
+  'parent_pid' => l.contextParentPid,
+  'directory' => l.contextDirectory,
+  'user' => l.contextUser,
+  'target_user' => l.contextTargetUser,
+  'login_user' => l.contextLoginUser,
+  'login_method' => l.contextLoginMethod,
+  'login_address' => l.contextLoginAddress,
+  'login_at' => l.contextLoginAt,
+  'login_other_addresses' => l.contextLoginOthers,
+  'container' => l.contextContainer,
+  'image' => l.contextImage,
+  'systemd_unit' => l.contextUnit,
+  'remote_address' => l.contextRemoteAddress,
+  'remote_port' => l.contextRemotePort,
+  'file' => l.contextFile,
+  'file_owner' => l.contextFileOwner,
+  'package' => l.contextPackage,
+  'sha256' => 'SHA-256',
+  _ => key,
+};
+
+/// What it means to be on a public list.
+String addressKindLabel(L l, String kind) => switch (kind) {
+  'c2' => l.addressKindC2,
+  'hijacked' => l.addressKindHijacked,
+  'tor' => l.addressKindTor,
+  _ => kind,
+};
+
+/// The publishers' own names, which are not translated.
+String addressListName(String list) => switch (list) {
+  'feodo' => 'abuse.ch Feodo Tracker',
+  'spamhaus-drop' => 'Spamhaus DROP',
+  'spamhaus-drop-v6' => 'Spamhaus DROPv6',
+  'tor-exits' => 'Tor Project',
+  _ => list,
+};
+
+String attackPhaseLabel(L l, String phase) => switch (phase) {
+  'access' => l.attackPhaseAccess,
+  'execution' => l.attackPhaseExecution,
+  'network' => l.attackPhaseNetwork,
+  _ => phase,
+};
+
 /// "web-1" for a host, "image: acme/shop:1.2" for anything else, as on the web.
 String subjectName(SecuritySubject s) {
   final name = (s.name ?? '').isEmpty ? s.id : s.name!;

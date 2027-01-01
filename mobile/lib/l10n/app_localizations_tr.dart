@@ -7525,6 +7525,177 @@ class LTr extends L {
       'Bu bulgunun bildirdiği her değişiklik bir deploy\'un yakınında oldu. Aynı önemdeki diğer bulgulardan sonra sıralanır; önemi, düzeltme hedefi ve bildirimleri aynıdır. Deployment, trace\'lerin söylediğidir, kanıt değildir.';
 
   @override
+  String get attacksTitle => 'Saldırılar';
+
+  @override
+  String get attackOne => 'Saldırı';
+
+  @override
+  String get attacksIntro =>
+      'Birbirine ait bulgular: aynı genel adresi ya da dosyayı, tek host üzerinde aynı kullanıcıyı ya da programı paylaşırlar ve aralarında en çok iki saat vardır.';
+
+  @override
+  String get attacksEmpty =>
+      'Saldırı yok. Tek başına bir bulgu saldırı sayılmaz.';
+
+  @override
+  String get attacksNotLoaded => 'Saldırılar yüklenemedi.';
+
+  @override
+  String get attacksAll => 'Çözülenleri de göster';
+
+  @override
+  String get attackPartOf => 'Bu bulgu bir saldırının parçası.';
+
+  @override
+  String get attackOpen => 'Saldırıyı aç';
+
+  @override
+  String attackOpenOf(int open, int total) {
+    return '$total bulgunun $open tanesi açık';
+  }
+
+  @override
+  String attackRaised(String reasons) {
+    return 'En ciddi bulgusundan bir seviye yüksek: $reasons.';
+  }
+
+  @override
+  String get attackRaisedHosts => 'birden çok host\'ta';
+
+  @override
+  String get attackRaisedPhases =>
+      'erişim, çalıştırma ve ağ adımlarından birkaçını birleştiriyor';
+
+  @override
+  String get attackAcknowledge => 'Tümünü üstlen';
+
+  @override
+  String get attackResolve => 'Tümünü çöz';
+
+  @override
+  String get attackResolveTitle => 'Bu saldırının bütün bulguları çözülsün mü?';
+
+  @override
+  String get attackReopen => 'Tümünü yeniden aç';
+
+  @override
+  String get attackTimeline => 'Zaman çizelgesi';
+
+  @override
+  String get attackTimelineHint =>
+      'Bulguların sakladığı örnekler, eskiden yeniye. Bir bulgu en çok 10 örnek saklar; olan her şey burada değildir.';
+
+  @override
+  String get attackPhaseAccess => 'Erişim';
+
+  @override
+  String get attackPhaseExecution => 'Çalıştırma';
+
+  @override
+  String get attackPhaseNetwork => 'Ağ';
+
+  @override
+  String get contextTitle => 'Açıldığı andaki bilgiler';
+
+  @override
+  String get contextSomeContainer => 'Evet, hangisi olduğu bilinmiyor';
+
+  @override
+  String get contextProcess => 'Program';
+
+  @override
+  String get contextCommand => 'Komut';
+
+  @override
+  String get contextParent => 'Başlatan';
+
+  @override
+  String get contextChain => 'Program ve üst süreçleri';
+
+  @override
+  String get contextPid => 'Süreç ID';
+
+  @override
+  String get contextParentPid => 'Üst süreç ID';
+
+  @override
+  String get contextDirectory => 'Dizin';
+
+  @override
+  String get contextUser => 'Kullanıcı';
+
+  @override
+  String get contextTargetUser => 'Yetkisiyle çalıştığı kullanıcı';
+
+  @override
+  String get contextLoginUser => 'Giriş yapan kullanıcı';
+
+  @override
+  String get contextLoginMethod => 'Giriş yöntemi';
+
+  @override
+  String get contextLoginAddress => 'Son SSH girişinin adresi';
+
+  @override
+  String get contextLoginAt => 'Son SSH girişi';
+
+  @override
+  String get contextLoginOthers => 'Aynı kullanıcının diğer adresleri';
+
+  @override
+  String get contextContainer => 'Container';
+
+  @override
+  String get contextImage => 'Image';
+
+  @override
+  String get contextUnit => 'systemd birimi';
+
+  @override
+  String get contextRemoteAddress => 'Uzak adres';
+
+  @override
+  String get contextRemotePort => 'Uzak port';
+
+  @override
+  String get contextFile => 'Dosya';
+
+  @override
+  String get contextFileOwner => 'Dosyanın sahibi';
+
+  @override
+  String get contextPackage => 'Paket';
+
+  @override
+  String get addressTitle => 'Adresler';
+
+  @override
+  String get addressKindC2 => 'Zararlı yazılım yönetiyor';
+
+  @override
+  String get addressKindHijacked => 'Suç ağı';
+
+  @override
+  String get addressKindTor => 'Tor çıkışı';
+
+  @override
+  String get addressNotPublic => 'Genel adres değil';
+
+  @override
+  String addressOwnHost(String name) {
+    return 'Kendi host\'unuz: $name';
+  }
+
+  @override
+  String addressReport(int score, int reports) {
+    return 'AbuseIPDB puanı 100 üzerinden $score, 90 günde $reports bildirim';
+  }
+
+  @override
+  String get addressNothing => 'Hakkında bir şey bilinmiyor ya da sorulmadı.';
+
+  @override
   String get timelineTitle => 'Bu bulgunun çevresi';
 
   @override
