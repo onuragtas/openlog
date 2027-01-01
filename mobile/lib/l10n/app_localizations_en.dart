@@ -6329,6 +6329,103 @@ class LEn extends L {
   String get securityTabScans => 'Scans';
 
   @override
+  String get securityTabBlocks => 'Blocked addresses';
+
+  @override
+  String get securityBlocksHint =>
+      'Addresses blocked at your firewall. Here you can end a block; approving one needs the web console and your password.';
+
+  @override
+  String get securityBlocksActive => 'Active';
+
+  @override
+  String get securityBlocksEnded => 'Past';
+
+  @override
+  String get securityBlocksEmpty => 'No address is blocked.';
+
+  @override
+  String get securityBlocksEmptyEnded => 'No block has ended yet.';
+
+  @override
+  String securityBlockBy(String email) {
+    return 'Blocked by $email';
+  }
+
+  @override
+  String securityBlockUntil(String when) {
+    return 'Until $when';
+  }
+
+  @override
+  String securityBlockEndedOn(String when) {
+    return 'Ended $when';
+  }
+
+  @override
+  String get securityUnblock => 'Unblock';
+
+  @override
+  String securityUnblockTitle(String address) {
+    return 'Unblock $address?';
+  }
+
+  @override
+  String get securityUnblockBody =>
+      'The firewall lets the address through again. Blocking it again needs the web console.';
+
+  @override
+  String get securityBlockExpired => 'Time was over';
+
+  @override
+  String get securityBlockUnblocked => 'Unblocked';
+
+  @override
+  String get securityBlockRenewed => 'Renewed';
+
+  @override
+  String get securityBlockProtected => 'Now protected';
+
+  @override
+  String get securityBlockPending => 'Being blocked';
+
+  @override
+  String get securityBlockApplied => 'Blocked';
+
+  @override
+  String get securityBlockForeign => 'Blocked by hand there';
+
+  @override
+  String get securityBlockGone => 'Removed at the firewall';
+
+  @override
+  String get securityBlockRemoving => 'Being unblocked';
+
+  @override
+  String get securityBlockRemoved => 'Unblocked';
+
+  @override
+  String get securityBlockAbandoned => 'Left behind';
+
+  @override
+  String get securityBlockFeedPending => 'Waits for the next fetch';
+
+  @override
+  String get securityBlockFeedApplied => 'Fetched';
+
+  @override
+  String get securityBlockFeedRemoving => 'Until the next fetch';
+
+  @override
+  String get securityHistoryBlocked => 'Address blocked';
+
+  @override
+  String get securityHistoryUnblocked => 'Address unblocked';
+
+  @override
+  String get securityHistoryBlockExpired => 'Block expired';
+
+  @override
   String get securityTabCompliance => 'Compliance';
 
   @override

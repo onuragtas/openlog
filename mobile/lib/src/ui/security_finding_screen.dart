@@ -475,6 +475,9 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       'assigned' => l.securityHistoryAssigned,
       'note' => l.securityNote,
       'notified' => l.securityHistoryNotified,
+      'address_blocked' => l.securityHistoryBlocked,
+      'address_unblocked' => l.securityHistoryUnblocked,
+      'address_block_expired' => l.securityHistoryBlockExpired,
       _ => h.kind,
     };
     final by = h.actorEmail.isNotEmpty

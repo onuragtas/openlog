@@ -6322,6 +6322,103 @@ class LTr extends L {
   String get securityTabScans => 'Taramalar';
 
   @override
+  String get securityTabBlocks => 'Engelli adresler';
+
+  @override
+  String get securityBlocksHint =>
+      'Güvenlik duvarında engellenen adresler. Buradan engeli kaldırabilirsin; yeni engel onayı web konsolunu ve parolanı ister.';
+
+  @override
+  String get securityBlocksActive => 'Geçerli';
+
+  @override
+  String get securityBlocksEnded => 'Geçmiş';
+
+  @override
+  String get securityBlocksEmpty => 'Engelli adres yok.';
+
+  @override
+  String get securityBlocksEmptyEnded => 'Henüz biten engel yok.';
+
+  @override
+  String securityBlockBy(String email) {
+    return 'Engelleyen: $email';
+  }
+
+  @override
+  String securityBlockUntil(String when) {
+    return 'Bitiş: $when';
+  }
+
+  @override
+  String securityBlockEndedOn(String when) {
+    return 'Bitti: $when';
+  }
+
+  @override
+  String get securityUnblock => 'Engeli kaldır';
+
+  @override
+  String securityUnblockTitle(String address) {
+    return '$address engeli kaldırılsın mı?';
+  }
+
+  @override
+  String get securityUnblockBody =>
+      'Güvenlik duvarı bu adresi yeniden geçirir. Tekrar engellemek için web konsolu gerekir.';
+
+  @override
+  String get securityBlockExpired => 'Süresi doldu';
+
+  @override
+  String get securityBlockUnblocked => 'Kaldırıldı';
+
+  @override
+  String get securityBlockRenewed => 'Yenilendi';
+
+  @override
+  String get securityBlockProtected => 'Artık korunuyor';
+
+  @override
+  String get securityBlockPending => 'Engelleniyor';
+
+  @override
+  String get securityBlockApplied => 'Engelli';
+
+  @override
+  String get securityBlockForeign => 'Orada elle engellenmiş';
+
+  @override
+  String get securityBlockGone => 'Güvenlik duvarında silinmiş';
+
+  @override
+  String get securityBlockRemoving => 'Kaldırılıyor';
+
+  @override
+  String get securityBlockRemoved => 'Kaldırıldı';
+
+  @override
+  String get securityBlockAbandoned => 'Orada kaldı';
+
+  @override
+  String get securityBlockFeedPending => 'Sonraki çekişi bekliyor';
+
+  @override
+  String get securityBlockFeedApplied => 'Çekildi';
+
+  @override
+  String get securityBlockFeedRemoving => 'Sonraki çekişe kadar';
+
+  @override
+  String get securityHistoryBlocked => 'Adres engellendi';
+
+  @override
+  String get securityHistoryUnblocked => 'Adresin engeli kaldırıldı';
+
+  @override
+  String get securityHistoryBlockExpired => 'Engelin süresi doldu';
+
+  @override
   String get securityTabCompliance => 'Uyum';
 
   @override
