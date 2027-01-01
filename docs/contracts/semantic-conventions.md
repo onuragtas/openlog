@@ -1197,6 +1197,19 @@ pool's (nginx and PostgreSQL sums carry none either, §6.1).
 The per-process detail of `?full` is not collected — one series per worker, recycled by `pm.max_requests`, is churn
 rather than information.
 
+### 6.19 SQL checks (`sql_checks`, D-164)
+
+A business rule as a query that must return no rows, on PostgreSQL, MySQL and MariaDB ([guide](../guide/business-rules.md)). Not an integration: a check is not
+bound to a discovered service, and it is configured in this host's `config.yaml` only, never by openlog. The metrics belong to the host resource.
+
+| Metric | Type | Unit | Attributes |
+|---|---|---|---|
+| `openlog.check.violations` | Gauge, int | `{row}` | `openlog.check.name`, `db.system.name` (`postgresql`, `mysql`), `db.namespace` |
+| `openlog.check.up` | Gauge, int | `1` | the same, and `error.type` when `0` |
+
+`violations` stops at `max_rows` and is missing while `up` is `0`. `error.type` is `sqlstate_<code>`, `mysql_<number>`, `timeout`, `connection`, `configuration`,
+`tls_ca_file`, `password_unavailable` or `superuser_refused`, and never the text of a database error. Each run sends one sample.
+
 ## 7. Kubernetes (infra agent, M4, D-070, D-071)
 
 The infra agent runs in Kubernetes from the `deploy/helm/openlog-agent` chart in two modes ([operations/kubernetes.md](../operations/kubernetes.md)):

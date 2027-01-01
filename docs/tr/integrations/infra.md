@@ -309,6 +309,12 @@ Her hedef ayrıca `up`, `scrape_duration_seconds` ve `scrape_samples_scraped` al
 reddedilir ve `up = 0` raporlar; ihtiyacın olmayan aileleri atmak için `metrics.exclude` kullan (`go_*`, `process_*`). Counter'lar Prometheus adlarını
 korur (`http_requests_total`), histogram ve summary'ler OTLP histogram ve summary olur, OpenMetrics exemplar'ları bir grafiği trace'lerine bağlar.
 
+## SQL kontrolleri {#sql-checks}
+
+`sql_checks`, "ödendi görünen ama ödemesi olmayan siparişler" gibi hiç satır döndürmemesi gereken sorguları PostgreSQL, MySQL ve MariaDB'de çalıştırır ve her
+birinin kaç satır döndürdüğünü `openlog.check.violations` olarak bildirir. Satır içerikleri, sorgular ve kimlik bilgileri host'tan çıkmaz; kontrol yalnızca bu dosyada
+tanımlanabilir, openlog'dan tanımlanamaz. Oluşturulacak roller ve kurulacak alarmlar [İş kuralı alarmları](/tr/guide/business-rules) rehberindedir.
+
 ## Loglar {#logs}
 
 Loglar düz OTLP LogRecord olarak gönderilir (asla envanter event'i olarak değil). Alanlar ve attribute'lar için bkz. `semantic-conventions.md` §4.

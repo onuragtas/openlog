@@ -229,6 +229,19 @@ prometheus:                      # scrape Prometheus/OpenMetrics endpoints (sema
   #     sample_limit: 5000
   #     metrics: { include: ["app_*", "http_*"] }
 
+sql_checks: []                   # business rules as queries that must return no rows; only the number of rows is sent
+  # Only read from this file: openlog can neither see nor set a statement or its credentials.
+  # - name: paid-without-payment
+  #   engine: postgresql          # or mysql (also MariaDB)
+  #   endpoint: 127.0.0.1:5432    # or unix:/var/run/postgresql/.s.PGSQL.5432
+  #   database: shop
+  #   username: openlog_check     # a role of its own with SELECT on what the query needs; a superuser is refused
+  #   password: env:OPENLOG_CHECK_PASSWORD   # or file:/absolute/path
+  #   interval: 5m                # min 30s
+  #   timeout: 5s                 # statement timeout, max 1m
+  #   max_rows: 1000              # counting stops here
+  #   query: SELECT o.id FROM orders o LEFT JOIN payments p ON p.order_id = o.id WHERE o.paid AND p.id IS NULL
+
 php_forwarder:                   # receives spans from the openlog PHP extension (docs/contracts/php-agent.md §6)
   # enabled: unset = on while discovery finds PHP (php-fpm, Apache mod_php, a php CLI binary); true/false wins
   socket: /run/openlog-infra-agent/php.sock   # unix datagram socket (systemd RuntimeDirectory); "" = UDP only

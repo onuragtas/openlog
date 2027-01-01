@@ -313,6 +313,13 @@ samples or a larger body than `body_limit_bytes` is rejected as a whole and repo
 drop families you do not need (`go_*`, `process_*`). Counters keep their Prometheus names (`http_requests_total`),
 histograms and summaries become OTLP histograms and summaries, OpenMetrics exemplars link a chart to its traces.
 
+## SQL checks
+
+`sql_checks` runs queries that must return no rows, such as "paid orders without a payment", on PostgreSQL, MySQL and MariaDB, and reports how many
+rows each returned as `openlog.check.violations`. Row contents, statements and credentials never leave the host, and a check can only be configured in this
+file, not from openlog. The guide with the roles to create and the alerts to set up is
+[Alerts on business rules](https://github.com/onuragtas/openlog/blob/master/docs/guide/business-rules.md).
+
 ## Logs
 
 Logs are sent as plain OTLP LogRecords (never inventory events). See `semantic-conventions.md` §4 for fields and attributes.

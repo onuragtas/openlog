@@ -78,6 +78,7 @@ export default defineConfig({
             { text: "Hızlı başlangıç", link: "/tr/guide/quickstart" },
             { text: "Entegrasyon seç", link: "/tr/guide/send-data" },
             { text: "Telegram'da alarmlar", link: "/tr/guide/telegram-alerts" },
+            { text: "İş kuralı alarmları", link: "/tr/guide/business-rules" },
             { text: "Ürün turu", link: "/tr/features" },
           ] },
           { text: "Web ve mobil uygulamalar", items: [
@@ -226,6 +227,7 @@ export default defineConfig({
           { text: "Quickstart", link: "/guide/quickstart" },
           { text: "Choose an integration", link: "/guide/send-data" },
           { text: "Alerts on Telegram", link: "/guide/telegram-alerts" },
+          { text: "Alerts on business rules", link: "/guide/business-rules" },
           { text: "Product tour", link: "/features" },
         ],
       },
