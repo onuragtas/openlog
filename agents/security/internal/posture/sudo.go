@@ -199,7 +199,7 @@ func (s *sudoers) spec(l, file string, platform bool) {
 			}
 		}
 		if s.everything(spec) {
-			s.rules = append(s.rules, sudoRule{file: file, why: "NOPASSWD: ALL", users: users, platform: platform})
+			s.rules = append(s.rules, sudoRule{file: file, why: "NOPASSWD for ALL", users: users, platform: platform})
 			return
 		}
 	}

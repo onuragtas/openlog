@@ -13,7 +13,7 @@ detection:
 falsepositives:
   - Accounts of configuration management, which need everything.
 openlog:
-  finding: 'root without a password: {Object}'
+  finding: '{Object} becomes root without a password'
   item: '{Object}'
   remediation: >-
     Name the commands the account needs instead of ALL, or remove NOPASSWD. Edit with visudo.

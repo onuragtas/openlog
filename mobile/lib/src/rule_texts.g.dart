@@ -175,8 +175,8 @@ const ruleTextsTr = <String, Map<String, String>>{
   },
   'openlog.posture-database-exposed': {
     'title': 'Veritabanı ağa parolasız açık',
-    'finding_en': 'Open without a password: {Object}',
-    'finding': 'Parolasız açık: {Object}',
+    'finding_en': '{Object} is open to the network without a password',
+    'finding': '{Object} ağa parolasız açık',
     'description':
         'Bir veritabanı ya da cache başka makinelerden bağlantı kabul ediyor ve parola sormuyor. Adrese ulaşan herkes içindeki her şeyi okur, değiştirir ve siler. Docker\'ın yayınladığı portlar da sayılır. Sunucunun önündeki güvenlik duvarına bakılmaz.',
     'remediation':
@@ -291,8 +291,8 @@ const ruleTextsTr = <String, Map<String, String>>{
   },
   'openlog.posture-sudo-nopasswd': {
     'title': 'sudo ile parolasız root',
-    'finding_en': 'root without a password: {Object}',
-    'finding': 'Parolasız root: {Object}',
+    'finding_en': '{Object} becomes root without a password',
+    'finding': '{Object} parolasız root oluyor',
     'description':
         'sudo bu hesap ya da grup için her komutu parola sormadan root olarak çalıştırıyor. Çalınmış bir anahtarla ya da o hesapla çalışan bir programın açığıyla hesaba giren kişi root olur.',
     'remediation':
@@ -473,7 +473,7 @@ const ruleTextsTr = <String, Map<String, String>>{
   },
   'openlog.ssh-password-login': {
     'title': 'Parolayla SSH girişi',
-    'finding_en': 'SSH login with a password: {user}',
+    'finding_en': '{user} logged in over SSH with a password',
     'finding': 'Parolayla SSH girişi: {user}',
     'description':
         'Biri SSH ile anahtar yerine parola kullanarak giriş yaptı. Parola kabul eden bir sunucuya tahminle girilebilir.',

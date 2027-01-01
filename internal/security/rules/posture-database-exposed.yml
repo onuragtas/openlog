@@ -13,7 +13,7 @@ detection:
 falsepositives:
   - A firewall outside the host that lets nobody reach the port.
 openlog:
-  finding: 'Open without a password: {Object}'
+  finding: '{Object} is open to the network without a password'
   item: '{Object}'
   remediation: >-
     Bind it to 127.0.0.1 or publish the port as 127.0.0.1:PORT:PORT, then set a password. Assume that somebody has been in it, and look for data and
