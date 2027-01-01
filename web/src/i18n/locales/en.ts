@@ -4532,6 +4532,12 @@ export const en = {
       noChannels: "No Telegram channel has buttons. Switch them on in the channel first.",
       toChannels: "Alert channels",
       listening: "Reading the bot",
+      sharedBot: "Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.",
+      ownBot: {
+        create: "In Telegram, write /newbot to @BotFather and copy the token it gives you.",
+        add: "Add the new bot to the group that gets the notifications. In a private chat, write /start to it.",
+        token: "Edit the channel, replace the token with the one of the new bot, then link your account here:",
+      },
       notListening: "Not reading the bot",
       ignored_one: "{{count}} message or button press was ignored: wrong chat, or nobody who is linked.",
       ignored_other: "{{count}} messages or button presses were ignored: wrong chat, or nobody who is linked.",

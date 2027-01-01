@@ -141,7 +141,9 @@ describe("settings", () => {
   it("says where buttons are switched on, and why a bot is not read", async () => {
     setMockTelegram({ channels: [{ id: "c", name: "Ops", bot: "", listening: false, last_poll_at: null, error: "another program reads the updates of this bot", ignored: 0 }], links: [] });
     await open("/security/settings");
-    expect(await screen.findByTestId("telegram-channels", {}, slow)).toHaveTextContent("another program reads the updates of this bot");
+    expect(await screen.findByTestId("telegram-channels", {}, slow)).toHaveTextContent("Another program reads this bot too.");
+    expect(screen.getByTestId("telegram-own-bot")).toHaveTextContent("@BotFather");
+    expect(screen.getByRole("button", { name: "Link my Telegram account" })).toBeDisabled();
     expect(screen.getByTestId("telegram-channels")).toHaveTextContent("Not reading the bot");
   });
 });

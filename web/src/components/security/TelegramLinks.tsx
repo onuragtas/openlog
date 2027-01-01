@@ -15,6 +15,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 
+/** What openlog's server says when somebody else reads the bot (internal/alert/notify/telegram_bot.go). */
+const SHARED_BOT = "another program reads the updates of this bot";
+
 export function TelegramLinks() {
   const [waiting, setWaiting] = useState(false);
   const q = useQuery(securityTelegramQuery(waiting));
@@ -60,8 +63,20 @@ function TelegramView({ state, onWaiting }: { state: SecurityTelegram; onWaiting
               </span>
               {c.error && (
                 <span role="alert" className="text-xs text-destructive-text [overflow-wrap:anywhere]">
-                  {c.error}
+                  {c.error.startsWith(SHARED_BOT) ? t("security.telegram.sharedBot") : c.error}
                 </span>
+              )}
+              {c.error.startsWith(SHARED_BOT) && (
+                <ol className="list-decimal pl-5 text-xs text-muted-foreground" data-testid="telegram-own-bot">
+                  <li>{t("security.telegram.ownBot.create")}</li>
+                  <li>{t("security.telegram.ownBot.add")}</li>
+                  <li>
+                    {t("security.telegram.ownBot.token")}{" "}
+                    <Link to="/alerts/channels" className="text-primary underline underline-offset-2">
+                      {t("security.telegram.toChannels")}
+                    </Link>
+                  </li>
+                </ol>
               )}
               {c.ignored > 0 && <span className="text-xs text-muted-foreground">{t("security.telegram.ignored", { count: c.ignored })}</span>}
             </li>
@@ -103,7 +118,7 @@ function TelegramView({ state, onWaiting }: { state: SecurityTelegram; onWaiting
                 </NativeSelect>
               </Field>
             )}
-            <Button type="button" variant="outline" disabled={code.isPending} onClick={() => code.mutate(chosen.id)}>
+            <Button type="button" variant="outline" disabled={code.isPending || chosen.error.startsWith(SHARED_BOT)} onClick={() => code.mutate(chosen.id)}>
               {mine ? t("security.telegram.linkAgain") : t("security.telegram.link")}
             </Button>
           </div>

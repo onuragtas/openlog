@@ -4534,6 +4534,12 @@ export const tr: Messages = {
       toChannels: "Alarm kanalları",
       listening: "Bot okunuyor",
       notListening: "Bot okunmuyor",
+      sharedBot: "Bu botu başka bir program da okuyor. Telegram mesajları yalnızca birine verir; komutlar ve düğme basışları bu yüzden kaybolur. openlog'a kendi botunu verin ya da diğer programı durdurun.",
+      ownBot: {
+        create: "Telegram'da @BotFather'a /newbot yazıp yeni bir bot açın ve verdiği token'ı kopyalayın.",
+        add: "Yeni botu bildirimlerin gittiği gruba ekleyin. Özel sohbet kullanıyorsanız bota /start yazın.",
+        token: "Kanalı düzenleyip token'ı yeni botunkiyle değiştirin, sonra burada hesabınızı bağlayın:",
+      },
       ignored_one: "{{count}} mesaj ya da düğme basışı yok sayıldı: başka sohbet ya da hesabı bağlı olmayan biri.",
       ignored_other: "{{count}} mesaj ya da düğme basışı yok sayıldı: başka sohbet ya da hesabı bağlı olmayan biri.",
       you: "Siz",
