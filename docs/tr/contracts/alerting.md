@@ -477,6 +477,7 @@ unique index `alert_incidents_open_uniq (rule_id, series_key) WHERE state <> 're
 | `renotify` | açık, onaylanmamış incident, son bildirimden `renotify_interval_seconds` sonra | `<incident_id>:renotify:<n>:<channel_id>` |
 | `test` | `POST /alerts/channels/{id}/test` (API tarafından eşzamanlı gönderilir) | `test:<notification_id>` |
 | `finding` | ciddi bir güvenlik olayı açılır ya da yeniden açılır ([security.md](/tr/contracts/security) §6); incident yoktur | `finding:<finding_id>:<yeniden açılma sayısı>:<channel_id>` |
+| `finding` | AI incelemesinin kararı, olay `security.review` ([security-review.md](/tr/contracts/security-review) §7); incident yoktur | `finding-review:<review_id>:<channel_id>` |
 | `security_digest` | bulguların günlük özeti; incident yoktur | `security-digest:<org_id>:<unix zamanı>:<channel_id>` |
 | `system` | openlog'un kendisindeki bir sorun başlar, kötüleşir ya da biter ([server-health.md](/tr/operations/server-health)); aynı `incident.id` ile `system.notice` ve `system.resolved` event'leri; incident yoktur | `system:<episode>:<seviye ya da resolved>:…:<channel_id>` |
 

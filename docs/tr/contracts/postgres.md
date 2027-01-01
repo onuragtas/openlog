@@ -510,6 +510,8 @@ tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizas
 `0126_security_scanner_enrollment` (D-170), `security_scanner_enrollments` tablosunu (SHA-256 olarak tek kullanımlık kodlar ve her birinin karşılığında verilen anahtar) ve `security_scanners`'a `id`, `api_key_id`, `environment` kolonlarını ekler.
 `0127_security_scan_options`, tarayıcıların konsoldan aldığı ayarları ekler. Ayrı bir tablodur; çünkü daha eski bir api `security_scan_settings`'in her kolonunu dışa aktarır ve ayarlardan biri şifreli GitHub token'ıdır.
 
+`0133_security_reviews` (D-173), `security_review_settings`, `security_reviews`, `security_review_steps` ve `security_review_notes` tablolarını ekler ([security-review.md](/tr/contracts/security-review) §9). İki kural tablolardadır: kayıtlı onay ve anahtar olmadan inceleme açılamaz; bir bulgunun bekleyen ya da süren en çok bir incelemesi olur (kısmi unique index).
+
 `0116_security_finding_deployments`, `security_findings` tablosuna `is_change`, `deployments` ve `deployments_checked_at` ekler: bir değişikliğin yakınındaki
 deployment'lar ([security.md](/tr/contracts/security) §10). Yalnızca etiketler ve sıralarlar; hiçbir sorgu onlara göre filtrelemez.
 

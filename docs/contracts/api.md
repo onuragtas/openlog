@@ -2165,6 +2165,9 @@ request and response shapes in `openapi.yaml`.
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
 | `GET /security/settings` · `PUT` | fix targets, channels, digest |
+| `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
+| `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | reviews of a finding; ask for one (`202`); one with what was sent |
+| `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | facts that reviews are given |
 | `GET /security/scans` | latest run per scanner and scope |
 | `GET /security/scanner` · `PUT …/settings` | state of the scanner; settings and consent |
 | `PUT /security/scanner/options` | what scanners take from the console; the GitHub token goes in and never comes out |
