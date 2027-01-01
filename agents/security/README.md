@@ -1,6 +1,6 @@
 # openlog-security-agent
 
-Optional security sensor for Linux hosts. It reports to openlog when files that decide who can get in change (SSH keys, `sshd`, PAM, sudo, cron, systemd, preloaded libraries, setuid programs), which programs are started and which connections they open. openlog
+Optional security sensor for Linux hosts. It reports to openlog when files that decide who can get in change (SSH keys, `sshd`, PAM, sudo, cron, systemd, preloaded libraries, setuid programs), which programs are started and which connections they open. It also hashes the programs that systemd services run, so that openlog can tell whether they [come from your CI](../../docs/guide/program-origin.md). openlog
 compares with what it knew and opens findings.
 
 - Reads and never writes, listens on nothing, takes no commands.
@@ -19,6 +19,7 @@ test/run.sh kernel                               # the eBPF programs in the Dock
 test/run.sh up                                   # a throwaway backend
 test/run.sh scenarios debian:bookworm-slim       # harmless attacks, and how long each took to become a finding
 test/run.sh upgrade debian:bookworm-slim         # an ordinary upgrade must raise nothing
+test/run.sh programs debian:12                   # what services run, compared with what a CI built
 test/run.sh down
 ```
 

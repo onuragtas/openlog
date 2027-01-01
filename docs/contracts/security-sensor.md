@@ -40,6 +40,7 @@ Events are OTLP log records on `POST /v1/logs` with `event.name` `openlog.securi
 | `status` | every 60 seconds and when something about the sensor changes: version, what it watches, lost events, queue, CPU and memory. It goes past the queue |
 | `files` | complete reports of every category at the start and every 6 hours; changes at once |
 | `process`, `connection` | the first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
+| `programs` | which programs the host's services run, with their hashes ([program-origin.md](program-origin.md) §3): when that changes, and every hour |
 
 **Every request is signed** with the host's key as [host-identity.md](host-identity.md) §2 describes. Ingest takes these events only from a proven host, in every mode: unsigned
 ones are refused with `403` and the reason in `Openlog-Host-Identity-Refused`. With host identities switched `off` the reason is `identity_off`; the sensor then keeps its
@@ -157,6 +158,7 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 |---|---|
 | `OPENLOG_ENDPOINT`, `OPENLOG_LICENSE_KEY` | those of `/etc/openlog-infra-agent/config.yaml` (`OPENLOG_INFRA_CONFIG`) |
 | `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
+| `OPENLOG_SECURITY_PROGRAMS` | `true`; `false`: do not report which programs the services run |
 | `OPENLOG_SECURITY_QUEUE_MB` | `64` |
 | `OPENLOG_SECURITY_CPU_PERCENT` | `2` |
 | `OPENLOG_STATE_DIR`, `OPENLOG_IDENTITY_DIR`, `OPENLOG_INFRA_RUNTIME_DIR`, `OPENLOG_LOG_LEVEL` | `/var/lib/openlog-security-agent`, `/var/lib/openlog-infra-agent/identity`, `/run/openlog-infra-agent`, `info` |

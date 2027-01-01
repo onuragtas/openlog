@@ -82,6 +82,8 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | Service level objective oluşturma, değiştirme ve silme (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
 | Güvenlik bulguları, istisnalar, kurallar ve ayarlar; okuma ve yazma (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` yalnızca okur) |
 | Tarayıcı sonucu gönderme (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (`findings_writer` da; `scanner` yalnızca elindeki taramanın) |
+| DMARC raporu gönderme (`POST /security/dmarc/reports`) | | | ✓ | ✓ | ✓ (`findings_writer` da) |
+| CI'ın ne ürettiğini bildirme (`POST /security/builds`) | | | ✓ | ✓ | ✓ (`build_writer` da) |
 | Neyin taranacağını seçme (`/security/scanner/settings`, `/options`, `/targets`), tarayıcı kurma ve kaldırma (`/codes`, `/scanners`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), dashboard okuma (özel olanlar: yalnızca oluşturan), dışa aktarma | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -200,7 +202,7 @@ varsayılan e-posta dilidir: `""` (yok), `"en"` veya `"tr"` (D-095). `PATCH` (ad
 
 Bir API anahtarı, oluşturanının rolü düşse de kendi rolünü korur. Bu yüzden rol düşünce, kişinin o organizasyonda oluşturduğu ve
 yeni rolün sahip olamayacağı anahtarlar aynı transaction içinde iptal edilir: `admin` altında `admin` anahtarları ve güvenlik verisi
-anahtarları (`findings_writer`, `scanner`, `security_reader`), `member` altında `member` anahtarları. Salt okunur
+anahtarları (`findings_writer`, `scanner`, `security_reader`, `build_writer`), `member` altında `member` anahtarları. Salt okunur
 `viewer` anahtarları kalır. SSO grupları ve SCIM ile gelen rol değişikliklerinde de aynıdır. Cevap anahtarları listeler, `member.role_change` audit
 olayı da (`details.revoked_api_keys` sayısı, `details.api_keys` adlarıdır).
 
@@ -385,14 +387,14 @@ Admin veya owner. `204` veya organizasyonda böyle bir dosya yoksa `404`. Audit:
 
 ### `GET /api/v1/api-keys` {#get-api-v1-api-keys}
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` anahtarın neler yapabileceğidir (`viewer`, `member`, `admin`, `findings_writer`, `scanner` veya `security_reader`; [Roller](#roles), D-133). `scope` bundan türetilir
+`role` anahtarın neler yapabileceğidir (`viewer`, `member`, `admin`, `findings_writer`, `scanner`, `security_reader` veya `build_writer`; [Roller](#roles), D-133). `scope` bundan türetilir
 ve eski istemciler için tutulur: `viewer` ve `security_reader` anahtarı için `read`, diğerleri için `write`.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}` {#post-api-v1-api-keys-name-role-expires-at}
 `201 {"api_key": {…}, "key": "ola_…"}`: **bir kez gösterilir**. `expires_at` (isteğe bağlı) gelecekte olmalıdır.
 `role`, `viewer` (yoksa varsayılan budur, böylece eski istemciler salt okunur anahtar oluşturmaya devam eder), `member`,
-`admin`, `findings_writer` (tarayıcı sonucu gönderir, başka bir şey yapamaz; [security.md](/tr/contracts/security) §3), `scanner` (yalnızca `openlog-scanner` için, [scanner.md](/tr/contracts/scanner) §1) veya `security_reader` (viewer'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez; [security.md](/tr/contracts/security) §3) olur; başka her şey →
-`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner, security_reader"). `viewer` üstündeki anahtar
+`admin`, `findings_writer` (tarayıcı sonucu ve DMARC raporu gönderir, başka bir şey yapamaz; [security.md](/tr/contracts/security) §3), `scanner` (yalnızca `openlog-scanner` için, [scanner.md](/tr/contracts/scanner) §1), `security_reader` (viewer'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez; [security.md](/tr/contracts/security) §3) veya `build_writer` (bir CI'ın ne ürettiğini bildirir, başka bir şey yapamaz; [program-origin.md](/tr/contracts/program-origin) §2) olur; başka her şey →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner, security_reader, build_writer"). `viewer` üstündeki anahtar
 admin veya owner ister ve kimse kendi rolünden daha yetenekli bir anahtar oluşturamaz
 (`403 permission_denied`). `api_key.create` audit kaydı `details.role` taşır.
 

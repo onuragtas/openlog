@@ -593,6 +593,13 @@ ctx: dict "root" $ "component" "<name>" "values" <component values>
       key: {{ include "openlog.secret.alertSecretsKeyPreviousKey" $root }}
       optional: true
 {{- end }}
+{{- if and (eq $c "alert") (include "openlog.postgres.enabled" $root) }}
+{{- /* Whether a mailbox with DMARC reports may have a private address (docs/contracts/dmarc.md §2): decided by what the api pods have. */}}
+- name: OPENLOG_SIGNUP_ENABLED
+  value: {{ $root.Values.auth.signupEnabled | toString | quote }}
+- name: OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS
+  value: {{ index $root.Values.api.config "OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS" | default "" | toString | quote }}
+{{- end }}
 {{- if and (has $c (list "api" "alert")) (include "openlog.postgres.enabled" $root) }}
 {{- /* Alerting (docs/contracts/alerting.md): channel secret encryption, links, egress policy, SMTP. */}}
 {{- $al := $root.Values.alert }}

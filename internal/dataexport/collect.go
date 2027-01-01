@@ -77,6 +77,16 @@ var OrgDocuments = []document{
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
 	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
+	// Column by column: the mailbox's password is in this table.
+	{"security_dmarc_settings.json", false, `SELECT jsonb_build_object('min_messages', x.min_messages, 'host', x.host, 'username', x.username, 'folder', x.folder,
+		'password_set', x.password <> '', 'updated_at', x.updated_at) FROM security_dmarc_settings x WHERE x.org_id::text = $1`},
+	{"security_dmarc_reports.json", false, `SELECT to_jsonb(r) - 'org_id' || jsonb_build_object('rows', (SELECT coalesce(jsonb_agg(to_jsonb(x) - 'report' ORDER BY x.address), '[]'::jsonb)
+		FROM security_dmarc_rows x WHERE x.report = r.id)) FROM security_dmarc_reports r WHERE r.org_id::text = $1 ORDER BY r.end_at, r.id`},
+	{"security_dmarc_allowed.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_dmarc_allowed r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
+	{"security_origin_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'updated_by' FROM security_origin_settings x WHERE x.org_id::text = $1`},
+	{"security_builds.json", false, `SELECT to_jsonb(b) - 'org_id' - 'api_key_id' || jsonb_build_object('artifacts', (SELECT coalesce(jsonb_agg(to_jsonb(a) - 'org_id' - 'build_id'
+		ORDER BY a.sha256), '[]'::jsonb) FROM security_build_artifacts a WHERE a.build_id = b.id)) FROM security_builds b WHERE b.org_id::text = $1 ORDER BY b.received_at, b.id`},
+	{"security_origin_items.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_origin_items x WHERE x.org_id::text = $1 ORDER BY x.host_id, x.kind, x.name, x.hash`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.
 	{"sso.json", true, `SELECT jsonb_build_object(
 		'connections', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'protocol', c.protocol, 'name', c.name, 'enabled', c.enabled,

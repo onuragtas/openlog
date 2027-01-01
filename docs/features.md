@@ -511,6 +511,11 @@ Every host has a **Security** tab for admins and owners: its open findings first
 An optional **[security sensor](guide/security-sensor.md)** for Linux sees what logs do not say: changed SSH keys, sudo rules, PAM, cron jobs, services and setuid programs, shells connected to the network, and connections outside an
 allowlist it learns and you approve. It reads only, sends hashes and never contents, and when it goes silent that is a finding too.
 
+**[Program origin](guide/program-origin.md)** compares what runs with what your CI built: a program or container image that no build produced is a finding, and one that replaced a program of your CI a critical one. Ready steps for GitHub Actions, GitLab CI and Jenkins. A preview
+shows what would be reported before you switch it on.
+
+**[E-mail senders](guide/dmarc.md)** reads the DMARC reports about your domains, from a mailbox, a file or the API: who sends in your name, what passes, and when it is safe to make the policy stricter.
+
 ## Alerts
 
 ![Incidents](images/alerts-incidents.png)

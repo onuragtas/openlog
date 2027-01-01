@@ -64,11 +64,15 @@ için hedef yoktur.
 | `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner ve `security_reader` rolündeki API anahtarları |
 | `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
 | `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları; elindeki tarama için `scanner` rolü |
+| `security.reports.ingest` | `POST /security/dmarc/reports` ([dmarc.md](/tr/contracts/dmarc)) | admin, owner ve `findings_writer` rolündeki API anahtarları |
+| `security.builds.ingest` | `POST /security/builds` ([program-origin.md](/tr/contracts/program-origin)) | admin, owner ve `build_writer` rolündeki API anahtarları |
 
 Bulgular bir organizasyonun zayıf yerlerini söyler; bu yüzden member ve viewer görmez. Yetkiler `internal/auth/roles.go` içindeki matrisin satırlarıdır;
 tek bir üyeye ayrıca verilemez.
 
-`findings_writer` yalnızca API anahtarları için bir roldür. Böyle bir anahtar sonuç gönderir, başka hiçbir şey yapamaz, okuyamaz da; kendi tarayıcılarında bunu kullan. openlog'un kendi tarayıcısının ayrı rolü ve yetkileri vardır ([scanner.md](/tr/contracts/scanner) §1).
+`findings_writer` yalnızca API anahtarları için bir roldür. Böyle bir anahtar sonuç ve DMARC raporu gönderir, başka hiçbir şey yapamaz, okuyamaz da; kendi tarayıcılarında bunu kullan. openlog'un kendi tarayıcısının ayrı rolü ve yetkileri vardır ([scanner.md](/tr/contracts/scanner) §1).
+
+`build_writer` da yalnızca API anahtarları için bir roldür. Böyle bir anahtar bir CI'ın ne ürettiğini bildirir, başka hiçbir şey yapamaz, okuyamaz da. `findings_writer`'dan ayrıdır, çünkü gönderdiği şey bulguların kaybolmasına yol açar.
 
 `security_reader` da yalnızca API anahtarları için bir roldür. Böyle bir anahtar `viewer` anahtarının okuduklarını okur, ayrıca `security.read` yetkisi vardır ve hiçbir şeyi değiştirmez. Bulguları inceleyen
 araçlarda ([`openlog-mcp`](/tr/operations/mcp) gibi) bunu kullan: bulgu metninin bir kısmını saldırgan seçer ve onu okuyan aracın anahtarı bulgu kapatamamalıdır. Oluşturmak admin veya owner ister.
@@ -157,7 +161,9 @@ log ya da host istemez ve dakikada bir değerlendirilirler. Konu hesaptır (`acc
 | `openlog.signin-code-failures` doğru parola ve yanlış ikinci adım, saatte 5 kez | high |
 | `openlog.signin-many-accounts` bir adresten bir saatte organizasyonun 5 hesabı için başarısız giriş | medium |
 
-Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır.
+Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır. DMARC raporlarıyla ilgili olanlar
+(`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) [dmarc.md](/tr/contracts/dmarc) §3'te, programların kaynağıyla ilgili olanlar (`openlog.program-*`, `openlog.image-unknown-origin`, kategori `program_origin`)
+[program-origin.md](/tr/contracts/program-origin) §5'tedir. Bu kategoriler yalnızca yerleşik kurallar içindir.
 
 ## 5. Değerlendirme {#_5-evaluation}
 
@@ -185,7 +191,7 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending` ve `openlog.host-exploited-package` durumları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
+- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package` ve `openlog.program-changed` durumları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
   mesaj bunu söyler.
 - **Günlük özet:** açılan diğer her şey, `digest_timezone` diliminde `digest_hour` saatinde (varsayılan 08:00 UTC). Yalnızca yeni bir şey varsa gönderilir;
   PagerDuty ve Opsgenie'ye gitmez.
@@ -354,4 +360,4 @@ bulgularının `sources` listesini verir; konsollar açık olana bununla, bir ku
 
 Harita `internal/security/compliance.go` dosyasındadır. Yeni bir yerleşik kural oraya yerleştirilmezse bir test hata verir.
 
-Güvenlik sensörünün tabloları [security-sensor.md](security-sensor.md) içindedir.
+Güvenlik sensörünün tabloları [security-sensor.md](security-sensor.md) içindedir. DMARC raporlarınınki [dmarc.md](/tr/contracts/dmarc), build'lerin ve çalışan programlarınki [program-origin.md](/tr/contracts/program-origin) içindedir.

@@ -520,6 +520,16 @@ söyler. `security_file_heads` ve `security_files` openlog'un her host'un dosyal
 kararı, `security_sensor_streams` olayları kimin okuduğu ve nereye geldiğidir. `security_settings.outbound_alerts` izin listesi kuralını açar. Açıklaması
 [security-sensor.md](/tr/contracts/security-sensor) §4 ve §6'dadır.
 
+## DMARC raporları (`0144_security_dmarc`) {#dmarc-reports-0144-security-dmarc}
+
+`security_dmarc_settings` posta kutusunu, şifreli parolasını, nereye kadar okunduğunu ve hangi pod'un okuduğunu tutar. `security_dmarc_reports` rapor başına bir satırdır; organizasyon, alan adı, raporlayan ve rapor kimliğiyle benzersizdir.
+`security_dmarc_rows` o raporda her adresin ne gönderdiğidir (30 gün). `security_dmarc_allowed` geçememesine izin verilen göndericilerdir. Açıklaması [dmarc.md](/tr/contracts/dmarc) içindedir.
+
+## Programların kaynağı (`0145_security_program_origin`, `0146_build_writer_role`) {#origin-of-programs-0145-security-program-origin-0146-build-writer-role}
+
+`security_builds` ve `security_build_artifacts` bir CI'ın ne ürettiğidir (400 gün; ürettiği bir şey çalıştığı sürece daha uzun). `security_origin_items` her host'ta neyin çalıştığını sonucuyla, `security_origin_hosts` host'un bunu en son ne zaman bildirdiğini,
+`security_origin_settings` neyin CI'dan gelmesi gerektiğini tutar. `0146`, `build_writer` API anahtarı rolünü ekler; eski bir api pod'u böyle bir anahtarı viewer sayar. Açıklaması [program-origin.md](/tr/contracts/program-origin) içindedir.
+
 ## Job izleme (`0096_job_monitors`) {#job-monitoring-0096-job-monitors}
 
 `job_monitors` tanımdır (ad, takvim türü, cron ifadesi ve saat dilimi veya raporlama

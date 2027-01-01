@@ -473,6 +473,11 @@ Her sunucuda admin ve owner için bir **Güvenlik** sekmesi vardır: sensör ols
 Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, cron işi, servis ve setuid programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
 izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.
 
+**[Program kaynağı](/tr/guide/program-origin)** çalışanları CI'ınızın ürettikleriyle karşılaştırır: hiçbir build'den çıkmamış program ya da container image bulgu, CI'ınızın programının yerine geçen ise kritik bulgudur. GitHub Actions, GitLab CI ve Jenkins için hazır adımlar vardır. Önizleme,
+açmadan önce neyin bildirileceğini gösterir.
+
+**[E-posta göndericileri](/tr/guide/dmarc)** alan adlarınızla ilgili DMARC raporlarını bir posta kutusundan, dosyadan ya da API'den okur: adınıza kim gönderiyor, ne geçiyor ve politikayı sıkılaştırmak ne zaman güvenli.
+
 ## Alerts {#alerts}
 
 ![Incident'lar](../images/alerts-incidents.png)
