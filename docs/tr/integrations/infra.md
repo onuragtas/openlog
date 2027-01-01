@@ -52,6 +52,7 @@ gider (paket veritabanı mtime'ı, systemd unit dizinleri, dinlenen port kümesi
 | `process` | `/proc/<pid>/{stat,exe,cmdline,status,cgroup}`, executable'a göre gruplanır; `command` = argv0 basename (örn. `/usr/bin/redis-check-rdb` için `redis-server`) |
 | `user` | `/etc/passwd` (ad, uid, gid, home, shell) |
 | `network_interface` | `/sys/class/net` + arayüz adresleri |
+| `network_neighbor` | kernel'in zaten tanıdığı diğer makineler: komşu tablosu (netlink ya da `/proc/net/arp`), `/proc/net/{tcp,tcp6}` içindeki kurulu bağlantılar ve varsayılan ağ geçidi. Yalnız özel adresler; bulmak için hiçbir şey gönderilmez. `inventory.neighbors: false` kapatır ([sözleşme](/tr/contracts/discovery)) |
 | `mount` | `mountinfo` |
 | `container` | `containers.docker_socket` üzerinden Docker Engine API `GET /containers/json?all=1` (id, ad, imaj, imaj id, durum, sağlık, oluşturulma, başlama/bitiş, yeniden başlatma sayısı, çıkış kodu, değeri ≤ 256 bayt label'lar, portlar); containerd/CRI-O container'ları `containers.cri_sockets` üzerinden CRI `runtime.v1` API'si ile (`ListContainers`, `ContainerStatus`) (`runtime` `containerd`/`cri-o`, Kubernetes pod/namespace/container label'ları, yeniden başlatma sayısı annotation'ı, log yolu), Docker'ınkilerle birleştirilir |
 | `discovered_service` | discovery motoru (aşağıda); `command` ve kuralın `log_paths` değerini içerir |

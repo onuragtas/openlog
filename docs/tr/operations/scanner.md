@@ -155,7 +155,15 @@ Testler gerçek bir hesaba karşı değil, taklit bir API'ye karşı denendi. İ
 
 SPF, DMARC ve DKIM sistemin DNS'i üzerinden okunur. Sertifikalar [crt.sh](https://crt.sh)'ten gelir; crt.sh böylece alan adlarını öğrenir. **Alan adlarının sertifikalarına bak** seçeneğini kapatmak bunu dışarıda bırakır. crt.sh sık sık meşguldür ve tarama o zaman yarım kalır.
 
-## 7. Bir şey ters gittiğinde {#_7-when-something-is-wrong}
+## 7. Bir ağda kimler var {#_7-who-is-on-a-network}
+
+Agent'ı olmayan makineleri bulmak için **Özel ağ** türünde bir hedef ekleyin: sunucularınızdan birinin içinde olduğu, en çok /22 büyüklüğünde özel bir ağ. Tarayıcı her adrese birkaç bağlantı açar ve açık aramaz. Saniyede 30 istekle bir /22 yaklaşık 8 dakika sürer.
+Sonuç bulguların arasında değil, **Envanter → Agent'ı olmayan makineler** altındadır. Agent'ı olan sunuculara dokunulmaz.
+
+Sunucularınız zaten tanıdıkları makineleri bu olmadan da bildirir; önce orada eksik olup olmadığına bakın. Tarayıcı ile ağ arasındaki firewall makineleri gizler; her adres adına cevap veren bir firewall taramayı kısmi yapar. Container'da çalışan tarayıcı donanım adreslerini göremez; hiçbir sunucunun da görmediği
+bir makine bu yüzden yalnız adresiyle bilinir. Ayrıntı: [contracts/discovery.md](/tr/contracts/discovery).
+
+## 8. Bir şey ters gittiğinde {#_8-when-something-is-wrong}
 
 | Gördüğün | Nedeni |
 |---|---|

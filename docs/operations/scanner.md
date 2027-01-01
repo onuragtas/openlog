@@ -155,7 +155,15 @@ The checks were tested against a simulated API, not against a real account. Look
 
 SPF, DMARC and DKIM are read through the system's DNS. Certificates come from [crt.sh](https://crt.sh), which learns the names of your domains that way; switch **Look for certificates of the domains** off to leave them out. crt.sh is often busy, and the scan is then partial.
 
-## 7. When something is wrong
+## 7. Who is on a network
+
+Add a target of the kind **Private network** to find machines that have no agent: a private network of at most /22 that one of your hosts is in. The scanner opens a few connections to each address and looks for no holes. With 30 requests per second a /22 takes about 8 minutes.
+The result is under **Inventory → Machines without an agent**, not among the findings. Hosts that have an agent are left alone.
+
+Your hosts report the machines they already know without this, so first look whether something is missing there. A firewall between the scanner and the network hides machines; one that answers for every address makes the scan partial. Run from a container the scanner cannot see hardware addresses, so a machine that no host sees
+either is known by its address only. Details: [contracts/discovery.md](../contracts/discovery.md).
+
+## 8. When something is wrong
 
 | You see | Reason |
 |---|---|

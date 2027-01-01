@@ -124,6 +124,7 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-silent` | T1562.001 | high, sent at once |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | medium |
 | `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium, medium, high (sent at once) |
+| `openlog.machine-new` a machine without an agent on a known network, off until switched on ([discovery.md](discovery.md) §5) | T1200 | medium |
 
 More than 50 unexplained changes of one category in one report are 50 findings and one that says how many there were.
 

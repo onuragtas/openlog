@@ -1,6 +1,6 @@
 # Contract: Security scanner (D-162, D-170)
 
-`openlog-scanner` is an optional container that looks at hosts, domains, container images and GitHub accounts and sends what it finds to
+`openlog-scanner` is an optional container that looks at hosts, domains, container images, GitHub accounts and private networks and sends what it finds to
 openlog as [security findings](security.md). openlog decides what is scanned, when and for how long; the scanner asks for the scan that is due.
 
 This file is binding for the tables `security_scan_*` and `security_scanners` (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`), the packages
@@ -49,7 +49,7 @@ and scanning stops until somebody agrees again.
 | Setting | Default | Meaning |
 |---|---|---|
 | `disabled_scans` | none | scans that are not handed out. This is also how OpenVAS is switched off while its engine runs |
-| `nuclei_rate` | 30 | requests per second of Nuclei |
+| `nuclei_rate` | 30 | requests per second of Nuclei, and connections per second of a network discovery |
 | `ct_url` | `https://crt.sh` | certificate log search, `https` only; `off` = none |
 | `github_api_url` | `https://api.github.com` | `https` only |
 | `github_token` | none | write-only |
@@ -73,6 +73,7 @@ Only what an admin added is scanned, at most 100 targets. Each is checked when i
 | `domain` | `nuclei`, `domain` | the proof is found, and every address the name resolves to is public |
 | `image` | `trivy` | it is a complete reference; its registry may be public or private |
 | `github` | `github` | an account or repository; what can be seen depends on the token |
+| `network` | `discovery` | a private IPv4 network of at most /22 in which a host of the organization reported an address in the last 24 hours ([discovery.md](discovery.md) §3) |
 
 - **Addresses are an allowlist** (`internal/scantarget`). A host's is in `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` or `fc00::/7`; a domain's is global unicast. Always refused:
   ranges, loopback, link-local, multicast, cloud metadata services (also those inside allowed ranges, such as `fd00:ec2::254`), shared and documentation
@@ -134,6 +135,7 @@ So a feed update that renames a check or changes its severity updates the findin
 | Trivy | known vulnerabilities of the packages in the image, read from the registry without a login | what has no fix yet, unless it is critical |
 | GitHub | branch protection and rulesets, workflow permissions, allowed actions, deploy keys, webhooks, outside collaborators, workflows whose last change did not come through a merged pull request, unsigned releases; for an organization also two-factor authentication and the base permission | forks and archived repositories |
 | Domain | SPF, DMARC, DKIM, and the issuers of valid certificates in the public certificate logs | DKIM selectors that are neither common nor given: they cannot be listed |
+| Discovery | who is on a private network: a few TCP connections per address, the SSH greeting, certificate and page title. Its result are [machines without an agent](discovery.md), not findings | everything that looks for holes; addresses that have an agent |
 
 **Quality of detection** is how sure a check is: 100 for one that used the hole, 30 for one that guessed from a version number. Distributions fix holes without changing
 the version, so most of the guesses are wrong, and 70 hides them.

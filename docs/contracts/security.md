@@ -342,6 +342,7 @@ Accepted risks are counted in `accepted` and do not open a control. Each control
 | Check | Watches while |
 |---|---|
 | `rule:<id>`, one per built-in rule (§4) | it is switched on, the rules ran without an error in the last hour, and a system log arrived in the last 24 hours |
+| `rule:openlog.machine-new` | the same rules run, it is switched on ([discovery.md](discovery.md) §5), and a host reported neighbours in the last 24 hours |
 | `system_logs` | a host sent its system log in the last 24 hours |
 | `host_inventory` | a host sent an inventory in the last 24 hours |
 | `host_vulnerabilities`, `app_libraries` | the advisories were synced in the last 7 days, and there is a host with an inventory or a running service with a library list |

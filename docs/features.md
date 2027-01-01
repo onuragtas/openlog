@@ -473,6 +473,9 @@ and say so.
 One question across the whole fleet — *which hosts have openssl?* — answered from the snapshots the agents
 already send, with the installed version per host.
 
+**[Machines without an agent](contracts/discovery.md)** shows what is on your networks and not in openlog: the machines your hosts already know from their neighbour table and their connections, and, if an admin asks for it, what the scanner finds
+in a private network. Each has a guess of its system with the reason, who saw it and since when; you decide whether to install an agent, or why not. The entry closes by itself when the agent reports. Hosts that lack the security sensor are on the same page.
+
 ---
 
 ## Fleet

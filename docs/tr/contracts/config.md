@@ -714,7 +714,7 @@ Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operation
 | `OPENLOG_SCANNER_ENROLL_CODE` / `OPENLOG_SCANNER_ENROLL_CODE_FILE` | `` | Konsoldan alınan tek kullanımlık kod; henüz anahtar yoksa kullanılır. `openlog-scanner -enroll` kodu standart girdiden okur |
 | `OPENLOG_SCANNER_STATE_DIR` | `/var/lib/openlog-scanner` | O anahtarı tuttuğu yer; volume olmalıdır |
 | `OPENLOG_SCANNER_INSTANCE` | host adı | Bu tarayıcının konsoldaki adı |
-| `OPENLOG_SCANNER_SCANS` | `` | `trivy`, `nuclei`, `openvas`, `github`, `domain` içinden virgülle ayrılmış seçim; boş = kurulu olanların hepsi. Konsol |
+| `OPENLOG_SCANNER_SCANS` | `` | `trivy`, `nuclei`, `openvas`, `github`, `domain`, `discovery` içinden virgülle ayrılmış seçim; boş = kurulu olanların hepsi. Konsol |
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | Ne sıklıkta iş istediği (5–3600) |
 | `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Nuclei'nin saniyedeki istek sayısı (1–500). Konsol |
 | `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Sertifika kayıtlarında arama; `off` = sertifikalara bakılmaz. Konsol |

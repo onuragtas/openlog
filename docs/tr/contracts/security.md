@@ -340,6 +340,7 @@ Kabul edilen riskler `accepted` içinde sayılır ve maddeyi açık yapmaz. Her 
 | Kontrol | Ne zaman izler |
 |---|---|
 | `rule:<id>`, her yerleşik kural için bir tane (§4) | kural açık, kurallar son bir saatte hatasız çalışmış ve son 24 saatte sistem logu gelmiş |
+| `rule:openlog.machine-new` | aynı kurallar çalışıyor, açılmış ([discovery.md](/tr/contracts/discovery) §5) ve son 24 saatte bir host komşularını bildirmiş |
 | `system_logs` | son 24 saatte bir host sistem logunu göndermiş |
 | `host_inventory` | son 24 saatte bir host envanter göndermiş |
 | `host_vulnerabilities`, `app_libraries` | duyurular son 7 günde eşitlenmiş; envanteri olan bir host ya da kütüphane listesi olan, çalışan bir servis var |

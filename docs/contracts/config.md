@@ -715,7 +715,7 @@ Variables marked "console" can be set under **Security → Scanner** instead; a 
 | `OPENLOG_SCANNER_ENROLL_CODE` / `OPENLOG_SCANNER_ENROLL_CODE_FILE` | `` | One-time code from the console, used when there is no key yet. `openlog-scanner -enroll` reads it from standard input |
 | `OPENLOG_SCANNER_STATE_DIR` | `/var/lib/openlog-scanner` | Where it keeps that key; has to be a volume |
 | `OPENLOG_SCANNER_INSTANCE` | host name | Name of this scanner in the console |
-| `OPENLOG_SCANNER_SCANS` | `` | Comma-separated subset of `trivy`, `nuclei`, `openvas`, `github`, `domain`; empty = everything that is set up. Console |
+| `OPENLOG_SCANNER_SCANS` | `` | Comma-separated subset of `trivy`, `nuclei`, `openvas`, `github`, `domain`, `discovery`; empty = everything that is set up. Console |
 | `OPENLOG_SCANNER_POLL_SECONDS` | `60` | How often it asks for work (5–3600) |
 | `OPENLOG_SCANNER_NUCLEI_RATE` | `30` | Requests per second of Nuclei (1–500). Console |
 | `OPENLOG_SCANNER_CT_URL` | `https://crt.sh` | Certificate log search; `off` = certificates are not looked at. Console |

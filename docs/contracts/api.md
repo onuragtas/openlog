@@ -84,6 +84,7 @@ means the operation needs a signed-in user whatever the key's role.
 | Delete any error group comment | | | ✓ | ✓ | ✓ |
 | Create, change and delete service level objectives (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
 | Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` reads only) |
+| Decide about machines without an agent (`PUT /machines/*`), `GET /machines/without-sensor` | | | ✓ | ✓ | ✓ |
 | Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`; `scanner` for the scan it holds) |
 | Choose what is scanned (`/security/scanner/settings`, `/options`, `/targets`), set up and remove a scanner (`/codes`, `/scanners`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -2170,14 +2171,17 @@ request and response shapes in `openapi.yaml`.
 | `PUT /security/scanner/options` | what scanners take from the console; the GitHub token goes in and never comes out |
 | `POST /security/scanner/codes` · `DELETE …/{id}` · `DELETE /security/scanner/scanners/{id}` | one-time code for a new scanner; remove a scanner and revoke its key |
 | `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | targets, proof of a domain, scan now |
-| `GET /security/scanner/candidates` | hosts with their addresses, and images that containers run |
+| `GET /security/scanner/candidates` | hosts with their addresses, images that containers run, and networks that hosts are in |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | scans; stop one; log lines it caused that were not reported |
-| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | `openlog-scanner` only: take work, report |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` | `openlog-scanner` only: take work, report, send the machines of a discovery |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | `openlog-scanner` only: exchange a code for its key (no login, limited per address); its settings |
 | `GET /security/compliance` | controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A with what watches them and what is open; [security.md](security.md) §11 |
 | `GET /security/sensors` · `GET`, `DELETE /security/sensors/{host_id}` · `POST …/baseline` | hosts with the security sensor; one of them with its files; remove; take the next report as the new state ([security-sensor.md](security-sensor.md)) |
 | `GET /security/events?host_id=` | programs and connections of a host: `kind`, `q`, `from`, `to`, `limit` (50, max 200) |
 | `GET /security/outbound` · `POST /security/outbound/rules` · `DELETE …/rules/{id}` · `PUT /security/outbound/alerts` | outbound allowlist, its proposals, and whether a connection outside it is a finding |
+| `GET /machines` | machines on the networks that have no agent ([discovery.md](discovery.md)): `state` (`new`, `install`, `cannot_install`, `not_ours`, `ignored`, or `closed`), `q`; `sort` (`last_seen` default, `first_seen`, `address`, `name`), `dir`, `limit` (50, max 200), `offset`. For everybody who reads telemetry |
+| `PUT /machines/state` · `PUT /machines/settings` | decide about up to 200 machines: `{"ids", "state", "reason"?, "until"?}`; whether a new one is a finding: `{"alert_new"}` |
+| `GET /machines/without-sensor` | Linux hosts that never had the security sensor |
 | `POST /security/results` · `POST /security/results/sarif` | results of a scanner |
 
 ## Vulnerabilities

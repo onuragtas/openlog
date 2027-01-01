@@ -436,6 +436,9 @@ OQL'den yapılan dashboard'lar; satır başına görünürlük, içerik özeti v
 
 Tüm filoya tek soru (*hangi makinelerde openssl var?*), ajanların zaten gönderdiği anlık görüntülerden cevaplanır; makine başına kurulu sürümle birlikte.
 
+**[Agent'ı olmayan makineler](/tr/contracts/discovery)** ağlarınızda olup openlog'da olmayanı gösterir: sunucularınızın komşu tablosundan ve bağlantılarından zaten tanıdığı makineler ve bir admin isterse tarayıcının özel bir ağda buldukları.
+Her birinde sistemin tahmini gerekçesiyle, kimin ve ne zamandan beri gördüğü yazar; agent kurulacak mı, kurulmayacaksa neden, siz karar verirsiniz. Agent veri gönderince kayıt kendiliğinden kapanır. Güvenlik sensörü olmayan sunucular da aynı sayfadadır.
+
 ---
 
 ## Fleet {#fleet}
