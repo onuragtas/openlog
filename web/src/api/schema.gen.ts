@@ -1782,7 +1782,7 @@ export interface paths {
         };
         /** @description Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404. */
         get: operations["getSecurityReviewSettings"];
-        /** @description Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
+        /** @description Signed-in admins only, on a device after a step-up. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
         put: operations["updateSecurityReviewSettings"];
         post?: never;
         delete?: never;
@@ -1800,7 +1800,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
+        /** @description Signed-in admins only, on a device after a step-up. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
         post: operations["testSecurityReviewSettings"];
         delete?: never;
         options?: never;
@@ -1887,7 +1887,7 @@ export interface paths {
         /** @description Facts that people wrote down for reviews, newest first. An older server answers 404. */
         get: operations["listSecurityReviewNotes"];
         put?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.create. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.create. */
         post: operations["createSecurityReviewNote"];
         delete?: never;
         options?: never;
@@ -1903,10 +1903,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.update. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.update. */
         put: operations["updateSecurityReviewNote"];
         post?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.delete. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.delete. */
         delete: operations["deleteSecurityReviewNote"];
         options?: never;
         head?: never;
@@ -2294,7 +2294,7 @@ export interface paths {
         /** @description Addresses blocked at the organization's firewalls (blocking.md). A block that has ended and is still at a firewall is among the active ones. Admin or higher. */
         get: operations["listSecurityBlocks"];
         put?: never;
-        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create. */
+        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin only. In a browser with the password and the code of two-factor sign-in, and an account without a password needs a sign-in of the last 10 minutes; on a device after a step-up, which stands for both. Audit event security.block.create. */
         post: operations["createSecurityBlock"];
         delete?: never;
         options?: never;
@@ -2311,7 +2311,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only. */
+        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins only, on a device after a step-up. */
         post: operations["checkSecurityBlock"];
         delete?: never;
         options?: never;
@@ -2348,7 +2348,7 @@ export interface paths {
         /** @description Where addresses can be blocked, and the addresses that never are. Admin or higher. */
         get: operations["listSecurityFirewalls"];
         put?: never;
-        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create. */
+        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins only, on a device after a step-up. Audit event security.firewall.create. */
         post: operations["createSecurityFirewall"];
         delete?: never;
         options?: never;
@@ -2364,7 +2364,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update. */
+        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins only, on a device after a step-up. Audit event security.block.protected.update. */
         put: operations["setSecurityProtectedAddresses"];
         post?: never;
         delete?: never;
@@ -2383,10 +2383,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update. */
+        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.update. */
         put: operations["updateSecurityFirewall"];
         post?: never;
-        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete. */
+        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.delete. */
         delete: operations["deleteSecurityFirewall"];
         options?: never;
         head?: never;
@@ -2404,7 +2404,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only. */
+        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins only, on a device after a step-up. */
         post: operations["checkSecurityFirewall"];
         delete?: never;
         options?: never;
@@ -2423,9 +2423,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create. */
+        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.create. */
         post: operations["createSecurityFirewallToken"];
-        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke. */
+        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.revoke. */
         delete: operations["revokeSecurityFirewallToken"];
         options?: never;
         head?: never;
@@ -2461,7 +2461,7 @@ export interface paths {
         /** @description Custom checks: queries that hosts run on databases of the organization, and watches over database logs, with their newest result (custom-checks.md). Admin or higher. Missing from older servers. */
         get: operations["listSecurityChecks"];
         put?: never;
-        /** @description Creates a check, switched on. Signed-in admins only. Audit event security.check.create. */
+        /** @description Creates a check, switched on. Signed-in admins only, on a device after a step-up. Audit event security.check.create. */
         post: operations["createSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2512,7 +2512,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only. Audit event security.check.test, with the query. */
+        /** @description Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only, on a device after a step-up. Audit event security.check.test, with the query. */
         post: operations["testSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2550,10 +2550,10 @@ export interface paths {
         };
         /** @description A check with its versions and the history of its results. Admin or higher. */
         get: operations["getSecurityCheck"];
-        /** @description Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only. Audit event security.check.update. */
+        /** @description Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only, on a device after a step-up. Audit event security.check.update. */
         put: operations["updateSecurityCheck"];
         post?: never;
-        /** @description Deletes the check, its versions and its history; its findings stay. Signed-in admins only. Audit event security.check.delete. */
+        /** @description Deletes the check, its versions and its history; its findings stay. Signed-in admins only, on a device after a step-up. Audit event security.check.delete. */
         delete: operations["deleteSecurityCheck"];
         options?: never;
         head?: never;
@@ -2570,7 +2570,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin. Audit events security.check.enable, .disable. */
+        /** @description Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin, on a device after a step-up. Audit events security.check.enable, .disable. */
         put: operations["setSecurityCheckEnabled"];
         post?: never;
         delete?: never;
@@ -2590,7 +2590,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Makes an old version the newest one. Signed-in admins only. Audit event security.check.restore. */
+        /** @description Makes an old version the newest one. Signed-in admins only, on a device after a step-up. Audit event security.check.restore. */
         post: operations["restoreSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2787,7 +2787,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only. Audit event security.scanner.options.update. */
+        /** @description Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only, on a device after a step-up. Audit event security.scanner.options.update. */
         put: operations["updateSecurityScannerOptions"];
         post?: never;
         delete?: never;
@@ -2805,7 +2805,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only. Audit event security.scanner.code.create. */
+        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.create. */
         post: operations["createSecurityScannerCode"];
         delete?: never;
         options?: never;
@@ -2825,7 +2825,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Makes an unused code worthless. Signed-in admins only. Audit event security.scanner.code.delete. */
+        /** @description Makes an unused code worthless. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.delete. */
         delete: operations["deleteSecurityScannerCode"];
         options?: never;
         head?: never;
@@ -2844,7 +2844,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only. Audit events security.scanner.remove, api_key.revoke. */
+        /** @description Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only, on a device after a step-up. Audit events security.scanner.remove, api_key.revoke. */
         delete: operations["removeSecurityScanner"];
         options?: never;
         head?: never;
@@ -3020,7 +3020,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only. Admin or higher. */
+        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only, on a device after a step-up. Admin or higher. */
         post: operations["createSecurityTelegramCode"];
         delete?: never;
         options?: never;
@@ -4401,7 +4401,8 @@ export interface paths {
          *     membership role, **except** that every operation marked user-only is refused whatever that role is:
          *     members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
          *     own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-         *     access. It needs no `X-CSRF-Token`.
+         *     access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
+         *     `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
          *
          *     Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
          *     than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -4426,6 +4427,33 @@ export interface paths {
         /** @description Second step of a device sign-in with two-factor sign-in on. Answers like device. Older servers have no such step. */
         post: operations["loginDeviceCode"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/device/elevation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove again who holds this device (step-up, D-181)
+         * @description Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
+         *     `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
+         *     prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
+         *     endpoint and refuse those operations to every device.
+         *
+         *     `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
+         *     without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
+         */
+        post: operations["elevateDevice"];
+        /** @description Ends the elevation of this device session now. Doing it again changes nothing. Audit event device.elevation_end. */
+        delete: operations["endDeviceElevation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6912,7 +6940,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Organizations of the installation (superadmin) */
+        /** Organizations of the installation (superadmin; on a device after a step-up) */
         get: operations["listOperatorOrgs"];
         put?: never;
         post?: never;
@@ -6991,7 +7019,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Let the organization scan although the installation is open to others (audit org.scanner.allow) */
+        /** Let the organization scan although the installation is open to others (superadmin, on a device after a step-up; audit org.scanner.allow) */
         post: operations["allowOrgScanner"];
         delete?: never;
         options?: never;
@@ -10000,8 +10028,11 @@ export interface components {
             note?: string;
         };
         OperatorMe: {
+            /** @description False for a device session */
             operator: boolean;
             saas_mode: boolean;
+            /** @description The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers. */
+            scanner_permission?: boolean;
         };
         OperatorReason: {
             /** @description Written to the organization's audit log */
@@ -10047,6 +10078,8 @@ export interface components {
              */
             last_ingest_at: string | null;
             open_flags: number;
+            /** @description The organization may use openlog-scanner although the installation is open to others. Missing from older servers. */
+            scanner_allowed?: boolean;
         };
         OperatorOrgList: {
             organizations: components["schemas"]["OperatorOrg"][];
@@ -10210,7 +10243,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong";
+                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong" | "step_up_required" | "wrong_password";
                 message: string;
                 /** @description Present (true) on storage_unavailable; the same request is expected to succeed later. */
                 retryable?: boolean;
@@ -13905,6 +13938,12 @@ export interface components {
             /** @description The six digits of the authenticator app or a recovery code */
             code: string;
         };
+        StepUp: {
+            /** @description The account has a password to confirm with. Without one the person uses the web console. */
+            available: boolean;
+            /** @description Until when this device session may do the operations that need a step-up in this organization; null = not now. */
+            elevated_until: components["schemas"]["Timestamp"] | null;
+        };
         Me: {
             /** @enum {string} */
             auth: "session" | "api_key" | "license_key" | "device";
@@ -13927,6 +13966,8 @@ export interface components {
                 available: boolean;
                 recovery_codes_left: number;
             } | null;
+            /** @description Only in the answer to a device session. Missing from older servers, which refuse a device what would need it. */
+            step_up?: components["schemas"]["StepUp"];
             /** @description Send as X-CSRF-Token on mutating cookie-authenticated requests. Null for API keys and for device sessions, which authenticate with a bearer token and need none. */
             csrf_token: string | null;
         };
@@ -21188,7 +21229,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         checks: components["schemas"]["SecurityCheck"][];
-                        /** @description This caller may write checks; it takes a signed-in browser session */
+                        /** @description This caller may write checks; a device session after a step-up */
                         can_manage: boolean;
                     };
                 };
@@ -25153,6 +25194,61 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["Unavailable"];
+        };
+    };
+    elevateDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    password: string;
+                    /** @description The six digits of the authenticator app or a recovery code. Each works once. */
+                    code?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Elevated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUp"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    endDeviceElevation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     signup: {

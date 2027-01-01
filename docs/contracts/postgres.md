@@ -136,6 +136,10 @@ membership role, the same revocation, so `GET /api/v1/sessions` lists a phone be
 `DELETE /api/v1/sessions/{id}` signs it out. `kind` is what `auth.Allow` reads to refuse a device every
 user-only operation ([api.md](api.md), [11-mobile-console.md](../plan/11-mobile-console.md) §3.2).
 
+### `device_elevations` (`0152_device_elevation`)
+`session_id` (primary key, cascades), `org_id`, `credential`, `created_at`, `expires_at`. For ten minutes a device session may do the operations of [Step-up on a device](api.md#step-up-on-a-device) in one organization (D-181).
+`credential` is a SHA-256 over the password hash and the time the second factor was turned on, so that a change of either ends it. Rows are deleted a day after they expire. An older api pod does not know the table and refuses these operations to every device.
+
 ### `invitations`
 `id`, `org_id`, `email`, `role`, `token_hash` (UNIQUE), `invited_by`, `created_at`, `expires_at`
 (`OPENLOG_INVITATION_TTL`), `accepted_at`, `accepted_by`, `revoked_at`. At most one pending invitation

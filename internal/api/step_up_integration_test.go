@@ -1,0 +1,278 @@
+//go:build integration
+
+package api
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/onuragtas/openlog/internal/auth"
+	"github.com/onuragtas/openlog/internal/operator"
+	"github.com/onuragtas/openlog/internal/quota"
+	"github.com/onuragtas/openlog/internal/security/aireview"
+	"github.com/onuragtas/openlog/internal/telegrambot"
+)
+
+const noID = "00000000-0000-0000-0000-000000000000"
+
+type operation struct {
+	method, path string
+	body         any
+}
+
+// stepUpOperations is every operation that a phone may do after a step-up. With a body that is not good, because only who may is asked here.
+var stepUpOperations = []operation{
+	{"POST", "/api/v1/security/blocks", map[string]any{"address": "x"}},
+	{"POST", "/api/v1/security/blocks/check", map[string]any{"address": "x"}},
+	{"POST", "/api/v1/security/firewalls", map[string]any{"kind": "x"}},
+	{"PUT", "/api/v1/security/firewalls/protected", map[string]any{"protected": []string{"x"}}},
+	{"PUT", "/api/v1/security/firewalls/" + noID, map[string]any{"kind": "x"}},
+	{"DELETE", "/api/v1/security/firewalls/" + noID, nil},
+	{"POST", "/api/v1/security/firewalls/" + noID + "/check", nil},
+	{"POST", "/api/v1/security/firewalls/" + noID + "/token", nil},
+	{"DELETE", "/api/v1/security/firewalls/" + noID + "/token", nil},
+	{"PUT", "/api/v1/security/review-settings", map[string]any{"provider": "x"}},
+	{"POST", "/api/v1/security/review-settings/test", map[string]any{"provider": "x"}},
+	{"POST", "/api/v1/security/review-notes", map[string]any{}},
+	{"PUT", "/api/v1/security/review-notes/" + noID, map[string]any{}},
+	{"DELETE", "/api/v1/security/review-notes/" + noID, nil},
+	{"POST", "/api/v1/security/scanner/codes", map[string]any{}},
+	{"DELETE", "/api/v1/security/scanner/codes/" + noID, nil},
+	{"DELETE", "/api/v1/security/scanner/scanners/" + noID, nil},
+	{"PUT", "/api/v1/security/scanner/options", map[string]any{"nuclei_rate": -1}},
+	{"POST", "/api/v1/security/telegram/code", map[string]any{"channel_id": noID}},
+	{"POST", "/api/v1/security/checks", map[string]any{}},
+	{"POST", "/api/v1/security/checks/tests", map[string]any{}},
+	{"GET", "/api/v1/security/checks/tests/" + noID, nil},
+	{"PUT", "/api/v1/security/checks/" + noID, map[string]any{}},
+	{"DELETE", "/api/v1/security/checks/" + noID, nil},
+	{"POST", "/api/v1/security/checks/" + noID + "/restore", map[string]any{}},
+	{"GET", "/api/v1/operator/orgs", nil},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-scanner", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-scanner", map[string]any{"reason": "asked for it"}},
+}
+
+// browserOnly is a sample of what stays with the browser whatever the phone proved. TestStepUpOpensOnlyWhatIsListed has the whole matrix.
+var browserOnly = []operation{
+	{"POST", "/api/v1/api-keys", map[string]any{"name": "x"}},
+	{"POST", "/api/v1/license-keys", map[string]any{"name": "x"}},
+	{"POST", "/api/v1/invitations", map[string]any{"email": "x@example.com", "role": "member"}},
+	{"POST", "/api/v1/auth/password", map[string]any{"current_password": ownerPassword, "new_password": "another long password"}},
+	{"GET", "/api/v1/sessions", nil},
+	{"PUT", "/api/v1/security/scanner/settings", map[string]any{}},
+	{"POST", "/api/v1/security/scanner/targets", map[string]any{}},
+	{"GET", "/api/v1/security/scanner/candidates", nil},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/suspend", map[string]any{"reason": "asked for it"}},
+	{"GET", "/api/v1/operator/orgs/" + noID, nil},
+}
+
+func errorCode(b []byte) string {
+	var v struct{ Error struct{ Code string } }
+	_ = json.Unmarshal(b, &v)
+	return v.Error.Code
+}
+
+type stepUpEnv struct{ *setupEnv }
+
+func newStepUpEnv(t *testing.T) *stepUpEnv {
+	e := &stepUpEnv{newBlockingEnv(t)}
+	e.s.SetTelegram(telegrambot.NewStore(e.pool, nil))
+	e.s.SetSecurityReviews(aireview.Options{BaseURL: "http://127.0.0.1:1"})
+	catalog, err := quota.ParseCatalog("", "")
+	e.must(err)
+	e.s.SetUsage(UsageDeps{Superadmin: func(m string) bool { return m == e.aMail }})
+	e.s.SetOperator(OperatorDeps{Store: operator.Store{Pool: e.pool}, Catalog: catalog})
+	e.a.h, e.b.h = e.s.srv.Handler, e.s.srv.Handler
+	return e
+}
+
+func (e *stepUpEnv) phone(name string) (*client, deviceLoginJSON) {
+	e.Helper()
+	c := e.anyone()
+	in := read[deviceLoginJSON](e.setupEnv, e.call(c, "POST", "/api/v1/auth/device", map[string]string{"email": e.aMail, "password": ownerPassword, "device_name": name}, 201))
+	c.bearer = in.Token
+	return c, in
+}
+
+const elevationPath = "/api/v1/auth/device/elevation"
+
+func (e *stepUpEnv) elevate(c *client) {
+	e.Helper()
+	if x := read[stepUpJSON](e.setupEnv, e.call(c, "POST", elevationPath, map[string]any{"password": ownerPassword}, 200)); x.ElevatedUntil == nil {
+		e.Fatal("no end of the elevation")
+	}
+}
+
+// refused checks that c is asked for a step-up for every operation.
+func (e *stepUpEnv) refused(what string, c *client) {
+	e.Helper()
+	for _, x := range stepUpOperations {
+		if rec := c.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != string(auth.CodeStepUpRequired) {
+			e.Errorf("%s: %s %s: %d %s", what, x.method, x.path, rec.Code, rec.Body)
+		}
+	}
+}
+
+func TestStepUpOfADevice(t *testing.T) {
+	e := newStepUpEnv(t)
+	phone, in := e.phone("Work phone")
+	if in.Me.StepUp == nil || !in.Me.StepUp.Available || in.Me.StepUp.ElevatedUntil != nil {
+		t.Fatalf("%+v", in.Me.StepUp)
+	}
+	tablet, _ := e.phone("Tablet")
+	e.refused("no elevation", phone)
+	key := &client{t: t, h: phone.h, bearer: createKey(t, e.a, "admin", "admin")}
+	e.call(key, "POST", elevationPath, map[string]any{"password": ownerPassword}, 403)
+	e.call(e.a, "POST", elevationPath, map[string]any{"password": ownerPassword}, 403)
+
+	// The same person is an admin of another organization.
+	if _, err := e.pool.Exec(t.Context(), `INSERT INTO memberships (org_id, user_id, role) SELECT $1, id, 'admin' FROM users WHERE email = $2`, e.bOrg, e.aMail); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := *phone
+	elsewhere.org = e.bOrg
+
+	e.elevate(phone)
+	for _, x := range stepUpOperations {
+		if rec := phone.do(x.method, x.path, x.body); rec.Code == 401 || rec.Code == 403 || rec.Code >= 500 {
+			t.Errorf("elevated: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
+		}
+	}
+	for _, x := range browserOnly {
+		if rec := phone.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != "permission_denied" {
+			t.Errorf("elevated, outside the list: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
+		}
+	}
+	e.refused("another device", tablet)
+	e.refused("another organization", &elsewhere)
+	for _, x := range stepUpOperations {
+		if rec := key.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != "permission_denied" {
+			t.Errorf("API key: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
+		}
+	}
+	if me := read[meJSON](e.setupEnv, e.call(phone, "GET", "/api/v1/auth/me", nil, 200)); me.StepUp == nil || me.StepUp.ElevatedUntil == nil {
+		t.Fatalf("%+v", me.StepUp)
+	}
+	if b := e.call(e.a, "GET", "/api/v1/auth/me", nil, 200); strings.Contains(string(b), "step_up") {
+		t.Fatalf("%s", b)
+	}
+
+	// The person ends it.
+	e.call(phone, "DELETE", elevationPath, nil, 204)
+	e.refused("ended", phone)
+
+	// Its time is over.
+	e.elevate(phone)
+	if _, err := e.pool.Exec(t.Context(), `UPDATE device_elevations SET expires_at = now() WHERE session_id = $1`, in.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	e.refused("expired", phone)
+
+	// The device is revoked in a browser, and the other one signs out. A new sign-in starts without an elevation.
+	e.elevate(phone)
+	e.elevate(tablet)
+	e.call(e.a, "DELETE", "/api/v1/sessions/"+in.SessionID, nil, 204)
+	e.call(phone, "POST", "/api/v1/security/firewalls", map[string]any{"kind": "feed", "name": "x"}, 401)
+	e.call(tablet, "POST", "/api/v1/auth/logout", nil, 204)
+	e.call(tablet, "POST", "/api/v1/security/firewalls", map[string]any{"kind": "feed", "name": "x"}, 401)
+	phone, _ = e.phone("Work phone")
+	e.refused("after signing in again", phone)
+
+	// A new password signs the devices out.
+	e.elevate(phone)
+	e.call(e.a, "POST", "/api/v1/auth/password", map[string]any{"current_password": ownerPassword, "new_password": "another long password"}, 204)
+	e.call(phone, "POST", "/api/v1/security/firewalls", map[string]any{"kind": "feed", "name": "x"}, 401)
+}
+
+// A phone with an elevation sets up a firewall and blocks an address with it, and the audit log says so.
+func TestBlockingFromAPhone(t *testing.T) {
+	e := newStepUpEnv(t)
+	phone, _ := e.phone("Work phone")
+	e.elevate(phone)
+	f := read[firewallJSON](e.setupEnv, e.call(phone, "POST", firewallsPath, map[string]any{"kind": "feed", "name": "Edge"}, 201))
+	// The elevation stands for the password that a browser sends with every block.
+	b := read[blockJSON](e.setupEnv, e.call(phone, "POST", blocksPath, blockBody(f.ID, map[string]any{"password": ""}), 201))
+	e.call(phone, "DELETE", elevationPath, nil, 204)
+	e.call(phone, "POST", blocksPath, blockBody(f.ID, map[string]any{"renew": true}), 403) // and a password in the request does not stand for it
+	e.call(phone, "POST", blocksPath+"/"+b.ID+"/unblock", nil, 200)
+
+	type event struct {
+		Action  string         `json:"action"`
+		Details map[string]any `json:"details"`
+	}
+	got := map[string]map[string]any{}
+	for _, x := range read[struct{ Events []event }](e.setupEnv, e.call(e.a, "GET", "/api/v1/audit-log?limit=100", nil, 200)).Events {
+		got[x.Action] = x.Details
+	}
+	for action, elevated := range map[string]any{"device.elevate": nil, "security.firewall.create": true, "security.block.create": true, "device.elevation_end": true, "security.block.end": nil} {
+		d, ok := got[action]
+		if !ok || d["device_name"] != "Work phone" || d["elevated"] != elevated {
+			t.Errorf("%s: %v (found %v)", action, d, ok)
+		}
+	}
+}
+
+func TestStepUpCountsWrongPasswords(t *testing.T) {
+	e := newStepUpEnv(t)
+	phone, _ := e.phone("Work phone")
+	for range 10 { // OPENLOG_LOGIN_MAX_FAILURES
+		if b := e.call(phone, "POST", elevationPath, map[string]any{"password": "wrong"}, 403); errorCode(b) != "wrong_password" {
+			t.Fatalf("%s", b)
+		}
+	}
+	e.call(phone, "POST", elevationPath, map[string]any{"password": ownerPassword}, 429)
+	e.refused("after guessing", phone)
+	e.call(phone, "GET", "/api/v1/auth/me", nil, 200) // it is still signed in, and the owner is not kept out
+	e.call(e.a, "POST", "/api/v1/auth/password", map[string]any{"current_password": ownerPassword, "new_password": "another long password"}, 204)
+}
+
+// An operator's phone lets an organization use the scanner.
+func TestScannerPermissionFromAPhone(t *testing.T) {
+	e := newStepUpEnv(t)
+	phone, _ := e.phone("Work phone")
+	type meAnswer struct {
+		Operator          bool `json:"operator"`
+		ScannerPermission bool `json:"scanner_permission"`
+	}
+	if x := read[meAnswer](e.setupEnv, e.call(phone, "GET", "/api/v1/operator/me", nil, 200)); x.Operator || !x.ScannerPermission {
+		t.Fatalf("%+v", x)
+	}
+	if x := read[meAnswer](e.setupEnv, e.call(e.b, "GET", "/api/v1/operator/me", nil, 200)); x.Operator || x.ScannerPermission {
+		t.Fatalf("%+v", x)
+	}
+	stranger := e.anyone()
+	var bMail string
+	e.must(e.pool.QueryRow(t.Context(), `SELECT u.email FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = $1`, e.bOrg).Scan(&bMail))
+	stranger.bearer = read[deviceLoginJSON](e.setupEnv, e.call(stranger, "POST", "/api/v1/auth/device",
+		map[string]string{"email": bMail, "password": ownerPassword, "device_name": "x"}, 201)).Token
+	e.elevate(stranger)
+	e.call(stranger, "POST", "/api/v1/operator/orgs/"+e.bOrg+"/allow-scanner", map[string]any{"reason": "for myself"}, 403)
+
+	e.elevate(phone)
+	allowed := func() bool {
+		for _, o := range read[struct{ Organizations []operator.OrgSummary }](e.setupEnv, e.call(phone, "GET", "/api/v1/operator/orgs?limit=200", nil, 200)).Organizations {
+			if o.OrgID == e.bOrg {
+				return o.ScannerAllowed
+			}
+		}
+		t.Fatal("the organization is not in the list")
+		return false
+	}
+	if allowed() {
+		t.Fatal("allowed already")
+	}
+	e.call(phone, "POST", "/api/v1/operator/orgs/"+e.bOrg+"/allow-scanner", map[string]any{"reason": "asked for it"}, 200)
+	if !allowed() {
+		t.Fatal("not allowed")
+	}
+	e.call(phone, "POST", "/api/v1/operator/orgs/"+e.bOrg+"/deny-scanner", map[string]any{"reason": "asked for it"}, 200)
+	if allowed() {
+		t.Fatal("still allowed")
+	}
+	var device string
+	e.must(e.pool.QueryRow(t.Context(), `SELECT details->>'device_name' FROM audit_log WHERE org_id = $1 AND action = 'org.scanner.allow'`, e.bOrg).Scan(&device))
+	if device != "Work phone" {
+		t.Fatal(device)
+	}
+}

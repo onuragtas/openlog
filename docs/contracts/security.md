@@ -63,9 +63,9 @@ Resolved findings are deleted after 400 days.
 |---|---|---|
 | `security.read` | findings, exceptions, rules, scans, settings | admin, owner, and API keys with the role `security_reader` |
 | `security.write` | acknowledge, resolve, reopen, assign, note, accept, rules, settings | admin, owner |
-| `security.review.manage` | settings, key and notes of reviews with AI ([security-review.md](security-review.md)); asking for a review is `security.write` | admin, owner, signed in |
-| `security.block` | approve blocking an address at the firewall, set up firewalls ([blocking.md](blocking.md)) | admin, owner, in a browser only |
-| `security.checks.manage` | writing custom checks and trying their queries ([custom-checks.md](custom-checks.md) §7) | admin, owner, in a browser session |
+| `security.review.manage` | settings, key and notes of reviews with AI ([security-review.md](security-review.md)); asking for a review is `security.write` | admin, owner, signed in; on a device after a step-up |
+| `security.block` | approve blocking an address at the firewall, set up firewalls ([blocking.md](blocking.md)) | admin, owner; on a device after a [step-up](api.md#step-up-on-a-device) |
+| `security.checks.manage` | writing custom checks and trying their queries ([custom-checks.md](custom-checks.md) §7) | admin, owner; on a device after a step-up |
 | `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer`; the role `scanner` for the scan it holds |
 | `security.reports.ingest` | `POST /security/dmarc/reports` ([dmarc.md](dmarc.md)) | admin, owner, and API keys with the role `findings_writer` |
 | `security.builds.ingest` | `POST /security/builds` ([program-origin.md](program-origin.md)) | admin, owner, and API keys with the role `build_writer` |

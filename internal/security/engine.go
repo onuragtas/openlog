@@ -569,7 +569,7 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 			obs = append(obs, o)
 			continue
 		}
-		if h.rule.Learn != nil && !learned.isNew(h) && !learned.reported(h) {
+		if h.rule.Learn != nil && !learned.isNew(h) && (!learned.reported(h) || learned.beforeRemoval(h)) {
 			continue
 		}
 		o := h.observation()
@@ -803,6 +803,17 @@ type learnResult struct {
 func (l *learnResult) isNew(h hit) bool { return l.fresh[h.event][h.rule.ID] }
 func (l *learnResult) reported(h hit) bool {
 	return l.known[h.baselineKey()].reported
+}
+
+// beforeRemoval reports whether the hit is from before a person removed its value. Logs are read more than once, and what was known then does not
+// belong to the finding about what came after.
+func (l *learnResult) beforeRemoval(h hit) bool {
+	for _, at := range []*time.Time{l.known[h.baselineKey()].forgotten, l.items[h.itemKey()].forgotten} {
+		if at != nil && h.event.At.Before(*at) {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *hit) baselineKey() baselineKey {

@@ -13,6 +13,7 @@ import '../sections.dart';
 import '../security.dart';
 import '../security_review.dart';
 import '../session.dart';
+import 'block_form_screen.dart';
 import 'detail_scaffold.dart';
 import 'host_screen.dart';
 import 'list_scaffold.dart';
@@ -23,6 +24,7 @@ import 'security_learning_body.dart';
 import 'security_review_section.dart';
 import 'security_timeline_screen.dart';
 import 'severity.dart';
+import 'step_up_sheet.dart';
 import 'theme.dart';
 
 class SecurityFindingScreen extends StatefulWidget {
@@ -132,6 +134,23 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       ownerUserId: input.ownerUserId,
       expiresAt: input.expiresAt,
     );
+  }
+
+  Future<void> _block(SecurityFindingDetail f) async {
+    final l = L.of(context);
+    final title = findingTitle(f.title, l.localeName, ruleId: f.ruleId);
+    final done = await blockAddress(
+      context,
+      widget.session,
+      widget.sections.client,
+      addresses: f.blockableAddresses ?? const [],
+      reason: title.length > 500 ? title.substring(0, 500) : title,
+      findingId: f.id,
+    );
+    if (!done || !mounted) return;
+    final blocks = widget.sections.securityBlocks;
+    if (blocks.loaded) await blocks.refresh();
+    await _c.refresh();
   }
 
   Future<void> _expect(SecurityExpectable start) async {
@@ -594,6 +613,9 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
             () => _expect(f.expectable!),
           ),
         button('finding-note', l.securityAddNote, _note),
+        if ((f.blockableAddresses ?? const []).isNotEmpty &&
+            canStepUp(widget.session))
+          button('finding-block', l.blockingBlockAddress, () => _block(f)),
       ],
     );
   }

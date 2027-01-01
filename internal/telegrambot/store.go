@@ -187,7 +187,7 @@ func (s *Store) batch(ctx context.Context, b *pgx.Batch) error {
 
 func audit(b *pgx.Batch, orgID string, a security.Actor, action, userID string, details map[string]any) {
 	b.Queue(`INSERT INTO audit_log (org_id, actor_user_id, actor_email, action, target_type, target_id, details, ip) VALUES ($1, $2, $3, $4, 'user', $5, $6, $7)`,
-		orgID, a.UserID, a.Email, action, userID, details, a.IP)
+		orgID, a.UserID, a.Email, action, userID, auth.WithDevice(details, a.Device, a.Elevated), a.IP)
 }
 
 // redeem links the Telegram account that sent a code to the person who got it. channels are those of the bot that read it. ok is false for

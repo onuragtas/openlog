@@ -24,7 +24,7 @@ spend tokens nobody asked for. Switching reviews off ends those that wait at onc
 
 ## 2. Settings, key and consent
 
-Settings belong to the organization and are off by default. Changing them needs an admin or owner who is signed in (`security.review.manage`); an API key cannot.
+Settings belong to the organization and are off by default. Changing them needs an admin or owner who is signed in (`security.review.manage`), on a device after a [step-up](api.md#step-up-on-a-device); an API key cannot.
 
 - **The key is the organization's own.** It is encrypted with `OPENLOG_SECRETS_KEY` and bound to the organization, so a copied row does not decrypt. It is in no answer of the API, no
   log, no audit event and no data export. Admin API keys (`sk-ant-admin…`) are refused. There is no key for the whole installation, and the library is told to ignore

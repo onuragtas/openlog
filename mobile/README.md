@@ -26,6 +26,8 @@ The two consoles are one product: same abilities, same answers, not the same lay
 | `lib/src/list_controller.dart`, `lib/src/ui/list_paging.dart` | Lists the server sorts and cuts: the sort control and "load more" |
 | `lib/src/analytics.dart`, `lib/src/ui/rum_analytics.dart` | Product analytics, compared with the previous period |
 | `lib/src/security.dart`, `lib/src/ui/security_*.dart` | Security findings, for admins and owners. Every text in them may be an attacker's, so it is drawn as plain text; only http(s) references open, through `url_launcher`. Reading one finding is audited, so nothing reloads it on a timer |
+| `lib/src/step_up.dart`, `lib/src/ui/step_up_sheet.dart` | Proving again who holds the phone, before a sensitive change (D-181). `OpenlogClient` asks when the server answers `step_up_required` and sends the request again, so a screen needs nothing of its own for it |
+| `lib/src/security_setup.dart`, `lib/src/ui/form_parts.dart`, `lib/src/secrets.dart` | Setting the security section up. Secrets go through `SecretField` and `OnceBox`, which cover the app in the app switcher; the native side is in `AppDelegate.swift` and `MainActivity.kt` |
 | `lib/src/services.dart`, `logs.dart`, `dashboards.dart` | The other three lists |
 | `lib/src/ui/` | Server address, sign in and sign up, the alerts list, the account drawer |
 | `lib/l10n/` | `app_en.arb`, `app_tr.arb`, and what gen-l10n makes of them |

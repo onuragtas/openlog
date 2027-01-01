@@ -24,7 +24,7 @@ than a page. `offset` stops at 100000, since ClickHouse reads and discards every
 |---|---|---|---|
 | Session | cookie `openlog_session` from `POST /auth/login` | the user's role in the selected organization | `HttpOnly`, `SameSite=Strict`, `Path=/api`, `Secure` (unless `OPENLOG_COOKIE_SECURE=false`). Server-side in PostgreSQL; ends after `OPENLOG_SESSION_TTL` or `OPENLOG_SESSION_IDLE_TIMEOUT` of inactivity, on logout, on revocation, or when the password changes (other sessions) |
 | API key | `Authorization: Bearer ola_…` | the key's own role in its organization: `viewer` (the default), `member` or `admin` (D-133) | Everything the role allows in [Roles](#roles) below: telemetry, organization configuration, alerting, dashboards, saved views. Identity and credentials (members, invitations, license keys, API keys), the machines of the installation (fleet, backend updates) and anything about a user's own account answer `403` whatever the role. Revocation is immediate |
-| Device session | `Authorization: Bearer olm_…` from `POST /auth/device` | the signed-in person and their role, like a cookie session | For the mobile console ([11-mobile-console.md](../plan/11-mobile-console.md) §3.2). Same user, same role, same revocation — it is listed in `GET /sessions` with `kind: device` and revoked there — but every user-only operation answers `403` whatever the role: members, invitations, license/API/browser keys, source maps, fleet, backend updates, query limits, disk space and own-account management. `POST /auth/logout` is allowed, because signing out only removes access. Needs no `X-CSRF-Token`. Ends after `OPENLOG_DEVICE_SESSION_TTL` or `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` of inactivity, both longer than the browser's: a phone is opened when an alert arrives, which is after a long quiet stretch |
+| Device session | `Authorization: Bearer olm_…` from `POST /auth/device` | the signed-in person and their role, like a cookie session | For the mobile console ([11-mobile-console.md](../plan/11-mobile-console.md) §3.2). Same user, same role, same revocation — it is listed in `GET /sessions` with `kind: device` and revoked there — but every user-only operation answers `403` whatever the role: members, invitations, license/API/browser keys, source maps, fleet, backend updates, query limits, disk space and own-account management. Some of them open for ten minutes after the person proves themselves again ([Step-up on a device](#step-up-on-a-device)). `POST /auth/logout` is allowed, because signing out only removes access. Needs no `X-CSRF-Token`. Ends after `OPENLOG_DEVICE_SESSION_TTL` or `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` of inactivity, both longer than the browser's: a phone is opened when an alert arrives, which is after a long quiet stretch |
 
 Ingest license keys (`olk_…`) are **not** API credentials, and API keys are not ingest credentials.
 
@@ -157,6 +157,7 @@ verified or e-mail is not configured, `429` after 5 e-mails per hour, `503` when
  "csrf_token": "…",
  "two_factor": {"enabled": true, "available": true, "recovery_codes_left": 10}}
 ```
+A device session also gets `step_up` ([Step-up on a device](#step-up-on-a-device)).
 For API keys: `"auth": "api_key"`, `user`/`csrf_token` `null`, `organizations: []`, `api_key: {"id", "name", "role"}`
 (the key that authenticated the request) and `role` = that key's role — `viewer`, `member` or `admin` (D-133).
 `api_key` is `null` for sessions.
@@ -193,6 +194,53 @@ not asked for a code, and accounts without a password cannot set it up. API keys
 
 A code works once: its time step is stored, and only later ones are accepted. The secret is encrypted with `OPENLOG_SECRETS_KEY`, recovery codes are stored as hashes. Without the key, or with another one, a code of the app
 gets `503` and a recovery code still works. Audit, in every organization of the account: `user.two_factor_enable`, `user.two_factor_disable`, `user.recovery_codes_renew`, `user.recovery_code_use`, `member.two_factor_reset`; `org.two_factor_requirement`.
+
+## Step-up on a device
+
+A device session lives for months, and whoever holds the phone or its token is the person as far as the server can tell. So a device session is refused what would do harm in the wrong hands: shutting people out, replacing
+a key, running SQL on a host's database, switching protection off. For the operations below, and no others, the person can prove themselves again on the device and do them for ten minutes (D-181).
+
+- `POST /api/v1/auth/device/elevation` `{"password", "code"?}` → `200 {"available": true, "elevated_until": "…"}`. `code` is needed with two-factor sign-in on. Only for device sessions: browsers and API keys get `403`.
+- `DELETE /api/v1/auth/device/elevation` → `204`: ends it now.
+- **Me** has `"step_up": {"available": bool, "elevated_until": "…" | null}` for a device session. Older servers leave it out and refuse these operations to every device.
+
+Without it such an operation answers `403 step_up_required`, and the app asks and sends the request again. Who may not do it anyway is refused as always (`403 permission_denied`) and is asked for nothing.
+
+| Answer | When |
+|---|---|
+| `403 wrong_password` | the password is wrong. The session itself goes on |
+| `403 two_factor_code_required`, `403 two_factor_code_wrong` | the code is missing, wrong or used |
+| `403 permission_denied` | the organization requires two-factor sign-in, and the account has none |
+| `409 failed_precondition` | the account has no password |
+| `429` | too many wrong passwords (`OPENLOG_LOGIN_MAX_FAILURES` in `OPENLOG_LOGIN_WINDOW`) or codes (5). Passwords are counted per device session, so that guessing on a stolen phone does not keep its owner from changing the password in a browser |
+
+**What it is bound to.** One device session and one organization; proving oneself for another organization ends the first. It is kept on the server (`device_elevations`, [postgres.md](postgres.md)), and using it does not
+prolong it. It ends by itself after ten minutes, and at once by signing out, revoking the device, and any change of the password or the second factor.
+
+**What it opens.** `Permission.StepUp` in `internal/auth/roles.go`, next to the definition of the action. It is off for a new action, and a test holds the list.
+
+| Action | With a step-up | Why |
+|---|---|---|
+| `security.block` | yes | An attack is often answered from a phone. Every block is limited in time, listed and ended by any admin, and the addresses of the organization are refused ([blocking.md](blocking.md)). Here the step-up stands for the password that a browser sends with every block |
+| `security.checks.manage` | yes | Only `SELECT`, in a read-only transaction, on a database whose host allowed it ([custom-checks.md](custom-checks.md)); every test is in the audit log with its query |
+| `security.review.manage` | yes | The key goes in and never comes out. What is sent needs the same consent, with the whole text on the screen ([security-review.md](security-review.md)) |
+| `security.scanner.setup` | yes | A code works once, for 30 minutes, and gives a key that can only take scans. What is scanned is not decided here |
+| `security.telegram.link` | yes | Links only the caller's own account, which can then acknowledge findings |
+| `operator.scanner_permission` | yes | Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
+| `security.scanner.manage` | no | Agreeing to scans and choosing targets: programs are run against a machine. It is done once, at a desk |
+| members, invitations, two-factor reset | no | They decide who gets in, and outlive the ten minutes |
+| license, browser and API keys, source maps | no | They make credentials that outlive the ten minutes |
+| fleet, host identity, backend updates | no | They decide which code runs on machines and which key speaks for one |
+| query limits, disk space, support access, organization deletion, organization exports | no | An owner's decisions about the whole organization; an export takes all of its data out |
+| the own account: password, two-factor sign-in, sessions, exports | no | They would let a thief take the account over, and sign the owner out |
+
+API keys never get any of this, whatever their role.
+
+**Accounts that only use single sign-on** have no device session, because the app signs in with a password. An account whose password was removed afterwards keeps its session and cannot be elevated: its proof is at the identity
+provider, which only a browser reaches. Counting a sign-in of the last ten minutes, as a browser does, would prove nothing here, because a device session is not made by single sign-on. The app says so and points to the web console.
+
+**Audit log.** `device.elevate`, `device.elevation_failed` (`details.reason`: `password` or `two_factor_code`) and `device.elevation_end`. Every change to security settings, findings and the operator's scanner permission that comes from a device names it
+(`details.device_name`), with `details.elevated: true` while it was elevated.
 
 ## Organization and members
 
@@ -2997,7 +3045,8 @@ Every operator action needs a `reason` (3–1000 characters) and writes an audit
 enforcement (suspension, limits, trials, flags) additionally needs `OPENLOG_SAAS_MODE=true`.
 
 ### `GET /api/v1/operator/me`
-Any session. `{"operator": bool, "saas_mode": bool}` (the UI shows the console only for operators).
+Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). A device session has no operator console (`operator: false`). `scanner_permission`: it may list organizations
+and allow them the scanner, after a [step-up](#step-up-on-a-device).
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=`
 `q`: name, tenant id, organization id or member e-mail substring. `plan`: effective plan id. `state`: `active`,
@@ -3005,7 +3054,7 @@ Any session. `{"operator": bool, "saas_mode": bool}` (the UI shows the console o
 `limit` 1–200 (50). Response `{"organizations": [OperatorOrg], "total", "saas_mode"}` with `id`, `tenant_id`, `name`,
 `created_at`, `plan_id`, `plan_assigned`, `state`, `suspended_at`, `suspend_reason`, `trial_plan_id`, `trial_ends_at`,
 `support_access_until`, `members`, `active_hosts` and `ingest_bytes` / `quota_level` (latest quota evaluation of the
-current period), `last_ingest_at` (latest license key use), `open_flags`.
+current period), `last_ingest_at` (latest license key use), `open_flags`, `scanner_allowed`.
 
 ### `GET /api/v1/operator/orgs/{org}`
 `{"organization": OperatorOrg + {"member_list": [{user_id,email,name,role,joined_at,last_login_at,email_verified,disabled}] (≤ 500),

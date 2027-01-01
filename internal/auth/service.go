@@ -239,7 +239,7 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 
 // authenticateDeviceSession resolves a session a device holds as a bearer token. It is the cookie path
 // without the cookie: no CSRF (nothing can make a foreign site attach an Authorization header), its own idle
-// window, and a principal of KindDevice so Allow refuses every UserOnly action.
+// window, and a principal of KindDevice so Allow refuses every UserOnly action, or asks for a step-up first.
 func (s *Service) authenticateDeviceSession(ctx context.Context, r *http.Request, token string, now time.Time) (*Principal, error) {
 	sess, user, err := s.store.GetSessionByTokenHash(ctx, HashSecret(token))
 	if errors.Is(err, ErrNotFound) {
@@ -261,10 +261,13 @@ func (s *Service) authenticateDeviceSession(ctx context.Context, r *http.Request
 			s.log.Warn("cannot update session last_seen_at", "err", err)
 		}
 	}
-	p := &Principal{Kind: KindDevice, UserID: user.ID, Email: user.Email, Name: user.Name, SessionID: sess.ID,
+	p := &Principal{Kind: KindDevice, UserID: user.ID, Email: user.Email, Name: user.Name, SessionID: sess.ID, DeviceName: sess.DeviceName,
 		SessionCreatedAt: sess.CreatedAt, AuthMethod: sess.AuthMethod,
 		EmailVerified: user.EmailVerifiedAt != nil, Language: user.Preference()}
 	if err := s.selectSessionOrg(ctx, p, sess, user, strings.TrimSpace(r.Header.Get(HeaderOrg)), now); err != nil {
+		return nil, err
+	}
+	if p.ElevatedUntil, err = s.elevatedUntil(ctx, p, now); err != nil {
 		return nil, err
 	}
 	return p, nil
@@ -612,6 +615,8 @@ type MeResult struct {
 	Memberships []Membership // session principals only
 	// TwoFactor is the caller's second factor; nil for API keys.
 	TwoFactor *TwoFactorStatus
+	// StepUp says whether a device session can be elevated; nil for anything else.
+	StepUp *StepUpStatus
 	// SetupRequired are the organizations (by id) the session may not act in before a second factor is set up.
 	SetupRequired map[string]bool
 }
@@ -645,6 +650,9 @@ func (s *Service) Me(ctx context.Context, p *Principal) (MeResult, error) {
 		if tf != nil {
 			res.TwoFactor.CodesLeft = tf.CodesLeft
 		}
+		if p.Kind == KindDevice {
+			res.StepUp = &StepUpStatus{Available: u.PasswordHash != "", Until: p.ElevatedUntil}
+		}
 		res.SetupRequired = map[string]bool{}
 		for _, m := range ms {
 			if m.Org.TwoFactorRequiredSince != nil && m.Org.ID != p.OrgID && tf == nil {
@@ -675,7 +683,7 @@ func (s *Service) audit(ctx context.Context, orgID, actorID, actorEmail string, 
 func (s *Service) auditAs(ctx context.Context, orgID string, a Actor, action, targetType, targetID string, details map[string]any) {
 	e := &AuditEvent{OrgID: orgID, ActorUserID: a.UserID, ActorEmail: a.Email, ActorAPIKeyID: a.APIKeyID,
 		ActorAPIKeyName: a.APIKeyName, Action: action, TargetType: targetType, TargetID: targetID,
-		Details: details, IP: a.IP, CreatedAt: s.now()}
+		Details: WithDevice(details, a.Device, a.Elevated), IP: a.IP, CreatedAt: s.now()}
 	if err := s.store.AddAuditEvent(context.WithoutCancel(ctx), e); err != nil {
 		s.log.Error("cannot write audit log", "action", action, "org_id", orgID, "err", err)
 	}

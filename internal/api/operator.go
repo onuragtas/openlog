@@ -107,15 +107,16 @@ func (s *Server) operatorRoutes(mux *http.ServeMux) {
 	if s.saas == nil || s.accounts == nil || s.usage == nil {
 		return
 	}
-	super := func(pattern string, h usageFunc) {
+	notOperator := &apiError{http.StatusForbidden, "permission_denied", "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can use the operator console"}
+	guarded := func(pattern string, guard func(*auth.Principal) *apiError, h usageFunc) {
 		mux.Handle(pattern, s.instrument(pattern, func(rec *statusRecorder, r *http.Request) {
 			noStore(rec)
 			p, r := s.authenticate(rec, r)
 			if p == nil {
 				return
 			}
-			if !s.isSuperadmin(p) {
-				writeError(rec, &apiError{http.StatusForbidden, "permission_denied", "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can use the operator console"})
+			if ae := guard(p); ae != nil {
+				writeError(rec, ae)
 				return
 			}
 			ctx, cancel := context.WithTimeout(r.Context(), s.cfg.QueryTimeout+10*time.Second)
@@ -124,6 +125,23 @@ func (s *Server) operatorRoutes(mux *http.ServeMux) {
 				s.writeOperatorError(rec, pattern, err)
 			}
 		}))
+	}
+	super := func(pattern string, h usageFunc) {
+		guarded(pattern, func(p *auth.Principal) *apiError {
+			if !s.isSuperadmin(p) {
+				return notOperator
+			}
+			return nil
+		}, h)
+	}
+	// Allowing the scanner, and the list to find the organization in, are also for the phone of an operator after a step-up (D-181).
+	scannerPermission := func(pattern string, h usageFunc) {
+		guarded(pattern, func(p *auth.Principal) *apiError {
+			if !s.operatorAddress(p) {
+				return notOperator
+			}
+			return authorize(p, auth.ActOperateScannerPermission)
+		}, h)
 	}
 	session := func(pattern string, h usageFunc) {
 		mux.Handle(pattern, s.instrument(pattern, func(rec *statusRecorder, r *http.Request) {
@@ -138,12 +156,12 @@ func (s *Server) operatorRoutes(mux *http.ServeMux) {
 		}))
 	}
 	session("GET /api/v1/operator/me", s.operatorMe)
-	super("GET /api/v1/operator/orgs", s.operatorListOrgs)
+	scannerPermission("GET /api/v1/operator/orgs", s.operatorListOrgs)
 	super("GET /api/v1/operator/orgs/{org}", s.operatorGetOrg)
 	super("POST /api/v1/operator/orgs/{org}/suspend", s.operatorSuspend)
 	super("POST /api/v1/operator/orgs/{org}/unsuspend", s.operatorUnsuspend)
-	super("POST /api/v1/operator/orgs/{org}/allow-scanner", s.operatorScanner(true))
-	super("POST /api/v1/operator/orgs/{org}/deny-scanner", s.operatorScanner(false))
+	scannerPermission("POST /api/v1/operator/orgs/{org}/allow-scanner", s.operatorScanner(true))
+	scannerPermission("POST /api/v1/operator/orgs/{org}/deny-scanner", s.operatorScanner(false))
 	super("POST /api/v1/operator/orgs/{org}/trial", s.operatorTrial)
 	super("POST /api/v1/operator/orgs/{org}/reset-quota-notifications", s.operatorResetNotifications)
 	super("POST /api/v1/operator/orgs/{org}/force-logout", s.operatorForceLogout)
@@ -178,7 +196,7 @@ func (s *Server) writeOperatorError(w http.ResponseWriter, route string, err err
 
 func (s *Server) operatorActor(r *http.Request, p *auth.Principal) operator.Actor {
 	return operator.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP,
-		APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName}
+		APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName, Device: p.DeviceName, Elevated: p.Elevated()}
 }
 
 type reasonRequest struct {
@@ -204,7 +222,9 @@ func (s *Server) decodeReason(r *http.Request) (string, error) {
 // ---- operator ----
 
 func (s *Server) operatorMe(w http.ResponseWriter, _ *http.Request, p *auth.Principal) error {
-	writeJSON(w, http.StatusOK, map[string]any{"operator": s.isSuperadmin(p), "saas_mode": s.saas.d.SaaS})
+	writeJSON(w, http.StatusOK, map[string]any{"operator": s.isSuperadmin(p), "saas_mode": s.saas.d.SaaS,
+		// What a phone offers, which is not the operator console.
+		"scanner_permission": s.operatorAddress(p) && allowedWithStepUp(p, auth.ActOperateScannerPermission)})
 	return nil
 }
 

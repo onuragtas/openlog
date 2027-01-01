@@ -308,6 +308,10 @@ func TestWhatAPersonRemovesIsNewAgain(t *testing.T) {
 	e.want(ruleSSH, "h1 ada from 192.0.2.1 x1")
 	ssh("ada")
 	e.want(ruleSSH, "h1 ada from 192.0.2.1 x2")
+	// Everything read once more: the logins from before the removal are not part of it.
+	e.exec(`UPDATE security_rule_streams SET cursor_at = cursor_at - interval '1 hour' WHERE org_id = $1`, e.org)
+	e.tick(en, time.Minute)
+	e.want(ruleSSH, "h1 ada from 192.0.2.1 x2")
 	if got := e.learned(ruleSSH); !slices.Equal(got, []string{"h1 ada@192.0.2.1> x4", "h1 bob@192.0.2.1> x2", "h9 @192.0.2.99> x0"}) {
 		t.Fatalf("%q", got)
 	}

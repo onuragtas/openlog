@@ -1,7 +1,7 @@
 // The Learning tab, and what it puts on other screens: the note above the
 // findings, a host's part, and the form behind "this is expected". Users,
 // addresses, commands and programs come from the hosts, so they are only shown
-// as text. Lists of logins are imported on the web.
+// as text. A list of logins is imported in expected_import_screen.dart.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -13,6 +13,7 @@ import '../security.dart';
 import '../security_learning.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
+import 'expected_import_screen.dart';
 import 'failure_text.dart';
 import 'list_scaffold.dart';
 import 'security_labels.dart';
@@ -725,6 +726,18 @@ class _ExpectedScreenState extends State<ExpectedScreen> {
     if (saved) await _c.refresh();
   }
 
+  Future<void> _import() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ExpectedImportScreen(
+          session: widget.session,
+          client: widget.client,
+        ),
+      ),
+    );
+    if ((saved ?? false) && mounted) await _c.refresh();
+  }
+
   Future<void> _end(SecurityExpectedEntry e) async {
     final l = L.of(context);
     if (await confirmSecurity(
@@ -769,6 +782,12 @@ class _ExpectedScreenState extends State<ExpectedScreen> {
                         icon: const Icon(Icons.add, size: 18),
                         label: Text(label),
                       ),
+                    TextButton.icon(
+                      key: const Key('expected-import'),
+                      onPressed: _import,
+                      icon: const Icon(Icons.playlist_add, size: 18),
+                      label: Text(l.expectedImport),
+                    ),
                   ],
                 ),
               Wrap(

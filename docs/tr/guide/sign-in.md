@@ -18,6 +18,14 @@ Bundan sonra web konsolu ve mobil uygulama paroladan sonra kod ister. Bir kod bi
 etkilenmez. Parola değiştirmek, yeni kurtarma kodu üretmek ve kapatmak parolayı ve bir kodu ister. Kurulum
 yalnızca tarayıcıda yapılır, mobil uygulamada yapılmaz.
 
+## Mobil uygulamada hassas değişiklikler
+
+Uygulama, yanlış ellerde zarar verecek bir değişiklikten önce parolanı, iki adımlı giriş kullanıyorsan bir kodu da yeniden ister: adres engellemek, güvenlik duvarı, zafiyet tarayıcı ya da AI ile incelemeyi kurmak, özel kontrol yazmak, Telegram
+hesabı bağlamak. Sonra on dakika boyunca sormaz; yalnız o telefonda ve o organizasyonda. **Ayarlar → Güvenlik** altındaki **Şimdi kapat** bunu daha erken bitirir.
+
+Üyeleri ve anahtarları yönetmek ve hesabının korumasını değiştirmek tarayıcıda kalır. Tek oturum açma kullandığın için parolan yoksa buradakilerin hepsi de orada kalır. Telefonu mu kaybettin? Web konsolunda
+**Ayarlar → Güvenlik** altından oturumunu kapat ya da parolanı değiştir: ikisi de onu hemen bitirir.
+
 **Telefonu mu kaybettin?** Kurtarma koduyla gir, iki adımlı girişi kapat ve yeniden kur. Kurtarma kodu yoksa bir admin
 **Ayarlar → Üyeler** altında sıfırlar (owner için: başka bir owner). Birden fazla organizasyondaysan ya da yardım edecek kimse yoksa sunucunun operatörü sıfırlar:
 

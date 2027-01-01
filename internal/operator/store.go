@@ -16,6 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/onuragtas/openlog/internal/auth"
 )
 
 // Errors.
@@ -33,6 +35,9 @@ type Actor struct {
 	IP         string
 	APIKeyID   string
 	APIKeyName string
+	// Device and Elevated are those of auth.Actor.
+	Device   string
+	Elevated bool
 }
 
 // Store is the PostgreSQL persistence of SaaS operations.
@@ -54,7 +59,7 @@ type execer interface {
 
 // audit writes one audit_log row of the organization.
 func audit(ctx context.Context, q execer, orgID string, a Actor, action, targetType, targetID string, details map[string]any) error {
-	b, err := json.Marshal(details)
+	b, err := json.Marshal(auth.WithDevice(details, a.Device, a.Elevated))
 	if err != nil {
 		return err
 	}
@@ -100,6 +105,7 @@ type OrgSummary struct {
 	QuotaLevel         string     `json:"quota_level"`
 	LastIngestAt       *time.Time `json:"last_ingest_at"`
 	OpenFlags          int64      `json:"open_flags"`
+	ScannerAllowed     bool       `json:"scanner_allowed"` // Lifecycle.ScannerAllowed
 }
 
 const orgSummarySelect = `SELECT o.id::text, o.tenant_id, o.name, o.created_at,
@@ -112,7 +118,8 @@ const orgSummarySelect = `SELECT o.id::text, o.tenant_id, o.name, o.created_at,
 	coalesce((SELECT (e->>'used')::float8 FROM jsonb_array_elements(q.metrics) e WHERE e->>'metric' = 'hosts' LIMIT 1), 0)::bigint,
 	coalesce(q.ingest_bytes, 0), coalesce(q.level, 'ok'),
 	(SELECT max(k.last_used_at) FROM license_keys k WHERE k.org_id = o.id),
-	(SELECT count(*) FROM abuse_flags f WHERE f.org_id = o.id AND f.status = 'open')
+	(SELECT count(*) FROM abuse_flags f WHERE f.org_id = o.id AND f.status = 'open'),
+	coalesce(st.scanner_allowed, false)
 FROM organizations o
 LEFT JOIN org_plans p ON p.org_id = o.id
 LEFT JOIN org_saas_state st ON st.org_id = o.id
@@ -122,7 +129,7 @@ func scanSummary(row pgx.Row) (OrgSummary, error) {
 	var s OrgSummary
 	err := row.Scan(&s.OrgID, &s.TenantID, &s.Name, &s.CreatedAt, &s.PlanID, &s.PlanAssigned, &s.SuspendedAt, &s.SuspendReason,
 		&s.TrialPlanID, &s.TrialEndsAt, &s.SupportAccessUntil, &s.Members, &s.ActiveHosts, &s.IngestBytes, &s.QuotaLevel,
-		&s.LastIngestAt, &s.OpenFlags)
+		&s.LastIngestAt, &s.OpenFlags, &s.ScannerAllowed)
 	switch {
 	case s.SuspendedAt != nil:
 		s.State = "suspended"

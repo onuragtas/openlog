@@ -1,11 +1,11 @@
-// Security, as one section with twelve tabs: the findings, the risks somebody
+// Security, as one section with thirteen tabs: the findings, the risks somebody
 // accepted, the security sensors, the outbound allowlist, where programs come
 // from, who sends e-mail, the rules, the scans, the controls of CIS and
-// ISO 27001, the addresses blocked at the firewall and the organization's own
-// checks.
+// ISO 27001, the addresses blocked at the firewall, the organization's own
+// checks, what the rules have learned, and what is set up once.
 //
-// Writing rules and settings stays on the web. What is here is the daily part:
-// seeing what was found, taking it, closing it.
+// Writing log rules, choosing what is scanned and the finding settings stay on
+// the web.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -32,6 +32,7 @@ import 'security_origin_body.dart';
 import 'security_outbound_body.dart';
 import 'security_review_section.dart';
 import 'security_sensors_body.dart';
+import 'security_settings_body.dart';
 import 'severity.dart';
 import 'vuln_work.dart';
 
@@ -62,7 +63,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 12, vsync: this)
+    _tabs = TabController(length: 13, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -130,6 +131,10 @@ class _SecuritySectionState extends State<SecuritySection>
               key: const Key('security-tab-learning'),
               text: l.securityTabLearning,
             ),
+            Tab(
+              key: const Key('security-tab-settings'),
+              text: l.securityTabSettings,
+            ),
           ],
         ),
         Expanded(
@@ -187,6 +192,11 @@ class _SecuritySectionState extends State<SecuritySection>
                 session: session,
                 sections: sections,
                 active: on(11),
+              ),
+              SecuritySettingsBody(
+                session: session,
+                sections: sections,
+                active: on(12),
               ),
             ],
           ),

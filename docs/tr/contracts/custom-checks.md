@@ -125,7 +125,7 @@ Biçimler [openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/c
 | `POST /security/checks/tests`, `GET /tests/{test_id}` | `security.checks.manage`; satırları yalnız isteyen okuyabilir |
 | `PUT /security/checks/{id}/enabled` | kapatmak: `security.write`. Açmak: `security.checks.manage` |
 
-`security.checks.manage`, `security.scanner.manage` gibi tarayıcı oturumundaki admin ve owner içindir: API anahtarı ve telefon değil. Yani Terraform kontrol oluşturamaz; kontrolleri sürüm denetiminde tutmak için onları sunucudaki dosyada tanımlayın (§2).
+`security.checks.manage` oturum açmış admin ve owner içindir; cihazda [yeniden doğrulama](/tr/contracts/api#step-up-on-a-device) ister (D-181), API anahtarı ise kullanamaz. Yani Terraform kontrol oluşturamaz; kontrolleri sürüm denetiminde tutmak için onları sunucudaki dosyada tanımlayın (§2).
 
 - `PUT`, düzenlenen sürümü söyler; başkası `409` ile reddedilir. 50 sürüm saklanır ve eskisi geri alınabilir.
 - Dosyadan gelen kontrollerin kimliği `host.` ile başlar ve orada değiştirilir. Buradan kapatılabilirler; bu, sorguyu değil bulguları durdurur. Dosyadan çıkarılan bir kontrol susar ve burada bir insan tarafından silinir.
@@ -137,7 +137,7 @@ Denetim kaydı: `security.check.create`, `.update`, `.restore`, `.enable`, `.dis
 ## 8. Çalınan bir yönetici hesabı neyi okuyabilir {#_8-what-a-stolen-administrator-account-can-read}
 
 openlog'da bir yöneticinin oturumunu ya da openlog'un kendisini ele geçiren, istediği `SELECT`'i yazıp sonucunu "Şimdi dene" ile okuyabilir: **`sql_from_openlog: true` olan bir kaydın veritabanı hesabı neyi okuyabiliyorsa hepsini**,
-her seferinde sekiz kolonluk yedi satır. Bunun için tarayıcı oturumu gerekir ve her deneme sorgusuyla birlikte denetim kaydındadır. Yazamaz, ikinci bir deyim çalıştıramaz, başka bir hesap ya da veritabanı kullanamaz, yukarıdaki sınırları
+her seferinde sekiz kolonluk yedi satır. Bunun için tarayıcı oturumu, ya da bir cihaz ile parola gerekir ve her deneme sorgusuyla birlikte denetim kaydındadır. Yazamaz, ikinci bir deyim çalıştıramaz, başka bir hesap ya da veritabanı kullanamaz, yukarıdaki sınırları
 yükseltemez, kaydı izin vermeyen bir veritabanına ulaşamaz. openlog'un kendisini ele geçirene karşı denetim kaydı bir koruma değildir.
 
 Bu yüzden hesaba yalnız kontrollerin ihtiyacı olan kolonlarda `SELECT` verin, başka hiçbir şey vermeyin. Bu bile fazlaysa `sql_from_openlog` kapalı kalsın ve tanımlar dosyada dursun, ya da `values: none` verin.

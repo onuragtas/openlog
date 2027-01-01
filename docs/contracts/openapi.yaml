@@ -3024,7 +3024,7 @@ paths:
     put:
       tags: [security]
       operationId: updateSecurityReviewSettings
-      description: "Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent."
+      description: "Signed-in admins only, on a device after a step-up. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent."
       requestBody:
         required: true
         content:
@@ -3045,7 +3045,7 @@ paths:
     post:
       tags: [security]
       operationId: testSecurityReviewSettings
-      description: "Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one."
+      description: "Signed-in admins only, on a device after a step-up. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one."
       responses:
         "200":
           description: What the test found
@@ -3166,7 +3166,7 @@ paths:
     post:
       tags: [security]
       operationId: createSecurityReviewNote
-      description: Signed-in admins only. Audit event security.review.note.create.
+      description: Signed-in admins only, on a device after a step-up. Audit event security.review.note.create.
       requestBody:
         required: true
         content:
@@ -3186,7 +3186,7 @@ paths:
     put:
       tags: [security]
       operationId: updateSecurityReviewNote
-      description: Signed-in admins only. Audit event security.review.note.update.
+      description: Signed-in admins only, on a device after a step-up. Audit event security.review.note.update.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -3207,7 +3207,7 @@ paths:
     delete:
       tags: [security]
       operationId: deleteSecurityReviewNote
-      description: Signed-in admins only. Audit event security.review.note.delete.
+      description: Signed-in admins only, on a device after a step-up. Audit event security.review.note.delete.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -3726,8 +3726,8 @@ paths:
       tags: [security]
       operationId: createSecurityBlock
       description: >-
-        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the
-        code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create.
+        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin only. In a browser with the password and the
+        code of two-factor sign-in, and an account without a password needs a sign-in of the last 10 minutes; on a device after a step-up, which stands for both. Audit event security.block.create.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockInput" } } }
@@ -3751,7 +3751,7 @@ paths:
     post:
       tags: [security]
       operationId: checkSecurityBlock
-      description: Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only.
+      description: Says whether an address may be blocked. Changes nothing. Signed-in admins only, on a device after a step-up.
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, required: [address], properties: { address: { type: string } } } } }
@@ -3795,7 +3795,7 @@ paths:
     post:
       tags: [security]
       operationId: createSecurityFirewall
-      description: Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create.
+      description: Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins only, on a device after a step-up. Audit event security.firewall.create.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
@@ -3814,7 +3814,7 @@ paths:
     put:
       tags: [security]
       operationId: setSecurityProtectedAddresses
-      description: Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update.
+      description: Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins only, on a device after a step-up. Audit event security.block.protected.update.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityProtectedAddresses" } } }
@@ -3832,7 +3832,7 @@ paths:
     put:
       tags: [security]
       operationId: updateSecurityFirewall
-      description: Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update.
+      description: Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.update.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
@@ -3851,7 +3851,7 @@ paths:
     delete:
       tags: [security]
       operationId: deleteSecurityFirewall
-      description: Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete.
+      description: Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.delete.
       parameters:
         - { name: force, in: query, schema: { type: boolean, default: false } }
       responses:
@@ -3872,7 +3872,7 @@ paths:
     post:
       tags: [security]
       operationId: checkSecurityFirewall
-      description: Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only.
+      description: Connects to the firewall and reads the list, without changing anything. Signed-in admins only, on a device after a step-up.
       responses:
         "200":
           description: Result
@@ -3888,7 +3888,7 @@ paths:
     post:
       tags: [security]
       operationId: createSecurityFirewallToken
-      description: Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create.
+      description: Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.create.
       responses:
         "201":
           description: Firewall with feed_url
@@ -3901,7 +3901,7 @@ paths:
     delete:
       tags: [security]
       operationId: revokeSecurityFirewallToken
-      description: Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke.
+      description: Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.revoke.
       responses:
         "200":
           description: Firewall
@@ -3941,7 +3941,7 @@ paths:
           description: Checks
           content:
             application/json:
-              schema: { type: object, required: [checks, can_manage], properties: { checks: { type: array, items: { $ref: "#/components/schemas/SecurityCheck" } }, can_manage: { type: boolean, description: This caller may write checks; it takes a signed-in browser session } } }
+              schema: { type: object, required: [checks, can_manage], properties: { checks: { type: array, items: { $ref: "#/components/schemas/SecurityCheck" } }, can_manage: { type: boolean, description: This caller may write checks; a device session after a step-up } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3949,7 +3949,7 @@ paths:
       tags: [security]
       operationId: createSecurityCheck
       description: >-
-        Creates a check, switched on. Signed-in admins only. Audit event security.check.create.
+        Creates a check, switched on. Signed-in admins only, on a device after a step-up. Audit event security.check.create.
       requestBody:
         required: true
         content:
@@ -4002,7 +4002,7 @@ paths:
       tags: [security]
       operationId: testSecurityCheck
       description: >-
-        Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only. Audit event security.check.test, with the query.
+        Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only, on a device after a step-up. Audit event security.check.test, with the query.
       requestBody:
         required: true
         content:
@@ -4059,7 +4059,7 @@ paths:
       tags: [security]
       operationId: updateSecurityCheck
       description: >-
-        Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only. Audit event security.check.update.
+        Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only, on a device after a step-up. Audit event security.check.update.
       requestBody:
         required: true
         content:
@@ -4080,7 +4080,7 @@ paths:
       tags: [security]
       operationId: deleteSecurityCheck
       description: >-
-        Deletes the check, its versions and its history; its findings stay. Signed-in admins only. Audit event security.check.delete.
+        Deletes the check, its versions and its history; its findings stay. Signed-in admins only, on a device after a step-up. Audit event security.check.delete.
       responses:
         "204": { description: Deleted }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -4095,7 +4095,7 @@ paths:
       tags: [security]
       operationId: setSecurityCheckEnabled
       description: >-
-        Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin. Audit events security.check.enable, .disable.
+        Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin, on a device after a step-up. Audit events security.check.enable, .disable.
       requestBody:
         required: true
         content:
@@ -4115,7 +4115,7 @@ paths:
       tags: [security]
       operationId: restoreSecurityCheck
       description: >-
-        Makes an old version the newest one. Signed-in admins only. Audit event security.check.restore.
+        Makes an old version the newest one. Signed-in admins only, on a device after a step-up. Audit event security.check.restore.
       requestBody:
         required: true
         content:
@@ -4350,7 +4350,7 @@ paths:
       operationId: updateSecurityScannerOptions
       description: >-
         Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one
-        removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only. Audit event security.scanner.options.update.
+        removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only, on a device after a step-up. Audit event security.scanner.options.update.
       requestBody:
         required: true
         content:
@@ -4373,7 +4373,7 @@ paths:
       operationId: createSecurityScannerCode
       description: >-
         Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one.
-        Signed-in admins only. Audit event security.scanner.code.create.
+        Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.create.
       responses:
         "201":
           description: Code
@@ -4391,7 +4391,7 @@ paths:
     delete:
       tags: [security]
       operationId: deleteSecurityScannerCode
-      description: Makes an unused code worthless. Signed-in admins only. Audit event security.scanner.code.delete.
+      description: Makes an unused code worthless. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.delete.
       responses:
         "204": { description: Deleted }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -4407,7 +4407,7 @@ paths:
       tags: [security]
       operationId: removeSecurityScanner
       description: >-
-        Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only. Audit events
+        Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only, on a device after a step-up. Audit events
         security.scanner.remove, api_key.revoke.
       responses:
         "200":
@@ -4640,7 +4640,7 @@ paths:
       operationId: createSecurityTelegramCode
       description: >-
         A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and
-        replaces an earlier one. Signed-in people only. Admin or higher.
+        replaces an earlier one. Signed-in people only, on a device after a step-up. Admin or higher.
       requestBody:
         required: true
         content:
@@ -6966,7 +6966,8 @@ paths:
         membership role, **except** that every operation marked user-only is refused whatever that role is:
         members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
         own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-        access. It needs no `X-CSRF-Token`.
+        access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
+        `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
 
         Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
         than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -7042,6 +7043,50 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         "503": { $ref: "#/components/responses/Unavailable" }
+
+  /api/v1/auth/device/elevation:
+    post:
+      tags: [auth]
+      operationId: elevateDevice
+      summary: Prove again who holds this device (step-up, D-181)
+      description: |
+        Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
+        `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
+        prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
+        endpoint and refuse those operations to every device.
+
+        `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
+        without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password }
+                code: { type: string, description: The six digits of the authenticator app or a recovery code. Each works once. }
+      responses:
+        "200":
+          description: Elevated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StepUp" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      tags: [auth]
+      operationId: endDeviceElevation
+      description: Ends the elevation of this device session now. Doing it again changes nothing. Audit event device.elevation_end.
+      responses:
+        "204": { description: Ended }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /api/v1/auth/signup:
     post:
@@ -10865,7 +10910,7 @@ paths:
     get:
       tags: [operator]
       operationId: listOperatorOrgs
-      summary: Organizations of the installation (superadmin)
+      summary: Organizations of the installation (superadmin; on a device after a step-up)
       parameters:
         - { name: q, in: query, description: Name, tenant id, organization id or member e-mail substring, schema: { type: string } }
         - { name: plan, in: query, description: Effective plan id, schema: { type: string } }
@@ -10952,7 +10997,7 @@ paths:
     post:
       tags: [operator]
       operationId: allowOrgScanner
-      summary: Let the organization scan although the installation is open to others (audit org.scanner.allow)
+      summary: Let the organization scan although the installation is open to others (superadmin, on a device after a step-up; audit org.scanner.allow)
       requestBody:
         required: true
         content:
@@ -14174,8 +14219,9 @@ components:
       type: object
       required: [operator, saas_mode]
       properties:
-        operator: { type: boolean }
+        operator: { type: boolean, description: False for a device session, which has no operator console }
         saas_mode: { type: boolean }
+        scanner_permission: { type: boolean, description: "The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers." }
 
     OperatorReason:
       type: object
@@ -14215,6 +14261,7 @@ components:
         quota_level: { type: string, enum: [ok, warning, exceeded] }
         last_ingest_at: { type: string, format: date-time, nullable: true, description: Latest license key use }
         open_flags: { type: integer }
+        scanner_allowed: { type: boolean, description: The organization may use openlog-scanner although the installation is open to others. Missing from older servers. }
 
     OperatorOrgList:
       type: object
@@ -14405,7 +14452,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong]
+              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong, step_up_required, wrong_password]
             message: { type: string }
             retryable:
               type: boolean
@@ -18609,6 +18656,17 @@ components:
         password: { type: string }
         code: { type: string, description: The six digits of the authenticator app or a recovery code }
 
+    StepUp:
+      type: object
+      required: [available, elevated_until]
+      properties:
+        available: { type: boolean, description: The account has a password to confirm with. Without one the person uses the web console. }
+        elevated_until:
+          description: Until when this device session may do the operations that need a step-up in this organization; null = not now.
+          oneOf:
+            - { $ref: "#/components/schemas/Timestamp" }
+            - { type: "null" }
+
     Me:
       type: object
       required: [auth, user, api_key, organization, role, organizations, csrf_token]
@@ -18650,6 +18708,9 @@ components:
                 available: { type: boolean, description: It can be set up. The server has OPENLOG_SECRETS_KEY and the account a password. }
                 recovery_codes_left: { type: integer }
             - { type: "null" }
+        step_up:
+          description: Only in the answer to a device session. Missing from older servers, which refuse a device what would need it.
+          $ref: "#/components/schemas/StepUp"
         csrf_token:
           type: [string, "null"]
           description: Send as X-CSRF-Token on mutating cookie-authenticated requests. Null for API keys and for device sessions, which authenticate with a bearer token and need none.

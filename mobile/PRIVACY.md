@@ -4,7 +4,7 @@
 approve it before it goes on a store listing. Every claim below is checkable
 against this repository, and the places to check are named.
 
-Last reviewed against the code: 2026-10-09.
+Last reviewed against the code: 2027-01-01.
 
 ## Who the app talks to
 
@@ -14,7 +14,8 @@ and no crash reporter. The app has one networking file,
 [`lib/src/api/client.dart`](lib/src/api/client.dart), and `grep` for `http.` in
 `lib/` finds nothing outside it.
 
-The runtime dependencies are `http`, `flutter_secure_storage`, `intl` and
+The runtime dependencies are `http`, `flutter_secure_storage`,
+`shared_preferences`, `url_launcher`, `file_selector`, `intl` and
 `cupertino_icons` (see [`pubspec.yaml`](pubspec.yaml)). None of them report
 anywhere.
 
@@ -43,6 +44,16 @@ token and the organization header. No device identifier, no advertising id, no
 location, no contacts. The app requests no permissions on either platform —
 beyond `INTERNET` on Android, which is what makes the requests above possible
 ([`android/app/src/main/AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml)).
+
+A DMARC report is read from the one file the person picks in the system's own
+file dialog, sent to the installation and not kept.
+
+Passwords, keys and tokens that are typed into a form are sent once and never
+stored or shown again. While one is on the screen the app is covered in the
+app switcher, and on Android screenshots are refused
+([`lib/src/secrets.dart`](lib/src/secrets.dart)). What is copied from such a
+screen is marked as sensitive on Android and stays on the device for two
+minutes on iOS.
 
 ## What the installation sees
 
