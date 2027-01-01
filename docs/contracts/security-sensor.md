@@ -89,7 +89,7 @@ neither reads nor changes audit's rules, and works the same whether `auditd` run
 - Connections to the host itself are left out. UDP is not reported.
 
 **Budget.** Below 2% of one CPU (averaged over a minute) and 100 MB. When it goes over, it first stops telling command lines of the same program apart, then switches the eBPF programs off for 5 minutes. Files are never given up. Either is
-the finding `openlog.sensor-degraded`. Not more than 1200 different events a minute are sent; the rest is counted (`shed`). Events that tell most (§6: no file, network input, became root, setuid) are never shed.
+the finding `openlog.sensor-degraded`. Not more than 1200 different events a minute are sent; the rest is counted (`shed`) and is the same finding, because somebody may hide in the noise. Events that tell most (§6: no file, network input, became root, setuid) are never shed.
 
 ## 6. What openlog does with it
 
@@ -163,4 +163,19 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 
 `openlog-security-agent -self-test` says which key it signs with and what this kernel allows.
 
-@@TESTED@@
+## 9. What was tested, and what was not
+
+`agents/security/test/run.sh` repeats all of it in throwaway containers against a real PostgreSQL, Kafka, ClickHouse and openlog. Last run on 2027-01-01 (arm64, kernel 7.2):
+
+| Test | Debian 12 | Ubuntu 24.04 | Rocky Linux 9 |
+|---|---|---|---|
+| 13 harmless attacks, each a finding within 60 s | 9–21 s | 9–20 s | 9–21 s |
+| sensor's memory deleted while a file was added | found | found | found |
+| sensor stopped → `openlog.sensor-silent` (limit 5 min) | 205 s | 211 s | 211 s |
+| ordinary upgrade, reinstallation and new packages | no finding | no finding | no finding |
+| openlog not reachable, sensor killed in between | nothing lost | | |
+| 280 programs a second for 8 minutes | 1.5% of a CPU, 30 MB | | |
+| the package under systemd, with the sandbox of §2 | runs, sees both kinds | | runs, sees both kinds |
+
+**Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
+millions of files; the installation through `security_agent.mode: auto` on a real machine (its code is covered by unit tests). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.

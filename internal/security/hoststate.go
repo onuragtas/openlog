@@ -244,7 +244,7 @@ func (s *Store) silentSensors(ctx context.Context, orgID string, before time.Tim
 
 func (s *Store) degradedSensors(ctx context.Context, orgID string) ([]hostState, error) {
 	all, err := s.hostStateRows(ctx, `SELECT host_id, host_name, status, status_at FROM security_sensors WHERE org_id = $1 AND status_at IS NOT NULL
-		AND ((status->>'shedding')::numeric > 0 OR NOT coalesce((status->>'files')::bool, false)
+		AND ((status->>'shedding')::numeric > 0 OR coalesce((status->>'shed')::numeric, 0) > 0 OR NOT coalesce((status->>'files')::bool, false)
 			OR NOT coalesce((status->>'processes')::bool, false) OR NOT coalesce((status->>'connections')::bool, false))
 		ORDER BY host_id LIMIT $2`, func(row pgx.CollectableRow) (hostState, error) {
 		var (
@@ -258,9 +258,12 @@ func (s *Store) degradedSensors(ctx context.Context, orgID string) ([]hostState,
 		if err := json.Unmarshal(raw, &st); err != nil {
 			return h, err
 		}
-		if st.Shedding > 0 {
+		switch {
+		case st.Shedding > 0:
 			h.reason, h.text = "budget", "the sensor reports less to stay within its CPU and memory limits: "+st.SheddingReason
-		} else {
+		case st.Shed > 0:
+			h.reason, h.text = "volume", "the sensor does not report everything: "+st.SheddingReason
+		default:
 			h.reason, h.text = "capture", "the sensor cannot watch everything: "+orDefault(st.Reason, "no reason given")
 		}
 		return h, nil

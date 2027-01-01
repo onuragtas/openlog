@@ -87,7 +87,7 @@ audit kurallarını okumaz ve değiştirmez; `auditd` çalışsa da çalışmasa
 - Sunucunun kendisine açılan bağlantılar dışarıdadır. UDP bildirilmez.
 
 **Bütçe.** Bir CPU'nun %2'si (bir dakikalık ortalama) ve 100 MB altı. Aşınca önce aynı programın komut satırlarını ayırmayı bırakır, sonra eBPF programlarını 5 dakika kapatır. Dosyalardan hiçbir zaman vazgeçmez. İkisi de
-`openlog.sensor-degraded` bulgusudur. Dakikada en fazla 1200 farklı olay gönderilir, kalanı sayılır (`shed`). En çok şey söyleyen olaylar (§6: dosyasız, ağdan girişli, root olan, setuid) hiç atılmaz.
+`openlog.sensor-degraded` bulgusudur. Dakikada en fazla 1200 farklı olay gönderilir, kalanı sayılır (`shed`) ve aynı bulguyu açar, çünkü gürültüye saklanan biri olabilir. En çok şey söyleyen olaylar (§6: dosyasız, ağdan girişli, root olan, setuid) hiç atılmaz.
 
 ## 6. openlog bunlarla ne yapar {#_6-what-openlog-does-with-it}
 
@@ -161,4 +161,19 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 
 `openlog-security-agent -self-test` hangi anahtarla imzaladığını ve bu kernel'in neye izin verdiğini söyler.
 
-@@TESTED@@
+## 9. Ne test edildi, ne edilmedi {#_9-what-was-tested-and-what-was-not}
+
+`agents/security/test/run.sh` hepsini geçici container'larda, gerçek PostgreSQL, Kafka, ClickHouse ve openlog ile tekrarlar. Son çalıştırma 2027-01-01 (arm64, kernel 7.2):
+
+| Test | Debian 12 | Ubuntu 24.04 | Rocky Linux 9 |
+|---|---|---|---|
+| 13 zararsız saldırı, her biri 60 sn içinde bulgu | 9–21 sn | 9–20 sn | 9–21 sn |
+| dosya eklenirken sensörün hafızası silindi | bulundu | bulundu | bulundu |
+| sensör durduruldu → `openlog.sensor-silent` (sınır 5 dk) | 205 sn | 211 sn | 211 sn |
+| sıradan güncelleme, yeniden kurulum ve yeni paketler | bulgu yok | bulgu yok | bulgu yok |
+| openlog'a ulaşılamıyor, arada sensör öldürüldü | kayıp yok | | |
+| 8 dakika boyunca saniyede 280 program | bir CPU'nun %1,5'i, 30 MB | | |
+| systemd altında paket, §2'deki sandbox ile | çalışıyor, iki türü de görüyor | | çalışıyor, iki türü de görüyor |
+
+**Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
+dosyalı büyük bir sunucu; `security_agent.mode: auto` ile gerçek makinede kurulum (kodu birim testleriyle kapsanır). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.

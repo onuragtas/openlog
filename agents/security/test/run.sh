@@ -6,7 +6,7 @@
 #   agents/security/test/run.sh scenarios IMAGE    harmless attacks in a container of IMAGE; prints how long each took to become a finding
 #   agents/security/test/run.sh upgrade IMAGE      an ordinary package upgrade and installation; nothing may become a finding
 #   agents/security/test/run.sh outage IMAGE       attacks while openlog cannot be reached, the sensor killed in between; every one must arrive afterwards
-#   agents/security/test/run.sh load IMAGE         200 programs a second for 8 minutes: what the sensor uses, and whether it says what it gave up
+#   agents/security/test/run.sh load IMAGE [CPU]   200 programs a second for 8 minutes: what the sensor uses, and whether it says what it gave up
 #   agents/security/test/run.sh unit IMAGE PACKAGE the packaged service under systemd with its sandbox, in a container that runs systemd
 #   agents/security/test/run.sh down               remove everything this script started
 #
@@ -87,7 +87,7 @@ host() {
 start() {
 	docker exec -d "$1" sh -c 'mkdir -p /run/openlog-infra-agent; exec /work/openlog-infra-agent -config /etc/openlog-infra-agent/config.yaml >/var/log/infra.log 2>&1'
 	# The user and the capabilities of the systemd unit; without systemd the rest of its sandbox is not there.
-	docker exec -d "$1" sh /test/inside.sh sensor
+	docker exec -d -e "OPENLOG_SECURITY_CPU_PERCENT=${CPU:-}" "$1" sh /test/inside.sh sensor
 }
 
 host_id() { docker exec "$1" cat /run/openlog-infra-agent/host-id; }
@@ -274,7 +274,7 @@ up) up ;;
 scenarios) scenarios "${2:?image}" ;;
 upgrade) upgrade "${2:?image}" ;;
 outage) outage "${2:?image}" ;;
-load) load "${2:?image}" ;;
+load) CPU=${3:-} load "${2:?image}" ;;
 unit) unit "${2:?image}" "${3:?package}" ;;
 findings) sql "SELECT subject_name, severity, rule_id, item, title, status FROM security_findings ORDER BY first_seen_at" ;;
 sql) sql "$2" ;;

@@ -625,6 +625,9 @@ func (s *Sensor) status() (st sensorevent.Status, lost, shed int64) {
 	}
 	s.fileMu.Unlock()
 	st.LostRecent, st.Shed = st.Lost-s.statusLost, s.shedTotal-s.shedTold
+	if st.Shed > 0 && st.SheddingReason == "" { // the budget held because of it, and somebody may be hiding in the noise
+		st.SheddingReason = fmt.Sprintf("%d processes or connections were left out: more different ones than are reported in a minute", st.Shed)
+	}
 	return st, st.Lost, s.shedTotal
 }
 

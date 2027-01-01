@@ -169,6 +169,43 @@ func TestTheFirstStatusCanArriveBeforeTheContactIsWritten(t *testing.T) {
 }
 
 // After an outage the reports of two sessions are stored at the same instant, more of them than one page holds.
+func TestASensorThatLeavesSomethingOutSaysSo(t *testing.T) {
+	e := newSensorEnv(t)
+	const rule = "openlog.sensor-degraded"
+	ok := sensorevent.Status{Files: true, Processes: true, Connections: true}
+	shed, old := ok, ok
+	shed.Shed, shed.SheddingReason = 120, "120 left out"
+	old.Processes, old.Connections, old.Reason = false, false, "no BTF"
+	e.send("h1", sensorevent.KindStatus, ok)
+	e.sensorTick(10 * time.Second)
+	e.sensorTick(10 * time.Second)
+	e.want(rule)
+	e.send("h1", sensorevent.KindStatus, shed)
+	e.sensorTick(10 * time.Second)
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 volume x1")
+	e.send("h1", sensorevent.KindStatus, old)
+	e.sensorTick(10 * time.Second)
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 capture x1", "h1 volume x1")
+	if f := e.list1(rule, "volume"); f.Status != StatusResolved {
+		t.Fatal(f.Status)
+	}
+}
+
+func (e *sensorEnv) list1(rule, item string) *Finding {
+	e.Helper()
+	l, _, err := e.s.List(e.ctx, e.org, Filter{RuleID: rule})
+	e.must(err)
+	for i := range l {
+		if l[i].Item == item {
+			return &l[i]
+		}
+	}
+	e.Fatalf("no finding %s %s", rule, item)
+	return nil
+}
+
 func TestAQueueThatArrivesAtOnceIsReadInOrder(t *testing.T) {
 	e := newSensorEnv(t)
 	const rule = "openlog.sensor-setuid-file"

@@ -307,7 +307,7 @@ func (s *Store) scanSensor(row pgx.CollectableRow) (Sensor, error) {
 	switch {
 	case s.clock().Sub(x.LastContactAt) > sensorSilentAfter:
 		x.State = SensorSilent
-	case x.StatusAt != nil && (x.Status.Shedding > 0 || !x.Status.Files || !x.Status.Processes || !x.Status.Connections):
+	case x.StatusAt != nil && (x.Status.Shedding > 0 || x.Status.Shed > 0 || !x.Status.Files || !x.Status.Processes || !x.Status.Connections):
 		x.State = SensorDegraded
 	}
 	return x, nil
