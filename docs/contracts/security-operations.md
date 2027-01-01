@@ -109,7 +109,7 @@ An exception accepts one finding. The same expected thing on ten hosts is one de
 - `POST /security/exception-patterns/preview` says how many open findings it would accept. The console shows that before it saves.
 - `*` alone is no rule. A pattern for a whole rule on every host, or for several rules, is possible and told like a rule that is switched off (§5).
 
-At most 500 at a time. Audit log: `security.exception.pattern.create`, `security.exception.pattern.end`.
+In both consoles: **Security → Accepted risks → Exceptions for several findings**, or **Accept on every host…** in a finding. At most 500 at a time. Audit log: `security.exception.pattern.create`, `security.exception.pattern.end`.
 
 ## 7. New listening ports
 
@@ -128,6 +128,8 @@ all (`POST /security/findings/{id}/allow`) and closes the findings it covers.
 
 `GET /security/ports` lists what was learned, reported and expected. `POST` adds an expected port by hand, and `DELETE …/{id}` takes one back: while something listens on it, it is a new finding within
 minutes, also while the host still learns. A port that was expected on every host stays known on the hosts that had learned it themselves.
+
+In both consoles the list is under **Security → Learning → Known listening ports**.
 
 ## 8. The list of outbound connections starts by itself
 
@@ -235,6 +237,7 @@ ATT&CK® is a registered trademark of The MITRE Corporation.
 | `notes` | notes for reviews with AI; needs the permission to manage reviews |
 
 - `host` is a name or an id; nothing is every host. A name that two hosts have is refused, and so is a field that is not known, because a misspelt `host` would otherwise mean all of them.
+- In both consoles: **Security → Settings → Import from another tool**. Choose the file or paste it; what would be taken and what is wrong is shown before anything is saved.
 - An entry that is wrong is named in `problems` with its list and its place, counted from 0, and the others are taken. Look at `dry_run` first.
 - Sending the file again replaces what it made and adds nothing twice.
 - At most 2000 entries and 2 MiB. An API key cannot import exceptions, because nobody would answer for them.

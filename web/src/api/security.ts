@@ -550,7 +550,7 @@ export async function allowSecurityFinding(id: string, input: { every_host: bool
 export const securityProtectionQuery = (page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: ["security", "protection", page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/protection/changes", { params: { query: page }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/protection/changes", { params: { query: { limit: page.limit, offset: page.offset } }, signal })),
     placeholderData: keepPreviousData,
     refetchInterval: SECURITY_REFRESH_MS,
   });
@@ -572,7 +572,7 @@ export const SECURITY_LOG_PAGE = 100;
 export const securityLogQuery = (filter: { host_id?: string; q?: string; from: string; to?: string; offset: number }) =>
   queryOptions({
     queryKey: ["security", "log", filter],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/log", { params: { query: { ...filter, limit: SECURITY_LOG_PAGE } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/log", { params: { query: { host_id: filter.host_id, q: filter.q, from: filter.from, to: filter.to, limit: SECURITY_LOG_PAGE, offset: filter.offset } }, signal })),
     placeholderData: keepPreviousData,
   });
 
@@ -586,7 +586,7 @@ export type SecurityPortInput = NonNullable<operations["expectSecurityPort"]["re
 export const securityPortsQuery = (filter: { state?: SecurityPort["state"]; host_id?: string; q?: string }, page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: ["security", "ports", filter, page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/ports", { params: { query: { ...filter, limit: page.limit, offset: page.offset } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/ports", { params: { query: { state: filter.state, host_id: filter.host_id, q: filter.q, limit: page.limit, offset: page.offset } }, signal })),
     placeholderData: keepPreviousData,
   });
 

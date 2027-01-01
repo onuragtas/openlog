@@ -108,7 +108,7 @@ bir metnin yerine geçer.
 - `POST /security/exception-patterns/preview` kaç açık bulguyu kabul edeceğini söyler. Konsol bunu kaydetmeden önce gösterir.
 - Yalnız `*` bir kural değildir. Bir kuralın tamamı için bütün sunucularda ya da birden çok kural için desen yazılabilir ve kapatılan bir kural gibi bildirilir (§5).
 
-Aynı anda en çok 500 tane. Denetim kaydı: `security.exception.pattern.create`, `security.exception.pattern.end`.
+İki konsolda da: **Güvenlik → Kabul edilen riskler → Birden fazla bulgu için istisnalar** ya da bulgudaki **Tüm host'larda kabul et…**. Aynı anda en çok 500 tane. Denetim kaydı: `security.exception.pattern.create`, `security.exception.pattern.end`.
 
 ## 7. Yeni dinleyen portlar
 
@@ -127,6 +127,8 @@ openlog'un 7 günden uzun süredir tanıdığı bir sunucu, güncelleme anındak
 
 `GET /security/ports` öğrenilen, bildirilen ve beklenen portları listeler. `POST` elle beklenen port ekler, `DELETE …/{id}` birini geri alır: orada hâlâ bir şey dinliyorsa, sunucu daha öğreniyor olsa da
 birkaç dakika içinde yeni bulgu olur. Bütün sunucularda beklenen bir port geri alınırsa, onu kendisi öğrenmiş sunucularda bilinmeye devam eder.
+
+İki konsolda da liste **Güvenlik → Öğrenme → Bilinen dinleyen portlar** altındadır.
 
 ## 8. Giden bağlantılar listesi kendiliğinden başlar
 
@@ -234,6 +236,7 @@ ATT&CK®, The MITRE Corporation'ın tescilli markasıdır.
 | `notes` | AI incelemeleri için notlar; incelemeleri yönetme yetkisi ister |
 
 - `host` bir ad ya da id'dir; boşsa bütün sunucular demektir. İki sunucunun taşıdığı ad reddedilir. Bilinmeyen alan da reddedilir, çünkü yanlış yazılmış bir `host` yoksa hepsi anlamına gelirdi.
+- İki konsolda da: **Güvenlik → Ayarlar → Başka bir araçtan aktar**. Dosyayı seçin ya da yapıştırın; neyin alınacağı ve neyin hatalı olduğu, hiçbir şey kaydedilmeden gösterilir.
 - Hatalı girdi, listesi ve 0'dan sayılan sırasıyla `problems` içinde yazar; diğerleri alınır. Önce `dry_run` ile bakın.
 - Dosyayı yeniden göndermek yaptıklarının yerine geçer, hiçbir şeyi iki kez eklemez.
 - En çok 2000 girdi ve 2 MiB. API anahtarı istisna aktaramaz, çünkü onlardan sorumlu kimse olmazdı.
