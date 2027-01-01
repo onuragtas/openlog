@@ -11675,10 +11675,10 @@ export interface components {
         VulnWork: {
             id: string;
             /**
-             * @description reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that do not run have the flaws. subscription and no_fix are listed as work only when the flaw is exploited.
+             * @description reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that do not run have the flaws. remove: the distribution builds the newer version of the source without these packages, so no update will come. A value a client does not know is to be shown by its package and commands. subscription and no_fix are listed as work only when the flaw is exploited.
              * @enum {string}
              */
-            action: "update" | "reboot" | "update_reboot" | "remove_kernel" | "subscription" | "no_fix";
+            action: "update" | "remove" | "reboot" | "update_reboot" | "remove_kernel" | "subscription" | "no_fix";
             /**
              * @description Why it stands where it does: a known exploited flaw, a process that listens on the network, or the worst severity
              * @enum {string}
@@ -11711,6 +11711,30 @@ export interface components {
             first_seen: components["schemas"]["Timestamp"];
             /** @description Shell commands to copy. openlog never runs them. */
             commands: string[];
+            /** @description The installed packages the commands are about, at most 40. Missing from older servers. */
+            packages?: string[];
+            /** @description Of remove: the version of the source that is built without them, '' otherwise. Missing from older servers. */
+            dropped_in?: string;
+            /** @description Why the commands may change nothing, and what to do then. Missing from older servers. */
+            notes?: components["schemas"]["VulnWorkNote"][];
+        };
+        /**
+         * @description Why an update changes nothing. held: the package is on hold. not_offered: the host's repositories did not have the fix when it last read their lists. others_fixed: another package of the source has the fix on the host, so this one is either no longer built or was left out. dropped: the distribution no longer builds it. check and kept_back are only in notes, and general advice. '' when nothing is known to be in the way.
+         * @enum {string}
+         */
+        VulnBlocked: "held" | "not_offered" | "others_fixed" | "dropped" | "check" | "kept_back" | "";
+        VulnWorkNote: {
+            reason: components["schemas"]["VulnBlocked"];
+            packages: string[];
+            /**
+             * Format: int64
+             * @description Hosts it was seen on, 0 for general advice
+             */
+            hosts: number;
+            /** @description Of not_offered: the newest version the repositories have, '' when it is the installed one or differs between hosts */
+            version: string;
+            /** @description Shell commands to copy */
+            commands: string[];
         };
         VulnWorkHost: {
             host_id: string;
@@ -11723,6 +11747,8 @@ export interface components {
             running: components["schemas"]["VulnAnswer"];
             exposed: components["schemas"]["VulnAnswer"];
             evidence: string;
+            /** @description Missing from older servers */
+            blocked?: components["schemas"]["VulnBlocked"];
         };
         VulnWorkVulnerability: {
             vuln_id: string;
@@ -11795,7 +11821,7 @@ export interface components {
             packages?: string[];
             /** @description The version the host has installed */
             version: string;
-            /** @description The version that resolves it and that this host can install, '' without one */
+            /** @description The version that resolves it, as published for this host's release, '' without one. blocked says when the host cannot just install it */
             fixed_in: string;
             /**
              * @description Why fixed_in is or isn't set. subscription: the fix is for subscribers only (subscription, subscription_fix). wont_fix: the distribution says it will not fix it. none: none is published, and whether one will come is not known.
@@ -11806,6 +11832,10 @@ export interface components {
             subscription?: string;
             /** @description The version subscribers get, '' otherwise */
             subscription_fix?: string;
+            /** @description Missing from older servers */
+            blocked?: components["schemas"]["VulnBlocked"];
+            /** @description With blocked: the newest version the host's repositories have, '' when that is not newer than the installed one. Missing from older servers. */
+            offered?: string;
             summary: string;
             first_seen: components["schemas"]["Timestamp"];
             last_seen: components["schemas"]["Timestamp"];

@@ -176,9 +176,13 @@ type vulnFindingJSON struct {
 	FixState        string `json:"fix_state"`
 	Subscription    string `json:"subscription"`
 	SubscriptionFix string `json:"subscription_fix"`
-	Summary         string `json:"summary"`
-	FirstSeen       string `json:"first_seen"`
-	LastSeen        string `json:"last_seen"`
+	// Blocked is why the host cannot just install fixed_in (vuln.BlockedReasons), "" when nothing is known to be in the way, and
+	// Offered the newest version its repositories have.
+	Blocked   string `json:"blocked"`
+	Offered   string `json:"offered"`
+	Summary   string `json:"summary"`
+	FirstSeen string `json:"first_seen"`
+	LastSeen  string `json:"last_seen"`
 	// Evidence is what running and exposed rest on: the executable and the address it listens on, or the kernel.
 	Evidence string `json:"evidence"`
 	vulnPriorityJSON
@@ -461,7 +465,7 @@ func (s *Server) vulnFindings(r *http.Request, sc *query.Scope, where, param, va
 	q := sc.From(query.HostVulnerabilities).Final().Columns(
 		"host_id AS hid", "host_name AS hname", "vuln_id AS vid", "cve AS cve_id", "severity AS sev",
 		"toFloat64(score) AS sc", "ecosystem AS eco", "package AS pkg", "packages AS pkgs", "version AS ver",
-		"fixed_in AS fixed", "fix_state AS fstate", "subscription AS subs", "subscription_fix AS subsfix", "summary AS sum",
+		"fixed_in AS fixed", "fix_state AS fstate", "subscription AS subs", "subscription_fix AS subsfix", "fix_blocked AS fblocked", "offered AS offer", "summary AS sum",
 		"toInt64(toUnixTimestamp64Milli(first_seen)) AS first_ms",
 		"toInt64(toUnixTimestamp64Milli(last_seen)) AS last_ms", "evidence AS evid",
 		"exploited AS expl", "exploited_since AS since", "ransomware AS ransom", "toFloat64(epss) AS ep", "toFloat64(epss_percentile) AS epp",
@@ -477,14 +481,16 @@ func (s *Server) vulnFindings(r *http.Request, sc *query.Scope, where, param, va
 	for rows.Next() {
 		var f vulnFindingJSON
 		var firstMs, lastMs int64
+		var blocked map[string]string
 		if err := rows.Scan(append([]any{&f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &f.Score, &f.Ecosystem,
-			&f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &f.Summary, &firstMs, &lastMs, &f.Evidence}, f.dest()...)...); err != nil {
+			&f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &blocked, &f.Offered, &f.Summary, &firstMs, &lastMs, &f.Evidence}, f.dest()...)...); err != nil {
 			return nil, false, err
 		}
 		f.finish()
 		if len(f.Packages) == 0 { // a row of an older matcher, which named the installed package itself
 			f.Packages = []string{f.Package}
 		}
+		f.Blocked = vuln.BlockedBy(blocked, f.Packages)
 		f.FirstSeen, f.LastSeen = formatMillis(firstMs), formatMillis(lastMs)
 		out = append(out, f)
 	}

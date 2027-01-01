@@ -28,6 +28,8 @@ type Host struct {
 	Reason   string
 	Packages []InstalledPackage
 	facts    runtimeFacts
+	// packageLists: the agent compared the packages with what the host's repositories offer.
+	packageLists bool
 }
 
 // InstalledPackage is one package of the host's inventory.
@@ -39,6 +41,11 @@ type InstalledPackage struct {
 	Source        string `json:"source"`
 	SourceVersion string `json:"source_version"`
 	Module        string `json:"module"`
+	// Hold, Candidate and DroppedIn say what an update would do (blocked.go). The last two are versions of the source, and "" says
+	// nothing unless the host's packageLists is set.
+	Hold      bool   `json:"hold"`
+	Candidate string `json:"candidate"`
+	DroppedIn string `json:"dropped_in"`
 }
 
 // sourceOf returns the name and version advisories know the package by.
@@ -279,6 +286,9 @@ func (h Host) finding(source string, row AffectedRow, hs []hit, subscribed bool,
 		m.FixState = FixWontFix
 	default:
 		m.FixState = FixNone
+	}
+	if d, ok := distributionOf(h.Release); ok && m.FixState == FixAvailable && !isKernelSource(source) {
+		m.Blocked, m.Offered = h.blocked(d, source, m.FixedIn, hs)
 	}
 	m.FixedIn, m.SubscriptionFix = trimEpoch(m.FixedIn), trimEpoch(m.SubscriptionFix)
 	// Debian's security team looked at it and found that it does no harm in the package as Debian builds it.
