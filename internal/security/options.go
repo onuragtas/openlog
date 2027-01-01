@@ -42,6 +42,12 @@ func (x *Settings) normalizeOptions() error {
 		return invalid("decoy_users", "at most %d", maxDecoyUsers)
 	}
 	x.DecoyUsers = users
+	if x.LogKeepDays == 0 {
+		x.LogKeepDays = DefaultLogKeepDays
+	}
+	if x.LogKeepDays < MinLogKeepDays || x.LogKeepDays > MaxLogKeepDays {
+		return invalid("log_keep_days", "must be between %d and %d", MinLogKeepDays, MaxLogKeepDays)
+	}
 	if x.Language != "" && x.Language != notify.LangEN && x.Language != notify.LangTR {
 		return invalid("language", "must be en, tr or empty for the language of the organization")
 	}
@@ -49,11 +55,13 @@ func (x *Settings) normalizeOptions() error {
 }
 
 func (x *Settings) queueOptions(b *pgx.Batch, orgID string) {
-	b.Queue(`UPDATE security_settings SET decoy_users = $2, digest_daily = $3, language = $4 WHERE org_id = $1`, orgID, x.DecoyUsers, x.DigestDaily, x.Language)
+	b.Queue(`UPDATE security_settings SET decoy_users = $2, digest_daily = $3, language = $4, log_keep_days = $5 WHERE org_id = $1`, orgID, x.DecoyUsers, x.DigestDaily, x.Language,
+		x.LogKeepDays)
 }
 
 func (s *Store) loadOptions(ctx context.Context, orgID string, x *Settings) error {
-	err := s.pool.QueryRow(ctx, `SELECT decoy_users, digest_daily, language FROM security_settings WHERE org_id = $1`, orgID).Scan(&x.DecoyUsers, &x.DigestDaily, &x.Language)
+	err := s.pool.QueryRow(ctx, `SELECT decoy_users, digest_daily, language, log_keep_days FROM security_settings WHERE org_id = $1`, orgID).
+		Scan(&x.DecoyUsers, &x.DigestDaily, &x.Language, &x.LogKeepDays)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -63,5 +71,6 @@ func (s *Store) loadOptions(ctx context.Context, orgID string, x *Settings) erro
 // decoyUsers returns the names of the organization's decoy SSH accounts.
 func (s *Store) decoyUsers(ctx context.Context, orgID string) ([]string, error) {
 	x := DefaultSettings()
-	return x.DecoyUsers, s.loadOptions(ctx, orgID, x)
+	err := s.loadOptions(ctx, orgID, x)
+	return x.DecoyUsers, err
 }

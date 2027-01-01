@@ -54,6 +54,7 @@ const (
 	StateMachineNew       = "machine_new"
 	StateNoSystemLog      = "no_system_log"
 	StateNewPort          = "new_port"
+	StateNoChannel        = "no_channel"
 )
 
 // What happens at the sign-in (field State).

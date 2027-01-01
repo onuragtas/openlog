@@ -364,3 +364,54 @@ func TestASilentServerWithoutASensorIsUrgent(t *testing.T) {
 		t.Fatal("nobody is told at once")
 	}
 }
+
+func TestTheSecurityLogIsKeptForLonger(t *testing.T) {
+	e := newEngineEnv(t)
+	e.log(e.clock().Add(-time.Minute), "h1", "sshd", accepted("alice", "192.0.2.10")+" password=hunter2hunter2")
+	e.log(e.clock().Add(-time.Minute), "h1", "nginx", "GET /")
+	e.logs([]LogRecord{{At: e.clock().Add(-2 * time.Minute), HostID: "h2", HostName: "h2", Body: "2027-01-05T10:11:12.123456+00:00 h2 sudo: bob : command not allowed",
+		Attributes: map[string]string{attrLogSource: "file", attrLogPath: "/var/log/auth.log"}}, {At: e.clock(), HostID: "h2", HostName: "h2", Body: "x",
+		Attributes: map[string]string{attrLogSource: "file", attrLogPath: "/srv/app/secure.txt"}}})
+	sc, err := e.db.Scope(e.tenant)
+	e.must(err)
+	read := func(f SecurityLogFilter) []SecurityLogLine {
+		t.Helper()
+		f.From, f.To, f.Limit = e.clock().Add(-300*24*time.Hour), e.clock().Add(time.Hour), 10
+		l, err := SecurityLog(e.ctx, sc, f)
+		e.must(err)
+		return l
+	}
+	l := read(SecurityLogFilter{})
+	if len(l) != 2 || l[0].Program != "sshd" || strings.Contains(l[0].Text, "hunter2") || l[1].Program != "sudo" || l[1].Text != "bob : command not allowed" {
+		t.Fatalf("%+v", l)
+	}
+	if l := read(SecurityLogFilter{HostID: "h2", Query: "NOT ALLOWED"}); len(l) != 1 {
+		t.Fatalf("%+v", l)
+	}
+	// 100 days later the organization's 90 days are over; one with 365 still has its line.
+	other := newEngineEnv(t)
+	other.settings(func(s *Settings) { s.LogKeepDays = 365 })
+	old := e.clock().Add(-100 * 24 * time.Hour)
+	for _, x := range []*engineEnv{e, other} {
+		x.must(x.conn.Exec(x.ctx, `INSERT INTO openlog.security_logs_local (tenant_id, timestamp, host_id, host_name, body, attributes) VALUES ($1, fromUnixTimestamp64Milli(`+fmt.Sprint(old.UnixMilli())+
+			`), 'h1', 'h1', 'old', map('openlog.log.source', 'journald', 'openlog.syslog.identifier', 'sshd'))`, x.tenant))
+	}
+	k := &LogKeeper{Store: e.s, Conn: e.conn, Database: "openlog", Cluster: "openlog", Log: quiet()}
+	e.must(k.RunOnce(e.ctx))
+	count := func(tenant string) (n uint64) {
+		e.must(e.conn.QueryRow(e.ctx, `SELECT count() FROM openlog.security_logs_local WHERE tenant_id = $1 AND body = 'old'`, tenant).Scan(&n))
+		return n
+	}
+	for range 100 {
+		if count(e.tenant) == 0 {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if a, b := count(e.tenant), count(other.tenant); a != 0 || b != 1 {
+		t.Fatalf("%d lines of who keeps 90 days, %d of who keeps 365", a, b)
+	}
+	if l := read(SecurityLogFilter{}); len(l) != 2 {
+		t.Fatalf("new lines are gone: %+v", l)
+	}
+}

@@ -5,6 +5,7 @@ description: >-
   An account that nobody could log in with, because its shell was nologin or false, has a login shell now. Accounts of services are turned into a hidden way in like
   this: nobody notices an account that was always there.
 level: high
+tags: [attack.persistence, attack.t1098]
 logsource:
   product: linux
   service: auth

@@ -185,6 +185,7 @@ var checkTitles = map[string]Text{
 	rulePrefix + "host-no-system-log":         {"No system log arrives", "Sistem logu gelmiyor"},
 	rulePrefix + "journal-lost":               {"Journal entries disappeared", "Journal kayıtları yok oldu"},
 	rulePrefix + "host-new-port":              {"New listening port", "Yeni dinleyen port"},
+	rulePrefix + "no-security-channel":        {"Nobody is told about security findings", "Güvenlik bulgularını kimse duymuyor"},
 	rulePrefix + "signin-many-accounts":       {"One address tries many openlog accounts", "Tek adresten çok sayıda openlog hesabı deneniyor"},
 }
 
@@ -223,7 +224,7 @@ var frameworks = []struct {
 		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("journal-lost", "host-no-system-log", "sensor-log-tampering", "log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"8.9", Text{"Logs are kept in one place", "Loglar tek yerde toplanıyor"}, []string{CheckSystemLogs}},
-		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("journal-lost", "host-no-system-log", "ssh-decoy-account", "sensor-log-tampering", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
+		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("no-security-channel", "journal-lost", "host-no-system-log", "ssh-decoy-account", "sensor-log-tampering", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
 		{"9.5", Text{"Protect your domains against forged e-mail", "Alan adlarını sahte e-postaya karşı koru"}, rules("dmarc-unauthorized-source", "dmarc-ready-for-reject", "dmarc-mailbox-unreadable")},
 		{"11.2", Text{"Backups run by themselves", "Yedekler kendiliğinden alınıyor"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing")},
 		{"11.3", Text{"Backups are protected", "Yedekler korunuyor"}, rules("posture-backup-readable")},
@@ -246,7 +247,7 @@ var frameworks = []struct {
 		{"A.8.13", Text{"Make and check backups", "Yedek al ve kontrol et"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing", "posture-backup-readable")},
 		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("journal-lost", "host-no-system-log", "sensor-log-tampering", "log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
-		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("host-new-port", "ssh-decoy-account", "sensor-history-cleared", "sensor-service-download", "sensor-database-shell", "sensor-web-account-shell", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
+		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("no-security-channel", "host-new-port", "ssh-decoy-account", "sensor-history-cleared", "sensor-service-download", "sensor-database-shell", "sensor-web-account-shell", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
 			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup", "posture-decoy-read", "posture-webshell", "posture-container-code")},
 		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("program-unknown-origin", "image-unknown-origin", "program-changed")...)},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
@@ -381,6 +382,8 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			category = r.Rule.Category
 		}
 		switch {
+		case name == "no-security-channel":
+			return keys
 		case name == "host-new-port":
 			return ports
 		case name == "host-no-system-log":

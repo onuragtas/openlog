@@ -70,6 +70,8 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("DELETE /api/v1/security/sensors/{host_id}", auth.ActWriteSecurity, s.forgetSensor)
 	route("POST /api/v1/security/sensors/{host_id}/baseline", auth.ActWriteSecurity, s.resetSensorBaseline)
 	mux.Handle("GET /api/v1/security/events", s.wrap("GET /api/v1/security/events", s.listSensorEvents)) // reads ClickHouse; checks security.read itself
+	mux.Handle("GET /api/v1/security/coverage", s.wrap("GET /api/v1/security/coverage", s.securityCoverage))
+	mux.Handle("GET /api/v1/security/log", s.wrap("GET /api/v1/security/log", s.securityLog)) // security_operations.go; checks security.read itself
 	route("GET /api/v1/security/outbound", auth.ActReadSecurity, s.getOutbound)
 	route("POST /api/v1/security/outbound/rules", auth.ActWriteSecurity, s.decideOutbound)
 	route("DELETE /api/v1/security/outbound/rules/{id}", auth.ActWriteSecurity, s.deleteOutbound)
@@ -588,13 +590,14 @@ type securitySettingsJSON struct {
 	DigestDaily *bool     `json:"digest_daily"`
 	DecoyUsers  *[]string `json:"decoy_users"`
 	Language    *string   `json:"language"`
+	LogKeepDays *int      `json:"log_keep_days"`
 	// NotifySeverity is the mildest severity sent at once. A request without it keeps the stored one.
 	NotifySeverity string `json:"notify_severity"`
 }
 
 func securitySettingsResponse(x *security.Settings) securitySettingsJSON {
 	return securitySettingsJSON{FixDays: x.FixDays, ChannelIDs: x.ChannelIDs, DigestEnabled: x.DigestEnabled, DigestHour: x.DigestHour, DigestTimezone: x.DigestTimezone,
-		DigestDaily: &x.DigestDaily, DecoyUsers: &x.DecoyUsers, Language: &x.Language, NotifySeverity: x.NotifySeverity}
+		DigestDaily: &x.DigestDaily, DecoyUsers: &x.DecoyUsers, Language: &x.Language, LogKeepDays: &x.LogKeepDays, NotifySeverity: x.NotifySeverity}
 }
 
 func (s *Server) getSecuritySettings(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -616,7 +619,7 @@ func (s *Server) updateSecuritySettings(w http.ResponseWriter, r *http.Request, 
 		return err
 	}
 	set := security.Settings{FixDays: in.FixDays, ChannelIDs: in.ChannelIDs, DigestEnabled: in.DigestEnabled, DigestHour: in.DigestHour, DigestTimezone: in.DigestTimezone,
-		DigestDaily: old.DigestDaily, DecoyUsers: old.DecoyUsers, Language: old.Language, NotifySeverity: in.NotifySeverity}
+		DigestDaily: old.DigestDaily, DecoyUsers: old.DecoyUsers, Language: old.Language, LogKeepDays: old.LogKeepDays, NotifySeverity: in.NotifySeverity}
 	if in.DigestDaily != nil {
 		set.DigestDaily = *in.DigestDaily
 	}
@@ -625,6 +628,9 @@ func (s *Server) updateSecuritySettings(w http.ResponseWriter, r *http.Request, 
 	}
 	if in.Language != nil {
 		set.Language = *in.Language
+	}
+	if in.LogKeepDays != nil {
+		set.LogKeepDays = *in.LogKeepDays
 	}
 	x, err := s.security.UpdateSettings(r.Context(), p.OrgID, set, s.securityActor(r, p))
 	if err != nil {

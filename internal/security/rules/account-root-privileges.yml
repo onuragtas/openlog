@@ -3,6 +3,7 @@ id: openlog.account-root-id
 status: stable
 description: An account other than root has user id 0, which makes it root under another name. There is hardly ever a good reason for it.
 level: critical
+tags: [attack.persistence, attack.privilege_escalation, attack.t1136.001, attack.t1098]
 logsource:
   product: linux
   service: auth

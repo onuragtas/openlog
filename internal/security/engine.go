@@ -95,6 +95,8 @@ type Engine struct {
 	osAt    map[string]time.Time // organization -> when its operating systems were
 	// systemLogAt is when it was last looked at whose system log arrives.
 	systemLogAt map[string]time.Time
+	// channelsAt is when it was last looked at whether anybody is told.
+	channelsAt map[string]time.Time
 	// learned is what was connected to while learning (outbound_learned.go).
 	learned map[string]*learnedOutbound
 	// portsAt is when its listening ports were.
@@ -126,7 +128,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{}, portsAt: map[string]time.Time{}, learned: map[string]*learnedOutbound{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, systemLogAt: map[string]time.Time{}, portsAt: map[string]time.Time{}, learned: map[string]*learnedOutbound{}, channelsAt: map[string]time.Time{},
 		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),

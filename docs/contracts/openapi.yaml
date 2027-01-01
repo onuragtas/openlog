@@ -3395,7 +3395,12 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+                learned_counts: { type: boolean, default: true, description: What was learned in the first days counts as allowed; false = only what a person allowed }
       responses:
         "204": { description: Saved }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -4797,6 +4802,203 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HostsWithoutSensor" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/exception-patterns:
+    get:
+      tags: [security]
+      operationId: listSecurityExceptionPatterns
+      description: Exceptions by pattern (security-operations.md §6), soonest expiry first, or past ones, newest first. Admin or higher. Older servers answer 404.
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [active, ended], default: active } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: A page of patterns
+          content:
+            application/json:
+              schema: { type: object, required: [patterns, total, has_more], properties: { patterns: { type: array, items: { $ref: "#/components/schemas/SecurityExceptionPattern" } }, total: { type: integer }, has_more: { type: boolean } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+    post:
+      tags: [security]
+      operationId: createSecurityExceptionPattern
+      description: >-
+        Accepts what a rule finds on one host or all, now and until `expires_at`, at most 90 days away. One with the same rule, host and item is replaced. Admin or higher;
+        audit event security.exception.pattern.create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityExceptionPatternInput" }
+      responses:
+        "201":
+          description: Created, and how many findings it covers
+          content:
+            application/json:
+              schema: { type: object, required: [pattern, accepted], properties: { pattern: { $ref: "#/components/schemas/SecurityExceptionPattern" }, accepted: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/exception-patterns/preview:
+    post:
+      tags: [security]
+      operationId: previewSecurityExceptionPattern
+      description: Says how many open findings a pattern would accept; nothing is stored. `reason`, `owner_user_id` and `expires_at` may be left out. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [rule_id], properties: { rule_id: { type: string }, host_id: { type: string }, item: { type: string } } }
+      responses:
+        "200":
+          description: How many, and the titles of up to 5
+          content:
+            application/json:
+              schema: { type: object, required: [findings, examples], properties: { findings: { type: integer }, examples: { type: array, items: { type: string } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/exception-patterns/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: endSecurityExceptionPattern
+      description: Ends a pattern; what it covered is open again. Admin or higher; audit event security.exception.pattern.end.
+      responses:
+        "204": { description: Ended }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/findings/{id}/allow:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: allowSecurityFinding
+      description: >-
+        "This is expected" for a finding with an `allow_kind`: the port or the connection is allowed on its host or on every host, and the findings that covers are closed. 409 when the
+        finding has no `allow_kind`. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { every_host: { type: boolean, default: false }, note: { type: string, maxLength: 1000 } } }
+      responses:
+        "200":
+          description: How many findings were closed
+          content:
+            application/json:
+              schema: { type: object, required: [closed], properties: { closed: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/protection/changes:
+    get:
+      tags: [security]
+      operationId: listSecurityProtectionChanges
+      description: Changes of the last 400 days that weakened the protection, newest first (security-operations.md §5). Admin or higher. Older servers answer 404.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: A page of changes
+          content:
+            application/json:
+              schema: { type: object, required: [changes, total, has_more], properties: { changes: { type: array, items: { $ref: "#/components/schemas/SecurityProtectionChange" } }, total: { type: integer }, has_more: { type: boolean } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/protection/changes/{id}/undo:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: undoSecurityProtectionChange
+      description: Restores what a change took away. 409 when it cannot be undone or was already. Admin or higher.
+      responses:
+        "200":
+          description: The change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityProtectionChange" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/coverage:
+    get:
+      tags: [security]
+      operationId: getSecurityCoverage
+      description: What is watched, what waits for a setting and what is switched off, by area, host, rule and ATT&CK technique (security-operations.md §13). Admin or higher. Older servers answer 404.
+      responses:
+        "200":
+          description: Coverage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCoverage" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/security/log:
+    get:
+      tags: [security]
+      operationId: searchSecurityLog
+      description: Log lines about logins, sudo and accounts, newest first, kept for `log_keep_days` of the settings (security-operations.md §12). Admin or higher. Older servers answer 404.
+      parameters:
+        - { name: host_id, in: query, schema: { type: string }, description: Empty = every host }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: Part of the line; upper and lower case are the same }
+        - { name: from, in: query, schema: { type: string }, description: "RFC 3339 or unix milliseconds; default 7 days ago" }
+        - { name: to, in: query, schema: { type: string }, description: Default now }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        "200":
+          description: Lines. For the next page ask with `to` = the time of the last one
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityLog" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/security/import:
+    post:
+      tags: [security]
+      operationId: importSecurity
+      description: >-
+        Takes over accepted risks, expected logins, allowed connections, expected ports, decoy accounts and notes from a file (security-operations.md §14). An entry that is wrong is named in
+        `problems` and the others are taken. Sending a file again replaces what it made. At most 2000 entries and 2 MiB. Admin or higher; notes need the permission to manage reviews,
+        and exceptions a person, not an API key. Older servers answer 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [file], properties: { file: { $ref: "#/components/schemas/SecurityImportFile" }, dry_run: { type: boolean, default: false, description: Only says what would happen } } }
+      responses:
+        "200":
+          description: What became of the file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityImportReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -11925,6 +12127,7 @@ components:
             severity; its severity, fix target and notifications stay as they are (security.md §9).
           items: { $ref: "#/components/schemas/SecurityDeployment" }
         attack_id: { type: string, description: "The attack it belongs to (security.md §14), empty for none. Missing from older servers" }
+        allow_kind: { type: string, description: "port or outbound: it can be marked as expected with POST /security/findings/{id}/allow; empty = it cannot. Missing from older servers" }
     SecurityDeployment:
       type: object
       required: [service, namespace, environment, version, previous_version, at]
@@ -12427,6 +12630,226 @@ components:
       properties:
         command: { type: string, description: What to send to the bot }
         expires_at: { type: string, format: date-time }
+    SecurityExceptionPatternInput:
+      type: object
+      required: [rule_id, reason, owner_user_id, expires_at]
+      properties:
+        rule_id: { type: string, maxLength: 200, description: "`*` stands for any text, but not for every rule" }
+        host_id: { type: string, maxLength: 256, description: Empty = every host }
+        item: { type: string, maxLength: 1000, description: "What the finding is about; `*` stands for any text, empty is everything" }
+        reason: { type: string, maxLength: 2000 }
+        owner_user_id: { type: string, format: uuid }
+        expires_at: { type: string, format: date-time, description: At most 90 days away }
+    SecurityExceptionPattern:
+      type: object
+      required: [id, rule_id, host_id, host_name, item, reason, origin, owner_user_id, owner_email, created_by_email, created_at, expires_at, ended_at, end_reason, last_used_at, findings]
+      properties:
+        id: { type: string, format: uuid }
+        rule_id: { type: string }
+        host_id: { type: string, description: Empty = every host }
+        host_name: { type: string }
+        item: { type: string }
+        reason: { type: string }
+        origin: { type: string, enum: [manual, import] }
+        owner_user_id: { type: string, description: Empty when the account was deleted }
+        owner_email: { type: string }
+        created_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        end_reason: { type: string, description: "empty, expired, revoked or replaced" }
+        last_used_at: { type: [string, "null"], format: date-time, description: When it accepted a finding last }
+        findings: { type: integer, description: How many findings it covers now }
+    SecurityProtectionChange:
+      type: object
+      required: [id, at, kind, target, name, actor_email, actor_api_key_name, actor_ip, can_undo, told_channels, undone_at, undone_by_email]
+      properties:
+        id: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+        kind:
+          type: string
+          description: >-
+            rule_off, rule_deleted, rule_lowered, channel_removed, channel_changed, threshold_raised, digest_off, decoys_removed, log_keep_shortened, mute, learning_ended, strict_off,
+            exception_wide, outbound_off, sensor_removed, baseline_reset, scanner_off, scanner_removed, scan_target_off, firewall_off, review_off, origin_off, check_off,
+            check_deleted, identity_mode or two_factor_off. Others may be added
+        target: { type: string, description: Id of what was changed }
+        name: { type: string, description: "Its name, or the new value: the severity of threshold_raised, the days of log_keep_shortened, the mode of identity_mode" }
+        actor_email: { type: string, description: Empty when openlog or an API key did it }
+        actor_api_key_name: { type: string }
+        actor_ip: { type: string }
+        can_undo: { type: boolean }
+        told_channels: { type: integer, description: How many channels were told }
+        undone_at: { type: [string, "null"], format: date-time }
+        undone_by_email: { type: string }
+    SecurityCoverageState: { type: string, enum: ["on", waiting, "off"], description: "waiting: it needs a setting, or data that does not arrive. off: somebody switched it off" }
+    SecurityCoverage:
+      type: object
+      required: [areas, hosts, techniques, rules, evaluated_at]
+      properties:
+        areas:
+          type: array
+          description: In the order to show them
+          items:
+            type: object
+            required: [id, state, reason, "on", total, optional]
+            properties:
+              id:
+                type: string
+                description: >-
+                  channels, sensors, system_log, processes, connections, ports, setup, backups, decoy_files, decoy_ssh, vulnerabilities, databases, custom_checks, scan_network,
+                  scan_web, scan_github, scan_image, code_scans, dmarc, program_origin, machines, review, blocking or host_identity. Others may be added
+              state: { $ref: "#/components/schemas/SecurityCoverageState" }
+              reason:
+                type: string
+                description: >-
+                  Why it is not fully on, empty when it is: no_channel, no_hosts, some_hosts, not_installed, not_set, switched_off, no_data, no_scanner, no_target or observe. Others may be added
+              "on": { type: integer, description: "Hosts, channels, targets or identities that have it; only meaningful when it or total is above 0" }
+              total: { type: integer, description: "Hosts that could have it; 0 = it is not about hosts" }
+              optional: { type: boolean, description: openlog watches as well as it can without it }
+        hosts:
+          type: array
+          description: Linux hosts, the one with the most missing first; at most 2000
+          items:
+            type: object
+            required: [host_id, host_name, sensor, system_log, files, processes, connections, learning, decoy_files, missing]
+            properties:
+              host_id: { type: string }
+              host_name: { type: string }
+              sensor: { type: string, description: "ok, silent, degraded or none" }
+              system_log: { type: boolean, description: Sent in the last day }
+              files: { type: boolean }
+              processes: { type: boolean }
+              connections: { type: boolean }
+              learning: { type: boolean }
+              decoy_files: { type: boolean }
+              missing: { type: integer, description: "How many of sensor, system_log, files, processes and connections are not there" }
+        techniques:
+          type: array
+          description: MITRE ATT&CK techniques that a rule is about. on = at least one of the rules watches
+          items:
+            type: object
+            required: [id, name, tactics, state, rules]
+            properties:
+              id: { type: string, description: "Such as T1110 or T1059.004" }
+              name: { type: string, description: The name MITRE gives it; empty for one that only an own rule names }
+              tactics: { type: array, items: { type: string }, description: "Such as defense_evasion" }
+              state: { $ref: "#/components/schemas/SecurityCoverageState" }
+              rules: { type: array, items: { type: string }, description: Ids }
+        rules:
+          type: array
+          items:
+            type: object
+            required: [id, title, severity, state, reason, tags]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              severity: { type: string, description: Empty for a rule that cannot be read }
+              state: { $ref: "#/components/schemas/SecurityCoverageState" }
+              reason: { type: string, description: "empty, disabled, no_data, failing or outdated, as in the compliance view" }
+              tags: { type: array, items: { type: string } }
+        evaluated_at: { type: string, format: date-time }
+    SecurityLog:
+      type: object
+      required: [lines, has_more, keep_days]
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            required: [at, host_id, host_name, program, text]
+            properties:
+              at: { type: string, format: date-time }
+              host_id: { type: string }
+              host_name: { type: string }
+              program: { type: string }
+              text: { type: string, description: With secrets masked; from a host, so show it as plain text }
+        has_more: { type: boolean }
+        keep_days: { type: integer }
+    SecurityImportFile:
+      type: object
+      description: Hosts are named by id or name; empty or `*` is every host. Times are a day or RFC 3339. A field that is not listed here is an error.
+      required: [format, version]
+      properties:
+        format: { type: string, enum: [openlog-security-import] }
+        version: { type: integer, enum: [1] }
+        exceptions:
+          type: array
+          description: Become exceptions by pattern, owned by the person who imports, for at most 90 days
+          items:
+            type: object
+            required: [rule_id, reason]
+            properties:
+              rule_id: { type: string }
+              host: { type: string }
+              item: { type: string }
+              reason: { type: string }
+              expires_at: { type: string, description: Empty = 90 days; a later one is shortened to that }
+        expected:
+          type: array
+          description: SSH logins and uses of sudo
+          items:
+            type: object
+            required: [kind, reason]
+            properties:
+              kind: { type: string, enum: [ssh, sudo] }
+              host: { type: string }
+              user: { type: string }
+              network: { type: string }
+              target_user: { type: string }
+              command: { type: string }
+              reason: { type: string }
+              expires_at: { type: string, description: Empty = no end }
+        outbound:
+          type: array
+          description: Allowed connections
+          items:
+            type: object
+            required: [program, destination]
+            properties:
+              host: { type: string }
+              program: { type: string }
+              destination: { type: string, description: "An address, a network, internal or any" }
+              port: { type: integer, minimum: 0, maximum: 65535, description: 0 = every port }
+              note: { type: string }
+        ports:
+          type: array
+          description: Expected listening ports
+          items:
+            type: object
+            required: [port, program]
+            properties:
+              host: { type: string }
+              protocol: { type: string, enum: [tcp, udp], default: tcp }
+              port: { type: integer, minimum: 1, maximum: 65535 }
+              program: { type: string, description: "The executable, or image:<repository> for a container" }
+              note: { type: string }
+        decoy_users: { type: array, items: { type: string } }
+        notes:
+          type: array
+          description: For reviews with AI
+          items:
+            type: object
+            required: [text]
+            properties:
+              scope: { $ref: "#/components/schemas/SecurityReviewNoteScope" }
+              value: { type: string, description: "The host, rule or address; empty for the organization" }
+              text: { type: string }
+    SecurityImportReport:
+      type: object
+      required: [added, problems, accepted_findings, saved]
+      properties:
+        added: { type: object, additionalProperties: { type: integer }, description: "Entries that were taken, or would be, by list: exceptions, expected, outbound, ports, decoy_users, notes" }
+        problems:
+          type: array
+          items:
+            type: object
+            required: [list, index, problem]
+            properties:
+              list: { type: string }
+              index: { type: integer, description: Counted from 0 }
+              problem: { type: string }
+        accepted_findings: { type: integer, description: Open findings that the exceptions accepted, or would }
+        saved: { type: boolean, description: false for a dry run }
     SecuritySettings:
       type: object
       required: [fix_days, channel_ids, digest_enabled, digest_hour, digest_timezone]
@@ -12446,6 +12869,7 @@ components:
         digest_daily: { type: boolean, description: Send the digest also when nothing is new. Left out of a request it stays as it is; missing from older servers }
         decoy_users: { type: array, maxItems: 20, items: { type: string, maxLength: 64 }, description: SSH accounts that exist nowhere; an attempt to log in with one is a critical finding. Left out of a request they stay as they are; missing from older servers }
         language: { type: string, enum: ["", en, tr], description: Language of messages where the channel has none of its own; empty is the language of the organization. Left out of a request it stays as it is; missing from older servers }
+        log_keep_days: { type: integer, minimum: 14, maximum: 365, default: 90, description: How long log lines about logins, sudo and accounts are kept. Left out of a request it stays as it is; missing from older servers }
         notify_severity:
           type: string
           enum: [critical, high, medium, low]
@@ -13580,6 +14004,7 @@ components:
         alerts_enabled: { type: boolean }
         hosts_learning: { type: integer }
         hosts_learned: { type: integer }
+        learned_counts: { type: boolean, description: What was learned in the first days counts as allowed. Missing from older servers }
         rules:
           type: array
           items:
@@ -19878,6 +20303,10 @@ components:
               type: boolean
               description: >-
                 Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Absent = off; missing from older servers
+        language:
+          type: string
+          enum: ["", en, tr]
+          description: Language of the messages of this channel. Absent or empty = that of the organization for security messages and English for alerts. Missing from older servers
 
     AlertChannelSecrets:
       type: object

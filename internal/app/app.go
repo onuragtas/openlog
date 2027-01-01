@@ -388,6 +388,10 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 	}
 	usageTasks = append(usageTasks, serverTasks...)
 	usageTasks = append(usageTasks, blockerTasks...)
+	if pgPool != nil {
+		usageTasks = append(usageTasks, leaderTask{"security-log-retention", (&security.LogKeeper{Store: security.NewStore(pgPool, ""), Conn: conn, Database: cfg.ClickHouseDatabase,
+			Cluster: cfg.ClickHouseCluster, Log: log.With("job", "security-log-retention")}).Run})
+	}
 	// sourcemaps.go: delete the maps of builds nobody deploys any more (OPENLOG_SOURCE_MAPS_RETENTION_DAYS).
 	usageTasks = append(usageTasks, startSourceMapPrune(cfg, sourceMapService, log)...)
 	// The API reads ClickHouse as a read-only user, so deleting a person's analytics data happens here (analytics.md §7).

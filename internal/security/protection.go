@@ -30,6 +30,7 @@ const (
 	ProtectionThreshold      = "threshold_raised"
 	ProtectionDigestOff      = "digest_off"
 	ProtectionDecoys         = "decoys_removed"
+	ProtectionLogKeep        = "log_keep_shortened"
 	ProtectionMute           = "mute"
 	ProtectionLearning       = "learning_ended"
 	ProtectionStrictOff      = "strict_off"
@@ -151,6 +152,17 @@ func (e *auditEntry) weakens(before *auditEntry) []weakened {
 			}
 			if now := severityOr(e.text("notify_severity"), SeverityHigh); severityRank(now) < severityRank(old) {
 				out = append(out, weakened{ProtectionThreshold, "", now, map[string]any{"severity": old}})
+			}
+		}
+		if days, known := e.details["log_keep_days"].(float64); known {
+			old := float64(DefaultLogKeepDays)
+			if before != nil {
+				if d, ok := before.details["log_keep_days"].(float64); ok {
+					old = d
+				}
+			}
+			if days < old {
+				out = append(out, weakened{ProtectionLogKeep, "", fmt.Sprintf("%.0f", days), map[string]any{"days": old}})
 			}
 		}
 		if before != nil {
@@ -587,7 +599,7 @@ func (c *ProtectionChange) by(l notify.Lang) string {
 var protectionTexts = map[string]string{
 	ProtectionRuleOff: "Rule switched off: %s", ProtectionRuleDeleted: "Rule deleted: %s", ProtectionRuleLowered: "Severity of a rule lowered: %s",
 	ProtectionChannelsLess: "No security messages any more to the channel %s", ProtectionChannelChanged: "A channel sends to another place now: %s",
-	ProtectionThreshold: "Only findings from this severity on are sent at once: %s", ProtectionDigestOff: "Daily digest switched off", ProtectionDecoys: "Decoy SSH accounts removed: %s",
+	ProtectionThreshold: "Only findings from this severity on are sent at once: %s", ProtectionDigestOff: "Daily digest switched off", ProtectionDecoys: "Decoy SSH accounts removed: %s", ProtectionLogKeep: "The security log is kept for fewer days: %s",
 	ProtectionMute: "All alerts and security messages muted: %s", ProtectionLearning: "Learning ended early for the rule %s", ProtectionStrictOff: "Strict mode switched off: %s",
 	ProtectionException: "Exception for many findings at once: %s", ProtectionOutboundOff: "New outbound connections are not reported any more", ProtectionSensor: "Security sensor removed: %s",
 	ProtectionBaseline: "The files of a host count as normal from now on: %s", ProtectionScannerOff: "Scans switched off", ProtectionScannerRemoved: "Scanner removed: %s",
@@ -702,6 +714,12 @@ func (s *Store) undo(ctx context.Context, orgID, kind, target string, undo map[s
 		return settings(func(x *Settings) { x.DigestEnabled = true })
 	case ProtectionThreshold:
 		return settings(func(x *Settings) { x.NotifySeverity, _ = undo["severity"].(string) })
+	case ProtectionLogKeep:
+		return settings(func(x *Settings) {
+			if d, ok := undo["days"].(float64); ok {
+				x.LogKeepDays = int(d)
+			}
+		})
 	case ProtectionStrictOff:
 		return s.SetRuleStrict(ctx, orgID, target, true, "", a)
 	case ProtectionDecoys:
@@ -741,4 +759,49 @@ func (s *Store) undo(ctx context.Context, orgID, kind, target string, undo map[s
 		return hostidentity.NewPGStore(s.pool).SetMode(ctx, orgID, hostidentity.Mode(mode), hostidentity.Actor{UserID: a.UserID, Email: a.Email, IP: a.IP, APIKeyID: a.APIKeyID, APIKeyName: a.APIKeyName}, s.clock())
 	}
 	return ErrConflict
+}
+
+// SubjectOrganization is the subject of a finding about the organization itself; Subject.ID is its id.
+const SubjectOrganization = "organization"
+
+const (
+	noChannelEvery = 5 * time.Minute
+	// noChannelAfter leaves time to set openlog up.
+	noChannelAfter = time.Hour
+)
+
+// noChannel keeps a finding while nobody is told about findings. It cannot be told itself; the consoles show it, and so does the page of what is watched.
+func (s *sensorRun) noChannel(ctx context.Context) error {
+	e, org := s.e, s.st.OrgID
+	e.mu.Lock()
+	due := s.now.Sub(e.channelsAt[org]) >= noChannelEvery
+	e.mu.Unlock()
+	if !due {
+		return nil
+	}
+	var since *time.Time
+	if err := e.store.pool.QueryRow(ctx, `SELECT min(enrolled_at) FROM host_identities WHERE org_id = $1`, org).Scan(&since); err != nil {
+		return err
+	}
+	route, err := e.store.loadRouting(ctx, org)
+	if err != nil {
+		return err
+	}
+	var obs []Observation
+	if since != nil && s.now.Sub(*since) > noChannelAfter && len(route.securityChannels(s.now)) == 0 {
+		const text = "no channel is chosen in the security settings, and no routing rule leads a severe finding to one"
+		x := hostState{host: org, name: route.orgName, text: text, at: s.now}
+		ev := x.event(StateNoChannel)
+		for _, o := range s.match(&ev, text) {
+			o.Kind, o.Scope, o.HostVerified, o.Subject.Type = KindState, "host-state:"+StateNoChannel, nil, SubjectOrganization
+			obs = append(obs, o)
+		}
+	}
+	if _, err := e.store.syncStates(ctx, org, "host-state:"+StateNoChannel, obs); err != nil {
+		return err
+	}
+	e.mu.Lock()
+	e.channelsAt[org] = s.now
+	e.mu.Unlock()
+	return nil
 }
