@@ -105,7 +105,8 @@ type OrgSummary struct {
 	QuotaLevel         string     `json:"quota_level"`
 	LastIngestAt       *time.Time `json:"last_ingest_at"`
 	OpenFlags          int64      `json:"open_flags"`
-	ScannerAllowed     bool       `json:"scanner_allowed"` // Lifecycle.ScannerAllowed
+	ScannerAllowed     bool       `json:"scanner_allowed"`  // Lifecycle.ScannerAllowed
+	ReviewerAllowed    bool       `json:"reviewer_allowed"` // Lifecycle.ReviewerAllowed
 }
 
 const orgSummarySelect = `SELECT o.id::text, o.tenant_id, o.name, o.created_at,
@@ -119,7 +120,7 @@ const orgSummarySelect = `SELECT o.id::text, o.tenant_id, o.name, o.created_at,
 	coalesce(q.ingest_bytes, 0), coalesce(q.level, 'ok'),
 	(SELECT max(k.last_used_at) FROM license_keys k WHERE k.org_id = o.id),
 	(SELECT count(*) FROM abuse_flags f WHERE f.org_id = o.id AND f.status = 'open'),
-	coalesce(st.scanner_allowed, false)
+	coalesce(st.scanner_allowed, false), coalesce(st.reviewer_allowed, false)
 FROM organizations o
 LEFT JOIN org_plans p ON p.org_id = o.id
 LEFT JOIN org_saas_state st ON st.org_id = o.id
@@ -129,7 +130,7 @@ func scanSummary(row pgx.Row) (OrgSummary, error) {
 	var s OrgSummary
 	err := row.Scan(&s.OrgID, &s.TenantID, &s.Name, &s.CreatedAt, &s.PlanID, &s.PlanAssigned, &s.SuspendedAt, &s.SuspendReason,
 		&s.TrialPlanID, &s.TrialEndsAt, &s.SupportAccessUntil, &s.Members, &s.ActiveHosts, &s.IngestBytes, &s.QuotaLevel,
-		&s.LastIngestAt, &s.OpenFlags, &s.ScannerAllowed)
+		&s.LastIngestAt, &s.OpenFlags, &s.ScannerAllowed, &s.ReviewerAllowed)
 	switch {
 	case s.SuspendedAt != nil:
 		s.State = "suspended"

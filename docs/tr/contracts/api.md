@@ -2990,7 +2990,7 @@ zorunlu kılma (askıya alma, limitler, denemeler, işaretler) ayrıca `OPENLOG_
 
 ### `GET /api/v1/operator/me` {#get-api-v1-operator-me}
 Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihaz oturumunun operatör konsolu yoktur (`operator: false`). `scanner_permission`: [yeniden doğrulamadan](#step-up-on-a-device)
-sonra organizasyonları listeleyebilir ve onlara tarama izni verebilir.
+sonra organizasyonları listeleyebilir, onlara tarama ve inceleyici izni verebilir.
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=` {#get-api-v1-operator-orgs-q-plan-state-sort-dir-limit-offset}
 `q`: ad, tenant id, organizasyon id veya üye e-postası alt dizesi. `plan`: geçerli plan id. `state`: `active`,
@@ -2998,7 +2998,7 @@ sonra organizasyonları listeleyebilir ve onlara tarama izni verebilir.
 `limit` 1–200 (50). Yanıt `{"organizations": [OperatorOrg], "total", "saas_mode"}`; `id`, `tenant_id`, `name`,
 `created_at`, `plan_id`, `plan_assigned`, `state`, `suspended_at`, `suspend_reason`, `trial_plan_id`, `trial_ends_at`,
 `support_access_until`, `members`, `active_hosts` ve `ingest_bytes` / `quota_level` (mevcut dönemin son kota değerlendirmesi),
-`last_ingest_at` (son lisans anahtarı kullanımı), `open_flags`, `scanner_allowed` ile.
+`last_ingest_at` (son lisans anahtarı kullanımı), `open_flags`, `scanner_allowed`, `reviewer_allowed` ile.
 
 ### `GET /api/v1/operator/orgs/{org}` {#get-api-v1-operator-orgs-org}
 `{"organization": OperatorOrg + {"member_list": [{user_id,email,name,role,joined_at,last_login_at,email_verified,disabled}] (≤ 500),

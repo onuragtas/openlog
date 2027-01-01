@@ -98,10 +98,13 @@ String? _note(L l, VulnWorkNote n, String package) {
 }
 
 /// A command with a button to copy it.
-class _Command extends StatelessWidget {
-  const _Command(this.command);
+class CommandBox extends StatelessWidget {
+  const CommandBox(this.command, {super.key, this.label});
 
   final String command;
+
+  /// What the command is for, for a screen that says it in other words.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +126,7 @@ class _Command extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: L.of(context).vulnWorkCopy,
+              tooltip: label ?? L.of(context).vulnWorkCopy,
               icon: const Icon(Icons.copy, size: 18),
               onPressed: () => copyToClipboard(context, command),
             ),
@@ -163,7 +166,7 @@ class _WorkNote extends StatelessWidget {
                   : theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          for (final command in note.commands) _Command(command),
+          for (final command in note.commands) CommandBox(command),
         ],
       ),
     );
@@ -583,7 +586,7 @@ class _VulnWorkScreenState extends State<VulnWorkScreen> {
         title: vulnWorkTitle(l, widget.work),
         builder: (context, d) => [
           Text(_explain(l, d.work)),
-          for (final command in d.work.commands) _Command(command),
+          for (final command in d.work.commands) CommandBox(command),
           if (d.work.commands.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),

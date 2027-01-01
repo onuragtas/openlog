@@ -157,8 +157,27 @@ class SecurityReviewSettingsController
   @override
   bool get endpointMayBeMissing => true;
 
+  /// Somebody is at the server and waits for the page to see it: a sign-in, an
+  /// installation, a test. The web has the same in api/security-review.ts.
+  bool get waiting {
+    final own = value?.provider == 'own' ? value?.own : null;
+    return own != null &&
+        (own.problem.isNotEmpty ||
+            own.reviewers.any(
+              (r) => r.test != null && r.test!.finishedAt == null,
+            ));
+  }
+
+  int _asked = 0;
+
+  /// An answer that a later question overtook is dropped: read before a change
+  /// was saved, it would take the form back to what it was.
   @override
-  Future<SecurityReviewSettings> fetch() => _client.securityReviewSettings();
+  Future<SecurityReviewSettings> fetch() async {
+    final n = ++_asked;
+    final answer = await _client.securityReviewSettings();
+    return n == _asked ? answer : value ?? answer;
+  }
 }
 
 /// What people asked Claude in Telegram chats. Read-only: questions are asked

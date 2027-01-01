@@ -10213,7 +10213,7 @@ export interface components {
             /** @description False for a device session */
             operator: boolean;
             saas_mode: boolean;
-            /** @description The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers. */
+            /** @description The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers. */
             scanner_permission?: boolean;
         };
         OperatorReason: {
@@ -10262,6 +10262,8 @@ export interface components {
             open_flags: number;
             /** @description The organization may use openlog-scanner although the installation is open to others. Missing from older servers. */
             scanner_allowed?: boolean;
+            /** @description The organization may use the installation's openlog-reviewer. Missing from older servers */
+            reviewer_allowed?: boolean;
         };
         OperatorOrgList: {
             organizations: components["schemas"]["OperatorOrg"][];
