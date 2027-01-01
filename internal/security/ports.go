@@ -35,6 +35,8 @@ const (
 	PortLearned  = "learned"
 	PortReported = "reported"
 	PortExpected = "expected"
+	// PortRemoved was taken back by a person: the next time it is seen it is new, also while its host still learns.
+	PortRemoved = "removed"
 )
 
 const imagePrefix = "image:"
@@ -366,6 +368,8 @@ func (s *sensorRun) hostPorts(ctx context.Context, h HostPorts, name string, kno
 			if learns {
 				st = PortLearned
 			}
+		} else if st == PortRemoved {
+			st, first = PortReported, true
 		}
 		save[k] = st
 		if st != PortReported {
@@ -456,7 +460,8 @@ func (s *Store) savePorts(ctx context.Context, orgID string, h HostPorts, since 
 			continue
 		}
 		b.Queue(`INSERT INTO security_ports AS x (org_id, host_id, protocol, port, program, state, first_seen, last_seen) VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
-			ON CONFLICT (org_id, host_id, protocol, port, program) DO UPDATE SET last_seen = EXCLUDED.last_seen`, orgID, h.HostID, k.protocol, k.port, k.program, st, now)
+			ON CONFLICT (org_id, host_id, protocol, port, program) DO UPDATE SET last_seen = EXCLUDED.last_seen,
+				state = CASE WHEN x.state = 'removed' AND EXCLUDED.state = 'reported' THEN 'reported' ELSE x.state END`, orgID, h.HostID, k.protocol, k.port, k.program, st, now)
 	}
 	return s.pool.SendBatch(ctx, b).Close()
 }

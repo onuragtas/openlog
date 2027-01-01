@@ -23,6 +23,9 @@ func (s *Server) operationRoutes(route func(pattern string, act auth.Action, h a
 	route("POST /api/v1/security/findings/{id}/allow", auth.ActWriteSecurity, s.allowFinding)
 	route("GET /api/v1/security/protection/changes", auth.ActReadSecurity, s.listProtectionChanges)
 	route("POST /api/v1/security/protection/changes/{id}/undo", auth.ActWriteSecurity, s.undoProtectionChange)
+	route("GET /api/v1/security/ports", auth.ActReadSecurity, s.listKnownPorts)
+	route("POST /api/v1/security/ports", auth.ActWriteSecurity, s.expectPort)
+	route("DELETE /api/v1/security/ports/{id}", auth.ActWriteSecurity, s.removeKnownPort)
 	route("POST /api/v1/security/import", auth.ActWriteSecurity, s.importSecurity)
 }
 
@@ -316,5 +319,85 @@ func (s *Server) importSecurity(w http.ResponseWriter, r *http.Request, p *auth.
 		*security.ImportReport
 		Saved bool `json:"saved"`
 	}{rep, !in.DryRun})
+	return nil
+}
+
+// ---- known listening ports ----
+
+type knownPortJSON struct {
+	ID             string `json:"id"`
+	HostID         string `json:"host_id"`
+	HostName       string `json:"host_name"`
+	Protocol       string `json:"protocol"`
+	Port           int    `json:"port"`
+	Program        string `json:"program"`
+	State          string `json:"state"`
+	FirstSeenAt    string `json:"first_seen_at"`
+	LastSeenAt     string `json:"last_seen_at"`
+	DecidedByEmail string `json:"decided_by_email"`
+	Note           string `json:"note"`
+}
+
+func knownPortResponse(p *security.KnownPort) knownPortJSON {
+	return knownPortJSON{ID: p.ID, HostID: p.HostID, HostName: p.HostName, Protocol: p.Protocol, Port: p.Port, Program: p.Program, State: p.State, FirstSeenAt: formatTime(p.FirstSeen),
+		LastSeenAt: formatTime(p.LastSeen), DecidedByEmail: p.DecidedByEmail, Note: p.Note}
+}
+
+var knownPortList = listSpec{columns: map[string]string{"port": "port"}, sort: "port", limit: 50, maxLimit: 200}
+
+func (s *Server) listKnownPorts(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	l, err := knownPortList.parse(r, s.cfg.MaxRows)
+	if err != nil {
+		return err
+	}
+	q := r.URL.Query()
+	f := security.PortFilter{State: q.Get("state"), HostID: q.Get("host_id"), Query: strings.TrimSpace(q.Get("q")), Limit: l.limit, Offset: l.offset}
+	switch f.State {
+	case "", security.PortLearned, security.PortReported, security.PortExpected:
+	default:
+		return badRequest("state must be learned, reported or expected")
+	}
+	if len(f.Query) > 200 {
+		return badRequest("q: at most 200 bytes")
+	}
+	list, total, err := s.security.KnownPorts(r.Context(), p.OrgID, f)
+	if err != nil {
+		return err
+	}
+	out := make([]knownPortJSON, 0, len(list))
+	for i := range list {
+		out = append(out, knownPortResponse(&list[i]))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ports": out, "total": total, "has_more": l.offset+len(out) < total})
+	return nil
+}
+
+func (s *Server) expectPort(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	var in struct {
+		HostID   string `json:"host_id"`
+		Protocol string `json:"protocol"`
+		Port     *int   `json:"port"`
+		Program  string `json:"program"`
+		Note     string `json:"note"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		return err
+	}
+	if in.Port == nil {
+		return badRequest("port is required")
+	}
+	x, err := s.security.ExpectPort(r.Context(), p.OrgID, in.HostID, in.Protocol, *in.Port, in.Program, in.Note, s.securityActor(r, p))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, knownPortResponse(x))
+	return nil
+}
+
+func (s *Server) removeKnownPort(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	if err := s.security.RemovePort(r.Context(), p.OrgID, r.PathValue("id"), s.securityActor(r, p)); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

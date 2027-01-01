@@ -241,17 +241,11 @@ func (s *Store) Import(ctx context.Context, orgID string, f *ImportFile, dry, no
 			if err != nil {
 				return err
 			}
-			if x.Protocol == "" {
-				x.Protocol = "tcp"
+			k, err := newKnownPort(x.Protocol, x.Port, x.Program)
+			if err != nil || dry {
+				return err
 			}
-			if x.Protocol != "tcp" && x.Protocol != "udp" || x.Port < 1 || x.Port > 65535 || strings.TrimSpace(x.Program) == "" {
-				return invalid("port", "needs protocol tcp or udp, a port between 1 and 65535 and a program")
-			}
-			if dry {
-				return nil
-			}
-			p := OpenPort{Protocol: x.Protocol, Port: x.Port, Program: strings.TrimSpace(x.Program)}
-			return s.expectPort(ctx, orgID, id, p.known(""), x.Note, a)
+			return s.expectPort(ctx, orgID, id, k, x.Note, a)
 		}()
 		if err := each("ports", i, err); err != nil {
 			return rep, err

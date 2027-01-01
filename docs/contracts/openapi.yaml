@@ -4979,6 +4979,71 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "504": { $ref: "#/components/responses/Timeout" }
 
+  /api/v1/security/ports:
+    get:
+      tags: [security]
+      operationId: listSecurityPorts
+      description: >-
+        Listening ports that are not new (security-operations.md §7), those that a person expects first. What a host learned is also in /security/learned with the rule
+        openlog.host-new-port. Admin or higher. Older servers answer 404.
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [learned, reported, expected] }, description: Absent = all three }
+        - { name: host_id, in: query, schema: { type: string }, description: Its own, and those expected on every host }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Substring of port, program, host or note, ignoring case" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        "200":
+          description: A page of ports
+          content:
+            application/json:
+              schema: { type: object, required: [ports, total, has_more], properties: { ports: { type: array, items: { $ref: "#/components/schemas/SecurityPort" } }, total: { type: integer }, has_more: { type: boolean } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: expectSecurityPort
+      description: Marks a port as expected on a host or on every host; an open finding about it closes within minutes. One about the same is replaced. Admin or higher; audit event security.port.expect.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [port, program]
+              properties:
+                host_id: { type: string, maxLength: 256, description: Empty = every host }
+                protocol: { type: string, enum: [tcp, udp], default: tcp }
+                port: { type: integer, minimum: 0, maximum: 65535, description: "0, or any above 32767, is every port above 32767 that the program takes" }
+                program: { type: string, maxLength: 600, description: "Path of the executable, or image:<repository> for a container" }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "201":
+          description: The entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityPort" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/ports/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: removeSecurityPort
+      description: >-
+        Takes a port back. While something listens on it there, it is a new finding within minutes, also while the host still learns. Of one for every host only that is removed; a host that had
+        learned the port by itself keeps it. Admin or higher; audit event security.port.remove.
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/import:
     post:
       tags: [security]
@@ -12765,6 +12830,21 @@ components:
               text: { type: string, description: With secrets masked; from a host, so show it as plain text }
         has_more: { type: boolean }
         keep_days: { type: integer }
+    SecurityPort:
+      type: object
+      required: [id, host_id, host_name, protocol, port, program, state, first_seen_at, last_seen_at, decided_by_email, note]
+      properties:
+        id: { type: string, format: uuid }
+        host_id: { type: string, description: Empty = every host }
+        host_name: { type: string }
+        protocol: { type: string, enum: [tcp, udp] }
+        port: { type: integer, description: 0 = every port above 32767 that the program takes }
+        program: { type: string, description: "Path of the executable with # for its numbers, or image:<repository>; empty = it could not be read" }
+        state: { type: string, enum: [learned, reported, expected], description: "reported: it was new and is or was a finding. expected: a person decided" }
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        decided_by_email: { type: string, description: Empty unless a person decided }
+        note: { type: string }
     SecurityImportFile:
       type: object
       description: Hosts are named by id or name; empty or `*` is every host. Times are a day or RFC 3339. A field that is not listed here is an error.
@@ -12820,7 +12900,7 @@ components:
             properties:
               host: { type: string }
               protocol: { type: string, enum: [tcp, udp], default: tcp }
-              port: { type: integer, minimum: 1, maximum: 65535 }
+              port: { type: integer, minimum: 0, maximum: 65535, description: 0 = every port above 32767 }
               program: { type: string, description: "The executable, or image:<repository> for a container" }
               note: { type: string }
         decoy_users: { type: array, items: { type: string } }
