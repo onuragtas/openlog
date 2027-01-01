@@ -29,6 +29,8 @@ import (
 
 // Options configures a Manager.
 type Options struct {
+	// Component is what is kept current; the zero value is the profiler.
+	Component Component
 	// Config is ebpf_profiler of config.yaml.
 	Config config.EBPFProfilerConfig
 	// StateDir is state_dir; StatusDir the infra agent's install root (StatusFile).
@@ -82,6 +84,7 @@ type Manager struct {
 
 // NewManager loads the persisted state and remote settings.
 func NewManager(o Options) *Manager {
+	o.Component = o.Component.orProfiler()
 	if o.OS == "" {
 		o.OS = runtime.GOOS
 	}
@@ -95,7 +98,7 @@ func NewManager(o Options) *Manager {
 		o.HTTPClient = &http.Client{Timeout: update.DownloadTimeout}
 	}
 	if o.UnitActive == nil {
-		o.UnitActive = unitActive
+		o.UnitActive = o.Component.unitActive
 	}
 	if o.RefreshEvery <= 0 {
 		o.RefreshEvery = time.Minute
@@ -103,11 +106,11 @@ func NewManager(o Options) *Manager {
 	if o.Tick <= 0 {
 		o.Tick = 30 * time.Second
 	}
-	m := &Manager{o: o, log: o.Log.With("component", "ebpf_profiler"), dir: filepath.Join(o.StateDir, StateSubdir),
+	m := &Manager{o: o, log: o.Log.With("component", strings.ReplaceAll(o.Component.Name, "-", "_")), dir: filepath.Join(o.StateDir, o.Component.StateSubdir),
 		managed: ManagedNone, wake: make(chan struct{}, 1), kick: make(chan struct{}, 1)}
 	if b, err := os.ReadFile(filepath.Join(m.dir, StateFile)); err == nil {
 		if err := json.Unmarshal(b, &m.st); err != nil {
-			m.log.Warn("profiler state unreadable; starting from idle", "error", err)
+			m.log.Warn(m.o.Component.Title+" state unreadable; starting from idle", "error", err)
 			m.st = State{}
 		}
 	}
@@ -122,10 +125,10 @@ func NewManager(o Options) *Manager {
 }
 
 // unitActive asks systemd; any error means "not running" (also on hosts without systemctl).
-func unitActive(ctx context.Context) bool {
+func (c Component) unitActive(ctx context.Context) bool {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	return exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", UnitName).Run() == nil
+	return exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", c.UnitName).Run() == nil
 }
 
 // Kick is signalled when the report changed and should be synced soon.
@@ -134,7 +137,7 @@ func (m *Manager) Kick() <-chan struct{} { return m.kick }
 // loadInstall re-reads the install state (status file, current, who owns the root, whether it runs).
 func (m *Manager) loadInstall(ctx context.Context) {
 	root := m.o.Config.InstallRoot
-	st, _ := LoadStatus(m.o.StatusDir)
+	st, _ := m.o.Component.loadStatus(m.o.StatusDir)
 	cur := InstalledVersion(root)
 	// Without a Sys this only sees whether the marker is there, not whether it is root-owned; the privileged
 	// step checks that again before it changes anything.
@@ -156,7 +159,7 @@ func (m *Manager) Startup() {
 		return
 	}
 	defer m.cleanup()
-	st, err := LoadStatus(m.o.StatusDir)
+	st, err := m.o.Component.loadStatus(m.o.StatusDir)
 	if err != nil || st.RequestID != m.st.RequestID {
 		msg := "the privileged pre-start step did not handle the request (unit without ExecStartPre=+… -apply?)"
 		if !m.o.Capable && m.o.Reason != "" {
@@ -180,20 +183,20 @@ func (m *Manager) finishLocked(st *Status) {
 	case ResultApplied:
 		m.st.HealthAt = st.At.Add(m.o.Config.HealthCheckAfter.D())
 		m.setLocked(StateConfirming, "")
-		m.log.Info("profiler installed; verification pending", "version", st.Version, "health_at", m.st.HealthAt)
+		m.log.Info(m.o.Component.Title+" installed; verification pending", "version", st.Version, "health_at", m.st.HealthAt)
 	case ResultRolledBack:
 		msg := st.Error
 		if m.st.Error != "" {
 			msg = m.st.Error // the verification's reason
 		}
 		m.setLocked(StateRolledBack, msg)
-		m.log.Error("profiler rolled back", "version", m.st.Version, "now", st.Version, "error", msg)
+		m.log.Error(m.o.Component.Title+" rolled back", "version", m.st.Version, "now", st.Version, "error", msg)
 	case ResultUninstalled:
 		m.setLocked(StateUninstalled, "")
-		m.log.Info("profiler removed")
+		m.log.Info(m.o.Component.Title + " removed")
 	default:
 		m.setLocked(StateFailed, st.Error)
-		m.log.Error("profiler request failed", "action", m.st.Action, "version", m.st.Version, "error", st.Error)
+		m.log.Error(m.o.Component.Title+" request failed", "action", m.st.Action, "version", m.st.Version, "error", st.Error)
 	}
 }
 
@@ -224,12 +227,12 @@ func (m *Manager) SetRemote(raw json.RawMessage) {
 	if b, err := json.Marshal(r); err == nil {
 		if err := os.MkdirAll(m.dir, 0o750); err == nil {
 			if err := update.WriteFileAtomic(filepath.Join(m.dir, RemoteFile), b, 0o640); err != nil {
-				m.log.Warn("profiler fleet settings not persisted", "error", err)
+				m.log.Warn(m.o.Component.Title+" fleet settings not persisted", "error", err)
 			}
 		}
 	}
 	if m.o.Config.RemoteConfig {
-		m.log.Info("profiler fleet settings received", "mode", r.Mode, "target", r.TargetVersion, "reason", r.Reason)
+		m.log.Info(m.o.Component.Title+" fleet settings received", "mode", r.Mode, "target", r.TargetVersion, "reason", r.Reason)
 	}
 	m.invalidate()
 }
@@ -262,7 +265,7 @@ func (m *Manager) Report() Report {
 		r.Reason = m.o.Reason
 	}
 	if m.current != "" {
-		r.Unit = UnitName
+		r.Unit = m.o.Component.UnitName
 	}
 	r.Status, r.Detail = m.statusLocked()
 	if m.st.Phase != "" {
@@ -286,7 +289,7 @@ func (m *Manager) statusLocked() (string, string) {
 	case m.current == "":
 		return StatusNotFound, ""
 	case !m.active && m.o.OS == "linux":
-		return StatusInactive, fmt.Sprintf("%s is installed but %s is not running", m.current, UnitName)
+		return StatusInactive, fmt.Sprintf("%s is installed but %s is not running", m.current, m.o.Component.UnitName)
 	}
 	return StatusInstalled, ""
 }
@@ -416,13 +419,13 @@ func (m *Manager) install(ctx context.Context, e effective, installed string) {
 	m.st = State{RequestID: id, Action: ActionInstall, Operation: op, Version: e.target}
 	m.setLocked(StateDownloading, "")
 	m.mu.Unlock()
-	m.log.Info("profiler installation started", "operation", op, "version", e.target, "installed", installed)
+	m.log.Info(m.o.Component.Title+" installation started", "operation", op, "version", e.target, "installed", installed)
 	if err := m.stage(ctx, e, installed); err != nil {
 		m.mu.Lock()
 		m.setLocked(StateFailed, err.Error())
 		m.mu.Unlock()
 		os.RemoveAll(filepath.Join(m.dir, StagedDir))
-		m.log.Error("profiler installation failed before the privileged step", "version", e.target, "error", err)
+		m.log.Error(m.o.Component.Title+" installation failed before the privileged step", "version", e.target, "error", err)
 		return
 	}
 	m.handOver(ctx, id, ActionInstall, e.target)
@@ -434,7 +437,7 @@ func (m *Manager) stage(ctx context.Context, e effective, installed string) erro
 		return err
 	}
 	root := m.o.Config.InstallRoot
-	v, err := Verify(manifest, sig, m.o.Trusted, e.target, m.o.OS, runtime.GOARCH, func() (*lib.Manifest, error) {
+	v, err := m.o.Component.verify(manifest, sig, m.o.Trusted, e.target, m.o.OS, runtime.GOARCH, func() (*lib.Manifest, error) {
 		if installed == "" {
 			return nil, nil
 		}
@@ -498,7 +501,7 @@ func (m *Manager) release(e effective) (manifest, sig []byte, downloadURL string
 		}
 		return manifest, sig, "", nil
 	}
-	return nil, nil, "", fmt.Errorf("no signed manifest for profiler %s (the fleet sends it; locally only the infra agent's own version is available)", e.target)
+	return nil, nil, "", fmt.Errorf("no signed manifest for the %s %s (the fleet sends it; locally only the infra agent's own version is available)", m.o.Component.Title, e.target)
 }
 
 // releaseAvailable reports whether release can supply a manifest listing the profiler for this platform.
@@ -517,7 +520,7 @@ func (m *Manager) releaseAvailable(e effective) bool {
 	if err != nil {
 		return false
 	}
-	_, ok := mf.Artifact(lib.ComponentEBPFProfiler, m.o.OS, runtime.GOARCH, lib.FormatTarGz)
+	_, ok := mf.Artifact(m.o.Component.Name, m.o.OS, runtime.GOARCH, lib.FormatTarGz)
 	return ok
 }
 
@@ -550,7 +553,7 @@ func (m *Manager) handOver(_ context.Context, id, action, version string) {
 	}
 	m.setLocked(StateRestarting, m.st.Error)
 	m.mu.Unlock()
-	m.log.Info("exiting so that the privileged pre-start step handles the profiler request", "action", action, "version", version)
+	m.log.Info("exiting so that the privileged pre-start step handles the request", "action", action, "version", version)
 	if m.o.Restart != nil {
 		m.o.Restart()
 	}
@@ -570,8 +573,8 @@ func (m *Manager) verify(ctx context.Context) {
 	if cur != v {
 		problems = append(problems, fmt.Sprintf("current points at %q, not %s", cur, v))
 	}
-	if fi, err := os.Lstat(filepath.Join(dir, BinaryRel)); err != nil || !fi.Mode().IsRegular() {
-		problems = append(problems, BinaryRel+" is missing")
+	if fi, err := os.Lstat(filepath.Join(dir, m.o.Component.Binary)); err != nil || !fi.Mode().IsRegular() {
+		problems = append(problems, m.o.Component.Binary+" is missing")
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, ManifestFile)); err != nil {
 		problems = append(problems, "manifest: "+err.Error())
@@ -581,18 +584,18 @@ func (m *Manager) verify(ctx context.Context) {
 		problems = append(problems, fmt.Sprintf("the installed manifest is for %s, not %s", mf.Version, v))
 	}
 	if !active && m.o.OS == "linux" {
-		problems = append(problems, UnitName+" is not running")
+		problems = append(problems, m.o.Component.UnitName+" is not running")
 	}
 	if len(problems) == 0 {
 		m.mu.Lock()
 		m.setLocked(StateApplied, "")
 		m.mu.Unlock()
-		m.log.Info("profiler verified", "version", v)
+		m.log.Info(m.o.Component.Title+" verified", "version", v)
 		m.invalidate()
 		return
 	}
 	reason := "verification failed: " + strings.Join(problems, "; ")
-	m.log.Error("profiler verification failed; rolling back", "version", v, "reason", reason)
+	m.log.Error(m.o.Component.Title+" verification failed; rolling back", "version", v, "reason", reason)
 	m.mu.Lock()
 	m.setLocked(StateFailed, update.Truncate(reason, 1024))
 	prev := ""
@@ -611,7 +614,7 @@ func (m *Manager) setLocked(phase, errMsg string) {
 	if err := os.MkdirAll(m.dir, 0o750); err == nil {
 		b, _ := json.MarshalIndent(m.st, "", "  ")
 		if err := update.WriteFileAtomic(filepath.Join(m.dir, StateFile), b, 0o640); err != nil {
-			m.log.Error("profiler state not saved", "error", err)
+			m.log.Error(m.o.Component.Title+" state not saved", "error", err)
 		}
 	}
 	m.signal()

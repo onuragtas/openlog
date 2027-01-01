@@ -38,6 +38,8 @@ const (
 	// ComponentEBPFProfiler is the whole-host CPU profiler (agents/ebpf). Linux only: it needs perf
 	// events and eBPF, so it publishes no darwin or windows artifact.
 	ComponentEBPFProfiler = "ebpf-profiler"
+	// ComponentSecurityAgent is the security sensor (agents/security). Linux only.
+	ComponentSecurityAgent = "security-agent"
 
 	ComponentCompose = "compose"
 

@@ -28,7 +28,9 @@ var requestID = regexp.MustCompile(`^[0-9a-f]{16,64}$`)
 
 // ApplyOptions configure the privileged step ("-apply" of the next start).
 type ApplyOptions struct {
-	Sys *update.Sys
+	// Component is what is installed; the zero value is the profiler.
+	Component Component
+	Sys       *update.Sys
 	// StateDir is state_dir: everything below it was written by the agent user and is untrusted here.
 	StateDir string
 	// StatusDir is the infra agent's install root, where the root-owned status file goes.
@@ -55,18 +57,19 @@ func Apply(ctx context.Context, o ApplyOptions) *Status {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	log := o.Log.With("component", "ebpf_profiler_apply")
+	c := o.Component.orProfiler()
+	log := o.Log.With("component", strings.ReplaceAll(c.Name, "-", "_")+"_apply")
 	if o.Sys == nil || !o.Sys.IsRoot() || o.StatusDir == "" || o.Config.InstallRoot == "" {
 		return nil
 	}
-	req, err := loadRequest(o.StateDir)
+	req, err := loadRequest(o.StateDir, c)
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
-			log.Warn("profiler request unreadable; ignored", "error", err)
+			log.Warn(c.Title+" request unreadable; ignored", "error", err)
 		}
 		return nil
 	}
-	statusPath := filepath.Join(o.StatusDir, StatusFile)
+	statusPath := filepath.Join(o.StatusDir, c.StatusFile)
 	var prev Status
 	if err := o.Sys.LoadTrustedJSON(statusPath, &prev); err != nil {
 		prev = Status{}
@@ -75,40 +78,41 @@ func Apply(ctx context.Context, o ApplyOptions) *Status {
 	if !requestID.MatchString(req.ID) || req.ID == prev.RequestID {
 		return nil
 	}
-	a := &applier{o: o, log: log, root: filepath.Clean(o.Config.InstallRoot), prev: prev}
+	a := &applier{o: o, c: c, log: log, root: filepath.Clean(o.Config.InstallRoot), prev: prev}
 	st := &Status{RequestID: req.ID, At: o.Now().UTC(), Action: update.Truncate(req.Action, 32),
 		Target: update.Truncate(req.Version, 64), Previous: prev.Previous}
 	a.st = st
 	st.Version = InstalledVersion(a.root)
 	a.handle(ctx, req)
 	if err := update.WriteFileAtomic(statusPath, mustJSON(st), 0o644); err != nil {
-		log.Error("profiler status not saved", "error", err)
+		log.Error(c.Title+" status not saved", "error", err)
 	}
 	level := slog.LevelInfo
 	if st.Result != ResultApplied && st.Result != ResultUninstalled {
 		level = slog.LevelError
 	}
-	log.Log(ctx, level, "profiler request handled", "action", st.Action, "result", st.Result,
+	log.Log(ctx, level, c.Title+" request handled", "action", st.Action, "result", st.Result,
 		"target", st.Target, "version", st.Version, "previous", st.Previous, "error", st.Error)
 	return st
 }
 
 type applier struct {
 	o    ApplyOptions
+	c    Component
 	log  *slog.Logger
 	root string
 	prev Status
 	st   *Status
 }
 
-func loadRequest(stateDir string) (Request, error) {
+func loadRequest(stateDir string, c Component) (Request, error) {
 	var req Request
 	r, err := os.OpenRoot(stateDir)
 	if err != nil {
 		return req, err
 	}
 	defer r.Close()
-	b, err := update.ReadRootFile(r, path.Join(StateSubdir, RequestFile), maxRequestBytes)
+	b, err := update.ReadRootFile(r, path.Join(c.StateSubdir, RequestFile), maxRequestBytes)
 	if err != nil {
 		return req, err
 	}
@@ -178,7 +182,7 @@ func (a *applier) install(ctx context.Context, req Request) {
 		return
 	}
 	defer sr.Close()
-	rel := path.Join(StateSubdir, StagedDir, ver)
+	rel := path.Join(a.c.StateSubdir, StagedDir, ver)
 	manifest, err := update.ReadRootFile(sr, path.Join(rel, ManifestFile), maxManifestBytes)
 	if err != nil {
 		a.reject("staged manifest: %v", err)
@@ -199,7 +203,7 @@ func (a *applier) install(ctx context.Context, req Request) {
 			}
 		}
 	}
-	v, err := Verify(manifest, sig, o.Trusted, ver, o.OS, o.Arch, func() (*lib.Manifest, error) { return a.versionManifest(cur) })
+	v, err := a.c.verify(manifest, sig, o.Trusted, ver, o.OS, o.Arch, func() (*lib.Manifest, error) { return a.versionManifest(cur) })
 	if err != nil {
 		a.reject("%v", err)
 		return
@@ -213,7 +217,7 @@ func (a *applier) install(ctx context.Context, req Request) {
 		}
 	}
 	marker := filepath.Join(a.root, MarkerFile)
-	if err := update.WriteFileAtomic(marker, []byte("installed by openlog-infra-agent (ebpf-profiler.md)\n"), 0o644); err != nil {
+	if err := update.WriteFileAtomic(marker, []byte("installed by openlog-infra-agent ("+a.c.Contract+")\n"), 0o644); err != nil {
 		a.reject("marker: %v", err)
 		return
 	}
@@ -230,7 +234,7 @@ func (a *applier) install(ctx context.Context, req Request) {
 		}
 		a.st.Previous = cur
 	}
-	if err := switchCurrent(a.root, ver); err != nil {
+	if err := a.switchCurrent(ver); err != nil {
 		a.st.Result, a.st.Error = ResultFailed, update.Truncate(err.Error(), 1024)
 		return
 	}
@@ -238,7 +242,7 @@ func (a *applier) install(ctx context.Context, req Request) {
 	ok, detail := a.enable(ctx, ver)
 	if ok {
 		if removed := prune(versions, ver, a.st.Previous); len(removed) > 0 {
-			a.log.Info("pruned old profiler versions", "removed", removed)
+			a.log.Info("pruned old versions", "removed", removed)
 		}
 		a.st.Result = ResultApplied
 		return
@@ -246,7 +250,7 @@ func (a *applier) install(ctx context.Context, req Request) {
 	// The new version does not run: go back to the one that did, and say why.
 	a.st.Error = update.Truncate(detail, 1024)
 	if p := a.st.Previous; p != "" && p != ver && a.trustedVersion(p) {
-		if err := switchCurrent(a.root, p); err == nil {
+		if err := a.switchCurrent(p); err == nil {
 			if ok, d := a.enable(ctx, p); !ok {
 				a.st.Error = update.Truncate(detail+"; previous version "+p+": "+d, 1024)
 			}
@@ -273,7 +277,7 @@ func (a *applier) extract(sr *os.Root, rel string, v *Verified, manifest, sig []
 	if err := update.CopyVerified(sr, path.Join(rel, ArchiveFile), partial, v.Artifact.Size, v.Artifact.SHA256); err != nil {
 		return err
 	}
-	if err := update.ExtractTarGz(partial, tree, TopDir(ver, a.o.OS, a.o.Arch), update.MaxExtractBytes); err != nil {
+	if err := update.ExtractTarGz(partial, tree, a.c.TopDir(ver, a.o.OS, a.o.Arch), update.MaxExtractBytes); err != nil {
 		return err
 	}
 	ok := false
@@ -282,15 +286,15 @@ func (a *applier) extract(sr *os.Root, rel string, v *Verified, manifest, sig []
 			os.RemoveAll(tree)
 		}
 	}()
-	bin := filepath.Join(tree, BinaryRel)
+	bin := filepath.Join(tree, a.c.Binary)
 	if fi, err := os.Lstat(bin); err != nil || !fi.Mode().IsRegular() {
-		return fmt.Errorf("release %s has no regular file %s", ver, BinaryRel)
+		return fmt.Errorf("release %s has no regular file %s", ver, a.c.Binary)
 	}
 	if err := os.Chmod(bin, 0o755); err != nil {
 		return err
 	}
-	if fi, err := os.Lstat(filepath.Join(tree, UnitRel)); err != nil || !fi.Mode().IsRegular() {
-		return fmt.Errorf("release %s has no regular file %s", ver, UnitRel)
+	if fi, err := os.Lstat(filepath.Join(tree, a.c.UnitFile)); err != nil || !fi.Mode().IsRegular() {
+		return fmt.Errorf("release %s has no regular file %s", ver, a.c.UnitFile)
 	}
 	for name, data := range map[string][]byte{ManifestFile: manifest, SignatureFile: sig} {
 		if err := update.WriteFileAtomic(filepath.Join(tree, name), data, 0o644); err != nil {
@@ -314,6 +318,9 @@ func (a *applier) extract(sr *os.Root, rel string, v *Verified, manifest, sig []
 
 // enable installs the unit of this version and starts it, then checks it is actually running.
 func (a *applier) enable(ctx context.Context, ver string) (bool, string) {
+	if err := a.account(ctx); err != nil {
+		return false, err.Error()
+	}
 	if err := a.installUnit(ctx, ver); err != nil {
 		return false, err.Error()
 	}
@@ -321,27 +328,51 @@ func (a *applier) enable(ctx context.Context, ver string) (bool, string) {
 		// No systemd here: the files are in place and nothing else can be checked.
 		return true, ""
 	}
-	if err := a.run(ctx, "systemctl", "enable", "--now", UnitName); err != nil {
-		return false, "systemctl enable --now " + UnitName + ": " + err.Error()
+	if err := a.run(ctx, "systemctl", "enable", "--now", a.c.UnitName); err != nil {
+		return false, "systemctl enable --now " + a.c.UnitName + ": " + err.Error()
 	}
-	if err := a.run(ctx, "systemctl", "is-active", "--quiet", UnitName); err != nil {
-		return false, UnitName + " is not running after start: " + err.Error()
+	if err := a.run(ctx, "systemctl", "is-active", "--quiet", a.c.UnitName); err != nil {
+		return false, a.c.UnitName + " is not running after start: " + err.Error()
 	}
-	a.st.Unit = UnitName
+	a.st.Unit = a.c.UnitName
 	return true, ""
+}
+
+// account creates the user the unit runs as.
+func (a *applier) account(ctx context.Context) error {
+	if a.c.Account == "" {
+		return nil
+	}
+	b, err := os.ReadFile(a.sysPath("/etc/passwd"))
+	if err != nil {
+		return fmt.Errorf("account %s: %w", a.c.Account, err)
+	}
+	for l := range strings.Lines(string(b)) {
+		if strings.HasPrefix(l, a.c.Account+":") {
+			return nil
+		}
+	}
+	shell := "/usr/sbin/nologin"
+	if !a.exists(shell) {
+		shell = "/sbin/nologin"
+	}
+	if err := a.run(ctx, "useradd", "--system", "--user-group", "--home-dir", "/nonexistent", "--no-create-home", "--shell", shell, a.c.Account); err != nil {
+		return fmt.Errorf("account %s: %w", a.c.Account, err)
+	}
+	return nil
 }
 
 // installUnit writes the version's unit file to /etc/systemd/system, where install.sh and every other tarball
 // installation keeps its units (reconcile.go: "tarball installs manage /etc/systemd/system"). A packaged unit in
 // /usr/lib belongs to dpkg/rpm and stops the installation instead.
 func (a *applier) installUnit(ctx context.Context, ver string) error {
-	src := filepath.Join(a.root, "versions", ver, UnitRel)
+	src := filepath.Join(a.root, "versions", ver, a.c.UnitFile)
 	data, err := update.ReadLimited(src, 1<<20)
 	if err != nil {
 		return fmt.Errorf("unit of %s: %w", ver, err)
 	}
-	etc := "/etc/systemd/system/" + UnitName
-	usr := "/usr/lib/systemd/system/" + UnitName
+	etc := "/etc/systemd/system/" + a.c.UnitName
+	usr := "/usr/lib/systemd/system/" + a.c.UnitName
 	target := ""
 	switch {
 	case a.exists(usr):
@@ -366,7 +397,7 @@ func (a *applier) installUnit(ctx context.Context, ver string) error {
 		}
 	}
 	sum := sha256.Sum256(data)
-	a.log.Info("profiler unit installed", "path", target, "sha256", hex.EncodeToString(sum[:]))
+	a.log.Info("unit installed", "path", target, "sha256", hex.EncodeToString(sum[:]))
 	if a.systemdRunning() {
 		if err := a.run(ctx, "systemctl", "daemon-reload"); err != nil {
 			return fmt.Errorf("daemon-reload: %w", err)
@@ -388,7 +419,7 @@ func (a *applier) disable(ctx context.Context) {
 	if !a.systemdRunning() {
 		return
 	}
-	_ = a.run(ctx, "systemctl", "disable", "--now", UnitName)
+	_ = a.run(ctx, "systemctl", "disable", "--now", a.c.UnitName)
 }
 
 // versionManifest is the signed manifest kept next to an installed version ("" = nothing installed).
@@ -409,7 +440,7 @@ func (a *applier) versionManifest(v string) (*lib.Manifest, error) {
 // trustedVersion reports whether a version directory is still a root-owned tree we may switch back to.
 func (a *applier) trustedVersion(v string) bool {
 	dir := filepath.Join(a.root, "versions", v)
-	fi, err := os.Lstat(filepath.Join(dir, BinaryRel))
+	fi, err := os.Lstat(filepath.Join(dir, a.c.Binary))
 	return err == nil && fi.Mode().IsRegular() && a.o.Sys.TrustedTree(dir)
 }
 
@@ -429,8 +460,9 @@ func (a *applier) run(ctx context.Context, name string, args ...string) error {
 	return a.o.Sys.Run(ctx, name, args...)
 }
 
-func switchCurrent(root, v string) error {
-	if _, err := os.Stat(filepath.Join(root, "versions", v, BinaryRel)); err != nil {
+func (a *applier) switchCurrent(v string) error {
+	root := a.root
+	if _, err := os.Stat(filepath.Join(root, "versions", v, a.c.Binary)); err != nil {
 		return fmt.Errorf("switch to %s: %w", v, err)
 	}
 	tmp := filepath.Join(root, fmt.Sprintf(".current.%d.tmp", os.Getpid()))
@@ -503,8 +535,10 @@ func ManagedBy(sys *update.Sys, root string) string {
 }
 
 // LoadStatus reads the privileged step's status for the unprivileged agent.
-func LoadStatus(statusDir string) (*Status, error) {
-	b, err := update.ReadLimited(filepath.Join(statusDir, StatusFile), maxStatusBytes)
+func LoadStatus(statusDir string) (*Status, error) { return Profiler.loadStatus(statusDir) }
+
+func (c Component) loadStatus(statusDir string) (*Status, error) {
+	b, err := update.ReadLimited(filepath.Join(statusDir, c.StatusFile), maxStatusBytes)
 	if err != nil {
 		return nil, err
 	}

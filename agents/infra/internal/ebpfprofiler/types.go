@@ -10,7 +10,6 @@
 package ebpfprofiler
 
 import (
-	"fmt"
 	"time"
 
 	lib "github.com/onuragtas/openlog/libs/release"
@@ -189,9 +188,7 @@ type State struct {
 }
 
 // TopDir is the release tarball's top-level directory (the Makefile stages it under this name).
-func TopDir(version, osName, arch string) string {
-	return fmt.Sprintf("openlog-ebpf-profiler_%s_%s_%s", version, osName, arch)
-}
+func TopDir(version, osName, arch string) string { return Profiler.TopDir(version, osName, arch) }
 
 func validVersion(s string) bool {
 	v, err := lib.ParseVersion(s)

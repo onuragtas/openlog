@@ -57,7 +57,7 @@ jobs:
 
 
   go:
-    name: go (root, libs/release, agents/infra, agents/ebpf, terraform)
+    name: go (root, libs/release, agents/infra, agents/ebpf, agents/security, terraform)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -69,6 +69,7 @@ jobs:
             go.sum
             agents/infra/go.sum
             agents/ebpf/go.sum
+            agents/security/go.sum
             terraform/go.sum
       - name: gofmt
         run: make fmt-check
@@ -109,6 +110,18 @@ jobs:
           GOOS=darwin go vet ./...
           GOOS=windows go vet ./...
           go test ./...
+      # The security sensor: also its own module, and Linux-only in function. Whether its eBPF programs load is for a kernel to say
+      # (agents/security/test/run.sh kernel), which runs on the runner's.
+      - name: agents/security
+        working-directory: agents/security
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi
+          go vet ./...
+          GOOS=linux GOARCH=arm64 go vet ./...
+          GOOS=darwin go vet ./...
+          go test -race ./...
+          test/run.sh kernel
 
       # The Terraform provider is its own module (D-131), so it is not covered by the root gofmt/vet/test above.
       - name: terraform provider

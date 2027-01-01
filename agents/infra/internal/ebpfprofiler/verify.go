@@ -23,6 +23,10 @@ type Verified struct {
 // target >= rollback_floor of the installed version's manifest. installed returns the manifest kept in the
 // installed version directory, or nil when nothing is installed.
 func Verify(manifest, signature []byte, trusted []ed25519.PublicKey, target, osName, arch string, installed func() (*lib.Manifest, error)) (*Verified, error) {
+	return Profiler.verify(manifest, signature, trusted, target, osName, arch, installed)
+}
+
+func (c Component) verify(manifest, signature []byte, trusted []ed25519.PublicKey, target, osName, arch string, installed func() (*lib.Manifest, error)) (*Verified, error) {
 	if len(trusted) == 0 {
 		return nil, ErrNoTrustedKeys
 	}
@@ -40,14 +44,14 @@ func Verify(manifest, signature []byte, trusted []ed25519.PublicKey, target, osN
 	if m.Version != tv.String() {
 		return nil, fmt.Errorf("manifest version %s does not match target version %s", m.Version, tv)
 	}
-	art, ok := m.Artifact(lib.ComponentEBPFProfiler, osName, arch, lib.FormatTarGz)
+	art, ok := m.Artifact(c.Name, osName, arch, lib.FormatTarGz)
 	if !ok {
-		return nil, fmt.Errorf("release %s has no %s %s/%s %s artifact", m.Version, lib.ComponentEBPFProfiler, osName, arch, lib.FormatTarGz)
+		return nil, fmt.Errorf("release %s has no %s %s/%s %s artifact", m.Version, c.Name, osName, arch, lib.FormatTarGz)
 	}
 	if installed != nil {
 		cur, err := installed()
 		if err != nil {
-			return nil, fmt.Errorf("manifest of the installed profiler: %w", err)
+			return nil, fmt.Errorf("manifest of the installed %s: %w", c.Title, err)
 		}
 		if cur != nil && lib.Compare(tv, cur.ParsedVersion()) < 0 {
 			if cur.Compatibility.RollbackFloor == "" {

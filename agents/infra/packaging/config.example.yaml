@@ -266,6 +266,12 @@ ebpf_profiler:                   # keeps the whole-host CPU profiler current (do
   health_check_after: 2m         # after a switch: check the service is running, roll back when it is not
   install_root: /opt/openlog/ebpf-profiler  # versions/<v>/ + current; the .deb/.rpm use the same path
 
+security_agent:                  # keeps the security sensor current (docs/contracts/security-sensor.md §8); optional, off until you ask for it
+  mode: manual                   # auto = install/upgrade where no package owns it; manual = leave it alone; off = remove the managed install
+  version: agent                 # agent = this agent's version, or e.g. 0.9.1
+  health_check_after: 2m         # after a switch: check the service is running, roll back when it is not
+  install_root: /opt/openlog/security-agent
+
 update:
   enabled: true                 # apply signed updates ordered by the backend (sync/version reporting runs regardless)
   install_root: /opt/openlog/infra-agent   # versions/<v>/ + current symlink; must be writable by the agent user
