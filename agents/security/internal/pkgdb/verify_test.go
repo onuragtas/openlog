@@ -92,3 +92,22 @@ func TestShippedByRPM(t *testing.T) {
 		t.Fatal("no error")
 	}
 }
+
+// Small images of Ubuntu put a note in the place of /usr/bin/man and tell dpkg so.
+func TestListedKnowsDiversions(t *testing.T) {
+	root := t.TempDir()
+	for p, s := range map[string]string{"/var/lib/dpkg/status": "", "/var/lib/dpkg/info/man-db.list": "/usr/bin/man\n",
+		"/var/lib/dpkg/diversions": "/usr/bin/mandb\n/usr/bin/mandb.REAL\n:\n"} {
+		full := filepath.Join(root, p)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := (&DB{Root: root}).Listed(context.Background(), []string{"/bin/man", "/usr/bin/mandb", "/usr/bin/mandb.REAL", "/usr/bin/x"})
+	if err != nil || !got["/bin/man"] || !got["/usr/bin/mandb"] || !got["/usr/bin/mandb.REAL"] || got["/usr/bin/x"] {
+		t.Fatalf("%v %v", got, err)
+	}
+}

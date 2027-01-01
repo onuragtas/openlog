@@ -62,9 +62,18 @@ wrong)
 	db agent --privileged nginx:alpine
 	db ci -v /var/run/docker.sock:/var/run/docker.sock -v /etc/cron.d:/host-cron nginx:alpine
 	db node --network host --pid host -v /:/host:ro --entrypoint sleep nginx:alpine 36000
-	# The Docker API for everybody, next to the one on the socket.
-	( sleep 30; dockerd -H tcp://0.0.0.0:2375 -H unix:///run/second.sock --data-root /var/lib/containerd/docker2 --exec-root /run/docker2 --pidfile /run/docker2.pid --containerd /run/containerd/containerd.sock \
-		--bridge none --iptables=false --ip6tables=false --tls=false >/var/log/docker2.log 2>&1 ) >/dev/null 2>&1 &
+	# Something that answers like the Docker API for everybody. A second real daemon would take the bridge of the first one away.
+	cat >/opt/dockerd <<-'PY'
+		#!/usr/bin/python3
+		import http.server
+		class H(http.server.BaseHTTPRequestHandler):
+		    def do_GET(self):
+		        self.send_response(200)
+		        self.end_headers()
+		        self.wfile.write(b'{"ApiVersion":"1.47"}' if self.path == "/version" else b"")
+		http.server.HTTPServer(("0.0.0.0", 2375), H).serve_forever()
+	PY
+	chmod +x /opt/dockerd && systemd-run -q --unit docker-api /opt/dockerd
 	echo 'toor:x:0:0::/root:/bin/bash' >>/etc/passwd
 	echo 'bob::1500:1500::/home/bob:/bin/bash' >>/etc/passwd
 	echo 'session optional pam_exec.so quiet /opt/hook.sh --key=do-not-print-7' >>/etc/pam.d/su
@@ -140,7 +149,7 @@ expected)
 right)
 	rm -f /etc/ld.so.preload
 	docker rm -f open-cache open-pg open-maria open-mongo web asks-cache metrics agent ci node >/dev/null
-	kill "$(cat /run/docker2.pid)" || true
+	systemctl stop docker-api
 	sed -i '/^toor:/d; /^bob:/d' /etc/passwd
 	sed -i '/hook.sh/d' /etc/pam.d/su
 	systemctl stop hooked
