@@ -21,7 +21,7 @@ openlog **OTLP** konuşur, başka bir şey değil: ajanlar OpenTelemetry dağıt
 ![Add data](../images/add-data.png)
 
 Başlangıç noktası: neyi izleyeceğini seç ve bu sunucunun adresi ile bir lisans anahtarı dolu gelen komutu kopyala. Altyapı (Linux, macOS, Windows,
-Docker, Kubernetes), APM (Go, Node.js, Python, Java, .NET, PHP) ve loglar (dosyalar ve journald, container'lar, tarayıcılar). Kartlar, bir adımın neye
+Docker, Kubernetes), APM (Go, Node.js, Python, Java, .NET, PHP) loglar (dosyalar ve journald, container'lar, tarayıcılar) ve güvenlik (sensör ve tarayıcı). Kartlar, bir adımın neye
 bağlı olduğunu sonradan keşfetmene bırakmadan söyler: PHP ajanının üstünde *Set up first: Linux host* yazar.
 
 ---
@@ -457,7 +457,7 @@ lisans anahtarı o zaman host'larından biri adına veri göndermeye yetmez. Gö
 
 Host'larının sistem logları üzerindeki kurallar yeni adreslerden girişi, tahmin edilen parolayı, beklenmeyen sudo'yu, yeni ayrıcalıklı hesabı, silinen logu ve
 şüpheli komutu bulur. Kendi tarayıcılarının sonuçları API ile SARIF ya da JSON olarak gelir. Her bulgunun önemi, düzeltme hedefi, sahibi ve geçmişi vardır;
-risk kabulünün her zaman bir bitiş tarihi olur. Ciddi olaylar alarm kanallarına anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
+risk kabulünün her zaman bir bitiş tarihi olur. Birden çok bulguyu çözmek önce sorar ve geri alınabilir. Ciddi olaylar alarm kanallarına anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
 journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
 [Güvenlik bulguları](/tr/contracts/security).
 
@@ -466,7 +466,9 @@ her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar
 [Güvenlik tarayıcısı](/tr/operations/scanner).
 
 **Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
-izlemediği maddede "İzlenmiyor" yazar.
+izlemediği maddede "İzlenmiyor" yazar. "3 açık" o üçüne götürür.
+
+Her sunucuda admin ve owner için bir **Güvenlik** sekmesi vardır: sensör olsun olmasın önce açık bulgular, sonra sensör ya da nasıl kurulacağı.
 
 Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, cron işi, servis ve setuid programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
 izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.

@@ -4385,5 +4385,11 @@
   "incidentChangesThen": "Changes before it",
   "securityBulkUndo": "Undo",
   "securityBulkUndone": "{count, plural, =1{1 finding is as it was.} other{{count} findings are as they were.}}",
-  "@securityBulkUndone": {"placeholders": {"count": {"type": "int"}}}
+  "@securityBulkUndone": {"placeholders": {"count": {"type": "int"}}},
+  "hostFindings": "Open findings",
+  "hostNoFindings": "No open finding on this host.",
+  "hostAllFindings": "{count, plural, =1{1 open finding} other{{count} open findings}}",
+  "@hostAllFindings": {"placeholders": {"count": {"type": "int"}}},
+  "hostNoSensor": "The security sensor is not installed on this host.",
+  "hostNoSensorHint": "The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect. Install it with the command under Add data in the web console."
 }

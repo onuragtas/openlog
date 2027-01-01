@@ -360,6 +360,19 @@ function PrometheusVerify({ common }: { common: Common }) {
   );
 }
 
+/** The sensor and the scanner report to screens of their own, which say what is missing better than a spinner here would. */
+function SecurityVerify({ what }: { what: "sensor" | "scanner" }) {
+  const { t } = useTranslation();
+  return (
+    <div data-testid="verify-status" data-state={what} className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
+      <p>{t(`addData.verify.${what}`)}</p>
+      <Link to={what === "sensor" ? "/security/sensors" : "/security/scanner"} className={cn(buttonVariants({ size: "sm" }), "w-fit")} data-testid="verify-open">
+        {t(what === "sensor" ? "addData.verify.openSensors" : "addData.verify.openScanner")}
+      </Link>
+    </div>
+  );
+}
+
 /** Step 4: "Waiting for data…" until the new host, service, cluster or log records show up. */
 export function VerifyStep({ intervalMs = VERIFY_POLL_MS, timeoutMs = VERIFY_TIMEOUT_MS, ...props }: VerifyStepProps) {
   const common: Common = { ...props, intervalMs, timeoutMs };
@@ -376,6 +389,9 @@ export function VerifyStep({ intervalMs = VERIFY_POLL_MS, timeoutMs = VERIFY_TIM
       return <LogsVerify common={common} />;
     case "prometheus":
       return <PrometheusVerify common={common} />;
+    case "sensor":
+    case "scanner":
+      return <SecurityVerify what={props.target.verify} />;
     default:
       return <IntegrationVerify common={common} />;
   }

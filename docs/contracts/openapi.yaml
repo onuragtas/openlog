@@ -10423,6 +10423,10 @@ components:
         reason: { type: string, description: "Why it does not: disabled, no_data, failing or outdated; empty when active" }
         open: { type: integer }
         accepted: { type: integer }
+        sources:
+          type: array
+          items: { type: string }
+          description: The scanners its open findings are from, as the `source` filter of the findings takes them. Not sent for a rule or by older servers.
     LocalizedText:
       type: object
       required: [en, tr]

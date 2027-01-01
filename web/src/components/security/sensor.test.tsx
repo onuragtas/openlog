@@ -197,7 +197,7 @@ describe("the host page", () => {
     const seen = record("get", "*/api/v1/security/events");
     const { user } = await open(`/hosts/${HOST_IDS.web}?tab=security&range=6h`);
     const page = await screen.findByTestId("host-security", {}, { timeout: 10_000 });
-    expect(within(page).getByTestId("host-sensor")).toHaveTextContent("Working");
+    expect(await within(page).findByTestId("host-sensor")).toHaveTextContent("Working");
     expect(within(page).getByTestId("sensor-categories")).toHaveTextContent(/SSH server3.*SSH keys4/);
     expect(within(page).getByText("/home/<i>bob</i>/.ssh/authorized_keys")).toBeInTheDocument();
     expect(within(page).getByText("openssh-server · differs from the package")).toBeInTheDocument();
@@ -227,13 +227,14 @@ describe("the host page", () => {
     await waitFor(() => expect(findings.at(-1)!.query.has("subject_id")).toBe(false));
   });
 
-  it("has no Security tab on a host without a sensor", async () => {
+  it("shows the findings of a host without a sensor, and how to install one", async () => {
     server.use(http.get("*/api/v1/security/sensors/:hostId", () => HttpResponse.json({ error: { code: "not_found", message: "not found" } }, { status: 404 })));
-    const { router } = await open(`/hosts/${HOST_IDS.web}?tab=security`);
-    expect(await screen.findByRole("tab", { name: "Overview", selected: true })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Security" })).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(router.state.location.pathname).toBe(`/hosts/${HOST_IDS.web}`);
+    const { user, router } = await open(`/hosts/${HOST_IDS.web}?tab=security`);
+    expect(await screen.findByRole("tab", { name: "Security", selected: true })).toBeInTheDocument();
+    const findings = await screen.findByTestId("host-findings");
+    expect(within(findings).getByRole("link", { name: /^SSH password login after repeated failures/ })).toBeInTheDocument();
+    await user.click(within(await screen.findByTestId("host-no-sensor")).getByRole("link", { name: "Install the sensor" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/add-data/security/sensor"));
   });
 
   it("does not ask for a member", async () => {

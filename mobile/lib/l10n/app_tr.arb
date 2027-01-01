@@ -4256,5 +4256,10 @@
   "incidentLogsThen": "O andaki loglar",
   "incidentChangesThen": "Öncesindeki değişiklikler",
   "securityBulkUndo": "Geri al",
-  "securityBulkUndone": "{count} bulgu eski hâline döndü."
+  "securityBulkUndone": "{count} bulgu eski hâline döndü.",
+  "hostFindings": "Açık bulgular",
+  "hostNoFindings": "Bu sunucuda açık bulgu yok.",
+  "hostAllFindings": "{count} açık bulgu",
+  "hostNoSensor": "Bu sunucuda güvenlik sensörü kurulu değil.",
+  "hostNoSensorHint": "Yukarıdaki bulgular sistem logundan ve taramalardan gelir. Sensör ayrıca değişen SSH anahtarlarını, sudo kurallarını, servisleri ve cron işlerini, başlayan programları ve nereye bağlandıklarını görür. Web konsolundaki Veri ekle sayfasında yazan komutla kurulur."
 }

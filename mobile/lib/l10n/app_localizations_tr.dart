@@ -7880,4 +7880,22 @@ class LTr extends L {
   String securityBulkUndone(int count) {
     return '$count bulgu eski hâline döndü.';
   }
+
+  @override
+  String get hostFindings => 'Açık bulgular';
+
+  @override
+  String get hostNoFindings => 'Bu sunucuda açık bulgu yok.';
+
+  @override
+  String hostAllFindings(int count) {
+    return '$count açık bulgu';
+  }
+
+  @override
+  String get hostNoSensor => 'Bu sunucuda güvenlik sensörü kurulu değil.';
+
+  @override
+  String get hostNoSensorHint =>
+      'Yukarıdaki bulgular sistem logundan ve taramalardan gelir. Sensör ayrıca değişen SSH anahtarlarını, sudo kurallarını, servisleri ve cron işlerini, başlayan programları ve nereye bağlandıklarını görür. Web konsolundaki Veri ekle sayfasında yazan komutla kurulur.';
 }

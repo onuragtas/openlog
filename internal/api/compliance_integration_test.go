@@ -4,6 +4,7 @@
 package api
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -74,12 +75,16 @@ func TestCompliance(t *testing.T) {
 	if _, err := x.store.ApplyRun(ctx, x.orgID, security.Run{Key: "1", Scanner: "nuclei", Scopes: []string{"domain:example.com"}, Status: "complete", StartedAt: now.Add(-time.Minute)}); err != nil {
 		t.Fatal(err)
 	}
+	scanned := security.Observation{Source: "trivy", RuleID: "CVE-1", Kind: security.KindEvent, Severity: "high", Title: "x", Subject: security.Subject{Type: "image", ID: "shop"}, Item: "x", Scope: "image:shop", ObservedAt: now, EventKey: eventKey("c")}
+	if _, err := x.store.Observe(ctx, x.orgID, []security.Observation{scanned}); err != nil {
+		t.Fatal(err)
+	}
 	got := read(x.owner)
 	for id, want := range map[string]struct {
 		status string
 		open   int
 	}{
-		"1.1": {security.ControlCovered, 0}, "7.5": {security.ControlOpen, 1}, "7.6": {security.ControlCovered, 0}, "5.4": {security.ControlOpen, 1},
+		"1.1": {security.ControlCovered, 0}, "7.5": {security.ControlOpen, 2}, "7.6": {security.ControlCovered, 0}, "5.4": {security.ControlOpen, 1},
 		"5.1": {security.ControlCovered, 0}, "8.2": {security.ControlCovered, 0}, "A.8.7": {security.ControlNotMonitored, 0},
 		"16.5": {security.ControlNotMonitored, 0}, "16.12": {security.ControlNotMonitored, 0},
 	} {
@@ -92,6 +97,16 @@ func TestCompliance(t *testing.T) {
 	}
 	if r := got["16.5"].Checks[0].Reason; r != security.IdleOutdated {
 		t.Errorf("advisories of a month ago: %q", r)
+	}
+	// A console finds the open ones of a scan by their scanner, and those of a rule by the rule.
+	for id, want := range map[string]string{"7.5": "[trivy]", "5.4": "[]"} {
+		var sources []string
+		for _, ch := range got[id].Checks {
+			sources = append(sources, ch.Sources...)
+		}
+		if fmt.Sprint(sources) != want {
+			t.Errorf("%s: open findings of %v, want %s", id, sources, want)
+		}
 	}
 	var b body
 	x.get(x.owner, "/api/v1/security/compliance", 200, &b)

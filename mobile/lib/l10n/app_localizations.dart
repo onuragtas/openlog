@@ -13852,6 +13852,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 finding is as it was.} other{{count} findings are as they were.}}'**
   String securityBulkUndone(int count);
+
+  /// No description provided for @hostFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open findings'**
+  String get hostFindings;
+
+  /// No description provided for @hostNoFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'No open finding on this host.'**
+  String get hostNoFindings;
+
+  /// No description provided for @hostAllFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open finding} other{{count} open findings}}'**
+  String hostAllFindings(int count);
+
+  /// No description provided for @hostNoSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'The security sensor is not installed on this host.'**
+  String get hostNoSensor;
+
+  /// No description provided for @hostNoSensorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect. Install it with the command under Add data in the web console.'**
+  String get hostNoSensorHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

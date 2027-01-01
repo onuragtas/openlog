@@ -1350,6 +1350,7 @@ export const tr: Messages = {
     requires: "Önce kurun: {{name}}",
     start: "Kur",
     groups: {
+      security: "Güvenlik",
       infrastructure: "Altyapı",
       apm: "APM",
       logs: "Loglar",
@@ -1357,6 +1358,7 @@ export const tr: Messages = {
       integrations: "Entegrasyonlar",
     },
     groupHints: {
+      security: "Sunucularınızda değişen, başlayan ya da açık olanlar",
       infrastructure: "Sunucular, container'lar ve kümeler",
       apm: "Trace'ler ve uygulama metrikleri",
       logs: "Dosyalar, journald, container'lar ve tarayıcılar",
@@ -1364,6 +1366,8 @@ export const tr: Messages = {
       integrations: "Infra agent'ın bulduğu veritabanları, önbellekler ve web sunucuları",
     },
     targets: {
+      "security/sensor": { title: "Güvenlik sensörü", description: "Değişen SSH anahtarları, sudo kuralları ve servisler, başlayan programlar ve nereye bağlandıkları. Linux, infra agent'ın yanında." },
+      "security/scanner": { title: "Zafiyet tarayıcı", description: "İzin verdiğiniz sunucuları, alan adlarını, container image'larını ve GitHub hesaplarını bir takvime göre tarar. openlog'un yanında bir container." },
       linux: { title: "Linux sunucu", description: "openlog-infra-agent ile metrikler, envanter, servis keşfi ve loglar (install.sh, deb, rpm veya tarball)." },
       macos: { title: "macOS sunucu", description: "launchd servisi olarak çalışan openlog-infra-agent ile metrikler, envanter, servis keşfi ve loglar (install.sh)." },
       windows: { title: "Windows sunucu", description: "Windows servisi olarak çalışan openlog-infra-agent ile metrikler, envanter, servis keşfi ve Event Log (PowerShell betiği veya MSI)." },
@@ -1546,6 +1550,10 @@ export const tr: Messages = {
       verify: "Agent'ı kontrol edin",
     },
     notes: {
+      sensorPackages: "deb veya rpm paketi kullanan sunucular içindir. Infra agent zaten kuruluysa ayarları korunur.",
+      sensorBaseline: "Güvendiğiniz bir sunucuya kurun: şu anda üzerinde olan her şey normal sayılır ve bildirilmez.",
+      scannerKey: "Ayarlar → API anahtarları altında Zafiyet tarayıcı rolünde bir anahtar oluşturup ola_... yerine yazın.",
+      scannerConsent: "Bir yönetici Güvenlik → Zafiyet tarayıcı altında onay verip taramayı açana ve hedef ekleyene kadar hiçbir şey taranmaz.",
       placeholderKey: "Komutları çalıştırmadan önce <LICENSE_KEY> yerine bir lisans anahtarı yazın.",
       versionUnknown: "Bu sunucu en son sürümü bilmiyor: X.Y.Z yerine sürümler sayfasından bir sürüm yazın.",
       packageRegistry: "Paket deposu bu sürümü sunuyor; paket oradan kurulur.",
@@ -1608,6 +1616,10 @@ export const tr: Messages = {
       prometheusLimits: "20 000'den fazla örnek ya da 32 MiB'tan büyük gövde döndüren hedef reddedilir ve up = 0 bildirir: gereksiz aileleri prometheus.metrics.exclude ile atın.",
     },
     verify: {
+      sensor: "Sunucu bir dakika içinde Güvenlik → Sensörler altında görünür. Görünmezse nedenini sunucuda journalctl -u openlog-security-agent söyler.",
+      openSensors: "Sensörleri aç",
+      scanner: "Tarayıcı bir dakika içinde Güvenlik → Zafiyet tarayıcı altında listelenir. Orada onay verin, taramayı açın ve hedef ekleyin.",
+      openScanner: "Zafiyet tarayıcıyı aç",
       title: "Veri bekleniyor",
       host: "Yeni bir sunucunun veri göndermesi bekleniyor…",
       hostNamed: "{{name}} sunucusunun veri göndermesi bekleniyor…",
@@ -4277,6 +4289,12 @@ export const tr: Messages = {
       },
     },
     host: {
+      findings: "Açık bulgular",
+      noFindings: "Bu sunucuda açık bulgu yok.",
+      noSensor: "Bu sunucuda güvenlik sensörü kurulu değil.",
+      noSensorHint: "Yukarıdaki bulgular sistem logundan ve taramalardan gelir. Sensör ayrıca değişen SSH anahtarlarını, sudo kurallarını, servisleri ve cron işlerini, başlayan programları ve nereye bağlandıklarını görür.",
+      noSensorLinux: "Sensör yalnızca Linux'ta çalışır. Yukarıdaki bulgular sistem logundan ve taramalardan gelir.",
+      installSensor: "Sensörü kur",
       sensor: "Güvenlik sensörü",
       openFindings_one: "{{count}} açık bulgu",
       openFindings_other: "{{count}} açık bulgu",

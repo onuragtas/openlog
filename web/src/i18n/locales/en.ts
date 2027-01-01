@@ -1349,6 +1349,7 @@ export const en = {
     requires: "Set up first: {{name}}",
     start: "Set up",
     groups: {
+      security: "Security",
       infrastructure: "Infrastructure",
       apm: "APM",
       logs: "Logs",
@@ -1356,6 +1357,7 @@ export const en = {
       integrations: "Integrations",
     },
     groupHints: {
+      security: "What is changed, started or open on your hosts",
       infrastructure: "Hosts, containers and clusters",
       apm: "Traces and application metrics",
       logs: "Files, journald, containers and browsers",
@@ -1363,6 +1365,8 @@ export const en = {
       integrations: "Databases, caches and web servers found by the infra agent",
     },
     targets: {
+      "security/sensor": { title: "Security sensor", description: "Changed SSH keys, sudo rules and services, programs that start and where they connect. Linux, next to the infra agent." },
+      "security/scanner": { title: "Security scanner", description: "Scans hosts, domains, container images and GitHub accounts that you allow, on a schedule. A container next to openlog." },
       linux: { title: "Linux host", description: "Metrics, inventory, service discovery and logs with openlog-infra-agent (install.sh, deb, rpm or tarball)." },
       macos: { title: "macOS host", description: "Metrics, inventory, service discovery and logs with openlog-infra-agent as a launchd service (install.sh)." },
       windows: { title: "Windows host", description: "Metrics, inventory, service discovery and Event Log with openlog-infra-agent as a Windows service (PowerShell script or MSI)." },
@@ -1545,6 +1549,10 @@ export const en = {
       verify: "Check the agent",
     },
     notes: {
+      sensorPackages: "For hosts with deb or rpm packages. A host that already has the infra agent keeps its settings.",
+      sensorBaseline: "Install it on a host you trust: what is on it now is taken as normal and not reported.",
+      scannerKey: "Create an API key with the role Scanner under Settings → API keys and put it in place of ola_....",
+      scannerConsent: "Nothing is scanned until an admin agrees, switches scanning on and adds targets under Security → Scanner.",
       placeholderKey: "Replace <LICENSE_KEY> with a license key before running the commands.",
       versionUnknown: "This server does not know the latest release: replace X.Y.Z with a version from the releases page.",
       packageRegistry: "The package registry serves this release, so the package installs from there.",
@@ -1607,6 +1615,10 @@ export const en = {
       prometheusLimits: "A target with more than 20 000 samples or a body over 32 MiB is rejected and reports up = 0: drop what you do not need with prometheus.metrics.exclude.",
     },
     verify: {
+      sensor: "The host appears under Security → Sensors within a minute. If it does not, journalctl -u openlog-security-agent on the host says why.",
+      openSensors: "Open sensors",
+      scanner: "The scanner is listed under Security → Scanner within a minute. Agree there, switch scanning on and add targets.",
+      openScanner: "Open the scanner",
       title: "Waiting for data",
       host: "Waiting for a new host to report…",
       hostNamed: "Waiting for host {{name}} to report…",
@@ -4276,6 +4288,12 @@ export const en = {
       },
     },
     host: {
+      findings: "Open findings",
+      noFindings: "No open finding on this host.",
+      noSensor: "The security sensor is not installed on this host.",
+      noSensorHint: "The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect.",
+      noSensorLinux: "It runs on Linux only. The findings above come from the system log and from scans.",
+      installSensor: "Install the sensor",
       sensor: "Security sensor",
       openFindings_one: "{{count}} open finding",
       openFindings_other: "{{count}} open findings",

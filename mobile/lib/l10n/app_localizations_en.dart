@@ -7922,4 +7922,29 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get hostFindings => 'Open findings';
+
+  @override
+  String get hostNoFindings => 'No open finding on this host.';
+
+  @override
+  String hostAllFindings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings',
+      one: '1 open finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostNoSensor =>
+      'The security sensor is not installed on this host.';
+
+  @override
+  String get hostNoSensorHint =>
+      'The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect. Install it with the command under Add data in the web console.';
 }

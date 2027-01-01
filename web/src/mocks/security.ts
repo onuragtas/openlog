@@ -212,9 +212,9 @@ let db = seed();
 function mockCompliance(): components["schemas"]["SecurityCompliance"] {
   const check = (id: string, en: string, tr: string, x: { reason?: string; open?: number } = {}) => ({ id, title: { en, tr }, active: !x.reason, reason: x.reason ?? "", open: x.open ?? 0, accepted: 0 });
   const control = (id: string, en: string, tr: string, status: string, checks: ReturnType<typeof check>[], accepted = 0) => ({ id, title: { en, tr }, status, open: checks.reduce((n, c) => n + c.open, 0), accepted, checks });
-  const vulns = check("host_vulnerabilities", "Known vulnerabilities in host packages", "Host paketlerindeki bilinen açıklar", { open: 3 });
+  const vulns = check("host_vulnerabilities", "Known vulnerabilities in host packages", "Sunucu paketlerindeki bilinen açıklar", { open: 3 });
   const images = check("scan_image", "Scans of container images", "Container image taramaları", { reason: "outdated" });
-  const inventory = check("host_inventory", "Host inventory and its changes", "Host envanteri ve değişiklikleri");
+  const inventory = check("host_inventory", "Host inventory and its changes", "Sunucu envanteri ve değişiklikleri");
   return {
     frameworks: [
       { id: "cis-v8", name: "CIS Controls v8", total: 153, controls: [

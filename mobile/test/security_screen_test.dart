@@ -356,6 +356,7 @@ void main() {
           'reason': reason,
           'open': open,
           'accepted': 0,
+          if (open > 0) 'sources': ['trivy'],
         },
       ],
     };
@@ -406,6 +407,13 @@ void main() {
     await tester.tap(find.byKey(const Key('control-cis-v8-7.6')));
     await tester.pumpAndSettle();
     expect(find.text('Last result is too old'), findsOneWidget);
+
+    // What is open leads to it.
+    await tester.tap(find.byKey(const Key('control-cis-v8-7.5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('· 3 open'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['source'], 'trivy');
   });
 
   testWidgets('markup from an attacker is drawn as text, not as a link', (

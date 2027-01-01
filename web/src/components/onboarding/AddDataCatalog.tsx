@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Activity, Plug, ScrollText, Search, Server, Waypoints, type LucideIcon } from "lucide-react";
+import { Activity, Plug, ScrollText, Search, Server, ShieldHalf, Waypoints, type LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/StateViews";
@@ -14,6 +14,7 @@ const GROUP_ICONS: Record<TargetGroup, LucideIcon> = {
   logs: ScrollText,
   opentelemetry: Waypoints,
   integrations: Plug,
+  security: ShieldHalf,
 };
 
 /** Cards of every data source, grouped like New Relic's "Add data" catalog. */

@@ -22076,6 +22076,7 @@ class ComplianceCheck {
     required this.reason,
     required this.open,
     required this.accepted,
+    this.sources,
   });
 
   factory ComplianceCheck.fromJson(
@@ -22090,6 +22091,7 @@ class ComplianceCheck {
       reason: _req(m, 'reason', path, _str),
       open: _req(m, 'open', path, _int),
       accepted: _req(m, 'accepted', path, _int),
+      sources: _opt(m, 'sources', path, (v, p) => _list<String>(v, p, _str)),
     );
   }
 
@@ -22100,6 +22102,7 @@ class ComplianceCheck {
     'reason': reason,
     'open': open,
     'accepted': accepted,
+    'sources': ?sources,
   };
 
   final String id;
@@ -22108,6 +22111,7 @@ class ComplianceCheck {
   final String reason;
   final int open;
   final int accepted;
+  final List<String>? sources;
 }
 
 /// `DeviceSession` of the openlog API contract.

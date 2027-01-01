@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useMe } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { hostQuery } from "@/api/queries";
+import { can } from "@/api/roles";
 import { HostChanges } from "@/components/changes/HostChanges";
 import { HostServices } from "@/components/apm/HostServices";
 import { HostCostCard } from "@/components/costs/HostCostCard";
@@ -11,7 +13,7 @@ import { AttributeChips } from "@/components/AttributeChips";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HostSecurity } from "@/components/security/HostSecurity";
-import { useHostHasSensor } from "@/components/security/useHostHasSensor";
+import { HostIdentityMark } from "@/components/fleet/HostIdentityPanel";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { hostHasContainers } from "@/lib/host-os";
 import { useNow } from "@/lib/hooks";
@@ -36,8 +38,10 @@ export function HostDetailPage() {
   const host = useQuery(hostQuery(hostId));
   // Containers: Linux (inventory, metrics, logs) and macOS (Docker inventory); none on Windows (D-104, D-112).
   const osType = host.data?.resource_attributes?.["os.type"];
-  const hasSensor = useHostHasSensor(hostId, search.tab === "security");
-  const tabs = HOST_TABS.filter((k) => (k !== "containers" || hostHasContainers(osType)) && (k !== "security" || hasSensor));
+  const me = useMe();
+  // For everybody who may read findings, with a sensor or without one. A link straight to the tab keeps it while the role is on its way.
+  const security = can(me.data?.role, "security.read") || (me.isPending && search.tab === "security");
+  const tabs = HOST_TABS.filter((k) => (k !== "containers" || hostHasContainers(osType)) && (k !== "security" || security));
   const tab: HostTab = search.tab && tabs.includes(search.tab) ? search.tab : "overview";
 
   if (host.isPending) return <LoadingState />;
@@ -70,6 +74,7 @@ export function HostDetailPage() {
         </Link>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 className="text-xl font-semibold tracking-tight">{h.host_name || h.host_id}</h1>
+          <HostIdentityMark hostId={hostId} />
           <span className="text-sm text-muted-foreground">
             <time dateTime={h.last_seen} title={formatDateTime(seen, locale)}>
               {t("host.lastSeen", { when: formatRelative(seen, now, locale) })}
@@ -131,7 +136,7 @@ export function HostDetailPage() {
           )}
         </TabsContent>
         <TabsContent value="security">
-          {tab === "security" && <HostSecurity hostId={hostId} range={{ range: search.range, from: search.from, to: search.to }} />}
+          {tab === "security" && <HostSecurity hostId={hostId} hostName={h.host_name} linux={(osType ?? "linux") === "linux"} range={{ range: search.range, from: search.from, to: search.to }} />}
         </TabsContent>
         <TabsContent value="logs">
           <HostLogsTab hostId={hostId} />

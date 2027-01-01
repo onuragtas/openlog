@@ -6737,6 +6737,8 @@ export interface components {
             reason: string;
             open: number;
             accepted: number;
+            /** @description The scanners its open findings are from, as the `source` filter of the findings takes them. Not sent for a rule or by older servers. */
+            sources?: string[];
         };
         /** @description openlog's own wording in the languages of the consoles */
         LocalizedText: {

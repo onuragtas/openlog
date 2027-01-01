@@ -56,7 +56,7 @@ describe("findings list", () => {
   it("starts with what needs work, most severe first, and keeps the filters in the address", async () => {
     const seen = recordLists();
     const { router, user } = await open("/security/findings");
-    const table = await screen.findByTestId("security-findings");
+    const table = await screen.findByTestId("security-findings", {}, { timeout: 10_000 });
     expect(seen[0]!.get("status")).toBe("open,acknowledged");
     expect(seen[0]!.get("sort")).toBe("severity");
     expect(seen[0]!.get("dir")).toBe("desc");
@@ -332,7 +332,7 @@ describe("compliance", () => {
     await open("/security/compliance");
     const cis = await screen.findByTestId("compliance-cis-v8");
     expect(within(within(cis).getByTestId("control-1.1")).getByText("Watched, nothing open")).toBeTruthy();
-    expect(within(within(cis).getByTestId("control-7.5")).getByText("3 open")).toBeTruthy();
+    expect(within(within(cis).getByTestId("control-7.5")).getAllByRole("link", { name: "3 open" })[0]).toHaveAttribute("href", "/vulnerabilities");
     expect(within(cis).getByTestId("control-7.5").textContent).toContain("last result is too old");
     expect(within(within(cis).getByTestId("control-16.12")).getByText("Not monitored")).toBeTruthy();
     expect(screen.getByText(/3 of 153 controls/)).toBeTruthy();

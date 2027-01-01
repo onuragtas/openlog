@@ -196,19 +196,17 @@ class SecuritySensorController extends DetailController<SecuritySensorDetail> {
   @override
   Future<SecuritySensorDetail> fetch() => _client.securitySensor(hostId);
 
-  /// Whether the host page shows its Security entry. A host without a sensor
-  /// and a server without the endpoint have none; an answer that failed for
-  /// another reason is not hidden.
-  bool get offered => switch (failure?.kind) {
-    _ when notOffered || (value == null && failure == null) => false,
-    'detailGone' || 'sectionForbidden' => false,
-    _ => true,
-  };
+  /// The host has no sensor. A server without the endpoint is [notOffered], and
+  /// an answer that failed for another reason is a failure.
+  bool get missing => failure?.kind == 'detailGone';
 
   Future<bool> forget() async {
     final done = await _act(() => _client.forgetSecuritySensor(hostId));
-    // Asked again, so that the host page stops offering what is gone.
-    if (done) await refresh();
+    // Asked again, so that the page says that there is none now.
+    if (done) {
+      value = null;
+      await refresh();
+    }
     return done;
   }
 

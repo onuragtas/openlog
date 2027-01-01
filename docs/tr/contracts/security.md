@@ -336,7 +336,8 @@ Kontrol izlemiyorsa `reason` alanı `disabled`, `no_data`, `failing` ya da `outd
 kapsandığını söylemez.
 
 Taramanın neyi kapsadığı, kapsamının önekinden (`host:`, `network:`, `domain:`, `url:`, `repository:`, `image:`), yoksa openlog'un tanıdığı tarayıcının adından anlaşılır. Kendi
-kurallarının ve yerleştirilemeyen taramaların bulguları hiçbir maddeye girmez; `unmapped_open` bunları sayar.
+kurallarının ve yerleştirilemeyen taramaların bulguları hiçbir maddeye girmez; `unmapped_open` bunları sayar. Taramalara ait bir kontrol, açık
+bulgularının `sources` listesini verir; konsollar açık olana bununla, bir kurala ise id'siyle bağlanır.
 
 Harita `internal/security/compliance.go` dosyasındadır. Yeni bir yerleşik kural oraya yerleştirilmezse bir test hata verir.
 

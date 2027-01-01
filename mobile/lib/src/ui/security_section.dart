@@ -14,6 +14,7 @@ import '../sections.dart';
 import '../security.dart';
 import '../security_sensor.dart';
 import '../session.dart';
+import 'app_libraries_screen.dart';
 import 'detail_scaffold.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
@@ -23,6 +24,7 @@ import 'security_labels.dart';
 import 'security_outbound_body.dart';
 import 'security_sensors_body.dart';
 import 'severity.dart';
+import 'vuln_work.dart';
 
 class SecuritySection extends StatefulWidget {
   const SecuritySection({
@@ -229,6 +231,50 @@ class _HostFindingsScreenState extends State<HostFindingsScreen> {
       ),
     );
   }
+}
+
+/// The findings of one rule or one scanner, for a page that counted them.
+class FindingsOfScreen extends StatefulWidget {
+  const FindingsOfScreen({
+    super.key,
+    required this.session,
+    required this.sections,
+    required this.title,
+    this.source = '',
+    this.query = '',
+  });
+
+  final SessionController session;
+  final Sections sections;
+  final String title;
+  final String source;
+  final String query;
+
+  @override
+  State<FindingsOfScreen> createState() => _FindingsOfScreenState();
+}
+
+class _FindingsOfScreenState extends State<FindingsOfScreen> {
+  late final _c = SecurityFindingsController(widget.sections.client)
+    ..source = widget.source
+    ..query = widget.query;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
+    body: _FindingsBody(
+      session: widget.session,
+      sections: widget.sections,
+      active: true,
+      controller: _c,
+    ),
+  );
 }
 
 /// One tab of the section. Public for the tabs that have a file of their own.
@@ -1317,6 +1363,53 @@ class _ComplianceBodyState extends SecurityTabState<_ComplianceBody> {
     );
   }
 
+  /// What is open leads to it, as on the web.
+  Widget _check(BuildContext context, ComplianceCheck check, Widget row) {
+    if (check.open == 0) return row;
+    final title = _text(context, check.title);
+    final sources = check.sources ?? const [];
+    final screen = switch (check.id) {
+      'host_vulnerabilities' => Scaffold(
+        appBar: AppBar(title: Text(L.of(context).navVulnerabilities)),
+        body: VulnWorkBody(
+          session: widget.session,
+          sections: widget.sections,
+          active: true,
+        ),
+      ),
+      'app_libraries' => AppVulnerabilitiesScreen(
+        session: widget.session,
+        sections: widget.sections,
+      ),
+      final id when id.startsWith('rule:') => FindingsOfScreen(
+        session: widget.session,
+        sections: widget.sections,
+        title: title,
+        source: 'rules',
+        query: id.substring(5),
+      ),
+      // A scan by its scanner, when it is only one.
+      _ => FindingsOfScreen(
+        session: widget.session,
+        sections: widget.sections,
+        title: title,
+        source: sources.length == 1 ? sources.first : '',
+      ),
+    };
+    return InkWell(
+      key: Key('compliance-open-${check.id}'),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+      child: Row(
+        children: [
+          Expanded(child: row),
+          const Icon(Icons.chevron_right, size: 18),
+        ],
+      ),
+    );
+  }
+
   Widget _control(
     BuildContext context,
     L l,
@@ -1355,20 +1448,24 @@ class _ComplianceBodyState extends SecurityTabState<_ComplianceBody> {
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         children: [
           for (final check in x.checks)
-            KeyValue(
-              name: _text(context, check.title),
-              value: [
-                if (check.active)
-                  l.securityComplianceWatching
-                else
-                  switch (check.reason) {
-                    'disabled' => l.securityComplianceDisabled,
-                    'failing' => l.securityComplianceFailing,
-                    'outdated' => l.securityComplianceOutdated,
-                    _ => l.securityComplianceNoData,
-                  },
-                if (check.open > 0) l.securityComplianceOpen(check.open),
-              ].join(' · '),
+            _check(
+              context,
+              check,
+              KeyValue(
+                name: _text(context, check.title),
+                value: [
+                  if (check.active)
+                    l.securityComplianceWatching
+                  else
+                    switch (check.reason) {
+                      'disabled' => l.securityComplianceDisabled,
+                      'failing' => l.securityComplianceFailing,
+                      'outdated' => l.securityComplianceOutdated,
+                      _ => l.securityComplianceNoData,
+                    },
+                  if (check.open > 0) l.securityComplianceOpen(check.open),
+                ].join(' · '),
+              ),
             ),
         ],
       ),

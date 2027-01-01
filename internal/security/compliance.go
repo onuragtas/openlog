@@ -61,6 +61,8 @@ type CheckState struct {
 	Reason   string `json:"reason"`
 	Open     int    `json:"open"`
 	Accepted int    `json:"accepted"`
+	// Sources are the scanners its open findings are from, which is how a console finds them. Empty for a rule.
+	Sources []string `json:"sources,omitempty"`
 }
 
 // Control is a control of a framework with the checks that watch a part of it.
@@ -82,11 +84,11 @@ type Framework struct {
 }
 
 var checkTitles = map[string]Text{
-	CheckSystemLogs:                     {"System logs arrive from hosts", "Host'lardan sistem logu geliyor"},
-	CheckInventory:                      {"Host inventory and its changes", "Host envanteri ve değişiklikleri"},
-	CheckHostVulns:                      {"Known vulnerabilities in host packages", "Host paketlerindeki bilinen açıklar"},
+	CheckSystemLogs:                     {"System logs arrive from hosts", "Sunuculardan sistem logu geliyor"},
+	CheckInventory:                      {"Host inventory and its changes", "Sunucu envanteri ve değişiklikleri"},
+	CheckHostVulns:                      {"Known vulnerabilities in host packages", "Sunucu paketlerindeki bilinen açıklar"},
 	CheckAppLibraries:                   {"Known vulnerabilities in application libraries", "Uygulama kütüphanelerindeki bilinen açıklar"},
-	CheckScanNetwork:                    {"Scans of hosts and networks", "Host ve ağ taramaları"},
+	CheckScanNetwork:                    {"Scans of hosts and networks", "Sunucu ve ağ taramaları"},
 	CheckScanWeb:                        {"Scans of domains and web pages", "Alan adı ve web taramaları"},
 	CheckScanCode:                       {"Scans of repositories", "Repo taramaları"},
 	CheckScanImage:                      {"Scans of container images", "Container image taramaları"},
@@ -118,13 +120,13 @@ var checkTitles = map[string]Text{
 	rulePrefix + "sensor-shell-connection":    {"Shell connected to the internet", "Kabuk internete bağlandı"},
 	rulePrefix + "sensor-suspicious-command":  {"Suspicious command seen by the sensor", "Sensörün gördüğü şüpheli komut"},
 	rulePrefix + "sensor-outbound":            {"Connection not on the allowlist", "İzin listesinde olmayan bağlantı"},
-	rulePrefix + "sensor-silent":              {"Security sensor stopped reporting", "Güvenlik sensörü sustu"},
+	rulePrefix + "sensor-silent":              {"Security sensor stopped reporting", "Güvenlik sensöründen veri gelmiyor"},
 	rulePrefix + "sensor-degraded":            {"Security sensor sees only a part", "Güvenlik sensörü eksik görüyor"},
 	rulePrefix + "sensor-events-lost":         {"Security sensor lost events", "Güvenlik sensörü olay kaybetti"},
-	rulePrefix + "host-silent":                {"Host stopped reporting", "Host sustu"},
-	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı hosttan gelmeyen veri"},
+	rulePrefix + "host-silent":                {"Host stopped reporting", "Sunucu veri göndermeyi bıraktı"},
+	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı sunucudan gelmeyen veri"},
 	rulePrefix + "host-exploited-package":     {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
-	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni host anahtarı onay bekliyor"},
+	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni sunucu anahtarı onay bekliyor"},
 }
 
 type controlSpec struct {
@@ -355,6 +357,10 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			st.Reason = IdleNoData
 		}
 		st.Open, st.Accepted = st.Open+open, st.Accepted+accepted
+		if open > 0 && source != SourceRules && !slices.Contains(st.Sources, source) {
+			st.Sources = append(st.Sources, source)
+			slices.Sort(st.Sources)
+		}
 		states[id] = st
 	}
 	return states, unmapped, rows.Err()
