@@ -2472,7 +2472,7 @@ paths:
         - { name: subject_id, in: query, schema: { type: string }, description: "With subject_type=host the host.id" }
         - { name: assignee_user_id, in: query, schema: { type: string, format: uuid } }
         - { name: overdue, in: query, schema: { type: boolean, default: false }, description: Only findings past their fix target }
-        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Substring of title, item, rule or subject, ignoring case" }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Case-insensitive substring of the title, item, rule or subject, or of the Turkish title of a built-in rule" }
         - { name: sort, in: query, schema: { type: string, enum: [severity, last_seen, first_seen, due, title, subject], default: severity } }
         - { name: dir, in: query, schema: { type: string, enum: [asc, desc] }, description: "Default asc for due, title and subject, desc for the others" }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }

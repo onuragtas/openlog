@@ -19957,7 +19957,7 @@ export interface operations {
                 assignee_user_id?: string;
                 /** @description Only findings past their fix target */
                 overdue?: boolean;
-                /** @description Substring of title, item, rule or subject, ignoring case */
+                /** @description Case-insensitive substring of the title, item, rule or subject, or of the Turkish title of a built-in rule */
                 q?: string;
                 sort?: "severity" | "last_seen" | "first_seen" | "due" | "title" | "subject";
                 /** @description Default asc for due, title and subject, desc for the others */

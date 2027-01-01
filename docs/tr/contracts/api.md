@@ -2173,7 +2173,7 @@ biçimleri `openapi.yaml` içindedir.
 
 | Endpoint | Ne |
 |---|---|
-| `GET /security/findings` | bir sayfa: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (varsayılan `severity`, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, en çok 200), `offset` |
+| `GET /security/findings` | bir sayfa: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (varsayılan `severity`, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, en çok 200), `offset`. `q`, yerleşik kuralları Türkçe başlıklarıyla da bulur |
 | `GET /security/findings/{id}` | ayrıntı, kanıt, geçmiş |
 | `GET /security/findings/{id}/timeline` | çevresinde aynı host, servis veya adres hakkında başka neyin bilindiği: `at`, `before`, `after` (`1h`, en çok `24h`), `source`, `limit` (300, en çok 1000); [security.md](/tr/contracts/security) §9 |
 | `POST /security/findings/status` | en çok 200 bulgu için `{"ids", "status": "open\|acknowledged\|resolved", "note"?}`; değişen id'leri döner |

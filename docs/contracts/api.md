@@ -2214,7 +2214,7 @@ request and response shapes in `openapi.yaml`.
 
 | Endpoint | What |
 |---|---|
-| `GET /security/findings` | one page: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (`severity` default, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, max 200), `offset` |
+| `GET /security/findings` | one page: `status`, `severity`, `kind`, `source`, `rule_id`, `subject_type`, `subject_id`, `assignee_user_id`, `overdue`, `q`; `sort` (`severity` default, `last_seen`, `first_seen`, `due`, `title`, `subject`), `dir`, `limit` (50, max 200), `offset`. `q` also finds built-in rules by their Turkish titles |
 | `GET /security/findings/{id}` | details, evidence, history |
 | `GET /security/findings/{id}/timeline` | what else is known about the same host, service or address around it: `at`, `before`, `after` (`1h`, max `24h`), `source`, `limit` (300, max 1000); [security.md](security.md) §9 |
 | `POST /security/findings/status` | `{"ids", "status": "open\|acknowledged\|resolved", "note"?}` for up to 200; answers the ids that changed |
