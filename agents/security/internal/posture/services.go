@@ -64,7 +64,7 @@ func systemctl(ctx context.Context, args ...string) (string, error) {
 
 // services reports services that systemd starts again and again, and those it has given up on for that reason.
 func (h *Host) services(ctx context.Context, r *result) error {
-	list, err := h.units(ctx, "*.service", "NRestarts", "ActiveState", "Result")
+	list, err := h.units(ctx, "*.service", "NRestarts", "ActiveState", "Result", "Restart")
 	if err != nil {
 		return err
 	}
@@ -80,8 +80,10 @@ func (h *Host) services(ctx context.Context, r *result) error {
 		if since < 0 {
 			since = n // it was started by hand in between, which sets the count to zero
 		}
+		// A service that systemd restarts is in this state only after it has stopped doing so. Its result says so in some versions and how the service ended in others.
+		gaveUp := u["ActiveState"] == "failed" && (u["Result"] == "start-limit-hit" || u["Restart"] != "no" && n >= 3)
 		switch {
-		case u["ActiveState"] == "failed" && u["Result"] == "start-limit-hit":
+		case gaveUp:
 			r.add(sensorevent.StateServiceRestarts, id, "given up", "%s ended so often right after it was started that systemd does not start it any more", id)
 		case recent && since >= restartLoop:
 			r.add(sensorevent.StateServiceRestarts, id, "", "systemd started %s again %d times since %s", id, since, h.Memory.RestartsAt.UTC().Format("15:04 UTC"))

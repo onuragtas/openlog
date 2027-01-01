@@ -415,9 +415,10 @@ func TestLinksInAContainerStayInIt(t *testing.T) {
 // ---- integrity ----
 
 func TestPackageFiles(t *testing.T) {
-	f := newFake(t, map[string]string{"/usr/sbin/sshd": "abc", "/usr/bin/ps": "changed", "/usr/lib/x86_64-linux-gnu/security/pam_unix.so": "1", "/usr/lib/x86_64-linux-gnu/security/pam_helper.so": "1"})
+	f := newFake(t, map[string]string{"/usr/sbin/sshd": "abc", "/usr/bin/ps": "changed", "/usr/bin/ok": "abc", "/usr/lib/x86_64-linux-gnu/security/pam_unix.so": "1", "/usr/lib/x86_64-linux-gnu/security/pam_helper.so": "1"})
+	f.link("/bin", "usr/bin") // packages name either
 	const abc = "900150983cd24fb0d6963f7d28e17f72"
-	db := fakePackages{shipped: []pkgdb.ShippedFile{{Package: "openssh-server", Path: "/usr/sbin/sshd", Digest: abc}, {Package: "procps", Path: "/usr/bin/ps", Digest: abc},
+	db := fakePackages{shipped: []pkgdb.ShippedFile{{Package: "openssh-server", Path: "/usr/sbin/sshd", Digest: abc}, {Package: "procps", Path: "/bin/ps", Digest: abc},
 		{Package: "procps", Path: "/usr/bin/gone", Digest: abc}}, owners: map[string]string{"/usr/lib/x86_64-linux-gnu/security/pam_unix.so": "libpam-modules"}}
 	f.Packages = func() packages { return db }
 	f.want(sensorevent.CheckPackages, "package_file_modified /usr/bin/ps", "pam_module_unowned /usr/lib/x86_64-linux-gnu/security/pam_helper.so")
@@ -599,15 +600,15 @@ func TestServices(t *testing.T) {
 	f := newFake(t, nil)
 	n := 3
 	f.Systemctl = func(context.Context, ...string) (string, error) {
-		return fmt.Sprintf("Id=shop.service\nNRestarts=%d\nActiveState=activating\nResult=exit-code\n\nId=x.service\nNRestarts=0\nActiveState=failed\nResult=start-limit-hit\n\nId=y.service\nNRestarts=900\nActiveState=active\nResult=success\n", n), nil
+		return fmt.Sprintf("Id=shop.service\nNRestarts=%d\nActiveState=activating\nResult=exit-code\n\nId=x.service\nNRestarts=0\nActiveState=failed\nResult=start-limit-hit\n\nId=z.service\nNRestarts=5\nActiveState=failed\nResult=exit-code\nRestart=always\n\nId=once.service\nNRestarts=0\nActiveState=failed\nResult=exit-code\nRestart=no\n\nId=y.service\nNRestarts=900\nActiveState=active\nResult=success\n", n), nil
 	}
-	f.want(sensorevent.CheckServices, "service_restarts x.service") // nothing to compare with yet
+	f.want(sensorevent.CheckServices, "service_restarts x.service", "service_restarts z.service") // nothing to compare with yet
 	f.now, n = f.now.Add(time.Hour), 400
-	f.want(sensorevent.CheckServices, "service_restarts shop.service", "service_restarts x.service")
+	f.want(sensorevent.CheckServices, "service_restarts shop.service", "service_restarts x.service", "service_restarts z.service")
 	f.now, n = f.now.Add(time.Hour), 402 // y has 900 from long ago
-	f.want(sensorevent.CheckServices, "service_restarts x.service")
+	f.want(sensorevent.CheckServices, "service_restarts x.service", "service_restarts z.service")
 	f.now, n = f.now.Add(time.Hour), 15 // started by hand, and it goes on
-	f.want(sensorevent.CheckServices, "service_restarts shop.service", "service_restarts x.service")
+	f.want(sensorevent.CheckServices, "service_restarts shop.service", "service_restarts x.service", "service_restarts z.service")
 	f.Systemctl = nil
 	if _, p := f.check(sensorevent.CheckServices); p.Complete {
 		t.Fatal("complete without systemd")

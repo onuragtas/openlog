@@ -56,11 +56,21 @@ func (h *Host) packageFiles(ctx context.Context, r *result) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		full, err := inRoot(h.Root, f.Path)
+		if gone(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if rel, err := filepath.Rel(h.Root+"/", full); err == nil {
+			f.Path = "/" + rel // one name of a file, whichever the package uses: /bin/ps is /usr/bin/ps
+		}
 		if seen[f.Path] {
 			continue
 		}
 		seen[f.Path] = true
-		sum, err := h.digest(f)
+		sum, err := h.digest(f, full)
 		switch {
 		case gone(err):
 		case err != nil:
@@ -80,11 +90,7 @@ func (h *Host) packageFiles(ctx context.Context, r *result) error {
 
 func short(s string) string { return s[:min(len(s), 12)] }
 
-func (h *Host) digest(f *pkgdb.ShippedFile) (string, error) {
-	full, err := inRoot(h.Root, f.Path)
-	if err != nil {
-		return "", err
-	}
+func (h *Host) digest(f *pkgdb.ShippedFile, full string) (string, error) {
 	in, err := os.OpenFile(full, os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
 	if err != nil {
 		return "", err
