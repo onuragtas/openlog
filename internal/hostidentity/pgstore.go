@@ -137,6 +137,13 @@ func (s *PGStore) WriteObservations(ctx context.Context, o Observations) error {
 				orgs, hosts, pubs = append(orgs, k.OrgID), append(hosts, k.HostID), append(pubs, slices.Clone(k.PublicKey[:]))
 				counts, first, last, addrs = append(counts, t.Count), append(first, t.First), append(last, t.Last), append(addrs, t.Addr)
 			}
+			// One writer per host at a time: replicas that do not see each other's rows would each keep maxPendingKeys of
+			// their own. Taken in one order, and before any row of the two tables below, so writers cannot deadlock.
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(k) FROM (
+					SELECT DISTINCT hashtextextended('host_identity:' || org_id::text || ':' || host_id, 0) AS k
+					FROM unnest($1::uuid[], $2::text[]) AS n(org_id, host_id) ORDER BY k) l`, orgs, hosts); err != nil {
+				return fmt.Errorf("lock other keys: %w", err)
+			}
 			// A key that became the bound one since it was seen is not a candidate any more.
 			if _, err := tx.Exec(ctx, `INSERT INTO host_identity_candidates AS c (org_id, host_id, public_key, requests, first_seen_at, last_seen_at, last_addr)
 				SELECT n.org_id, n.host_id, n.public_key, n.requests, n.first_at, n.last_at, n.addr

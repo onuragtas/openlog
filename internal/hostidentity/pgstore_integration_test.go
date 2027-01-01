@@ -246,7 +246,7 @@ func TestPGStorePendingKeysAreBounded(t *testing.T) {
 	}
 	wg.Wait()
 	h, err := st.Host(ctx, org.id, "h1")
-	if err != nil || len(h.Candidates) > 40 || h.Failures[0].Requests != 120 {
+	if err != nil || len(h.Candidates) != 20 || h.Failures[0].Requests != 120 {
 		t.Fatalf("%d pending keys, failures %+v, %v", len(h.Candidates), h.Failures, err)
 	}
 	if err := st.WriteObservations(ctx, hostidentity.Observations{Candidates: map[hostidentity.CandidateKey]hostidentity.Tally{
