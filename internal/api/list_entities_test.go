@@ -196,13 +196,13 @@ func TestEntityKeysSortAsTheyRead(t *testing.T) {
 }
 
 func TestAdvisoryPastTheLastPageIsNotNotFound(t *testing.T) {
-	s, conn := scriptedServer(t, map[string][][]any{"countIf": {{"CVE-1", "critical", 9.8, "the summary", uint64(3), uint64(1),
+	s, conn := scriptedServer(t, map[string][][]any{"countIf": {{"CVE-1", "critical", 9.8, "the summary", uint64(3), uint64(1), uint64(1),
 		"unknown", time.Unix(0, 0), false, -1.0, -1.0, "yes", "unknown"}}})
 	code, body := costGet(t, s, "/api/v1/vulnerabilities/CVE-1?sort=package&limit=25&offset=1000")
 	if code != http.StatusOK {
 		t.Fatalf("%d %s", code, body)
 	}
-	for _, want := range []string{`"findings":[]`, `"has_more":false`, `"severity":"critical"`, `"without_fix":1`,
+	for _, want := range []string{`"findings":[]`, `"has_more":false`, `"severity":"critical"`, `"without_fix":1`, `"needs_subscription":1`,
 		`"exploited":"unknown"`, `"exploited_since":null`, `"epss":null`, `"running":"yes"`, `"exposed":"unknown"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("no %s in %s", want, body)
@@ -221,7 +221,7 @@ func TestAdvisoryPastTheLastPageIsNotNotFound(t *testing.T) {
 
 func TestAdvisoryWithNoFindingsIsNotFound(t *testing.T) {
 	// What an aggregate over nothing answers: one row of zeroes.
-	s, _ := scriptedServer(t, map[string][][]any{"countIf": {{"", "", 0.0, "", uint64(0), uint64(0),
+	s, _ := scriptedServer(t, map[string][][]any{"countIf": {{"", "", 0.0, "", uint64(0), uint64(0), uint64(0),
 		"no", time.Unix(0, 0), false, 0.0, 0.0, "no", "no"}}})
 	if code, body := costGet(t, s, "/api/v1/vulnerabilities/CVE-1"); code != http.StatusNotFound {
 		t.Errorf("%d %s", code, body)

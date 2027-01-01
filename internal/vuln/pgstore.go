@@ -2,6 +2,8 @@ package vuln
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -41,9 +43,10 @@ func (s *PGStore) Upsert(ctx context.Context, source string, vulns []Vulnerabili
 				v.Vector, nullTime(v.Published), nullTime(v.Modified), nonNil(v.References), v.Withdrawn, now)
 			batch.Queue(`DELETE FROM vulnerability_affected WHERE vuln_id = $1`, v.ID)
 			for _, a := range v.Affected {
-				batch.Queue(`INSERT INTO vulnerability_affected (vuln_id, ecosystem, package, introduced, fixed, last_affected)
-					VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
-					v.ID, a.Ecosystem, a.Package, a.Introduced, a.Fixed, a.LastAffected)
+				batch.Queue(`INSERT INTO vulnerability_affected (vuln_id, ecosystem, package, introduced, fixed, last_affected,
+						subscription, urgency, module)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING`,
+					v.ID, a.Ecosystem, a.Package, a.Introduced, a.Fixed, a.LastAffected, a.Subscription, truncate(a.Urgency, 64), truncate(a.Module, 128))
 			}
 		}
 		results := tx.SendBatch(ctx, batch)
@@ -57,17 +60,17 @@ func (s *PGStore) Upsert(ctx context.Context, source string, vulns []Vulnerabili
 	})
 }
 
-// Affected implements Catalog: every range of the named ecosystems, joined with the advisory's own fields.
-// A withdrawn advisory is left out, which is what withdrawing one means.
-func (s *PGStore) Affected(ctx context.Context, ecosystems []string) ([]AffectedRow, error) {
-	if len(ecosystems) == 0 {
+// Affected implements Catalog. A withdrawn advisory is left out, which is what withdrawing one means.
+func (s *PGStore) Affected(ctx context.Context, release string, packages []string) ([]AffectedRow, error) {
+	if release == "" || len(packages) == 0 {
 		return nil, nil
 	}
 	rows, err := s.pool.Query(ctx, `SELECT a.vuln_id, a.ecosystem, a.package, a.introduced, a.fixed,
-		a.last_affected, v.cve, v.severity, v.score, v.summary
+		a.last_affected, a.subscription, a.urgency, a.module, v.cve, v.severity, v.score, v.summary, v.aliases
 		FROM vulnerability_affected a
 		JOIN vulnerabilities v ON v.id = a.vuln_id
-		WHERE a.ecosystem = ANY($1) AND NOT v.withdrawn`, ecosystems)
+		WHERE a.ecosystem = $1 AND a.package = ANY($2) AND NOT v.withdrawn
+		ORDER BY a.vuln_id, a.package, a.introduced, a.fixed`, release, packages)
 	if err != nil {
 		return nil, err
 	}
@@ -75,13 +78,97 @@ func (s *PGStore) Affected(ctx context.Context, ecosystems []string) ([]Affected
 	out := []AffectedRow{}
 	for rows.Next() {
 		var r AffectedRow
-		if err := rows.Scan(&r.VulnID, &r.Ecosystem, &r.Package, &r.Introduced, &r.Fixed, &r.LastAffected,
-			&r.CVE, &r.Severity, &r.Score, &r.Summary); err != nil {
+		if err := rows.Scan(&r.VulnID, &r.Ecosystem, &r.Package, &r.Introduced, &r.Fixed, &r.LastAffected, &r.Subscription,
+			&r.Urgency, &r.Module, &r.CVE, &r.Severity, &r.Score, &r.Summary, &r.CVEs); err != nil {
 			return nil, err
 		}
+		r.CVEs = slices.DeleteFunc(append(r.CVEs, r.VulnID), func(id string) bool { return !strings.HasPrefix(id, "CVE-") })
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// Releases implements Catalog.
+func (s *PGStore) Releases(ctx context.Context, releases []string) (map[string]bool, error) {
+	rows, err := s.pool.Query(ctx, `SELECT r FROM unnest($1::text[]) AS r
+		WHERE EXISTS (SELECT 1 FROM vulnerability_affected a WHERE a.ecosystem = r)`, releases)
+	if err != nil {
+		return nil, err
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	out := map[string]bool{}
+	for _, n := range names {
+		out[n] = true
+	}
+	return out, err
+}
+
+// FeedEntries implements Catalog.
+func (s *PGStore) FeedEntries(ctx context.Context, export string) (map[string]uint32, string, error) {
+	var scope string
+	err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT scope FROM vulnerability_sync WHERE source = $1 AND ecosystem = $2), '')`,
+		SourceOSV, export).Scan(&scope)
+	if err != nil {
+		return nil, "", err
+	}
+	rows, err := s.pool.Query(ctx, `SELECT id, crc FROM vulnerability_feed_entries WHERE ecosystem = $1`, export)
+	if err != nil {
+		return nil, "", err
+	}
+	defer rows.Close()
+	out := map[string]uint32{}
+	for rows.Next() {
+		var id string
+		var crc int64
+		if err := rows.Scan(&id, &crc); err != nil {
+			return nil, "", err
+		}
+		out[id] = uint32(crc)
+	}
+	return out, scope, rows.Err()
+}
+
+// Remove implements Catalog.
+func (s *PGStore) Remove(ctx context.Context, source string, ids []string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM vulnerabilities WHERE source = $1 AND id = ANY($2)`, source, ids)
+	return err
+}
+
+// FinishExport implements Catalog.
+func (s *PGStore) FinishExport(ctx context.Context, source, export, scope string, entries map[string]uint32) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `CREATE TEMPORARY TABLE feed_now (id text PRIMARY KEY, crc bigint) ON COMMIT DROP`); err != nil {
+			return err
+		}
+		list := make([][]any, 0, len(entries))
+		for id, crc := range entries {
+			list = append(list, []any{id, int64(crc)})
+		}
+		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"feed_now"}, []string{"id", "crc"}, pgx.CopyFromRows(list)); err != nil {
+			return err
+		}
+		for _, q := range []struct {
+			sql  string
+			args []any
+		}{
+			{`ANALYZE feed_now`, nil},
+			{`DELETE FROM vulnerability_feed_entries e WHERE e.ecosystem = $1 AND NOT EXISTS (SELECT 1 FROM feed_now n WHERE n.id = e.id)`, []any{export}},
+			{`INSERT INTO vulnerability_feed_entries (ecosystem, id, crc) SELECT $1, id, crc FROM feed_now
+				ON CONFLICT (ecosystem, id) DO UPDATE SET crc = EXCLUDED.crc WHERE vulnerability_feed_entries.crc <> EXCLUDED.crc`, []any{export}},
+			// What the export has no longer, and what older versions stored from the frozen exports per release.
+			{`DELETE FROM vulnerability_affected a USING vulnerabilities v WHERE v.id = a.vuln_id AND v.source = $1
+				AND starts_with(a.ecosystem, $2) AND NOT EXISTS (SELECT 1 FROM feed_now n WHERE n.id = a.vuln_id)`, []any{source, export + ":"}},
+			{`DELETE FROM vulnerabilities v WHERE v.source = $1 AND NOT EXISTS (SELECT 1 FROM vulnerability_affected a WHERE a.vuln_id = v.id)`, []any{source}},
+			{`DELETE FROM vulnerability_sync WHERE source = $1 AND starts_with(ecosystem, $2)`, []any{source, export + ":"}},
+			{`INSERT INTO vulnerability_sync (source, ecosystem, scope) VALUES ($1, $2, $3)
+				ON CONFLICT (source, ecosystem) DO UPDATE SET scope = EXCLUDED.scope`, []any{source, export, scope}},
+		} {
+			if _, err := tx.Exec(ctx, q.sql, q.args...); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Stats implements Catalog.

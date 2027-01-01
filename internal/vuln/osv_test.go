@@ -1,8 +1,6 @@
 package vuln
 
 import (
-	"archive/zip"
-	"bytes"
 	"testing"
 )
 
@@ -92,56 +90,6 @@ func TestParseOSVSkipsRecordsWithoutPackages(t *testing.T) {
 	}
 	if _, ok := ParseOSV([]byte("not json")); ok {
 		t.Error("a malformed document must be skipped")
-	}
-}
-
-func TestParseOSVZip(t *testing.T) {
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	for _, name := range []string{"DSA-5600-1.json", "broken.json", "README.txt"} {
-		w, err := zw.Create(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		body := debianRecord
-		if name == "broken.json" {
-			body = "{"
-		}
-		if _, err := w.Write([]byte(body)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := zw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	vulns, skipped, err := ParseOSVZip(buf.Bytes(), 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// One advisory, one skipped malformed document, and the non-JSON entry ignored: a single bad record
-	// must not cost the rest of the export.
-	if len(vulns) != 1 || skipped != 1 {
-		t.Fatalf("vulns = %d, skipped = %d", len(vulns), skipped)
-	}
-}
-
-func TestEcosystemFor(t *testing.T) {
-	cases := []struct {
-		manager, osID, osVersion, want string
-	}{
-		{"dpkg", "debian", "12.4", "Debian:12"},
-		{"dpkg", "ubuntu", "22.04", "Ubuntu:22.04"},
-		{"apk", "alpine", "3.19.1", "Alpine:v3.19"},
-		{"rpm", "rocky", "9.3", "Rocky Linux:9"},
-		{"rpm", "rhel", "9.3", "Red Hat:9"},
-		{"dpkg", "", "", "Debian"},
-		{"rpm", "", "", "Red Hat"},
-		{"npm", "", "", ""},
-	}
-	for _, tc := range cases {
-		if got := EcosystemFor(tc.manager, tc.osID, tc.osVersion); got != tc.want {
-			t.Errorf("EcosystemFor(%q, %q, %q) = %q, want %q", tc.manager, tc.osID, tc.osVersion, got, tc.want)
-		}
 	}
 }
 

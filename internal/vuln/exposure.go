@@ -172,3 +172,31 @@ func bracket(address string) string {
 	}
 	return address
 }
+
+// worstExposure is the answer for a source package, from those of the packages built from it: it runs when one of them does,
+// and "no" needs all of them to say so.
+func worstExposure(all []Exposure) Exposure {
+	worst := func(answer func(Exposure) string) string {
+		out := No
+		for _, e := range all {
+			switch answer(e) {
+			case Yes:
+				return Yes
+			case No:
+			default:
+				out = Unknown
+			}
+		}
+		return out
+	}
+	if len(all) == 0 {
+		return Exposure{Running: Unknown, Exposed: Unknown}
+	}
+	out := Exposure{Running: worst(func(e Exposure) string { return e.Running }), Exposed: worst(func(e Exposure) string { return e.Exposed })}
+	for _, e := range all {
+		if e.Evidence != "" && e.Running == out.Running && (out.Evidence == "" || e.Exposed == Yes) {
+			out.Evidence = e.Evidence
+		}
+	}
+	return out
+}

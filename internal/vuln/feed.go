@@ -1,20 +1,25 @@
 package vuln
 
 import (
+	"archive/zip"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
 
-// The feed sync: OSV publishes one zip per ecosystem, and openlog downloads the ones its hosts actually
-// run. The base URL is configurable so an installation without internet access can point at a mirror it
-// fills itself — the catalog is public data, so mirroring it is a copy, not an integration.
+// The feed sync. OSV publishes one zip per distribution, and openlog reads the ones its hosts actually run. The base URL is
+// configurable so an installation without internet access can point at a mirror it fills itself — the catalog is public
+// data, so mirroring it is a copy, not an integration.
+//
+// A pass reads the archive's directory and then only the advisories whose checksum is not the one seen last (archive.go).
+// Of those it keeps what is about a release that a host runs.
 
 // DefaultBaseURL is the OSV export bucket.
 const DefaultBaseURL = "https://osv-vulnerabilities.storage.googleapis.com"
@@ -22,9 +27,12 @@ const DefaultBaseURL = "https://osv-vulnerabilities.storage.googleapis.com"
 // SourceOSV names the feed in the catalog.
 const SourceOSV = "osv"
 
-// MaxArchiveBytes bounds one ecosystem export. Debian's is about 40 MB; the cap is what keeps a wrong URL
-// (or a mirror serving something else) from becoming the installation's memory profile.
-const MaxArchiveBytes = 512 << 20
+// MaxArchiveBytes bounds one export. Ubuntu's is a gigabyte; the cap is what keeps a wrong URL from being read for hours.
+const MaxArchiveBytes = 8 << 30
+
+// parserVersion is part of the scope: raising it makes every installation read the exports again in full, which is needed
+// when the parser learns to see more in an advisory that has not changed.
+const parserVersion = 1
 
 // FetcherOptions configure a Fetcher.
 type FetcherOptions struct {
@@ -32,14 +40,14 @@ type FetcherOptions struct {
 	BaseURL string
 	// HTTPClient is used for the downloads; nil means a client with Timeout.
 	HTTPClient *http.Client
-	// Timeout bounds one ecosystem download.
+	// Timeout bounds one request.
 	Timeout time.Duration
 	// UserAgent identifies openlog to the mirror.
 	UserAgent string
 	Log       *slog.Logger
 }
 
-// Fetcher downloads and parses ecosystem exports.
+// Fetcher reads exports into a catalog.
 type Fetcher struct {
 	o      FetcherOptions
 	client *http.Client
@@ -66,98 +74,214 @@ func NewFetcher(o FetcherOptions) *Fetcher {
 	return &Fetcher{o: o, client: client}
 }
 
-// ArchiveURL is where one ecosystem's export lives. The ecosystem is part of the path, so it is escaped:
-// "Rocky Linux:9" would otherwise become two path segments and a request for something else entirely.
-func (f *Fetcher) ArchiveURL(ecosystem string) string {
-	return strings.TrimSuffix(f.o.BaseURL, "/") + "/" + url.PathEscape(ecosystem) + "/all.zip"
+// ArchiveURL is where one export lives. Its name is part of the path, so it is escaped: "Rocky Linux" has a space.
+func (f *Fetcher) ArchiveURL(export string) string {
+	return strings.TrimSuffix(f.o.BaseURL, "/") + "/" + url.PathEscape(export) + "/all.zip"
 }
 
-// Fetch downloads and parses one ecosystem's advisories.
-func (f *Fetcher) Fetch(ctx context.Context, ecosystem string) ([]Vulnerability, error) {
-	target := f.ArchiveURL(ecosystem)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", f.o.UserAgent)
-	resp, err := f.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("download %s: %w", ecosystem, err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
-		// An ecosystem the feed does not publish (a release openlog derived that OSV does not have) is not
-		// an error: it means there is nothing to match against, and saying so is the honest outcome.
-		return nil, fmt.Errorf("%w: %s", ErrNoSuchEcosystem, ecosystem)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("download %s: HTTP %s", ecosystem, resp.Status)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxArchiveBytes+1))
-	if err != nil {
-		return nil, fmt.Errorf("download %s: %w", ecosystem, err)
-	}
-	if int64(len(body)) > MaxArchiveBytes {
-		return nil, fmt.Errorf("download %s: the archive is larger than %d bytes", ecosystem, int64(MaxArchiveBytes))
-	}
-	vulns, skipped, err := ParseOSVZip(body, 0)
-	if err != nil {
-		return nil, fmt.Errorf("parse %s: %w", ecosystem, err)
-	}
-	if skipped > 0 {
-		f.o.Log.Warn("some advisories could not be parsed", "ecosystem", ecosystem, "skipped", skipped, "parsed", len(vulns))
-	}
-	return vulns, nil
-}
-
-// ErrNoSuchEcosystem is returned for an ecosystem the feed does not publish.
+// ErrNoSuchEcosystem is returned for an export the feed does not publish.
 var ErrNoSuchEcosystem = errors.New("the feed has no such ecosystem")
 
-// Sync downloads the ecosystems and stores them, recording the outcome of each one. A failing ecosystem
-// does not stop the others: an installation with Debian and Alpine hosts must not lose both because one
-// export was unavailable.
-func Sync(ctx context.Context, f *Fetcher, catalog Catalog, ecosystems []string, log *slog.Logger) (int, error) {
-	stored := 0
-	var firstErr error
-	for _, ecosystem := range ecosystems {
-		if ctx.Err() != nil {
-			return stored, ctx.Err()
+// Wanted is what the hosts of the installation need from the feed.
+type Wanted struct {
+	// Releases are the hosts' ("Ubuntu:22.04").
+	Releases []string
+	// Kernels are the kernel sources they have. Ubuntu lists every flaw for some thirty flavours of the kernel, a million
+	// rows per release, of which a host runs one.
+	Kernels []string
+}
+
+// scope is what was kept of an export.
+type scope struct {
+	Parser   int      `json:"parser"`
+	Releases []string `json:"releases"`
+	Kernels  []string `json:"kernels,omitempty"`
+}
+
+func (s scope) covers(o scope) bool {
+	in := func(have, want []string) bool {
+		return !slices.ContainsFunc(want, func(v string) bool { return !slices.Contains(have, v) })
+	}
+	return s.Parser == o.Parser && in(s.Releases, o.Releases) && in(s.Kernels, o.Kernels)
+}
+
+// exportsOf lists the exports to read, each with the scope wanted from it.
+func exportsOf(w Wanted) map[string]scope {
+	out := map[string]scope{}
+	for _, release := range w.Releases {
+		d, ok := distributionOf(release)
+		if !ok {
+			continue
 		}
-		start := time.Now()
-		vulns, err := f.Fetch(ctx, ecosystem)
-		if err != nil {
-			if errors.Is(err, ErrNoSuchEcosystem) {
-				log.Info("the vulnerability feed has no such ecosystem; nothing to match against",
-					"ecosystem", ecosystem)
-				_ = catalog.MarkSync(ctx, SourceOSV, ecosystem, time.Now().UTC(), 0, err)
-				continue
+		for _, export := range d.exports {
+			s := out[export]
+			s.Parser = parserVersion
+			s.Releases = append(s.Releases, release)
+			if d.scheme == SchemeDpkg {
+				s.Kernels = w.Kernels
 			}
-			log.Warn("cannot sync vulnerability feed", "ecosystem", ecosystem, "err", err)
-			_ = catalog.MarkSync(ctx, SourceOSV, ecosystem, time.Now().UTC(), 0, err)
+			out[export] = s
+		}
+	}
+	return out
+}
+
+// keep reports whether an affected range is wanted. All releases count and not only the export's: SUSE and openSUSE share
+// advisories, and whichever is read last must not undo the other.
+func (w Wanted) keep(a Affected) bool {
+	if !slices.Contains(w.Releases, a.Ecosystem) {
+		return false
+	}
+	if d, _ := distributionOf(a.Ecosystem); d.scheme == SchemeDpkg && isKernelSource(a.Package) {
+		return slices.Contains(w.Kernels, a.Package)
+	}
+	return true
+}
+
+// Sync brings the catalog up to date with every export the hosts need, recording the outcome of each one. A failing export
+// does not stop the others: an installation with Debian and Alpine hosts must not lose both because one was unavailable.
+func Sync(ctx context.Context, f *Fetcher, catalog Catalog, wanted Wanted, log *slog.Logger) error {
+	exports := exportsOf(wanted)
+	names := make([]string, 0, len(exports))
+	for name := range exports {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	var firstErr error
+	for _, export := range names {
+		start := time.Now()
+		var total, changed int
+		var err error
+		// The export is replaced while it is read now and then. Reading it again is cheap: what was stored stays stored.
+		for range 3 {
+			if total, changed, err = f.syncExport(ctx, catalog, export, exports[export], wanted); !errors.Is(err, errArchiveChanged) {
+				break
+			}
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		_ = catalog.MarkSync(ctx, SourceOSV, export, time.Now().UTC(), total, err)
+		if err != nil {
+			log.Warn("cannot sync vulnerability feed", "ecosystem", export, "err", err)
 			if firstErr == nil {
-				firstErr = err
+				firstErr = fmt.Errorf("%s: %w", export, err)
 			}
 			continue
 		}
-		// The advisories are stored in batches: one transaction holding 60 000 of them would hold the
-		// connection (and its locks) for minutes.
-		const batchSize = 500
-		count := 0
-		for i := 0; i < len(vulns); i += batchSize {
-			end := min(i+batchSize, len(vulns))
-			if err := catalog.Upsert(ctx, SourceOSV, vulns[i:end]); err != nil {
-				log.Warn("cannot store vulnerability advisories", "ecosystem", ecosystem, "err", err)
-				if firstErr == nil {
-					firstErr = err
-				}
-				break
-			}
-			count += end - i
-		}
-		stored += count
-		_ = catalog.MarkSync(ctx, SourceOSV, ecosystem, time.Now().UTC(), count, nil)
-		log.Info("vulnerability feed synced", "ecosystem", ecosystem, "advisories", count,
-			"duration", time.Since(start).Round(time.Second))
+		log.Info("vulnerability feed synced", "ecosystem", export, "releases", exports[export].Releases, "advisories", total,
+			"changed", changed, "duration", time.Since(start).Round(time.Second))
 	}
-	return stored, firstErr
+	return firstErr
+}
+
+// repeatsEntries reports an Ubuntu notice (USN) whose CVEs all have an entry of their own. A notice lists several CVEs for
+// several releases, and only the entries say which release each of them is about: one that does not name a release means the
+// release is not affected. (Debian's entries leave out releases for another reason, the end of regular support, so its
+// bulletins are weighed per release when matching: see redundant.)
+func repeatsEntries(v Vulnerability, entries map[string]uint32) bool {
+	if !strings.HasPrefix(v.ID, "USN-") {
+		return false
+	}
+	n := 0
+	for _, a := range v.Aliases {
+		if strings.HasPrefix(a, "CVE-") {
+			if _, ok := entries["UBUNTU-"+a]; !ok {
+				return false
+			}
+			n++
+		}
+	}
+	return n > 0
+}
+
+// namesNoFlaw reports a bulletin that is about something else: a time zone database, a repair of an earlier update. Some
+// real flaws have no CVE either, and those say what they are.
+func namesNoFlaw(v Vulnerability) bool {
+	bulletin := strings.HasPrefix(v.ID, "USN-") || strings.HasPrefix(v.ID, "DSA-") || strings.HasPrefix(v.ID, "DLA-")
+	return bulletin && !slices.ContainsFunc(v.Aliases, func(a string) bool { return strings.HasPrefix(a, "CVE-") }) &&
+		!strings.Contains(v.Summary, "security update") && !strings.Contains(v.Summary, "vulnerabilit")
+}
+
+func (f *Fetcher) syncExport(ctx context.Context, catalog Catalog, export string, want scope, wanted Wanted) (total, changed int, err error) {
+	seen, stored, err := catalog.FeedEntries(ctx, export)
+	if err != nil {
+		return 0, 0, err
+	}
+	var have scope
+	full := json.Unmarshal([]byte(stored), &have) != nil || !have.covers(want)
+
+	z, archive, err := openRemoteZip(ctx, f.client, f.ArchiveURL(export), f.o.UserAgent)
+	if err != nil {
+		return 0, 0, err
+	}
+	current := make(map[string]uint32, len(archive.File))
+	var read []*zip.File
+	for _, file := range archive.File {
+		id, ok := strings.CutSuffix(file.Name, ".json")
+		if !ok || id == "" || len(id) > 128 {
+			continue
+		}
+		current[id] = file.CRC32
+		if crc, ok := seen[id]; full || !ok || crc != file.CRC32 {
+			read = append(read, file)
+		}
+	}
+	// Advisories that left the archive are deleted from the catalog, so an archive that lost most of them is not believed.
+	if len(current) == 0 || len(current) < len(seen)/2 {
+		return 0, 0, fmt.Errorf("the archive has %d advisories and had %d", len(current), len(seen))
+	}
+
+	const batchSize = 500
+	var upsert []Vulnerability
+	var remove []string
+	flush := func(limit int) error {
+		if len(upsert) > limit {
+			if err := catalog.Upsert(ctx, SourceOSV, upsert); err != nil {
+				return err
+			}
+			upsert = upsert[:0]
+		}
+		if len(remove) > limit {
+			if err := catalog.Remove(ctx, SourceOSV, remove); err != nil {
+				return err
+			}
+			remove = remove[:0]
+		}
+		return nil
+	}
+	skipped := 0
+	err = z.entries(read, func(file *zip.File, body []byte) error {
+		id := strings.TrimSuffix(file.Name, ".json")
+		v, ok := ParseOSV(body)
+		if !ok && len(body) == 0 {
+			skipped++
+			delete(current, id) // so that the next pass tries it again
+			return nil
+		}
+		v.Affected = slices.DeleteFunc(v.Affected, func(a Affected) bool { return !wanted.keep(a) })
+		if !ok || v.Withdrawn || len(v.Affected) == 0 || repeatsEntries(v, current) || namesNoFlaw(v) {
+			remove = append(remove, id)
+		} else {
+			upsert = append(upsert, v)
+		}
+		return flush(batchSize)
+	})
+	if err != nil {
+		return 0, 0, err
+	}
+	if err := flush(0); err != nil {
+		return 0, 0, err
+	}
+	if skipped > 0 {
+		f.o.Log.Warn("some advisories could not be read", "ecosystem", export, "skipped", skipped)
+	}
+	if !full { // what else was kept stays kept
+		want = have
+	}
+	text, err := json.Marshal(want)
+	if err != nil {
+		return 0, 0, err
+	}
+	return len(current), len(read), catalog.FinishExport(ctx, SourceOSV, export, string(text), current)
 }

@@ -48,6 +48,7 @@ type harness struct {
 	conn   clickhouse.Conn
 	tenant string
 	now    time.Time
+	origin time.Time // set once: now moves during a test, and can cross midnight
 	ins    *faultyInserter
 	d      *Differ
 }
@@ -87,6 +88,7 @@ func newHarness(t *testing.T) *harness {
 	b := make([]byte, 5)
 	_, _ = rand.Read(b)
 	h := &harness{t: t, conn: conn, tenant: "inv_" + hex.EncodeToString(b), now: time.Now().UTC().Truncate(time.Second), ins: &faultyInserter{w: w}}
+	h.origin = h.now.Truncate(24 * time.Hour).Add(-24 * time.Hour)
 	h.restart()
 	return h
 }
@@ -156,7 +158,7 @@ func (h *harness) changes(host string) []string {
 	return out
 }
 
-func (h *harness) start() time.Time { return h.now.Truncate(24 * time.Hour).Add(-24 * time.Hour) }
+func (h *harness) start() time.Time { return h.origin }
 
 func (h *harness) want(host string, want ...string) {
 	h.t.Helper()

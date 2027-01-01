@@ -16,9 +16,9 @@ type BlockInserter interface {
 	Insert(ctx context.Context, table string, keyColumns, columns []string, token string, rows [][]any) error
 }
 
-// findingColumns is the column list of host_vulnerabilities (schema 0100_host_vulns, 0106_vuln_priority).
+// findingColumns is the column list of host_vulnerabilities (schema 0100_host_vulns, 0106_vuln_priority, 0110_vuln_source_packages).
 var findingColumns = []string{"tenant_id", "host_id", "host_name", "vuln_id", "cve", "severity", "score",
-	"ecosystem", "package", "version", "fixed_in", "summary", "exploited", "exploited_since", "ransomware", "epss",
+	"ecosystem", "package", "packages", "version", "fixed_in", "fix_state", "subscription", "subscription_fix", "summary", "exploited", "exploited_since", "ransomware", "epss",
 	"epss_percentile", "running", "exposed", "evidence", "first_seen", "last_seen", "resolved_at"}
 
 // InsertWriter is the FindingWriter backed by ClickHouse.
@@ -87,7 +87,7 @@ func findingRows(rows []Finding) [][]any {
 			since = time.Unix(0, 0)
 		}
 		out[i] = []any{f.TenantID, f.HostID, f.HostName, f.VulnID, f.CVE, f.Severity, float32(f.Score),
-			f.Ecosystem, f.Package, f.Version, f.FixedIn, f.Summary, orUnknown(ex.Exploited), since.UTC(), ex.Ransomware,
+			f.Ecosystem, f.Package, nonNil(f.Packages), f.Version, f.FixedIn, f.FixState, f.Subscription, f.SubscriptionFix, f.Summary, orUnknown(ex.Exploited), since.UTC(), ex.Ransomware,
 			float32(ex.EPSS), float32(ex.Percentile), orUnknown(f.Exposure.Running), orUnknown(f.Exposure.Exposed), f.Exposure.Evidence, f.FirstSeen.UTC(), f.LastSeen.UTC(),
 			resolved.UTC()}
 	}
@@ -99,4 +99,19 @@ func orUnknown(answer string) string {
 		return Unknown
 	}
 	return answer
+}
+
+// coverageColumns is the column list of host_vulnerability_coverage (schema 0110_vuln_source_packages).
+var coverageColumns = []string{"tenant_id", "host_id", "status", "reason", "release", "os_name", "packages", "checked_at"}
+
+// WriteCoverage implements FindingWriter.
+func (w *InsertWriter) WriteCoverage(ctx context.Context, rows []Coverage, at time.Time) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	out := make([][]any, len(rows))
+	for i, c := range rows {
+		out[i] = []any{c.TenantID, c.HostID, c.Status, c.Reason, c.Release, c.OSName, uint32(c.Packages), at.UTC()}
+	}
+	return w.ins.Insert(ctx, "host_vulnerability_coverage", []string{"tenant_id", "host_id"}, coverageColumns, "vulncov:"+uuid.NewString(), out)
 }

@@ -2482,6 +2482,7 @@ paths:
                     type: object
                     description: Of the whole list, not of the page. Respects the filters.
                     additionalProperties: { type: integer, format: int64 }
+                  coverage: { $ref: "#/components/schemas/VulnCoverageSummary" }
                   has_more: { type: boolean, description: There is another page. Optional, since older servers do not send it. }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
@@ -2560,6 +2561,7 @@ paths:
                   findings:
                     type: array
                     items: { $ref: "#/components/schemas/VulnFinding" }
+                  coverage: { $ref: "#/components/schemas/VulnCoverage" }
                   has_more: { type: boolean, description: "Whether there is another page; a server older than these pages does not send it." }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -11375,9 +11377,18 @@ components:
         severity: { $ref: "#/components/schemas/VulnSeverity" }
         score: { type: number }
         ecosystem: { type: string, description: "The OSV ecosystem including its release (Debian:12, Alpine:v3.19)" }
-        package: { type: string }
+        package: { type: string, description: "The source package, which is what the advisory names and one upgrade replaces" }
+        packages: { type: array, items: { type: string }, description: The installed packages built from it that are affected. Older servers do not send it. }
         version: { type: string, description: The version the host has installed }
-        fixed_in: { type: string, description: "The version that resolves it, '' when the feed knows none" }
+        fixed_in: { type: string, description: "The version that resolves it and that this host can install, '' without one" }
+        fix_state:
+          type: string
+          enum: ["available", "subscription", "wont_fix", "none", ""]
+          description: >-
+            Why fixed_in is or isn't set. subscription: the fix is for subscribers only (subscription, subscription_fix). wont_fix:
+            the distribution says it will not fix it. none: none is published, and whether one will come is not known.
+        subscription: { type: string, description: "What the fix needs (Ubuntu Pro, SUSE LTSS), '' otherwise" }
+        subscription_fix: { type: string, description: "The version subscribers get, '' otherwise" }
         summary: { type: string }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         last_seen: { $ref: "#/components/schemas/Timestamp" }
@@ -11399,7 +11410,8 @@ components:
         score: { type: number }
         summary: { type: string }
         findings: { type: integer, description: Open findings of the advisory }
-        without_fix: { type: integer, description: "Of those, the ones whose fixed_in is ''" }
+        without_fix: { type: integer, description: Of those, the ones without a published fix }
+        needs_subscription: { type: integer, description: Of those, the ones whose fix is for subscribers only }
         exploited: { $ref: "#/components/schemas/VulnAnswer" }
         exploited_since: { type: [string, "null"], description: "The day CISA listed it (YYYY-MM-DD), null unless exploited" }
         ransomware: { type: boolean, description: CISA knows of its use in ransomware campaigns; false when it does not know }
@@ -11407,6 +11419,49 @@ components:
         epss_percentile: { type: [number, "null"], description: The share of scored CVEs at or below this one }
         running: { $ref: "#/components/schemas/VulnAnswer" }
         exposed: { $ref: "#/components/schemas/VulnAnswer" }
+    VulnCoverageStatus:
+      type: string
+      enum: [covered, partial, not_covered]
+      description: Whether the packages of a host could be checked. not_covered is not "no vulnerabilities".
+    VulnCoverageReason:
+      type: string
+      enum: ["", no_packages, unknown_os, unsupported_os, no_advisories, incomplete_feed, old_agent, not_checked]
+      description: >-
+        Why not in full. no_packages: its latest snapshot has no package list. unknown_os: it does not say what it runs.
+        unsupported_os: nobody publishes advisories for that distribution or release in the feed. no_advisories: none are stored
+        for its release. incomplete_feed: the distribution's feed lacks part of its advisories. old_agent: its agent does not
+        report source packages, which the advisories name. not_checked: no match run has seen the host yet.
+    VulnCoverage:
+      type: object
+      required: [status, reason, release, os_name, packages, checked_at]
+      properties:
+        status: { $ref: "#/components/schemas/VulnCoverageStatus" }
+        reason: { $ref: "#/components/schemas/VulnCoverageReason" }
+        release: { type: string, description: "The release advisories are looked up for (Ubuntu:22.04), '' without one" }
+        os_name: { type: string }
+        packages: { type: integer }
+        checked_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        fixed_only: { type: boolean, description: "The feed of this release tells only of flaws that have a fix, so open ones are not listed" }
+    VulnCoverageGap:
+      type: object
+      required: [status, reason, release, os_name, hosts]
+      properties:
+        status: { $ref: "#/components/schemas/VulnCoverageStatus" }
+        reason: { $ref: "#/components/schemas/VulnCoverageReason" }
+        release: { type: string }
+        os_name: { type: string }
+        hosts: { type: integer, format: int64 }
+    VulnCoverageSummary:
+      type: object
+      required: [covered, partial, not_covered, gaps]
+      properties:
+        covered: { type: integer, format: int64 }
+        partial: { type: integer, format: int64 }
+        not_covered: { type: integer, format: int64 }
+        gaps:
+          type: array
+          description: The hosts that are not covered in full, by reason, at most 20 groups
+          items: { $ref: "#/components/schemas/VulnCoverageGap" }
     VulnCatalogStatus:
       type: object
       required: [vulnerabilities, affected_ranges, ecosystems, last_synced_at, sources]
