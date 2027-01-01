@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -376,6 +377,10 @@ func (e *ComposeEngine) Apply(ctx context.Context, t *Target, st *Status, save f
 		return applyErr
 	}
 
+	if followers := e.followers(ctx, previousImages); len(followers) > 0 {
+		// openlog is updated and healthy; a helper that does not start must not undo that.
+		_ = step("followers", func() (string, error) { return e.recreateFollowers(ctx, followers, t.Image, envFor) })
+	}
 	_ = step("cleanup", func() (string, error) {
 		var errs []error
 		var details []string
@@ -612,6 +617,53 @@ func (e *ComposeEngine) recreate(ctx context.Context, id, image string, envFor e
 	}
 	e.Log.Info("container recreated", "name", name, "image", image)
 	return r, nil
+}
+
+// followerServices run from the same image as openlog and have to be of its version, but openlog works without them.
+var followerServices = []string{"openlog-reviewer"}
+
+// followers returns the containers of followerServices that run one of the images openlog ran before the update. One with an image of its own is
+// somebody's choice and stays.
+func (e *ComposeEngine) followers(ctx context.Context, previousImages map[string]bool) []ContainerSummary {
+	var out []ContainerSummary
+	for _, svc := range followerServices {
+		if slices.Contains(e.Cfg.Services, svc) {
+			continue // updated with the others
+		}
+		cs, err := e.Docker.ListContainers(ctx, map[string]string{labelProject: e.Cfg.Project, labelService: svc})
+		if err != nil {
+			e.Log.Warn("cannot list containers", "service", svc, "err", err)
+			continue
+		}
+		for _, c := range cs {
+			if c.Labels[labelOneoff] == "True" || strings.HasSuffix(c.Name(), preUpdateSuffix) {
+				continue
+			}
+			if full, err := e.Docker.InspectContainer(ctx, c.ID); err == nil && previousImages[full.Image] {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+// recreateFollowers moves them to the new image. One that does not start gets its old container back.
+func (e *ComposeEngine) recreateFollowers(ctx context.Context, list []ContainerSummary, image string, envFor envFunc) (string, error) {
+	var errs []error
+	var names []string
+	for _, c := range list {
+		r, err := e.recreate(ctx, c.ID, image, envFor)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", c.Name(), err))
+			if r.oldID != "" {
+				errs = append(errs, e.rollback(ctx, []recreated{r}))
+			}
+			continue
+		}
+		names = append(names, r.name)
+		errs = append(errs, e.Docker.RemoveContainer(ctx, r.oldID))
+	}
+	return strings.Join(names, ", "), errors.Join(errs...)
 }
 
 // rollback removes the new containers and restores the previous ones (in reverse order).

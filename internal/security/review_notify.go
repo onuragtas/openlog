@@ -34,7 +34,7 @@ var reviewLanguages = map[string]reviewWords{
 			"refused": "A safety filter of Anthropic stopped the answer. Ask in other words.", "timeout": "It took too long.", "limit": "It needed more than one question may use. Ask about a shorter time or one host.",
 			ReviewErrNoReviewer: "No reviewer took it. Security > Settings says what to do.", ReviewErrReviewerGone: "The reviewer stopped while it worked. Ask again.",
 			ReviewErrReviewerBusy: "The server was too busy for an hour, so the reviewer did not start.",
-			"signed_out": "The tool of the reviewer is not signed in. Security > Settings has the command.", "tool_limit": "The tool of the reviewer has reached its usage limit. Try again later.",
+			"signed_out":          "The tool of the reviewer is not signed in. Security > Settings has the command.", "tool_limit": "The tool of the reviewer has reached its usage limit. Try again later.",
 			"tool_failed": "The tool of the reviewer failed. Its log on the server says why.", "invalid_answer": "The answer was not in the form that openlog asks for. Ask again.",
 			"": "The console says why, under Security."}},
 	"tr": {verdict: "Karar: %s (güven %%%d, yapılan kontrol: %d)", todo: "Yapılacaklar:", verdicts: map[string]string{VerdictAttack: "saldırı", VerdictSuspicious: "şüpheli",
@@ -48,7 +48,7 @@ var reviewLanguages = map[string]reviewWords{
 			"refused": "Anthropic'in güvenlik filtresi cevabı durdurdu. Başka kelimelerle sor.", "timeout": "Çok uzun sürdü.", "limit": "Bir sorunun kullanabileceğinden fazlası gerekti. Daha kısa bir süreyi ya da tek bir host'u sor.",
 			ReviewErrNoReviewer: "Hiçbir inceleyici işi almadı. Ne yapılacağı Güvenlik > Ayarlar'da yazıyor.", ReviewErrReviewerGone: "İnceleyici çalışırken durdu. Yeniden sor.",
 			ReviewErrReviewerBusy: "Sunucu bir saat boyunca çok yoğundu, inceleyici başlamadı.",
-			"signed_out": "İnceleyicinin aracında oturum açılmamış. Komut Güvenlik > Ayarlar'da.", "tool_limit": "İnceleyicinin aracı kullanım sınırına ulaştı. Daha sonra yeniden dene.",
+			"signed_out":          "İnceleyicinin aracında oturum açılmamış. Komut Güvenlik > Ayarlar'da.", "tool_limit": "İnceleyicinin aracı kullanım sınırına ulaştı. Daha sonra yeniden dene.",
 			"tool_failed": "İnceleyicinin aracı hata verdi. Nedeni sunucudaki logunda yazıyor.", "invalid_answer": "Cevap openlog'un istediği biçimde değildi. Yeniden sor.",
 			"": "Nedeni konsolda, Güvenlik altında yazıyor."}},
 }
