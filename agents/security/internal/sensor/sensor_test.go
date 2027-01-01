@@ -183,6 +183,10 @@ func TestBudget(t *testing.T) {
 	if l := step(1, 11, 50<<20); l != 1 { // average of a minute: 3.4
 		t.Fatal(l)
 	}
+	if l := step(60, 3.9, 0); l != 1 {
+		t.Fatal("blind for a little more than the limit", l)
+	}
+	b.samples = nil
 	if l := step(budgetSpan-1, 5, 0); l != 1 {
 		t.Fatal("judged before a minute has passed")
 	}

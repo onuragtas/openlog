@@ -826,6 +826,10 @@ func (b *budget) average() float64 {
 	return sum / float64(len(b.samples))
 }
 
+// blindOver is how many times the CPU limit the sensor uses before it stops seeing processes and connections. A little over is no reason to be
+// blind: whoever wants to hide would only have to start some programs.
+const blindOver = 2
+
 // step takes one sample. Volume goes down one level at a time, and comes back one level at a time after a calm while.
 func (b *budget) step(cpu float64, rss int64, now time.Time, grace bool) (int, string) {
 	if b.samples = append(b.samples, cpu); len(b.samples) > budgetSpan {
@@ -839,15 +843,17 @@ func (b *budget) step(cpu float64, rss int64, now time.Time, grace bool) (int, s
 		b.samples, b.graced = nil, false
 		return b.level, b.reason
 	}
-	over := ""
+	over, far := "", false
 	switch {
 	case len(b.samples) == budgetSpan && b.average() > b.cpuLimit:
+		far = b.average() > blindOver*b.cpuLimit
 		over = fmt.Sprintf("%.1f%% of a CPU over the last minute, limit %.1f%%", b.average(), b.cpuLimit)
 	case rss > b.memLimit:
+		far = true
 		over = fmt.Sprintf("%d MB of memory, limit %d MB", rss>>20, b.memLimit>>20)
 	}
 	switch {
-	case over != "" && b.level < 2:
+	case over != "" && (b.level == 0 || far && b.level < 2):
 		b.level, b.reason, b.since, b.samples = b.level+1, over, now, nil // judged anew with the lower volume
 	case over != "":
 		b.since = now

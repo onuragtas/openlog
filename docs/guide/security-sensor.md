@@ -118,6 +118,6 @@ Severe findings are sent to your alert channels at once, the rest in the daily d
 | "refused the identity of this host: identity_off" | Switch host identity to `observe` on the Fleet page |
 | "refused the identity of this host: key_mismatch" | Compare `openlog-infra-agent -identity` with the key that is waiting on the Fleet page, and approve it when they are equal |
 | Degraded, "the kernel…" | The kernel is too old or refuses eBPF. Files are still watched |
-| Degraded, "to stay within its CPU…" | The host starts very many programs. Raise `OPENLOG_SECURITY_CPU_PERCENT`, or switch processes off with `OPENLOG_SECURITY_PROCESSES=false` |
+| Degraded, "to stay within its CPU…" | The host starts very many programs. Up to twice the limit only the command lines of one program are no longer told apart; above it processes and connections are not seen for 5 minutes. Raise `OPENLOG_SECURITY_CPU_PERCENT`, or switch processes off with `OPENLOG_SECURITY_PROCESSES=false` |
 
 Everything in detail: [the contract](../contracts/security-sensor.md).

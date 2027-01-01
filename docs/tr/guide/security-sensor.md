@@ -119,6 +119,6 @@ Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([na
 | "refused the identity of this host: identity_off" | Fleet sayfasında host kimliğini `observe` yapın |
 | "refused the identity of this host: key_mismatch" | `openlog-infra-agent -identity` çıktısını Fleet sayfasında bekleyen anahtarla karşılaştırın, aynıysa onaylayın |
 | Kısıtlı, "the kernel…" | Kernel çok eski ya da eBPF'e izin vermiyor. Dosyalar yine izlenir |
-| Kısıtlı, "to stay within its CPU…" | Sunucu çok fazla program başlatıyor. `OPENLOG_SECURITY_CPU_PERCENT` değerini yükseltin ya da `OPENLOG_SECURITY_PROCESSES=false` ile süreçleri kapatın |
+| Kısıtlı, "to stay within its CPU…" | Sunucu çok fazla program başlatıyor. Sınırın iki katına kadar yalnız aynı programın komut satırları ayrılmaz; üstünde süreçler ve bağlantılar 5 dakika görülmez. `OPENLOG_SECURITY_CPU_PERCENT` değerini yükseltin ya da `OPENLOG_SECURITY_PROCESSES=false` ile süreçleri kapatın |
 
 Ayrıntıların tamamı: [sözleşme](../contracts/security-sensor.md).

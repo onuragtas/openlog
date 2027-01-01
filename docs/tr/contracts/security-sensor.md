@@ -107,7 +107,7 @@ audit kurallarını okumaz ve değiştirmez; `auditd` çalışsa da çalışmasa
 - **Korunan dosyalar** (§8) `security_file_open` noktasında izlenir. Bu program yalnız dosya yazıldığında yüklenir. Kernel izin vermiyorsa (6.0 öncesi arm64) yalnız komut satırında dosyanın adı geçen programlar fark edilir.
 - **Programın sorduğu alan adı bildirilmez.** Kernel adı yalnız DNS sorgusunun paketinde ya da belleğinde görür; bu başkasının içeriğidir. Çözücünün kendi kaydı (`resolvectl monitor`, systemd-resolved önbelleği) yalnız root'a açıktır ve sensör root değildir.
 
-**Bütçe.** Bir CPU'nun %2'si (bir dakikalık ortalama) ve 100 MB altı. Aşınca önce aynı programın komut satırlarını ayırmayı bırakır, sonra eBPF programlarını 5 dakika kapatır. Dosyalardan hiçbir zaman vazgeçmez. İkisi de
+**Bütçe.** Bir CPU'nun %2'si (bir dakikalık ortalama) ve 100 MB altı. Aşınca önce aynı programın komut satırlarını ayırmayı bırakır, eBPF programlarını ise ancak sınırın iki katını ya da belleği aşınca 5 dakika kapatır: az bir aşım körleşmek için sebep değildir. Dosyalardan hiçbir zaman vazgeçmez. İkisi de
 `openlog.sensor-degraded` bulgusudur. Dakikada en fazla 1200 farklı olay gönderilir, kalanı sayılır (`shed`) ve aynı bulguyu açar, çünkü gürültüye saklanan biri olabilir. En çok şey söyleyen olaylar (§6: dosyasız, ağdan girişli, root olan, setuid) hiç atılmaz.
 
 ## 6. openlog bunlarla ne yapar {#_6-what-openlog-does-with-it}

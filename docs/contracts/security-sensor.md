@@ -109,7 +109,7 @@ neither reads nor changes audit's rules, and works the same whether `auditd` run
 - **Guarded files** (§8) are watched at `security_file_open`. This program is loaded only when files are named. Where the kernel does not allow it (arm64 before 6.0), only programs whose command line has the name of the file are noticed.
 - **The name a program asked for is not reported.** The kernel sees a name only in the packets or buffers of a DNS query, which are somebody else's payload, and the resolver's own record of it (`resolvectl monitor`, systemd-resolved's cache) is open to root only, which the sensor is not.
 
-**Budget.** Below 2% of one CPU (averaged over a minute) and 100 MB. When it goes over, it first stops telling command lines of the same program apart, then switches the eBPF programs off for 5 minutes. Files are never given up. Either is
+**Budget.** Below 2% of one CPU (averaged over a minute) and 100 MB. When it goes over, it first stops telling command lines of the same program apart, and only above twice the limit, or over the memory, it switches the eBPF programs off for 5 minutes: a little over is no reason to be blind. Files are never given up. Either is
 the finding `openlog.sensor-degraded`. Not more than 1200 different events a minute are sent; the rest is counted (`shed`) and is the same finding, because somebody may hide in the noise. Events that tell most (§6: no file, network input, became root, setuid) are never shed.
 
 ## 6. What openlog does with it
