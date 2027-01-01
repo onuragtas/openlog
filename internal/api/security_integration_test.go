@@ -130,7 +130,7 @@ func TestSecurityEndToEnd(t *testing.T) {
 	ok(owner, "GET", "/api/v1/security/events?host_id=h1&q=203.0.113.7", nil, 200)
 	member := &client{t: t, h: e.h, bearer: createKey(t, owner, "member", "member")}
 	ok(member, "GET", "/api/v1/security/events?host_id=h1", nil, 403)
-	if body := ok(owner, "GET", "/api/v1/security/outbound", nil, 200); !strings.Contains(body, `"program":"/opt/app"`) || !strings.Contains(body, `"alerts_enabled":false`) {
+	if body := ok(owner, "GET", "/api/v1/security/outbound", nil, 200); !strings.Contains(body, `"program":"/opt/app"`) || !strings.Contains(body, `"alerts_enabled":true,"hosts_learned":1,"hosts_learning":0,"learned_counts":true`) {
 		t.Fatal(body)
 	}
 	allow := map[string]any{"rules": []any{map[string]any{"host_id": "h1", "program": "/opt/app", "destination": "203.0.113.0/24", "port": 443, "decision": "allow"}}}
