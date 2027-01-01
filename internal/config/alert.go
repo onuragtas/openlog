@@ -33,6 +33,10 @@ type Alert struct {
 	// SecurityRules evaluates the security log rules of every organization (OPENLOG_SECURITY_RULES_ENABLED, security.md §5).
 	SecurityRules bool
 
+	// AnthropicBaseURL is the operator's gateway to the Anthropic API for reviews of findings; "" = https://api.anthropic.com
+	// (OPENLOG_ANTHROPIC_BASE_URL, security-review.md §2).
+	AnthropicBaseURL string
+
 	DispatchWorkers          int
 	DeliveryTimeout          time.Duration
 	DeliveryMaxAttempts      int
@@ -69,6 +73,7 @@ func loadAlert(p *parser) Alert {
 		MaxRulesPerOrg:             int(p.int64("OPENLOG_ALERT_MAX_RULES_PER_ORG", 1000)),
 		EvaluationHistory:          p.bool("OPENLOG_ALERT_EVALUATION_HISTORY", true),
 		SecurityRules:              p.bool("OPENLOG_SECURITY_RULES_ENABLED", true),
+		AnthropicBaseURL:           p.str("OPENLOG_ANTHROPIC_BASE_URL", ""),
 		DispatchWorkers:            int(p.int64("OPENLOG_ALERT_DISPATCH_WORKERS", 4)),
 		DeliveryTimeout:            p.duration("OPENLOG_ALERT_DELIVERY_TIMEOUT", 10*time.Second),
 		DeliveryMaxAttempts:        int(p.int64("OPENLOG_ALERT_DELIVERY_MAX_ATTEMPTS", 10)),
@@ -112,6 +117,11 @@ func (a Alert) validate() []error {
 	if a.PublicURL != "" {
 		if u, err := url.Parse(a.PublicURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			errs = append(errs, fmt.Errorf("OPENLOG_PUBLIC_URL: must be an http(s) URL, got %q", a.PublicURL))
+		}
+	}
+	if a.AnthropicBaseURL != "" {
+		if u, err := url.Parse(a.AnthropicBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+			errs = append(errs, errors.New("OPENLOG_ANTHROPIC_BASE_URL: must be an http(s) URL without credentials"))
 		}
 	}
 	switch a.SMTP.TLS {

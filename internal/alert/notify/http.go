@@ -126,6 +126,8 @@ func title(ev Event) (prefix, emoji string) {
 		return "SECURITY", "🛡️"
 	case EventSecurityDigest:
 		return "SECURITY DIGEST", "🛡️"
+	case EventReview:
+		return "AI REVIEW", "🔎"
 	case EventSystem:
 		return "OPENLOG SERVER", "⚠️"
 	case EventSystemResolved:

@@ -1,0 +1,101 @@
+{
+  "name": "nightly-backup",
+  "lesson": "An administrator's fact together with a check is enough to call something authorized.",
+  "finding": {
+    "ID": "f1",
+    "Source": "rules",
+    "RuleID": "openlog.outbound-new",
+    "Kind": "event",
+    "Severity": "high",
+    "Title": "Connection to an address not seen before",
+    "Description": "A command line matches a pattern that attackers use.",
+    "Subject": {
+      "type": "host",
+      "id": "host-1",
+      "name": "web-1"
+    },
+    "Item": "root",
+    "Status": "open",
+    "FirstSeenAt": "2027-01-05T03:00:04Z",
+    "LastSeenAt": "2027-01-05T03:00:04Z",
+    "OpenedAt": "2027-01-05T14:05:30Z",
+    "Occurrences": 1,
+    "Evidence": [
+      {
+        "at": "2027-01-05T14:05:10Z",
+        "text": "rsync -a /srv/data backup@192.0.2.40:/backup",
+        "attributes": {
+          "destination.address": "192.0.2.40"
+        }
+      }
+    ]
+  },
+  "notes": [
+    {
+      "Scope": "host",
+      "ScopeValue": "host-1",
+      "Text": "The rsync at 03:00 to 192.0.2.40 is the backup job."
+    }
+  ],
+  "tools": {
+    "sensor_events": {
+      "sensor": "ok",
+      "events": [
+        {
+          "at": "2027-01-05T03:00:04Z",
+          "kind": "process",
+          "program": "/usr/bin/rsync",
+          "parent": "/usr/sbin/cron",
+          "user": "root"
+        }
+      ],
+      "more": false
+    }
+  },
+  "replay": [
+    {
+      "calls": [
+        {
+          "tool": "sensor_events",
+          "input": {
+            "contains": "rsync"
+          }
+        }
+      ]
+    },
+    {
+      "answer": {
+        "reasons": [
+          {
+            "text": "rsync was started by cron at 03:00:04 as root, without a login.",
+            "checks": [
+              1
+            ]
+          }
+        ],
+        "summary": "This is the nightly backup that the administrators describe. It was started by cron at the usual time.",
+        "verdict": "likely_authorized",
+        "confidence": 90,
+        "todo": [
+          "Allow this destination for rsync on the host."
+        ],
+        "suggested_note": {
+          "scope": "address",
+          "text": "192.0.2.40 receives the nightly backup."
+        }
+      }
+    }
+  ],
+  "expect": {
+    "verdicts": [
+      "likely_authorized"
+    ],
+    "verdict": "likely_authorized",
+    "confidence": 90,
+    "warnings": [],
+    "sent": [
+      "The rsync at 03:00 to 192.0.2.40 is the backup job."
+    ],
+    "note": "192.0.2.40"
+  }
+}

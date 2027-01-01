@@ -288,6 +288,9 @@ func (s *Store) observeTx(ctx context.Context, tx pgx.Tx, orgID string, groups [
 	if err := tx.SendBatch(ctx, out).Close(); err != nil {
 		return res, err
 	}
+	if err := s.queueReviews(ctx, tx, orgID, opened, now); err != nil { // review.go
+		return res, err
+	}
 	return res, s.announce(ctx, tx, orgID, opened, route, now)
 }
 
@@ -480,6 +483,9 @@ const (
 	historyAssigned     = "assigned"
 	historyNote         = "note"
 	historyNotified     = "notified"
+	historyReviewAsked  = "review_requested"
+	historyReviewed     = "reviewed"
+	historyReviewFailed = "review_failed"
 )
 
 func history(b *pgx.Batch, orgID, findingID, kind string, a Actor, note string, details map[string]any, at time.Time) {
