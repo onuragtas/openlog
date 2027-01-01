@@ -107,7 +107,7 @@ func (s *Store) RecordSignIn(ctx context.Context, userID string, origins [][]byt
 		if !known {
 			var bySource, total int
 			if err := tx.QueryRow(ctx, `SELECT coalesce(sum(failures) FILTER (WHERE source = $2), 0), coalesce(sum(failures), 0) FROM sign_in_failures
-				WHERE user_id = $1 AND hour >= $3::timestamptz - interval '1 hour' AND last_at > $3::timestamptz - interval '1 hour'`, userID, source, at).
+				WHERE user_id = $1 AND hour >= date_trunc('hour', $3::timestamptz, 'UTC') - interval '1 hour' AND last_at > $3::timestamptz - interval '1 hour'`, userID, source, at). // hour is when the row's hour began
 				Scan(&bySource, &total); err != nil {
 				return err
 			}

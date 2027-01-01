@@ -15,7 +15,16 @@ import (
 
 // From the failed attempt the API records to the finding and its notification, with the real stores on both sides.
 func TestSignInFindings(t *testing.T) {
+	// Failures are counted by the clock's hours, and an attack does not wait for the next one: the same must be found when it goes across the hour.
+	for minute, again := range map[int]string{10: "2", 57: "3"} {
+		t.Run(fmt.Sprintf("minute %d", minute), func(t *testing.T) { testSignInFindings(t, minute, again) })
+	}
+}
+
+// again is how often the account is reported for failures at the end: once for each hour of the clock that had them.
+func testSignInFindings(t *testing.T, minute int, again string) {
 	e := newEnv(t)
+	e.now = e.now.Truncate(time.Hour).Add(time.Duration(minute) * time.Minute)
 	e.useChannels(e.channel("slack"))
 	st := postgres.NewStore(e.s.pool)
 	en := NewEngine(e.s, nil, EngineOptions{Instance: uuid.NewString(), Log: quiet(), Now: e.clock})
@@ -119,7 +128,7 @@ func TestSignInFindings(t *testing.T) {
 	e.advance(61 * time.Minute)
 	fail(e.user, 10, "203.0.113.7", false)
 	tick()
-	if got := rules(); !strings.Contains(got, "signin-failures account 2 open") {
+	if got := rules(); !strings.Contains(got, "signin-failures account "+again+" open") {
 		t.Errorf("an hour later: %s", got)
 	}
 }
