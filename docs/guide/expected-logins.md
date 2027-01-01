@@ -70,4 +70,4 @@ Under **Security → Settings → Sent at once** you choose the severity from wh
 
 While rules learn, the digest and the test message of a channel say which ones, and until when.
 
-The mobile console shows all of this except the import and these settings, which are on the web.
+The mobile console does all of this as well, the import and the severity included.

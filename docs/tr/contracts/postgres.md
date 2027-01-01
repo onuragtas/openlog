@@ -135,6 +135,10 @@ Device session'ı bilerek browser session'ından bir tablo satırı kadar uzakt�
 `DELETE /api/v1/sessions/{id}` onun oturumunu kapatır. `auth.Allow`, bir cihaza yalnızca kullanıcıya özel her işlemi reddetmek için
 `kind`'ı okur ([api.md](/tr/contracts/api), [11-mobile-console.md](https://github.com/onuragtas/openlog/blob/master/docs/plan/11-mobile-console.md) §3.2).
 
+### `device_elevations` (`0152_device_elevation`)
+`session_id` (birincil anahtar, cascade), `org_id`, `credential`, `created_at`, `expires_at`. Cihaz oturumu on dakika boyunca tek bir organizasyonda [Cihazda yeniden doğrulama](/tr/contracts/api#step-up-on-a-device) bölümündeki işlemleri yapabilir (D-181).
+`credential`, parola hash'i ile ikinci adımın açıldığı zamanın SHA-256'sıdır; ikisinden biri değişince yetki biter. Satırlar süresi dolduktan bir gün sonra silinir. Eski bir api pod'u tabloyu bilmez ve bu işlemleri her cihaza reddeder.
+
 ### `invitations` {#invitations}
 `id`, `org_id`, `email`, `role`, `token_hash` (UNIQUE), `invited_by`, `created_at`, `expires_at`
 (`OPENLOG_INVITATION_TTL`), `accepted_at`, `accepted_by`, `revoked_at`. `(org_id, email)` başına en fazla bir bekleyen davet
@@ -519,6 +523,8 @@ tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizas
 
 `0133_security_reviews` (D-173), `security_review_settings`, `security_reviews`, `security_review_steps` ve `security_review_notes` tablolarını ekler ([security-review.md](/tr/contracts/security-review) §9). İki kural tablolardadır: kayıtlı onay ve anahtar olmadan inceleme açılamaz; bir bulgunun bekleyen ya da süren en çok bir incelemesi olur (kısmi unique index). `0134_security_questions` (D-177), `security_questions` ve `security_question_steps` tablolarını, `questions` ayarını ve `security_reviews`'a birinin altında beklediği Telegram mesajını (`reply_*`) ekler.
 
+`0155_security_own_reviewer` (D-184), bir organizasyonun incelemelerini kimin yaptığını (`provider`) kendi açma anahtarı ve onayıyla, incelemelerin ve soruların `provider` ve `session` sütunlarını, `security_reviewers` tablosunu ve `org_saas_state.reviewer_allowed`'ı ekler ([security-review.md](/tr/contracts/security-review) §11). `security_reviewers` organizasyonun değil kurulumundur, bu yüzden hiçbir veri dışa aktarımında yoktur.
+
 `0116_security_finding_deployments`, `security_findings` tablosuna `is_change`, `deployments` ve `deployments_checked_at` ekler: bir değişikliğin yakınındaki
 deployment'lar ([security.md](/tr/contracts/security) §10). Yalnızca etiketler ve sıralarlar; hiçbir sorgu onlara göre filtrelemez.
 
@@ -816,7 +822,7 @@ PK `org_id`; satır yok = aktif, trial yok, destek erişimi yok. Askıya alma: `
 (her ingest pod'u her `OPENLOG_QUOTA_REFRESH_INTERVAL` aralığında, her api pod'u 15 sn'de bir okur). Trial: `trial_plan_id`,
 `trial_started_at`, `trial_ends_at`, `trial_ended_at` (leader yedek planı atadığında ayarlar; çalışan trial'lar üzerinde kısmi
 index). Owner'ın verdiği destek erişimi: `support_access_until`, `support_access_granted_by`,
-`support_access_granted_at`. `scanner_allowed` (0129): kurulum başkalarına açık olsa da openlog-scanner kullanabilir. `updated_at`.
+`support_access_granted_at`. `scanner_allowed` (0129): kurulum başkalarına açık olsa da openlog-scanner kullanabilir. `reviewer_allowed` (0155): kurulumun openlog-reviewer'ını kullanabilir. `updated_at`.
 
 ### `trial_notifications` {#trial-notifications}
 PK `(org_id, trial_ends_at, days_left)`: adım başına bir trial e-postasının üstlenilmesi (`days_left` 7/3/1, `0` = bitti); e-posta

@@ -15,6 +15,7 @@ interface MockSaaS {
   supportUntil: Record<string, string | null>;
   operator: boolean;
   scanner: Set<string>;
+  reviewer: Set<string>;
 }
 
 function iso(ms: number): string {
@@ -46,6 +47,7 @@ function seed(): MockSaaS {
     sessions: [],
     supportUntil: {},
     scanner: new Set(),
+    reviewer: new Set(),
   };
 }
 
@@ -87,7 +89,7 @@ function lifecycle(o: OperatorOrg): OrgLifecycle {
   return {
     org_id: o.id, tenant_id: o.tenant_id, suspended: o.state === "suspended", suspended_at: o.suspended_at, suspend_reason: o.suspend_reason,
     trial_plan_id: o.trial_plan_id, trial_started_at: null, trial_ends_at: o.trial_ends_at, trial_ended_at: null,
-    support_access_until: state.supportUntil[o.id] ?? null, support_access_granted_at: null, scanner_allowed: state.scanner.has(o.id),
+    support_access_until: state.supportUntil[o.id] ?? null, support_access_granted_at: null, scanner_allowed: state.scanner.has(o.id), reviewer_allowed: state.reviewer.has(o.id),
   };
 }
 
@@ -200,6 +202,12 @@ export const operatorHandlers = [
         return HttpResponse.json(lifecycle(o));
       case "deny-scanner":
         state.scanner.delete(o.id);
+        return HttpResponse.json(lifecycle(o));
+      case "allow-reviewer":
+        state.reviewer.add(o.id);
+        return HttpResponse.json(lifecycle(o));
+      case "deny-reviewer":
+        state.reviewer.delete(o.id);
         return HttpResponse.json(lifecycle(o));
       case "reset-quota-notifications":
         return HttpResponse.json({ deleted: 2, period: iso(Date.now()).slice(0, 7) });

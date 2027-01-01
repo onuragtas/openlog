@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/onuragtas/openlog/internal/alert/secrets"
+	"github.com/onuragtas/openlog/internal/auth"
 )
 
 // Store is the PostgreSQL store of security findings (migrations/postgres/0112_security_findings.sql). Every rule about when a
@@ -28,6 +29,8 @@ type Store struct {
 	keys      *secrets.Keyring // scan_config.go; nil = no secret can be stored
 	lists     listCache        // address_lists.go
 	buttons   []MessageButton  // notices.go
+	// review_own.go: whether the installation has a reviewer, and whether others can sign up to it.
+	reviewer, reviewerOpen bool
 }
 
 // NewStore wraps a pool. publicURL is the console's address for links in notifications ("" = no links).
@@ -47,6 +50,9 @@ type Actor struct {
 	IP         string
 	APIKeyID   string
 	APIKeyName string
+	// Device and Elevated are those of auth.Actor.
+	Device   string
+	Elevated bool
 }
 
 // inTx runs fn in a transaction and again when PostgreSQL gave it up for a deadlock. Rows are always locked in the same order, so
@@ -533,7 +539,7 @@ func history(b *pgx.Batch, orgID, findingID, kind string, a Actor, note string, 
 }
 
 func audit(b *pgx.Batch, orgID string, a Actor, action, targetType, targetID string, details map[string]any) {
-	if details == nil {
+	if details = auth.WithDevice(details, a.Device, a.Elevated); details == nil {
 		details = map[string]any{}
 	}
 	b.Queue(`INSERT INTO audit_log (org_id, actor_user_id, actor_email, actor_api_key_id, actor_api_key_name, action, target_type, target_id, details, ip)

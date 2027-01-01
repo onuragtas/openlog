@@ -573,7 +573,7 @@ func deleteUserTx(ctx context.Context, tx pgx.Tx, userID string, now time.Time) 
 		}
 	}
 	// ON DELETE CASCADE: memberships, sessions, sso_sessions, sso_login_states, email_verifications, scim_users, scim_group_members,
-	// user_two_factor, user_recovery_codes, pending_sign_ins, sign_in_origins, sign_in_failures.
+	// user_two_factor, user_recovery_codes, pending_sign_ins, sign_in_origins, sign_in_failures, device_elevations (with the session).
 	if err := exec("users", `DELETE FROM users WHERE id::text = $1`, userID); err != nil {
 		return res, err
 	}

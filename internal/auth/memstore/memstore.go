@@ -421,7 +421,9 @@ func (s *Store) GetSessionByTokenHash(_ context.Context, hash []byte) (auth.Sess
 	}
 	for _, sess := range s.sessions {
 		if bytes.Equal(sess.TokenHash, hash) {
-			return sess, s.users[sess.UserID], nil
+			u := s.users[sess.UserID]
+			u.PasswordHash = "" // like the PostgreSQL store, which does not read it on every request
+			return sess, u, nil
 		}
 	}
 	return auth.Session{}, auth.User{}, auth.ErrNotFound

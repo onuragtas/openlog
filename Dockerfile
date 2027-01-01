@@ -153,7 +153,10 @@ RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S -g 10001 openlog && adduser -S -D -H -u 10001 -G openlog openlog \
     # Mount points of the Compose volumes `data-exports`, `source-maps` and `geoip`: a new or empty named volume takes this
     # owner, so the non-root process can write archives, source maps and crash symbols, and an operator's copy can be replaced.
-    && mkdir -p /var/lib/openlog/exports /var/lib/openlog/sourcemaps /var/lib/openlog/geoip && chown -R 10001:10001 /var/lib/openlog
+    && mkdir -p /var/lib/openlog/exports /var/lib/openlog/sourcemaps /var/lib/openlog/geoip && chown -R 10001:10001 /var/lib/openlog \
+    # The volume of openlog-reviewer (D-184), for nobody else: Claude Code keeps its own sign-in there. Claude Code itself is not in this image;
+    # the reviewer gets it from Anthropic when somebody chose it.
+    && mkdir -m 0700 /var/lib/openlog-reviewer && chown 10001:10001 /var/lib/openlog-reviewer
 COPY --from=build /out/ /usr/local/bin/
 USER 10001:10001
 EXPOSE 4317 4318 8080 9464

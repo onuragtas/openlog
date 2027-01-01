@@ -9,7 +9,7 @@
 
 **Bu kurulum başkalarına da açıksa** (herkese açık kayıt ya da SaaS modu), tarayıcı sayfası önce taramanın açık olmadığını söyler. Bir operatör (`OPENLOG_SUPERADMIN_EMAILS`) bir kez **Operatör → organizasyonunuz → Taramaya izin ver** der.
 
-1. Konsolda **Güvenlik → Tarayıcı**'yı aç ve **Tarayıcı kur**'a bas. Bunu admin ve owner'lar web tarayıcısında yapabilir.
+1. Konsolda **Güvenlik → Tarayıcı**'yı aç ve **Tarayıcı kur**'a bas. Bunu admin ve owner'lar yapabilir. Mobil uygulamada **Güvenlik → Ayarlar → Zafiyet tarayıcı** altındadır ve komut oradan paylaşılabilir; uygulama parolanı sorar. Hedefler web tarayıcısında eklenir.
 2. Nerede çalışacağını seç ve komutu kopyala. Şuna benzer:
 
    ```sh

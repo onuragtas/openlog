@@ -202,6 +202,10 @@ func Run(t *testing.T, newStore func(t *testing.T) auth.Store) {
 		{"two_factor_guards", withSecrets, twoFactorGuards},
 		{"two_factor_required", withSecrets, twoFactorRequired},
 		{"two_factor_without_key", nil, twoFactorWithoutKey},
+		// elevation.go (D-181)
+		{"elevation", withSecrets, elevation},
+		{"elevation_guesses", nil, elevationGuesses},
+		{"elevation_two_factor_required", withSecrets, elevationTwoFactorRequired},
 	}
 	for _, sc := range scenarios {
 		t.Run(sc.name, func(t *testing.T) {

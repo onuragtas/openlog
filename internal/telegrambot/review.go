@@ -10,7 +10,7 @@ import (
 	"github.com/onuragtas/openlog/internal/security"
 )
 
-// Claude in the chat (docs/contracts/security-review.md §10, D-177): a button that asks for a review of the finding, and questions. Both are only
+// Reviews in the chat (docs/contracts/security-review.md §10, D-177): a button that asks for a review of the finding, and questions. Both are only
 // queued here. Another process works on them, and the answer comes back through the outbox as a reply, so nothing waits in this one.
 
 // ButtonReview asks for a review with AI.
@@ -20,7 +20,7 @@ const ButtonReview = "review"
 func (b *Bots) OfferReviews() {
 	b.o.Findings.AddMessageButton(security.MessageButton{ID: ButtonReview, Label: "Review with AI", On: func(ctx context.Context, orgID string) (bool, error) {
 		set, err := b.o.Findings.ReviewSettings(ctx, orgID)
-		return err == nil && set.Active() && !set.KeyUnreadable, err
+		return err == nil && set.Usable(), err
 	}})
 	b.Handle(ButtonReview, b.review)
 }
@@ -36,7 +36,7 @@ func (b *Bots) review(ctx context.Context, p Press) (Done, error) {
 		}
 		return Done{}, err
 	}
-	return Done{Toast: p.Lang.T("Claude is looking. The verdict comes as a reply"), Line: "🔎 " + p.Lang.F("%s asked for a review with AI: %s", p.Name, clip(security.RuleTitle(p.Lang, f), 100))}, nil
+	return Done{Toast: p.Lang.T("The review was asked for. The verdict comes as a reply"), Line: "🔎 " + p.Lang.F("%s asked for a review with AI: %s", p.Name, clip(security.RuleTitle(p.Lang, f), 100))}, nil
 }
 
 // refusal explains why nothing was asked; "" = the error is not one of these.
@@ -53,6 +53,10 @@ func refusal(l notify.Lang, err error) string {
 		return l.T("Another question is being answered. Ask again when its answer is there")
 	case errors.Is(err, security.ErrReviewLimit):
 		return l.T("The limit of reviews and questions in 24 hours is reached")
+	case errors.Is(err, security.ErrNoReviewer):
+		return l.T("No reviewer is connected, so nobody could answer. Security > Settings says what to do")
+	case errors.Is(err, security.ErrReviewerNotReady):
+		return l.T("The reviewer cannot work yet. Security > Settings says what is missing")
 	case errors.Is(err, security.ErrReviewKeyUnread):
 		return l.T("The Anthropic API key cannot be read. Enter it again in Security > Settings")
 	case errors.As(err, &invalid):

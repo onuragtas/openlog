@@ -63,9 +63,9 @@ için hedef yoktur.
 |---|---|---|
 | `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner ve `security_reader` rolündeki API anahtarları |
 | `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
-| `security.review.manage` | AI ile incelemenin ayarları, anahtarı ve notları ([security-review.md](/tr/contracts/security-review)); inceleme istemek `security.write`'tır | oturum açmış admin, owner |
-| `security.block` | bir adresin güvenlik duvarında engellenmesini onaylamak, güvenlik duvarı tanımlamak ([blocking.md](/tr/contracts/blocking)) | admin, owner; yalnız tarayıcıda |
-| `security.checks.manage` | özel kontrol yazmak ve sorgusunu denemek ([custom-checks.md](custom-checks.md) §7) | tarayıcı oturumundaki admin ve owner |
+| `security.review.manage` | AI ile incelemenin ayarları, anahtarı ve notları ([security-review.md](/tr/contracts/security-review)); inceleme istemek `security.write`'tır | oturum açmış admin, owner; cihazda yeniden doğrulamayla |
+| `security.block` | bir adresin güvenlik duvarında engellenmesini onaylamak, güvenlik duvarı tanımlamak ([blocking.md](/tr/contracts/blocking)) | admin, owner; cihazda [yeniden doğrulamayla](/tr/contracts/api#step-up-on-a-device) |
+| `security.checks.manage` | özel kontrol yazmak ve sorgusunu denemek ([custom-checks.md](custom-checks.md) §7) | admin, owner; cihazda yeniden doğrulamayla |
 | `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları; elindeki tarama için `scanner` rolü |
 | `security.reports.ingest` | `POST /security/dmarc/reports` ([dmarc.md](/tr/contracts/dmarc)) | admin, owner ve `findings_writer` rolündeki API anahtarları |
 | `security.builds.ingest` | `POST /security/builds` ([program-origin.md](/tr/contracts/program-origin)) | admin, owner ve `build_writer` rolündeki API anahtarları |

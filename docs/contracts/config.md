@@ -740,6 +740,28 @@ Variables marked "console" can be set under **Security → Scanner** instead; a 
 
 Compose also reads `OPENLOG_SCANNER_IMAGE`, `OPENLOG_SCANNER_CPUS`, `OPENLOG_SCANNER_MEMORY`, `OPENLOG_OPENVAS_CPUS`, `OPENLOG_OPENVAS_FEED_IMAGE`, `OPENLOG_OPENVAS_NOTUS_IMAGE` and `OPENLOG_OPENVAS_STORAGE_KEY` (the engine keeps running scans encrypted with it).
 
+## openlog-reviewer (D-184)
+
+Read by the reviewer ([operations/security-review.md](../operations/security-review.md#_6-use-a-reviewer-on-your-own-machine)); openlog itself reads only the token. It needs no Kafka, ClickHouse or PostgreSQL. No variable is for a credential of the tool: a person signs in to it
+([security-review.md](security-review.md) §11).
+
+| Variable | Default | Description |
+|---|---|---|
+| `OPENLOG_REVIEWER_TOKEN` | `` | api and reviewer: what the reviewer proves itself with, at least 32 characters (`openssl rand -hex 32`). install-server.sh makes it. Empty = the installation has no reviewer. The reviewer also reads `OPENLOG_REVIEWER_TOKEN_FILE` |
+| `OPENLOG_REVIEWER_API_URL` | `http://openlog:8080` | Address of openlog without `/api/v1` |
+| `OPENLOG_REVIEWER_INSTANCE` | host name | Name in the console. With the default the console can show the command for the container |
+| `OPENLOG_REVIEWER_TOOL` | `claude-code` | `claude-code`, or `command` for a program of your own ([security-review.md](security-review.md) §12) |
+| `OPENLOG_REVIEWER_COMMAND` | `` | That program with its arguments as a JSON list, e.g. `["/opt/tool/review","--fast"]`. It needs the full path, and there is no shell |
+| `OPENLOG_REVIEWER_MODEL` | `` | Model of Claude Code (`--model`), e.g. `opus`; empty = its own default |
+| `OPENLOG_REVIEWER_PORTS` | `443` | TCP ports the tool can connect to, separated by commas (Linux 6.7 or newer; older kernels do not limit it) |
+| `OPENLOG_REVIEWER_POLL_SECONDS` | `5` | How often it asks for work once it is wanted (1–60) |
+| `OPENLOG_REVIEWER_MAX_CPU_PRESSURE` | `70` | Percent of time in which something waited for a processor, above which no review starts (1–100) |
+| `OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE` | `10` | The same for everything waiting for memory |
+| `OPENLOG_REVIEWER_MAX_IO_PRESSURE` | `50` | The same for everything waiting for disks |
+| `OPENLOG_REVIEWER_STATE_DIR` | `/var/lib/openlog-reviewer` | Its volume, with Claude Code and the home directory of the tool |
+
+Compose also reads `OPENLOG_REVIEWER_CPUS` (`1`) and `OPENLOG_REVIEWER_MEMORY` (`768m`).
+
 ## Report chart images (`openlog-renderer`, api, allinone; D-097)
 
 Optional PNG widget images in scheduled report e-mails ([operations/reports.md](../operations/reports.md)). Without

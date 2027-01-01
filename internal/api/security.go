@@ -85,6 +85,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	s.dmarcRoutes(route)        // security_dmarc.go (D-176)
 	s.originRoutes(route)       // security_origin.go (D-176)
 	s.reviewRoutes(route)       // security_review.go
+	s.reviewerRoutes(mux)       // security_reviewer.go: the side of openlog-reviewer (D-184)
 	s.blockRoutes(mux, route)   // blocks.go
 	s.attackRoutes(route)       // security_attacks.go
 	s.operationRoutes(route)    // security_operations.go (D-185)
@@ -110,7 +111,8 @@ func securityError(err error) error {
 }
 
 func (s *Server) securityActor(r *http.Request, p *auth.Principal) security.Actor {
-	return security.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName}
+	return security.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName,
+		Device: p.DeviceName, Elevated: p.Elevated()}
 }
 
 // ---- response shapes ----

@@ -210,7 +210,7 @@ Hiçbir zaman temiz sayılmaz. Art arda iki hatadan sonra ya da iki aralık boyu
 
 - Sorgu bir şeyin yanlış olduğunu gösterir, kimin yaptığını değil; zeki bir saldırgan sorguyu geçen satırlar yazabilir. İzlemeyle birlikte bu çok daha zordur.
 - Bir veritabanı superuser'ı kendi oturumunda yaptıklarını gizleyebilir. Bağlantısı yine bildirilir.
-- Bir kontrolü kapatmak telefondan mümkündür. Yazmak için tarayıcı gerekir.
+- Kontrol yazmak ve denemek mobil uygulamada da mümkündür; uygulama önce parolanı sorar. Kapatmak parola istemez.
 - PostgreSQL 17 ve MariaDB 11.4 ile denendi. RDS gibi, logun size başka yoldan ulaştığı yönetilen servislerle denenmedi.
 
 Ayrıntılar [sözleşmede](/tr/contracts/custom-checks).

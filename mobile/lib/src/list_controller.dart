@@ -39,7 +39,9 @@ abstract class ListController<T> extends ChangeNotifier {
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');
     } on ApiException catch (e) {
-      failure = e.status == 403
+      failure = e.code == 'step_up_cancelled'
+          ? const SessionFailure('stepUpCancelled', '')
+          : e.status == 403
           ? SessionFailure(forbiddenKind, '')
           : SessionFailure('unexpected', e.message);
     } on ApiShapeError catch (e) {

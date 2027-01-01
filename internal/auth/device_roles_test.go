@@ -1,8 +1,11 @@
 package auth
 
 import (
+	"errors"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The guarantee a device session rests on: whatever the person's role, a token held by a phone is refused
@@ -25,6 +28,10 @@ func TestADeviceSessionIsRefusedEveryUserOnlyAction(t *testing.T) {
 		checked++
 		if err := Allow(dev, perm); err == nil {
 			t.Errorf("%s: a device session was allowed a UserOnly action", action)
+		} else if perm.StepUp {
+			if !errors.Is(err, ErrStepUpRequired) {
+				t.Errorf("%s: refused with %q, which does not lead to the step-up", action, err)
+			}
 		} else if !strings.Contains(err.Error(), "device session") {
 			t.Errorf("%s: refused with %q, which does not tell the caller a device cannot do this", action, err)
 		}
@@ -54,6 +61,42 @@ func TestADeviceSessionKeepsTheRoleItsUserHas(t *testing.T) {
 			viewer := &Principal{Kind: KindDevice, UserID: "u2", OrgID: "o1", TenantID: "t1", Role: RoleViewer}
 			if err := Allow(viewer, perm); err == nil {
 				t.Errorf("%s: a viewer's device was allowed an owner action", action)
+			}
+		}
+	}
+}
+
+// What a step-up opens is this list and nothing else (docs/contracts/api.md "Step-up on a device" gives the reason for each). An action that is
+// added to it has to be added here and there.
+func TestStepUpOpensOnlyWhatIsListed(t *testing.T) {
+	listed := []Action{ActBlockAddress, ActLinkTelegram, ActManageChecks, ActManageReviews, ActOperateScannerPermission, ActSetUpScanner}
+	until := time.Now().Add(time.Minute)
+	dev := &Principal{Kind: KindDevice, UserID: "u1", OrgID: "o1", TenantID: "t1", Role: RoleOwner, ElevatedUntil: until}
+	for action, perm := range matrix {
+		if perm.StepUp && !perm.UserOnly {
+			t.Errorf("%s: StepUp means nothing without UserOnly", action)
+		}
+		if !perm.UserOnly {
+			continue
+		}
+		want := slices.Contains(listed, action)
+		if err := Allow(dev, perm); (err == nil) != want {
+			t.Errorf("%s: an elevated device of an owner: %v, want allowed = %v", action, err, want)
+		}
+		if !want {
+			continue
+		}
+		// An elevation is no role, and a key has none even if somebody filled the field in.
+		for _, p := range []*Principal{
+			{Kind: KindAPIKey, APIKeyID: "k1", OrgID: "o1", TenantID: "t1", Role: RoleAdmin, ElevatedUntil: until},
+			{Kind: KindDevice, UserID: "u2", OrgID: "o1", TenantID: "t1", Role: RoleMember, ElevatedUntil: until},
+			{Kind: KindDevice, UserID: "u2", OrgID: "o1", TenantID: "t1", Role: RoleMember},
+		} {
+			if perm.Min == "" && p.Kind == KindDevice {
+				continue // who is an operator is not in the matrix
+			}
+			if err := Allow(p, perm); !errors.Is(err, ErrPermissionDenied) {
+				t.Errorf("%s: %s with role %s: %v", action, p.Kind, p.Role, err)
 			}
 		}
 	}

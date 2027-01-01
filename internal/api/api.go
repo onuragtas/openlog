@@ -105,9 +105,12 @@ type Server struct {
 	slos slo.Store
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
-	scanner  *scannerState     // scanner.go; nil: no scanner endpoints
-	reviews  *aireview.Options // security_review.go; nil: no reviews with AI
-	blocking *BlockingDeps     // blocks.go; nil: no blocking endpoints
+	scanner  *scannerState // scanner.go; nil: no scanner endpoints
+	// security_reviewer.go: SHA-256 of the token of openlog-reviewer (nil = there is none), and what prepares and checks its reviews
+	reviewerToken  []byte
+	reviewerRunner *aireview.Runner
+	reviews        *aireview.Options // security_review.go; nil: no reviews with AI
+	blocking       *BlockingDeps     // blocks.go; nil: no blocking endpoints
 	// addresses knows about addresses in findings, telegram about the accounts of people there (security_attacks.go, D-174)
 	addresses *security.AddressBook
 	telegram  *telegrambot.Store
@@ -369,6 +372,9 @@ var authStatus = map[auth.Code]int{
 	auth.CodeTwoFactorRequired:     http.StatusUnauthorized,
 	auth.CodeTwoFactorCodeRequired: http.StatusForbidden,
 	auth.CodeTwoFactorCodeWrong:    http.StatusUnauthorized,
+	// step_up.go
+	auth.CodeStepUpRequired: http.StatusForbidden,
+	auth.CodeWrongPassword:  http.StatusForbidden,
 }
 
 func (s *Server) toAPIError(err error) *apiError {
