@@ -171,7 +171,7 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent` ve `openlog.host-key-pending` durumları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
+- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending` ve `openlog.host-exploited-package` durumları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
   mesaj bunu söyler.
 - **Günlük özet:** açılan diğer her şey, `digest_timezone` diliminde `digest_hour` saatinde (varsayılan 08:00 UTC). Yalnızca yeni bir şey varsa gönderilir;
   PagerDuty ve Opsgenie'ye gitmez.
@@ -184,6 +184,11 @@ eşleşen bir mute, mesajı bitişine kadar erteler.
 
 Webhook'lar `security.finding` ve `security.digest` olaylarını bilinen payload ile, bulgu `incident` alanlarında olacak şekilde alır. PagerDuty ya da
 Opsgenie'ye bildirilen bulgu orada elle kapatılır.
+
+**Açığı olan paketler.** Kurulu paketlerdeki açıkların çoğu bulgu üretmez: bir host'ta yüzlercesi olur ve onları ele alacağın yer açık listesidir. Biri üretir,
+`openlog.host-exploited-package` (yüksek): CISA'nın kullanılan açıklar kataloğunda olan bir açığı taşıyan paket; düzeltmesi olsun olmasın. Host ve paket başına tek
+bulgu vardır; aynı pakette kullanılan yeni bir açık ikinci bulgu açmaz. Çalışmadığı bilinen paketler, örneğin eski bir kernel, dışarıda kalır. Eşleştiricinin
+sonucuna beş dakikada bir bakılır ve paket güncellenince bulgu kapanır. Uygulamaların kütüphaneleri henüz bulgu üretmez.
 
 ## 7. Dış tarayıcı sonuçları {#_7-results-of-external-scanners}
 

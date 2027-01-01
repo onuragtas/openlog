@@ -22,7 +22,7 @@ openlog bir makinede ne çalıştığını ve hangi paketin açık olduğunu zat
 | Konu | Var olan | Eksik |
 |---|---|---|
 | Envanter | Paket, port, süreç, systemd, kernel modülü, kullanıcı; saatlik ve değişiklikte (`agents/infra/internal/inventory`) | Snapshot 7 gün saklanır, değişiklik kaydı yok. SUID, cron, sudoers, `authorized_keys` toplanmaz |
-| Zafiyet | Dağıtım paketleri için OSV eşlemesi (`internal/vuln`) | KEV, EPSS, "gerçekten çalışıyor mu" bilgisi, zafiyet alarmı |
+| Zafiyet | Dağıtım paketleri için OSV eşlemesi (`internal/vuln`) | KEV, EPSS, "gerçekten çalışıyor mu" bilgisi, zafiyet alarmı (ilk üçü ve kullanılan açıklar için bildirim eklendi) |
 | Log | journald ve dosya toplama, `log_match` alarmı | SSH, sudo ve audit kayıtlarını anlayan kural |
 | Alarm | Yönlendirme, susturma, incident; Slack, Teams, e-posta, webhook, PagerDuty, Opsgenie | Telegram; bulgu yaşam döngüsü (onay, istisna, düzeltme süresi) |
 | Kimlik | Organizasyon başına lisans anahtarı | Host başına kimlik: `host.id` gönderenin beyanıdır |

@@ -179,8 +179,13 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if err := run.hostStates(ctx); err != nil {
 		return fmt.Errorf("host states: %w", err)
 	}
+	// Reported at the end, so that it does not hold up the sensors' events.
+	vulns := run.exploitedPackages(ctx)
+	if vulns != nil {
+		vulns = fmt.Errorf("exploited packages: %w", vulns)
+	}
 	if e.o.Sensor == nil || !st.Sensors {
-		return nil
+		return vulns
 	}
 	if run.outbound, err = e.store.outboundPolicy(ctx, st.OrgID); err != nil {
 		return err
@@ -213,7 +218,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if next.Cursor.After(run.now) {
 		next.Cursor = run.now
 	}
-	return nil
+	return vulns
 }
 
 // sensorRun is one evaluation of an organization's sensor events.

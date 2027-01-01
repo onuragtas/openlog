@@ -83,6 +83,11 @@ func (s *Server) securityCompliance(w http.ResponseWriter, r *http.Request, sc *
 			reason = security.IdleNoData
 		}
 		check(v.id, reason == "", reason, open)
+		// The rule about exploited packages sees no more than the matcher does.
+		if st, ok := states[security.CheckExploited]; ok && v.id == security.CheckHostVulns && st.Active && reason != "" {
+			st.Active, st.Reason = false, reason
+			states[security.CheckExploited] = st
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"frameworks": security.Compliance(states), "unmapped_open": unmapped, "evaluated_at": formatTime(now)})
 	return nil

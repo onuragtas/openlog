@@ -470,3 +470,51 @@ func TestComplianceCountsSensorRulesOnlyWhereASensorSees(t *testing.T) {
 	report(now.Add(-time.Hour), `{"files": true, "processes": true, "connections": true}`)
 	want("silent", none)
 }
+
+// A package with a vulnerability from the catalog of exploited ones is one finding that is sent at once, and closes when it is fixed.
+func TestExploitedPackages(t *testing.T) {
+	e := newSensorEnv(t)
+	e.en.o.Vulns = ClickHouseVulns{DB: e.db}
+	const rule = "openlog.host-exploited-package"
+	zero := time.Unix(0, 0)
+	put := func(host, pkg, cve, exploited, running, fix string, resolved time.Time) {
+		t.Helper()
+		b, err := e.conn.PrepareBatch(e.ctx, `INSERT INTO openlog.host_vulnerabilities_local (tenant_id, host_id, host_name, vuln_id, cve, severity, package, version,
+			fixed_in, fix_state, exploited, running, first_seen, last_seen, resolved_at)`)
+		e.must(err)
+		state := "none"
+		if fix != "" {
+			state = "available"
+		}
+		e.must(b.Append(e.tenant, host, host+".example", "DSA-"+cve, cve, "high", pkg, "1.0", fix, state, exploited, running, e.clock(), e.clock(), resolved))
+		e.must(b.Send())
+	}
+	put("h1", "openssl", "CVE-1", "yes", "unknown", "1.1", zero)
+	put("h1", "openssl", "CVE-2", "yes", "yes", "", zero)
+	put("h1", "linux", "CVE-3", "yes", "no", "6.9", zero) // an old kernel that does not run
+	put("h1", "curl", "CVE-4", "no", "yes", "8.1", zero)
+	put("h2", "linux", "CVE-5", "yes", "yes", "6.9", zero)
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 openssl x1", "h2 linux x1")
+	l, _, err := e.s.List(e.ctx, e.org, Filter{RuleID: rule})
+	e.must(err)
+	for _, f := range l {
+		if f.Severity != SeverityHigh || f.Kind != KindState {
+			t.Fatalf("%+v", f)
+		}
+	}
+	// Looked at every few minutes, not every time; then the fixed one closes and the other stays.
+	put("h1", "openssl", "CVE-1", "yes", "unknown", "1.1", e.clock())
+	put("h1", "openssl", "CVE-2", "yes", "yes", "", e.clock())
+	e.sensorTick(10 * time.Second)
+	open := func() (n int) {
+		return int(e.count(`SELECT count(*) FROM security_findings WHERE org_id = $1 AND rule_id = $2 AND status = 'open'`, e.org, rule))
+	}
+	if open() != 2 {
+		t.Fatal("read again at once")
+	}
+	e.sensorTick(vulnEvery)
+	if open() != 1 {
+		t.Fatalf("%d open after the fix", open())
+	}
+}

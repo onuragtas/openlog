@@ -99,7 +99,7 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 		e := now[i].event(state)
 		for _, o := range s.match(&e, now[i].text) {
 			o.Kind, o.Scope, o.HostVerified, o.ObservedAt = KindState, "host-state:"+state, nil, s.now
-			o.Urgent = state == StateSensorSilent || state == StateKeyPending
+			o.Urgent = state == StateSensorSilent || state == StateKeyPending || state == StatePackageExploited
 			obs = append(obs, o)
 		}
 	}

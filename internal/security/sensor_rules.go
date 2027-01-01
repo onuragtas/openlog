@@ -37,6 +37,7 @@ const (
 	StateSensorSilent     = "sensor_silent"
 	StateSensorDegraded   = "sensor_degraded"
 	StateEventsLost       = "events_lost"
+	StatePackageExploited = "package_exploited"
 )
 
 // sensorFields are the fields of each category. false: it differs from one event to the next, so it cannot be part of an item.

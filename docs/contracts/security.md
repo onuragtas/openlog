@@ -173,11 +173,17 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent` and `openlog.host-key-pending`, when they open or reopen. At most 30 per organization and hour; the rest waits for the
+- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending` and `openlog.host-exploited-package`, when they open or reopen. At most 30 per organization and hour; the rest waits for the
   digest, and the last message says so.
 - **Daily digest:** everything else that opened, at `digest_hour` in `digest_timezone` (default 08:00 UTC). It is sent only when there is something
   new, and not to PagerDuty or Opsgenie.
 - An open finding is never repeated.
+
+**Vulnerable packages.** Most vulnerabilities of installed packages raise no finding: a host has hundreds, and the list of vulnerabilities is the place to
+work through them. One does, `openlog.host-exploited-package` (high): a package with a vulnerability from CISA's catalog of exploited ones, with or without a
+fix. There is one finding per host and package; a further exploited vulnerability of the same package does not open a second one. Packages that are known
+not to run, such as an old kernel, are left out. Checked every five minutes against what the matcher concluded, it closes when the package was updated. Libraries
+of applications raise none yet.
 
 Routing rules see the rule types `security_finding` and `security_digest`, the severity (`critical` → `critical`, `high` → `warning`, others → `info`)
 and the labels `host.id`, `host.name`, `security.severity`, `security.source`, `security.rule`, `security.kind`, `security.subject`. When no rule matches,

@@ -59,6 +59,8 @@ type EngineOptions struct {
 	Delay time.Duration
 	// Sensor reads what openlog-security-agent sent; nil = its events are not evaluated.
 	Sensor SensorReader
+	// Vulns reads the vulnerable packages; nil = they raise no findings.
+	Vulns VulnReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
 	Deployments DeploymentFinder
 	Log         *slog.Logger
@@ -74,6 +76,8 @@ type Engine struct {
 
 	mu     sync.Mutex
 	chunks map[string]time.Duration // stream key -> how much to read at once, smaller after a query that was too large
+
+	vulnsAt map[string]time.Time // organization -> when its packages were last looked at
 
 	sensorSeen seenSet
 
@@ -97,7 +101,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
 		cSensorRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_sensor_runs_total",

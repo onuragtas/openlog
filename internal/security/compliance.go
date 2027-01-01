@@ -39,9 +39,11 @@ const (
 
 // Checks that are not detection rules. A rule's check is "rule:" and its id.
 const (
-	CheckSystemLogs   = "system_logs"
-	CheckInventory    = "host_inventory"
-	CheckHostVulns    = "host_vulnerabilities"
+	CheckSystemLogs = "system_logs"
+	CheckInventory  = "host_inventory"
+	CheckHostVulns  = "host_vulnerabilities"
+	// CheckExploited is the rule that reads the same data as CheckHostVulns.
+	CheckExploited    = "rule:openlog.host-exploited-package"
 	CheckAppLibraries = "app_libraries"
 	CheckScanNetwork  = "scan_network"
 	CheckScanWeb      = "scan_web"
@@ -121,6 +123,7 @@ var checkTitles = map[string]Text{
 	rulePrefix + "sensor-events-lost":         {"Security sensor lost events", "Güvenlik sensörü olay kaybetti"},
 	rulePrefix + "host-silent":                {"Host stopped reporting", "Host sustu"},
 	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı hosttan gelmeyen veri"},
+	rulePrefix + "host-exploited-package":     {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
 	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni host anahtarı onay bekliyor"},
 }
 
@@ -151,7 +154,7 @@ var frameworks = []struct {
 		{"6.4", Text{"Remote access needs more than a password", "Uzaktan erişim paroladan fazlasını ister"}, rules("ssh-password-login")},
 		{"7.5", Text{"Scan internal systems for vulnerabilities", "İç sistemlerde açık tara"}, []string{CheckHostVulns, CheckScanNetwork, CheckScanImage}},
 		{"7.6", Text{"Scan what the internet can reach", "İnternetten erişilebileni tara"}, []string{CheckScanWeb}},
-		{"7.7", Text{"Fix the vulnerabilities that were found", "Bulunan açıkları kapat"}, []string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}},
+		{"7.7", Text{"Fix the vulnerabilities that were found", "Bulunan açıkları kapat"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package")...)},
 		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
 		{"8.9", Text{"Logs are kept in one place", "Loglar tek yerde toplanıyor"}, []string{CheckSystemLogs}},
 		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("ssh-login-new-source", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
@@ -168,7 +171,7 @@ var frameworks = []struct {
 		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain")},
 		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("ssh-login-new-source", "ssh-success-after-failures", "ssh-password-login")},
 		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload")},
-		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, []string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}},
+		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package")...)},
 		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload")...)},
 		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch")...)},
 		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-ssh-key")},
