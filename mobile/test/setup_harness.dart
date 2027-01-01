@@ -187,6 +187,17 @@ Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps something that makes the server ask for the password. The button turns
+/// while it waits, so there is nothing to settle.
+Future<void> tapAndBeAsked(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.tap(find.byKey(Key(key)));
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(find.byKey(const Key('step-up-password')), findsOneWidget);
+}
+
 Future<void> type(WidgetTester tester, String key, String text) async {
   await tester.enterText(
     find.descendant(
