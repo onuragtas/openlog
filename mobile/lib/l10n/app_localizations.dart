@@ -13730,7 +13730,7 @@ abstract class L {
   /// No description provided for @navAlertRules.
   ///
   /// In en, this message translates to:
-  /// **'Alert rules and channels'**
+  /// **'Alert settings'**
   String get navAlertRules;
 
   /// No description provided for @navFindings.

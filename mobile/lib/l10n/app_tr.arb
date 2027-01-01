@@ -4236,7 +4236,7 @@
   "navGroupChecks": "Kontroller",
   "navGroupSecurity": "Güvenlik",
   "navGroupManage": "Yönetim",
-  "navAlertRules": "Alarm kuralları ve kanallar",
+  "navAlertRules": "Alarm ayarları",
   "navFindings": "Bulgular",
   "navOpenIncidents": "{count} açık olay",
   "incidentTitleAbove": "{metric} {value} (sınır {limit})",

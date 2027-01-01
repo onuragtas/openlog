@@ -82,6 +82,36 @@ describe("alerting UI", () => {
     expect(onSaved.mock.calls[0]![0]).toMatchObject({ name: "system.cpu.utilization on web-1", type: "metric_threshold", channel_ids: [MOCK_ALERT_IDS.channels.slack] });
   }, 40_000);
 
+  it("rule editor: adds a Telegram channel beside the form, tests it and keeps what was filled in", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    renderUi(<RuleEditor onSaved={onSaved} />);
+    await user.type(await screen.findByLabelText("Name"), "Load is high");
+    await user.click(await screen.findByRole("button", { name: "Add a channel" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New channel" }));
+    await user.type(dialog.getByLabelText("Name"), "on-call fail");
+    await user.selectOptions(dialog.getByLabelText("Type"), "telegram");
+    expect(dialog.getByTestId("chat-id-help")).toHaveTextContent("How do I find the chat ID?");
+    await user.type(dialog.getByLabelText("Bot token"), "123456789:AAexampleexampleexampleexampleexample");
+    await user.type(dialog.getByLabelText("Chat ID"), "-1001234567890");
+
+    // The test failed, so the form is still there to correct it, and saving again does not make a second channel.
+    await user.click(dialog.getByRole("button", { name: "Save and send a test" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent("HTTP 500");
+    await user.clear(dialog.getByLabelText("Name"));
+    await user.type(dialog.getByLabelText("Name"), "on-call");
+    await user.click(dialog.getByRole("button", { name: "Save and send a test" }));
+    expect(await dialog.findByText(/Test notification delivered/)).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Done" }));
+
+    expect(await screen.findByRole("checkbox", { name: "on-call" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "on-call fail" })).toBeNull();
+    expect(screen.getByLabelText("Name")).toHaveValue("Load is high");
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.queryByText("Fix the highlighted fields.")).toBeNull();
+  }, 40_000);
+
   it("rule editor: switching type shows the matching condition builder", async () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     const user = userEvent.setup();

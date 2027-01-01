@@ -53,7 +53,8 @@ to the group itself.
 ## 4. Add the channel
 
 Open **Alerts → Channels → New channel** on the web, choose **Telegram**, and enter the token, the chat ID and, if you want one, the topic
-ID. Save it and press **Send test**. The mobile console shows the channel and can test it; channels are created on the web.
+ID. **Save and send a test** keeps the form open until the result is there, so that a wrong ID can be corrected. **Add a channel** in the form of an alert rule does
+the same beside the rule, which then uses the channel. The mobile console shows the channel and can test it; channels are created on the web.
 
 The token is stored encrypted and never shown again. To change it, edit the channel and enter the new one.
 

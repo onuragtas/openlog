@@ -2041,7 +2041,7 @@ void main() {
       'Fleet',
       'Costs',
       'Settings',
-      'Alert rules and channels',
+      'Alert settings',
     ]);
     // Every screen the shell builds can be reached.
     expect({
@@ -2049,7 +2049,7 @@ void main() {
     }, NavId.values.toSet());
 
     // The tabs that are set up once are an entry of their own.
-    await tester.tap(find.byKey(const Key('nav-Alert rules and channels')));
+    await tester.tap(find.byKey(const Key('nav-Alert settings')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('alerts-tab-rules')), findsOneWidget);
     expect(

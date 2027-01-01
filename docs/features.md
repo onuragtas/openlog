@@ -543,7 +543,7 @@ parameters, check the preview, create the rule — or open it in the editor and 
 ![Channels](images/alerts-channels.png)
 
 Slack, e-mail, signed webhooks, Microsoft Teams, **PagerDuty** (Events API v2), **Opsgenie** and
-[**Telegram**](guide/telegram-alerts.md), each testable from the row, with an outbox so a notification is not lost when a channel is down.
+[**Telegram**](guide/telegram-alerts.md), each testable from the row or as it is created, also from the form of a rule, with an outbox so a notification is not lost when a channel is down.
 
 ![Routing](images/alerts-routing.png)
 

@@ -7839,7 +7839,7 @@ class LEn extends L {
   String get navGroupManage => 'Administration';
 
   @override
-  String get navAlertRules => 'Alert rules and channels';
+  String get navAlertRules => 'Alert settings';
 
   @override
   String get navFindings => 'Findings';

@@ -7809,7 +7809,7 @@ class LTr extends L {
   String get navGroupManage => 'Yönetim';
 
   @override
-  String get navAlertRules => 'Alarm kuralları ve kanallar';
+  String get navAlertRules => 'Alarm ayarları';
 
   @override
   String get navFindings => 'Bulgular';

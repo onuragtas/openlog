@@ -4360,7 +4360,7 @@
   "navGroupChecks": "Checks",
   "navGroupSecurity": "Security",
   "navGroupManage": "Administration",
-  "navAlertRules": "Alert rules and channels",
+  "navAlertRules": "Alert settings",
   "navFindings": "Findings",
   "navOpenIncidents": "{count, plural, =1{1 open incident} other{{count} open incidents}}",
   "@navOpenIncidents": {"placeholders": {"count": {"type": "int"}}},
