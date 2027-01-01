@@ -6743,6 +6743,285 @@ class LEn extends L {
   String get securityHistoryNotified => 'Notification sent';
 
   @override
+  String get reviewTitle => 'Review with AI';
+
+  @override
+  String get reviewHint =>
+      'Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.';
+
+  @override
+  String get reviewOff =>
+      'Reviews with AI are switched off. An admin can switch them on in Security > Settings.';
+
+  @override
+  String get reviewAsk => 'Review with AI';
+
+  @override
+  String get reviewAgain => 'Review again';
+
+  @override
+  String get reviewQueued => 'Waiting to start…';
+
+  @override
+  String get reviewFailed => 'The review failed.';
+
+  @override
+  String get reviewReasons => 'Why';
+
+  @override
+  String get reviewUnsupported => 'no check behind this';
+
+  @override
+  String get reviewTodo => 'To do';
+
+  @override
+  String get reviewSuggested => 'Suggested note for later reviews';
+
+  @override
+  String get reviewAddNote => 'Add this note';
+
+  @override
+  String get reviewKnown => 'Known facts that a review is given';
+
+  @override
+  String get reviewByItself => 'Started by itself';
+
+  @override
+  String get reviewSomebody => 'an API key or a deleted account';
+
+  @override
+  String get reviewShowSent => 'Show what was sent';
+
+  @override
+  String get reviewSentGone => 'What was sent is kept for 90 days.';
+
+  @override
+  String get reviewAutomaticHint =>
+      'The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.';
+
+  @override
+  String get reviewVerdictAttack => 'Attack';
+
+  @override
+  String get reviewVerdictSuspicious => 'Suspicious';
+
+  @override
+  String get reviewVerdictLikelyAuthorized => 'Likely authorized';
+
+  @override
+  String get reviewVerdictFalsePositive => 'False positive';
+
+  @override
+  String get reviewVerdictUnclear => 'Unclear';
+
+  @override
+  String get reviewWarningUnsupportedReasons =>
+      'Some reasons name no check that was made. The confidence is lower for it.';
+
+  @override
+  String get reviewWarningHarmlessUnsupported =>
+      'Claude called this harmless without looking it up, so the verdict is unclear.';
+
+  @override
+  String get reviewWarningInstructionsInData =>
+      'The data holds text that tries to instruct a reviewer. That can be part of an attack.';
+
+  @override
+  String get reviewWarningMissingData =>
+      'Some data could not be read, so the picture may be incomplete.';
+
+  @override
+  String get reviewWarningLimitReached =>
+      'Claude wanted to check more than one review may.';
+
+  @override
+  String get reviewErrorSwitchedOff => 'Reviews were switched off.';
+
+  @override
+  String get reviewErrorKeyUnreadable =>
+      'The stored API key cannot be read. Enter it again in Security > Settings.';
+
+  @override
+  String get reviewErrorInterrupted =>
+      'openlog was restarted while it ran. Ask again.';
+
+  @override
+  String get reviewErrorAuth =>
+      'Anthropic does not accept the API key. Enter a valid one in Security > Settings.';
+
+  @override
+  String get reviewErrorPermission => 'The API key may not do this.';
+
+  @override
+  String get reviewErrorBilling => 'The Anthropic account has no credit.';
+
+  @override
+  String get reviewErrorModel =>
+      'The Anthropic account cannot use this model. Choose another one in Security > Settings.';
+
+  @override
+  String get reviewErrorRejected =>
+      'Anthropic refused the request. An account without data retention cannot use every model.';
+
+  @override
+  String get reviewErrorRateLimited =>
+      'Anthropic\'s rate limit was reached. Try again later.';
+
+  @override
+  String get reviewErrorOverloaded =>
+      'Anthropic has a problem at the moment. Try again later.';
+
+  @override
+  String get reviewErrorNetwork =>
+      'Anthropic could not be reached from the openlog server.';
+
+  @override
+  String get reviewErrorTimeout => 'There was no answer in time.';
+
+  @override
+  String get reviewErrorRefused =>
+      'A safety filter of Anthropic stopped the answer. That happens with text about attacks.';
+
+  @override
+  String get reviewErrorInvalidAnswer => 'The answer could not be read.';
+
+  @override
+  String get reviewErrorLimit =>
+      'There was no verdict within the limits of one review.';
+
+  @override
+  String get reviewErrorInternal =>
+      'openlog could not prepare the review. Its log says why.';
+
+  @override
+  String get reviewToolFinding => 'The finding';
+
+  @override
+  String get reviewToolTimeline => 'Timeline';
+
+  @override
+  String get reviewToolSearchLogs => 'Logs';
+
+  @override
+  String get reviewToolSensorEvents => 'Programs and connections';
+
+  @override
+  String get reviewToolHostChanges => 'Changes on the host';
+
+  @override
+  String get reviewToolSeenElsewhere => 'Seen on other hosts';
+
+  @override
+  String get reviewToolEarlierDecisions => 'Earlier decisions';
+
+  @override
+  String get reviewToolOpenlogActivity => 'What openlog itself did';
+
+  @override
+  String reviewUsed(int used, int limit) {
+    return '$used of $limit reviews used in the last 24 hours';
+  }
+
+  @override
+  String reviewLimited(int limit) {
+    return 'The limit of $limit reviews in 24 hours is reached.';
+  }
+
+  @override
+  String reviewRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Looking at the data… $count checks made',
+      one: 'Looking at the data… $count check made',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewConfidence(int percent) {
+    return 'Confidence $percent%';
+  }
+
+  @override
+  String reviewChecks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count checks made',
+      one: '$count check made',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewFromChecks(String list) {
+    return '(check $list)';
+  }
+
+  @override
+  String reviewStated(String verdict, int percent) {
+    return 'Claude had said: $verdict, $percent%.';
+  }
+
+  @override
+  String reviewOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count earlier reviews',
+      one: '$count earlier review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewAskedBy(String who) {
+    return 'Asked for by $who';
+  }
+
+  @override
+  String reviewTokens(String input, String cached, String output) {
+    return '$input tokens read ($cached from the cache), $output written';
+  }
+
+  @override
+  String get reviewNoteAdded => 'The note was added.';
+
+  @override
+  String get reviewNoteTitle => 'Add this note?';
+
+  @override
+  String reviewStateOn(String model) {
+    return 'On. Model: $model';
+  }
+
+  @override
+  String get reviewStateAutomatic =>
+      'Critical and high events are reviewed by themselves.';
+
+  @override
+  String get reviewStateManual =>
+      'A review starts only when somebody asks for it.';
+
+  @override
+  String reviewStateConsent(String email) {
+    return 'Agreed by $email';
+  }
+
+  @override
+  String get reviewStateWeb => 'Reviews and their notes are set up on the web.';
+
+  @override
+  String get reviewHistoryAsked => 'Review with AI requested';
+
+  @override
+  String get reviewHistoryDone => 'Reviewed with AI';
+
+  @override
+  String get reviewHistoryFailed => 'Review with AI failed';
+
+  @override
   String get securityRulesHint =>
       'Rules are written and switched on or off on the web.';
 

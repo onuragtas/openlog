@@ -11,12 +11,14 @@ import '../api/schema.g.dart';
 import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
+import '../security_review.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
 import 'host_screen.dart';
 import 'list_scaffold.dart';
 import 'pick_sheet.dart';
 import 'security_labels.dart';
+import 'security_review_section.dart';
 import 'security_timeline_screen.dart';
 import 'severity.dart';
 import 'theme.dart';
@@ -50,11 +52,17 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
     widget.id,
   );
 
+  late final SecurityReviewsController _reviews = widget.sections
+      .securityReviews(widget.id);
+
   @override
   void initState() {
     super.initState();
     _c.addListener(_report);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _c.refresh();
+      _reviews.refresh();
+    });
   }
 
   void _report() {
@@ -64,6 +72,7 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
   @override
   void dispose() {
     _c.dispose();
+    _reviews.dispose();
     super.dispose();
   }
 
@@ -209,6 +218,7 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
           ),
         ),
       const SizedBox(height: 16),
+      ReviewSection(controller: _reviews),
       KeyValue(name: l.securitySubject, value: subjectName(f.subject)),
       if (isHost)
         Align(
@@ -475,6 +485,9 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       'assigned' => l.securityHistoryAssigned,
       'note' => l.securityNote,
       'notified' => l.securityHistoryNotified,
+      'review_requested' => l.reviewHistoryAsked,
+      'reviewed' => l.reviewHistoryDone,
+      'review_failed' => l.reviewHistoryFailed,
       _ => h.kind,
     };
     final by = h.actorEmail.isNotEmpty
@@ -489,6 +502,11 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       if (h.kind == 'assigned') assignee.isEmpty ? l.securityNobody : assignee,
       if (h.kind == 'resolved' && d['reason'] == 'fixed')
         l.securityResolvedFixed,
+      if (h.kind == 'reviewed') ...[
+        reviewVerdict(l, '${d['verdict'] ?? ''}').$1,
+        l.reviewConfidence(int.tryParse('${d['confidence']}') ?? 0),
+      ],
+      if (h.kind == 'review_failed') reviewError(l, '${d['error'] ?? ''}'),
       if (h.kind == 'accepted') ...[
         if (d['owner'] != null) l.securityOwnerIs('${d['owner']}'),
         if (expires != null) l.securityExpiresOn(securityMoment(expires)),

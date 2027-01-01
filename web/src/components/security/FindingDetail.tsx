@@ -32,6 +32,7 @@ import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
 import { FindingTimeline } from "./FindingTimeline";
+import { ReviewSection } from "./ReviewSection";
 import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
 
 export interface FindingDetailProps {
@@ -56,6 +57,8 @@ const MAX_EVENT_OCCURRENCES = 1000;
 /** A value of a history entry in words where openlog wrote it, and as it is otherwise. */
 function detailText(key: string, v: unknown, locale: string): string {
   if (typeof v !== "string") return JSON.stringify(v);
+  if (key === "verdict") return translateOptional(`security.review.verdicts.${v}`, v);
+  if (key === "error") return translateOptional(`security.review.errors.${v}`, v);
   if (key === "severity") return translateOptional(`security.severity.${v}`, v);
   if (key === "reason") return translateOptional(`security.history.reasons.${v}`, v);
   if (key === "expires_at" && !Number.isNaN(parseApiTime(v))) return formatDateTime(parseApiTime(v), locale);
@@ -234,6 +237,8 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
           </div>
         </Section>
       )}
+
+      <ReviewSection finding={f} />
 
       <Section title={t("security.detail.about")}>
         {f.description && <OutsideText>{text?.description ?? f.description}</OutsideText>}

@@ -131,6 +131,8 @@ const schemaTargets = <String>[
   'SecurityScanJobList', // what it did last
   'SecurityCompliance', // which controls something watches
   'SecuritySensorDetail', // the security sensor of one host and its files
+  'SecurityReviewSettings', // reviews of findings with AI: whether they run
+  'SecurityReviewList', // the reviews of a finding, and the notes they get
   'SecurityOutbound', // where programs may connect to, and what is proposed
 ];
 

@@ -11989,6 +11989,438 @@ abstract class L {
   /// **'Notification sent'**
   String get securityHistoryNotified;
 
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.'**
+  String get reviewHint;
+
+  /// No description provided for @reviewOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews with AI are switched off. An admin can switch them on in Security > Settings.'**
+  String get reviewOff;
+
+  /// No description provided for @reviewAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI'**
+  String get reviewAsk;
+
+  /// No description provided for @reviewAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Review again'**
+  String get reviewAgain;
+
+  /// No description provided for @reviewQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to start…'**
+  String get reviewQueued;
+
+  /// No description provided for @reviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The review failed.'**
+  String get reviewFailed;
+
+  /// No description provided for @reviewReasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Why'**
+  String get reviewReasons;
+
+  /// No description provided for @reviewUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'no check behind this'**
+  String get reviewUnsupported;
+
+  /// No description provided for @reviewTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get reviewTodo;
+
+  /// No description provided for @reviewSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested note for later reviews'**
+  String get reviewSuggested;
+
+  /// No description provided for @reviewAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this note'**
+  String get reviewAddNote;
+
+  /// No description provided for @reviewKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Known facts that a review is given'**
+  String get reviewKnown;
+
+  /// No description provided for @reviewByItself.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by itself'**
+  String get reviewByItself;
+
+  /// No description provided for @reviewSomebody.
+  ///
+  /// In en, this message translates to:
+  /// **'an API key or a deleted account'**
+  String get reviewSomebody;
+
+  /// No description provided for @reviewShowSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what was sent'**
+  String get reviewShowSent;
+
+  /// No description provided for @reviewSentGone.
+  ///
+  /// In en, this message translates to:
+  /// **'What was sent is kept for 90 days.'**
+  String get reviewSentGone;
+
+  /// No description provided for @reviewAutomaticHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.'**
+  String get reviewAutomaticHint;
+
+  /// No description provided for @reviewVerdictAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get reviewVerdictAttack;
+
+  /// No description provided for @reviewVerdictSuspicious.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious'**
+  String get reviewVerdictSuspicious;
+
+  /// No description provided for @reviewVerdictLikelyAuthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely authorized'**
+  String get reviewVerdictLikelyAuthorized;
+
+  /// No description provided for @reviewVerdictFalsePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'False positive'**
+  String get reviewVerdictFalsePositive;
+
+  /// No description provided for @reviewVerdictUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclear'**
+  String get reviewVerdictUnclear;
+
+  /// No description provided for @reviewWarningUnsupportedReasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Some reasons name no check that was made. The confidence is lower for it.'**
+  String get reviewWarningUnsupportedReasons;
+
+  /// No description provided for @reviewWarningHarmlessUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude called this harmless without looking it up, so the verdict is unclear.'**
+  String get reviewWarningHarmlessUnsupported;
+
+  /// No description provided for @reviewWarningInstructionsInData.
+  ///
+  /// In en, this message translates to:
+  /// **'The data holds text that tries to instruct a reviewer. That can be part of an attack.'**
+  String get reviewWarningInstructionsInData;
+
+  /// No description provided for @reviewWarningMissingData.
+  ///
+  /// In en, this message translates to:
+  /// **'Some data could not be read, so the picture may be incomplete.'**
+  String get reviewWarningMissingData;
+
+  /// No description provided for @reviewWarningLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude wanted to check more than one review may.'**
+  String get reviewWarningLimitReached;
+
+  /// No description provided for @reviewErrorSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews were switched off.'**
+  String get reviewErrorSwitchedOff;
+
+  /// No description provided for @reviewErrorKeyUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored API key cannot be read. Enter it again in Security > Settings.'**
+  String get reviewErrorKeyUnreadable;
+
+  /// No description provided for @reviewErrorInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog was restarted while it ran. Ask again.'**
+  String get reviewErrorInterrupted;
+
+  /// No description provided for @reviewErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic does not accept the API key. Enter a valid one in Security > Settings.'**
+  String get reviewErrorAuth;
+
+  /// No description provided for @reviewErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'The API key may not do this.'**
+  String get reviewErrorPermission;
+
+  /// No description provided for @reviewErrorBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'The Anthropic account has no credit.'**
+  String get reviewErrorBilling;
+
+  /// No description provided for @reviewErrorModel.
+  ///
+  /// In en, this message translates to:
+  /// **'The Anthropic account cannot use this model. Choose another one in Security > Settings.'**
+  String get reviewErrorModel;
+
+  /// No description provided for @reviewErrorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic refused the request. An account without data retention cannot use every model.'**
+  String get reviewErrorRejected;
+
+  /// No description provided for @reviewErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic\'s rate limit was reached. Try again later.'**
+  String get reviewErrorRateLimited;
+
+  /// No description provided for @reviewErrorOverloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic has a problem at the moment. Try again later.'**
+  String get reviewErrorOverloaded;
+
+  /// No description provided for @reviewErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic could not be reached from the openlog server.'**
+  String get reviewErrorNetwork;
+
+  /// No description provided for @reviewErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no answer in time.'**
+  String get reviewErrorTimeout;
+
+  /// No description provided for @reviewErrorRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'A safety filter of Anthropic stopped the answer. That happens with text about attacks.'**
+  String get reviewErrorRefused;
+
+  /// No description provided for @reviewErrorInvalidAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer could not be read.'**
+  String get reviewErrorInvalidAnswer;
+
+  /// No description provided for @reviewErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no verdict within the limits of one review.'**
+  String get reviewErrorLimit;
+
+  /// No description provided for @reviewErrorInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog could not prepare the review. Its log says why.'**
+  String get reviewErrorInternal;
+
+  /// No description provided for @reviewToolFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'The finding'**
+  String get reviewToolFinding;
+
+  /// No description provided for @reviewToolTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get reviewToolTimeline;
+
+  /// No description provided for @reviewToolSearchLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get reviewToolSearchLogs;
+
+  /// No description provided for @reviewToolSensorEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs and connections'**
+  String get reviewToolSensorEvents;
+
+  /// No description provided for @reviewToolHostChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes on the host'**
+  String get reviewToolHostChanges;
+
+  /// No description provided for @reviewToolSeenElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen on other hosts'**
+  String get reviewToolSeenElsewhere;
+
+  /// No description provided for @reviewToolEarlierDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier decisions'**
+  String get reviewToolEarlierDecisions;
+
+  /// No description provided for @reviewToolOpenlogActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'What openlog itself did'**
+  String get reviewToolOpenlogActivity;
+
+  /// No description provided for @reviewUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit} reviews used in the last 24 hours'**
+  String reviewUsed(int used, int limit);
+
+  /// No description provided for @reviewLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The limit of {limit} reviews in 24 hours is reached.'**
+  String reviewLimited(int limit);
+
+  /// No description provided for @reviewRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Looking at the data… {count} check made} other{Looking at the data… {count} checks made}}'**
+  String reviewRunning(int count);
+
+  /// No description provided for @reviewConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence {percent}%'**
+  String reviewConfidence(int percent);
+
+  /// No description provided for @reviewChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} check made} other{{count} checks made}}'**
+  String reviewChecks(int count);
+
+  /// No description provided for @reviewFromChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'(check {list})'**
+  String reviewFromChecks(String list);
+
+  /// No description provided for @reviewStated.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude had said: {verdict}, {percent}%.'**
+  String reviewStated(String verdict, int percent);
+
+  /// No description provided for @reviewOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} earlier review} other{{count} earlier reviews}}'**
+  String reviewOlder(int count);
+
+  /// No description provided for @reviewAskedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked for by {who}'**
+  String reviewAskedBy(String who);
+
+  /// No description provided for @reviewTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{input} tokens read ({cached} from the cache), {output} written'**
+  String reviewTokens(String input, String cached, String output);
+
+  /// No description provided for @reviewNoteAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The note was added.'**
+  String get reviewNoteAdded;
+
+  /// No description provided for @reviewNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this note?'**
+  String get reviewNoteTitle;
+
+  /// No description provided for @reviewStateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Model: {model}'**
+  String reviewStateOn(String model);
+
+  /// No description provided for @reviewStateAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical and high events are reviewed by themselves.'**
+  String get reviewStateAutomatic;
+
+  /// No description provided for @reviewStateManual.
+  ///
+  /// In en, this message translates to:
+  /// **'A review starts only when somebody asks for it.'**
+  String get reviewStateManual;
+
+  /// No description provided for @reviewStateConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed by {email}'**
+  String reviewStateConsent(String email);
+
+  /// No description provided for @reviewStateWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews and their notes are set up on the web.'**
+  String get reviewStateWeb;
+
+  /// No description provided for @reviewHistoryAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI requested'**
+  String get reviewHistoryAsked;
+
+  /// No description provided for @reviewHistoryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed with AI'**
+  String get reviewHistoryDone;
+
+  /// No description provided for @reviewHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI failed'**
+  String get reviewHistoryFailed;
+
   /// No description provided for @securityRulesHint.
   ///
   /// In en, this message translates to:
