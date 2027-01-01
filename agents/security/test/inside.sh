@@ -70,6 +70,15 @@ upgrade)
 		dnf -y -q install logrotate at nginx >/dev/null 2>&1
 	fi
 	;;
+load)
+	# About 200 programs a second, each with a command line of its own.
+	end=$(($(date +%s) + $2)) n=0
+	while [ "$(date +%s)" -lt "$end" ]; do
+		i=0
+		while [ $i -lt 100 ]; do n=$((n + 1)) i=$((i + 1)); /bin/true "$n"; done
+		sleep 0.3
+	done
+	;;
 attack_key) echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f attacker@example.com" >>/root/.ssh/authorized_keys ;;
 attack_suid) cp "$(readlink -f /bin/sh)" /var/tmp/.sh && chmod 4755 /var/tmp/.sh ;;
 attack_sudoers) echo 'alice ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/90-alice && chmod 440 /etc/sudoers.d/90-alice ;;
@@ -89,7 +98,7 @@ s, _ = l.accept()
 import time; time.sleep(2)
 s.sendall(b"exit\n"); p.wait()'
 	;;
-attack_temp) cp /bin/true /tmp/kworker && /tmp/kworker ;;
+attack_temp) cp "$(readlink -f /bin/sh)" /tmp/kworker && /tmp/kworker -c : ;; # /bin/true is a script on some images
 attack_hidden_suid)
 	# Somewhere the quick walk does not look: seen when it is started.
 	mkdir -p /var/lib/.x && cp "$(readlink -f /bin/sh)" /var/lib/.x/sh && chmod 4755 /var/lib/.x/sh && setpriv --reuid alice --clear-groups /var/lib/.x/sh -c :

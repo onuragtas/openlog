@@ -16,7 +16,7 @@ type packages interface {
 	Busy() bool
 }
 
-// holdFor is how long a change that no package explains is held back while a package manager is running. Between writing a file and writing
+// holdFor is how long a change is held back while a package manager is running. Between writing a file and writing
 // down that it did, the package manager's own database disagrees with the disk, and an upgrade would look like an attack. The limit is there
 // because whoever has root can keep a package manager running.
 const holdFor = 3 * time.Minute
@@ -35,6 +35,7 @@ type tracker struct {
 type heldChange struct {
 	since   time.Time
 	file    sensorevent.File
+	before  *sensorevent.File // what it was first, when it changed more than once
 	removed bool
 }
 
@@ -94,7 +95,28 @@ func (t *tracker) pass(ctx context.Context, r files.Result, db packages, now tim
 		return changed, removed
 	}
 	busy := db.Busy()
-	if len(differ) > 0 {
+	wait := func(p string) (since time.Time, hold bool) {
+		h, held := t.held[p]
+		if !held {
+			h.since = now
+		}
+		return h.since, busy && now.Sub(h.since) < holdFor
+	}
+	due := differ[:0:0]
+	for _, f := range differ {
+		// Nothing is asked about it yet: the answer would be from before the upgrade.
+		if since, hold := wait(f.Path); hold {
+			h, held := t.held[f.Path]
+			if held && h.before == nil && !h.removed && !same(&h.file, &f) {
+				old := h.file
+				h.before = &old
+			}
+			t.held[f.Path] = heldChange{since: since, file: f, before: h.before}
+			continue
+		}
+		due = append(due, f)
+	}
+	if len(due) > 0 {
 		if t.category == sensorevent.CategorySystemd {
 			// Links are as good as the units they lead to, so the units have to be looked at with them.
 			db.Annotate(ctx, t.category, r.Files)
@@ -102,24 +124,22 @@ func (t *tracker) pass(ctx context.Context, r files.Result, db packages, now tim
 			for _, f := range r.Files {
 				at[f.Path] = f
 			}
-			for i := range differ {
-				differ[i] = at[differ[i].Path]
+			for i := range due {
+				due[i] = at[due[i].Path]
 			}
 		} else {
-			db.Annotate(ctx, t.category, differ)
+			db.Annotate(ctx, t.category, due)
 		}
 	}
-	for _, f := range differ {
-		h, held := t.held[f.Path]
-		if !f.Pristine && busy && (!held || now.Sub(h.since) < holdFor) {
-			if held && !h.removed && !same(&h.file, &f) {
-				changed = append(changed, h.file) // two different ones in a row: the first is not waited for any longer
+	for _, f := range due {
+		// What it was for a while in between is only worth a word when a package does not explain how it ended.
+		if h, held := t.held[f.Path]; held && !f.Pristine && !h.removed {
+			if h.before != nil {
+				changed = append(changed, *h.before)
 			}
-			if !held {
-				h.since = now
+			if !same(&h.file, &f) {
+				changed = append(changed, h.file)
 			}
-			t.held[f.Path] = heldChange{since: h.since, file: f}
-			continue
 		}
 		delete(t.held, f.Path)
 		t.known[f.Path] = f
@@ -135,11 +155,8 @@ func (t *tracker) pass(ctx context.Context, r files.Result, db packages, now tim
 		still := db.Owns(ctx, owned)
 		for _, p := range gone {
 			explained := t.known[p].Package != "" && !still[p]
-			if h, held := t.held[p]; !explained && busy && (!held || now.Sub(h.since) < holdFor) {
-				if !held {
-					h.since = now
-				}
-				t.held[p] = heldChange{since: h.since, removed: true}
+			if since, hold := wait(p); hold && !explained {
+				t.held[p] = heldChange{since: since, removed: true}
 				continue
 			}
 			delete(t.held, p)
@@ -148,6 +165,21 @@ func (t *tracker) pass(ctx context.Context, r files.Result, db packages, now tim
 		}
 	}
 	return changed, removed
+}
+
+// inOrder splits changes into reports that hold every path once: a report says what a file is, not what it was on the way.
+func inOrder(changed []sensorevent.File) [][]sensorevent.File {
+	var out [][]sensorevent.File
+	at := map[string]int{}
+	for _, f := range changed {
+		n := at[f.Path]
+		at[f.Path]++
+		if n == len(out) {
+			out = append(out, nil)
+		}
+		out[n] = append(out[n], f)
+	}
+	return out
 }
 
 // all is everything that was reported, for a complete report.

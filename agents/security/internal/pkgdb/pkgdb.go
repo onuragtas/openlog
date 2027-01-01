@@ -26,11 +26,14 @@ import (
 	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
 
-// DB reads the database of the host's package manager.
+// DB reads the database of the host's package manager. It is not safe for concurrent use.
 type DB struct {
 	Root string
 	// Run runs rpm; nil = exec.
 	Run func(ctx context.Context, args ...string) ([]byte, error)
+
+	rpmKnown map[string][]rpmFile
+	rpmStamp string
 }
 
 func (d *DB) abs(p string) string { return filepath.Join(d.Root+"/", p) }
@@ -308,63 +311,86 @@ func md5File(full string) string {
 
 // ---- rpm ----
 
-// rpm is asked and not read from its files: there are three formats of them, and the whole database does not fit into this process's memory
-// limit. It runs without the capabilities of the sensor (cmd/openlog-security-agent).
-func (d *DB) rpmRun(ctx context.Context, args ...string) ([]byte, error) {
+// rpm is asked and not read from its files: there are three formats of them. It is asked once for everything after the database has changed, and only what can matter
+// here is kept. Asking for single files (rpm -qf) does not work: rpm wants to look at the file, runs without the sensor's capabilities, and /etc/sudoers.d is closed to it.
+func (d *DB) rpmLines(ctx context.Context, fn func(line string)) error {
 	if d.Run != nil {
-		return d.Run(ctx, args...)
+		b, err := d.Run(ctx, "-qa", "--qf", rpmFormat)
+		for l := range strings.Lines(string(b)) {
+			fn(l)
+		}
+		return err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/rpm", args...)
+	cmd := exec.CommandContext(ctx, "/usr/bin/rpm", "-qa", "--qf", rpmFormat)
 	cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "HOME=/nonexistent"}
-	return cmd.Output()
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	sc := bufio.NewScanner(out)
+	sc.Buffer(make([]byte, 0, 16<<10), 1<<20)
+	for sc.Scan() {
+		fn(sc.Text())
+	}
+	return cmd.Wait()
 }
 
-const rpmFiles = `[%{=NAME}\t%{FILENAMES}\t%{FILEDIGESTS}\t%{FILEMODES:octal}\t%{FILEUSERNAME}\t%{FILEGROUPNAME}\t%{FILELINKTOS}\n]`
+const rpmFormat = `[%{=NAME}\t%{FILENAMES}\t%{FILEDIGESTS}\t%{FILEMODES:octal}\t%{FILEUSERNAME}\t%{FILEGROUPNAME}\t%{FILELINKTOS}\n]`
+
+// rpmPlaces are where watched files are, as norm writes them; setuid programs are kept wherever they are.
+var rpmPlaces = []string{"/etc/", "/lib/systemd/", "/lib/security/", "/lib64/security/", "/var/spool/cron/"}
+
+// rpmFile is one line of rpmFormat: package, path, digest, mode, owner, group, target.
+type rpmFile []string
+
+func (d *DB) rpmLoad(ctx context.Context) {
+	stamp := d.Stamp()
+	if d.rpmKnown != nil && d.rpmStamp == stamp {
+		return
+	}
+	known := map[string][]rpmFile{}
+	err := d.rpmLines(ctx, func(l string) {
+		w := strings.Split(strings.TrimRight(l, "\n"), "\t")
+		if len(w) != 7 {
+			return
+		}
+		p := norm(w[1])
+		mode, _ := strconv.ParseUint(w[3], 8, 32)
+		if mode&0o170000 == 0o040000 { // a directory
+			return
+		}
+		if mode&0o6000 != 0 || slices.ContainsFunc(rpmPlaces, func(place string) bool { return strings.HasPrefix(p, place) }) {
+			for i := range w {
+				w[i] = strings.Clone(w[i])
+			}
+			known[p] = append(known[p], w)
+		}
+	})
+	if err != nil {
+		return // what was known stays; the next question asks again
+	}
+	d.rpmKnown, d.rpmStamp = known, stamp
+}
 
 func (d *DB) rpm(ctx context.Context, files []sensorevent.File) {
-	want := map[string][]int{}
+	d.rpmLoad(ctx)
 	for i := range files {
-		want[norm(files[i].Path)] = append(want[norm(files[i].Path)], i)
-	}
-	pkgs := map[string]bool{}
-	for part := range slices.Chunk(files, 200) {
-		args := []string{"-qf", "--qf", `%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n`}
-		for _, f := range part {
-			args = append(args, f.Path)
-		}
-		out, _ := d.rpmRun(ctx, args...) // it fails when one file belongs to no package, and prints the others
-		for l := range strings.Lines(string(out)) {
-			if l = strings.TrimSpace(l); l != "" && !strings.Contains(l, " ") {
-				pkgs[l] = true
+		f := &files[i]
+		for _, w := range d.rpmKnown[norm(f.Path)] {
+			if f.Package == "" || !f.Pristine {
+				f.Package = w[0]
 			}
-		}
-	}
-	names := make([]string, 0, len(pkgs))
-	for p := range pkgs {
-		names = append(names, p)
-	}
-	slices.Sort(names)
-	for part := range slices.Chunk(names, 50) {
-		out, _ := d.rpmRun(ctx, append([]string{"-q", "--qf", rpmFiles}, part...)...)
-		for l := range strings.Lines(string(out)) {
-			w := strings.Split(strings.TrimRight(l, "\n"), "\t")
-			if len(w) != 7 {
-				continue
-			}
-			for _, i := range want[norm(w[1])] {
-				f := &files[i]
-				if f.Package == "" || !f.Pristine {
-					f.Package = w[0]
-				}
-				f.Pristine = f.Pristine || rpmSame(f, w)
-			}
+			f.Pristine = f.Pristine || rpmSame(f, w)
 		}
 	}
 }
 
-func rpmSame(f *sensorevent.File, w []string) bool {
+func rpmSame(f *sensorevent.File, w rpmFile) bool {
 	full, err := strconv.ParseUint(w[3], 8, 32)
 	if err != nil {
 		return false
@@ -395,6 +421,9 @@ func (d *DB) Busy() bool {
 		b, err := os.ReadFile(filepath.Join(dir, "comm"))
 		if err != nil || !slices.Contains(managers, strings.TrimSpace(string(b))) {
 			continue
+		}
+		if cmd, err := os.ReadFile(filepath.Join(dir, "cmdline")); err != nil || len(cmd) == 0 {
+			continue // it has ended, and nobody has collected it
 		}
 		if fi, err := os.Stat(dir); err == nil {
 			if st, ok := fi.Sys().(*syscall.Stat_t); ok && st.Uid == 0 {

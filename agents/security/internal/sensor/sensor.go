@@ -322,7 +322,15 @@ func (s *Sensor) pass(ctx context.Context, c *files.Collector, categories []stri
 			s.tellStatus()
 		}
 		if len(changed) > 0 || len(removed) > 0 {
-			s.report(sensorevent.Files{Category: category, Entries: changed, Removed: removed})
+			for i, entries := range append(inOrder(changed), nil) {
+				rep := sensorevent.Files{Category: category, Entries: entries}
+				if i == 0 {
+					rep.Removed = removed
+				}
+				if len(rep.Entries) > 0 || len(rep.Removed) > 0 {
+					s.report(rep)
+				}
+			}
 			s.log.Info("files changed", "category", category, "changed", len(changed), "removed", len(removed))
 			saved = false
 		}

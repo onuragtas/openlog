@@ -85,6 +85,7 @@ neither reads nor changes audit's rules, and works the same whether `auditd` run
 - Needs kernel 5.8 or newer with BTF (`/sys/kernel/btf/vmlinux`) and no lockdown. Without them files are still watched, and the sensor is shown as degraded (`openlog.sensor-degraded`) with the reason.
 - Of a process: program, masked command line, parent, user, who logged in at the start of the session, whether it has the setuid bit, has no file, talks to the network with its input or output, became root without a way to, runs in a container.
 - A process that ends within about a millisecond is reported with what the kernel said about it; its parent's path and its sockets may be missing.
+- `Image` of a script is its interpreter, as the kernel sees it; the script is in the command line.
 - Connections to the host itself are left out. UDP is not reported.
 
 **Budget.** Below 2% of one CPU (averaged over a minute) and 100 MB. When it goes over, it first stops telling command lines of the same program apart, then switches the eBPF programs off for 5 minutes. Files are never given up. Either is

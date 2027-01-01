@@ -5,6 +5,8 @@
 #   agents/security/test/run.sh up                 start PostgreSQL, Kafka, ClickHouse and openlog-allinone
 #   agents/security/test/run.sh scenarios IMAGE    harmless attacks in a container of IMAGE; prints how long each took to become a finding
 #   agents/security/test/run.sh upgrade IMAGE      an ordinary package upgrade and installation; nothing may become a finding
+#   agents/security/test/run.sh outage IMAGE       attacks while openlog cannot be reached, the sensor killed in between; every one must arrive afterwards
+#   agents/security/test/run.sh load IMAGE         200 programs a second for 8 minutes: what the sensor uses, and whether it says what it gave up
 #   agents/security/test/run.sh unit IMAGE PACKAGE the packaged service under systemd with its sandbox, in a container that runs systemd
 #   agents/security/test/run.sh down               remove everything this script started
 #
@@ -181,6 +183,60 @@ upgrade() {
 	echo "ok    no findings"
 }
 
+ready() { # IMAGE: a host with a baseline; sets c and id
+	build
+	c=$(host "$1")
+	start "$c"
+	for _ in $(seq 60); do docker exec "$c" test -s /run/openlog-infra-agent/host-id && break; sleep 1; done
+	id=$(host_id "$c")
+	baseline "$id"
+}
+
+outage() {
+	local c id
+	ready "$1"
+	kill -STOP "$(cat "$work/backend.pid")"
+	echo "$1: openlog does not answer"
+	docker exec "$c" sh /test/inside.sh attack_key
+	sleep 8
+	# Added and removed again before anybody could be told.
+	docker exec "$c" sh /test/inside.sh attack_sudoers
+	sleep 8
+	docker exec "$c" rm /etc/sudoers.d/90-alice
+	docker exec "$c" sh /test/inside.sh attack_shell
+	sleep 5
+	docker exec "$c" pkill -9 -x openlog-securit
+	docker exec "$c" sh -c 'echo "waiting in the queue: $(ls /var/lib/openlog-security-agent/queue | grep -c pb$) files"'
+	docker exec -d "$c" sh /test/inside.sh sensor
+	sleep 60
+	kill -CONT "$(cat "$work/backend.pid")"
+	if wait_sql 150 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id IN ('openlog.sensor-ssh-key', 'openlog.sensor-sudoers', 'openlog.sensor-reverse-shell') HAVING count(DISTINCT rule_id) = 3"; then
+		echo "ok    all three arrived"
+	else
+		echo "FAIL  after the outage:"
+		findings "$id"
+		return 1
+	fi
+	findings "$id"
+	sql "SELECT 'lost: ' || (status->>'lost') FROM security_sensors WHERE host_id = '$id'"
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+}
+
+load() {
+	local c id
+	ready "$1"
+	docker exec "$c" sh /test/inside.sh usage | head -1
+	docker exec -d "$c" sh /test/inside.sh load 480
+	for _ in $(seq 9); do
+		sleep 60
+		docker exec "$c" sh /test/inside.sh usage | head -1
+		sql "SELECT 'status: shedding ' || (status->>'shedding') || ', cpu ' || round((status->>'cpu_percent')::numeric, 1) || '%, memory ' || ((status->>'memory_bytes')::bigint >> 20) ||
+			' MB, lost ' || (status->>'lost') || ', shed ' || (status->>'shed') || ' ' || coalesce(status->>'shedding_reason', '') FROM security_sensors WHERE host_id = '$id'"
+	done
+	sql "SELECT severity, rule_id, item, status, title FROM security_findings WHERE subject_id = '$id'"
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+}
+
 unit() {
 	build
 	local c id from pkg
@@ -216,9 +272,11 @@ kernel)
 up) up ;;
 scenarios) scenarios "${2:?image}" ;;
 upgrade) upgrade "${2:?image}" ;;
+outage) outage "${2:?image}" ;;
+load) load "${2:?image}" ;;
 unit) unit "${2:?image}" "${3:?package}" ;;
 findings) sql "SELECT subject_name, severity, rule_id, item, title, status FROM security_findings ORDER BY first_seen_at" ;;
 sql) sql "$2" ;;
 down) down ;;
-*) sed -n '2,16p' "$0"; exit 2 ;;
+*) sed -n '2,18p' "$0"; exit 2 ;;
 esac

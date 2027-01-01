@@ -83,6 +83,7 @@ audit kurallarını okumaz ve değiştirmez; `auditd` çalışsa da çalışmasa
 - BTF'li (`/sys/kernel/btf/vmlinux`), lockdown'sız kernel 5.8 ya da yenisi gerekir. Yoksa dosyalar yine izlenir ve sensör nedeniyle birlikte kısıtlı görünür (`openlog.sensor-degraded`).
 - Süreç için: program, maskeli komut satırı, üst süreç, kullanıcı, oturumu kimin açtığı, setuid biti, dosyasının olup olmadığı, giriş ya da çıkışının ağa bağlı olup olmadığı, yolu yokken root olup olmadığı, container içinde olup olmadığı.
 - Bir milisaniye kadar yaşayan süreç, kernel'in söylediğiyle bildirilir; üst sürecinin yolu ve soketleri eksik olabilir.
+- Bir script'in `Image` değeri, kernel'in gördüğü gibi, yorumlayıcısıdır; script'in kendisi komut satırındadır.
 - Sunucunun kendisine açılan bağlantılar dışarıdadır. UDP bildirilmez.
 
 **Bütçe.** Bir CPU'nun %2'si (bir dakikalık ortalama) ve 100 MB altı. Aşınca önce aynı programın komut satırlarını ayırmayı bırakır, sonra eBPF programlarını 5 dakika kapatır. Dosyalardan hiçbir zaman vazgeçmez. İkisi de

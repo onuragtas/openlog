@@ -140,6 +140,9 @@ func testRows(tenant string, n int, now time.Time) map[string][][]any {
 			PlanHash: "h" + strconv.Itoa(i), DBSystem: "postgresql", HostID: host, DBName: "app", QueryText: "SELECT 1",
 			PlanFormat: "json", Plan: "{}", TotalCost: float64(i)}
 		rows[TableDBQueryPlans] = append(rows[TableDBQueryPlans], pl.Values())
+		se := SecurityEventRow{TenantID: tenant, HostID: host, HostName: host, Timestamp: ts, EventID: "e" + strconv.Itoa(i), Kind: "process",
+			Program: "/bin/true", CommandLine: "true", UserName: "root", Count: 1, Detail: "{}"}
+		rows[TableSecurityEvents] = append(rows[TableSecurityEvents], se.Values())
 	}
 	return rows
 }

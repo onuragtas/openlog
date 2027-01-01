@@ -70,7 +70,10 @@ func TestTracker(t *testing.T) {
 	db.busy = true
 	want("unpacked", result("/p=2", "/q=1", "/a=2"))
 	db.shipped["/p"] = "2"
-	want("recorded", result("/p=2", "/q=1", "/a=2"), "/p=2 true")
+	want("recorded", result("/p=2", "/q=1", "/a=2"))
+	db.busy = false
+	want("finished", result("/p=2", "/q=1", "/a=2"), "/p=2 true")
+	db.busy = true
 	// Somebody uses the noise: it is said when the package manager is done, or after a while.
 	want("held", result("/p=2", "/q=1", "/a=3"))
 	db.busy = false
@@ -79,6 +82,14 @@ func TestTracker(t *testing.T) {
 	want("held again", result("/p=2", "/q=1", "/a=4"))
 	now = now.Add(holdFor)
 	want("long enough", result("/p=2", "/q=1", "/a=4"), "/a=4 false")
+	want("held, one after the other", result("/p=2", "/q=1", "/a=6"))
+	want("held, one after the other", result("/p=2", "/q=1", "/a=7"))
+	db.busy = false
+	want("both are said", result("/p=2", "/q=1", "/a=7"), "/a=6 false", "/a=7 false")
+	db.busy = true
+	want("back to 4", result("/p=2", "/q=1", "/a=4"))
+	now = now.Add(holdFor)
+	want("back to 4", result("/p=2", "/q=1", "/a=4"), "/a=4 false")
 	want("held, and put back", result("/p=2", "/q=1", "/a=5"))
 	want("it was there", result("/p=2", "/q=1", "/a=4"), "/a=5 false")
 	db.busy = false
@@ -89,6 +100,20 @@ func TestTracker(t *testing.T) {
 	want("a file was deleted", result("/a=4"), "-/p false")
 	want("a directory that cannot be read", files.Result{Err: errors.New("x")})
 	want("and can again", result("/a=4"))
+}
+
+func TestInOrder(t *testing.T) {
+	var got []string
+	for _, r := range inOrder(result("/a=1", "/b=1", "/a=2", "/a=3").Files) {
+		s := ""
+		for _, f := range r {
+			s += f.Path + f.SHA256
+		}
+		got = append(got, s)
+	}
+	if !slices.Equal(got, []string{"/a1/b1", "/a2", "/a3"}) {
+		t.Errorf("%q", got)
+	}
 }
 
 func TestFolder(t *testing.T) {

@@ -74,10 +74,9 @@ func TestDpkg(t *testing.T) {
 func TestRPM(t *testing.T) {
 	root := t.TempDir()
 	put(t, root, "/var/lib/rpm/rpmdb.sqlite", "")
-	d := &DB{Root: root, Run: func(_ context.Context, args ...string) ([]byte, error) {
-		if args[0] == "-qf" {
-			return []byte("sudo-1-1.x86_64\nfile /etc/x is not owned by any package\n"), os.ErrInvalid
-		}
+	asked := 0
+	d := &DB{Root: root, Run: func(context.Context, ...string) ([]byte, error) {
+		asked++
 		return []byte(strings.Join([]string{"sudo", "/usr/bin/sudo", s2("sudo"), "0104111", "root", "root", ""}, "\t") + "\n" +
 			strings.Join([]string{"sudo", "/usr/lib/systemd/system/a.service", "", "0120777", "root", "root", "b.service"}, "\t") + "\n"), nil
 	}}
@@ -91,6 +90,10 @@ func TestRPM(t *testing.T) {
 			t.Errorf("%d: %+v", i, l[i])
 		}
 	}
+	d.Annotate(context.Background(), "", l)
+	if asked != 1 {
+		t.Errorf("rpm was asked %d times about a database that did not change", asked)
+	}
 	if l[2].Package != "sudo" || l[4].Package != "" {
 		t.Errorf("%+v", l)
 	}
@@ -98,7 +101,13 @@ func TestRPM(t *testing.T) {
 
 func TestBusy(t *testing.T) {
 	root := t.TempDir()
+	put(t, root, "/proc/11/comm", "dnf\n")
+	put(t, root, "/proc/11/cmdline", "")
+	if (&DB{Root: root}).Busy() {
+		t.Error("a zombie is not busy")
+	}
 	put(t, root, "/proc/12/comm", "dpkg\n")
+	put(t, root, "/proc/12/cmdline", "dpkg\x00-i")
 	if (&DB{Root: root}).Busy() != (os.Getuid() == 0) {
 		t.Error("only a package manager of root counts")
 	}
