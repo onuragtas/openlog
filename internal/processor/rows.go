@@ -22,7 +22,7 @@ const (
 // appears once its telemetry has been written. The re-link queue follows spans:
 // a queued minute's late spans are stored before the leader can read the row.
 var Tables = []string{TableMetrics, TableMetricExemplars, TableLogs, TableSpans, TableRelinkQueue, TableProfiles,
-	TableInventoryItems, TableInventorySnapshots, TableDBQueryStats, TableDBSessionSamples, TableDBQueryPlans,
+	TableInventoryItems, TableInventorySnapshots, TableDBQueryStats, TableDBSessionSamples, TableDBQueryPlans, TableServicePackages,
 	TableHosts, TableUsageIngest}
 
 // Columns per table; Values() of each row type follows the same order.
@@ -63,6 +63,9 @@ var Columns = map[string][]string{
 		"blocking_session_ids", "application", "client_address"},
 	TableDBQueryPlans: {"tenant_id", "captured_at", "instance", "fingerprint", "plan_hash", "db_system", "host_id", "db_name",
 		"query_text", "plan_format", "plan", "total_cost"},
+	// 0108_service_packages (packages.go, D-164)
+	TableServicePackages: {"tenant_id", "service_name", "service_namespace", "deployment_environment", "host_id", "ecosystem", "service_version",
+		"runtime", "reported_at", "names", "versions", "loaded", "truncated"},
 }
 
 // MetricRow is one data point.

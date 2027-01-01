@@ -143,6 +143,9 @@ func TestEveryEndpointIsTenantScoped(t *testing.T) {
 		"/api/v1/apm/map?environment=prod&namespace=shop",
 		"/api/v1/logs?service=orders&transaction=GET%20%2Forders&transaction_service=orders&span_id=00f067aa0ba902b7",
 		"/api/v1/logs?cursor=" + encodeLogCursor(logPos{ts: 1757757600000000000, key: 42}, 2),
+		// libraries of applications (app_vulnerabilities.go)
+		"/api/v1/service-vulnerabilities?service=orders&severity=high&q=lodash&sort=package",
+		"/api/v1/apm/services/orders/packages?environment=prod&q=lod",
 		// containers (containers.go)
 		"/api/v1/containers?host_id=h1&compose_project=shop&compose_service=orders&state=running&q=ord",
 		"/api/v1/containers/groups?host_id=h1",

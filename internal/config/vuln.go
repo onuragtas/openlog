@@ -11,6 +11,8 @@ type Vuln struct {
 	// Enabled offers /api/v1/vulnerabilities/* and runs the matcher on the api leader
 	// (OPENLOG_VULN_ENABLED; postgres auth mode only).
 	Enabled bool
+	// AppsEnabled also matches the libraries the language agents report (OPENLOG_VULN_APPS_ENABLED, D-164).
+	AppsEnabled bool
 	// FeedURL is where the OSV ecosystem exports are downloaded from (OPENLOG_VULN_FEED_URL). "off"
 	// (empty here) disables the download: the installation fills the catalog itself, which is what an air-gapped
 	// one does, and matching still runs against what is stored.
@@ -30,6 +32,7 @@ type Vuln struct {
 func loadVuln(p *parser) Vuln {
 	return Vuln{
 		Enabled:       p.bool("OPENLOG_VULN_ENABLED", true),
+		AppsEnabled:   p.bool("OPENLOG_VULN_APPS_ENABLED", true),
 		FeedURL:       feedURL(p, "OPENLOG_VULN_FEED_URL", "https://osv-vulnerabilities.storage.googleapis.com"),
 		KEVURL:        feedURL(p, "OPENLOG_VULN_KEV_URL", "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"),
 		EPSSURL:       feedURL(p, "OPENLOG_VULN_EPSS_URL", "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"),

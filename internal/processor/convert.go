@@ -51,6 +51,7 @@ type Rows struct {
 	DBQueryStats     []DBQueryStatRow
 	DBSessionSamples []DBSessionSampleRow
 	DBQueryPlans     []DBQueryPlanRow
+	ServicePackages  []ServicePackagesRow // packages.go
 	// RelinkQueue is filled by the processor after conversion (relink.go), not by the Add* methods.
 	RelinkQueue []RelinkQueueRow
 	hosts       map[[2]string]*HostRow
@@ -93,6 +94,8 @@ func (r *Rows) Len(table string) int {
 		return len(r.DBSessionSamples)
 	case TableDBQueryPlans:
 		return len(r.DBQueryPlans)
+	case TableServicePackages:
+		return len(r.ServicePackages)
 	case TableRelinkQueue:
 		return len(r.RelinkQueue)
 	case TableProfiles:
@@ -177,6 +180,11 @@ func (r *Rows) Values(table string) [][]any {
 		out = make([][]any, len(r.DBQueryPlans))
 		for i := range r.DBQueryPlans {
 			out[i] = r.DBQueryPlans[i].Values()
+		}
+	case TableServicePackages:
+		out = make([][]any, len(r.ServicePackages))
+		for i := range r.ServicePackages {
+			out[i] = r.ServicePackages[i].Values()
 		}
 	case TableRelinkQueue:
 		out = make([][]any, len(r.RelinkQueue))
@@ -452,6 +460,9 @@ func (r *Rows) AddLogs(tenant string, receivedAt time.Time, req *collogs.ExportL
 					continue
 				case EventDBQueryPlan:
 					r.addDBQueryPlan(tenant, ri, ts, lr.GetAttributes(), otlputil.AnyValueString(lr.GetBody()))
+					continue
+				case EventAppPackages:
+					r.addAppPackages(tenant, ri, ts, receivedAt, lr.GetAttributes(), otlputil.AnyValueString(lr.GetBody()))
 					continue
 				}
 				sev := lr.GetSeverityNumber()
