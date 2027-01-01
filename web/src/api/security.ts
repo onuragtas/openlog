@@ -129,3 +129,79 @@ export const securitySettingsQuery = () =>
 export async function updateSecuritySettings(input: SecuritySettings): Promise<SecuritySettings> {
   return unwrap(await api.PUT("/api/v1/security/settings", { body: input }));
 }
+
+// ---- openlog-scanner (docs/contracts/scanner.md, D-162) ----
+
+export type SecurityScanner = S["SecurityScanner"];
+export type SecurityScanSettings = S["SecurityScanSettings"];
+export type SecurityScanSettingsInput = S["SecurityScanSettingsInput"];
+export type SecurityScanTarget = S["SecurityScanTarget"];
+export type SecurityScanTargetInput = S["SecurityScanTargetInput"];
+export type SecurityScanTargetUpdate = S["SecurityScanTargetUpdate"];
+export type SecurityScanKind = S["SecurityScanKind"];
+export type SecurityScanJob = S["SecurityScanJob"];
+
+/** A running scan moves every half minute. */
+const SCANNER_REFRESH_MS = 15_000;
+
+export const securityScannerQuery = () =>
+  queryOptions({
+    queryKey: ["security", "scanner", "status"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/scanner", { signal })),
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export async function updateSecurityScanner(input: SecurityScanSettingsInput): Promise<SecurityScanSettings> {
+  return unwrap(await api.PUT("/api/v1/security/scanner/settings", { body: input }));
+}
+
+export const securityScanCandidatesQuery = () =>
+  queryOptions({
+    queryKey: ["security", "scanner", "candidates"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/scanner/candidates", { signal })),
+  });
+
+export const securityScanTargetsQuery = () =>
+  queryOptions({
+    queryKey: ["security", "scanner", "targets"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/scanner/targets", { signal })).targets,
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export async function createSecurityScanTarget(input: SecurityScanTargetInput): Promise<SecurityScanTarget> {
+  return unwrap(await api.POST("/api/v1/security/scanner/targets", { body: input }));
+}
+
+export async function updateSecurityScanTarget(id: string, input: SecurityScanTargetUpdate): Promise<SecurityScanTarget> {
+  return unwrap(await api.PUT("/api/v1/security/scanner/targets/{id}", { params: { path: { id } }, body: input }));
+}
+
+export async function deleteSecurityScanTarget(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/scanner/targets/{id}", { params: { path: { id } } }));
+}
+
+export async function verifySecurityScanTarget(id: string): Promise<SecurityScanTarget> {
+  return unwrap(await api.POST("/api/v1/security/scanner/targets/{id}/verify", { params: { path: { id } } }));
+}
+
+export async function runSecurityScanTarget(id: string): Promise<void> {
+  expectOk(await api.POST("/api/v1/security/scanner/targets/{id}/run", { params: { path: { id } } }));
+}
+
+export const securityScanJobsQuery = (page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "scanner", "jobs", page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/scanner/jobs", { params: { query: page }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: SCANNER_REFRESH_MS,
+  });
+
+export async function cancelSecurityScanJob(id: string): Promise<void> {
+  expectOk(await api.POST("/api/v1/security/scanner/jobs/{id}/cancel", { params: { path: { id } } }));
+}
+
+export const securityScanSuppressedQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["security", "scanner", "suppressed", id],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/scanner/jobs/{id}/suppressed", { params: { path: { id } }, signal })).events,
+  });

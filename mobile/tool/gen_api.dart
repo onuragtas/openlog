@@ -123,6 +123,8 @@ const schemaTargets = <String>[
   'SecurityFindingList', // what the log rules and the scanners found
   'SecurityFindingDetail', // one finding with its evidence and its history
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
+  'SecurityScanner', // openlog-scanner: whether it is there and when it may run
+  'SecurityScanJobList', // what it did last
 ];
 
 /// Schema names that would collide with something Flutter already owns.
@@ -230,6 +232,8 @@ const responseTargets = <String>[
   'post /api/v1/security/findings/status 200 SecurityStatusChange',
   'get /api/v1/security/exceptions 200 SecurityExceptionPage',
   'get /api/v1/security/scans 200 SecurityScanPage',
+  'get /api/v1/security/scanner/targets 200 SecurityScanTargetPage',
+  'get /api/v1/security/scanner/jobs/{id}/suppressed 200 SecurityScanSuppressedPage',
 ];
 
 void main(List<String> args) {

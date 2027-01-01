@@ -2767,6 +2767,265 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/scanner:
+    get:
+      tags: [security]
+      operationId: getSecurityScanner
+      description: Whether this installation offers scanning, the organization's scanner settings, and the scanners that asked for work (scanner.md). Admin or higher.
+      responses:
+        "200":
+          description: Scanner
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanner" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/scanner/settings:
+    put:
+      tags: [security]
+      operationId: updateSecurityScanner
+      description: >-
+        Full replacement. Switching scanning on needs consent_version, the version of the text about what a scan does (scanner.md §2) that the person agrees to, once per
+        version. Signed-in admins only. Audit events security.scanner.settings.update, security.scanner.consent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityScanSettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/candidates:
+    get:
+      tags: [security]
+      operationId: listSecurityScanCandidates
+      description: Hosts with the private addresses they reported in the last 24 hours and no other host has, and images that containers run. Signed-in admins only.
+      responses:
+        "200":
+          description: Candidates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanCandidates" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/targets:
+    get:
+      tags: [security]
+      operationId: listSecurityScanTargets
+      responses:
+        "200":
+          description: Targets
+          content:
+            application/json:
+              schema: { type: object, required: [targets], properties: { targets: { type: array, items: { $ref: "#/components/schemas/SecurityScanTarget" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    post:
+      tags: [security]
+      operationId: createSecurityScanTarget
+      description: >-
+        Allows a target. A host needs one private address that the host itself reports and no other host has. A domain is scanned only after it was proven (verify). Ranges,
+        loopback, link-local and cloud metadata addresses are refused. At most 100 targets. Signed-in admins only. Audit event security.scanner.target.create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityScanTargetInput" }
+      responses:
+        "201":
+          description: Target
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanTarget" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/targets/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: updateSecurityScanTarget
+      description: Audit event security.scanner.target.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityScanTargetUpdate" }
+      responses:
+        "200":
+          description: Target
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanTarget" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityScanTarget
+      description: Stops scanning it. Its findings stay as they are. Audit event security.scanner.target.delete.
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/targets/{id}/verify:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: verifySecurityScanTarget
+      description: Looks for the proof of a domain now. `verified_at` and `verify_error` say what came of it. Audit event security.scanner.target.verify.
+      responses:
+        "200":
+          description: Target
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanTarget" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/targets/{id}/run:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: runSecurityScanTarget
+      description: Makes its scans due now, outside the time window too. Audit event security.scanner.target.run.
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/jobs:
+    get:
+      tags: [security]
+      operationId: listSecurityScanJobs
+      description: Scans, newest first. Kept for 90 days.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: Scans
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanJobList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/jobs/{id}/suppressed:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: listSecurityScanSuppressed
+      description: Log lines that were not reported because this scan caused them (scanner.md §6).
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema: { type: object, required: [events], properties: { events: { type: array, items: { $ref: "#/components/schemas/SecurityScanSuppressedEvent" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/jobs/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: cancelSecurityScanJob
+      description: Asks the scanner to stop, which it does within a minute. The run is then partial. Audit event security.scanner.job.cancel.
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/claim:
+    post:
+      tags: [security]
+      operationId: claimSecurityScan
+      description: >-
+        openlog-scanner asks for the scan that is due. The target is checked again first. One scan runs at a time in an organization. Only an API key with the role scanner.
+        Audit event security.scanner.job.start.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityScanClaim" }
+      responses:
+        "200":
+          description: A scan, or why there is none
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityScanClaimed" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/security/scanner/jobs/{id}/heartbeat:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: heartbeatSecurityScan
+      description: Keeps the scan for two more minutes and says whether it has to stop. Only the API key that took it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { phase: { type: string }, progress: { type: integer, minimum: 0, maximum: 100 } } }
+      responses:
+        "200":
+          description: Go on or stop
+          content:
+            application/json:
+              schema: { type: object, required: [stop, reason], properties: { stop: { type: boolean }, reason: { type: string } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /api/v1/security/results:
     post:
       tags: [security]
@@ -6179,11 +6438,12 @@ paths:
                 name: { type: string, minLength: 1, maxLength: 200 }
                 role:
                   type: string
-                  enum: [viewer, member, admin, findings_writer]
+                  enum: [viewer, member, admin, findings_writer, scanner]
                   default: viewer
                   description: >-
                     What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys.
                     findings_writer can send results of a security scanner and do nothing else (D-161).
+                    scanner is for openlog-scanner: it takes the scan that is due and sends its results (D-162).
                     A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
                 expires_at:
                   type: [string, "null"]
@@ -9380,6 +9640,7 @@ components:
         exception:
           description: The running exception of an accepted finding
           oneOf: [{ $ref: "#/components/schemas/SecurityException" }, { type: "null" }]
+        notice: { type: string, description: "Has to be shown with the finding: the licence of the data it was made from asks for it (scanner.md §5). Absent for most" }
     SecurityFindingDetail:
       allOf:
         - { $ref: "#/components/schemas/SecurityFinding" }
@@ -9525,6 +9786,207 @@ components:
         digest_enabled: { type: boolean }
         digest_hour: { type: integer, minimum: 0, maximum: 23 }
         digest_timezone: { type: string }
+    SecurityScanKind: { type: string, enum: [host, domain, image, github] }
+    SecurityScanName: { type: string, enum: [openvas, nuclei, domain, trivy, github] }
+    SecurityScanWindow:
+      type: object
+      required: [start, end, days, timezone]
+      properties:
+        start: { type: string, description: "Time of the day, such as 01:00" }
+        end: { type: string, description: "At or before start: on the next day" }
+        days: { type: array, items: { type: integer, minimum: 0, maximum: 6 }, description: Days the window starts on; 0 = Sunday }
+        timezone: { type: string, description: IANA name }
+    SecurityScanSettingsInput:
+      type: object
+      required: [enabled, window, max_minutes, min_qod, source_addresses]
+      properties:
+        enabled: { type: boolean }
+        window: { $ref: "#/components/schemas/SecurityScanWindow" }
+        max_minutes: { type: integer, minimum: 5, maximum: 720, description: The longest one scan may take }
+        min_qod: { type: integer, minimum: 0, maximum: 100, description: "OpenVAS results of a lower quality of detection are left out (default 70)" }
+        source_addresses: { type: array, maxItems: 4, items: { type: string }, description: Single addresses that hosts see the scanner come from (scanner.md §6) }
+        consent_version: { type: integer, description: The version of the consent text the person agrees to with this request }
+    SecurityScanSettings:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityScanSettingsInput" }
+        - type: object
+          required: [consent_version, consent_email, consent_at]
+          properties:
+            consent_version: { type: integer, description: What was agreed to; 0 = nothing }
+            consent_email: { type: string }
+            consent_at: { type: [string, "null"], format: date-time }
+    SecurityScanner:
+      type: object
+      required: [available, consent_version, max_targets]
+      properties:
+        available: { type: boolean, description: "False in SaaS mode and with open sign-up; the other fields below are then absent" }
+        consent_version: { type: integer, description: The version of the consent text that is needed now }
+        max_targets: { type: integer }
+        settings: { $ref: "#/components/schemas/SecurityScanSettings" }
+        scanners:
+          type: array
+          description: Scanners that asked for work in the last week, newest first
+          items:
+            type: object
+            required: [instance, version, engines, state, last_seen_at]
+            properties:
+              instance: { type: string }
+              version: { type: string }
+              state: { type: string, description: "Why it does not take work, such as the machine's pressure; empty otherwise" }
+              last_seen_at: { type: string, format: date-time }
+              engines: { type: array, items: { $ref: "#/components/schemas/SecurityScanEngine" } }
+    SecurityScanEngine:
+      type: object
+      required: [scan, name, version, feed, ready, error]
+      properties:
+        scan: { type: string }
+        name: { type: string }
+        version: { type: string }
+        feed: { type: string, description: Version of its checks }
+        ready: { type: boolean }
+        error: { type: string }
+    SecurityScanCandidates:
+      type: object
+      required: [hosts, images]
+      properties:
+        hosts:
+          type: array
+          items:
+            type: object
+            required: [host_id, host_name, addresses]
+            properties:
+              host_id: { type: string }
+              host_name: { type: string }
+              addresses: { type: array, items: { type: string } }
+        images: { type: array, items: { type: string } }
+    SecurityScanOptions:
+      type: object
+      description: Used for domains only
+      properties:
+        expected_issuers: { type: array, maxItems: 20, items: { type: string }, description: "Certificate authorities of the domain, such as Let's Encrypt; certificates of others become high findings" }
+        dkim_selectors: { type: array, maxItems: 20, items: { type: string } }
+    SecurityScanTargetInput:
+      type: object
+      required: [kind, ref]
+      properties:
+        kind: { $ref: "#/components/schemas/SecurityScanKind" }
+        ref: { type: string, description: "host.id, domain name, image reference, or GitHub owner or owner/repository" }
+        address: { type: string, description: "kind host: one private address of the host" }
+        interval_days: { type: integer, minimum: 1, maximum: 90, default: 7 }
+        options: { $ref: "#/components/schemas/SecurityScanOptions" }
+    SecurityScanTargetUpdate:
+      type: object
+      required: [enabled, interval_days]
+      properties:
+        enabled: { type: boolean }
+        interval_days: { type: integer, minimum: 1, maximum: 90 }
+        options: { $ref: "#/components/schemas/SecurityScanOptions" }
+    SecurityScanTarget:
+      type: object
+      required: [id, kind, ref, name, address, options, enabled, interval_days, verified_at, verify_method, verify_error, proof, created_by_email, created_at, scans]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/SecurityScanKind" }
+        ref: { type: string }
+        name: { type: string }
+        address: { type: string }
+        options: { $ref: "#/components/schemas/SecurityScanOptions" }
+        enabled: { type: boolean }
+        interval_days: { type: integer }
+        verified_at: { type: [string, "null"], format: date-time, description: "kind domain: when the proof was last found; null = it is not scanned" }
+        verify_method: { type: string, enum: ["", dns, http] }
+        verify_error: { type: string }
+        proof:
+          description: "kind domain: publish value as a TXT record of record_name, or as the whole content of url"
+          oneOf:
+            - type: object
+              required: [record_name, url, value]
+              properties: { record_name: { type: string }, url: { type: string }, value: { type: string } }
+            - { type: "null" }
+        created_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        scans:
+          type: array
+          items:
+            type: object
+            required: [scan, next_run_at, requested, last_status, last_finished_at, last_complete_at]
+            properties:
+              scan: { $ref: "#/components/schemas/SecurityScanName" }
+              next_run_at: { type: string, format: date-time, description: Due from then on; it runs in the next time window }
+              requested: { type: boolean, description: Asked for by a person; does not wait for the window }
+              last_status: { type: string, enum: ["", complete, partial, failed] }
+              last_finished_at: { type: [string, "null"], format: date-time }
+              last_complete_at: { type: [string, "null"], format: date-time }
+    SecurityScanJob:
+      type: object
+      required: [id, target_id, kind, ref, name, scan, status, addresses, instance, started_at, deadline_at, finished_at, phase, progress, cancel_reason, error, findings, suppressed]
+      properties:
+        id: { type: string, format: uuid }
+        target_id: { type: string, description: Empty when the target was removed }
+        kind: { $ref: "#/components/schemas/SecurityScanKind" }
+        ref: { type: string }
+        name: { type: string }
+        scan: { $ref: "#/components/schemas/SecurityScanName" }
+        status: { type: string, enum: [running, complete, partial, failed] }
+        addresses: { type: array, items: { type: string }, description: What the scanner was allowed to connect to }
+        instance: { type: string }
+        started_at: { type: string, format: date-time }
+        deadline_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        phase: { type: string }
+        progress: { type: integer }
+        cancel_reason: { type: string }
+        error: { type: string, description: Why it is not complete }
+        findings: { type: integer }
+        suppressed: { type: integer, description: Log lines of the host that were not reported because this scan caused them }
+    SecurityScanJobList:
+      type: object
+      required: [jobs, total, has_more]
+      properties:
+        jobs: { type: array, items: { $ref: "#/components/schemas/SecurityScanJob" } }
+        total: { type: integer }
+        has_more: { type: boolean }
+    SecurityScanSuppressedEvent:
+      type: object
+      required: [rule_id, host_id, source_address, at, text]
+      properties:
+        rule_id: { type: string }
+        host_id: { type: string }
+        source_address: { type: string }
+        at: { type: string, format: date-time }
+        text: { type: string, description: The log line, masked; show it as plain text }
+    SecurityScanClaim:
+      type: object
+      required: [instance]
+      properties:
+        instance: { type: string }
+        version: { type: string }
+        state: { type: string }
+        paused: { type: boolean, description: Only report the state; do not take work }
+        engines: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/SecurityScanEngine" } }
+    SecurityScanClaimed:
+      type: object
+      required: [job, reason]
+      properties:
+        reason: { type: string }
+        job:
+          oneOf:
+            - type: object
+              required: [id, scan, kind, ref, name, scanner, scope, addresses, options, min_qod, started_at, deadline_at]
+              properties:
+                id: { type: string, format: uuid, description: The run id of its results }
+                scan: { $ref: "#/components/schemas/SecurityScanName" }
+                kind: { $ref: "#/components/schemas/SecurityScanKind" }
+                ref: { type: string }
+                name: { type: string }
+                scanner: { type: string, description: "run.scanner of its results, such as openlog-openvas" }
+                scope: { type: string, description: run.scope of its results }
+                addresses: { type: array, items: { type: string } }
+                options: { $ref: "#/components/schemas/SecurityScanOptions" }
+                min_qod: { type: integer }
+                started_at: { type: string, format: date-time }
+                deadline_at: { type: string, format: date-time }
+            - { type: "null" }
     SecurityScan:
       type: object
       required: [scanner, scope, last_status, last_started_at, last_finished_at, last_complete_at, next_due_at, overdue]
@@ -14219,7 +14681,7 @@ components:
               properties:
                 id: { type: string }
                 name: { type: string }
-                role: { type: string, enum: [viewer, member, admin, findings_writer] }
+                role: { type: string, enum: [viewer, member, admin, findings_writer, scanner] }
             - { type: "null" }
         organization:
           description: The organization of this request (X-Openlog-Org-Id or the default one); null without memberships.
@@ -14317,7 +14779,7 @@ components:
         id: { type: string }
         name: { type: string }
         prefix: { type: string }
-        role: { type: string, enum: [viewer, member, admin, findings_writer], description: "What the key may do (api.md \"Roles\", D-133); owner is not a key role" }
+        role: { type: string, enum: [viewer, member, admin, findings_writer, scanner], description: "What the key may do (api.md \"Roles\", D-133); owner is not a key role" }
         scope: { type: string, enum: [read, write], description: "Derived from role and kept for older clients: read for a viewer key, write for a member or admin key" }
         created_by_user_id: { type: string }
         created_by_email: { type: string }

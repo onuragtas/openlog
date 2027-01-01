@@ -3892,5 +3892,78 @@
   "vulnFixWont": "The distribution will not fix it",
   "vulnFixNone": "No fix published",
   "vulnNeedsSubscription": "{count, plural, =1{1 host can only get the fix with a subscription.} other{{count} hosts can only get the fix with a subscription.}}",
-  "@vulnNeedsSubscription": {"placeholders": {"count": {"type": "int"}}}
+  "@vulnNeedsSubscription": {"placeholders": {"count": {"type": "int"}}},
+  "securityScannerTitle": "openlog-scanner",
+  "securityScannerOff": "Scanning is switched off. What is scanned and when is chosen in the web console.",
+  "securityScannerNone": "No scanner has asked for work yet.",
+  "securityScannerWindow": "Scans between {start} and {end} ({zone})",
+  "@securityScannerWindow": {
+    "placeholders": {
+      "end": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "securityScannerReady": "Ready",
+  "securityScannerPaused": "Paused",
+  "securityScannerAway": "Silent",
+  "securityScannerNotReady": "Not ready: {names}",
+  "@securityScannerNotReady": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "securityScannerTargets": "Targets",
+  "securityScannerNoTargets": "No targets yet. Add them in the web console.",
+  "securityScannerUnproven": "Domain not proven",
+  "securityScannerTargetOff": "Off",
+  "securityScannerNeverRan": "Not scanned yet",
+  "securityScannerJobs": "Last runs",
+  "securityScannerNoJobs": "Nothing was scanned yet.",
+  "securityScannerMore": "Show more runs",
+  "securityScannerRunning": "Running, {percent}%",
+  "@securityScannerRunning": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "securityScannerFindings": "{count, plural, one{{count} finding} other{{count} findings}}",
+  "@securityScannerFindings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityScannerStop": "Stop",
+  "securityScannerStopTitle": "Stop this scan?",
+  "securityScannerStopBody": "What was found until now is kept. A stopped scan is partial and closes no finding.",
+  "securityScannerStopping": "Stopping",
+  "securityScannerSuppressed": "{count, plural, one{{count} log line of its own} other{{count} log lines of its own}}",
+  "@securityScannerSuppressed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityScannerSuppressedHint": "Lines in the host's log that this scan caused and that are therefore not reported as findings. A login that succeeded is always reported.",
+  "securityScanOpenvas": "Network services (OpenVAS)",
+  "securityScanNuclei": "Web exposure (Nuclei)",
+  "securityScanDomain": "Mail and certificate records",
+  "securityScanTrivy": "Image packages (Trivy)",
+  "securityScanGithub": "GitHub audit",
+  "securityScannerOthers": "Latest run per scanner and scope",
+  "roleScanner": "Scanner",
+  "roleScannerHint": "Only for openlog-scanner: takes the scan that is due and sends its results."
 }

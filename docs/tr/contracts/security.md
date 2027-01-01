@@ -61,12 +61,12 @@ için hedef yoktur.
 |---|---|---|
 | `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner |
 | `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
-| `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları |
+| `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları; elindeki tarama için `scanner` rolü |
 
 Bulgular bir organizasyonun zayıf yerlerini söyler; bu yüzden member ve viewer görmez. Yetkiler `internal/auth/roles.go` içindeki matrisin satırlarıdır;
 tek bir üyeye ayrıca verilemez.
 
-`findings_writer` yalnızca API anahtarları için bir roldür. Böyle bir anahtar sonuç gönderir, başka hiçbir şey yapamaz, okuyamaz da; tarayıcılarda bunu kullan.
+`findings_writer` yalnızca API anahtarları için bir roldür. Böyle bir anahtar sonuç gönderir, başka hiçbir şey yapamaz, okuyamaz da; kendi tarayıcılarında bunu kullan. openlog'un kendi tarayıcısının ayrı rolü ve yetkileri vardır ([scanner.md](/tr/contracts/scanner) §1).
 
 Audit log: `security.finding.view` (ayrıntının her okunuşu), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
@@ -148,6 +148,8 @@ uygulamalar dışarıda kalır, çünkü yazdıkları host hakkında bir şey ka
 `logs.files`; ikisi de varsayılan olarak kapalı); **bunlar olmadan hiçbir kural eşleşemez**. Yerel bir kullanıcının başka bir program adıyla yazdığı satır
 (`logger -t sshd`) journal'da tanınır, dosyada tanınmaz. Başkalarının loglarını syslog ile toplayan host, kendisi olarak raporlanır.
 
+openlog'un kendi tarayıcısının tarama sırasında host logunda yol açtıkları dar koşullarla dışarıda bırakılır ve taramayla birlikte saklanır ([scanner.md](/tr/contracts/scanner) §6).
+
 `openlog-alert` her organizasyonu dakikada bir, iki akışta (yerleşik ve kendi kuralları) değerlendirir; her akış lease ile tek pod'a aittir
 (`security_rule_streams`). Hiçbir şey kaçmaz, hiçbir şey iki kez sayılmaz:
 
@@ -202,7 +204,7 @@ curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&
 
 | `run` alanı | Anlamı |
 |---|---|
-| `scanner` | araç, `a-z0-9._-`; bulgularının `source` değeri. `rules` ve `openlog` ayrılmıştır |
+| `scanner` | araç, `a-z0-9._-`; bulgularının `source` değeri. `rules`, `openlog` ve `openlog-` ile başlayan adlar ayrılmıştır |
 | `id` | tarayıcının bu çalışmaya verdiği id. Bitmiş bir çalışmayı yeniden göndermek hiçbir şeyi değiştirmez (`duplicate: true`) |
 | `scope` | nelere bakıldığını söyleyen 1–100 ad. Her bulgu bunlardan birindedir |
 | `status` | `complete`: kapsamdaki her şeye bakıldı. `partial`: bir kısmına. `failed`: hiçbir sonuç çıkarılamaz |
@@ -219,6 +221,8 @@ curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&
 **SARIF.** Kimlik kural, dosya ve fingerprint'tir, hiçbir zaman satır değildir; bir kuralın bir dosyadaki fingerprint'siz sonuçları, satırlarını listeleyen tek
 bulgudur. Önem `security-severity` değerinden (9, 7, 4), yoksa `level`'dan gelir. Bastırılmış, geçmiş ve artık olmayan sonuçlar alınmaz. Aracının başarısız
 olduğunu söyleyen ya da `results` içermeyen dosya, `status` ne derse desin `partial` kaydedilir.
+
+[openlog-scanner](/tr/contracts/scanner) kendi taramaları için aynı biçimi kullanır.
 
 ### 7.1 openlog içindeki kod için {#_7-1-for-code-inside-openlog}
 

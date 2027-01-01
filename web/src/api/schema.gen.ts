@@ -1630,6 +1630,223 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/scanner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether this installation offers scanning, the organization's scanner settings, and the scanners that asked for work (scanner.md). Admin or higher. */
+        get: operations["getSecurityScanner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Full replacement. Switching scanning on needs consent_version, the version of the text about what a scan does (scanner.md §2) that the person agrees to, once per version. Signed-in admins only. Audit events security.scanner.settings.update, security.scanner.consent. */
+        put: operations["updateSecurityScanner"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Hosts with the private addresses they reported in the last 24 hours and no other host has, and images that containers run. Signed-in admins only. */
+        get: operations["listSecurityScanCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSecurityScanTargets"];
+        put?: never;
+        /** @description Allows a target. A host needs one private address that the host itself reports and no other host has. A domain is scanned only after it was proven (verify). Ranges, loopback, link-local and cloud metadata addresses are refused. At most 100 targets. Signed-in admins only. Audit event security.scanner.target.create. */
+        post: operations["createSecurityScanTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/targets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Audit event security.scanner.target.update. */
+        put: operations["updateSecurityScanTarget"];
+        post?: never;
+        /** @description Stops scanning it. Its findings stay as they are. Audit event security.scanner.target.delete. */
+        delete: operations["deleteSecurityScanTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/targets/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Looks for the proof of a domain now. `verified_at` and `verify_error` say what came of it. Audit event security.scanner.target.verify. */
+        post: operations["verifySecurityScanTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/targets/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Makes its scans due now, outside the time window too. Audit event security.scanner.target.run. */
+        post: operations["runSecurityScanTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Scans, newest first. Kept for 90 days. */
+        get: operations["listSecurityScanJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/jobs/{id}/suppressed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Log lines that were not reported because this scan caused them (scanner.md §6). */
+        get: operations["listSecurityScanSuppressed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Asks the scanner to stop, which it does within a minute. The run is then partial. Audit event security.scanner.job.cancel. */
+        post: operations["cancelSecurityScanJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-scanner asks for the scan that is due. The target is checked again first. One scan runs at a time in an organization. Only an API key with the role scanner. Audit event security.scanner.job.start. */
+        post: operations["claimSecurityScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/jobs/{id}/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Keeps the scan for two more minutes and says whether it has to stop. Only the API key that took it. */
+        post: operations["heartbeatSecurityScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/results": {
         parameters: {
             query?: never;
@@ -5783,6 +6000,8 @@ export interface components {
             overdue: boolean;
             /** @description The running exception of an accepted finding */
             exception: components["schemas"]["SecurityException"] | null;
+            /** @description Has to be shown with the finding: the licence of the data it was made from asks for it (scanner.md §5). Absent for most */
+            notice?: string;
         };
         SecurityFindingDetail: components["schemas"]["SecurityFinding"] & {
             description: string;
@@ -5937,6 +6156,215 @@ export interface components {
             digest_enabled: boolean;
             digest_hour: number;
             digest_timezone: string;
+        };
+        /** @enum {string} */
+        SecurityScanKind: "host" | "domain" | "image" | "github";
+        /** @enum {string} */
+        SecurityScanName: "openvas" | "nuclei" | "domain" | "trivy" | "github";
+        SecurityScanWindow: {
+            /** @description Time of the day, such as 01:00 */
+            start: string;
+            /** @description At or before start: on the next day */
+            end: string;
+            /** @description Days the window starts on; 0 = Sunday */
+            days: number[];
+            /** @description IANA name */
+            timezone: string;
+        };
+        SecurityScanSettingsInput: {
+            enabled: boolean;
+            window: components["schemas"]["SecurityScanWindow"];
+            /** @description The longest one scan may take */
+            max_minutes: number;
+            /** @description OpenVAS results of a lower quality of detection are left out (default 70) */
+            min_qod: number;
+            /** @description Single addresses that hosts see the scanner come from (scanner.md §6) */
+            source_addresses: string[];
+            /** @description The version of the consent text the person agrees to with this request */
+            consent_version?: number;
+        };
+        SecurityScanSettings: components["schemas"]["SecurityScanSettingsInput"] & {
+            /** @description What was agreed to; 0 = nothing */
+            consent_version: number;
+            consent_email: string;
+            /** Format: date-time */
+            consent_at: string | null;
+        };
+        SecurityScanner: {
+            /** @description False in SaaS mode and with open sign-up; the other fields below are then absent */
+            available: boolean;
+            /** @description The version of the consent text that is needed now */
+            consent_version: number;
+            max_targets: number;
+            settings?: components["schemas"]["SecurityScanSettings"];
+            /** @description Scanners that asked for work in the last week, newest first */
+            scanners?: {
+                instance: string;
+                version: string;
+                /** @description Why it does not take work, such as the machine's pressure; empty otherwise */
+                state: string;
+                /** Format: date-time */
+                last_seen_at: string;
+                engines: components["schemas"]["SecurityScanEngine"][];
+            }[];
+        };
+        SecurityScanEngine: {
+            scan: string;
+            name: string;
+            version: string;
+            /** @description Version of its checks */
+            feed: string;
+            ready: boolean;
+            error: string;
+        };
+        SecurityScanCandidates: {
+            hosts: {
+                host_id: string;
+                host_name: string;
+                addresses: string[];
+            }[];
+            images: string[];
+        };
+        /** @description Used for domains only */
+        SecurityScanOptions: {
+            /** @description Certificate authorities of the domain, such as Let's Encrypt; certificates of others become high findings */
+            expected_issuers?: string[];
+            dkim_selectors?: string[];
+        };
+        SecurityScanTargetInput: {
+            kind: components["schemas"]["SecurityScanKind"];
+            /** @description host.id, domain name, image reference, or GitHub owner or owner/repository */
+            ref: string;
+            /** @description kind host: one private address of the host */
+            address?: string;
+            /** @default 7 */
+            interval_days: number;
+            options?: components["schemas"]["SecurityScanOptions"];
+        };
+        SecurityScanTargetUpdate: {
+            enabled: boolean;
+            interval_days: number;
+            options?: components["schemas"]["SecurityScanOptions"];
+        };
+        SecurityScanTarget: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["SecurityScanKind"];
+            ref: string;
+            name: string;
+            address: string;
+            options: components["schemas"]["SecurityScanOptions"];
+            enabled: boolean;
+            interval_days: number;
+            /**
+             * Format: date-time
+             * @description kind domain: when the proof was last found; null = it is not scanned
+             */
+            verified_at: string | null;
+            /** @enum {string} */
+            verify_method: "" | "dns" | "http";
+            verify_error: string;
+            /** @description kind domain: publish value as a TXT record of record_name, or as the whole content of url */
+            proof: {
+                record_name: string;
+                url: string;
+                value: string;
+            } | null;
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            scans: {
+                scan: components["schemas"]["SecurityScanName"];
+                /**
+                 * Format: date-time
+                 * @description Due from then on; it runs in the next time window
+                 */
+                next_run_at: string;
+                /** @description Asked for by a person; does not wait for the window */
+                requested: boolean;
+                /** @enum {string} */
+                last_status: "" | "complete" | "partial" | "failed";
+                /** Format: date-time */
+                last_finished_at: string | null;
+                /** Format: date-time */
+                last_complete_at: string | null;
+            }[];
+        };
+        SecurityScanJob: {
+            /** Format: uuid */
+            id: string;
+            /** @description Empty when the target was removed */
+            target_id: string;
+            kind: components["schemas"]["SecurityScanKind"];
+            ref: string;
+            name: string;
+            scan: components["schemas"]["SecurityScanName"];
+            /** @enum {string} */
+            status: "running" | "complete" | "partial" | "failed";
+            /** @description What the scanner was allowed to connect to */
+            addresses: string[];
+            instance: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            deadline_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            phase: string;
+            progress: number;
+            cancel_reason: string;
+            /** @description Why it is not complete */
+            error: string;
+            findings: number;
+            /** @description Log lines of the host that were not reported because this scan caused them */
+            suppressed: number;
+        };
+        SecurityScanJobList: {
+            jobs: components["schemas"]["SecurityScanJob"][];
+            total: number;
+            has_more: boolean;
+        };
+        SecurityScanSuppressedEvent: {
+            rule_id: string;
+            host_id: string;
+            source_address: string;
+            /** Format: date-time */
+            at: string;
+            /** @description The log line */
+            text: string;
+        };
+        SecurityScanClaim: {
+            instance: string;
+            version?: string;
+            state?: string;
+            /** @description Only report the state; do not take work */
+            paused?: boolean;
+            engines?: components["schemas"]["SecurityScanEngine"][];
+        };
+        SecurityScanClaimed: {
+            reason: string;
+            job: {
+                /**
+                 * Format: uuid
+                 * @description The run id of its results
+                 */
+                id: string;
+                scan: components["schemas"]["SecurityScanName"];
+                kind: components["schemas"]["SecurityScanKind"];
+                ref: string;
+                name: string;
+                /** @description run.scanner of its results, such as openlog-openvas */
+                scanner: string;
+                /** @description run.scope of its results */
+                scope: string;
+                addresses: string[];
+                options: components["schemas"]["SecurityScanOptions"];
+                min_qod: number;
+                /** Format: date-time */
+                started_at: string;
+                /** Format: date-time */
+                deadline_at: string;
+            } | null;
         };
         SecurityScan: {
             scanner: string;
@@ -10044,7 +10472,7 @@ export interface components {
                 id: string;
                 name: string;
                 /** @enum {string} */
-                role: "viewer" | "member" | "admin" | "findings_writer";
+                role: "viewer" | "member" | "admin" | "findings_writer" | "scanner";
             } | null;
             /** @description The organization of this request (X-Openlog-Org-Id or the default one); null without memberships. */
             organization: components["schemas"]["OrgRef"] | null;
@@ -10117,7 +10545,7 @@ export interface components {
              * @description What the key may do (api.md "Roles", D-133); owner is not a key role
              * @enum {string}
              */
-            role: "viewer" | "member" | "admin" | "findings_writer";
+            role: "viewer" | "member" | "admin" | "findings_writer" | "scanner";
             /**
              * @description Derived from role and kept for older clients: read for a viewer key, write for a member or admin key
              * @enum {string}
@@ -15535,6 +15963,389 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getSecurityScanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scanner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanner"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityScanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityScanSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityScanCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Candidates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanCandidates"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityScanTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Targets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        targets: components["schemas"]["SecurityScanTarget"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    createSecurityScanTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityScanTargetInput"];
+            };
+        };
+        responses: {
+            /** @description Target */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanTarget"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateSecurityScanTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityScanTargetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Target */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanTarget"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteSecurityScanTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    verifySecurityScanTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanTarget"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    runSecurityScanTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityScanJobs: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scans */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanJobList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityScanSuppressed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events: components["schemas"]["SecurityScanSuppressedEvent"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelSecurityScanJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    claimSecurityScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityScanClaim"];
+            };
+        };
+        responses: {
+            /** @description A scan, or why there is none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScanClaimed"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    heartbeatSecurityScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phase?: string;
+                    progress?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Go on or stop */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stop: boolean;
+                        reason: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     ingestSecurityResults: {
         parameters: {
             query?: never;
@@ -19897,11 +20708,11 @@ export interface operations {
                 "application/json": {
                     name: string;
                     /**
-                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. findings_writer can send results of a security scanner and do nothing else (D-161). A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
+                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. findings_writer can send results of a security scanner and do nothing else (D-161). scanner is for openlog-scanner: it takes the scan that is due and sends its results (D-162). A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
                      * @default viewer
                      * @enum {string}
                      */
-                    role?: "viewer" | "member" | "admin" | "findings_writer";
+                    role?: "viewer" | "member" | "admin" | "findings_writer" | "scanner";
                     /** @description RFC3339 or unix milliseconds, in the future */
                     expires_at?: string | null;
                 };

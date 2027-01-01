@@ -342,7 +342,7 @@ supported (public images or a mirror reachable without auth).
 files of install-server.sh installations, and — since 0.1.26, with `OPENLOG_UPDATER_SELF_UPDATE` — the `openlog-updater`
 container itself ([Updater self-update](#updater-self-update)).
 
-**Not updated automatically:** `bootstrap`, `loadgen`, `openlog-renderer`, third-party images (Kafka, ClickHouse,
+**Not updated automatically:** `bootstrap`, `loadgen`, `openlog-renderer`, `openlog-scanner`, third-party images (Kafka, ClickHouse,
 PostgreSQL), the updater container with `OPENLOG_UPDATER_SELF_UPDATE=off` (or `auto` outside install-server.sh
 installations: notice `updater_outdated`), and updater containers older than 0.1.26 (run install-server.sh or
 `docker compose --profile updater up -d openlog-updater` once).

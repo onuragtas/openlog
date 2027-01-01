@@ -1,0 +1,118 @@
+package scanner
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// PressureLimits say when the machine is too busy for a scan: the share of time, in percent, in which something had to wait for a
+// resource (Linux pressure stall information). /proc/pressure is the whole machine's, inside a container too.
+type PressureLimits struct {
+	CPU, Memory, IO float64
+	// Required: without the information nothing is scanned.
+	Required bool
+}
+
+// idleEnough: with this much of the processors idle, waiting for a processor is not the machine's problem. A container that uses up its
+// own CPU limit counts as waiting in the numbers of the whole machine, so a scan would otherwise stop itself.
+const idleEnough = 15.0
+
+// Pressure reads the machine's pressure.
+type Pressure struct {
+	limits PressureLimits
+	proc   string
+	last   cpuTimes
+	at     time.Time
+	idle   float64 // percent since the reading before; -1 = unknown
+}
+
+// NewPressure creates a reader; proc is normally /proc.
+func NewPressure(limits PressureLimits, proc string) *Pressure {
+	p := &Pressure{limits: limits, proc: proc, idle: -1}
+	p.last, _ = readCPU(filepath.Join(proc, "stat"))
+	p.at = time.Now()
+	return p
+}
+
+type cpuTimes struct{ idle, total float64 }
+
+func readCPU(path string) (cpuTimes, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return cpuTimes{}, err
+	}
+	line, _, _ := strings.Cut(string(b), "\n")
+	f := strings.Fields(line)
+	if len(f) < 6 || f[0] != "cpu" {
+		return cpuTimes{}, fmt.Errorf("%s: unexpected format", path)
+	}
+	var t cpuTimes
+	for i, v := range f[1:min(len(f), 9)] { // guest time is part of user time
+		n, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return t, err
+		}
+		t.total += n
+		if i == 3 || i == 4 { // idle, iowait
+			t.idle += n
+		}
+	}
+	return t, nil
+}
+
+// psi returns the share of time in which some task, or for memory every task, waited. window is avg10 or avg60.
+func psi(path, kind, window string) (float64, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0, err
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		f := strings.Fields(line)
+		if len(f) == 0 || f[0] != kind {
+			continue
+		}
+		for _, v := range f[1:] {
+			if n, ok := strings.CutPrefix(v, window+"="); ok {
+				return strconv.ParseFloat(n, 64)
+			}
+		}
+	}
+	return 0, fmt.Errorf("%s has no %s %s", path, kind, window)
+}
+
+// Busy returns why no scan should run now, "" when one may. To start, the last minute counts; a running scan is stopped by the last ten
+// seconds.
+func (p *Pressure) Busy(running bool) string {
+	if now := time.Now(); now.Sub(p.at) >= time.Second {
+		if t, err := readCPU(filepath.Join(p.proc, "stat")); err == nil && t.total > p.last.total {
+			p.idle = 100 * (t.idle - p.last.idle) / (t.total - p.last.total)
+			p.last, p.at = t, now
+		}
+	}
+	windows := []string{"avg10", "avg60"}
+	if running {
+		windows = windows[:1]
+	}
+	for _, r := range []struct {
+		name, kind string
+		limit      float64
+	}{{"memory", "full", p.limits.Memory}, {"io", "full", p.limits.IO}, {"cpu", "some", p.limits.CPU}} {
+		for _, w := range windows {
+			v, err := psi(filepath.Join(p.proc, "pressure", r.name), r.kind, w)
+			if err != nil {
+				if !p.limits.Required {
+					return ""
+				}
+				return "the machine's pressure is not known (" + err.Error() + "); see OPENLOG_SCANNER_PRESSURE_REQUIRED"
+			}
+			if v > r.limit && (r.name != "cpu" || p.idle < idleEnough) {
+				return fmt.Sprintf("%s pressure is %.0f%% (limit %.0f%%)", r.name, v, r.limit)
+			}
+		}
+	}
+	return ""
+}

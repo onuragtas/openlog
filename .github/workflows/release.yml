@@ -32,6 +32,8 @@ env:
   IMAGE: ghcr.io/onuragtas/openlog
   # Report chart renderer (headless Chromium, D-097): Dockerfile target `renderer`.
   RENDERER_IMAGE: ghcr.io/onuragtas/openlog-renderer
+  # Security scanner (D-162): Dockerfile target `scanner`.
+  SCANNER_IMAGE: ghcr.io/onuragtas/openlog-scanner
 
 jobs:
   prepare:
@@ -172,6 +174,29 @@ jobs:
             DATE=${{ needs.prepare.outputs.date }}
           cache-from: type=gha,scope=renderer
           cache-to: type=gha,mode=max,scope=renderer
+      # openlog-scanner: Go cross-compiled on the runner, Trivy and Nuclei as their projects publish them, checked by SHA-256.
+      - id: build-scanner
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          target: scanner
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.SCANNER_IMAGE }}:${{ needs.prepare.outputs.version }}
+            ${{ needs.prepare.outputs.channel == 'stable' && format('{0}:latest', env.SCANNER_IMAGE) || '' }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0-only AND Apache-2.0 AND MIT
+            org.opencontainers.image.title=openlog-scanner
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.version }}
+            COMMIT=${{ needs.prepare.outputs.commit }}
+            DATE=${{ needs.prepare.outputs.date }}
+          cache-from: type=gha,scope=scanner
+          cache-to: type=gha,mode=max,scope=scanner
 
   # Infra agent container image (agents/infra/Dockerfile), the image the Add data "Docker" card runs
   # (web/src/lib/install-commands.ts). Containers never update themselves; users move the tag.

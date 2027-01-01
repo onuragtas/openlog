@@ -17,7 +17,7 @@ import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, Tabl
 import { formatNumber } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import { FINDING_KINDS, findingsFilter, SECURITY_PAGE_SIZES, SECURITY_SEVERITIES, STATUS_FILTERS, subjectText, type FindingKind, type FindingsSearch, type StatusFilter } from "@/lib/security";
-import { DueText, FindingStatusBadge, SecuritySeverityBadge } from "./parts";
+import { DueText, FindingStatusBadge, SecuritySeverityBadge, SourceNotice } from "./parts";
 
 export interface FindingsListProps {
   search: FindingsSearch;
@@ -253,6 +253,9 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
                   ))}
                 </TableBody>
               </Table>
+              <div className="px-3 py-2 empty:hidden">
+                <SourceNotice notice={findings.find((f) => f.notice)?.notice} />
+              </div>
               <ListPager list={list} count={findings.length} hasMore={q.data.has_more} sizes={SECURITY_PAGE_SIZES} />
             </>
           )}

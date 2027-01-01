@@ -1,0 +1,249 @@
+{{- /* openlog-scanner (D-162, docs/operations/scanner.md). */ -}}
+{{- if .Values.scanner.enabled }}
+{{- $s := .Values.scanner }}
+{{- $ov := $s.openvas }}
+{{- $ctx := dict "root" . "component" "scanner" "values" $s }}
+{{- $apiCtx := dict "root" . "component" "api" }}
+{{- $name := include "openlog.componentName" $ctx }}
+{{- $secret := default (printf "%s-scanner" (include "openlog.fullname" .)) $s.existingSecret.name }}
+{{- if not (or $s.apiKey $s.existingSecret.name) }}
+{{- fail "scanner.enabled requires scanner.apiKey (an openlog API key with the role scanner) or scanner.existingSecret.name" }}
+{{- end }}
+{{- if not $s.existingSecret.name }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secret }}
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+type: Opaque
+data:
+  {{ $s.existingSecret.key }}: {{ $s.apiKey | b64enc | quote }}
+{{- end }}
+{{- if $ov.enabled }}
+---
+# What openlog-scanner and the engine in the same pod use to recognize each other, and what the engine keeps running scans encrypted with.
+# The engine listens on the pod's loopback interface only, so neither protects anything beyond the pod.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}-openvas
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+type: Opaque
+data:
+  {{- $old := (lookup "v1" "Secret" .Release.Namespace (printf "%s-openvas" $name)).data | default dict }}
+  api-key: {{ default (randAlphaNum 40 | b64enc) (index $old "api-key") | quote }}
+  storage-key: {{ default (randAlphaNum 40 | b64enc) (index $old "storage-key") | quote }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "openlog.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "openlog.selectorLabels" $ctx | nindent 8 }}
+        app.kubernetes.io/part-of: openlog
+      annotations:
+        checksum/key: {{ $s.apiKey | sha256sum }}
+        {{- with $s.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- if $ov.enabled }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- else }}
+      {{- include "openlog.podSecurity" . | nindent 6 }}
+      {{- end }}
+      {{- with $s.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $s.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $s.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # Time to report what an interrupted scan had found.
+      terminationGracePeriodSeconds: 60
+      {{- if $ov.enabled }}
+      initContainers:
+        - name: openvas-feed
+          image: {{ $ov.images.feed }}
+          env: [{name: FEED_RELEASE, value: "24.10"}]
+          volumeMounts: [{name: vts, mountPath: /mnt}]
+        - name: openvas-notus
+          image: {{ $ov.images.notus }}
+          volumeMounts: [{name: notus, mountPath: /mnt}]
+        - name: openvas-gpg
+          image: {{ $ov.images.gpg }}
+          volumeMounts: [{name: gpg, mountPath: /mnt}]
+        # The engine ignores the limits of a scan request (max_hosts, max_checks) and takes them from this file.
+        - name: openvas-config
+          image: {{ $ov.images.scanner }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              printf '%s\n' 'table_driven_lsc = yes' 'openvasd_server = http://127.0.0.1:3000' 'max_hosts = 1' 'max_checks = 4' 'safe_checks = yes' \
+                'test_empty_vhost = yes' 'expand_vhosts = no' > /mnt/openvas.conf
+              sed "s/127/64/" /etc/openvas/openvas_log.conf | sed 's/gvm/openvas/' > /mnt/openvas_log.conf
+              touch /var/log/openvas/openvas.log
+              chmod 666 /var/log/openvas/openvas.log
+              chmod 644 /mnt/openvas.conf /mnt/openvas_log.conf
+          volumeMounts:
+            - {name: openvas-conf, mountPath: /mnt}
+            - {name: openvas-log, mountPath: /var/log/openvas}
+      {{- end }}
+      containers:
+        - name: scanner
+          image: {{ printf "%s:%s" $s.image.repository (default .Chart.AppVersion $s.image.tag | toString) }}
+          imagePullPolicy: {{ $s.image.pullPolicy }}
+          env:
+            - name: OPENLOG_LOG_LEVEL
+              value: {{ default .Values.logLevel $s.logLevel | quote }}
+            - name: GOMEMLIMIT
+              value: "384MiB"
+            - name: OPENLOG_SCANNER_API_URL
+              value: {{ default (printf "http://%s:%d" (include "openlog.componentName" $apiCtx) (int .Values.api.service.port)) $s.apiUrl | quote }}
+            - name: OPENLOG_SCANNER_INSTANCE
+              value: {{ $name | quote }}
+            - name: OPENLOG_SCANNER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: {{ $s.existingSecret.key }}
+            {{- if $s.githubTokenSecret.name }}
+            - name: OPENLOG_SCANNER_GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $s.githubTokenSecret.name }}
+                  key: {{ $s.githubTokenSecret.key }}
+            {{- end }}
+            {{- if $ov.enabled }}
+            - name: OPENLOG_SCANNER_OPENVAS_URL
+              value: http://127.0.0.1:3000
+            - name: OPENLOG_SCANNER_OPENVAS_FEED_DIR
+              value: /var/lib/openvas/plugins
+            - name: OPENLOG_SCANNER_OPENVAS_API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $name }}-openvas, key: api-key}
+            {{- end }}
+            {{- range $k, $v := $s.config }}
+            - name: {{ $k }}
+              value: {{ $v | toString | quote }}
+            {{- end }}
+          livenessProbe:
+            exec: {command: ["/usr/local/bin/openlog-scanner", "-healthcheck"]}
+            initialDelaySeconds: 120
+            periodSeconds: 60
+            timeoutSeconds: 10
+          resources:
+            {{- toYaml $s.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+            {{- if $ov.enabled }}
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile: {type: RuntimeDefault}
+            {{- end }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: cache, mountPath: /var/cache/openlog-scanner}
+            {{- if $ov.enabled }}
+            - {name: vts, mountPath: /var/lib/openvas/plugins, readOnly: true}
+            {{- end }}
+        {{- if $ov.enabled }}
+        - name: openvasd
+          image: {{ $ov.images.scanner }}
+          env:
+            - {name: SCANNER_TYPE, value: openvas}
+            - {name: GNUPGHOME, value: /etc/openvas/gnupg}
+            - {name: XDG_CACHE_HOME, value: /var/cache/}
+            - {name: LISTENING, value: "127.0.0.1:3000"}
+            - {name: OPENVASD_LOG, value: WARN}
+            - {name: STORAGE_TYPE, value: fs}
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $name }}-openvas, key: api-key}
+            - name: STORAGE_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $name }}-openvas, key: storage-key}
+          resources:
+            {{- toYaml $ov.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: ["NET_RAW", "NET_ADMIN"]
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - {name: openvas-conf, mountPath: /etc/openvas}
+            - {name: openvas-log, mountPath: /var/log/openvas}
+            - {name: gpg, mountPath: /etc/openvas/gnupg}
+            - {name: notus, mountPath: /var/lib/notus}
+            - {name: vts, mountPath: /var/lib/openvas/plugins}
+            - {name: redis-socket, mountPath: /run/redis/}
+            - {name: openvas-cache, mountPath: /var/cache/}
+        - name: openvas-redis
+          image: {{ $ov.images.redis }}
+          resources:
+            {{- toYaml $ov.redisResources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - {name: redis-socket, mountPath: /run/redis/}
+        {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: {{ $s.tmpSizeLimit }}}
+        - name: cache
+          emptyDir: {sizeLimit: {{ $s.cacheSizeLimit }}}
+        {{- if $ov.enabled }}
+        {{- range list "vts" "notus" }}
+        - name: {{ . }}
+          emptyDir: {sizeLimit: {{ $ov.feedSizeLimit }}}
+        {{- end }}
+        {{- range list "gpg" "openvas-conf" "openvas-log" "redis-socket" "openvas-cache" }}
+        - name: {{ . }}
+          emptyDir: {}
+        {{- end }}
+        {{- end }}
+{{- if $s.networkPolicy.enabled }}
+---
+# Nobody connects to the scanner; it asks for its work.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "openlog.componentLabels" $ctx | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "openlog.selectorLabels" $ctx | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress: []
+{{- end }}
+{{- end }}

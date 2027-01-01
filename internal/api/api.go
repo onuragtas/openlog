@@ -98,6 +98,7 @@ type Server struct {
 	slos slo.Store
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
+	scanner  *scannerState // scanner.go; nil: no scanner endpoints
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)
 	synthetics synthetics.Store
 	// cron and heartbeat monitors (jobs.go, D-141); nil: none (static auth mode)

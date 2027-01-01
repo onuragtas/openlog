@@ -316,6 +316,7 @@ enum MeApiKeyRole {
   member('member'),
   admin('admin'),
   findingsWriter('findings_writer'),
+  scanner('scanner'),
   unknown('');
 
   const MeApiKeyRole(this.wire);
@@ -3450,6 +3451,88 @@ enum SecurityExceptionEndReason {
   }
 }
 
+/// SecurityScanKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityScanKind {
+  host('host'),
+  domain('domain'),
+  image('image'),
+  github('github'),
+  unknown('');
+
+  const SecurityScanKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityScanKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityScanName of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityScanName {
+  openvas('openvas'),
+  nuclei('nuclei'),
+  domain('domain'),
+  trivy('trivy'),
+  github('github'),
+  unknown('');
+
+  const SecurityScanName(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityScanName fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityScanJobStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityScanJobStatus {
+  running('running'),
+  complete('complete'),
+  partial('partial'),
+  failed('failed'),
+  unknown('');
+
+  const SecurityScanJobStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityScanJobStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// UsageSignalSignal of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -3791,6 +3874,7 @@ enum APIKeyRole {
   member('member'),
   admin('admin'),
   findingsWriter('findings_writer'),
+  scanner('scanner'),
   unknown('');
 
   const APIKeyRole(this.wire);
@@ -4117,6 +4201,62 @@ enum InventoryChangeCategory {
   final String wire;
 
   static InventoryChangeCategory fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityScanTargetVerifyMethod of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityScanTargetVerifyMethod {
+  empty(''),
+  dns('dns'),
+  http('http'),
+  unknown('');
+
+  const SecurityScanTargetVerifyMethod(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityScanTargetVerifyMethod fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityScanTargetScansItemLastStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityScanTargetScansItemLastStatus {
+  empty(''),
+  complete('complete'),
+  partial('partial'),
+  failed('failed'),
+  unknown('');
+
+  const SecurityScanTargetScansItemLastStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityScanTargetScansItemLastStatus fromJson(
+    Object? v,
+    String path,
+  ) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -12457,6 +12597,7 @@ class SecurityFindingDetail {
     this.dueAt,
     required this.overdue,
     this.exception,
+    this.notice,
     required this.description,
     required this.remediation,
     required this.references,
@@ -12506,6 +12647,7 @@ class SecurityFindingDetail {
         path,
         (v, p) => SecurityException.fromJson(v, p),
       ),
+      notice: _opt(m, 'notice', path, _str),
       description: _req(m, 'description', path, _str),
       remediation: _req(m, 'remediation', path, _str),
       references: _req(
@@ -12569,6 +12711,7 @@ class SecurityFindingDetail {
     if (dueAt != null) 'due_at': dueAt!.toUtc().toIso8601String(),
     'overdue': overdue,
     if (exception != null) 'exception': exception!.toJson(),
+    'notice': ?notice,
     'description': description,
     'remediation': remediation,
     'references': references,
@@ -12604,6 +12747,7 @@ class SecurityFindingDetail {
   final DateTime? dueAt;
   final bool overdue;
   final SecurityException? exception;
+  final String? notice;
   final String description;
   final String remediation;
   final List<String> references;
@@ -12733,6 +12877,147 @@ class SecurityRuleListEvaluationItem {
   final DateTime? evaluatedTo;
   final DateTime? lastRunAt;
   final String lastError;
+}
+
+/// `SecurityScanner` of the openlog API contract.
+class SecurityScanner {
+  const SecurityScanner({
+    required this.available,
+    required this.consentVersion,
+    required this.maxTargets,
+    this.settings,
+    this.scanners,
+  });
+
+  factory SecurityScanner.fromJson(
+    Object? json, [
+    String path = 'SecurityScanner',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanner(
+      available: _req(m, 'available', path, _bool),
+      consentVersion: _req(m, 'consent_version', path, _int),
+      maxTargets: _req(m, 'max_targets', path, _int),
+      settings: _opt(
+        m,
+        'settings',
+        path,
+        (v, p) => SecurityScanSettings.fromJson(v, p),
+      ),
+      scanners: _opt(
+        m,
+        'scanners',
+        path,
+        (v, p) => _list<SecurityScannerScannersItem>(
+          v,
+          p,
+          (v, p) => SecurityScannerScannersItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'available': available,
+    'consent_version': consentVersion,
+    'max_targets': maxTargets,
+    if (settings != null) 'settings': settings!.toJson(),
+    if (scanners != null) 'scanners': [for (final e in scanners!) e.toJson()],
+  };
+
+  final bool available;
+  final int consentVersion;
+  final int maxTargets;
+  final SecurityScanSettings? settings;
+  final List<SecurityScannerScannersItem>? scanners;
+}
+
+/// `SecurityScannerScannersItem` of the openlog API contract.
+class SecurityScannerScannersItem {
+  const SecurityScannerScannersItem({
+    required this.instance,
+    required this.version,
+    required this.state,
+    required this.lastSeenAt,
+    required this.engines,
+  });
+
+  factory SecurityScannerScannersItem.fromJson(
+    Object? json, [
+    String path = 'SecurityScannerScannersItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScannerScannersItem(
+      instance: _req(m, 'instance', path, _str),
+      version: _req(m, 'version', path, _str),
+      state: _req(m, 'state', path, _str),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      engines: _req(
+        m,
+        'engines',
+        path,
+        (v, p) => _list<SecurityScanEngine>(
+          v,
+          p,
+          (v, p) => SecurityScanEngine.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'instance': instance,
+    'version': version,
+    'state': state,
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'engines': [for (final e in engines) e.toJson()],
+  };
+
+  final String instance;
+  final String version;
+  final String state;
+  final DateTime lastSeenAt;
+  final List<SecurityScanEngine> engines;
+}
+
+/// `SecurityScanJobList` of the openlog API contract.
+class SecurityScanJobList {
+  const SecurityScanJobList({
+    required this.jobs,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityScanJobList.fromJson(
+    Object? json, [
+    String path = 'SecurityScanJobList',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanJobList(
+      jobs: _req(
+        m,
+        'jobs',
+        path,
+        (v, p) => _list<SecurityScanJob>(
+          v,
+          p,
+          (v, p) => SecurityScanJob.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'jobs': [for (final e in jobs) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityScanJob> jobs;
+  final int total;
+  final bool hasMore;
 }
 
 /// `User` of the openlog API contract.
@@ -18904,6 +19189,7 @@ class SecurityFinding {
     this.dueAt,
     required this.overdue,
     this.exception,
+    this.notice,
   });
 
   factory SecurityFinding.fromJson(
@@ -18940,6 +19226,7 @@ class SecurityFinding {
         path,
         (v, p) => SecurityException.fromJson(v, p),
       ),
+      notice: _opt(m, 'notice', path, _str),
     );
   }
 
@@ -18962,6 +19249,7 @@ class SecurityFinding {
     if (dueAt != null) 'due_at': dueAt!.toUtc().toIso8601String(),
     'overdue': overdue,
     if (exception != null) 'exception': exception!.toJson(),
+    'notice': ?notice,
   };
 
   final String id;
@@ -18982,6 +19270,7 @@ class SecurityFinding {
   final DateTime? dueAt;
   final bool overdue;
   final SecurityException? exception;
+  final String? notice;
 }
 
 /// What a finding is about. type is host (id = host.id) or what a scanner looks at, such as image, repository, domain or account.
@@ -19211,6 +19500,207 @@ class SecurityRule {
   final String error;
   final String updatedByEmail;
   final DateTime? updatedAt;
+}
+
+/// `SecurityScanSettings` of the openlog API contract.
+class SecurityScanSettings {
+  const SecurityScanSettings({
+    required this.enabled,
+    required this.window,
+    required this.maxMinutes,
+    required this.minQod,
+    required this.sourceAddresses,
+    required this.consentVersion,
+    required this.consentEmail,
+    this.consentAt,
+  });
+
+  factory SecurityScanSettings.fromJson(
+    Object? json, [
+    String path = 'SecurityScanSettings',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanSettings(
+      enabled: _req(m, 'enabled', path, _bool),
+      window: _req(
+        m,
+        'window',
+        path,
+        (v, p) => SecurityScanWindow.fromJson(v, p),
+      ),
+      maxMinutes: _req(m, 'max_minutes', path, _int),
+      minQod: _req(m, 'min_qod', path, _int),
+      sourceAddresses: _req(
+        m,
+        'source_addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      consentVersion: _req(m, 'consent_version', path, _int),
+      consentEmail: _req(m, 'consent_email', path, _str),
+      consentAt: _opt(m, 'consent_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    'window': window.toJson(),
+    'max_minutes': maxMinutes,
+    'min_qod': minQod,
+    'source_addresses': sourceAddresses,
+    'consent_version': consentVersion,
+    'consent_email': consentEmail,
+    if (consentAt != null) 'consent_at': consentAt!.toUtc().toIso8601String(),
+  };
+
+  final bool enabled;
+  final SecurityScanWindow window;
+  final int maxMinutes;
+  final int minQod;
+  final List<String> sourceAddresses;
+  final int consentVersion;
+  final String consentEmail;
+  final DateTime? consentAt;
+}
+
+/// `SecurityScanEngine` of the openlog API contract.
+class SecurityScanEngine {
+  const SecurityScanEngine({
+    required this.scan,
+    required this.name,
+    required this.version,
+    required this.feed,
+    required this.ready,
+    required this.error,
+  });
+
+  factory SecurityScanEngine.fromJson(
+    Object? json, [
+    String path = 'SecurityScanEngine',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanEngine(
+      scan: _req(m, 'scan', path, _str),
+      name: _req(m, 'name', path, _str),
+      version: _req(m, 'version', path, _str),
+      feed: _req(m, 'feed', path, _str),
+      ready: _req(m, 'ready', path, _bool),
+      error: _req(m, 'error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'scan': scan,
+    'name': name,
+    'version': version,
+    'feed': feed,
+    'ready': ready,
+    'error': error,
+  };
+
+  final String scan;
+  final String name;
+  final String version;
+  final String feed;
+  final bool ready;
+  final String error;
+}
+
+/// `SecurityScanJob` of the openlog API contract.
+class SecurityScanJob {
+  const SecurityScanJob({
+    required this.id,
+    required this.targetId,
+    required this.kind,
+    required this.ref,
+    required this.name,
+    required this.scan,
+    required this.status,
+    required this.addresses,
+    required this.instance,
+    required this.startedAt,
+    required this.deadlineAt,
+    this.finishedAt,
+    required this.phase,
+    required this.progress,
+    required this.cancelReason,
+    required this.error,
+    required this.findings,
+    required this.suppressed,
+  });
+
+  factory SecurityScanJob.fromJson(
+    Object? json, [
+    String path = 'SecurityScanJob',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanJob(
+      id: _req(m, 'id', path, _str),
+      targetId: _req(m, 'target_id', path, _str),
+      kind: _req(m, 'kind', path, SecurityScanKind.fromJson),
+      ref: _req(m, 'ref', path, _str),
+      name: _req(m, 'name', path, _str),
+      scan: _req(m, 'scan', path, SecurityScanName.fromJson),
+      status: _req(m, 'status', path, SecurityScanJobStatus.fromJson),
+      addresses: _req(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      instance: _req(m, 'instance', path, _str),
+      startedAt: _req(m, 'started_at', path, _time),
+      deadlineAt: _req(m, 'deadline_at', path, _time),
+      finishedAt: _opt(m, 'finished_at', path, _time),
+      phase: _req(m, 'phase', path, _str),
+      progress: _req(m, 'progress', path, _int),
+      cancelReason: _req(m, 'cancel_reason', path, _str),
+      error: _req(m, 'error', path, _str),
+      findings: _req(m, 'findings', path, _int),
+      suppressed: _req(m, 'suppressed', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'target_id': targetId,
+    'kind': kind.wire,
+    'ref': ref,
+    'name': name,
+    'scan': scan.wire,
+    'status': status.wire,
+    'addresses': addresses,
+    'instance': instance,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    'deadline_at': deadlineAt.toUtc().toIso8601String(),
+    if (finishedAt != null)
+      'finished_at': finishedAt!.toUtc().toIso8601String(),
+    'phase': phase,
+    'progress': progress,
+    'cancel_reason': cancelReason,
+    'error': error,
+    'findings': findings,
+    'suppressed': suppressed,
+  };
+
+  final String id;
+  final String targetId;
+  final SecurityScanKind kind;
+  final String ref;
+  final String name;
+  final SecurityScanName scan;
+  final SecurityScanJobStatus status;
+  final List<String> addresses;
+  final String instance;
+  final DateTime startedAt;
+  final DateTime deadlineAt;
+  final DateTime? finishedAt;
+  final String phase;
+  final int progress;
+  final String cancelReason;
+  final String error;
+  final int findings;
+  final int suppressed;
 }
 
 /// 0 or absent = unlimited (retention_days absent = table default)
@@ -20087,6 +20577,41 @@ class SloBudget {
   final double? remainingRatio;
   final double? burnRate;
   final bool met;
+}
+
+/// `SecurityScanWindow` of the openlog API contract.
+class SecurityScanWindow {
+  const SecurityScanWindow({
+    required this.start,
+    required this.end,
+    required this.days,
+    required this.timezone,
+  });
+
+  factory SecurityScanWindow.fromJson(
+    Object? json, [
+    String path = 'SecurityScanWindow',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanWindow(
+      start: _req(m, 'start', path, _str),
+      end: _req(m, 'end', path, _str),
+      days: _req(m, 'days', path, (v, p) => _list<int>(v, p, _int)),
+      timezone: _req(m, 'timezone', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'start': start,
+    'end': end,
+    'days': days,
+    'timezone': timezone,
+  };
+
+  final String start;
+  final String end;
+  final List<int> days;
+  final String timezone;
 }
 
 /// `PlanQueryLimits` of the openlog API contract.
@@ -23279,6 +23804,66 @@ class SecurityScanPage {
   };
 
   final List<SecurityScan> scans;
+}
+
+/// `SecurityScanTargetPage` of the openlog API contract.
+class SecurityScanTargetPage {
+  const SecurityScanTargetPage({required this.targets});
+
+  factory SecurityScanTargetPage.fromJson(
+    Object? json, [
+    String path = 'SecurityScanTargetPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanTargetPage(
+      targets: _req(
+        m,
+        'targets',
+        path,
+        (v, p) => _list<SecurityScanTarget>(
+          v,
+          p,
+          (v, p) => SecurityScanTarget.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'targets': [for (final e in targets) e.toJson()],
+  };
+
+  final List<SecurityScanTarget> targets;
+}
+
+/// `SecurityScanSuppressedPage` of the openlog API contract.
+class SecurityScanSuppressedPage {
+  const SecurityScanSuppressedPage({required this.events});
+
+  factory SecurityScanSuppressedPage.fromJson(
+    Object? json, [
+    String path = 'SecurityScanSuppressedPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanSuppressedPage(
+      events: _req(
+        m,
+        'events',
+        path,
+        (v, p) => _list<SecurityScanSuppressedEvent>(
+          v,
+          p,
+          (v, p) => SecurityScanSuppressedEvent.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'events': [for (final e in events) e.toJson()],
+  };
+
+  final List<SecurityScanSuppressedEvent> events;
 }
 
 /// `AlertChannel` of the openlog API contract.
@@ -27230,6 +27815,230 @@ class SecurityScan {
   final bool overdue;
 }
 
+/// `SecurityScanTarget` of the openlog API contract.
+class SecurityScanTarget {
+  const SecurityScanTarget({
+    required this.id,
+    required this.kind,
+    required this.ref,
+    required this.name,
+    required this.address,
+    required this.options,
+    required this.enabled,
+    required this.intervalDays,
+    this.verifiedAt,
+    required this.verifyMethod,
+    required this.verifyError,
+    this.proof,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.scans,
+  });
+
+  factory SecurityScanTarget.fromJson(
+    Object? json, [
+    String path = 'SecurityScanTarget',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanTarget(
+      id: _req(m, 'id', path, _str),
+      kind: _req(m, 'kind', path, SecurityScanKind.fromJson),
+      ref: _req(m, 'ref', path, _str),
+      name: _req(m, 'name', path, _str),
+      address: _req(m, 'address', path, _str),
+      options: _req(
+        m,
+        'options',
+        path,
+        (v, p) => SecurityScanOptions.fromJson(v, p),
+      ),
+      enabled: _req(m, 'enabled', path, _bool),
+      intervalDays: _req(m, 'interval_days', path, _int),
+      verifiedAt: _opt(m, 'verified_at', path, _time),
+      verifyMethod: _req(
+        m,
+        'verify_method',
+        path,
+        SecurityScanTargetVerifyMethod.fromJson,
+      ),
+      verifyError: _req(m, 'verify_error', path, _str),
+      proof: _opt(
+        m,
+        'proof',
+        path,
+        (v, p) => SecurityScanTargetProof.fromJson(v, p),
+      ),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      scans: _req(
+        m,
+        'scans',
+        path,
+        (v, p) => _list<SecurityScanTargetScansItem>(
+          v,
+          p,
+          (v, p) => SecurityScanTargetScansItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind.wire,
+    'ref': ref,
+    'name': name,
+    'address': address,
+    'options': options.toJson(),
+    'enabled': enabled,
+    'interval_days': intervalDays,
+    if (verifiedAt != null)
+      'verified_at': verifiedAt!.toUtc().toIso8601String(),
+    'verify_method': verifyMethod.wire,
+    'verify_error': verifyError,
+    if (proof != null) 'proof': proof!.toJson(),
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'scans': [for (final e in scans) e.toJson()],
+  };
+
+  final String id;
+  final SecurityScanKind kind;
+  final String ref;
+  final String name;
+  final String address;
+  final SecurityScanOptions options;
+  final bool enabled;
+  final int intervalDays;
+  final DateTime? verifiedAt;
+  final SecurityScanTargetVerifyMethod verifyMethod;
+  final String verifyError;
+  final SecurityScanTargetProof? proof;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final List<SecurityScanTargetScansItem> scans;
+}
+
+/// `SecurityScanTargetProof` of the openlog API contract.
+class SecurityScanTargetProof {
+  const SecurityScanTargetProof({
+    required this.recordName,
+    required this.url,
+    required this.value,
+  });
+
+  factory SecurityScanTargetProof.fromJson(
+    Object? json, [
+    String path = 'SecurityScanTargetProof',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanTargetProof(
+      recordName: _req(m, 'record_name', path, _str),
+      url: _req(m, 'url', path, _str),
+      value: _req(m, 'value', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'record_name': recordName,
+    'url': url,
+    'value': value,
+  };
+
+  final String recordName;
+  final String url;
+  final String value;
+}
+
+/// `SecurityScanTargetScansItem` of the openlog API contract.
+class SecurityScanTargetScansItem {
+  const SecurityScanTargetScansItem({
+    required this.scan,
+    required this.nextRunAt,
+    required this.requested,
+    required this.lastStatus,
+    this.lastFinishedAt,
+    this.lastCompleteAt,
+  });
+
+  factory SecurityScanTargetScansItem.fromJson(
+    Object? json, [
+    String path = 'SecurityScanTargetScansItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanTargetScansItem(
+      scan: _req(m, 'scan', path, SecurityScanName.fromJson),
+      nextRunAt: _req(m, 'next_run_at', path, _time),
+      requested: _req(m, 'requested', path, _bool),
+      lastStatus: _req(
+        m,
+        'last_status',
+        path,
+        SecurityScanTargetScansItemLastStatus.fromJson,
+      ),
+      lastFinishedAt: _opt(m, 'last_finished_at', path, _time),
+      lastCompleteAt: _opt(m, 'last_complete_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'scan': scan.wire,
+    'next_run_at': nextRunAt.toUtc().toIso8601String(),
+    'requested': requested,
+    'last_status': lastStatus.wire,
+    if (lastFinishedAt != null)
+      'last_finished_at': lastFinishedAt!.toUtc().toIso8601String(),
+    if (lastCompleteAt != null)
+      'last_complete_at': lastCompleteAt!.toUtc().toIso8601String(),
+  };
+
+  final SecurityScanName scan;
+  final DateTime nextRunAt;
+  final bool requested;
+  final SecurityScanTargetScansItemLastStatus lastStatus;
+  final DateTime? lastFinishedAt;
+  final DateTime? lastCompleteAt;
+}
+
+/// `SecurityScanSuppressedEvent` of the openlog API contract.
+class SecurityScanSuppressedEvent {
+  const SecurityScanSuppressedEvent({
+    required this.ruleId,
+    required this.hostId,
+    required this.sourceAddress,
+    required this.at,
+    required this.text,
+  });
+
+  factory SecurityScanSuppressedEvent.fromJson(
+    Object? json, [
+    String path = 'SecurityScanSuppressedEvent',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanSuppressedEvent(
+      ruleId: _req(m, 'rule_id', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      sourceAddress: _req(m, 'source_address', path, _str),
+      at: _req(m, 'at', path, _time),
+      text: _req(m, 'text', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'rule_id': ruleId,
+    'host_id': hostId,
+    'source_address': sourceAddress,
+    'at': at.toUtc().toIso8601String(),
+    'text': text,
+  };
+
+  final String ruleId;
+  final String hostId;
+  final String sourceAddress;
+  final DateTime at;
+  final String text;
+}
+
 /// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3).
 class AlertChannelConfig {
   const AlertChannelConfig({
@@ -28242,6 +29051,40 @@ class VulnCoverageGap {
   final String release;
   final String osName;
   final int hosts;
+}
+
+/// Used for domains only
+class SecurityScanOptions {
+  const SecurityScanOptions({this.expectedIssuers, this.dkimSelectors});
+
+  factory SecurityScanOptions.fromJson(
+    Object? json, [
+    String path = 'SecurityScanOptions',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanOptions(
+      expectedIssuers: _opt(
+        m,
+        'expected_issuers',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      dkimSelectors: _opt(
+        m,
+        'dkim_selectors',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'expected_issuers': ?expectedIssuers,
+    'dkim_selectors': ?dkimSelectors,
+  };
+
+  final List<String>? expectedIssuers;
+  final List<String>? dkimSelectors;
 }
 
 /// `ApmAgentVersion` of the openlog API contract.

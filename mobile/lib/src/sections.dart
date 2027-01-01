@@ -407,6 +407,13 @@ class Sections {
   late final SecurityScansController securityScans = SecurityScansController(
     client,
   );
+  late final SecurityScannerController securityScanner =
+      SecurityScannerController(client);
+
+  /// The scans tab shows both.
+  Future<void> refreshSecurityScans() =>
+      Future.wait([securityScans.refresh(), securityScanner.refresh()]);
+
   SecurityFindingController securityFinding(String id) =>
       SecurityFindingController(client, id);
 
@@ -677,6 +684,7 @@ class Sections {
     securityExceptions,
     securityRules,
     securityScans,
+    securityScanner,
     logs,
     logPatterns,
     logVolume,

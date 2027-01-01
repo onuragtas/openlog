@@ -418,3 +418,91 @@ class SecurityScansController extends DetailController<List<SecurityScan>> {
   Future<List<SecurityScan>> fetch() async =>
       (await _client.securityScans()).scans;
 }
+
+/// What the phone shows of openlog-scanner: its state, its targets and its
+/// last runs. Choosing what is scanned needs a browser session, because the
+/// server refuses it to every other kind (auth.ActManageScanner is UserOnly).
+class SecurityScannerView {
+  const SecurityScannerView(this.scanner, this.targets, this.jobs, this.more);
+
+  final SecurityScanner scanner;
+  final List<SecurityScanTarget> targets;
+  final List<SecurityScanJob> jobs;
+
+  /// The server has more runs than these.
+  final bool more;
+}
+
+/// A scanner asks for work every minute, or reports every half minute while it
+/// scans; after ten minutes of silence it is away. The web has the same rule.
+const scannerAwayAfter = Duration(minutes: 10);
+
+bool scannerIsAway(DateTime lastSeenAt, {DateTime? now}) =>
+    (now ?? DateTime.now()).difference(lastSeenAt) > scannerAwayAfter;
+
+class SecurityScannerController extends DetailController<SecurityScannerView> {
+  SecurityScannerController(this._client);
+
+  final OpenlogClient _client;
+
+  static const pageSize = 20;
+  static const maxJobs = 100; // what the server sends at most
+
+  int _limit = pageSize;
+
+  /// Which run is being stopped, so only that one is busy.
+  String? stopping;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  bool get endpointMayBeMissing => true;
+
+  bool get canShowMore => (value?.more ?? false) && _limit < maxJobs;
+
+  @override
+  Future<SecurityScannerView> fetch() async {
+    final scanner = await _client.securityScanner();
+    if (!scanner.available) {
+      return SecurityScannerView(scanner, const [], const [], false);
+    }
+    final targets = await _client.securityScanTargets();
+    final jobs = await _client.securityScanJobs(limit: _limit);
+    return SecurityScannerView(
+      scanner,
+      targets.targets,
+      jobs.jobs,
+      jobs.hasMore,
+    );
+  }
+
+  Future<void> showMore() {
+    _limit = _limit + pageSize > maxJobs ? maxJobs : _limit + pageSize;
+    return refresh();
+  }
+
+  Future<List<SecurityScanSuppressedEvent>> suppressed(String id) async =>
+      (await _client.securityScanSuppressed(id)).events;
+
+  /// Asks a running scan to stop.
+  Future<bool> stop(String id) async {
+    if (stopping != null) return false;
+    stopping = id;
+    notifyListeners();
+    SessionFailure? reported;
+    try {
+      await _client.cancelSecurityScanJob(id);
+    } on ApiUnreachable {
+      reported = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      // It had already ended: the refreshed list says how.
+      if (e.status != 404) reported = _failureOf(e);
+    }
+    await refresh();
+    failure = reported ?? failure;
+    stopping = null;
+    notifyListeners();
+    return reported == null;
+  }
+}

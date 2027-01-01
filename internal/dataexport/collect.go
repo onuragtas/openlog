@@ -66,6 +66,10 @@ var OrgDocuments = []document{
 		WHERE f.org_id::text = $1 ORDER BY f.created_at, f.id LIMIT 100000`},
 	{"security_exceptions.json", false, `SELECT to_jsonb(e) - 'org_id' - 'owner_user_id' - 'created_by' FROM security_exceptions e
 		WHERE e.org_id::text = $1 ORDER BY e.created_at, e.id`},
+	// The token that proves a domain is left out: it says who may have the domain scanned.
+	{"security_scan_targets.json", false, `SELECT to_jsonb(t) - 'org_id' - 'created_by' - 'verify_token' FROM security_scan_targets t
+		WHERE t.org_id::text = $1 ORDER BY t.created_at, t.id`},
+	{"security_scan_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'consent_by' - 'updated_by' FROM security_scan_settings x WHERE x.org_id::text = $1`},
 	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.

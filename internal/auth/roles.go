@@ -19,6 +19,11 @@ const (
 	// RoleFindingsWriter exists only for API keys (D-161): it may send the results of a security scanner and nothing else, not even
 	// read. It has no rank, so every Permission with a minimum role refuses it; Permission.Writer is what lets it in.
 	RoleFindingsWriter Role = "findings_writer"
+
+	// RoleScanner exists only for the API key of openlog-scanner (D-162). It may ask for the scan that is due, learning that one target,
+	// and send the results of exactly that scan. It is not RoleFindingsWriter with more rights: a build machine's key must not learn what
+	// is scanned or start a scan, and the scanner's key must not close the findings of other tools.
+	RoleScanner Role = "scanner"
 )
 
 var roleRank = map[Role]int{RoleViewer: 1, RoleMember: 2, RoleAdmin: 3, RoleOwner: 4}
@@ -35,8 +40,11 @@ func (r Role) AtLeast(min Role) bool {
 // role: the owner-only operations (granting ownership, deleting the
 // organization) are account lifecycle and stay with a human.
 func (r Role) ValidKeyRole() bool {
-	return r == RoleViewer || r == RoleMember || r == RoleAdmin || r == RoleFindingsWriter
+	return r == RoleViewer || r == RoleMember || r == RoleAdmin || r.machineOnly()
 }
+
+// machineOnly reports whether r is one of the roles that only an API key can have and that have no rank.
+func (r Role) machineOnly() bool { return r == RoleFindingsWriter || r == RoleScanner }
 
 // Action is something a principal can do inside an organization.
 type Action string
@@ -128,6 +136,12 @@ const (
 	ActWriteSecurity Action = "security.write"
 	// ActIngestFindings is sending the results of an external scanner.
 	ActIngestFindings Action = "security.ingest"
+	// ActManageScanner is choosing what openlog-scanner looks at, when, and agreeing to it (scanner.md §2). Signed-in people only: a
+	// target is a machine that programs will be run against.
+	ActManageScanner Action = "security.scanner.manage"
+	// ActRunScans is what openlog-scanner itself does. No person and no other key can, not even an admin's: taking a scan opens the time in
+	// which its connections are not reported.
+	ActRunScans Action = "security.scanner.run"
 
 	// ActManageOwnAccount is everything a principal does to its own account rather than to an
 	// organization: sign out, change the password or language, list and revoke sessions, export
@@ -145,6 +159,9 @@ type Permission struct {
 	UserOnly bool
 	// FindingsWriter also admits an API key with RoleFindingsWriter.
 	FindingsWriter bool
+	// Scanner also admits an API key with RoleScanner, and ScannerOnly nobody else.
+	Scanner     bool
+	ScannerOnly bool
 }
 
 // matrix is the permission matrix (docs/contracts/api.md "Roles"). It is the only
@@ -186,7 +203,9 @@ var matrix = map[Action]Permission{
 	ActReadSecurity:  {Min: RoleAdmin},
 	ActWriteSecurity: {Min: RoleAdmin},
 	// The caller is a scanner or a build machine, usually with a key that can do nothing else.
-	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true},
+	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true, Scanner: true},
+	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
+	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.
 	ActManageMembers:       {Min: RoleAdmin, UserOnly: true},
@@ -214,7 +233,7 @@ var matrix = map[Action]Permission{
 // request use Authorize, which also applies Permission.UserOnly.
 func (r Role) Can(a Action) bool {
 	perm, ok := matrix[a]
-	return ok && perm.Min != "" && r.AtLeast(perm.Min)
+	return ok && perm.Min != "" && !perm.ScannerOnly && r.AtLeast(perm.Min)
 }
 
 // Allow is the single authorization decision of the API: it reports whether p
@@ -241,6 +260,12 @@ func Allow(p *Principal, perm Permission) error {
 	}
 	if perm.FindingsWriter && p.Kind == KindAPIKey && p.Role == RoleFindingsWriter {
 		return nil
+	}
+	if perm.Scanner && p.Kind == KindAPIKey && p.Role == RoleScanner {
+		return nil
+	}
+	if perm.ScannerOnly {
+		return denied("only the API key of openlog-scanner (role scanner) can do this")
 	}
 	if !p.Role.AtLeast(perm.Min) {
 		if p.Kind == KindAPIKey {

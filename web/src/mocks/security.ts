@@ -11,6 +11,12 @@ import type {
   SecurityRule,
   SecurityScan,
   SecuritySettings,
+  SecurityScanJob,
+  SecurityScanSettings,
+  SecurityScanSettingsInput,
+  SecurityScanTarget,
+  SecurityScanTargetInput,
+  SecurityScanTargetUpdate,
 } from "@/api/security";
 import { authenticate, mockMembers, mockUser } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
@@ -57,6 +63,10 @@ interface MockSecurity {
   rules: SecurityRule[];
   scans: SecurityScan[];
   settings: SecuritySettings;
+  scanAvailable: boolean;
+  scanSettings: SecurityScanSettings;
+  scanTargets: SecurityScanTarget[];
+  scanJobs: SecurityScanJob[];
   /** Reads of a single finding: the server audits each one. */
   views: string[];
   seq: number;
@@ -143,6 +153,39 @@ function seed(): MockSecurity {
         source: OWN_RULE, open_findings: 0, error: "", updated_by_email: "admin@openlog.local", updated_at: ago(5 * DAY),
       },
     ],
+    scanAvailable: true,
+    scanSettings: {
+      enabled: false, window: { start: "01:00", end: "06:00", days: [0, 1, 2, 3, 4, 5, 6], timezone: "UTC" }, max_minutes: 120, min_qod: 70, source_addresses: [],
+      consent_version: 0, consent_email: "", consent_at: null,
+    },
+    scanTargets: [
+      {
+        id: "7a000000-0000-4000-8000-000000000001", kind: "host", ref: "host-web-1", name: "web-1", address: "10.0.0.11", options: {}, enabled: true, interval_days: 7, verified_at: null,
+        verify_method: "", verify_error: "", proof: null, created_by_email: "admin@example.com", created_at: ago(20 * DAY),
+        scans: [{ scan: "openvas", next_run_at: ago(-5 * DAY), requested: false, last_status: "complete", last_finished_at: ago(2 * DAY), last_complete_at: ago(2 * DAY) }],
+      },
+      {
+        id: "7a000000-0000-4000-8000-000000000002", kind: "domain", ref: "shop.example.com", name: "shop.example.com", address: "", options: {}, enabled: true, interval_days: 7, verified_at: null,
+        verify_method: "", verify_error: "", proof: { record_name: "_openlog-scan.shop.example.com", url: "https://shop.example.com/.well-known/openlog-scan.txt", value: "openlog-scan=0123456789abcdef" },
+        created_by_email: "admin@example.com", created_at: ago(DAY),
+        scans: [
+          { scan: "domain", next_run_at: ago(DAY), requested: false, last_status: "", last_finished_at: null, last_complete_at: null },
+          { scan: "nuclei", next_run_at: ago(DAY), requested: false, last_status: "", last_finished_at: null, last_complete_at: null },
+        ],
+      },
+    ],
+    scanJobs: [
+      {
+        id: "7b000000-0000-4000-8000-000000000001", target_id: "7a000000-0000-4000-8000-000000000001", kind: "host", ref: "host-web-1", name: "web-1", scan: "openvas", status: "running",
+        addresses: ["10.0.0.11"], instance: "compose", started_at: ago(4 * 60_000), deadline_at: ago(-60 * 60_000), finished_at: null, phase: "checking services", progress: 40, cancel_reason: "", error: "",
+        findings: 0, suppressed: 2,
+      },
+      {
+        id: "7b000000-0000-4000-8000-000000000002", target_id: "7a000000-0000-4000-8000-000000000001", kind: "host", ref: "host-web-1", name: "web-1", scan: "openvas", status: "partial",
+        addresses: ["10.0.0.11"], instance: "compose", started_at: ago(DAY), deadline_at: ago(DAY - 60 * 60_000), finished_at: ago(DAY - 60 * 60_000), phase: "", progress: 70, cancel_reason: "",
+        error: "stopped: the machine is under pressure: io pressure is 64% (limit 30%)", findings: 3, suppressed: 0,
+      },
+    ],
     scans: [
       { scanner: "image-scan", scope: "registry:shop", last_status: "failed", last_started_at: ago(30 * HOUR), last_finished_at: ago(30 * HOUR - 60_000), last_complete_at: ago(54 * HOUR), next_due_at: null, overdue: true },
       { scanner: "config-scan", scope: "hosts", last_status: "complete", last_started_at: ago(3 * HOUR), last_finished_at: ago(3 * HOUR - 60_000), last_complete_at: ago(3 * HOUR), next_due_at: formatTs(now + 23 * HOUR), overdue: false },
@@ -224,7 +267,82 @@ function parseRule(source: string): { id: string; title: string; severity: strin
   return { id, title: field("title"), severity: level === "informational" ? "info" : level, description: field("description") };
 }
 
+/** Mirrors the limits a server with OPENLOG_SAAS_MODE has (tests). */
+export function setMockScannerAvailable(on: boolean): void {
+  db.scanAvailable = on;
+}
+
+const findTarget = (id: unknown) => db.scanTargets.find((x) => x.id === id);
+
 export const securityHandlers = [
+  http.get(`${API}/scanner`, admin(() =>
+    HttpResponse.json(
+      db.scanAvailable
+        ? {
+            available: true, consent_version: 1, max_targets: 100, settings: db.scanSettings,
+            scanners: [
+              {
+                instance: "compose", version: "0.1.148", state: "", last_seen_at: formatTs(Date.now() - 30_000),
+                engines: [
+                  { scan: "openvas", name: "OpenVAS", version: "API 1", feed: "202612310547", ready: true, error: "" },
+                  { scan: "nuclei", name: "Nuclei", version: "v3.11.1", feed: "10.5.5", ready: false, error: "no templates" },
+                ],
+              },
+            ],
+          }
+        : { available: false, consent_version: 1, max_targets: 100 },
+    ))),
+  http.put(`${API}/scanner/settings`, admin(async ({ request }) => {
+    const b = (await json<SecurityScanSettingsInput>(request)) as SecurityScanSettingsInput;
+    if (b.enabled && db.scanSettings.consent_version < 1 && b.consent_version !== 1) return fail("invalid_argument", "consent_version: agree to version 1 of the text about what a scan does first");
+    const consent = b.consent_version === 1 && db.scanSettings.consent_version < 1 ? { consent_version: 1, consent_email: mockUser().email, consent_at: formatTs(Date.now()) } : {};
+    db.scanSettings = { ...db.scanSettings, ...b, consent_version: db.scanSettings.consent_version, ...consent };
+    return HttpResponse.json(db.scanSettings);
+  })),
+  http.get(`${API}/scanner/candidates`, admin(() =>
+    HttpResponse.json({ hosts: [{ host_id: "host-db-1", host_name: "db-1", addresses: ["10.0.0.12"] }], images: ["ghcr.io/acme/shop:1.4"] }))),
+  http.get(`${API}/scanner/targets`, admin(() => HttpResponse.json({ targets: db.scanTargets }))),
+  http.post(`${API}/scanner/targets`, admin(async ({ request }) => {
+    const b = (await json<SecurityScanTargetInput>(request)) as SecurityScanTargetInput;
+    if (db.scanTargets.some((x) => x.kind === b.kind && x.ref === b.ref)) return fail("already_exists", "this target exists already; a host is scanned on one address");
+    const target: SecurityScanTarget = {
+      id: crypto.randomUUID(), kind: b.kind, ref: b.ref, name: b.kind === "host" ? "db-1" : b.ref, address: b.address ?? "", options: b.options ?? {}, enabled: true, interval_days: b.interval_days ?? 7,
+      verified_at: null, verify_method: "", verify_error: "", created_by_email: mockUser().email, created_at: formatTs(Date.now()), scans: [],
+      proof: b.kind === "domain" ? { record_name: `_openlog-scan.${b.ref}`, url: `https://${b.ref}/.well-known/openlog-scan.txt`, value: "openlog-scan=0123456789abcdef" } : null,
+    };
+    db.scanTargets.push(target);
+    return HttpResponse.json(target, { status: 201 });
+  })),
+  http.put(`${API}/scanner/targets/:id`, admin(async ({ params, request }) => {
+    const target = findTarget(params.id);
+    if (!target) return fail("not_found", "not found");
+    return HttpResponse.json(Object.assign(target, (await json<SecurityScanTargetUpdate>(request)) as SecurityScanTargetUpdate));
+  })),
+  http.delete(`${API}/scanner/targets/:id`, admin(({ params }) => {
+    db.scanTargets = db.scanTargets.filter((x) => x.id !== params.id);
+    return new HttpResponse(null, { status: 204 });
+  })),
+  http.post(`${API}/scanner/targets/:id/verify`, admin(({ params }) => {
+    const target = findTarget(params.id);
+    if (!target) return fail("not_found", "not found");
+    return HttpResponse.json(Object.assign(target, { verified_at: formatTs(Date.now()), verify_method: "dns" }));
+  })),
+  http.post(`${API}/scanner/targets/:id/run`, admin(({ params }) => {
+    findTarget(params.id)?.scans.forEach((x) => (x.requested = true));
+    return new HttpResponse(null, { status: 204 });
+  })),
+  http.get(`${API}/scanner/jobs`, admin(() => HttpResponse.json({ jobs: db.scanJobs, total: db.scanJobs.length, has_more: false }))),
+  http.get(`${API}/scanner/jobs/:id/suppressed`, admin(() =>
+    HttpResponse.json({
+      events: [
+        { rule_id: "acme.ssh-failure", host_id: "host-web-1", source_address: "10.0.0.5", at: formatTs(Date.now() - 60_000), text: "Failed password for invalid user OpenVASVT from 10.0.0.5 port 4 ssh2 <img src=x>" },
+      ],
+    }))),
+  http.post(`${API}/scanner/jobs/:id/cancel`, admin(({ params }) => {
+    const job = db.scanJobs.find((x) => x.id === params.id);
+    if (job) job.cancel_reason = `stopped by ${mockUser().email}`;
+    return new HttpResponse(null, { status: 204 });
+  })),
   http.get(`${API}/findings`, admin(({ request }) => {
     const url = new URL(request.url);
     const p = url.searchParams;

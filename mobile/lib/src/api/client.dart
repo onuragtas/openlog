@@ -3132,6 +3132,41 @@ class OpenlogClient {
   Future<SecurityScanPage> securityScans() async =>
       SecurityScanPage.fromJson(await _send('GET', '/api/v1/security/scans'));
 
+  /// openlog-scanner: whether the installation offers it, its settings and the
+  /// scanners that asked for work. What it scans is chosen on the web.
+  Future<SecurityScanner> securityScanner() async =>
+      SecurityScanner.fromJson(await _send('GET', '/api/v1/security/scanner'));
+
+  Future<SecurityScanTargetPage> securityScanTargets() async =>
+      SecurityScanTargetPage.fromJson(
+        await _send('GET', '/api/v1/security/scanner/targets'),
+      );
+
+  /// The last runs, newest first.
+  Future<SecurityScanJobList> securityScanJobs({
+    int limit = 20,
+    int offset = 0,
+  }) async => SecurityScanJobList.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/scanner/jobs?limit=$limit&offset=$offset',
+    ),
+  );
+
+  /// Log lines a run caused, which are therefore not findings.
+  Future<SecurityScanSuppressedPage> securityScanSuppressed(String id) async =>
+      SecurityScanSuppressedPage.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/scanner/jobs/${Uri.encodeComponent(id)}/suppressed',
+        ),
+      );
+
+  Future<void> cancelSecurityScanJob(String id) => _send(
+    'POST',
+    '/api/v1/security/scanner/jobs/${Uri.encodeComponent(id)}/cancel',
+  );
+
   /// Who is in the organization.
   Future<MemberPage> members() async =>
       MemberPage.fromJson(await _send('GET', '/api/v1/members'));

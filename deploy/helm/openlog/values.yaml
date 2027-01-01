@@ -1226,3 +1226,62 @@ renderer:
   nodeSelector: {}
   tolerations: []
   affinity: {}
+
+# openlog-scanner (docs/operations/scanner.md, D-162): runs the security scans that are chosen in the console. Off by default. One pod: a
+# second one would only wait, because one scan runs at a time. It opens no port, has no service account token and no access to the
+# databases or Kafka; its way out is the network, because that is what it looks at.
+scanner:
+  enabled: false
+  image:
+    repository: ghcr.io/onuragtas/openlog-scanner
+    # Defaults to the chart appVersion.
+    tag: ""
+    pullPolicy: IfNotPresent
+  # OPENLOG_SCANNER_API_KEY: an API key with the role `scanner` (Settings -> API keys), stored in the Secret <fullname>-scanner; or
+  # existingSecret.name/key.
+  apiKey: ""
+  existingSecret:
+    name: ""
+    key: api-key
+  # OPENLOG_SCANNER_API_URL; "" = http://<api Service>:<api.service.port>.
+  apiUrl: ""
+  logLevel: ""
+  # OPENLOG_SCANNER_GITHUB_TOKEN for GitHub audits: a fine-grained token with read-only permissions, in a Secret of your own.
+  githubTokenSecret:
+    name: ""
+    key: token
+  # Further OPENLOG_SCANNER_* settings (docs/contracts/config.md), e.g. {OPENLOG_SCANNER_SCANS: "trivy,domain"}.
+  config: {}
+  # The cache holds Trivy's vulnerability database (about 2 GB).
+  cacheSizeLimit: 4Gi
+  tmpSizeLimit: 1Gi
+  resources:
+    requests: {cpu: 250m, memory: 1Gi}
+    limits: {cpu: "1.5", memory: 2Gi}
+  podAnnotations: {}
+  # Choose a node that reaches the hosts to scan, and not one of the databases': a scan is load.
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  networkPolicy:
+    # Refuses every connection to the pod.
+    enabled: true
+  # Network scans with OpenVAS: Greenbone's scan engine, its feed and a Redis in the same pod, so that the engine's API is on the pod's
+  # loopback interface. Needs about 4 GB more memory and the capabilities NET_RAW and NET_ADMIN, which a `restricted` namespace refuses.
+  # The images are Greenbone's own, pinned by digest; openlog neither bundles nor mirrors them. Engine and checks: GPL-2.0, feed
+  # database: ODbL 1.0.
+  openvas:
+    enabled: false
+    images:
+      scanner: registry.community.greenbone.net/community/openvas-scanner@sha256:f1fd24242b56d475bb9494bb0182731983a315c3608b5e98b5b3574aeae92d97
+      feed: registry.community.greenbone.net/community/vulnerability-tests@sha256:aa50f75db22860233fcd91c586f2ca489de4da90ccb7519d57b542dffc1ed731
+      notus: registry.community.greenbone.net/community/notus-data@sha256:bc80002fe791b95fad576a4e22641964c84b1da086c8e44b5b19bc81dd790d83
+      gpg: registry.community.greenbone.net/community/gpg-data@sha256:561b3406214a94526feb8189237e505c45b6606c49828a75cdedc2d99b13867e
+      redis: registry.community.greenbone.net/community/redis-server@sha256:6da6a7c7221aa3ab231961fd6ca001d552b6a2c7727ac6201c6d8a360baa963a
+    feedSizeLimit: 3Gi
+    resources:
+      requests: {cpu: 250m, memory: 1Gi}
+      limits: {cpu: "2", memory: 3Gi}
+    redisResources:
+      requests: {cpu: 50m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}

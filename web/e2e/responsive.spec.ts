@@ -62,6 +62,7 @@ const ROUTES = [
   "/security/findings/5ec00000-0000-4000-8000-000000000001",
   "/security/exceptions",
   "/security/rules",
+  "/security/scanner",
   "/security/settings",
   "/profiles",
   "/costs",

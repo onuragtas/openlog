@@ -12000,6 +12000,198 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 host can only get the fix with a subscription.} other{{count} hosts can only get the fix with a subscription.}}'**
   String vulnNeedsSubscription(int count);
+
+  /// No description provided for @securityScannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog-scanner'**
+  String get securityScannerTitle;
+
+  /// No description provided for @securityScannerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning is switched off. What is scanned and when is chosen in the web console.'**
+  String get securityScannerOff;
+
+  /// No description provided for @securityScannerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No scanner has asked for work yet.'**
+  String get securityScannerNone;
+
+  /// No description provided for @securityScannerWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Scans between {start} and {end} ({zone})'**
+  String securityScannerWindow(String end, String start, String zone);
+
+  /// No description provided for @securityScannerReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get securityScannerReady;
+
+  /// No description provided for @securityScannerPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get securityScannerPaused;
+
+  /// No description provided for @securityScannerAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get securityScannerAway;
+
+  /// No description provided for @securityScannerNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready: {names}'**
+  String securityScannerNotReady(String names);
+
+  /// No description provided for @securityScannerTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get securityScannerTargets;
+
+  /// No description provided for @securityScannerNoTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'No targets yet. Add them in the web console.'**
+  String get securityScannerNoTargets;
+
+  /// No description provided for @securityScannerUnproven.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain not proven'**
+  String get securityScannerUnproven;
+
+  /// No description provided for @securityScannerTargetOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get securityScannerTargetOff;
+
+  /// No description provided for @securityScannerNeverRan.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scanned yet'**
+  String get securityScannerNeverRan;
+
+  /// No description provided for @securityScannerJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Last runs'**
+  String get securityScannerJobs;
+
+  /// No description provided for @securityScannerNoJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was scanned yet.'**
+  String get securityScannerNoJobs;
+
+  /// No description provided for @securityScannerMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more runs'**
+  String get securityScannerMore;
+
+  /// No description provided for @securityScannerRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running, {percent}%'**
+  String securityScannerRunning(int percent);
+
+  /// No description provided for @securityScannerFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} finding} other{{count} findings}}'**
+  String securityScannerFindings(int count);
+
+  /// No description provided for @securityScannerStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get securityScannerStop;
+
+  /// No description provided for @securityScannerStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop this scan?'**
+  String get securityScannerStopTitle;
+
+  /// No description provided for @securityScannerStopBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What was found until now is kept. A stopped scan is partial and closes no finding.'**
+  String get securityScannerStopBody;
+
+  /// No description provided for @securityScannerStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping'**
+  String get securityScannerStopping;
+
+  /// No description provided for @securityScannerSuppressed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} log line of its own} other{{count} log lines of its own}}'**
+  String securityScannerSuppressed(int count);
+
+  /// No description provided for @securityScannerSuppressedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines in the host\'s log that this scan caused and that are therefore not reported as findings. A login that succeeded is always reported.'**
+  String get securityScannerSuppressedHint;
+
+  /// No description provided for @securityScanOpenvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Network services (OpenVAS)'**
+  String get securityScanOpenvas;
+
+  /// No description provided for @securityScanNuclei.
+  ///
+  /// In en, this message translates to:
+  /// **'Web exposure (Nuclei)'**
+  String get securityScanNuclei;
+
+  /// No description provided for @securityScanDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail and certificate records'**
+  String get securityScanDomain;
+
+  /// No description provided for @securityScanTrivy.
+  ///
+  /// In en, this message translates to:
+  /// **'Image packages (Trivy)'**
+  String get securityScanTrivy;
+
+  /// No description provided for @securityScanGithub.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub audit'**
+  String get securityScanGithub;
+
+  /// No description provided for @securityScannerOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest run per scanner and scope'**
+  String get securityScannerOthers;
+
+  /// No description provided for @roleScanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanner'**
+  String get roleScanner;
+
+  /// No description provided for @roleScannerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for openlog-scanner: takes the scan that is due and sends its results.'**
+  String get roleScannerHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

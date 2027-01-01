@@ -56,3 +56,20 @@ export function ReferenceList({ references }: { references: readonly string[] })
     </ul>
   );
 }
+
+/** The notice that the licence of a scanner's data asks for. It comes from the server and ends with the address of the licence. */
+export function SourceNotice({ notice }: { notice: string | undefined }) {
+  if (!notice) return null;
+  const at = notice.lastIndexOf("https://");
+  const href = at < 0 ? null : safeReference(notice.slice(at));
+  return (
+    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]" data-testid="source-notice">
+      {href ? notice.slice(0, at) : notice}
+      {href && (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          {notice.slice(at)}
+        </a>
+      )}
+    </p>
+  );
+}

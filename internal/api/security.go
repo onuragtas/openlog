@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/onuragtas/openlog/internal/auth"
+	"github.com/onuragtas/openlog/internal/scantarget"
 	"github.com/onuragtas/openlog/internal/security"
 )
 
@@ -63,6 +64,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("GET /api/v1/security/scans", auth.ActReadSecurity, s.listSecurityScans)
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
+	s.scannerRoutes(route) // scanner.go
 }
 
 func securityError(err error) error {
@@ -140,6 +142,18 @@ type findingJSON struct {
 	DueAt          *string                `json:"due_at"`
 	Overdue        bool                   `json:"overdue"`
 	Exception      *securityExceptionJSON `json:"exception"`
+	// Notice has to be shown with the finding: the licence of the data it was made from asks for it.
+	Notice string `json:"notice,omitempty"`
+}
+
+// openVASNotice is what the Open Database License (§4.3) asks of whoever shows something made from the database. Keep the link.
+const openVASNotice = "Contains information from the Greenbone Community Feed by Greenbone AG, which is made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/"
+
+func findingNotice(source string) string {
+	if source == security.ScannerName(scantarget.ScanOpenVAS) {
+		return openVASNotice
+	}
+	return ""
 }
 
 type findingDetailJSON struct {
@@ -176,7 +190,7 @@ func findingResponse(f *security.Finding) findingJSON {
 	return findingJSON{ID: f.ID, Source: f.Source, RuleID: f.RuleID, Kind: f.Kind, Severity: f.Severity, Title: f.Title, Subject: f.Subject, Item: f.Item,
 		Status: f.Status, AssigneeUserID: f.AssigneeID, AssigneeEmail: f.AssigneeEmail, FirstSeenAt: formatTime(f.FirstSeenAt),
 		LastSeenAt: formatTime(f.LastSeenAt), Occurrences: f.Occurrences, OpenedAt: formatTime(f.OpenedAt), DueAt: optTime(f.DueAt), Overdue: f.Overdue,
-		Exception: exceptionResponse(f.Exception)}
+		Exception: exceptionResponse(f.Exception), Notice: findingNotice(f.Source)}
 }
 
 func findingDetailResponse(f *security.Finding) findingDetailJSON {
@@ -558,9 +572,23 @@ func (s *Server) listSecurityScans(w http.ResponseWriter, r *http.Request, p *au
 
 func (s *Server) applyRun(w http.ResponseWriter, r *http.Request, p *auth.Principal, run security.Run) error {
 	run.APIKeyID = p.APIKeyID
+	var job *security.ScanJob
+	if allowed(p, auth.ActRunScans) { // openlog-scanner: the results of the scan it holds and of nothing else
+		var err error
+		if run, job, err = s.security.PrepareScanRun(r.Context(), p.OrgID, p.APIKeyID, run); err != nil {
+			return err
+		}
+	} else if strings.HasPrefix(run.Scanner, security.ReservedScannerPrefix) {
+		return badRequest("run.scanner: names that begin with %s are those of openlog's own scans", security.ReservedScannerPrefix)
+	}
 	res, err := s.security.ApplyRun(r.Context(), p.OrgID, run)
 	if err != nil {
 		return err
+	}
+	if job != nil && !run.More {
+		if err := s.security.FinishScan(r.Context(), p.OrgID, job, res, s.now()); err != nil {
+			return err
+		}
 	}
 	if !run.More && !res.Duplicate {
 		s.accounts.Audit(r.Context(), p, s.accounts.Meta(r), "security.results.ingest", "security_run", res.ID,
