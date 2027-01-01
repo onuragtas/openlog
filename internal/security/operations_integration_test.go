@@ -3,8 +3,10 @@
 package security
 
 import (
+	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -413,5 +415,197 @@ func TestTheSecurityLogIsKeptForLonger(t *testing.T) {
 	}
 	if l := read(SecurityLogFilter{}); len(l) != 2 {
 		t.Fatalf("new lines are gone: %+v", l)
+	}
+}
+
+func TestAKnownPortIsTakenBackAndExpectedByHand(t *testing.T) {
+	e := newSensorEnv(t)
+	e.en = NewEngine(e.s, ClickHouseLogs{DB: e.db}, EngineOptions{Instance: uuid.NewString(), Log: quiet(), Now: e.clock, Ports: ClickHousePorts{DB: e.db}})
+	const rule = "openlog.host-new-port"
+	for host, age := range map[string]time.Duration{"old": 30 * 24 * time.Hour, "young": 24 * time.Hour} {
+		e.exec(`INSERT INTO agent_hosts (org_id, host_id, host_name, first_seen_at, last_sync_at) VALUES ($1, $2, $2, $3, $4)`, e.org, host, e.clock().Add(-age), e.clock())
+		e.inventory(host, listens(22, "/usr/sbin/sshd"), listens(80, "/usr/sbin/nginx"))
+	}
+	e.sensorTick(time.Minute)
+	e.want(rule)
+	ports := func(f PortFilter) []KnownPort {
+		t.Helper()
+		f.Limit = 50
+		l, n, err := e.s.KnownPorts(e.ctx, e.org, f)
+		e.must(err)
+		if n != len(l) {
+			t.Fatalf("total %d of %d", n, len(l))
+		}
+		return l
+	}
+	if l := ports(PortFilter{State: PortLearned}); len(l) != 4 {
+		t.Fatalf("%+v", l)
+	}
+	// Taken back on both, one with the list of learned things: both are new, though one host still learns and neither sent another inventory.
+	l := ports(PortFilter{HostID: "young", Query: "NGINX"})
+	if len(l) != 1 || l[0].Port != 80 {
+		t.Fatalf("%+v", l)
+	}
+	e.must(e.s.RemovePort(e.ctx, e.org, l[0].ID, e.actor))
+	if err := e.s.RemovePort(e.ctx, e.org, l[0].ID, e.actor); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("twice: %v", err)
+	}
+	learned, _, err := e.s.Learned(e.ctx, e.org, LearnedFilter{RuleID: rule, HostID: "old", Query: "nginx"})
+	e.must(err)
+	if n, err := e.s.ForgetLearned(e.ctx, e.org, []string{learned[0].ID}, e.actor); err != nil || n != 1 {
+		t.Fatalf("%d %v", n, err)
+	}
+	e.sensorTick(2 * time.Minute)
+	e.want(rule, "old tcp 80 by /usr/sbin/nginx x1", "young tcp 80 by /usr/sbin/nginx x1")
+	if l := ports(PortFilter{State: PortReported}); len(l) != 2 {
+		t.Fatalf("%+v", l)
+	}
+	// Expected on every host by hand: both findings close by themselves. Taken back, they are there again.
+	p, err := e.s.ExpectPort(e.ctx, e.org, "", "", 80, "/usr/sbin/nginx", "web", e.actor)
+	e.must(err)
+	if p.HostID != "" || p.Protocol != "tcp" || p.State != PortExpected || p.DecidedByEmail != e.actor.Email || p.Note != "web" {
+		t.Fatalf("%+v", p)
+	}
+	e.sensorTick(2 * time.Minute)
+	if l := e.openItems(rule); len(l) != 0 {
+		t.Fatalf("still open: %q", l)
+	}
+	e.must(e.s.RemovePort(e.ctx, e.org, p.ID, e.actor))
+	e.sensorTick(2 * time.Minute)
+	if l := e.openItems(rule); len(l) != 2 {
+		t.Fatalf("open: %q", l)
+	}
+	for _, bad := range []struct {
+		protocol, program string
+		port              int
+	}{{"sctp", "/x", 1}, {"tcp", "", 1}, {"tcp", "/x", 70000}, {"tcp", "/x", -1}} {
+		if _, err := e.s.ExpectPort(e.ctx, e.org, "", bad.protocol, bad.port, bad.program, "", e.actor); err == nil {
+			t.Errorf("%+v is accepted", bad)
+		}
+	}
+}
+
+func TestNobodyIsToldIsAFinding(t *testing.T) {
+	e := newSensorEnv(t)
+	const rule = "openlog.no-security-channel"
+	open := func(want int) {
+		t.Helper()
+		e.advance(noChannelEvery)
+		e.run()
+		if n := e.count(`SELECT count(*) FROM security_findings WHERE org_id = $1 AND rule_id = $2 AND status = 'open'`, e.org, rule); n != want {
+			t.Fatalf("%d findings, want %d", n, want)
+		}
+	}
+	open(0) // nothing is watched yet
+	e.exec(`INSERT INTO agent_hosts (org_id, host_id, host_name, first_seen_at, last_sync_at) VALUES ($1, 'h1', 'h1', $2, $2)`, e.org, e.clock())
+	open(0)
+	e.advance(noChannelAfter)
+	open(1)
+	e.useChannels(e.channel("telegram"))
+	open(0)
+}
+
+func TestCoverageTellsWhatIsWatched(t *testing.T) {
+	e := newSensorEnv(t)
+	e.exec(`DELETE FROM security_sensors WHERE org_id = $1`, e.org)
+	cover := func(in CoverageInput) (*Coverage, map[string]Area) {
+		t.Helper()
+		c, err := e.s.Coverage(e.ctx, e.org, in)
+		e.must(err)
+		areas := map[string]Area{}
+		for _, a := range c.Areas {
+			areas[a.ID] = a
+		}
+		return c, areas
+	}
+	_, a := cover(CoverageInput{})
+	if a[AreaChannels].Reason != WhyNoChannel || a[AreaSensors].Reason != WhyNoHosts || a[AreaScanNetwork].Reason != WhyNoScanner || len(a) != 24 {
+		t.Fatalf("an empty organization: %+v", a)
+	}
+	e.useChannels(e.channel("telegram"))
+	e.exec(`INSERT INTO agent_hosts (org_id, host_id, host_name, agent_os, last_sync_at) VALUES ($1, 'bare', 'bare', 'linux', $2), ($1, 'mac', 'mac', 'darwin', $2), ($1, 'full', 'full', 'linux', $2)`, e.org, e.clock())
+	e.contact("full")
+	e.exec(`UPDATE security_sensors SET status = '{"files":true,"processes":true,"connections":true}', status_at = $2 WHERE org_id = $1`, e.org, e.clock())
+	e.settings(func(s *Settings) { s.DecoyUsers = []string{"svc-archive"} })
+	c, a := cover(CoverageInput{SystemLog: map[string]bool{"full": true}, States: map[string]CheckState{
+		"rule:openlog.ssh-login-new-source": {Active: true}, "rule:openlog.log-tampering": {Reason: IdleNoData}, "rule:openlog.sudo-refused": {Reason: IdleDisabled}}})
+	if len(c.Hosts) != 2 || c.Hosts[0].HostID != "bare" || c.Hosts[0].Sensor != "none" || c.Hosts[0].Missing != 5 || c.Hosts[1].Missing != 0 || c.Hosts[1].Sensor != SensorOK {
+		t.Fatalf("%+v", c.Hosts)
+	}
+	if x := a[AreaSensors]; x.State != CoverageOn || x.Reason != WhySomeHosts || x.On != 1 || x.Total != 2 {
+		t.Fatalf("%+v", x)
+	}
+	if a[AreaChannels].State != CoverageOn || a[AreaDecoySSH].State != CoverageOn {
+		t.Fatalf("%+v", a)
+	}
+	states := map[string]string{}
+	for _, r := range c.Rules {
+		states[r.ID] = r.State
+	}
+	if states["openlog.ssh-login-new-source"] != CoverageOn || states["openlog.log-tampering"] != CoverageWaiting || states["openlog.sudo-refused"] != CoverageOff {
+		t.Fatalf("%v", states)
+	}
+	for _, x := range c.Techniques {
+		if x.Name == "" || len(x.Rules) == 0 || len(x.Tactics) == 0 {
+			t.Errorf("%+v", x)
+		}
+	}
+	// A sensor that fell silent sees nothing.
+	e.advance(sensorSilentAfter + time.Minute)
+	if c, _ := cover(CoverageInput{}); c.Hosts[0].Sensor != SensorSilent && c.Hosts[1].Sensor != SensorSilent {
+		t.Fatalf("%+v", c.Hosts)
+	}
+}
+
+func TestImportFromAnotherTool(t *testing.T) {
+	e := newEnv(t)
+	e.exec(`INSERT INTO agent_hosts (org_id, host_id, host_name, last_sync_at) VALUES ($1, 'id-1', 'shop-1', $2), ($1, 'id-2', 'twin', $2), ($1, 'id-3', 'twin', $2), ($1, 'id-4', 'shop-10', $2)`, e.org, e.clock())
+	e.observe(e.event("cron job", "k1", SeverityHigh))
+	rule := e.only().RuleID
+	far := e.clock().AddDate(2, 0, 0).Format(time.DateOnly)
+	f := ImportFile{Format: ImportFormat, Version: ImportVersion,
+		Exceptions: []ImportException{{RuleID: rule, Item: "cron*", Reason: "ours", ExpiresAt: far}, {RuleID: rule, Host: "nowhere", Reason: "x"}, {RuleID: rule, Host: "twin", Reason: "x"}, {RuleID: rule}},
+		Expected:   []ImportExpected{{Kind: ExpectSSH, Host: "SHOP-1", User: "deploy", Network: "192.0.2.0/24", Reason: "deploys"}, {Kind: "ftp", Reason: "x"}},
+		Outbound:   []ImportOutbound{{Host: "shop-1", Program: "/usr/bin/apt", Destination: "any", Port: 443}},
+		Ports:      []ImportPort{{Port: 8080, Program: "image:example/app"}},
+		DecoyUsers: []string{"svc-archive"},
+		Notes:      []ImportNote{{Text: "Backups run at night. "}, {Scope: NoteHost, Value: "shop-1", Text: "test machine"}}}
+	want := map[string]int{"exceptions": 1, "expected": 1, "outbound": 1, "ports": 1, "decoy_users": 1, "notes": 2}
+	rows := func() int {
+		return e.count(`SELECT (SELECT count(*) FROM security_exception_patterns WHERE org_id = $1 AND ended_at IS NULL) + (SELECT count(*) FROM security_expected WHERE org_id = $1 AND ended_at IS NULL)
+			+ (SELECT count(*) FROM security_outbound_rules WHERE org_id = $1) + (SELECT count(*) FROM security_ports WHERE org_id = $1) + (SELECT count(*) FROM security_review_notes WHERE org_id = $1)`, e.org)
+	}
+	check := func(dry bool, stored, accepted int) {
+		t.Helper()
+		rep, err := e.s.Import(e.ctx, e.org, &f, dry, true, e.actor)
+		e.must(err)
+		if !maps.Equal(rep.Added, want) || len(rep.Problems) != 4 || rep.Accepted != accepted {
+			t.Fatalf("dry %v: %+v", dry, rep)
+		}
+		if n := rows(); n != stored {
+			t.Fatalf("dry %v: %d rows, want %d", dry, n, stored)
+		}
+	}
+	check(true, 0, 1)
+	check(false, 6, 1)
+	check(false, 6, 1) // again: nothing twice
+	if s := e.only().Status; s != StatusAccepted {
+		t.Fatalf("the finding is %s", s)
+	}
+	set, err := e.s.Settings(e.ctx, e.org)
+	e.must(err)
+	if !slices.Equal(set.DecoyUsers, []string{"svc-archive"}) {
+		t.Fatalf("%q", set.DecoyUsers)
+	}
+	// Without a person nobody would answer for the exceptions; without the permission no notes.
+	rep, err := e.s.Import(e.ctx, e.org, &f, false, false, Actor{})
+	e.must(err)
+	if rep.Added["exceptions"] != 0 || rep.Added["notes"] != 0 || rep.Added["expected"] != 1 {
+		t.Fatalf("%+v", rep)
+	}
+	for _, bad := range []ImportFile{{}, {Format: ImportFormat, Version: 2, DecoyUsers: []string{"a"}}, {Format: ImportFormat, Version: 1}} {
+		if _, err := e.s.Import(e.ctx, e.org, &bad, true, true, e.actor); err == nil {
+			t.Errorf("%+v is accepted", bad)
+		}
 	}
 }

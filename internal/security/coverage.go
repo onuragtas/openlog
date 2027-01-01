@@ -220,7 +220,7 @@ func (s *Store) coverageHosts(ctx context.Context, orgID string, in CoverageInpu
 	now := s.clock()
 	rows, err := s.pool.Query(ctx, `SELECT coalesce(h.host_id, x.host_id), coalesce(nullif(h.host_name, ''), nullif(x.host_name, ''), coalesce(h.host_id, x.host_id)), x.host_id IS NOT NULL,
 			coalesce(x.last_contact_at < $2, false), coalesce((x.status->>'files')::bool, false), coalesce((x.status->>'processes')::bool, false), coalesce((x.status->>'connections')::bool, false),
-			x.status_at IS NOT NULL, coalesce(x.learning_since > $3, false), coalesce((SELECT p.notes::text LIKE '%decoy files are watched%' FROM security_posture p WHERE p.org_id = $1 AND p.host_id = x.host_id AND p.check_name = $5), false)
+			x.status_at IS NOT NULL, coalesce(x.learning_since > $3, false), coalesce((SELECT p.notes::text ~ '[1-9][0-9]* decoy files are watched' FROM security_posture p WHERE p.org_id = $1 AND p.host_id = x.host_id AND p.check_name = $5), false)
 		FROM (SELECT * FROM agent_hosts WHERE org_id = $1 AND last_sync_at > $4 AND agent_os IN ('', 'linux')) h
 		FULL JOIN (SELECT * FROM security_sensors WHERE org_id = $1) x ON x.host_id = h.host_id ORDER BY 2, 1 LIMIT $6`,
 		orgID, now.Add(-sensorSilentAfter), now.Add(-OutboundLearning), now.Add(-24*time.Hour), sensorevent.CheckDecoys, maxCoverageHosts)
@@ -302,7 +302,11 @@ func (s *Store) coverageAreas(ctx context.Context, orgID string, in CoverageInpu
 	} else {
 		add(Area{ID: AreaChannels, State: CoverageWaiting, Reason: WhyNoChannel})
 	}
-	perHost(AreaSensors, WhyNotInstalled, func(h *CoverageHost) bool { return h.Sensor == SensorOK || h.Sensor == SensorDegraded })
+	sensors := WhyNotInstalled
+	if slices.ContainsFunc(out.Hosts, func(h CoverageHost) bool { return h.Sensor == SensorSilent }) {
+		sensors = WhyNoData
+	}
+	perHost(AreaSensors, sensors, func(h *CoverageHost) bool { return h.Sensor == SensorOK || h.Sensor == SensorDegraded })
 	perHost(AreaSystemLog, WhyNotSet, func(h *CoverageHost) bool { return h.SystemLog })
 	perHost(AreaProcesses, WhyNotInstalled, func(h *CoverageHost) bool { return h.Processes })
 
