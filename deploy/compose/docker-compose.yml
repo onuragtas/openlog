@@ -539,7 +539,7 @@ services:
     restart: unless-stopped
 
   # Reviews of security findings by a tool of the operator's own instead of with an API key (docs/operations/security-review.md, D-184). Part of
-  # every installation, and idle (about 5 MB) until an administrator chooses it under Security -> Settings. Only then, or with the command for
+  # every installation, and idle (about 10 MB) until an administrator chooses it under Security -> Settings. Only then, or with the command for
   # the sign-in, it gets Claude Code from Anthropic into its volume; no image of openlog contains Claude Code. The person signs in to it in
   # a terminal, with Claude Code's own sign-in:
   #   docker compose exec openlog-reviewer openlog-reviewer sign-in

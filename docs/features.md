@@ -510,8 +510,8 @@ on a public list of bad addresses. Findings that share an address, a file, or a 
 schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. It is set up with one command from the console and gets its own API key that nobody sees. See
 [Security scanner](operations/scanner.md).
 
-**Review with AI** asks Claude to look at a finding: what happened before and after it on the host, whether the address was seen elsewhere, what was decided earlier. You get a verdict, the reasons with the check
-behind each, and what to do. It is off by default, uses your own Anthropic API key, only reads, and never changes a finding. In Telegram a button asks for a review, and `/ask` answers questions such as "who logged in to web-1 last night?". See [Review findings with AI](operations/security-review.md).
+**Review with AI** asks an AI to look at a finding: what happened before and after it on the host, whether the address was seen elsewhere, what was decided earlier. You get a verdict, the reasons with the check
+behind each, and what to do. It is off by default, only reads, and never changes a finding. It uses your own Anthropic API key, or a reviewer next to openlog that starts a tool you signed in to yourself. In Telegram a button asks for a review, and `/ask` answers questions such as "who logged in to web-1 last night?". See [Review findings with AI](operations/security-review.md).
 
 **Block address** on a finding blocks the address at your firewall for an hour up to 7 days: through a list the firewall fetches, pfSense or Cloudflare. A person approves each block with their password; openlog never blocks by itself and never acts on a host. Your own
 addresses, big proxies and what you protect are refused. Off until you set up a firewall. See [Block an address at the firewall](operations/blocking.md).

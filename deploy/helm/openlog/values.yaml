@@ -1247,6 +1247,40 @@ renderer:
   tolerations: []
   affinity: {}
 
+# openlog-reviewer (docs/operations/security-review.md, D-184): reviews security findings with a tool that you signed in to yourself, such as Claude
+# Code, instead of with an API key in openlog. Off by default. Once enabled it still does nothing until an administrator chooses it under
+# Security -> Settings; then it gets Claude Code from Anthropic into its volume. The image does not contain Claude Code. Sign in with
+#   kubectl exec -it deploy/<release>-reviewer -- openlog-reviewer sign-in
+# It has no service account token and reaches the API, the DNS and HTTPS on the internet only (networkPolicy).
+reviewer:
+  enabled: false
+  # "" = the image of openlog. An image of your own needs openlog-reviewer in /usr/local/bin.
+  image: ""
+  # OPENLOG_REVIEWER_TOKEN, which the api pods get too. "" = made once and kept in the Secret. Set it, or existingSecret, where a tool renders
+  # the chart without the cluster (Argo CD): it would be a new one each time.
+  token: ""
+  existingSecret:
+    name: ""
+    key: token
+  logLevel: ""
+  # Further OPENLOG_REVIEWER_* settings (docs/contracts/config.md), e.g. {OPENLOG_REVIEWER_MODEL: opus}.
+  config: {}
+  persistence:
+    size: 2Gi
+    storageClass: ""
+    accessModes: [ReadWriteOnce]
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  priorityClassName: ""
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  networkPolicy:
+    enabled: true
+    extraEgress: []
+
 # openlog-scanner (docs/operations/scanner.md, D-162): runs the security scans that are chosen in the console. Off by default. One pod: a
 # second one would only wait, because one scan runs at a time. It opens no port, has no service account token and no access to the
 # databases or Kafka; its way out is the network, because that is what it looks at.

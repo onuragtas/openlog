@@ -472,8 +472,8 @@ bulunup bulunmadığını ekler. Bir adresi, bir dosyayı ya da tek host üzerin
 her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar. Varsayılan olarak kapalıdır ve onay ister, çünkü testler taradıkları şeyde komut çalıştırabilir. Konsoldan alınan tek komutla kurulur ve kimsenin görmediği kendi API anahtarını alır. Bkz.
 [Güvenlik tarayıcısı](/tr/operations/scanner).
 
-**AI ile inceleme**, Claude'dan bir bulguya bakmasını ister: öncesinde ve sonrasında host'ta ne oldu, adres başka yerde görüldü mü, daha önce ne karar verildi. Kararı, her biri dayandığı kontrolle birlikte gerekçeleri ve
-yapılacakları görürsün. Varsayılan olarak kapalıdır, kendi Anthropic API anahtarını kullanır, yalnızca okur ve hiçbir bulguyu değiştirmez. Telegram'da bir düğme inceleme ister, `/sor` ise "web-1'e dün gece kim girdi?" gibi soruları cevaplar. Bkz. [Bulguları AI ile inceleme](/tr/operations/security-review).
+**AI ile inceleme**, AI'dan bir bulguya bakmasını ister: öncesinde ve sonrasında host'ta ne oldu, adres başka yerde görüldü mü, daha önce ne karar verildi. Kararı, her biri dayandığı kontrolle birlikte gerekçeleri ve
+yapılacakları görürsün. Varsayılan olarak kapalıdır, yalnızca okur ve hiçbir bulguyu değiştirmez. Kendi Anthropic API anahtarını ya da openlog'un yanında, senin oturum açtığın bir aracı başlatan inceleyiciyi kullanır. Telegram'da bir düğme inceleme ister, `/sor` ise "web-1'e dün gece kim girdi?" gibi soruları cevaplar. Bkz. [Bulguları AI ile inceleme](/tr/operations/security-review).
 
 Bulgudaki **Adresi engelle**, adresi bir saatten 7 güne kadar güvenlik duvarında engeller: güvenlik duvarının çektiği bir listeyle, pfSense'te ya da Cloudflare'de. Her engeli bir kişi parolasıyla onaylar; openlog kendiliğinden engellemez ve hiçbir sunucuda işlem yapmaz. Kendi
 adreslerin, büyük proxy'ler ve koruduğun adresler reddedilir. Güvenlik duvarı tanımlayana kadar kapalıdır. Bkz. [Bir adresi güvenlik duvarında engelleme](/tr/operations/blocking).

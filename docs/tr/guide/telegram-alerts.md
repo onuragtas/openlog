@@ -89,7 +89,7 @@ Yalnızca yöneticilerin yazdığı bir Telegram *kanalında* düğmeler çalı�
 | **Acknowledge** | Bulguyu senin adına üstlenir. Mesaj kimin yaptığını yazar |
 | **Acknowledge all** | Saldırının ya da mesajın bütün bulguları için aynısını yapar |
 | **Open** | Bulguyu openlog'da açar. `OPENLOG_PUBLIC_URL` internette bir adresse görünür |
-| **Review with AI** | Claude'dan bulguya bakmasını ister. Karar yanıt olarak gelir. [AI ile inceleme](/tr/operations/security-review) açıksa görünür |
+| **Review with AI** | Bulgunun incelenmesini ister. Karar yanıt olarak gelir. [AI ile inceleme](/tr/operations/security-review) açıksa görünür |
 | `/status` | Öneme göre açık bulgular ve sessiz kalan host'lar |
 | `/findings` | En ciddi 10 açık bulgu |
 | `/sor <soru>` | Claude'a soru sorar. [Aşağıya](#ask-a-question) bak. `/ask` aynısını yapar |
@@ -108,7 +108,7 @@ Claude, host'ların ve bulguların hakkındaki soruları sohbette cevaplayabilir
 /sor açık kritik bulgu var mı, önce ne yapmalıyım?
 ```
 
-1. **Güvenlik → Ayarlar** altında [AI ile incelemeyi](/tr/operations/security-review) aç. Organizasyonunun bir Anthropic API anahtarı gerekir.
+1. **Güvenlik → Ayarlar** altında [AI ile incelemeyi](/tr/operations/security-review) aç. Organizasyonunun bir Anthropic API anahtarı ya da kendi makinendeki bir inceleyici gerekir.
 2. Aynı sayfada **Telegram'dan gelen soruları cevapla**'yı işaretle ve Anthropic'e ne gönderildiğini onayla.
 
 Cevap bir iki dakika içinde yanıt olarak gelir ve neye bakıldığını söyler. Devam etmek için o mesajı yanıtla ve yine `/sor` ile başla: Claude son üç soruyu ve cevabı bilir.

@@ -2129,6 +2129,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
+| `POST /security/reviewer/poll` · `…/test` · `…/jobs/{id}/heartbeat` · `…/ask` · `…/finish` | yalnızca `openlog-reviewer`, `OPENLOG_REVIEWER_TOKEN` ile ([security-review.md](/tr/contracts/security-review) §11) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | bulgunun incelemeleri; inceleme iste (`202`); gönderilen veriyle birlikte bir inceleme |
 | `GET /security/questions` · `GET …/{id}` | Telegram'dan gelen sorular ve cevapları; gönderilen veriyle birlikte bir soru |
 | `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | incelemelere verilen gerçekler |
@@ -2935,6 +2936,7 @@ Hepsi `{"reason"}` ile `POST` (deneme: aşağıya bak):
 | `/operator/orgs/{org}/suspend` | Askıya alır (idempotent). Ingest `403 org_suspended`; üyelerin değişiklik yapan API istekleri, giriş/çıkış, profil, oturumlar, destek erişimi ve veri dışa aktarma/silme dışında `403 org_suspended`; sorgular çalışmaya devam eder | `org.suspend` |
 | `/operator/orgs/{org}/unsuspend` | Askıyı kaldırır; askıda değilse `409` | `org.unsuspend` |
 | `/operator/orgs/{org}/allow-scanner`, `…/deny-scanner` | Kurulum başkalarına açık olsa da organizasyon openlog-scanner kullanabilir ya da artık kullanamaz ([scanner.md](/tr/contracts/scanner)) | `org.scanner.allow`, `org.scanner.deny` |
+| `/operator/orgs/{org}/allow-reviewer`, `…/deny-reviewer` | Organizasyon, operatörün kendi hesabıyla çalışan openlog-reviewer'ı kullanabilir ya da artık kullanamaz ([security-review.md](/tr/contracts/security-review) §11) | `org.reviewer.allow`, `org.reviewer.deny` |
 | `/operator/orgs/{org}/trial` | Gövde `{"plan_id"?, "days"? (1–365) \| "ends_at"?, "reason"}`. Devam eden deneme yoksa: `plan_id` atar ve denemesini başlatır (`days`/`ends_at`, varsayılan planın `trial_days` değeri). Varsa: bitişini taşır (`days` mevcut bitişe eklenir) | `plan.update`, `trial.start` / `trial.extend` |
 | `/operator/orgs/{org}/reset-quota-notifications` | Eşik e-postaları yeniden gönderilebilsin diye mevcut dönemin `usage_notifications` kayıtlarını siler; `{"deleted","period"}` | `quota.notifications_reset` |
 | `/operator/orgs/{org}/force-logout` | Üyelerin her aktif oturumunu (tüm organizasyonlarında) iptal eder, operatörünkini değil; `{"sessions_revoked"}` | `org.force_logout` |
