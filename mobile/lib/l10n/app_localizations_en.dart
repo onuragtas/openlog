@@ -8279,7 +8279,7 @@ class LEn extends L {
 
   @override
   String get outboundIntro =>
-      'Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then proposed here, and you decide.';
+      'Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then listed here, and you decide whether it stays allowed.';
 
   @override
   String get outboundAlerts => 'Alert on connections outside the allowlist';
@@ -8459,14 +8459,975 @@ class LEn extends L {
   }
 
   @override
+  String get coverageTitle => 'What is watched';
+
+  @override
+  String get coverageHint =>
+      'Nothing found can mean two things: nothing happened, or nobody looked. This page tells the two apart.';
+
+  @override
+  String get coverageNoChannel => 'Nobody is told when something is found';
+
+  @override
+  String get coverageNoChannelHint =>
+      'No channel gets security messages, so a break-in would only be visible here. Add a channel, such as e-mail, Slack or Telegram, or choose one you have.';
+
+  @override
+  String get coverageAddChannel => 'Add a channel';
+
+  @override
+  String get coverageChooseChannel => 'Choose a channel';
+
+  @override
+  String coverageGroupsTodo(int count) {
+    return 'Needs something from you ($count)';
+  }
+
+  @override
+  String coverageGroupsOptional(int count) {
+    return 'Extra protection you can add ($count)';
+  }
+
+  @override
+  String coverageGroupsOn(int count) {
+    return 'Watched ($count)';
+  }
+
+  @override
+  String get coverageStatesOn => 'On';
+
+  @override
+  String get coverageStatesWaiting => 'Waiting';
+
+  @override
+  String get coverageStatesOff => 'Off';
+
+  @override
+  String coverageOfHosts(int on, int total) {
+    return '$on of $total hosts';
+  }
+
+  @override
+  String get coverageSetUp => 'Set up';
+
+  @override
+  String get coverageEvaluatedAt => 'As of';
+
+  @override
+  String get coverageAreasChannelsName => 'Messages';
+
+  @override
+  String get coverageAreasChannelsAbout =>
+      'Where findings are sent at once: e-mail, Slack, Telegram and others.';
+
+  @override
+  String get coverageAreasSensorsName => 'Security sensor';
+
+  @override
+  String get coverageAreasSensorsAbout =>
+      'A small program on a host that sees changed files, started programs and connections.';
+
+  @override
+  String get coverageAreasSystemLogName => 'System log';
+
+  @override
+  String get coverageAreasSystemLogAbout =>
+      'Logins, sudo and accounts. Without it, nobody sees who signs in.';
+
+  @override
+  String get coverageAreasProcessesName => 'Started programs';
+
+  @override
+  String get coverageAreasProcessesAbout =>
+      'Programs that should not start, such as a shell opened by the web server.';
+
+  @override
+  String get coverageAreasConnectionsName => 'Outbound connections';
+
+  @override
+  String get coverageAreasConnectionsAbout =>
+      'Connections to addresses a program never talked to before.';
+
+  @override
+  String get coverageAreasPortsName => 'New listening ports';
+
+  @override
+  String get coverageAreasPortsAbout =>
+      'A program that other machines can suddenly reach.';
+
+  @override
+  String get coverageAreasSetupName => 'Settings of the hosts';
+
+  @override
+  String get coverageAreasSetupAbout =>
+      'Weak settings, such as SSH that accepts passwords.';
+
+  @override
+  String get coverageAreasBackupsName => 'Backups';
+
+  @override
+  String get coverageAreasBackupsAbout =>
+      'Whether backups are still made and can be read.';
+
+  @override
+  String get coverageAreasDecoyFilesName => 'Decoy files';
+
+  @override
+  String get coverageAreasDecoyFilesAbout =>
+      'Files nobody needs. Whoever opens one is looking for something.';
+
+  @override
+  String get coverageAreasDecoySshName => 'Decoy SSH accounts';
+
+  @override
+  String get coverageAreasDecoySshAbout =>
+      'Account names that exist nowhere. Whoever tries one found the name where only an intruder would look.';
+
+  @override
+  String get coverageAreasVulnerabilitiesName => 'Vulnerable packages';
+
+  @override
+  String get coverageAreasVulnerabilitiesAbout =>
+      'Installed software with known security holes.';
+
+  @override
+  String get coverageAreasDatabasesName => 'Databases';
+
+  @override
+  String get coverageAreasDatabasesAbout =>
+      'Changes in databases that should not happen, such as a new administrator.';
+
+  @override
+  String get coverageAreasCustomChecksName => 'Your own checks';
+
+  @override
+  String get coverageAreasCustomChecksAbout =>
+      'Questions to your databases that only you can write.';
+
+  @override
+  String get coverageAreasScanNetworkName => 'Network scan';
+
+  @override
+  String get coverageAreasScanNetworkAbout =>
+      'Looks at your servers from outside, like an attacker would.';
+
+  @override
+  String get coverageAreasScanWebName => 'Website scan';
+
+  @override
+  String get coverageAreasScanWebAbout =>
+      'Looks for known holes in your websites.';
+
+  @override
+  String get coverageAreasScanGithubName => 'GitHub';
+
+  @override
+  String get coverageAreasScanGithubAbout =>
+      'Secrets, settings and permissions of your repositories.';
+
+  @override
+  String get coverageAreasScanImageName => 'Container images';
+
+  @override
+  String get coverageAreasScanImageAbout =>
+      'Known holes in the images you run.';
+
+  @override
+  String get coverageAreasCodeScansName => 'Code scans';
+
+  @override
+  String get coverageAreasCodeScansAbout =>
+      'Results of scanners that run in your CI.';
+
+  @override
+  String get coverageAreasDmarcName => 'E-mail senders';
+
+  @override
+  String get coverageAreasDmarcAbout =>
+      'Who sends e-mail in the name of your domains.';
+
+  @override
+  String get coverageAreasProgramOriginName => 'Program origin';
+
+  @override
+  String get coverageAreasProgramOriginAbout =>
+      'Whether what runs was built by your CI.';
+
+  @override
+  String get coverageAreasMachinesName => 'Unknown machines';
+
+  @override
+  String get coverageAreasMachinesAbout => 'New machines in your network.';
+
+  @override
+  String get coverageAreasReviewName => 'Reviews with AI';
+
+  @override
+  String get coverageAreasReviewAbout =>
+      'Claude looks at a finding and says what it thinks.';
+
+  @override
+  String get coverageAreasBlockingName => 'Blocking addresses';
+
+  @override
+  String get coverageAreasBlockingAbout =>
+      'Shutting an address out at your firewall from a finding.';
+
+  @override
+  String get coverageAreasHostIdentityName => 'Host identity';
+
+  @override
+  String get coverageAreasHostIdentityAbout =>
+      'Keeps somebody else from sending data in the name of a host.';
+
+  @override
+  String get coverageReasonsNoChannel => 'No channel gets security messages.';
+
+  @override
+  String get coverageReasonsNoHosts => 'No Linux host reports yet.';
+
+  @override
+  String get coverageReasonsSomeHosts =>
+      'Not every host has it. The list below shows which ones.';
+
+  @override
+  String get coverageReasonsNotInstalled =>
+      'The security sensor is not installed on any host.';
+
+  @override
+  String get coverageReasonsNotSet => 'Not set up yet.';
+
+  @override
+  String get coverageReasonsSwitchedOff => 'Somebody switched it off.';
+
+  @override
+  String get coverageReasonsNoData => 'No data has arrived yet.';
+
+  @override
+  String get coverageReasonsNoScanner =>
+      'Scans are switched off, or there is no scanner.';
+
+  @override
+  String get coverageReasonsNoTarget =>
+      'The scanner has nothing to look at yet. Add a target.';
+
+  @override
+  String get coverageReasonsObserve => 'It only watches and refuses nothing.';
+
+  @override
+  String get coverageHosts => 'Hosts';
+
+  @override
+  String get coverageHostsHint =>
+      'What is seen of each Linux host. Those with the most missing come first.';
+
+  @override
+  String coverageAllHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show all $count hosts',
+      one: 'Show $count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coveragePartsSensor => 'Sensor';
+
+  @override
+  String get coveragePartsSystemLog => 'System log';
+
+  @override
+  String get coveragePartsFiles => 'Files';
+
+  @override
+  String get coveragePartsProcesses => 'Programs';
+
+  @override
+  String get coveragePartsConnections => 'Connections';
+
+  @override
+  String get coveragePartsDecoyFiles => 'Decoy files';
+
+  @override
+  String get coverageSensorStatesOk => 'Running';
+
+  @override
+  String get coverageSensorStatesSilent => 'Silent';
+
+  @override
+  String get coverageSensorStatesDegraded => 'Sees only a part';
+
+  @override
+  String get coverageSensorStatesNone => 'Not installed';
+
+  @override
+  String get coverageYes => 'Yes';
+
+  @override
+  String get coverageNo => 'No';
+
+  @override
+  String get coverageAttack => 'Ways of attacking (MITRE ATT&CK)';
+
+  @override
+  String get coverageAttackHint =>
+      'ATT&CK is a public list of what attackers do. openlog cannot see everything on it; here is what its rules look for.';
+
+  @override
+  String coverageAttackCount(int on, int total) {
+    return '$on of the $total techniques that openlog has rules for are watched now.';
+  }
+
+  @override
+  String coverageTechniques(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count techniques',
+      one: '$count technique',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coverageQuietRules(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rules find nothing at the moment, whatever happens',
+      one: '$count rule finds nothing at the moment, whatever happens',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coverageRuleReasonsDisabled => 'Switched off.';
+
+  @override
+  String get coverageRuleReasonsNoData => 'The data it reads does not arrive.';
+
+  @override
+  String get coverageRuleReasonsFailing => 'It cannot be evaluated.';
+
+  @override
+  String get coverageRuleReasonsOutdated => 'Its last result is too old.';
+
+  @override
+  String get systemLogTitle => 'Switch on the system log';
+
+  @override
+  String systemLogMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count hosts send no system log. Nobody sees logins, sudo or new accounts there.',
+      one:
+          '$count host sends no system log. Nobody sees logins, sudo or new accounts there.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get systemLogHow =>
+      'Run this on the host. It lets the openlog agent read the system log:';
+
+  @override
+  String get systemLogAfter =>
+      'It takes a minute until the first lines arrive. Needs a current openlog agent on the host.';
+
+  @override
+  String get protectionTitle => 'Changes that weaken the protection';
+
+  @override
+  String get protectionHint =>
+      'Whoever breaks into an account switches the alarm off first. So every such change is listed here and told to your channels, whoever made it. If it was not you, undo it and look at the account.';
+
+  @override
+  String get protectionEmpty => 'Nobody has weakened the protection.';
+
+  @override
+  String get protectionEveryRule => 'every rule';
+
+  @override
+  String protectionTold(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count channels were told.',
+      one: '$count channel was told.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get protectionToldNobody => 'Nobody was told.';
+
+  @override
+  String get protectionUndo => 'Undo';
+
+  @override
+  String get protectionConfirmUndo => 'Yes, restore it';
+
+  @override
+  String get protectionUndone => 'Undone';
+
+  @override
+  String get protectionByHand => 'Cannot be undone here';
+
+  @override
+  String get protectionIdentityModesOff => 'off';
+
+  @override
+  String get protectionIdentityModesObserve => 'observe only';
+
+  @override
+  String get protectionIdentityModesEnforce => 'enforced';
+
+  @override
+  String get protectionKindsRuleOff => 'Rule switched off';
+
+  @override
+  String get protectionKindsRuleDeleted => 'Rule deleted';
+
+  @override
+  String get protectionKindsRuleLowered => 'Severity of a rule lowered';
+
+  @override
+  String get protectionKindsChannelRemoved =>
+      'Channel gets no security messages any more';
+
+  @override
+  String get protectionKindsChannelChanged =>
+      'Channel now sends to another place';
+
+  @override
+  String get protectionKindsThresholdRaised =>
+      'Fewer findings are sent at once, only from this severity on';
+
+  @override
+  String get protectionKindsDigestOff => 'Daily digest switched off';
+
+  @override
+  String get protectionKindsDecoysRemoved => 'Decoy SSH accounts removed';
+
+  @override
+  String get protectionKindsLogKeepShortened =>
+      'Logs about logins are kept for fewer days';
+
+  @override
+  String get protectionKindsMute => 'All messages muted';
+
+  @override
+  String get protectionKindsLearningEnded => 'Learning ended early';
+
+  @override
+  String get protectionKindsStrictOff => 'Strict mode switched off';
+
+  @override
+  String get protectionKindsExceptionWide =>
+      'Exception for many findings at once';
+
+  @override
+  String get protectionKindsOutboundOff =>
+      'New outbound connections are not reported any more';
+
+  @override
+  String get protectionKindsSensorRemoved => 'Security sensor removed';
+
+  @override
+  String get protectionKindsBaselineReset =>
+      'All files of a host count as normal from now on';
+
+  @override
+  String get protectionKindsScannerOff => 'Scans switched off';
+
+  @override
+  String get protectionKindsScannerRemoved => 'Scanner removed';
+
+  @override
+  String get protectionKindsScanTargetOff => 'No longer scanned';
+
+  @override
+  String get protectionKindsFirewallOff =>
+      'Firewall for blocking switched off or removed';
+
+  @override
+  String get protectionKindsReviewOff => 'Reviews with AI switched off';
+
+  @override
+  String get protectionKindsOriginOff =>
+      'Program origin is not checked any more';
+
+  @override
+  String get protectionKindsCheckOff => 'Custom check switched off';
+
+  @override
+  String get protectionKindsCheckDeleted => 'Custom check deleted';
+
+  @override
+  String get protectionKindsIdentityMode => 'Host identity lowered';
+
+  @override
+  String get protectionKindsTwoFactorOff =>
+      'Two-factor sign-in is not required any more';
+
+  @override
+  String get securityLogIntro =>
+      'Log lines about logins, sudo and accounts. They are kept longer than other logs, because a break-in is often noticed weeks later.';
+
+  @override
+  String securityLogKeep(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kept for $count days; change that under Settings.',
+      one: 'Kept for $count day; change that under Settings.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityLogSearch => 'Search';
+
+  @override
+  String get securityLogSearchPlaceholder => 'User, address or program';
+
+  @override
+  String get securityLogRange => 'Time';
+
+  @override
+  String securityLogLastDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last $count days',
+      one: 'Last 24 hours',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityLogSubmit => 'Search';
+
+  @override
+  String get securityLogEmpty =>
+      'No line matches. A host that sends no system log is missing here; the coverage page shows which ones.';
+
+  @override
+  String get securityLogNewer => 'Newer';
+
+  @override
+  String get securityLogOlder => 'Older';
+
+  @override
+  String get allowPort =>
+      'You say that this program may listen on this port. It is not reported again, and open findings about it are closed.';
+
+  @override
+  String get allowOutbound =>
+      'You say that this program may connect there. It is not reported again, and open findings about it are closed.';
+
+  @override
+  String get allowWhere => 'Where does this hold?';
+
+  @override
+  String allowThisHost(String host) {
+    return 'Only on $host';
+  }
+
+  @override
+  String get allowEveryHost => 'On every host';
+
+  @override
+  String get allowNote => 'Note (optional)';
+
+  @override
+  String get exceptionPatternsTitle => 'Exceptions for several findings';
+
+  @override
+  String get exceptionPatternsHint =>
+      'One decision for the same expected thing on many hosts. What it covers is accepted, now and later, until it ends. Nobody is told about it in that time.';
+
+  @override
+  String get exceptionPatternsFromFinding => 'Accept on every host…';
+
+  @override
+  String get exceptionPatternsAdd => 'Add an exception';
+
+  @override
+  String exceptionPatternsFormIntro(int count) {
+    return 'Say what is expected and where. There is no exception without an end; it lasts $count days at most.';
+  }
+
+  @override
+  String get exceptionPatternsRuleHint =>
+      'Choose a rule. * stands for any text.';
+
+  @override
+  String get exceptionPatternsRuleShort =>
+      'Name a rule; * alone is not enough.';
+
+  @override
+  String get exceptionPatternsItem => 'What it is about';
+
+  @override
+  String get exceptionPatternsItemHint =>
+      'As it is written in the finding. * stands for any text, and empty is everything the rule finds.';
+
+  @override
+  String get exceptionPatternsAnything => 'everything the rule finds';
+
+  @override
+  String exceptionPatternsPreview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings would be accepted.',
+      one: '$count open finding would be accepted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exceptionPatternsWide =>
+      'This comes close to switching a rule off: a real attack would be accepted as well. Say more precisely what is expected, if you can. Your channels are told about this exception.';
+
+  @override
+  String get exceptionPatternsSave => 'Accept';
+
+  @override
+  String exceptionPatternsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saved. $count open findings were accepted.',
+      one: 'Saved. $count open finding was accepted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exceptionPatternsEmpty => 'No exception of this kind.';
+
+  @override
+  String get exceptionPatternsEmptyEnded =>
+      'No exception of this kind has ended yet.';
+
+  @override
+  String exceptionPatternsCovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'covers $count findings',
+      one: 'covers $count finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exceptionPatternsLastUsed => 'Last used';
+
+  @override
+  String get exceptionPatternsEnd => 'End';
+
+  @override
+  String get exceptionPatternsConfirmEnd => 'End it and reopen its findings';
+
+  @override
+  String get portsTitle => 'Known listening ports';
+
+  @override
+  String get portsHint =>
+      'Ports that other machines can reach and that raise nothing: a host had them in its first 7 days, or somebody said that they are expected. Remove what does not belong here.';
+
+  @override
+  String get portsState => 'State';
+
+  @override
+  String get portsAll => 'All';
+
+  @override
+  String get portsStatesExpected => 'Expected';
+
+  @override
+  String get portsStatesLearned => 'Learned';
+
+  @override
+  String get portsStatesReported => 'Reported';
+
+  @override
+  String get portsSearch => 'Port, program or host';
+
+  @override
+  String get portsAdd => 'Add an expected port';
+
+  @override
+  String get portsPort => 'Port';
+
+  @override
+  String get portsPortHint => '0 is every port above 32767 of this program.';
+
+  @override
+  String get portsProtocol => 'Protocol';
+
+  @override
+  String get portsProgram => 'Program';
+
+  @override
+  String get portsProgramHint =>
+      'The full path, or image:name for a container.';
+
+  @override
+  String get portsUnknownProgram => 'unknown program';
+
+  @override
+  String get portsEmpty => 'No port here yet.';
+
+  @override
+  String get portsRemove => 'Remove';
+
+  @override
+  String get portsConfirmRemove => 'Remove; it becomes a finding';
+
+  @override
+  String get portsConfirmRemoveAll => 'Remove; hosts that learned it keep it';
+
+  @override
+  String get securityImportTitle => 'Import from another tool';
+
+  @override
+  String get securityImportHint =>
+      'Takes over exceptions, expected logins, connections and ports, decoy accounts and notes from one JSON file. First you see what would happen, and nothing is saved until you say so.';
+
+  @override
+  String get securityImportExample => 'What the file looks like';
+
+  @override
+  String get securityImportExampleHint =>
+      'Every list may be left out. host is the name of a host; without it the entry holds for every host. An exception lasts 90 days at most.';
+
+  @override
+  String get securityImportFile => 'File';
+
+  @override
+  String get securityImportText => 'Or paste it here';
+
+  @override
+  String get securityImportProblemsNotJson => 'This is not valid JSON.';
+
+  @override
+  String get securityImportProblemsOtherFormat =>
+      'This is not an openlog import file: format must be openlog-security-import.';
+
+  @override
+  String get securityImportCheck => 'Check the file';
+
+  @override
+  String get securityImportSave => 'Save these entries';
+
+  @override
+  String get securityImportPreview =>
+      'Nothing is saved yet. These entries would be taken:';
+
+  @override
+  String get securityImportSaved => 'Saved:';
+
+  @override
+  String get securityImportNothing =>
+      'There is nothing in the file that can be taken.';
+
+  @override
+  String get securityImportListsExceptions => 'Exceptions';
+
+  @override
+  String get securityImportListsExpected => 'Expected logins and sudo';
+
+  @override
+  String get securityImportListsOutbound => 'Allowed connections';
+
+  @override
+  String get securityImportListsPorts => 'Expected ports';
+
+  @override
+  String get securityImportListsDecoyUsers => 'Decoy SSH accounts';
+
+  @override
+  String get securityImportListsNotes => 'Notes for reviews';
+
+  @override
+  String securityImportWouldAccept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings would be accepted.',
+      one: '$count open finding would be accepted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityImportAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings were accepted.',
+      one: '$count open finding was accepted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityImportWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries are wrong and are left out:',
+      one: '$count entry is wrong and is left out:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityImportEntry(String list, int number) {
+    return '$list, entry $number';
+  }
+
+  @override
+  String get findingSettingsDigestDaily => 'Send it also when nothing is new';
+
+  @override
+  String get findingSettingsDigestDailyHint =>
+      'Then a day without the digest tells you that something is wrong with openlog or the channel.';
+
+  @override
+  String get findingSettingsLanguage => 'Language of the messages';
+
+  @override
+  String get findingSettingsLanguageHint =>
+      'Of security messages and the answers of the Telegram bot. A channel can have its own; set that in the channel.';
+
+  @override
+  String get findingSettingsLanguageLabel => 'Language';
+
+  @override
+  String get findingSettingsLanguageOrg => 'As the organization';
+
+  @override
+  String get findingSettingsDecoys => 'Decoy SSH accounts';
+
+  @override
+  String get findingSettingsDecoysHint =>
+      'Think of an account name that exists on no host, and leave it where only an intruder would read it: in an old ~/.ssh/config or a script. Whoever tries to log in with it is reported at once. Do not create the account. It needs the system log of the hosts.';
+
+  @override
+  String get findingSettingsDecoyNames => 'Account names';
+
+  @override
+  String get findingSettingsDecoyNamesHint =>
+      'One per line, at most 20. Names that everybody tries, such as admin or backup, are refused.';
+
+  @override
+  String get findingSettingsLogKeep => 'How long logs about logins are kept';
+
+  @override
+  String get findingSettingsLogKeepHint =>
+      'Lines about logins, sudo and accounts are kept apart from other logs. You find them under Security log.';
+
+  @override
+  String get findingSettingsLogKeepDays => 'Days';
+
+  @override
+  String get findingSettingsLogKeepDaysHint =>
+      '14 to 365. With fewer days, older lines are deleted for good.';
+
+  @override
+  String get findingSettingsFixTargets => 'Fix targets';
+
+  @override
+  String get findingSettingsFixTargetsHint =>
+      'How many days a finding may stay open before it is overdue. Info findings have no target.';
+
+  @override
+  String get findingSettingsChannels => 'Notification channels';
+
+  @override
+  String get findingSettingsChannelsHint =>
+      'Alert routing rules come first: when one matches a finding, its channels are used. The channels chosen here are used only when no routing rule matches.';
+
+  @override
+  String get findingSettingsNoChannels =>
+      'There is no notification channel yet. Create one under Alerts, Channels.';
+
+  @override
+  String get findingSettingsNoneChosen =>
+      'No channel is chosen: when no routing rule matches either, nothing is sent.';
+
+  @override
+  String get findingSettingsDigest => 'Daily digest';
+
+  @override
+  String get findingSettingsDigestHint =>
+      'What is not sent at once waits for the digest, and is not sent when the digest is off. In the first week the digest also says which rules still learn.';
+
+  @override
+  String get findingSettingsDigestEnabled => 'Send a daily digest';
+
+  @override
+  String get findingSettingsDigestHour => 'Hour';
+
+  @override
+  String get findingSettingsTimezone => 'Time zone';
+
+  @override
+  String get findingSettingsTimezoneHint =>
+      'Also of the times in every security message.';
+
+  @override
+  String get outboundLearnedCounts =>
+      'What a host connected to in its first 7 days counts as allowed';
+
+  @override
+  String get outboundLearnedCountsHint =>
+      'Switch this off to allow only what you allowed yourself. Expect many findings until the list is complete.';
+
+  @override
+  String get securityTabCoverage => 'Coverage';
+
+  @override
+  String get securityTabLog => 'Security log';
+
+  @override
+  String get findingSettingsTitle => 'Messages and deadlines';
+
+  @override
+  String get findingSettingsIntro =>
+      'Who is told, when and in which language; decoy accounts, how long logs about logins are kept, and by when a finding should be fixed.';
+
+  @override
+  String findingSettingsDaysFor(String severity) {
+    return '$severity (days)';
+  }
+
+  @override
+  String get coverageMissing => 'Missing';
+
+  @override
+  String channelLanguage(String language) {
+    return 'Messages in $language';
+  }
+
+  @override
   String learningWithoutLog(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other:
-          '$count hosts with an agent send no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in their agents.',
+          '$count hosts with an agent send no system log. Nobody can see logins or sudo there.',
       one:
-          '1 host with an agent sends no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in its agent.',
+          '1 host with an agent sends no system log. Nobody can see logins or sudo there.',
     );
     return '$_temp0';
   }
@@ -8476,7 +9437,7 @@ class LEn extends L {
 
   @override
   String get learningHostWithoutLog =>
-      'This host sends no system log, so logins and sudo are neither learned nor reported. Switch on logs.journald or logs.files in its agent.';
+      'This host sends no system log, so logins and sudo are neither learned nor reported.';
 
   @override
   String learningUntil(String time) {

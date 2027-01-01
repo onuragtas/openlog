@@ -172,6 +172,16 @@ class _ChannelCard extends StatelessWidget {
                 else
                   for (final hint in channel.secretHints.values.take(1))
                     Text(hint, style: muted),
+                // Chosen on the web; empty is that of the organization.
+                if ((channel.config.language?.wire ?? '').isNotEmpty)
+                  Text(
+                    l.channelLanguage(
+                      channel.config.language!.wire == 'tr'
+                          ? 'Türkçe'
+                          : 'English',
+                    ),
+                    style: muted,
+                  ),
                 if (last != null)
                   Text(
                     l.channelLastDelivery(relativeTimeOf(l, last.at)),

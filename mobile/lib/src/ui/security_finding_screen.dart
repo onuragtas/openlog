@@ -19,7 +19,10 @@ import 'host_screen.dart';
 import 'list_scaffold.dart';
 import 'pick_sheet.dart';
 import 'security_attacks_screen.dart';
+import 'exception_patterns_screen.dart';
+import 'known_ports_screen.dart';
 import 'security_labels.dart';
+import 'system_log_hint.dart';
 import 'security_learning_body.dart';
 import 'security_review_section.dart';
 import 'security_timeline_screen.dart';
@@ -167,6 +170,31 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       learning: learning.value,
     );
     // The server has closed this finding and what else the entry covers.
+    if (saved) await _c.reload();
+  }
+
+  /// "This is expected" for a new port or a new connection.
+  Future<void> _allow(SecurityFindingDetail f) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AllowScreen(
+          session: widget.session,
+          client: widget.sections.client,
+          finding: f,
+        ),
+      ),
+    );
+    if (saved ?? false) await _c.reload();
+  }
+
+  Future<void> _acceptEverywhere(SecurityFindingDetail f) async {
+    final saved = await openPatternForm(
+      context,
+      widget.session,
+      widget.sections,
+      ruleId: f.ruleId,
+      item: f.item,
+    );
     if (saved) await _c.reload();
   }
 
@@ -365,6 +393,11 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
               child: Text(l.securityRevoke),
             ),
           ],
+        ),
+      if (f.ruleId == 'openlog.host-no-system-log' && f.source == 'rules')
+        DetailSection(
+          title: l.systemLogTitle,
+          children: const [SystemLogHint()],
         ),
       if ((f.attackId ?? '').isNotEmpty)
         Padding(
@@ -611,6 +644,15 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
             'finding-expected',
             l.expectedThis,
             () => _expect(f.expectable!),
+          ),
+        if (!resolved && (f.allowKind ?? '').isNotEmpty)
+          button('finding-allow', l.expectedThis, () => _allow(f)),
+        // The field came together with the exceptions by pattern.
+        if (!resolved && f.allowKind != null)
+          button(
+            'finding-accept-everywhere',
+            l.exceptionPatternsFromFinding,
+            () => _acceptEverywhere(f),
           ),
         button('finding-note', l.securityAddNote, _note),
         if ((f.blockableAddresses ?? const []).isNotEmpty &&

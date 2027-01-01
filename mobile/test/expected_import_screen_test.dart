@@ -8,8 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlog_mobile/src/security_setup.dart';
 import 'package:openlog_mobile/src/ui/expected_import_screen.dart';
-import 'package:openlog_mobile/src/ui/form_parts.dart';
-import 'package:openlog_mobile/src/ui/notify_severity_screen.dart';
+import 'package:openlog_mobile/src/ui/finding_settings_screen.dart';
 
 import 'setup_harness.dart';
 
@@ -174,17 +173,17 @@ void main() {
         tester,
         s,
         locale: locale,
-        NotifySeverityScreen(
+        FindingSettingsScreen(
           session: s.session,
-          controller: NotifySeverityController(s.client),
+          controller: FindingSettingsController(s.client),
         ),
       );
-      expect(find.text(title), findsOneWidget);
-      await tester.tap(find.byType(ChoiceField<String>));
+      expect(find.text(title), findsWidgets);
+      await tester.tap(find.byKey(const Key('settings-notify')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(medium).last);
       await tester.pumpAndSettle();
-      await tapKey(tester, 'notify-save');
+      await tapKey(tester, 'settings-save');
       expect(s.bodyOf('PUT security/settings'), {
         ...settings(from: 'medium', hour: 9),
         'channel_ids': ['c1'],
@@ -192,17 +191,34 @@ void main() {
     });
   }
 
-  testWidgets('an older server has no such setting', (tester) async {
-    final s = SetupServer((r) => (200, settings(from: null)));
+  testWidgets('what an older server does not know is not shown and not sent', (
+    tester,
+  ) async {
+    final s = SetupServer(
+      (r) => r.url.path.endsWith('/channels')
+          ? (200, {'channels': <Object?>[], 'secrets_configured': true})
+          : (200, settings(from: null)),
+    );
     await showSetup(
       tester,
       s,
-      NotifySeverityScreen(
+      FindingSettingsScreen(
         session: s.session,
-        controller: NotifySeverityController(s.client),
+        controller: FindingSettingsController(s.client),
       ),
     );
-    expect(find.byKey(const Key('not-offered')), findsOneWidget);
-    expect(find.byKey(const Key('notify-save')), findsNothing);
+    for (final key in ['notify', 'daily', 'language', 'decoys', 'keep']) {
+      expect(find.byKey(Key('settings-$key')), findsNothing);
+    }
+    await type(tester, 'settings-fix-high', '5');
+    await tapKey(tester, 'settings-save');
+    expect(s.bodyOf('PUT security/settings'), {
+      ...settings(from: null),
+      'channel_ids': <Object?>[],
+      'fix_days': {
+        ...settings()['fix_days']! as Map<String, Object?>,
+        'high': 5,
+      },
+    });
   });
 }

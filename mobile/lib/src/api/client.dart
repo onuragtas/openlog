@@ -3800,12 +3800,15 @@ class OpenlogClient {
     '/api/v1/security/outbound/rules/${Uri.encodeComponent(id)}',
   );
 
-  /// Whether a connection outside the allowlist is a finding.
-  Future<void> setSecurityOutboundAlerts(bool enabled) => _send(
-    'PUT',
-    '/api/v1/security/outbound/alerts',
-    body: {'enabled': enabled},
-  );
+  /// Whether a connection outside the allowlist is a finding, and whether what
+  /// a host did in its first days is on it. An older server does not know the
+  /// second, and takes no field it does not know.
+  Future<void> setSecurityOutboundAlerts(bool enabled, {bool? learnedCounts}) =>
+      _send(
+        'PUT',
+        '/api/v1/security/outbound/alerts',
+        body: {'enabled': enabled, 'learned_counts': ?learnedCounts},
+      );
 
   /// Which rules learn and until when; for one host with [hostId].
   Future<SecurityLearning> securityLearning({
@@ -3909,6 +3912,139 @@ class OpenlogClient {
 
   Future<void> updateSecuritySettings(Map<String, Object?> settings) =>
       _send('PUT', '/api/v1/security/settings', body: settings);
+
+  /// What is watched, what waits for a setting and what is off.
+  Future<SecurityCoverage> securityCoverage() async =>
+      SecurityCoverage.fromJson(
+        await _send('GET', '/api/v1/security/coverage'),
+      );
+
+  /// Changes that weakened the protection, newest first.
+  Future<SecurityProtectionPage> securityProtectionChanges({
+    int limit = 20,
+    int offset = 0,
+  }) async => SecurityProtectionPage.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/protection/changes?limit=$limit&offset=$offset',
+    ),
+  );
+
+  Future<void> undoSecurityProtectionChange(String id) => _send(
+    'POST',
+    '/api/v1/security/protection/changes/${Uri.encodeComponent(id)}/undo',
+  );
+
+  /// Exceptions by pattern: those that run, or those that have ended.
+  Future<SecurityPatternPage> securityPatterns({
+    String state = 'active',
+    int limit = 50,
+    int offset = 0,
+  }) async => SecurityPatternPage.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/exception-patterns'
+          '?state=$state&limit=$limit&offset=$offset',
+    ),
+  );
+
+  /// How many open findings a pattern would accept; nothing is stored.
+  Future<SecurityPatternPreview> previewSecurityPattern(
+    Map<String, Object?> pattern,
+  ) async => SecurityPatternPreview.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/exception-patterns/preview',
+      body: pattern,
+    ),
+  );
+
+  Future<void> createSecurityPattern(Map<String, Object?> pattern) =>
+      _send('POST', '/api/v1/security/exception-patterns', body: pattern);
+
+  /// Ends a pattern; what it covered is open again.
+  Future<void> endSecurityPattern(String id) => _send(
+    'DELETE',
+    '/api/v1/security/exception-patterns/${Uri.encodeComponent(id)}',
+  );
+
+  /// "This is expected" for a port or a connection.
+  Future<void> allowSecurityFinding(
+    String id, {
+    required bool everyHost,
+    String note = '',
+  }) => _send(
+    'POST',
+    '/api/v1/security/findings/${Uri.encodeComponent(id)}/allow',
+    body: {'every_host': everyHost, 'note': note},
+  );
+
+  /// Listening ports that raise nothing. An empty [state] is every state.
+  Future<SecurityPortPage> securityPorts({
+    String state = '',
+    String hostId = '',
+    String q = '',
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (state.isNotEmpty) 'state': state,
+      if (hostId.isNotEmpty) 'host_id': hostId,
+      if (q.isNotEmpty) 'q': q,
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return SecurityPortPage.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/ports?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  Future<void> expectSecurityPort(Map<String, Object?> port) =>
+      _send('POST', '/api/v1/security/ports', body: port);
+
+  Future<void> removeSecurityPort(String id) =>
+      _send('DELETE', '/api/v1/security/ports/${Uri.encodeComponent(id)}');
+
+  /// The kept lines about logins, sudo and accounts, newest first. A further
+  /// page is asked with the `to` of the first answer.
+  Future<SecurityLog> securityLog({
+    required DateTime from,
+    String hostId = '',
+    String q = '',
+    String? to,
+    int limit = 100,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (hostId.isNotEmpty) 'host_id': hostId,
+      if (q.isNotEmpty) 'q': q,
+      'from': from.toUtc().toIso8601String(),
+      'to': ?to,
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return SecurityLog.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/log?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// Takes over what another tool knew. With [dryRun] nothing is stored.
+  Future<SecurityImportReport> importSecurity(
+    Map<String, Object?> file, {
+    required bool dryRun,
+  }) async => SecurityImportReport.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/import',
+      body: {'file': file, 'dry_run': dryRun},
+    ),
+  );
 
   /// Ends an entry; what it covered is reported the next time.
   Future<void> endSecurityExpected(String id) =>

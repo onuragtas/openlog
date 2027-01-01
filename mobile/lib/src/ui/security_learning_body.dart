@@ -19,6 +19,8 @@ import 'list_scaffold.dart';
 import 'security_labels.dart';
 import 'security_section.dart';
 import 'severity.dart';
+import 'known_ports_screen.dart';
+import 'system_log_hint.dart';
 import 'theme.dart';
 
 /// More hosts than this are a wall; the web shows the rest.
@@ -259,7 +261,22 @@ class _SecurityLearningBodyState
           ),
         ),
       ),
-      if (v.hostsWithoutLog.isNotEmpty)
+      ListTile(
+        key: const Key('learning-ports'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.settings_ethernet),
+        title: Text(l.portsTitle),
+        subtitle: Text(l.portsHint),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _push(
+          KnownPortsScreen(
+            session: widget.session,
+            client: widget.sections.client,
+            learning: v,
+          ),
+        ),
+      ),
+      if (v.hostsWithoutLog.isNotEmpty) ...[
         Padding(
           key: const Key('learning-without-log'),
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -269,6 +286,13 @@ class _SecurityLearningBodyState
             style: theme.textTheme.bodySmall,
           ),
         ),
+        ExpansionTile(
+          key: const Key('learning-system-log'),
+          tilePadding: EdgeInsets.zero,
+          title: Text(l.systemLogTitle),
+          children: const [SystemLogHint()],
+        ),
+      ],
       if (hosts.isNotEmpty)
         DetailSection(
           title: l.learningHosts(hosts.length),
@@ -417,7 +441,11 @@ class HostLearning extends StatelessWidget {
       key: const Key('host-learning'),
       title: l.securityTabLearning,
       children: [
-        if (noLog) Text(l.learningHostWithoutLog),
+        if (noLog) ...[
+          Text(l.learningHostWithoutLog),
+          const SizedBox(height: 8),
+          const SystemLogHint(),
+        ],
         for (final r in host?.rules ?? const <SecurityLearningHostRulesItem>[])
           if (rules[r.ruleId] case final rule?)
             Padding(

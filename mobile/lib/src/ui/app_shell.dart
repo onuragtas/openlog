@@ -162,19 +162,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// and no shared button may reload it.
   Future<void> Function() _securityRefresher(Sections s) =>
       switch (_securityTab) {
-        1 => s.securityExceptions.refresh,
-        2 => s.securitySensors.refresh,
-        3 => s.securityOutbound.refresh,
-        4 => s.securityOrigin.refresh,
-        5 => s.securityDmarc.refresh,
-        6 => s.securityRules.refresh,
-        7 => s.refreshSecurityScans,
-        8 => s.securityCompliance.refresh,
-        9 => s.securityBlocks.refresh,
-        10 => s.securityChecks.refresh,
-        11 => s.securityLearning.refresh,
+        1 => s.securityCoverage.refresh,
+        2 => s.securityExceptions.refresh,
+        3 => s.securitySensors.refresh,
+        4 => s.securityOutbound.refresh,
+        5 => s.securityOrigin.refresh,
+        6 => s.securityDmarc.refresh,
+        7 => s.securityRules.refresh,
+        8 => s.refreshSecurityScans,
+        9 => s.securityCompliance.refresh,
+        10 => s.securityBlocks.refresh,
+        11 => s.securityChecks.refresh,
+        12 => s.securityLearning.refresh,
+        13 => s.securityLog.refresh,
         // Pages of their own, and no list to reload.
-        12 => () async {},
+        14 => () async {},
         _ => s.securityFindings.refresh,
       };
 

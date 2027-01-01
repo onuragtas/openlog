@@ -41,6 +41,7 @@ import 'rum.dart';
 import 'sampling.dart';
 import 'security.dart';
 import 'security_learning.dart';
+import 'security_operations.dart';
 import 'security_origin.dart';
 import 'security_review.dart';
 import 'security_checks.dart';
@@ -443,6 +444,13 @@ class Sections {
       SecurityOutboundController(client);
   late final SecurityLearningController securityLearning =
       SecurityLearningController(client);
+
+  /// What is watched, and what waits for a setting (D-185).
+  late final SecurityCoverageController securityCoverage =
+      SecurityCoverageController(client);
+
+  /// The kept lines about logins, sudo and accounts.
+  late final SecurityLogController securityLog = SecurityLogController(client);
   late final SecurityDmarcController securityDmarc = SecurityDmarcController(
     client,
   );
@@ -737,6 +745,8 @@ class Sections {
     machines,
     securityOutbound,
     securityLearning,
+    securityCoverage,
+    securityLog,
     securityChecks,
     securityDmarc,
     securityOrigin,

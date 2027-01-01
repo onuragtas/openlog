@@ -378,11 +378,22 @@ class SecurityOutboundController extends DetailController<SecurityOutbound> {
     return done;
   }
 
-  Future<bool> setAlerts(bool on) => _act(() async {
-    await _client.setSecurityOutboundAlerts(on);
+  Future<bool> setAlerts(bool on) => _setAlerts(on, value?.learnedCounts);
+
+  /// Whether what a host connected to in its first days counts as allowed.
+  Future<bool> setLearnedCounts(bool counts) =>
+      _setAlerts(value?.alertsEnabled ?? true, counts);
+
+  /// The server takes both together: leaving the second out would reset it.
+  Future<bool> _setAlerts(bool on, bool? learnedCounts) => _act(() async {
+    await _client.setSecurityOutboundAlerts(on, learnedCounts: learnedCounts);
     final v = value;
     if (v == null) return;
-    value = SecurityOutbound.fromJson({...v.toJson(), 'alerts_enabled': on});
+    value = SecurityOutbound.fromJson({
+      ...v.toJson(),
+      'alerts_enabled': on,
+      'learned_counts': ?learnedCounts,
+    });
   });
 
   void clearFailure() {

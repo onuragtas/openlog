@@ -861,4 +861,13 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Hangi program olduğunu ve kimin başlattığını öğrenin. Doğruysa beklenen olarak işaretleyin. Yalnız bu sunucuya lazımsa 127.0.0.1\'i dinletin; erişilmesi gerekiyorsa kimlerin bağlanabileceğini güvenlik duvarında sınırlayın. Orada kimse dinlemeyince bulgu kendiliğinden kapanır.',
   },
+  'openlog.no-security-channel': {
+    'title': 'Güvenlik bulgularını kimse duymuyor',
+    'finding_en': 'Nobody is told about security findings',
+    'finding': 'Güvenlik bulgularını kimse duymuyor',
+    'description':
+        'Sunucular izleniyor ve ciddi bir bulgu hiçbir kanala gitmiyor: güvenlik ayarlarında kanal seçilmemiş ve hiçbir yönlendirme kuralı birine götürmüyor. Bulunan her şey, biri bakana kadar bu sayfada bekler.',
+    'remediation':
+        'Alarmlar, Kanallar altında bir kanal oluşturun, örneğin Telegram ya da e-posta, ve Güvenlik, Ayarlar altında seçin. Bulgu birkaç dakika sonra kendiliğinden kapanır.',
+  },
 };

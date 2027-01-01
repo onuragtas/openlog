@@ -8258,7 +8258,7 @@ class LTr extends L {
 
   @override
   String get outboundIntro =>
-      'Hangi programın nereye bağlanabileceği. Her sunucu önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada önerilir ve kararı siz verirsiniz.';
+      'Hangi programın nereye bağlanabileceği. Her sunucu önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada listelenir ve izinli kalıp kalmayacağına siz karar verirsiniz.';
 
   @override
   String get outboundAlerts => 'İzin listesi dışındaki bağlantılarda alarm ver';
@@ -8435,12 +8435,971 @@ class LTr extends L {
   }
 
   @override
+  String get coverageTitle => 'Ne izleniyor';
+
+  @override
+  String get coverageHint =>
+      'Bulgu olmaması iki anlama gelebilir: ya bir şey olmadı ya da bakan yok. Bu sayfa ikisini ayırır.';
+
+  @override
+  String get coverageNoChannel => 'Bir şey bulunursa kimsenin haberi olmuyor';
+
+  @override
+  String get coverageNoChannelHint =>
+      'Hiçbir kanal güvenlik mesajı almıyor; bir saldırı yalnız burada görünür. E-posta, Slack ya da Telegram gibi bir kanal ekleyin ya da var olan birini seçin.';
+
+  @override
+  String get coverageAddChannel => 'Kanal ekle';
+
+  @override
+  String get coverageChooseChannel => 'Kanal seç';
+
+  @override
+  String coverageGroupsTodo(int count) {
+    return 'Sizden bir şey bekliyor ($count)';
+  }
+
+  @override
+  String coverageGroupsOptional(int count) {
+    return 'Ekleyebileceğiniz ek koruma ($count)';
+  }
+
+  @override
+  String coverageGroupsOn(int count) {
+    return 'İzleniyor ($count)';
+  }
+
+  @override
+  String get coverageStatesOn => 'Açık';
+
+  @override
+  String get coverageStatesWaiting => 'Bekliyor';
+
+  @override
+  String get coverageStatesOff => 'Kapalı';
+
+  @override
+  String coverageOfHosts(int on, int total) {
+    return '$total host\'un $on tanesi';
+  }
+
+  @override
+  String get coverageSetUp => 'Ayarla';
+
+  @override
+  String get coverageEvaluatedAt => 'Şu anki durum:';
+
+  @override
+  String get coverageAreasChannelsName => 'Mesajlar';
+
+  @override
+  String get coverageAreasChannelsAbout =>
+      'Bulguların hemen gönderildiği yer: e-posta, Slack, Telegram ve diğerleri.';
+
+  @override
+  String get coverageAreasSensorsName => 'Güvenlik sensörü';
+
+  @override
+  String get coverageAreasSensorsAbout =>
+      'Host\'ta değişen dosyaları, başlayan programları ve bağlantıları gören küçük bir program.';
+
+  @override
+  String get coverageAreasSystemLogName => 'Sistem logu';
+
+  @override
+  String get coverageAreasSystemLogAbout =>
+      'Girişler, sudo ve hesaplar. Bu olmadan kimin giriş yaptığını kimse görmez.';
+
+  @override
+  String get coverageAreasProcessesName => 'Başlayan programlar';
+
+  @override
+  String get coverageAreasProcessesAbout =>
+      'Başlamaması gereken programlar; örneğin web sunucusunun açtığı bir shell.';
+
+  @override
+  String get coverageAreasConnectionsName => 'Giden bağlantılar';
+
+  @override
+  String get coverageAreasConnectionsAbout =>
+      'Bir programın daha önce hiç konuşmadığı adreslere bağlantılar.';
+
+  @override
+  String get coverageAreasPortsName => 'Yeni dinleyen portlar';
+
+  @override
+  String get coverageAreasPortsAbout =>
+      'Başka makinelerin birden erişebildiği bir program.';
+
+  @override
+  String get coverageAreasSetupName => 'Host ayarları';
+
+  @override
+  String get coverageAreasSetupAbout =>
+      'Zayıf ayarlar; örneğin parola kabul eden SSH.';
+
+  @override
+  String get coverageAreasBackupsName => 'Yedekler';
+
+  @override
+  String get coverageAreasBackupsAbout =>
+      'Yedeklerin hâlâ alınıp alınmadığı ve okunabildiği.';
+
+  @override
+  String get coverageAreasDecoyFilesName => 'Yem dosyalar';
+
+  @override
+  String get coverageAreasDecoyFilesAbout =>
+      'Kimsenin ihtiyacı olmayan dosyalar. Birini açan, bir şey arıyordur.';
+
+  @override
+  String get coverageAreasDecoySshName => 'Yem SSH hesapları';
+
+  @override
+  String get coverageAreasDecoySshAbout =>
+      'Hiçbir yerde olmayan hesap adları. Birini deneyen, adı ancak bir saldırganın bakacağı yerde bulmuştur.';
+
+  @override
+  String get coverageAreasVulnerabilitiesName => 'Açığı olan paketler';
+
+  @override
+  String get coverageAreasVulnerabilitiesAbout =>
+      'Bilinen güvenlik açığı olan kurulu yazılımlar.';
+
+  @override
+  String get coverageAreasDatabasesName => 'Veritabanları';
+
+  @override
+  String get coverageAreasDatabasesAbout =>
+      'Veritabanında olmaması gereken değişiklikler; örneğin yeni bir yönetici.';
+
+  @override
+  String get coverageAreasCustomChecksName => 'Kendi kontrolleriniz';
+
+  @override
+  String get coverageAreasCustomChecksAbout =>
+      'Veritabanlarınıza yalnız sizin yazabileceğiniz sorular.';
+
+  @override
+  String get coverageAreasScanNetworkName => 'Ağ taraması';
+
+  @override
+  String get coverageAreasScanNetworkAbout =>
+      'Sunucularınıza bir saldırgan gibi dışarıdan bakar.';
+
+  @override
+  String get coverageAreasScanWebName => 'Web sitesi taraması';
+
+  @override
+  String get coverageAreasScanWebAbout =>
+      'Web sitelerinizde bilinen açıkları arar.';
+
+  @override
+  String get coverageAreasScanGithubName => 'GitHub';
+
+  @override
+  String get coverageAreasScanGithubAbout =>
+      'Repolarınızdaki gizli bilgiler, ayarlar ve yetkiler.';
+
+  @override
+  String get coverageAreasScanImageName => 'Container image\'ları';
+
+  @override
+  String get coverageAreasScanImageAbout =>
+      'Çalıştırdığınız image\'lardaki bilinen açıklar.';
+
+  @override
+  String get coverageAreasCodeScansName => 'Kod taramaları';
+
+  @override
+  String get coverageAreasCodeScansAbout =>
+      'CI\'ınızda çalışan tarayıcıların sonuçları.';
+
+  @override
+  String get coverageAreasDmarcName => 'E-posta göndericileri';
+
+  @override
+  String get coverageAreasDmarcAbout =>
+      'Alan adlarınız adına kimin e-posta gönderdiği.';
+
+  @override
+  String get coverageAreasProgramOriginName => 'Program kaynağı';
+
+  @override
+  String get coverageAreasProgramOriginAbout =>
+      'Çalışanın sizin CI\'ınızda üretilip üretilmediği.';
+
+  @override
+  String get coverageAreasMachinesName => 'Bilinmeyen makineler';
+
+  @override
+  String get coverageAreasMachinesAbout => 'Ağınızdaki yeni makineler.';
+
+  @override
+  String get coverageAreasReviewName => 'AI ile inceleme';
+
+  @override
+  String get coverageAreasReviewAbout =>
+      'Claude bir bulguya bakar ve ne düşündüğünü söyler.';
+
+  @override
+  String get coverageAreasBlockingName => 'Adres engelleme';
+
+  @override
+  String get coverageAreasBlockingAbout =>
+      'Bulgudan çıkmadan bir adresi firewall\'unuzda engellemek.';
+
+  @override
+  String get coverageAreasHostIdentityName => 'Host kimliği';
+
+  @override
+  String get coverageAreasHostIdentityAbout =>
+      'Başka birinin bir host adına veri göndermesini önler.';
+
+  @override
+  String get coverageReasonsNoChannel =>
+      'Hiçbir kanal güvenlik mesajı almıyor.';
+
+  @override
+  String get coverageReasonsNoHosts => 'Henüz veri gönderen Linux host yok.';
+
+  @override
+  String get coverageReasonsSomeHosts =>
+      'Her host\'ta yok. Hangilerinde eksik olduğu aşağıdaki listede.';
+
+  @override
+  String get coverageReasonsNotInstalled =>
+      'Güvenlik sensörü hiçbir host\'ta kurulu değil.';
+
+  @override
+  String get coverageReasonsNotSet => 'Henüz ayarlanmadı.';
+
+  @override
+  String get coverageReasonsSwitchedOff => 'Bir kişi kapattı.';
+
+  @override
+  String get coverageReasonsNoData => 'Henüz veri gelmedi.';
+
+  @override
+  String get coverageReasonsNoScanner => 'Taramalar kapalı ya da tarayıcı yok.';
+
+  @override
+  String get coverageReasonsNoTarget =>
+      'Tarayıcının bakacağı bir yer yok. Bir hedef ekleyin.';
+
+  @override
+  String get coverageReasonsObserve =>
+      'Yalnız izliyor, hiçbir şeyi reddetmiyor.';
+
+  @override
+  String get coverageHosts => 'Host\'lar';
+
+  @override
+  String get coverageHostsHint =>
+      'Her Linux host\'tan ne görüldüğü. En çok eksiği olan başta.';
+
+  @override
+  String coverageAllHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host\'un tümünü göster',
+      one: '$count host\'u göster',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coveragePartsSensor => 'Sensör';
+
+  @override
+  String get coveragePartsSystemLog => 'Sistem logu';
+
+  @override
+  String get coveragePartsFiles => 'Dosyalar';
+
+  @override
+  String get coveragePartsProcesses => 'Programlar';
+
+  @override
+  String get coveragePartsConnections => 'Bağlantılar';
+
+  @override
+  String get coveragePartsDecoyFiles => 'Yem dosyalar';
+
+  @override
+  String get coverageSensorStatesOk => 'Çalışıyor';
+
+  @override
+  String get coverageSensorStatesSilent => 'Sessiz';
+
+  @override
+  String get coverageSensorStatesDegraded => 'Yalnız bir kısmını görüyor';
+
+  @override
+  String get coverageSensorStatesNone => 'Kurulu değil';
+
+  @override
+  String get coverageYes => 'Var';
+
+  @override
+  String get coverageNo => 'Yok';
+
+  @override
+  String get coverageAttack => 'Saldırı yolları (MITRE ATT&CK)';
+
+  @override
+  String get coverageAttackHint =>
+      'ATT&CK, saldırganların neler yaptığının herkese açık listesidir. openlog bunların hepsini göremez; kurallarının neye baktığı burada.';
+
+  @override
+  String coverageAttackCount(int on, int total) {
+    return 'openlog\'un kuralı olan $total tekniğin $on tanesi şu an izleniyor.';
+  }
+
+  @override
+  String coverageTechniques(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count teknik',
+      one: '$count teknik',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coverageQuietRules(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kural ne olursa olsun şu an bir şey bulamaz',
+      one: '$count kural ne olursa olsun şu an bir şey bulamaz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coverageRuleReasonsDisabled => 'Kapatılmış.';
+
+  @override
+  String get coverageRuleReasonsNoData => 'Okuduğu veri gelmiyor.';
+
+  @override
+  String get coverageRuleReasonsFailing => 'Değerlendirilemiyor.';
+
+  @override
+  String get coverageRuleReasonsOutdated => 'Son sonucu çok eski.';
+
+  @override
+  String get systemLogTitle => 'Sistem logunu aç';
+
+  @override
+  String systemLogMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count host sistem logu göndermiyor. Oradaki girişleri, sudo\'yu ve yeni hesapları kimse görmüyor.',
+      one:
+          '$count host sistem logu göndermiyor. Oradaki girişleri, sudo\'yu ve yeni hesapları kimse görmüyor.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get systemLogHow =>
+      'Bunu host\'ta çalıştırın. openlog agent\'ı sistem logunu okumaya başlar:';
+
+  @override
+  String get systemLogAfter =>
+      'İlk satırların gelmesi bir dakika sürer. Host\'ta güncel bir openlog agent\'ı gerekir.';
+
+  @override
+  String get protectionTitle => 'Korumayı zayıflatan değişiklikler';
+
+  @override
+  String get protectionHint =>
+      'Bir hesabı ele geçiren önce alarmı kapatır. Bu yüzden böyle her değişiklik, kim yaparsa yapsın, burada listelenir ve kanallarınıza bildirilir. Yapan siz değilseniz geri alın ve o hesaba bakın.';
+
+  @override
+  String get protectionEmpty => 'Kimse korumayı zayıflatmadı.';
+
+  @override
+  String get protectionEveryRule => 'tüm kurallar';
+
+  @override
+  String protectionTold(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kanala bildirildi.',
+      one: '$count kanala bildirildi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get protectionToldNobody => 'Kimseye bildirilmedi.';
+
+  @override
+  String get protectionUndo => 'Geri al';
+
+  @override
+  String get protectionConfirmUndo => 'Evet, eski hâline getir';
+
+  @override
+  String get protectionUndone => 'Geri alındı';
+
+  @override
+  String get protectionByHand => 'Buradan geri alınamaz';
+
+  @override
+  String get protectionIdentityModesOff => 'kapalı';
+
+  @override
+  String get protectionIdentityModesObserve => 'yalnız izleme';
+
+  @override
+  String get protectionIdentityModesEnforce => 'zorunlu';
+
+  @override
+  String get protectionKindsRuleOff => 'Kural kapatıldı';
+
+  @override
+  String get protectionKindsRuleDeleted => 'Kural silindi';
+
+  @override
+  String get protectionKindsRuleLowered =>
+      'Bir kuralın önem derecesi düşürüldü';
+
+  @override
+  String get protectionKindsChannelRemoved =>
+      'Kanal artık güvenlik mesajı almıyor';
+
+  @override
+  String get protectionKindsChannelChanged =>
+      'Kanal artık başka bir yere gönderiyor';
+
+  @override
+  String get protectionKindsThresholdRaised =>
+      'Daha az bulgu hemen gönderiliyor; yalnız bu önem derecesinden itibaren';
+
+  @override
+  String get protectionKindsDigestOff => 'Günlük özet kapatıldı';
+
+  @override
+  String get protectionKindsDecoysRemoved => 'Yem SSH hesapları kaldırıldı';
+
+  @override
+  String get protectionKindsLogKeepShortened =>
+      'Giriş logları daha az gün saklanıyor';
+
+  @override
+  String get protectionKindsMute => 'Tüm mesajlar susturuldu';
+
+  @override
+  String get protectionKindsLearningEnded => 'Öğrenme erken bitirildi';
+
+  @override
+  String get protectionKindsStrictOff => 'Katı kip kapatıldı';
+
+  @override
+  String get protectionKindsExceptionWide => 'Birçok bulgu için tek istisna';
+
+  @override
+  String get protectionKindsOutboundOff =>
+      'Yeni giden bağlantılar artık bildirilmiyor';
+
+  @override
+  String get protectionKindsSensorRemoved => 'Güvenlik sensörü kaldırıldı';
+
+  @override
+  String get protectionKindsBaselineReset =>
+      'Bir host\'un bütün dosyaları bundan sonra normal sayılıyor';
+
+  @override
+  String get protectionKindsScannerOff => 'Taramalar kapatıldı';
+
+  @override
+  String get protectionKindsScannerRemoved => 'Tarayıcı kaldırıldı';
+
+  @override
+  String get protectionKindsScanTargetOff => 'Artık taranmıyor';
+
+  @override
+  String get protectionKindsFirewallOff =>
+      'Engelleme için kullanılan firewall kapatıldı ya da kaldırıldı';
+
+  @override
+  String get protectionKindsReviewOff => 'AI ile inceleme kapatıldı';
+
+  @override
+  String get protectionKindsOriginOff => 'Program kaynağına artık bakılmıyor';
+
+  @override
+  String get protectionKindsCheckOff => 'Özel kontrol kapatıldı';
+
+  @override
+  String get protectionKindsCheckDeleted => 'Özel kontrol silindi';
+
+  @override
+  String get protectionKindsIdentityMode => 'Host kimliği gevşetildi';
+
+  @override
+  String get protectionKindsTwoFactorOff =>
+      'İki adımlı giriş artık zorunlu değil';
+
+  @override
+  String get securityLogIntro =>
+      'Girişler, sudo ve hesaplarla ilgili log satırları. Diğer loglardan uzun saklanır, çünkü bir saldırı çoğu zaman haftalar sonra fark edilir.';
+
+  @override
+  String securityLogKeep(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün saklanır; Ayarlar\'dan değiştirilir.',
+      one: '$count gün saklanır; Ayarlar\'dan değiştirilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityLogSearch => 'Ara';
+
+  @override
+  String get securityLogSearchPlaceholder => 'Kullanıcı, adres ya da program';
+
+  @override
+  String get securityLogRange => 'Zaman';
+
+  @override
+  String securityLogLastDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Son $count gün',
+      one: 'Son 24 saat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityLogSubmit => 'Ara';
+
+  @override
+  String get securityLogEmpty =>
+      'Uyan satır yok. Sistem logu göndermeyen host burada görünmez; hangileri olduğu Kapsam sayfasında.';
+
+  @override
+  String get securityLogNewer => 'Daha yeni';
+
+  @override
+  String get securityLogOlder => 'Daha eski';
+
+  @override
+  String get allowPort =>
+      'Bu programın bu portu dinleyebileceğini söylüyorsunuz. Bir daha bildirilmez ve bununla ilgili açık bulgular kapanır.';
+
+  @override
+  String get allowOutbound =>
+      'Bu programın oraya bağlanabileceğini söylüyorsunuz. Bir daha bildirilmez ve bununla ilgili açık bulgular kapanır.';
+
+  @override
+  String get allowWhere => 'Nerede geçerli?';
+
+  @override
+  String allowThisHost(String host) {
+    return 'Yalnız $host';
+  }
+
+  @override
+  String get allowEveryHost => 'Tüm host\'larda';
+
+  @override
+  String get allowNote => 'Not (isteğe bağlı)';
+
+  @override
+  String get exceptionPatternsTitle => 'Birden fazla bulgu için istisnalar';
+
+  @override
+  String get exceptionPatternsHint =>
+      'Birçok host\'ta beklenen aynı şey için tek karar. Kapsadığı her şey, bitene kadar şimdi ve sonra kabul edilir. Bu sürede kimseye bildirilmez.';
+
+  @override
+  String get exceptionPatternsFromFinding => 'Tüm host\'larda kabul et…';
+
+  @override
+  String get exceptionPatternsAdd => 'İstisna ekle';
+
+  @override
+  String exceptionPatternsFormIntro(int count) {
+    return 'Neyin, nerede beklendiğini söyleyin. Bitişi olmayan istisna yoktur; en çok $count gün sürer.';
+  }
+
+  @override
+  String get exceptionPatternsRuleHint =>
+      'Bir kural seçin. * herhangi bir metin yerine geçer.';
+
+  @override
+  String get exceptionPatternsRuleShort =>
+      'Bir kural adı yazın; tek başına * yetmez.';
+
+  @override
+  String get exceptionPatternsItem => 'Ne hakkında';
+
+  @override
+  String get exceptionPatternsItemHint =>
+      'Bulguda yazıldığı gibi. * herhangi bir metin yerine geçer; boş bırakılırsa kuralın bulduğu her şey.';
+
+  @override
+  String get exceptionPatternsAnything => 'kuralın bulduğu her şey';
+
+  @override
+  String exceptionPatternsPreview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count açık bulgu kabul edilir.',
+      one: '$count açık bulgu kabul edilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exceptionPatternsWide =>
+      'Bu, bir kuralı kapatmaya yakındır: gerçek bir saldırı da kabul edilir. Mümkünse neyin beklendiğini daha açık yazın. Bu istisna kanallarınıza bildirilir.';
+
+  @override
+  String get exceptionPatternsSave => 'Kabul et';
+
+  @override
+  String exceptionPatternsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kaydedildi. $count açık bulgu kabul edildi.',
+      one: 'Kaydedildi. $count açık bulgu kabul edildi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exceptionPatternsEmpty => 'Böyle bir istisna yok.';
+
+  @override
+  String get exceptionPatternsEmptyEnded => 'Biten böyle bir istisna yok.';
+
+  @override
+  String exceptionPatternsCovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulguyu kapsıyor',
+      one: '$count bulguyu kapsıyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exceptionPatternsLastUsed => 'Son kullanım';
+
+  @override
+  String get exceptionPatternsEnd => 'Bitir';
+
+  @override
+  String get exceptionPatternsConfirmEnd => 'Bitir, bulgularını yeniden aç';
+
+  @override
+  String get portsTitle => 'Bilinen dinleyen portlar';
+
+  @override
+  String get portsHint =>
+      'Başka makinelerin erişebildiği ve bildirilmeyen portlar: host\'ta ilk 7 günde vardı ya da bir kişi beklendiğini söyledi. Buraya ait olmayanı kaldırın.';
+
+  @override
+  String get portsState => 'Durum';
+
+  @override
+  String get portsAll => 'Tümü';
+
+  @override
+  String get portsStatesExpected => 'Beklenen';
+
+  @override
+  String get portsStatesLearned => 'Öğrenilen';
+
+  @override
+  String get portsStatesReported => 'Bildirilen';
+
+  @override
+  String get portsSearch => 'Port, program ya da host';
+
+  @override
+  String get portsAdd => 'Beklenen port ekle';
+
+  @override
+  String get portsPort => 'Port';
+
+  @override
+  String get portsPortHint =>
+      '0, bu programın 32767\'nin üstündeki bütün portlarıdır.';
+
+  @override
+  String get portsProtocol => 'Protokol';
+
+  @override
+  String get portsProgram => 'Program';
+
+  @override
+  String get portsProgramHint => 'Tam yolu ya da container için image:ad.';
+
+  @override
+  String get portsUnknownProgram => 'bilinmeyen program';
+
+  @override
+  String get portsEmpty => 'Burada henüz port yok.';
+
+  @override
+  String get portsRemove => 'Kaldır';
+
+  @override
+  String get portsConfirmRemove => 'Kaldır; bulgu olur';
+
+  @override
+  String get portsConfirmRemoveAll => 'Kaldır; öğrenen host\'larda kalır';
+
+  @override
+  String get securityImportTitle => 'Başka bir araçtan aktar';
+
+  @override
+  String get securityImportHint =>
+      'İstisnaları, beklenen girişleri, bağlantıları ve portları, yem hesapları ve notları tek bir JSON dosyasından alır. Önce ne olacağını görürsünüz; siz onaylamadan hiçbir şey kaydedilmez.';
+
+  @override
+  String get securityImportExample => 'Dosya nasıl görünür';
+
+  @override
+  String get securityImportExampleHint =>
+      'Her liste boş bırakılabilir. host, bir host\'un adıdır; yoksa kayıt tüm host\'lar için geçerlidir. Bir istisna en çok 90 gün sürer.';
+
+  @override
+  String get securityImportFile => 'Dosya';
+
+  @override
+  String get securityImportText => 'Ya da buraya yapıştırın';
+
+  @override
+  String get securityImportProblemsNotJson => 'Bu geçerli bir JSON değil.';
+
+  @override
+  String get securityImportProblemsOtherFormat =>
+      'Bu bir openlog aktarma dosyası değil: format, openlog-security-import olmalı.';
+
+  @override
+  String get securityImportCheck => 'Dosyayı kontrol et';
+
+  @override
+  String get securityImportSave => 'Bu kayıtları kaydet';
+
+  @override
+  String get securityImportPreview =>
+      'Henüz hiçbir şey kaydedilmedi. Alınacak kayıtlar:';
+
+  @override
+  String get securityImportSaved => 'Kaydedildi:';
+
+  @override
+  String get securityImportNothing => 'Dosyada alınabilecek bir şey yok.';
+
+  @override
+  String get securityImportListsExceptions => 'İstisnalar';
+
+  @override
+  String get securityImportListsExpected => 'Beklenen girişler ve sudo';
+
+  @override
+  String get securityImportListsOutbound => 'İzinli bağlantılar';
+
+  @override
+  String get securityImportListsPorts => 'Beklenen portlar';
+
+  @override
+  String get securityImportListsDecoyUsers => 'Yem SSH hesapları';
+
+  @override
+  String get securityImportListsNotes => 'İnceleme notları';
+
+  @override
+  String securityImportWouldAccept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count açık bulgu kabul edilir.',
+      one: '$count açık bulgu kabul edilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityImportAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count açık bulgu kabul edildi.',
+      one: '$count açık bulgu kabul edildi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityImportWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kayıt hatalı ve alınmıyor:',
+      one: '$count kayıt hatalı ve alınmıyor:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityImportEntry(String list, int number) {
+    return '$list, $number. kayıt';
+  }
+
+  @override
+  String get findingSettingsDigestDaily => 'Yeni bir şey yokken de gönder';
+
+  @override
+  String get findingSettingsDigestDailyHint =>
+      'O zaman özetin gelmediği gün, openlog\'da ya da kanalda bir sorun olduğunu gösterir.';
+
+  @override
+  String get findingSettingsLanguage => 'Mesajların dili';
+
+  @override
+  String get findingSettingsLanguageHint =>
+      'Güvenlik mesajlarının ve Telegram botunun cevaplarının dili. Kanalın ayrı bir dili olabilir; onu kanalda seçin.';
+
+  @override
+  String get findingSettingsLanguageLabel => 'Dil';
+
+  @override
+  String get findingSettingsLanguageOrg => 'Organizasyonun dili';
+
+  @override
+  String get findingSettingsDecoys => 'Yem SSH hesapları';
+
+  @override
+  String get findingSettingsDecoysHint =>
+      'Hiçbir host\'ta olmayan bir hesap adı düşünün ve yalnız bir saldırganın okuyacağı yere bırakın: eski bir ~/.ssh/config ya da bir script. Bu adla girmeyi deneyen hemen bildirilir. Hesabı açmayın. Host\'ların sistem logu gerekir.';
+
+  @override
+  String get findingSettingsDecoyNames => 'Hesap adları';
+
+  @override
+  String get findingSettingsDecoyNamesHint =>
+      'Her satıra bir tane, en çok 20. admin ya da backup gibi herkesin denediği adlar kabul edilmez.';
+
+  @override
+  String get findingSettingsLogKeep => 'Giriş logları ne kadar saklanır';
+
+  @override
+  String get findingSettingsLogKeepHint =>
+      'Girişler, sudo ve hesaplarla ilgili satırlar diğer loglardan ayrı saklanır. Bunları Güvenlik logu sayfasında bulursunuz.';
+
+  @override
+  String get findingSettingsLogKeepDays => 'Gün';
+
+  @override
+  String get findingSettingsLogKeepDaysHint =>
+      '14 ile 365 arası. Süre kısalırsa daha eski satırlar kalıcı olarak silinir.';
+
+  @override
+  String get findingSettingsFixTargets => 'Düzeltme hedefleri';
+
+  @override
+  String get findingSettingsFixTargetsHint =>
+      'Bir bulgunun gecikmiş sayılmadan önce kaç gün açık kalabileceği. Bilgi düzeyindeki bulguların hedefi yoktur.';
+
+  @override
+  String get findingSettingsChannels => 'Bildirim kanalları';
+
+  @override
+  String get findingSettingsChannelsHint =>
+      'Önce alarm yönlendirme kurallarına bakılır: bir kural bulguyla eşleşirse o kuralın kanalları kullanılır. Burada seçilen kanallar yalnızca hiçbir yönlendirme kuralı eşleşmediğinde kullanılır.';
+
+  @override
+  String get findingSettingsNoChannels =>
+      'Henüz bildirim kanalı yok. Alarmlar, Kanallar bölümünden oluşturun.';
+
+  @override
+  String get findingSettingsNoneChosen =>
+      'Kanal seçilmedi: eşleşen bir yönlendirme kuralı da yoksa hiçbir şey gönderilmez.';
+
+  @override
+  String get findingSettingsDigest => 'Günlük özet';
+
+  @override
+  String get findingSettingsDigestHint =>
+      'Hemen gönderilmeyen her şey özeti bekler; özet kapalıysa gönderilmez. Özet, ilk hafta hangi kuralların hâlâ öğrendiğini de söyler.';
+
+  @override
+  String get findingSettingsDigestEnabled => 'Günlük özet gönder';
+
+  @override
+  String get findingSettingsDigestHour => 'Saat';
+
+  @override
+  String get findingSettingsTimezone => 'Saat dilimi';
+
+  @override
+  String get findingSettingsTimezoneHint =>
+      'Güvenlik mesajlarındaki saatler de bu dilimde yazılır.';
+
+  @override
+  String get outboundLearnedCounts =>
+      'Host\'un ilk 7 günde bağlandığı yerler izinli sayılsın';
+
+  @override
+  String get outboundLearnedCountsHint =>
+      'Kapatırsanız yalnız sizin izin verdikleriniz geçerli olur. Liste tamamlanana kadar çok bulgu gelir.';
+
+  @override
+  String get securityTabCoverage => 'Kapsam';
+
+  @override
+  String get securityTabLog => 'Güvenlik logu';
+
+  @override
+  String get findingSettingsTitle => 'Mesajlar ve süreler';
+
+  @override
+  String get findingSettingsIntro =>
+      'Kime, ne zaman ve hangi dilde haber verileceği; yem hesaplar, giriş loglarının ne kadar saklandığı ve bir bulgunun ne zamana kadar düzeltileceği.';
+
+  @override
+  String findingSettingsDaysFor(String severity) {
+    return '$severity (gün)';
+  }
+
+  @override
+  String get coverageMissing => 'Eksik';
+
+  @override
+  String channelLanguage(String language) {
+    return 'Mesaj dili: $language';
+  }
+
+  @override
   String learningWithoutLog(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other:
-          'Agent\'ı olan $count host sistem logu göndermiyor. Oradaki girişler ve sudo görülemez; agent ayarlarında logs.journald ya da logs.files\'ı açın.',
+          'Agent\'ı olan $count host sistem logu göndermiyor. Oradaki girişler ve sudo görülemez.',
     );
     return '$_temp0';
   }
@@ -8450,7 +9409,7 @@ class LTr extends L {
 
   @override
   String get learningHostWithoutLog =>
-      'Bu host sistem logu göndermiyor; girişler ve sudo ne öğrenilir ne bildirilir. Agent ayarında logs.journald ya da logs.files\'ı açın.';
+      'Bu host sistem logu göndermiyor; girişler ve sudo ne öğrenilir ne bildirilir.';
 
   @override
   String learningUntil(String time) {

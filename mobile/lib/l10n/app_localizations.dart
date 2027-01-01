@@ -14416,7 +14416,7 @@ abstract class L {
   /// No description provided for @outboundIntro.
   ///
   /// In en, this message translates to:
-  /// **'Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then proposed here, and you decide.'**
+  /// **'Which programs may connect where. A host is watched for 7 days first; what its programs connected to is then listed here, and you decide whether it stays allowed.'**
   String get outboundIntro;
 
   /// No description provided for @outboundAlerts.
@@ -14713,10 +14713,1528 @@ abstract class L {
   /// **'{count, plural, =1{1 rule reports from the start} other{{count} rules report from the start}}'**
   String learningImmediate(int count);
 
+  /// No description provided for @coverageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is watched'**
+  String get coverageTitle;
+
+  /// No description provided for @coverageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found can mean two things: nothing happened, or nobody looked. This page tells the two apart.'**
+  String get coverageHint;
+
+  /// No description provided for @coverageNoChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is told when something is found'**
+  String get coverageNoChannel;
+
+  /// No description provided for @coverageNoChannelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No channel gets security messages, so a break-in would only be visible here. Add a channel, such as e-mail, Slack or Telegram, or choose one you have.'**
+  String get coverageNoChannelHint;
+
+  /// No description provided for @coverageAddChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel'**
+  String get coverageAddChannel;
+
+  /// No description provided for @coverageChooseChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a channel'**
+  String get coverageChooseChannel;
+
+  /// No description provided for @coverageGroupsTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs something from you ({count})'**
+  String coverageGroupsTodo(int count);
+
+  /// No description provided for @coverageGroupsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra protection you can add ({count})'**
+  String coverageGroupsOptional(int count);
+
+  /// No description provided for @coverageGroupsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched ({count})'**
+  String coverageGroupsOn(int count);
+
+  /// No description provided for @coverageStatesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get coverageStatesOn;
+
+  /// No description provided for @coverageStatesWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get coverageStatesWaiting;
+
+  /// No description provided for @coverageStatesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get coverageStatesOff;
+
+  /// No description provided for @coverageOfHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{on} of {total} hosts'**
+  String coverageOfHosts(int on, int total);
+
+  /// No description provided for @coverageSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get coverageSetUp;
+
+  /// No description provided for @coverageEvaluatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'As of'**
+  String get coverageEvaluatedAt;
+
+  /// No description provided for @coverageAreasChannelsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get coverageAreasChannelsName;
+
+  /// No description provided for @coverageAreasChannelsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Where findings are sent at once: e-mail, Slack, Telegram and others.'**
+  String get coverageAreasChannelsAbout;
+
+  /// No description provided for @coverageAreasSensorsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Security sensor'**
+  String get coverageAreasSensorsName;
+
+  /// No description provided for @coverageAreasSensorsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'A small program on a host that sees changed files, started programs and connections.'**
+  String get coverageAreasSensorsAbout;
+
+  /// No description provided for @coverageAreasSystemLogName.
+  ///
+  /// In en, this message translates to:
+  /// **'System log'**
+  String get coverageAreasSystemLogName;
+
+  /// No description provided for @coverageAreasSystemLogAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Logins, sudo and accounts. Without it, nobody sees who signs in.'**
+  String get coverageAreasSystemLogAbout;
+
+  /// No description provided for @coverageAreasProcessesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Started programs'**
+  String get coverageAreasProcessesName;
+
+  /// No description provided for @coverageAreasProcessesAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs that should not start, such as a shell opened by the web server.'**
+  String get coverageAreasProcessesAbout;
+
+  /// No description provided for @coverageAreasConnectionsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbound connections'**
+  String get coverageAreasConnectionsName;
+
+  /// No description provided for @coverageAreasConnectionsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections to addresses a program never talked to before.'**
+  String get coverageAreasConnectionsAbout;
+
+  /// No description provided for @coverageAreasPortsName.
+  ///
+  /// In en, this message translates to:
+  /// **'New listening ports'**
+  String get coverageAreasPortsName;
+
+  /// No description provided for @coverageAreasPortsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'A program that other machines can suddenly reach.'**
+  String get coverageAreasPortsAbout;
+
+  /// No description provided for @coverageAreasSetupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings of the hosts'**
+  String get coverageAreasSetupName;
+
+  /// No description provided for @coverageAreasSetupAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak settings, such as SSH that accepts passwords.'**
+  String get coverageAreasSetupAbout;
+
+  /// No description provided for @coverageAreasBackupsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get coverageAreasBackupsName;
+
+  /// No description provided for @coverageAreasBackupsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether backups are still made and can be read.'**
+  String get coverageAreasBackupsAbout;
+
+  /// No description provided for @coverageAreasDecoyFilesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy files'**
+  String get coverageAreasDecoyFilesName;
+
+  /// No description provided for @coverageAreasDecoyFilesAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Files nobody needs. Whoever opens one is looking for something.'**
+  String get coverageAreasDecoyFilesAbout;
+
+  /// No description provided for @coverageAreasDecoySshName.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy SSH accounts'**
+  String get coverageAreasDecoySshName;
+
+  /// No description provided for @coverageAreasDecoySshAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Account names that exist nowhere. Whoever tries one found the name where only an intruder would look.'**
+  String get coverageAreasDecoySshAbout;
+
+  /// No description provided for @coverageAreasVulnerabilitiesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Vulnerable packages'**
+  String get coverageAreasVulnerabilitiesName;
+
+  /// No description provided for @coverageAreasVulnerabilitiesAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed software with known security holes.'**
+  String get coverageAreasVulnerabilitiesAbout;
+
+  /// No description provided for @coverageAreasDatabasesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Databases'**
+  String get coverageAreasDatabasesName;
+
+  /// No description provided for @coverageAreasDatabasesAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes in databases that should not happen, such as a new administrator.'**
+  String get coverageAreasDatabasesAbout;
+
+  /// No description provided for @coverageAreasCustomChecksName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own checks'**
+  String get coverageAreasCustomChecksName;
+
+  /// No description provided for @coverageAreasCustomChecksAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions to your databases that only you can write.'**
+  String get coverageAreasCustomChecksAbout;
+
+  /// No description provided for @coverageAreasScanNetworkName.
+  ///
+  /// In en, this message translates to:
+  /// **'Network scan'**
+  String get coverageAreasScanNetworkName;
+
+  /// No description provided for @coverageAreasScanNetworkAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks at your servers from outside, like an attacker would.'**
+  String get coverageAreasScanNetworkAbout;
+
+  /// No description provided for @coverageAreasScanWebName.
+  ///
+  /// In en, this message translates to:
+  /// **'Website scan'**
+  String get coverageAreasScanWebName;
+
+  /// No description provided for @coverageAreasScanWebAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks for known holes in your websites.'**
+  String get coverageAreasScanWebAbout;
+
+  /// No description provided for @coverageAreasScanGithubName.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub'**
+  String get coverageAreasScanGithubName;
+
+  /// No description provided for @coverageAreasScanGithubAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Secrets, settings and permissions of your repositories.'**
+  String get coverageAreasScanGithubAbout;
+
+  /// No description provided for @coverageAreasScanImageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Container images'**
+  String get coverageAreasScanImageName;
+
+  /// No description provided for @coverageAreasScanImageAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Known holes in the images you run.'**
+  String get coverageAreasScanImageAbout;
+
+  /// No description provided for @coverageAreasCodeScansName.
+  ///
+  /// In en, this message translates to:
+  /// **'Code scans'**
+  String get coverageAreasCodeScansName;
+
+  /// No description provided for @coverageAreasCodeScansAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Results of scanners that run in your CI.'**
+  String get coverageAreasCodeScansAbout;
+
+  /// No description provided for @coverageAreasDmarcName.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail senders'**
+  String get coverageAreasDmarcName;
+
+  /// No description provided for @coverageAreasDmarcAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Who sends e-mail in the name of your domains.'**
+  String get coverageAreasDmarcAbout;
+
+  /// No description provided for @coverageAreasProgramOriginName.
+  ///
+  /// In en, this message translates to:
+  /// **'Program origin'**
+  String get coverageAreasProgramOriginName;
+
+  /// No description provided for @coverageAreasProgramOriginAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether what runs was built by your CI.'**
+  String get coverageAreasProgramOriginAbout;
+
+  /// No description provided for @coverageAreasMachinesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown machines'**
+  String get coverageAreasMachinesName;
+
+  /// No description provided for @coverageAreasMachinesAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'New machines in your network.'**
+  String get coverageAreasMachinesAbout;
+
+  /// No description provided for @coverageAreasReviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews with AI'**
+  String get coverageAreasReviewName;
+
+  /// No description provided for @coverageAreasReviewAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude looks at a finding and says what it thinks.'**
+  String get coverageAreasReviewAbout;
+
+  /// No description provided for @coverageAreasBlockingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking addresses'**
+  String get coverageAreasBlockingName;
+
+  /// No description provided for @coverageAreasBlockingAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Shutting an address out at your firewall from a finding.'**
+  String get coverageAreasBlockingAbout;
+
+  /// No description provided for @coverageAreasHostIdentityName.
+  ///
+  /// In en, this message translates to:
+  /// **'Host identity'**
+  String get coverageAreasHostIdentityName;
+
+  /// No description provided for @coverageAreasHostIdentityAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps somebody else from sending data in the name of a host.'**
+  String get coverageAreasHostIdentityAbout;
+
+  /// No description provided for @coverageReasonsNoChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'No channel gets security messages.'**
+  String get coverageReasonsNoChannel;
+
+  /// No description provided for @coverageReasonsNoHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'No Linux host reports yet.'**
+  String get coverageReasonsNoHosts;
+
+  /// No description provided for @coverageReasonsSomeHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Not every host has it. The list below shows which ones.'**
+  String get coverageReasonsSomeHosts;
+
+  /// No description provided for @coverageReasonsNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'The security sensor is not installed on any host.'**
+  String get coverageReasonsNotInstalled;
+
+  /// No description provided for @coverageReasonsNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up yet.'**
+  String get coverageReasonsNotSet;
+
+  /// No description provided for @coverageReasonsSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody switched it off.'**
+  String get coverageReasonsSwitchedOff;
+
+  /// No description provided for @coverageReasonsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data has arrived yet.'**
+  String get coverageReasonsNoData;
+
+  /// No description provided for @coverageReasonsNoScanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Scans are switched off, or there is no scanner.'**
+  String get coverageReasonsNoScanner;
+
+  /// No description provided for @coverageReasonsNoTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'The scanner has nothing to look at yet. Add a target.'**
+  String get coverageReasonsNoTarget;
+
+  /// No description provided for @coverageReasonsObserve.
+  ///
+  /// In en, this message translates to:
+  /// **'It only watches and refuses nothing.'**
+  String get coverageReasonsObserve;
+
+  /// No description provided for @coverageHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts'**
+  String get coverageHosts;
+
+  /// No description provided for @coverageHostsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is seen of each Linux host. Those with the most missing come first.'**
+  String get coverageHostsHint;
+
+  /// No description provided for @coverageAllHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show {count} host} other{Show all {count} hosts}}'**
+  String coverageAllHosts(int count);
+
+  /// No description provided for @coveragePartsSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor'**
+  String get coveragePartsSensor;
+
+  /// No description provided for @coveragePartsSystemLog.
+  ///
+  /// In en, this message translates to:
+  /// **'System log'**
+  String get coveragePartsSystemLog;
+
+  /// No description provided for @coveragePartsFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get coveragePartsFiles;
+
+  /// No description provided for @coveragePartsProcesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs'**
+  String get coveragePartsProcesses;
+
+  /// No description provided for @coveragePartsConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get coveragePartsConnections;
+
+  /// No description provided for @coveragePartsDecoyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy files'**
+  String get coveragePartsDecoyFiles;
+
+  /// No description provided for @coverageSensorStatesOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get coverageSensorStatesOk;
+
+  /// No description provided for @coverageSensorStatesSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get coverageSensorStatesSilent;
+
+  /// No description provided for @coverageSensorStatesDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Sees only a part'**
+  String get coverageSensorStatesDegraded;
+
+  /// No description provided for @coverageSensorStatesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get coverageSensorStatesNone;
+
+  /// No description provided for @coverageYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get coverageYes;
+
+  /// No description provided for @coverageNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get coverageNo;
+
+  /// No description provided for @coverageAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Ways of attacking (MITRE ATT&CK)'**
+  String get coverageAttack;
+
+  /// No description provided for @coverageAttackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'ATT&CK is a public list of what attackers do. openlog cannot see everything on it; here is what its rules look for.'**
+  String get coverageAttackHint;
+
+  /// No description provided for @coverageAttackCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{on} of the {total} techniques that openlog has rules for are watched now.'**
+  String coverageAttackCount(int on, int total);
+
+  /// No description provided for @coverageTechniques.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} technique} other{{count} techniques}}'**
+  String coverageTechniques(int count);
+
+  /// No description provided for @coverageQuietRules.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} rule finds nothing at the moment, whatever happens} other{{count} rules find nothing at the moment, whatever happens}}'**
+  String coverageQuietRules(int count);
+
+  /// No description provided for @coverageRuleReasonsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off.'**
+  String get coverageRuleReasonsDisabled;
+
+  /// No description provided for @coverageRuleReasonsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'The data it reads does not arrive.'**
+  String get coverageRuleReasonsNoData;
+
+  /// No description provided for @coverageRuleReasonsFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be evaluated.'**
+  String get coverageRuleReasonsFailing;
+
+  /// No description provided for @coverageRuleReasonsOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Its last result is too old.'**
+  String get coverageRuleReasonsOutdated;
+
+  /// No description provided for @systemLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on the system log'**
+  String get systemLogTitle;
+
+  /// No description provided for @systemLogMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} host sends no system log. Nobody sees logins, sudo or new accounts there.} other{{count} hosts send no system log. Nobody sees logins, sudo or new accounts there.}}'**
+  String systemLogMissing(int count);
+
+  /// No description provided for @systemLogHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this on the host. It lets the openlog agent read the system log:'**
+  String get systemLogHow;
+
+  /// No description provided for @systemLogAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'It takes a minute until the first lines arrive. Needs a current openlog agent on the host.'**
+  String get systemLogAfter;
+
+  /// No description provided for @protectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes that weaken the protection'**
+  String get protectionTitle;
+
+  /// No description provided for @protectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever breaks into an account switches the alarm off first. So every such change is listed here and told to your channels, whoever made it. If it was not you, undo it and look at the account.'**
+  String get protectionHint;
+
+  /// No description provided for @protectionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has weakened the protection.'**
+  String get protectionEmpty;
+
+  /// No description provided for @protectionEveryRule.
+  ///
+  /// In en, this message translates to:
+  /// **'every rule'**
+  String get protectionEveryRule;
+
+  /// No description provided for @protectionTold.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} channel was told.} other{{count} channels were told.}}'**
+  String protectionTold(int count);
+
+  /// No description provided for @protectionToldNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody was told.'**
+  String get protectionToldNobody;
+
+  /// No description provided for @protectionUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get protectionUndo;
+
+  /// No description provided for @protectionConfirmUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, restore it'**
+  String get protectionConfirmUndo;
+
+  /// No description provided for @protectionUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get protectionUndone;
+
+  /// No description provided for @protectionByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be undone here'**
+  String get protectionByHand;
+
+  /// No description provided for @protectionIdentityModesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get protectionIdentityModesOff;
+
+  /// No description provided for @protectionIdentityModesObserve.
+  ///
+  /// In en, this message translates to:
+  /// **'observe only'**
+  String get protectionIdentityModesObserve;
+
+  /// No description provided for @protectionIdentityModesEnforce.
+  ///
+  /// In en, this message translates to:
+  /// **'enforced'**
+  String get protectionIdentityModesEnforce;
+
+  /// No description provided for @protectionKindsRuleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule switched off'**
+  String get protectionKindsRuleOff;
+
+  /// No description provided for @protectionKindsRuleDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule deleted'**
+  String get protectionKindsRuleDeleted;
+
+  /// No description provided for @protectionKindsRuleLowered.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity of a rule lowered'**
+  String get protectionKindsRuleLowered;
+
+  /// No description provided for @protectionKindsChannelRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel gets no security messages any more'**
+  String get protectionKindsChannelRemoved;
+
+  /// No description provided for @protectionKindsChannelChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel now sends to another place'**
+  String get protectionKindsChannelChanged;
+
+  /// No description provided for @protectionKindsThresholdRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer findings are sent at once, only from this severity on'**
+  String get protectionKindsThresholdRaised;
+
+  /// No description provided for @protectionKindsDigestOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily digest switched off'**
+  String get protectionKindsDigestOff;
+
+  /// No description provided for @protectionKindsDecoysRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy SSH accounts removed'**
+  String get protectionKindsDecoysRemoved;
+
+  /// No description provided for @protectionKindsLogKeepShortened.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs about logins are kept for fewer days'**
+  String get protectionKindsLogKeepShortened;
+
+  /// No description provided for @protectionKindsMute.
+  ///
+  /// In en, this message translates to:
+  /// **'All messages muted'**
+  String get protectionKindsMute;
+
+  /// No description provided for @protectionKindsLearningEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning ended early'**
+  String get protectionKindsLearningEnded;
+
+  /// No description provided for @protectionKindsStrictOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode switched off'**
+  String get protectionKindsStrictOff;
+
+  /// No description provided for @protectionKindsExceptionWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Exception for many findings at once'**
+  String get protectionKindsExceptionWide;
+
+  /// No description provided for @protectionKindsOutboundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'New outbound connections are not reported any more'**
+  String get protectionKindsOutboundOff;
+
+  /// No description provided for @protectionKindsSensorRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Security sensor removed'**
+  String get protectionKindsSensorRemoved;
+
+  /// No description provided for @protectionKindsBaselineReset.
+  ///
+  /// In en, this message translates to:
+  /// **'All files of a host count as normal from now on'**
+  String get protectionKindsBaselineReset;
+
+  /// No description provided for @protectionKindsScannerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Scans switched off'**
+  String get protectionKindsScannerOff;
+
+  /// No description provided for @protectionKindsScannerRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanner removed'**
+  String get protectionKindsScannerRemoved;
+
+  /// No description provided for @protectionKindsScanTargetOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer scanned'**
+  String get protectionKindsScanTargetOff;
+
+  /// No description provided for @protectionKindsFirewallOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Firewall for blocking switched off or removed'**
+  String get protectionKindsFirewallOff;
+
+  /// No description provided for @protectionKindsReviewOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews with AI switched off'**
+  String get protectionKindsReviewOff;
+
+  /// No description provided for @protectionKindsOriginOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Program origin is not checked any more'**
+  String get protectionKindsOriginOff;
+
+  /// No description provided for @protectionKindsCheckOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom check switched off'**
+  String get protectionKindsCheckOff;
+
+  /// No description provided for @protectionKindsCheckDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom check deleted'**
+  String get protectionKindsCheckDeleted;
+
+  /// No description provided for @protectionKindsIdentityMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Host identity lowered'**
+  String get protectionKindsIdentityMode;
+
+  /// No description provided for @protectionKindsTwoFactorOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor sign-in is not required any more'**
+  String get protectionKindsTwoFactorOff;
+
+  /// No description provided for @securityLogIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Log lines about logins, sudo and accounts. They are kept longer than other logs, because a break-in is often noticed weeks later.'**
+  String get securityLogIntro;
+
+  /// No description provided for @securityLogKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Kept for {count} day; change that under Settings.} other{Kept for {count} days; change that under Settings.}}'**
+  String securityLogKeep(int count);
+
+  /// No description provided for @securityLogSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get securityLogSearch;
+
+  /// No description provided for @securityLogSearchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'User, address or program'**
+  String get securityLogSearchPlaceholder;
+
+  /// No description provided for @securityLogRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get securityLogRange;
+
+  /// No description provided for @securityLogLastDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Last 24 hours} other{Last {count} days}}'**
+  String securityLogLastDays(int count);
+
+  /// No description provided for @securityLogSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get securityLogSubmit;
+
+  /// No description provided for @securityLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No line matches. A host that sends no system log is missing here; the coverage page shows which ones.'**
+  String get securityLogEmpty;
+
+  /// No description provided for @securityLogNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer'**
+  String get securityLogNewer;
+
+  /// No description provided for @securityLogOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older'**
+  String get securityLogOlder;
+
+  /// No description provided for @allowPort.
+  ///
+  /// In en, this message translates to:
+  /// **'You say that this program may listen on this port. It is not reported again, and open findings about it are closed.'**
+  String get allowPort;
+
+  /// No description provided for @allowOutbound.
+  ///
+  /// In en, this message translates to:
+  /// **'You say that this program may connect there. It is not reported again, and open findings about it are closed.'**
+  String get allowOutbound;
+
+  /// No description provided for @allowWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does this hold?'**
+  String get allowWhere;
+
+  /// No description provided for @allowThisHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on {host}'**
+  String allowThisHost(String host);
+
+  /// No description provided for @allowEveryHost.
+  ///
+  /// In en, this message translates to:
+  /// **'On every host'**
+  String get allowEveryHost;
+
+  /// No description provided for @allowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get allowNote;
+
+  /// No description provided for @exceptionPatternsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceptions for several findings'**
+  String get exceptionPatternsTitle;
+
+  /// No description provided for @exceptionPatternsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One decision for the same expected thing on many hosts. What it covers is accepted, now and later, until it ends. Nobody is told about it in that time.'**
+  String get exceptionPatternsHint;
+
+  /// No description provided for @exceptionPatternsFromFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept on every host…'**
+  String get exceptionPatternsFromFinding;
+
+  /// No description provided for @exceptionPatternsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an exception'**
+  String get exceptionPatternsAdd;
+
+  /// No description provided for @exceptionPatternsFormIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what is expected and where. There is no exception without an end; it lasts {count} days at most.'**
+  String exceptionPatternsFormIntro(int count);
+
+  /// No description provided for @exceptionPatternsRuleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a rule. * stands for any text.'**
+  String get exceptionPatternsRuleHint;
+
+  /// No description provided for @exceptionPatternsRuleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Name a rule; * alone is not enough.'**
+  String get exceptionPatternsRuleShort;
+
+  /// No description provided for @exceptionPatternsItem.
+  ///
+  /// In en, this message translates to:
+  /// **'What it is about'**
+  String get exceptionPatternsItem;
+
+  /// No description provided for @exceptionPatternsItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As it is written in the finding. * stands for any text, and empty is everything the rule finds.'**
+  String get exceptionPatternsItemHint;
+
+  /// No description provided for @exceptionPatternsAnything.
+  ///
+  /// In en, this message translates to:
+  /// **'everything the rule finds'**
+  String get exceptionPatternsAnything;
+
+  /// No description provided for @exceptionPatternsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} open finding would be accepted.} other{{count} open findings would be accepted.}}'**
+  String exceptionPatternsPreview(int count);
+
+  /// No description provided for @exceptionPatternsWide.
+  ///
+  /// In en, this message translates to:
+  /// **'This comes close to switching a rule off: a real attack would be accepted as well. Say more precisely what is expected, if you can. Your channels are told about this exception.'**
+  String get exceptionPatternsWide;
+
+  /// No description provided for @exceptionPatternsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get exceptionPatternsSave;
+
+  /// No description provided for @exceptionPatternsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Saved. {count} open finding was accepted.} other{Saved. {count} open findings were accepted.}}'**
+  String exceptionPatternsAccepted(int count);
+
+  /// No description provided for @exceptionPatternsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No exception of this kind.'**
+  String get exceptionPatternsEmpty;
+
+  /// No description provided for @exceptionPatternsEmptyEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'No exception of this kind has ended yet.'**
+  String get exceptionPatternsEmptyEnded;
+
+  /// No description provided for @exceptionPatternsCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{covers {count} finding} other{covers {count} findings}}'**
+  String exceptionPatternsCovers(int count);
+
+  /// No description provided for @exceptionPatternsLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used'**
+  String get exceptionPatternsLastUsed;
+
+  /// No description provided for @exceptionPatternsEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get exceptionPatternsEnd;
+
+  /// No description provided for @exceptionPatternsConfirmEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End it and reopen its findings'**
+  String get exceptionPatternsConfirmEnd;
+
+  /// No description provided for @portsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Known listening ports'**
+  String get portsTitle;
+
+  /// No description provided for @portsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ports that other machines can reach and that raise nothing: a host had them in its first 7 days, or somebody said that they are expected. Remove what does not belong here.'**
+  String get portsHint;
+
+  /// No description provided for @portsState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get portsState;
+
+  /// No description provided for @portsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get portsAll;
+
+  /// No description provided for @portsStatesExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get portsStatesExpected;
+
+  /// No description provided for @portsStatesLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned'**
+  String get portsStatesLearned;
+
+  /// No description provided for @portsStatesReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported'**
+  String get portsStatesReported;
+
+  /// No description provided for @portsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Port, program or host'**
+  String get portsSearch;
+
+  /// No description provided for @portsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an expected port'**
+  String get portsAdd;
+
+  /// No description provided for @portsPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get portsPort;
+
+  /// No description provided for @portsPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 is every port above 32767 of this program.'**
+  String get portsPortHint;
+
+  /// No description provided for @portsProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get portsProtocol;
+
+  /// No description provided for @portsProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get portsProgram;
+
+  /// No description provided for @portsProgramHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The full path, or image:name for a container.'**
+  String get portsProgramHint;
+
+  /// No description provided for @portsUnknownProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown program'**
+  String get portsUnknownProgram;
+
+  /// No description provided for @portsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No port here yet.'**
+  String get portsEmpty;
+
+  /// No description provided for @portsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get portsRemove;
+
+  /// No description provided for @portsConfirmRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove; it becomes a finding'**
+  String get portsConfirmRemove;
+
+  /// No description provided for @portsConfirmRemoveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove; hosts that learned it keep it'**
+  String get portsConfirmRemoveAll;
+
+  /// No description provided for @securityImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from another tool'**
+  String get securityImportTitle;
+
+  /// No description provided for @securityImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes over exceptions, expected logins, connections and ports, decoy accounts and notes from one JSON file. First you see what would happen, and nothing is saved until you say so.'**
+  String get securityImportHint;
+
+  /// No description provided for @securityImportExample.
+  ///
+  /// In en, this message translates to:
+  /// **'What the file looks like'**
+  String get securityImportExample;
+
+  /// No description provided for @securityImportExampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every list may be left out. host is the name of a host; without it the entry holds for every host. An exception lasts 90 days at most.'**
+  String get securityImportExampleHint;
+
+  /// No description provided for @securityImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get securityImportFile;
+
+  /// No description provided for @securityImportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste it here'**
+  String get securityImportText;
+
+  /// No description provided for @securityImportProblemsNotJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not valid JSON.'**
+  String get securityImportProblemsNotJson;
+
+  /// No description provided for @securityImportProblemsOtherFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an openlog import file: format must be openlog-security-import.'**
+  String get securityImportProblemsOtherFormat;
+
+  /// No description provided for @securityImportCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the file'**
+  String get securityImportCheck;
+
+  /// No description provided for @securityImportSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these entries'**
+  String get securityImportSave;
+
+  /// No description provided for @securityImportPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is saved yet. These entries would be taken:'**
+  String get securityImportPreview;
+
+  /// No description provided for @securityImportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved:'**
+  String get securityImportSaved;
+
+  /// No description provided for @securityImportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing in the file that can be taken.'**
+  String get securityImportNothing;
+
+  /// No description provided for @securityImportListsExceptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceptions'**
+  String get securityImportListsExceptions;
+
+  /// No description provided for @securityImportListsExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected logins and sudo'**
+  String get securityImportListsExpected;
+
+  /// No description provided for @securityImportListsOutbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed connections'**
+  String get securityImportListsOutbound;
+
+  /// No description provided for @securityImportListsPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected ports'**
+  String get securityImportListsPorts;
+
+  /// No description provided for @securityImportListsDecoyUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy SSH accounts'**
+  String get securityImportListsDecoyUsers;
+
+  /// No description provided for @securityImportListsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for reviews'**
+  String get securityImportListsNotes;
+
+  /// No description provided for @securityImportWouldAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} open finding would be accepted.} other{{count} open findings would be accepted.}}'**
+  String securityImportWouldAccept(int count);
+
+  /// No description provided for @securityImportAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} open finding was accepted.} other{{count} open findings were accepted.}}'**
+  String securityImportAccepted(int count);
+
+  /// No description provided for @securityImportWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} entry is wrong and is left out:} other{{count} entries are wrong and are left out:}}'**
+  String securityImportWrong(int count);
+
+  /// No description provided for @securityImportEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'{list}, entry {number}'**
+  String securityImportEntry(String list, int number);
+
+  /// No description provided for @findingSettingsDigestDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it also when nothing is new'**
+  String get findingSettingsDigestDaily;
+
+  /// No description provided for @findingSettingsDigestDailyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Then a day without the digest tells you that something is wrong with openlog or the channel.'**
+  String get findingSettingsDigestDailyHint;
+
+  /// No description provided for @findingSettingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language of the messages'**
+  String get findingSettingsLanguage;
+
+  /// No description provided for @findingSettingsLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Of security messages and the answers of the Telegram bot. A channel can have its own; set that in the channel.'**
+  String get findingSettingsLanguageHint;
+
+  /// No description provided for @findingSettingsLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get findingSettingsLanguageLabel;
+
+  /// No description provided for @findingSettingsLanguageOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'As the organization'**
+  String get findingSettingsLanguageOrg;
+
+  /// No description provided for @findingSettingsDecoys.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy SSH accounts'**
+  String get findingSettingsDecoys;
+
+  /// No description provided for @findingSettingsDecoysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Think of an account name that exists on no host, and leave it where only an intruder would read it: in an old ~/.ssh/config or a script. Whoever tries to log in with it is reported at once. Do not create the account. It needs the system log of the hosts.'**
+  String get findingSettingsDecoysHint;
+
+  /// No description provided for @findingSettingsDecoyNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Account names'**
+  String get findingSettingsDecoyNames;
+
+  /// No description provided for @findingSettingsDecoyNamesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, at most 20. Names that everybody tries, such as admin or backup, are refused.'**
+  String get findingSettingsDecoyNamesHint;
+
+  /// No description provided for @findingSettingsLogKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'How long logs about logins are kept'**
+  String get findingSettingsLogKeep;
+
+  /// No description provided for @findingSettingsLogKeepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines about logins, sudo and accounts are kept apart from other logs. You find them under Security log.'**
+  String get findingSettingsLogKeepHint;
+
+  /// No description provided for @findingSettingsLogKeepDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get findingSettingsLogKeepDays;
+
+  /// No description provided for @findingSettingsLogKeepDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'14 to 365. With fewer days, older lines are deleted for good.'**
+  String get findingSettingsLogKeepDaysHint;
+
+  /// No description provided for @findingSettingsFixTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix targets'**
+  String get findingSettingsFixTargets;
+
+  /// No description provided for @findingSettingsFixTargetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many days a finding may stay open before it is overdue. Info findings have no target.'**
+  String get findingSettingsFixTargetsHint;
+
+  /// No description provided for @findingSettingsChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification channels'**
+  String get findingSettingsChannels;
+
+  /// No description provided for @findingSettingsChannelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert routing rules come first: when one matches a finding, its channels are used. The channels chosen here are used only when no routing rule matches.'**
+  String get findingSettingsChannelsHint;
+
+  /// No description provided for @findingSettingsNoChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no notification channel yet. Create one under Alerts, Channels.'**
+  String get findingSettingsNoChannels;
+
+  /// No description provided for @findingSettingsNoneChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No channel is chosen: when no routing rule matches either, nothing is sent.'**
+  String get findingSettingsNoneChosen;
+
+  /// No description provided for @findingSettingsDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily digest'**
+  String get findingSettingsDigest;
+
+  /// No description provided for @findingSettingsDigestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is not sent at once waits for the digest, and is not sent when the digest is off. In the first week the digest also says which rules still learn.'**
+  String get findingSettingsDigestHint;
+
+  /// No description provided for @findingSettingsDigestEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a daily digest'**
+  String get findingSettingsDigestEnabled;
+
+  /// No description provided for @findingSettingsDigestHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get findingSettingsDigestHour;
+
+  /// No description provided for @findingSettingsTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get findingSettingsTimezone;
+
+  /// No description provided for @findingSettingsTimezoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also of the times in every security message.'**
+  String get findingSettingsTimezoneHint;
+
+  /// No description provided for @outboundLearnedCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'What a host connected to in its first 7 days counts as allowed'**
+  String get outboundLearnedCounts;
+
+  /// No description provided for @outboundLearnedCountsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch this off to allow only what you allowed yourself. Expect many findings until the list is complete.'**
+  String get outboundLearnedCountsHint;
+
+  /// No description provided for @securityTabCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage'**
+  String get securityTabCoverage;
+
+  /// No description provided for @securityTabLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Security log'**
+  String get securityTabLog;
+
+  /// No description provided for @findingSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and deadlines'**
+  String get findingSettingsTitle;
+
+  /// No description provided for @findingSettingsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is told, when and in which language; decoy accounts, how long logs about logins are kept, and by when a finding should be fixed.'**
+  String get findingSettingsIntro;
+
+  /// No description provided for @findingSettingsDaysFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{severity} (days)'**
+  String findingSettingsDaysFor(String severity);
+
+  /// No description provided for @coverageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get coverageMissing;
+
+  /// No description provided for @channelLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages in {language}'**
+  String channelLanguage(String language);
+
   /// No description provided for @learningWithoutLog.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 host with an agent sends no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in its agent.} other{{count} hosts with an agent send no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in their agents.}}'**
+  /// **'{count, plural, =1{1 host with an agent sends no system log. Nobody can see logins or sudo there.} other{{count} hosts with an agent send no system log. Nobody can see logins or sudo there.}}'**
   String learningWithoutLog(int count);
 
   /// No description provided for @learningOpen.
@@ -14728,7 +16246,7 @@ abstract class L {
   /// No description provided for @learningHostWithoutLog.
   ///
   /// In en, this message translates to:
-  /// **'This host sends no system log, so logins and sudo are neither learned nor reported. Switch on logs.journald or logs.files in its agent.'**
+  /// **'This host sends no system log, so logins and sudo are neither learned nor reported.'**
   String get learningHostWithoutLog;
 
   /// No description provided for @learningUntil.
