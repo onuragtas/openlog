@@ -15,6 +15,7 @@ import 'package:openlog_mobile/src/session.dart';
 import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/security_attacks_screen.dart';
 import 'package:openlog_mobile/src/ui/security_finding_screen.dart';
+import 'package:openlog_mobile/src/ui/security_section.dart';
 
 import 'security_data.dart';
 
@@ -109,6 +110,39 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(changed, isTrue);
+  });
+
+  testWidgets('the findings lead to the attacks, on a narrow phone too', (
+    tester,
+  ) async {
+    final (sections, _) = answering(
+      (r) => r.url.path.endsWith('/attacks')
+          ? (200, {'attacks': <Object>[], 'total': 0, 'has_more': false})
+          : (
+              200,
+              findingPage([
+                {...finding('f1'), 'attack_id': attackId},
+              ]),
+            ),
+    );
+    await show(
+      tester,
+      Scaffold(
+        body: SecuritySection(
+          session: session(),
+          sections: sections,
+          active: true,
+          onTab: (_) {},
+        ),
+      ),
+    );
+    await tester.binding.setSurfaceSize(const Size(320, 1600));
+    await tester.pumpAndSettle();
+    expect(find.text('Attack'), findsOneWidget, reason: 'the finding says so');
+    await tester.tap(find.byKey(const Key('security-attacks')));
+    await tester.pumpAndSettle();
+    final l = await L.delegate.load(const Locale('en'));
+    expect(find.text(l.attacksEmpty), findsOneWidget);
   });
 
   testWidgets('an older server does not offer attacks', (tester) async {

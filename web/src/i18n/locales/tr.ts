@@ -4704,7 +4704,7 @@ export const tr: Messages = {
       noneChosen: "Kanal seçilmedi: eşleşen bir yönlendirme kuralı da yoksa hiçbir şey gönderilmez.",
       channelOff: "Kapalı",
       digest: "Günlük özet",
-      digestHint: "Kritik ve yüksek önemdeki olaylar hemen gönderilir. Diğer her şey özeti bekler; özet kapalıysa gönderilmez.",
+      digestHint: "Kritik olaylar hemen, yüksek önemdekiler aynı host'un diğer olaylarıyla birlikte bir dakika içinde gönderilir. Diğer her şey özeti bekler; özet kapalıysa gönderilmez.",
       digestEnabled: "Günlük özet gönder",
       digestHour: "Saat",
       timezone: "Saat dilimi",

@@ -31,7 +31,6 @@ const (
 	fillBack    = time.Hour
 	fillAtOnce  = 20
 	fillTimeout = 20 * time.Second
-	maxNotices  = 200 // of one message
 )
 
 // MessageButton is a button under a finding in Telegram, besides "Acknowledge" and "Open". What pressing it does is registered with the
@@ -418,7 +417,7 @@ func (m *messages) split(channelType string, list []told) [][]told {
 	var full []told
 	added := map[string][]told{}
 	var order []string
-	for _, x := range list[:min(len(list), maxNotices)] {
+	for _, x := range list {
 		if a, ok := m.attacks[x.f.AttackID]; ok && a.known && x.f.Severity != SeverityCritical {
 			if added[a.ID] == nil {
 				order = append(order, a.ID)

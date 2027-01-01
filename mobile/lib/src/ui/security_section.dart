@@ -498,14 +498,6 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
             icon: const Icon(Icons.filter_alt_outlined, size: 18),
             label: Text(l.securityFilters),
           ),
-          // The list of a host or a rule is a part; attacks are about all.
-          if (widget.controller == null)
-            TextButton.icon(
-              key: const Key('security-attacks'),
-              onPressed: _attacks,
-              icon: const Icon(Icons.hub_outlined, size: 18),
-              label: Text(l.attacksTitle),
-            ),
           const SizedBox(width: 8),
           Expanded(
             child: ListSortBar(
@@ -516,6 +508,14 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
           ),
         ],
       ),
+      // The list of a host or a rule is a part; attacks are about all.
+      if (widget.controller == null)
+        TextButton.icon(
+          key: const Key('security-attacks'),
+          onPressed: _attacks,
+          icon: const Icon(Icons.hub_outlined, size: 18),
+          label: Text(l.attacksTitle),
+        ),
       Text(
         _inForce(l, c),
         key: const Key('security-filters-in-force'),

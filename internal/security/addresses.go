@@ -70,6 +70,8 @@ type AddressBook struct {
 	o     AddressBookOptions
 	lists *listSyncer
 	slots chan struct{}
+	// reports does not follow redirects, which would take the key to wherever one points.
+	reports *http.Client
 
 	mu     sync.Mutex
 	window time.Time
@@ -93,7 +95,9 @@ func NewAddressBook(store *Store, o AddressBookOptions) *AddressBook {
 	if o.Log == nil {
 		o.Log = slog.Default()
 	}
-	return &AddressBook{store: store, o: o, slots: make(chan struct{}, lookupsAtOnce),
+	reports := *o.Client
+	reports.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &AddressBook{store: store, o: o, reports: &reports, slots: make(chan struct{}, lookupsAtOnce),
 		lists: &listSyncer{store: store, lists: o.Lists.Lists(), client: o.Client, agent: o.UserAgent, log: o.Log}}
 }
 
@@ -376,7 +380,7 @@ func (b *AddressBook) report(ctx context.Context, orgID, key string, x *AddressI
 	}
 	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
 	defer cancel()
-	body, err := httpGet(lctx, b.o.Client, b.o.ReportURL+"/api/v2/check?maxAgeInDays=90&ipAddress="+url.QueryEscape(x.Address), b.o.UserAgent,
+	body, err := httpGet(lctx, b.reports, b.o.ReportURL+"/api/v2/check?maxAgeInDays=90&ipAddress="+url.QueryEscape(x.Address), b.o.UserAgent,
 		map[string]string{"Key": key, "Accept": "application/json"}, 1<<20)
 	if ctx.Err() != nil {
 		return nil

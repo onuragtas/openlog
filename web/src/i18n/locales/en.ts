@@ -4703,7 +4703,7 @@ export const en = {
       noneChosen: "No channel is chosen: when no routing rule matches either, nothing is sent.",
       channelOff: "Off",
       digest: "Daily digest",
-      digestHint: "Critical and high events are sent at once. Everything else waits for the digest, and is not sent when the digest is off.",
+      digestHint: "Critical events are sent at once, and high ones within a minute, together with others of the same host. Everything else waits for the digest, and is not sent when the digest is off.",
       digestEnabled: "Send a daily digest",
       digestHour: "Hour",
       timezone: "Time zone",

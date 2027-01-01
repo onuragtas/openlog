@@ -105,7 +105,7 @@ export async function setSecurityFindingStatus(input: SecurityFindingStatusInput
 export const securityAttacksQuery = (status: string | undefined, page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: ["security", "attacks", status ?? "", page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/attacks", { params: { query: { status, ...page } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/attacks", { params: { query: { status, limit: page.limit, offset: page.offset } }, signal })),
     placeholderData: keepPreviousData,
     refetchInterval: SECURITY_REFRESH_MS,
   });

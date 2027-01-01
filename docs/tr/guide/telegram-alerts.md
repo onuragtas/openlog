@@ -82,6 +82,8 @@ Varsayılan olarak kapalıdır. Açıkken bir yönetici bulguyu sohbetten üstle
 
 Grupta bot, yönetici olmadan `/link`, `/status` ve `/findings` komutlarını görür; gizlilik modu açık olduğu sürece (varsayılan budur) orada yazılan başka bir şeyi görmez.
 
+Yalnızca yöneticilerin yazdığı bir Telegram *kanalında* düğmeler çalışır, komutlar çalışmaz. Orada hesabını botla özel sohbette bağla.
+
 | Sohbette | Ne yapar |
 |---|---|
 | **Acknowledge** | Bulguyu senin adına üstlenir. Mesaj kimin yaptığını yazar |

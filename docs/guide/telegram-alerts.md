@@ -83,6 +83,8 @@ Off by default. With them, an administrator can acknowledge a finding from the c
 
 In a group, the bot sees `/link`, `/status` and `/findings` without being an administrator, and nothing else people write there, as long as its privacy mode is on. That is the default.
 
+In a Telegram *channel*, where only administrators post, the buttons work and the commands do not. Link your account in a private chat with the bot there.
+
 | In the chat | What it does |
 |---|---|
 | **Acknowledge** | Acknowledges the finding as you. The message then says who did it |
