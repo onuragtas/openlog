@@ -10651,6 +10651,12 @@ abstract class L {
   /// **'Cleanup'**
   String get updateStepCleanup;
 
+  /// No description provided for @updateStepFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Helpers'**
+  String get updateStepFollowers;
+
   /// No description provided for @updateStepContractMigrate.
   ///
   /// In en, this message translates to:
@@ -12214,7 +12220,7 @@ abstract class L {
   /// No description provided for @reviewHint.
   ///
   /// In en, this message translates to:
-  /// **'Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.'**
+  /// **'An AI looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.'**
   String get reviewHint;
 
   /// No description provided for @reviewOff.
@@ -12352,7 +12358,7 @@ abstract class L {
   /// No description provided for @reviewWarningHarmlessUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Claude called this harmless without looking it up, so the verdict is unclear.'**
+  /// **'The AI called this harmless without looking it up, so the verdict is unclear.'**
   String get reviewWarningHarmlessUnsupported;
 
   /// No description provided for @reviewWarningInstructionsInData.
@@ -12370,7 +12376,7 @@ abstract class L {
   /// No description provided for @reviewWarningLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'Claude wanted to check more than one review may.'**
+  /// **'The AI wanted to check more than one review may.'**
   String get reviewWarningLimitReached;
 
   /// No description provided for @reviewErrorSwitchedOff.
@@ -12469,6 +12475,102 @@ abstract class L {
   /// **'openlog could not prepare the review. Its log says why.'**
   String get reviewErrorInternal;
 
+  /// No description provided for @reviewErrorNoReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviewer is connected.'**
+  String get reviewErrorNoReviewer;
+
+  /// No description provided for @reviewErrorReviewerGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The reviewer stopped while it worked. Ask again.'**
+  String get reviewErrorReviewerGone;
+
+  /// No description provided for @reviewErrorReviewerBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The server was too busy for an hour, so the reviewer did not start.'**
+  String get reviewErrorReviewerBusy;
+
+  /// No description provided for @reviewErrorSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is signed in to the tool of the reviewer. Security > Settings has the command.'**
+  String get reviewErrorSignedOut;
+
+  /// No description provided for @reviewErrorToolLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool of the reviewer has reached its usage limit, or its provider has a problem. Try again later.'**
+  String get reviewErrorToolLimit;
+
+  /// No description provided for @reviewErrorToolFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool of the reviewer failed. The log of openlog-reviewer on the server says why.'**
+  String get reviewErrorToolFailed;
+
+  /// No description provided for @reviewerStateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get reviewerStateReady;
+
+  /// No description provided for @reviewerStateIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be chosen'**
+  String get reviewerStateIdle;
+
+  /// No description provided for @reviewerStateBusyMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits until the server has less to do'**
+  String get reviewerStateBusyMachine;
+
+  /// No description provided for @reviewerStateNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code is not installed yet'**
+  String get reviewerStateNotInstalled;
+
+  /// No description provided for @reviewerStateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code is being installed'**
+  String get reviewerStateInstalling;
+
+  /// No description provided for @reviewerStateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code could not be installed. The log of openlog-reviewer on the server says why; it tries again every ten minutes.'**
+  String get reviewerStateInstallFailed;
+
+  /// No description provided for @reviewerStateSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is signed in'**
+  String get reviewerStateSignedOut;
+
+  /// No description provided for @reviewerStateToolFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool does not start'**
+  String get reviewerStateToolFailed;
+
+  /// No description provided for @reviewNoReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'A review cannot be asked for now.'**
+  String get reviewNoReviewer;
+
+  /// No description provided for @reviewStateOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'On, with a reviewer on the server of openlog'**
+  String get reviewStateOwn;
+
   /// No description provided for @reviewToolFinding.
   ///
   /// In en, this message translates to:
@@ -12556,7 +12658,7 @@ abstract class L {
   /// No description provided for @reviewStated.
   ///
   /// In en, this message translates to:
-  /// **'Claude had said: {verdict}, {percent}%.'**
+  /// **'The AI had said: {verdict}, {percent}%.'**
   String reviewStated(String verdict, int percent);
 
   /// No description provided for @reviewOlder.
@@ -12640,7 +12742,7 @@ abstract class L {
   /// No description provided for @questionsHint.
   ///
   /// In en, this message translates to:
-  /// **'What people asked Claude with /ask, and what it answered. Kept for 90 days.'**
+  /// **'What people asked the AI with /ask, and what it answered. Kept for 90 days.'**
   String get questionsHint;
 
   /// No description provided for @questionsEmpty.

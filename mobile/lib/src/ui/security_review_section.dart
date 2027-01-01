@@ -47,6 +47,27 @@ String reviewError(L l, String code) => switch (code) {
   'invalid_answer' => l.reviewErrorInvalidAnswer,
   'limit' => l.reviewErrorLimit,
   'internal' => l.reviewErrorInternal,
+  'no_reviewer' => l.reviewErrorNoReviewer,
+  'reviewer_gone' => l.reviewErrorReviewerGone,
+  'reviewer_busy' => l.reviewErrorReviewerBusy,
+  'signed_out' => l.reviewErrorSignedOut,
+  'tool_limit' => l.reviewErrorToolLimit,
+  'tool_failed' => l.reviewErrorToolFailed,
+  _ => code,
+};
+
+/// Why the reviewer of the installation cannot be asked: none is there, or the
+/// state of the one that is.
+String reviewerProblem(L l, String code) => switch (code) {
+  'no_reviewer' => l.reviewErrorNoReviewer,
+  'ready' => l.reviewerStateReady,
+  'idle' => l.reviewerStateIdle,
+  'busy_machine' => l.reviewerStateBusyMachine,
+  'not_installed' => l.reviewerStateNotInstalled,
+  'installing' => l.reviewerStateInstalling,
+  'install_failed' => l.reviewerStateInstallFailed,
+  'signed_out' => l.reviewerStateSignedOut,
+  'tool_failed' => l.reviewerStateToolFailed,
   _ => code,
 };
 
@@ -170,6 +191,15 @@ class ReviewSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(l.reviewOff),
+            ),
+          if (controller.problem.isNotEmpty)
+            Padding(
+              key: const Key('review-problem'),
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '${l.reviewNoReviewer} '
+                '${reviewerProblem(l, controller.problem)}',
+              ),
             ),
           if (controller.newest != null)
             _review(context, l, controller.newest!),
@@ -324,7 +354,7 @@ class ReviewSection extends StatelessWidget {
                             : r.requestedByEmail,
                       ),
                 securityMoment(r.requestedAt),
-                r.model,
+                if (r.model.isNotEmpty) r.model,
                 if (r.requests > 0)
                   l.reviewTokens(
                     formatCount(r.inputTokens),
@@ -399,18 +429,26 @@ class ReviewStatus extends StatelessWidget {
           .where((m) => m.id == v.model)
           .map((m) => m.name)
           .firstOrNull;
+      // Who makes the reviews; an older server only knows its own way.
+      final own = v.provider == 'own' ? v.own : null;
       final lines = [
-        if (v.apiKeyUnreadable)
+        if (own == null && v.apiKeyUnreadable)
           l.reviewErrorKeyUnreadable
         else if (!v.active)
           l.reviewOff
         else ...[
-          l.reviewStateOn(name ?? v.model),
+          if (own == null)
+            l.reviewStateOn(name ?? v.model)
+          else
+            l.reviewStateOwn,
+          if (own != null)
+            reviewerProblem(l, own.problem.isEmpty ? 'ready' : own.problem),
           v.automatic ? l.reviewStateAutomatic : l.reviewStateManual,
           if (v.questions != null)
             v.questions! ? l.reviewStateQuestions : l.reviewStateNoQuestions,
           l.reviewUsed(v.usedToday, v.dailyLimit),
-          if (v.consentEmail.isNotEmpty) l.reviewStateConsent(v.consentEmail),
+          if ((own?.consentEmail ?? v.consentEmail).isNotEmpty)
+            l.reviewStateConsent(own?.consentEmail ?? v.consentEmail),
         ],
         l.reviewStateWeb,
       ];

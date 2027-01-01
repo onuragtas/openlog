@@ -2798,7 +2798,7 @@ paths:
     put:
       tags: [security]
       operationId: updateSecurityReviewSettings
-      description: "Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent."
+      description: "Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text; each provider has a text of its own. Audit events security.review.settings.update and security.review.consent."
       requestBody:
         required: true
         content:
@@ -2813,13 +2813,13 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "OPENLOG_SECRETS_KEY is not set, so the key cannot be stored", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "OPENLOG_SECRETS_KEY is not set, so the key cannot be stored; or the reviewer of the installation is not set up, or its operator has not allowed it for this organization", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/v1/security/review-settings/test:
     post:
       tags: [security]
       operationId: testSecurityReviewSettings
-      description: "Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one."
+      description: "Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. With the provider own the reviewer makes the test in a few seconds: the answer says pending, and own.reviewers[].test of the settings how it ended. 429 within ten seconds of the last one."
       responses:
         "200":
           description: What the test found
@@ -2829,7 +2829,153 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: No usable key is stored, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "No usable key is stored, or no reviewer is connected", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/poll:
+    post:
+      tags: [security]
+      operationId: pollSecurityReviewer
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Says that the reviewer is there and gives it the next review when its state is ready. What it gets is recorded first (security-review.md §11). 404: the installation has no reviewer."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                version: { type: string }
+                tool: { type: string }
+                tool_version: { type: string }
+                state: { type: string, description: See SecurityReviewer.state }
+      responses:
+        "200":
+          description: Work
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [wanted, test, job]
+                properties:
+                  wanted: { type: boolean, description: "Some organization chose it. Until then it installs and starts nothing" }
+                  test: { type: boolean }
+                  job: { type: [object, "null"], additionalProperties: true, description: "id, kind (finding, question), language, system, prompt, answer_schema, questions (name, description, input_schema), deadline_at" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/test:
+    post:
+      tags: [security]
+      operationId: finishSecurityReviewerTest
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. How a test ended."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                error_code: { type: string }
+                model: { type: string }
+                milliseconds: { type: integer }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/jobs/{id}/heartbeat:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: keepSecurityReviewerJob
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Keeps the review for a minute. 409: it is over, stop."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/jobs/{id}/ask:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: askSecurityReviewerJob
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. One question of the tool. The answer is masked, marked as data and recorded like one of a review with an API key."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                name: { type: string }
+                input: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: The answer as it was recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [text, failed]
+                properties:
+                  text: { type: string }
+                  failed: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/jobs/{id}/finish:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: finishSecurityReviewerJob
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. The answer of the tool, which is checked (security-review.md §3), or the code of why there is none."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                answer: { type: object, additionalProperties: true }
+                error_code: { type: string, description: "signed_out, tool_limit, tool_failed, timeout, invalid_answer, refused or reviewer_gone. Nothing that the tool printed comes along" }
+                model: { type: string }
+                usage: { type: object, additionalProperties: true, description: "requests, input_tokens, cached_tokens, output_tokens as the tool says" }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/security/findings/{id}/reviews:
@@ -10764,6 +10910,50 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/operator/orgs/{org}/allow-reviewer:
+    parameters:
+      - { name: org, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [operator]
+      operationId: allowOrgReviewer
+      summary: Let the organization use the installation's openlog-reviewer, which works with the operator's own account (audit org.reviewer.allow)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorReason" }
+      responses:
+        "200":
+          description: Lifecycle state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgLifecycle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/operator/orgs/{org}/deny-reviewer:
+    parameters:
+      - { name: org, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [operator]
+      operationId: denyOrgReviewer
+      summary: End that (audit org.reviewer.deny)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorReason" }
+      responses:
+        "200":
+          description: Lifecycle state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgLifecycle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/operator/orgs/{org}/trial:
     parameters:
       - { name: org, in: path, required: true, schema: { type: string } }
@@ -12195,6 +12385,43 @@ components:
         models: { type: array, items: { $ref: "#/components/schemas/SecurityReviewModel" }, description: The default first }
         secrets_configured: { type: boolean, description: OPENLOG_SECRETS_KEY is set }
         gateway: { type: boolean, description: The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) }
+        provider: { type: string, description: "Who makes the reviews: api (openlog with the organization's Anthropic API key) or own (openlog-reviewer of the installation, security-review.md §11). Missing from older servers" }
+        own: { $ref: "#/components/schemas/SecurityOwnReviewer" }
+    SecurityOwnReviewer:
+      type: object
+      description: The reviewer of the installation as this organization sees it. Missing from older servers
+      required: [set_up, available, problem, reviewers, consent_version, required_consent_version, consent_email, consent_at]
+      properties:
+        set_up: { type: boolean, description: "False: the installation has none, because OPENLOG_REVIEWER_TOKEN is empty" }
+        available: { type: boolean, description: "This organization may choose it: it is the only one of an installation that is not open to others, or the operator allowed it" }
+        problem: { type: string, description: "Why it cannot be asked now: no_reviewer, or the state of the reviewer; empty = it can" }
+        reviewers: { type: array, items: { $ref: "#/components/schemas/SecurityReviewer" }, description: The one seen last first; empty while available is false }
+        consent_version: { type: integer, description: The version of the text for an own reviewer that somebody agreed to; 0 = nobody did }
+        required_consent_version: { type: integer }
+        consent_email: { type: string }
+        consent_at: { type: [string, "null"], format: date-time }
+    SecurityReviewer:
+      type: object
+      required: [instance, version, tool, tool_version, state, connected, last_seen_at, last_job_at, test]
+      properties:
+        instance: { type: string, description: "Its name; the id of the container or the name of the pod unless OPENLOG_REVIEWER_INSTANCE says otherwise" }
+        version: { type: string }
+        tool: { type: string, description: claude-code or command }
+        tool_version: { type: string, description: Empty = not installed }
+        state: { type: string, description: "ready, idle (nobody chose it), not_installed, installing, install_failed, signed_out, tool_failed or busy_machine (it waits until the machine has less to do)" }
+        connected: { type: boolean }
+        last_seen_at: { type: string, format: date-time }
+        last_job_at: { type: [string, "null"], format: date-time }
+        test:
+          type: [object, "null"]
+          required: [requested_at, finished_at, ok, error_code, model, milliseconds]
+          properties:
+            requested_at: { type: string, format: date-time }
+            finished_at: { type: [string, "null"], format: date-time }
+            ok: { type: boolean }
+            error_code: { type: string, description: A state or a SecurityReview.error_code }
+            model: { type: string }
+            milliseconds: { type: integer }
     SecurityReviewSettingsInput:
       type: object
       required: [enabled, automatic, model, language, daily_limit]
@@ -12207,11 +12434,13 @@ components:
         daily_limit: { type: integer, minimum: 1, maximum: 500 }
         api_key: { type: string, description: Write-only. Missing = unchanged, empty = removed }
         consent_version: { type: integer, description: The version of the text that the person agrees to with this request }
+        provider: { type: string, description: "api or own; missing = unchanged" }
     SecurityReviewTest:
       type: object
       required: [ok, model, milliseconds, error_code, error]
       properties:
         ok: { type: boolean }
+        pending: { type: boolean, description: A reviewer makes the test; the settings say how it ended. Missing from older servers }
         model: { type: string }
         milliseconds: { type: integer }
         error_code: { type: string, description: See SecurityReview.error_code }
@@ -12329,6 +12558,7 @@ components:
       required: [active, used_today, daily_limit, reviews, notes]
       properties:
         active: { type: boolean, description: A review can be asked for }
+        problem: { type: string, description: "With an own reviewer: why nobody would take a review now, as SecurityOwnReviewer.problem. Missing from older servers" }
         used_today: { type: integer }
         daily_limit: { type: integer }
         reviews: { type: array, items: { $ref: "#/components/schemas/SecurityReview" }, description: Newest first }
@@ -13932,6 +14162,7 @@ components:
         support_access_until: { type: string, format: date-time, nullable: true }
         support_access_granted_at: { type: string, format: date-time, nullable: true }
         scanner_allowed: { type: boolean, description: The organization may use openlog-scanner although the installation is open to others. Missing from older servers }
+        reviewer_allowed: { type: boolean, description: The organization may use the installation's openlog-reviewer. Missing from older servers }
 
     SupportSession:
       type: object
@@ -18120,7 +18351,7 @@ components:
             type: object
             required: [name, status, started_at]
             properties:
-              name: { type: string, description: "backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, cleanup, contract-migrate, self-update (Compose, D-120)" }
+              name: { type: string, description: "backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, followers, cleanup, contract-migrate, self-update (Compose, D-120)" }
               status: { type: string, enum: [running, ok, failed] }
               detail: { type: string }
               started_at: { type: string, format: date-time }
