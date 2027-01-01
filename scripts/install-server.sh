@@ -26,6 +26,13 @@
 #   --install-docker      install Docker Engine with https://get.docker.com when it is missing
 #   --no-start            write the files, do not pull or start anything
 #
+# Backups (docs/operations/server-health.md#backups):
+#   --encrypt-backups     make a key pair, encrypt the backups from now on and print the private key once; can be added later
+#   --backup-key KEY      encrypt the backups for your own public key (age1...)
+#   --restore FILE        set up this empty server from a backup (daily-*.dump.age with its .files.age beside it, or an older *.dump)
+#   --restore-key FILE    the private key, for an encrypted backup
+#   --restore-env FILE    your copy of .env, for a backup that is not encrypted
+#
 # Security scanner (docs/operations/scanner.md): the console shows these commands under Security -> Scanner. They touch the scanner only,
 # and can be run again: with the same code, to update the scanner's image, or to add OpenVAS.
 #   --scanner             set up or update the scanner of the installation in --dir
@@ -43,7 +50,8 @@
 set -eu
 
 GITHUB=https://github.com/onuragtas/openlog
-IMAGE_REPO=ghcr.io/onuragtas/openlog
+# Another registry that holds the same images, such as a mirror.
+IMAGE_REPO=${OPENLOG_IMAGE_REPO:-ghcr.io/onuragtas/openlog}
 
 email=${OPENLOG_OWNER_EMAIL:-}
 password=${OPENLOG_OWNER_PASSWORD:-}
@@ -67,6 +75,14 @@ project_set=0
 dir_set=0
 [ -z "${OPENLOG_SERVER_DIR:-}" ] || dir_set=1
 start=1
+encrypt_backups=0
+backup_key=
+backup_key_file=
+restore=
+restore_key=
+restore_env=
+restore_dir=
+restore_pending=0
 password_generated=0
 tmpdir=
 
@@ -76,10 +92,12 @@ die() {
 	log "error: $*"
 	exit 1
 }
-usage() { sed -n '2,42s/^# \{0,1\}//p' "$0" 2>/dev/null | grep . || echo "see $GITHUB#install-on-a-server-docker-compose-single-machine"; }
+usage() { sed -n '2,49s/^# \{0,1\}//p' "$0" 2>/dev/null | grep . || echo "see $GITHUB#install-on-a-server-docker-compose-single-machine"; }
 
 cleanup() {
 	[ -z "$tmpdir" ] || rm -rf "$tmpdir"
+	[ -z "$restore_dir" ] || rm -rf "$restore_dir"
+	[ "$restore_pending" = 0 ] || rm -f "$env_file" # so that it can be tried again
 	stty echo 2>/dev/null </dev/tty || true
 }
 trap cleanup EXIT
@@ -98,6 +116,11 @@ while [ $# -gt 0 ]; do
 		;;
 	--no-start)
 		start=0
+		shift
+		continue
+		;;
+	--encrypt-backups)
+		encrypt_backups=1
 		shift
 		continue
 		;;
@@ -145,6 +168,10 @@ while [ $# -gt 0 ]; do
 	--project) project=$val project_set=1 ;;
 	--scanner-code) scanner=1 scanner_code=$val ;;
 	--api-url) scanner=1 api_url=${val%/} ;;
+	--backup-key) encrypt_backups=1 backup_key=$val ;;
+	--restore) restore=$val ;;
+	--restore-key) restore_key=$val ;;
+	--restore-env) restore_env=$val ;;
 	--index-url) index_url=$val ;;
 	--bundle-url) bundle_url=$val ;;
 	*) die "unknown option: $opt (see --help)" ;;
@@ -154,6 +181,28 @@ done
 # --- validation ---------------------------------------------------------------------------------
 nl='
 '
+# A backup is restored with the version that made it, which is in its name; openlog-updater or a re-run then updates.
+if [ -n "$restore" ]; then
+	[ "$start" = 1 ] && [ "$scanner" = 0 ] || die "--restore cannot be used with --no-start or --scanner"
+	[ -f "$restore" ] || die "--restore: $restore does not exist"
+	case ${restore##*/} in
+	*.dump.age)
+		[ -f "$restore_key" ] || die "--restore: the backup is encrypted; give the file with the private key (--restore-key FILE)"
+		[ -f "${restore%.dump.age}.files.age" ] || die "--restore: ${restore##*/} needs its second file beside it, which has .files.age instead of .dump.age and holds .env"
+		;;
+	*.dump) [ -f "$restore_env" ] || die "--restore: an unencrypted backup has no .env in it; give your copy of the file (--restore-env FILE). Without one, install openlog anew and follow docs/operations/upgrading.md, section 5" ;;
+	*) die "--restore: $restore is not a backup of openlog (daily-*.dump.age or *.dump)" ;;
+	esac
+	if [ -z "$version" ]; then
+		version=$(printf '%s' "${restore##*/}" | sed -n 's/^[a-z]*-[0-9]\{8\}T[0-9]\{6\}Z-\(.*\)\.dump\(\.age\)\{0,1\}$/\1/p')
+		[ -n "$version" ] || die "--restore: the name of the file does not say which version made it; add --version V"
+	fi
+fi
+case $backup_key in
+"" | age1*) ;;
+[Aa][Gg][Ee]-[Ss][Ee][Cc][Rr][Ee][Tt]*) die "--backup-key takes the public key, which begins with age1. That was the private key, and it is in the history of this shell now: make a new pair" ;;
+*) die "--backup-key must begin with age1" ;;
+esac
 version=${version#v}
 explicit_version=0
 [ -z "$version" ] || explicit_version=1
@@ -374,6 +423,49 @@ env_set() { # key value
 	fi
 	cat "$etmp" >"$env_file"
 	rm -f "$etmp"
+}
+
+# openlog_admin runs openlog-admin of the image without an installation: no network, nothing kept.
+openlog_admin() {
+	docker run --rm -i --network none --user 0:0 --entrypoint /usr/local/bin/openlog-admin "$@"
+}
+
+# prepare_restore opens the backup and puts its .env in place. The dump waits in $restore_dir, readable by root only.
+prepare_restore() {
+	restore_image=$IMAGE_REPO:$version
+	restore_dir=$dir/.restore
+	rm -rf "$restore_dir"
+	(umask 077 && mkdir -p "$restore_dir") || die "cannot create $restore_dir"
+	if [ -n "$restore_key" ]; then
+		log "opening the backup with the private key"
+		docker pull -q "$restore_image" >/dev/null || die "cannot get $restore_image"
+		key_path=$(cd "$(dirname "$restore_key")" && pwd)/$(basename "$restore_key")
+		(umask 077 && openlog_admin -v "$key_path:/key:ro" "$restore_image" backup decrypt --key /key <"${restore%.dump.age}.files.age" >"$restore_dir/files.tar") ||
+			die "the backup cannot be opened"
+		tar -xf "$restore_dir/files.tar" -C "$restore_dir" .env || die "the backup holds no .env"
+		(umask 077 && openlog_admin -v "$key_path:/key:ro" "$restore_image" backup decrypt --key /key <"$restore" >"$restore_dir/openlog.dump") ||
+			die "the backup cannot be opened"
+	else
+		(umask 077 && cp "$restore_env" "$restore_dir/.env" && cp "$restore" "$restore_dir/openlog.dump") || die "cannot copy the backup to $restore_dir"
+	fi
+	grep -q '^OPENLOG_SECRETS_KEY=.' "$restore_dir/.env" || warn "the .env of the backup has no OPENLOG_SECRETS_KEY: stored passwords cannot be decrypted"
+	restore_pending=1
+	(umask 077 && cp "$restore_dir/.env" "$env_file")
+	chmod 600 "$env_file"
+	log "restored $env_file from the backup"
+}
+
+# restore_database fills the new, empty database. The command is the one of docs/operations/upgrading.md and of the weekly test.
+restore_database() {
+	log "restoring the database"
+	restore_pending=0
+	dc up -d --wait --wait-timeout 300 postgres || die "PostgreSQL did not start"
+	tables=$(dc exec -T postgres psql -U openlog -d openlog -Atc "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')" </dev/null) || die "PostgreSQL does not answer"
+	[ "$tables" = 0 ] || die "the database is not empty; nothing was changed in it"
+	dc exec -T postgres pg_restore -U openlog -d openlog --exit-on-error <"$restore_dir/openlog.dump" ||
+		die "the restore failed. Remove what it left (docker compose -p $project -f $dir/docker-compose.yml --env-file $env_file down -v; rm $env_file) and try another backup"
+	rm -rf "$restore_dir"
+	log "the database is restored"
 }
 
 tty_ok() { (exec </dev/tty) 2>/dev/null; }
@@ -630,6 +722,11 @@ fi
 mkdir -p "$dir" 2>/dev/null || die "cannot create $dir (run as root or choose --dir)"
 [ -w "$dir" ] || die "$dir is not writable (run as root or choose --dir)"
 env_file=$dir/.env
+if [ -n "$restore" ]; then
+	[ ! -f "$env_file" ] || die "--restore is for an empty server, and there is an openlog in $dir already. To go back to a backup there: docs/operations/upgrading.md, section 5"
+	[ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$project" 2>/dev/null)" ] ||
+		die "--restore is for an empty server, and Docker holds data of an earlier openlog (docker volume ls). Remove it if nobody needs it, or choose --project"
+fi
 fresh=1
 [ ! -f "$env_file" ] || fresh=0
 
@@ -764,6 +861,10 @@ if [ -f "$dir/docker-compose.override.yml" ]; then
 fi
 
 # --- .env ---------------------------------------------------------------------------------------
+if [ -n "$restore" ]; then
+	prepare_restore
+	fresh=0
+fi
 if [ "$fresh" = 1 ]; then
 	if [ -z "$email" ]; then
 		tty_ok || die "--email is required (no terminal to ask)"
@@ -890,6 +991,7 @@ fi
 
 log "pulling images"
 dc --profile updater pull --quiet || die "docker compose pull failed"
+[ -z "$restore" ] || restore_database
 log "starting (first start: 1-3 minutes)"
 dc up -d --wait --wait-timeout 600 || {
 	dc ps -a >&2 || true
@@ -933,6 +1035,16 @@ done
 [ -n "$ready" ] || die "$readyz_url does not answer"
 log "ready: $ready"
 
+# --- encryption of the backups ------------------------------------------------------------------
+if [ "$encrypt_backups" = 1 ]; then
+	if [ -z "$backup_key" ]; then
+		backup_key_file=$(openlog_admin "$(env_get OPENLOG_IMAGE)" backup keygen </dev/null) || die "openlog $version cannot encrypt backups; update it first"
+		backup_key=$(printf '%s\n' "$backup_key_file" | sed -n 's/^# public key: //p')
+	fi
+	dc exec -T openlog /usr/local/bin/openlog-admin backup encrypt-for "$backup_key" </dev/null >&2 || die "the backups are not encrypted; see the message above"
+	[ "$updater" != off ] || warn "no backup is made while openlog-updater does not run (--updater off)"
+fi
+
 # --- summary ------------------------------------------------------------------------------------
 ui_url=$(env_get OPENLOG_PUBLIC_URL)
 dc_cmd="docker compose -p $project -f $dir/docker-compose.yml --env-file $env_file"
@@ -964,9 +1076,28 @@ auto) echo "                New releases are installed automatically (PostgreSQL
 notify) echo "                New releases are only reported in the UI; re-run this installer to upgrade." ;;
 *) echo "                Disabled; re-run this installer to upgrade." ;;
 esac
+if [ -n "$backup_key_file" ]; then
+	cat <<EOF
+
+ BACKUP KEY     Backups are encrypted from now on. This is the only key that opens them. It is shown once and stored nowhere: put these
+                lines into a password manager now. Without them no backup can be restored.
+
+$backup_key_file
+
+EOF
+elif [ -n "$backup_key" ]; then
+	echo "                Backups are encrypted for $backup_key."
+fi
+if [ -n "$restore" ]; then
+	cat <<EOF
+ Restored:      ${restore##*/}. Users, passwords and keys are those of the backup; logs, metrics and traces are not in it.
+                Delete the private key from this server now, and point the DNS name of openlog here.
+EOF
+fi
 cat <<EOF
                 Re-running the installer upgrades the compose files and keeps $env_file.
- Back up:       cp $env_file <safe place>   (not in any backup; without it stored passwords cannot be read)
+ Back up:       cp $env_file <safe place>   (only encrypted backups hold it: re-run with --encrypt-backups, or Settings -> Server;
+                without it stored passwords cannot be read)
                 $dc_cmd exec -T postgres pg_dump -U openlog -d openlog -Fc > openlog.dump
                 openlog-updater writes one a day to $dir/backups; a copy outside this server: Settings -> Server
  Manage:        $dc_cmd ps | logs -f openlog | down (keeps data)

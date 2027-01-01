@@ -7,6 +7,7 @@ import {
   installationQuery,
   patchInstallation,
   runBackup,
+  testBackup,
   testHeartbeat,
   type InstallationPatch,
   type InstallationSettings,
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatBytes } from "@/lib/format";
+import { BackupEncryption } from "./BackupEncryption";
 import { DateTimeText, FormError, SettingsSection } from "./common";
 
 /** Settings → Server: what belongs to the installation and not to an organization. */
@@ -265,7 +267,11 @@ function BackupSection({ data }: { data: InstallationSettings }) {
   const [copy, setCopy] = useState(b.s3 !== null);
   const [s3, setS3] = useState({ url: b.s3?.url ?? "", region: b.s3?.region ?? "", key: b.s3?.access_key_id ?? "", secret: "" });
   const save = useSave(() => setS3((cur) => ({ ...cur, secret: "" })));
-  const run = useMutation({ mutationFn: runBackup, onSuccess: () => qc.invalidateQueries({ queryKey: installationQuery().queryKey }) });
+  const [testing, setTesting] = useState(b.restore_test?.enabled ?? true);
+  const [logs, setLogs] = useState(b.security_logs?.enabled ?? false);
+  const refresh = () => qc.invalidateQueries({ queryKey: installationQuery().queryKey });
+  const run = useMutation({ mutationFn: runBackup, onSuccess: refresh });
+  const test = useMutation({ mutationFn: testBackup, onSuccess: refresh });
   const fixed = (s: InstallationSource) => s === "environment";
   // The server asks for the secret again when the address or the access key changes; saying it here saves a round trip.
   const secretNeeded = s3.key !== "" && !(b.s3?.secret_set && b.s3.url === s3.url.trim() && b.s3.access_key_id === s3.key.trim());
@@ -281,6 +287,8 @@ function BackupSection({ data }: { data: InstallationSettings }) {
       if (!copy) body.s3 = null;
       else body.s3 = s3.secret ? { ...target, secret_access_key: s3.secret } : target;
     }
+    if (b.restore_test && !fixed(src.restore_test ?? "default")) body.restore_test = testing;
+    if (b.security_logs && !fixed(src.security_logs ?? "default")) body.security_logs = copy && logs;
     save.mutate({ backup: body });
   }
 
@@ -304,7 +312,34 @@ function BackupSection({ data }: { data: InstallationSettings }) {
             </dd>
           </>
         )}
+        {b.restore_test?.enabled && (
+          <>
+            <dt className="text-muted-foreground">{t("server.backup.lastTest")}</dt>
+            <dd>
+              <DateTimeText value={b.restore_test.last_success_at} relative />
+              {b.restore_test.last_success_at && (
+                <span className="ml-2 text-xs text-muted-foreground">{t("server.backup.testResult", { tables: b.restore_test.tables, rows: b.restore_test.rows, seconds: b.restore_test.seconds })}</span>
+              )}
+            </dd>
+          </>
+        )}
+        {b.security_logs?.enabled && (
+          <>
+            <dt className="text-muted-foreground">{t("server.backup.lastLogs")}</dt>
+            <dd>
+              <DateTimeText value={b.security_logs.last_success_at} relative />
+            </dd>
+          </>
+        )}
       </dl>
+      {b.restore_test?.warning ? (
+        <p role="alert" className="text-sm text-destructive-text">
+          {b.restore_test.warning}
+        </p>
+      ) : (
+        b.restore_test?.error && <p className="text-sm text-warning-text">{b.restore_test.error}</p>
+      )}
+      {b.security_logs?.error && <p className="text-sm text-destructive-text">{b.security_logs.error}</p>}
       {b.warning && (
         <p role="alert" className="text-sm text-destructive-text">
           {t("server.backup.old")} {b.warning}
@@ -334,6 +369,16 @@ function BackupSection({ data }: { data: InstallationSettings }) {
             <Input id={id} type="number" min={1} max={365} className="w-32" required value={keep} disabled={fixed(src.keep_days)} onChange={(e) => setKeep(e.target.value)} />
           )}
         </Field>
+        {b.restore_test && (
+          <div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4 accent-primary" checked={testing} disabled={fixed(src.restore_test ?? "default")} onChange={(e) => setTesting(e.target.checked)} />
+              {t("server.backup.test")}
+            </label>
+            <p className="text-xs text-muted-foreground">{t("server.backup.testHelp")}</p>
+            <FixedNote source={src.restore_test ?? "default"} name="OPENLOG_BACKUP_RESTORE_TEST" />
+          </div>
+        )}
         {fixed(src.s3) ? (
           <p className="text-sm">
             {t("server.backup.copyTo", { url: b.s3?.url ?? "" })} <FixedNote source={src.s3} name="OPENLOG_BACKUP_S3_URL" />
@@ -375,7 +420,16 @@ function BackupSection({ data }: { data: InstallationSettings }) {
             )}
           </>
         )}
-        <p className="text-xs text-muted-foreground">{t("server.backup.notIncluded")}</p>
+        {b.security_logs && copy && (
+          <div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4 accent-primary" checked={logs} disabled={fixed(src.security_logs ?? "default")} onChange={(e) => setLogs(e.target.checked)} />
+              {t("server.backup.logs")}
+            </label>
+            <p className="text-xs text-muted-foreground">{t("server.backup.logsHelp")}</p>
+            <FixedNote source={src.security_logs ?? "default"} name="OPENLOG_BACKUP_SECURITY_LOGS" />
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" disabled={save.isPending}>
             {t("server.save")}
@@ -384,11 +438,25 @@ function BackupSection({ data }: { data: InstallationSettings }) {
         </div>
         <FormError error={save.error} />
       </form>
+      {b.recipients && <BackupEncryption backup={b} />}
+      <div className="border-t pt-3 text-sm">
+        <p className="font-medium">{t("server.backup.notIn")}</p>
+        <ul className="list-disc pl-5 text-muted-foreground">
+          <li>{t("server.backup.notInTelemetry")}</li>
+          {(b.recipients ?? []).length === 0 && <li>{t("server.backup.envNotIn")}</li>}
+          <li>{t("server.backup.notInFiles")}</li>
+        </ul>
+      </div>
       <div className="flex flex-col gap-2 border-t pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" variant="outline" disabled={!b.available || running || run.isPending} onClick={() => run.mutate()}>
             {t(running ? "server.backup.running" : "server.backup.run")}
           </Button>
+          {b.can_encrypt && (
+            <Button type="button" size="sm" variant="outline" disabled={!b.available || running || test.isPending} onClick={() => test.mutate()}>
+              {t("server.backup.testNow")}
+            </Button>
+          )}
           {b.last_request && !running && (
             <span role="status" className={b.last_request.state === "done" ? "text-sm break-all" : "text-sm break-all text-destructive-text"}>
               {t(b.last_request.state === "done" ? "server.backup.requestDone" : "server.backup.requestFailed")} {b.last_request.message}{" "}
@@ -396,7 +464,7 @@ function BackupSection({ data }: { data: InstallationSettings }) {
             </span>
           )}
         </div>
-        <FormError error={run.error} />
+        <FormError error={run.error ?? test.error} />
       </div>
     </SettingsSection>
   );

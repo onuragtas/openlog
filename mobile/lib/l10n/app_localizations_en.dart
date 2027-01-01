@@ -3686,6 +3686,23 @@ class LEn extends L {
   }
 
   @override
+  String get installationBackupEncrypted => 'The backups are encrypted.';
+
+  @override
+  String get installationBackupPlain =>
+      'The backups are not encrypted, and .env is not in them.';
+
+  @override
+  String installationRestoreTest(String when) {
+    return 'Last restore test: $when';
+  }
+
+  @override
+  String installationSecurityLogs(String when) {
+    return 'Last copy of the security logs: $when';
+  }
+
+  @override
   String get installationBackupOff => 'Daily backups are off.';
 
   @override

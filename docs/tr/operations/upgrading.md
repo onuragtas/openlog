@@ -407,18 +407,52 @@ değerini çalıştırmaya devam eder, yani Deployment'ları güncelledikten son
 
 ## 5. Yedekler ve geri yükleme {#_5-backups-and-restore}
 
-Compose yedekleri PostgreSQL veritabanının (tenancy, kullanıcılar, anahtarlar, fleet durumu) custom-format dump'larıdır.
-Telemetri, güncellemelerin asla silmediği ClickHouse ve Kafka volume'larındadır; expand migration'lar yalnızca ekleme yapar.
+Compose yedekleri PostgreSQL veritabanının (tenancy, kullanıcılar, anahtarlar, bulgular, fleet durumu) custom-format dump'larıdır; her güncellemeden önce ve günde bir kez alınır.
+Telemetri, güncellemelerin asla silmediği ClickHouse ve Kafka volume'larındadır; expand migration'lar yalnızca ekleme yapar. Yedekte ne olduğu, ne olmadığı
+ve nasıl şifrelendiği: [server-health.md](/tr/operations/server-health#backups).
+
+### Sunucu gitti: boş bir sunucuya geri yükleme {#the-server-is-gone-restore-on-an-empty-one}
+
+Şifreli yedeğin iki dosyası gerekir, `daily-….dump.age` ve `daily-….files.age` (S3 bucket'ından ya da kopyaladığın yerden), bir de özel anahtarın:
 
 ```sh
-cd deploy/compose
+curl -fsSLO https://github.com/onuragtas/openlog/releases/latest/download/install-server.sh
+sudo sh install-server.sh --restore daily-20270105T023000Z-0.1.158.dump.age --restore-key key.txt
+```
+
+`.env` dosyasını yerine koyar, yedeği alan sürümü kurar, veritabanını geri yükler ve her şeyi başlatır. Herkes eski parolasıyla girer, agent'ların anahtarları
+geçerli kalır, kayıtlı gizli değerler çözülür. Log, metrik ve trace'ler yedekte yoktur. Sonrasında özel anahtarı sunucudan sil, DNS adını yeni sunucuya
+yönlendir; makinenin boyu farklıysa `.env` içindeki `OPENLOG_PUBLIC_URL` ve bellek sınırlarına bak.
+
+Şifresiz yedeğin içinde `.env` yoktur. Kendi kopyanı ver: `--restore daily-….dump --restore-env saved.env`. Üzerinde openlog ya da onun verisi olan bir
+sunucuda kurulum betiği bunu reddeder.
+
+### Aynı sunucuda bir yedeğe dönmek {#go-back-to-a-backup-on-the-same-server}
+
+Şifreli dosya önce çözülür; aşağıdaki gibi ya da herhangi bir bilgisayarda `age -d -i key.txt -o daily-….dump daily-….dump.age` ile ([age](https://age-encryption.org)):
+
+```sh
+cd /opt/openlog-server
+sudo cat backups/daily-20270105T023000Z-0.1.158.dump.age | docker compose run --rm -T --no-deps --user 0:0 -v /root/key.txt:/key:ro \
+  --entrypoint openlog-admin openlog backup decrypt --key /key | sudo sh -c 'umask 077; cat > backups/restore.dump'
+```
+
+Sonra o dosyayla ya da şifresiz bir yedekle:
+
+```sh
+cd /opt/openlog-server
+backup=backups/restore.dump
 docker compose stop openlog openlog-updater
-sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore --list > /dev/null && echo "okunuyor" &&
+sudo cat "$backup" | docker compose exec -T postgres pg_restore --list > /dev/null && echo "okunuyor" &&
   docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
   -c 'DROP DATABASE openlog WITH (FORCE)' -c 'CREATE DATABASE openlog OWNER openlog'
-sudo cat backups/openlog-20260913T030000Z-0.9.0.dump | docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error
-sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<dosya adındaki sürümün image adresi>|' .env
+sudo cat "$backup" | docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error
+```
+
+```sh
+sudo sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<dosya adındaki sürümün image adresi>|' .env
 docker compose up -d openlog
+sudo rm -f backups/restore.dump
 ```
 
 Dump'lar root'a aittir ve başka kimse okuyamaz; `sudo` bu yüzden. Veritabanı yalnızca dump okunabiliyorsa silinir.
@@ -428,9 +462,8 @@ tablolara bağlı bir tablo eklediyse hata verir ve iki durumun karışımını 
 anahtarları, kuralları ve dashboard'ları kalıcı olarak siler: ikinci komut "okunuyor" yazmadan devam etme. Yeniden güncelleme
 istediğinde `openlog-updater`'ı başlat; `OPENLOG_UPDATER_MODE=auto` ise yeni sürümü tekrar kurar.
 
-`openlog-<zaman>-<sürüm>.dump` bir güncellemeden önce, `daily-<zaman>-<sürüm>.dump` günlük olarak alınır; ikisi de aynı şekilde geri yüklenir. Telemetriyi ve
-`.env` dosyasını içermezler (`OPENLOG_SECRETS_KEY` olmadan kayıtlı parolalar çözülemez). Sunucunun dışında bir kopya için:
-[server-health.md](/tr/operations/server-health#backups).
+`openlog-<zaman>-<sürüm>.dump` bir güncellemeden önce, `daily-<zaman>-<sürüm>.dump` günlük olarak alınır; ikisi de aynı şekilde geri yüklenir, sondaki
+`.age` şifreli demektir. `.env`'i taşıyan ikinci dosya yalnızca şifreli günlük yedekte vardır.
 
 Güncellemeden önce alınmış bir dump'ı geri yüklemek, o zamanki `schema_migrations` tablosunu da geri yükler, yani yeni sürümün
 migration'ları sonraki güncellemede yeniden çalışır.

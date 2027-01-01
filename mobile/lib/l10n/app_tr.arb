@@ -2156,6 +2156,24 @@
       }
     }
   },
+  "installationBackupEncrypted": "Yedekler şifreli.",
+  "installationBackupPlain": "Yedekler şifreli değil ve .env içlerinde yok.",
+  "installationRestoreTest": "Son geri yükleme denemesi: {when}",
+  "@installationRestoreTest": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationSecurityLogs": "Güvenlik loglarının son kopyası: {when}",
+  "@installationSecurityLogs": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "installationBackupOff": "Günlük yedekler kapalı.",
   "installationBackupNone": "Yedek alan bir openlog-updater çalışmıyor.",
   "installationNotices": "openlog'un sorunları kime haber verilir: {name}",

@@ -6589,6 +6589,30 @@ abstract class L {
   /// **'Last copy to S3: {when}'**
   String installationBackupCopy(String when);
 
+  /// No description provided for @installationBackupEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'The backups are encrypted.'**
+  String get installationBackupEncrypted;
+
+  /// No description provided for @installationBackupPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'The backups are not encrypted, and .env is not in them.'**
+  String get installationBackupPlain;
+
+  /// No description provided for @installationRestoreTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last restore test: {when}'**
+  String installationRestoreTest(String when);
+
+  /// No description provided for @installationSecurityLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy of the security logs: {when}'**
+  String installationSecurityLogs(String when);
+
   /// No description provided for @installationBackupOff.
   ///
   /// In en, this message translates to:

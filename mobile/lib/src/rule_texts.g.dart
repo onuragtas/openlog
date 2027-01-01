@@ -744,4 +744,23 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Kimin değiştirdiğini hemen öğrenin. Kimse değiştirmediyse sunucuya girilmiş sayın: programın bir kopyasını saklayın, sunucuyu ağdan ayırın ve CI\'ın sürümünü temiz bir sunucuya deploy edin. Yerinde bir build\'den çıkan program çalışınca bulgu kendiliğinden kapanır.',
   },
+  'openlog.installation-backup-untested': {
+    'title': 'openlog\'un kendi yedeğinin çalıştığı bilinmiyor',
+    'finding_en': 'The backup of openlog could not be proven to work',
+    'finding': 'openlog yedeğinin çalıştığı kanıtlanamadı',
+    'description':
+        'openlog haftada bir en yeni yedeğini, sonra silinen bir veritabanına geri yükler ve satırları karşılaştırır. Son deneme başarısız oldu ya da iki haftadan uzun süredir deneme yapılmadı. Geri yüklenemeyen yedek, yedek değildir.',
+    'remediation':
+        'Nedeni kanıtta ya da Ayarlar, Sunucu, Yedekler altında okuyun. Eksik olan boş alansa yer açın, sonra orada "Geri yüklemeyi şimdi dene" düğmesine basın. Bir deneme başarılı olunca bulgu kendiliğinden kapanır.',
+  },
+  'openlog.installation-backup-exposed': {
+    'title': 'Korumayan şifreli openlog yedeği',
+    'finding_en':
+        'The encryption of the openlog backups does not help as it is',
+    'finding': 'openlog yedeklerinin şifrelenmesi bu haliyle işe yaramıyor',
+    'description':
+        'openlog\'un yedekleri şifreli, ama bir şey bunu anlamsız ya da yedeği kullanılmaz kılıyor. Ya özel anahtar sunucuda duruyor ve yedekleri alan onu da alır, ya da sunucunun ayarları yedeğe eklenemedi.',
+    'remediation':
+        'Kanıtta dosyanın adı ya da neden yazar. Özel anahtarı bir parola yöneticisine taşıyın ve sunucudan silin.',
+  },
 };

@@ -45,6 +45,9 @@ One process per installation sends it, the leader among the api processes, howev
 | A ClickHouse disk fills | it reaches the warning level, and again at the critical level ([disk-space.md](disk-space.md)) | warning, critical |
 | Data cannot be stored | inserts fail for 2 minutes, or waiting data is not stored for 5 | critical |
 | The last good backup is too old | older than 50 hours, or the copy to S3 is | warning |
+| A backup could not be restored in the weekly test | at once, or when no test was possible for 15 days | warning |
+| The encryption of the backups does not help | the private key lies on the server, or `.env` could not be added | warning |
+| The security logs are not copied to S3 | the copy is switched on and 6 hours behind | warning |
 
 Each goes out once when it begins and once when it is over. A disk that gets better but is not below the warning level yet sends nothing.
 
@@ -95,23 +98,87 @@ A backup on the disk of the database does not help when the disk is gone. Turn o
 | `OPENLOG_BACKUP_ENABLED` | `true` | |
 | `OPENLOG_BACKUP_AT` | `02:30` | UTC |
 | `OPENLOG_BACKUP_KEEP_DAYS` | `7` | 1–365; the newest one always stays |
+| `OPENLOG_BACKUP_RECIPIENTS` | – | public keys the backups are encrypted for |
+| `OPENLOG_BACKUP_RESTORE_TEST` | `true` | the weekly restore test |
+| `OPENLOG_BACKUP_SECURITY_LOGS` | `false` | copy the security logs to S3 too |
 | `OPENLOG_BACKUP_S3_URL`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | – | used together as soon as the URL is set |
 
-`openlog_backup_last_success_timestamp_seconds`, `openlog_backup_copy_last_success_timestamp_seconds` and `openlog_backup_size_bytes` are on
+`openlog_backup_last_success_timestamp_seconds`, `openlog_backup_copy_last_success_timestamp_seconds`, `openlog_backup_size_bytes` and
+`openlog_backup_restore_test_last_success_timestamp_seconds` are on
 `/metrics` of the api.
+
+### Encryption
+
+A backup holds password hashes, e-mail addresses and everything else in the database, and it lies on a disk and in a bucket. Switch encryption on under
+**Settings → Server → Backups → Encryption**:
+
+1. Press **Make a key**. The console shows a private and a public key. Put the private key into a password manager, or print it. openlog does not store
+   it and cannot show it again.
+2. Confirm by pasting the private key once more, and save. Only the public key goes to the server. It can encrypt and not decrypt.
+
+`install-server.sh --encrypt-backups` does the same while installing, or later on an existing installation, and prints the key at the end. A key you
+already have is used with `--backup-key age1…`.
+
+- **Without the private key nobody can open the backups, you included.** You may enter up to five public keys, for example of two people; each private key
+  then opens every backup.
+- From the next backup on there are two files: `daily-….dump.age` with the database and `daily-….files.age` with `.env` and a list of the tables and their
+  rows. Keep them together. The backups made before an update are encrypted too, as `openlog-….dump.age`.
+- The unencrypted backups from before stay until their time is over, and can still be restored. Delete them by hand, in the bucket as well, if they should go at once.
+- Keep the private key away from the server and the bucket. When openlog finds it in a file beside the backups or beside `.env`, it reports that.
+- The files are ordinary [age](https://age-encryption.org) files with X25519 keys. Every version of the `age` program opens them, also when there is no openlog.
+  If you fear that somebody stores them until quantum computers can break such keys, keep the bucket private as well.
+- When the last update did not replace `openlog-updater`, the one that runs may be too old to encrypt. The console then refuses the setting and says so.
+
+### The weekly restore test
+
+A backup nobody has restored is a hope. Once a week, right after the daily backup, `openlog-updater` restores the new file and compares every table with the number of
+rows it had when the backup was made. The result is under **Settings → Server → Backups**; **Test a restore now** makes a backup and tests it at once.
+
+- The copy is restored into a PostgreSQL container of its own, named `openlog-restore-test`, without a network and without the volume of the running
+  database. Nothing in the test can reach the live data. The container is deleted afterwards, also after a failure.
+- It may use half a processor and 512 MB of memory, and asks for the lowest disk priority. It is not started unless the disk has free space for one and a half
+  times the database, the dump and another 2 GB.
+- Your private key is not needed. The backup that will be tested is also encrypted for a second key, which exists in the memory of the updater only and is
+  forgotten after the test. The test therefore proves that the file and its content are good. That *your* key opens it you see only by trying it: once
+  a year, decrypt a backup on your own computer.
+- When a test fails, or none was possible for 15 days, the organization that is told about openlog's problems gets a message, and a finding
+  (`openlog.installation-backup-untested`) opens in **Security**. It closes when a test succeeds.
 
 ### What is not in a backup
 
-- **Logs, metrics, traces and everything else in ClickHouse.** They are on the server only, unless you use [tiered storage](tiered-storage.md).
-- **`.env`.** Without `OPENLOG_SECRETS_KEY` the passwords in the backup (notification channels, integrations) cannot be read, and without
-  `OPENLOG_KEY_HASH_SECRET`, if you set it, no agent's license key is valid any more. Copy the file into a password manager when you install, and
+- **Logs, metrics, traces, profiles and everything else in ClickHouse.** When the server is lost, they are lost, unless you use [tiered storage](tiered-storage.md) with its own
+  [backup](tiered-storage.md#backups-and-restore) or switch on the copy below for the part that matters after a break-in.
+- **`.env`, unless the backups are encrypted.** Without `OPENLOG_SECRETS_KEY` the passwords in the backup (notification channels, integrations) cannot be read, and without
+  `OPENLOG_KEY_HASH_SECRET`, if you set it, no agent's license key is valid any more. Without encryption, copy the file into a password manager when you install, and
   again after you change it. Do not put it next to the backups: whoever has both has everything.
+- Other files you put on the server yourself, such as certificates or `releases/plans.json`.
 - Source maps, crash symbols and finished data exports, unless they are in S3.
 
-The file does hold password hashes and encrypted secrets, so treat it as confidential.
+### A copy of the security logs
 
-Restore: [upgrading.md §5](upgrading.md#_5-backups-and-restore). Try it once on another machine before you need it. On Kubernetes, back PostgreSQL up
-with its operator or your provider; `openlog-updater` makes no backups there.
+Whoever destroys the server destroys the traces of how they got in. **Also copy the security logs** sends them to the S3 target of the backups every 15 minutes, so that
+at most about 20 minutes are lost:
+
+- the lines of journald from sshd, sudo, su, logind, cron, the kernel, auditd and the account tools, and the files `auth.log`, `secure`, `cron`, `kern.log` and `audit.log`;
+- the events of the security sensor;
+- findings that changed, and the audit log of openlog.
+
+There is one file per organization and quarter of an hour: `security-logs/<organization>/<year>/<month>/<day>/<hhmm>.ndjson.gz`, with `.age` at the end when the backups are
+encrypted. Each line is a JSON object. They are for reading, for example with `age -d -i key.txt 1415.ndjson.gz.age | zcat | grep sshd`; openlog cannot load them back. Lines that
+arrive more than 5 minutes late are not in it. Application logs, containers and metrics are not copied. After an outage up to 7 days are made up for, and a copy
+that is more than 6 hours behind is reported. Set an expiry rule on the bucket; openlog deletes nothing there.
+
+### Restore
+
+[upgrading.md §5](upgrading.md#_5-backups-and-restore) has the commands: one for an empty server, and the steps to go back on the same one. Write down where the key and the bucket are, in
+a place that does not need the server.
+
+### Kubernetes
+
+`openlog-updater` makes no backups, no encryption and no restore tests on Kubernetes. Back PostgreSQL up with its operator or your provider, encrypt there (for example with the server-side
+encryption of the bucket), and restore it once in a while into another namespace. Keep the Secret of the chart outside the cluster too: it holds `OPENLOG_SECRETS_KEY`, without which
+stored passwords cannot be read. The copy of the security logs does work, because the api makes it: set the S3 target and the switch under **Settings → Server → Backups**, and a public
+key if the files should be encrypted.
 
 ## Closing sign-up
 
