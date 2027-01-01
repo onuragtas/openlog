@@ -3,6 +3,7 @@
 // scanner, opens no port, and has no access to openlog's databases, to Kafka or to Docker.
 //
 //	openlog-scanner               run
+//	openlog-scanner -enroll       exchange the one-time code on standard input for a key, keep it and exit (D-170)
 //	openlog-scanner -healthcheck  exit 0 while the running scanner moves
 package main
 
@@ -25,6 +26,11 @@ func main() {
 		fmt.Fprintf(os.Stderr, "openlog-scanner: cannot hide its memory from the programs it starts: %v\n", err)
 		os.Exit(1)
 	}
+	if len(os.Args) > 2 && os.Args[1] == scanner.SandboxArg { // the scanner starting one of its programs
+		fmt.Fprintln(os.Stderr, scanner.ExecSandboxed(os.Args[2:]))
+		os.Exit(126)
+	}
+	enroll := flag.Bool("enroll", false, "exchange the one-time code on standard input for a key and exit")
 	healthcheck := flag.Bool("healthcheck", false, "check that the running scanner moves")
 	printVersion := flag.Bool("version", false, "print the version")
 	flag.Parse()
@@ -44,9 +50,19 @@ func main() {
 		}
 		return
 	}
-	log := logging.New(cfg.LogLevel, "openlog-scanner")
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if *enroll {
+		if err := scanner.Enroll(ctx, cfg, os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "openlog-scanner: %v\n", err)
+			os.Exit(1) //nolint:gocritic // stop has nothing to do
+		}
+		return
+	}
+	log := logging.New(cfg.LogLevel, "openlog-scanner")
+	if err := scanner.CanHide(); err != nil && cfg.APIKey == "" {
+		log.Warn("the programs the scanner starts could read its key file: the kernel does not keep them from it", "err", err)
+	}
 	log.Info("scanner started", "version", version.String(), "api", cfg.APIURL, "instance", cfg.Instance)
 	if err := scanner.NewRunner(cfg, log).Run(ctx); err != nil {
 		log.Error("scanner failed", "err", err)

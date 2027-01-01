@@ -55,20 +55,21 @@ type ScanJob struct {
 	Error           string
 	Findings        int
 	Suppressed      int
-	IntervalDays    int // of the target now; 0 = it is no longer scanned
+	IntervalDays    int  // of the target now; 0 = it is no longer scanned
+	switchedOff     bool // this kind of scan, in the console
 	apiKeyID        string
 	leaseUntil      time.Time
 }
 
 const scanJobSelect = `SELECT j.id::text, coalesce(j.target_id::text, ''), j.kind, j.ref, j.name, j.scan, j.scope, j.status, j.addresses, j.source_addresses, j.instance,
 	j.started_at, j.deadline_at, j.finished_at, j.phase, j.progress, j.cancel_reason, j.error, j.findings, j.suppressed, coalesce(j.api_key_id::text, ''), j.lease_until,
-	CASE WHEN t.enabled AND x.enabled THEN t.interval_days ELSE 0 END FROM security_scan_jobs j LEFT JOIN security_scan_targets t ON t.id = j.target_id
-	LEFT JOIN security_scan_settings x ON x.org_id = j.org_id`
+	CASE WHEN t.enabled AND x.enabled THEN t.interval_days ELSE 0 END, j.scan = ANY(coalesce(o.disabled_scans, '{}')) FROM security_scan_jobs j
+	LEFT JOIN security_scan_targets t ON t.id = j.target_id LEFT JOIN security_scan_settings x ON x.org_id = j.org_id LEFT JOIN security_scan_options o ON o.org_id = j.org_id`
 
 func scanScanJob(row pgx.CollectableRow) (ScanJob, error) {
 	var j ScanJob
 	err := row.Scan(&j.ID, &j.TargetID, &j.Kind, &j.Ref, &j.Name, &j.Scan, &j.Scope, &j.Status, &j.Addresses, &j.SourceAddresses, &j.Instance, &j.StartedAt, &j.DeadlineAt,
-		&j.FinishedAt, &j.Phase, &j.Progress, &j.CancelReason, &j.Error, &j.Findings, &j.Suppressed, &j.apiKeyID, &j.leaseUntil, &j.IntervalDays)
+		&j.FinishedAt, &j.Phase, &j.Progress, &j.CancelReason, &j.Error, &j.Findings, &j.Suppressed, &j.apiKeyID, &j.leaseUntil, &j.IntervalDays, &j.switchedOff)
 	return j, err
 }
 
@@ -77,7 +78,7 @@ func (j *ScanJob) Subject() Subject { return Subject{Type: j.Kind, ID: j.Ref, Na
 
 // NextWithin is how soon the next run is expected.
 func (j *ScanJob) NextWithin() time.Duration {
-	if j.IntervalDays == 0 {
+	if j.IntervalDays == 0 || j.switchedOff {
 		return 0
 	}
 	return time.Duration(j.IntervalDays)*24*time.Hour + scanOverdue

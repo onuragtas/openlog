@@ -309,7 +309,13 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 	if pgPool != nil {
 		srv.SetAPMErrorStates(apm.PGErrorStates{Pool: pgPool}) // error inbox workflow (apm.md §3.4)
 		srv.SetSLOs(slo.NewPGStore(pgPool))                    // service level objectives (slo.md)
-		srv.SetSecurity(security.NewStore(pgPool, cfg.Alert.PublicURL))
+		findings := security.NewStore(pgPool, cfg.Alert.PublicURL)
+		kr, err := alertKeyring(cfg) // the scanner's GitHub token is stored encrypted (D-170)
+		if err != nil {
+			return err
+		}
+		findings.SetKeys(kr)
+		srv.SetSecurity(findings)
 		// Where anybody can create an organization, its admins are not the people whose network the scanner stands in (D-162).
 		srv.SetScanner(!cfg.Usage.SaaSMode && !cfg.API.Auth.SignupEnabled, scantarget.NewProver(nil))
 		sourceMapService = newSourceMaps(cfg, pgPool, log)

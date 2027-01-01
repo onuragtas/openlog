@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/google/uuid"
+
+	"github.com/onuragtas/openlog/internal/alert/secrets"
 )
 
 // Store is the PostgreSQL store of security findings (migrations/postgres/0112_security_findings.sql). Every rule about when a
@@ -23,6 +25,7 @@ type Store struct {
 	pool      *pgxpool.Pool
 	publicURL string
 	now       func() time.Time
+	keys      *secrets.Keyring // scan_config.go; nil = no secret can be stored
 }
 
 // NewStore wraps a pool. publicURL is the console's address for links in notifications ("" = no links).

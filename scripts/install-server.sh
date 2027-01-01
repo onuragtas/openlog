@@ -25,6 +25,14 @@
 #   --install-docker      install Docker Engine with https://get.docker.com when it is missing
 #   --no-start            write the files, do not pull or start anything
 #
+# Security scanner (docs/operations/scanner.md): the console shows these commands under Security -> Scanner. They touch the scanner only,
+# and can be run again: with the same code, to update the scanner's image, or to add OpenVAS.
+#   --scanner             set up or update the scanner of the installation in --dir
+#   --scanner-code CODE   one-time code from the console, which the scanner exchanges for its own API key (implies --scanner)
+#   --openvas             also run OpenVAS, for network scans (implies --scanner); needs about 7 GB more memory free
+#   --api-url URL         this machine does not run openlog: its address; files go to /opt/openlog-scanner (implies --scanner)
+#   --ignore-memory       start OpenVAS on a machine with less memory than it should have
+#
 # Re-running is safe: .env (secrets, passwords, license key) is kept, missing settings are added,
 # the compose files are replaced by those of the requested/latest version and the stack is updated.
 # A running version newer than the requested one is kept (an explicit older --version is refused).
@@ -49,6 +57,14 @@ project=openlog
 index_url=${OPENLOG_RELEASE_INDEX_URL:-$GITHUB/releases/latest/download/index.json}
 bundle_url=
 install_docker=0
+scanner=0
+scanner_code=
+openvas=0
+api_url=
+ignore_memory=0
+project_set=0
+dir_set=0
+[ -z "${OPENLOG_SERVER_DIR:-}" ] || dir_set=1
 start=1
 password_generated=0
 tmpdir=
@@ -59,7 +75,7 @@ die() {
 	log "error: $*"
 	exit 1
 }
-usage() { sed -n '2,32s/^# \{0,1\}//p' "$0" 2>/dev/null | grep . || echo "see $GITHUB#install-on-a-server-docker-compose-single-machine"; }
+usage() { sed -n '2,41s/^# \{0,1\}//p' "$0" 2>/dev/null | grep . || echo "see $GITHUB#install-on-a-server-docker-compose-single-machine"; }
 
 cleanup() {
 	[ -z "$tmpdir" ] || rm -rf "$tmpdir"
@@ -84,6 +100,22 @@ while [ $# -gt 0 ]; do
 		shift
 		continue
 		;;
+	--scanner)
+		scanner=1
+		shift
+		continue
+		;;
+	--openvas)
+		scanner=1
+		openvas=1
+		shift
+		continue
+		;;
+	--ignore-memory)
+		ignore_memory=1
+		shift
+		continue
+		;;
 	--*=*)
 		opt=${1%%=*}
 		val=${1#*=}
@@ -102,14 +134,16 @@ while [ $# -gt 0 ]; do
 	--password) password=$val ;;
 	--version) version=$val ;;
 	--channel) channel=$val ;;
-	--dir) dir=$val ;;
+	--dir) dir=$val dir_set=1 ;;
 	--updater) updater=$val ;;
 	--domain) domain=$val ;;
 	--cors-origins)
 		cors=$val
 		cors_set=1
 		;;
-	--project) project=$val ;;
+	--project) project=$val project_set=1 ;;
+	--scanner-code) scanner=1 scanner_code=$val ;;
+	--api-url) scanner=1 api_url=${val%/} ;;
 	--index-url) index_url=$val ;;
 	--bundle-url) bundle_url=$val ;;
 	*) die "unknown option: $opt (see --help)" ;;
@@ -125,6 +159,21 @@ explicit_version=0
 if [ -n "$version" ] && ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'; then
 	die "--version $version is not a SemVer version"
 fi
+if [ -n "$scanner_code" ] && ! printf '%s' "$scanner_code" | grep -Eq '^ole_[0-9a-f]{48}$'; then
+	die "--scanner-code is not complete; copy the command from the console again (Security -> Scanner)"
+fi
+case $api_url in
+"") ;;
+*[!A-Za-z0-9.:/_~%\[\]-]*) die "--api-url contains invalid characters" ;;
+https://?*) ;;
+http://?*) warn "--api-url is not HTTPS: the scanner's key crosses the network unencrypted" ;;
+*) die "--api-url must start with https:// or http://" ;;
+esac
+if [ -n "$api_url" ]; then
+	[ "$dir_set" = 1 ] || dir=/opt/openlog-scanner
+	[ "$project_set" = 1 ] || project=openlog-scanner
+fi
+if [ "$scanner" = 1 ] && [ "$start" = 0 ]; then die "--no-start cannot be used for the scanner"; fi
 case $channel in "" | stable | beta) ;; *) die "--channel must be stable or beta" ;; esac
 case $updater in "" | auto | notify | off) ;; *) die "--updater must be auto, notify or off" ;; esac
 case $dir in /*) dir=${dir%/} ;; *) die "--dir must be an absolute path" ;; esac
@@ -362,6 +411,82 @@ server_ip() {
 	printf '%s' "${ip:-<server-ip>}"
 }
 
+# --- security scanner ---------------------------------------------------------------------------
+# scanner_compose FILE prints a compose file with the scanner and OpenVAS only, for a machine that does not run openlog: in the whole
+# file, a plain `docker compose up` there would start Kafka and the databases.
+scanner_compose() {
+	awk '
+	/^[a-z]/ { section = $1; keep = 0; if (section == "services:" || section == "networks:" || section == "volumes:") print; next }
+	/^  [A-Za-z0-9_-]+:/ {
+		name = $1; sub(/:.*/, "", name)
+		keep = (name == "openlog-scanner" || name == "scanner" || name ~ /^scanner-/ || name ~ /^openvas/); build = 0
+	}
+	/^  #/ { keep = 0 }
+	!keep { next }
+	/^    build:/ { build = 1; next } # there are no sources here
+	build && /^      / { next }
+	{ build = 0; print }' "$1"
+}
+
+# scanner_image OPENLOG_IMAGE VERSION prints the scanner image of the same release: the repository with -scanner, and the tag.
+scanner_image() {
+	si=${1%%@*}
+	case ${si##*/} in
+	*:*) printf '%s-scanner:%s' "${si%:*}" "${si##*:}" ;;
+	*) printf '%s-scanner:%s' "$si" "${2:-latest}" ;;
+	esac
+}
+
+# check_openvas_memory MB stops before anything was changed when the machine is too small for OpenVAS.
+check_openvas_memory() {
+	[ "$openvas" = 1 ] && [ -r /proc/meminfo ] || return 0
+	[ -z "$(env_get OPENLOG_SCANNER_OPENVAS_URL 2>/dev/null)" ] || return 0 # it runs here already
+	mem_mb=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
+	[ "${mem_mb:-0}" -lt "$1" ] || return 0
+	[ "$ignore_memory" = 1 ] || die "this machine has $mem_mb MB of memory; with OpenVAS plan at least $2. Nothing was changed. Use another machine, leave out --openvas, or add --ignore-memory"
+	warn "$mem_mb MB of memory; with OpenVAS plan at least $2"
+}
+
+# start_scanner sets up and starts the scanner in $dir. Compose commands read nothing from standard input, which may be this script.
+start_scanner() {
+	image=$(env_get OPENLOG_SCANNER_IMAGE)
+	want=$1
+	if [ -z "$image" ] || [ "${image%:*}" = "${want%:*}" ]; then
+		image=$want
+		env_set OPENLOG_SCANNER_IMAGE "$image"
+	fi
+	set -- openlog-scanner
+	own_key=$(env_get OPENLOG_SCANNER_API_KEY)
+	if [ -n "$scanner_code" ]; then
+		[ -z "$own_key" ] || die "OPENLOG_SCANNER_API_KEY is set in $env_file and wins over a code. Remove that line to use the code, or run this without --scanner-code"
+		if [ -z "$(env_get OPENLOG_SCANNER_INSTANCE)" ]; then
+			name=$( (hostname 2>/dev/null || uname -n) | tr -cd 'A-Za-z0-9._-' | cut -c1-60)
+			env_set OPENLOG_SCANNER_INSTANCE "${name:-scanner}"
+		fi
+	elif [ -z "$own_key" ] && [ -z "$(dc --profile scanner ps -aq openlog-scanner 2>/dev/null </dev/null)" ]; then
+		die "no scanner is set up in $dir. Create a code in the console under Security -> Scanner and run the command it shows"
+	fi
+	log "getting $image"
+	dc --profile scanner pull --quiet openlog-scanner </dev/null || docker image inspect "$image" >/dev/null 2>&1 || die "cannot get $image"
+	if [ -n "$scanner_code" ]; then
+		# Through standard input: in the environment of a container the code would stay visible.
+		printf '%s\n' "$scanner_code" | dc --profile scanner run --rm -T --no-deps openlog-scanner -enroll >&2 ||
+			die "the scanner was not set up; the reason is above"
+	fi
+	if [ "$openvas" = 1 ] || [ "$(env_get OPENLOG_SCANNER_OPENVAS_URL)" = http://openvasd:3000 ]; then
+		[ -n "$(env_get OPENLOG_SCANNER_OPENVAS_URL)" ] || env_set OPENLOG_SCANNER_OPENVAS_URL http://openvasd:3000
+		for k in OPENLOG_SCANNER_OPENVAS_API_KEY OPENLOG_OPENVAS_STORAGE_KEY; do
+			[ -n "$(env_get $k)" ] || env_set $k "$(rand_hex 32)"
+		done
+		log "getting OpenVAS (about 5 GB the first time)"
+		dc --profile openvas pull --quiet openvas-feed openvas-notus openvas-gpg openvas-config openvas-redis openvasd </dev/null || die "cannot get the images of OpenVAS"
+		set -- openlog-scanner openvasd
+	fi
+	dc --profile scanner --profile openvas up -d --no-build "$@" </dev/null || die "the scanner did not start"
+	log "done: the scanner runs. Choose what it scans in the console under Security -> Scanner"
+	log "its log: docker compose -p $project -f $dir/docker-compose.yml --env-file $env_file logs openlog-scanner"
+}
+
 # --- Docker -------------------------------------------------------------------------------------
 tmpdir=$(mktemp -d)
 
@@ -397,18 +522,44 @@ v1.* | 1.*) die "Docker Compose $compose_version is too old; openlog needs Compo
 esac
 log "Docker $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo '?'), Compose $compose_version"
 
-if [ -r /proc/meminfo ]; then
+if [ "$scanner" = 0 ] && [ -r /proc/meminfo ]; then
 	mem_mb=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
 	[ "${mem_mb:-0}" -ge 7500 ] || warn "${mem_mb} MB RAM; 8 GB is the recommended minimum (ClickHouse and Kafka are memory hungry)"
 fi
 docker_root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)
 docker_root=${docker_root:-/var/lib/docker}
-if [ -d "$docker_root" ]; then
+if [ "$scanner" = 0 ] && [ -d "$docker_root" ]; then
 	free_gb=$(df -Pk "$docker_root" 2>/dev/null | awk 'NR == 2 {print int($4 / 1048576)}')
 	[ -z "$free_gb" ] || [ "$free_gb" -ge 50 ] || warn "$free_gb GB free under $docker_root; 50 GB is the recommended starting point"
 fi
 
 # --- install directory and existing state --------------------------------------------------------
+if [ "$scanner" = 1 ]; then
+	env_file=$dir/.env
+	dc() { docker compose -p "$project" -f "$dir/docker-compose.yml" --env-file "$env_file" "$@"; }
+	if [ -z "$api_url" ]; then
+		if [ ! -f "$env_file" ] || [ ! -f "$dir/docker-compose.yml" ]; then
+			die "there is no openlog in $dir. Add --dir DIR when it is installed elsewhere; on a machine without openlog use the command for another machine from the console"
+		fi
+		[ -w "$env_file" ] || die "cannot change $env_file (run as root)"
+		grep -q '^  scanner-state:' "$dir/docker-compose.yml" || die "the openlog in $dir is older than this way of setting up a scanner; update openlog first"
+		check_openvas_memory 15000 "16 GB on the machine that runs openlog"
+		start_scanner "$(scanner_image "$(env_get OPENLOG_IMAGE)" "$(cat "$dir/.bundle-version" 2>/dev/null)")"
+		exit 0
+	fi
+	check_openvas_memory 7500 "8 GB"
+	if [ -z "$version" ]; then # the scanner belongs to the version of openlog it works for
+		if have curl; then
+			headers=$(curl -fsS -o /dev/null -D - --max-time 20 "$api_url/api/v1/auth/config" 2>/dev/null) || headers=
+		else
+			headers=$(wget -q -S -T 20 -O /dev/null "$api_url/api/v1/auth/config" 2>&1) || headers=
+		fi
+		version=$(printf '%s\n' "$headers" | tr -d '\r' | sed -n 's/^ *[Xx]-[Oo]penlog-[Vv]ersion: *//p' | head -n 1)
+		[ -n "$version" ] || die "$api_url does not answer like openlog. Is the address right and reachable from this machine?"
+		explicit_version=1
+		printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || die "$api_url runs openlog '$version'; pass the version of the scanner with --version"
+	fi
+fi
 mkdir -p "$dir" 2>/dev/null || die "cannot create $dir (run as root or choose --dir)"
 [ -w "$dir" ] || die "$dir is not writable (run as root or choose --dir)"
 env_file=$dir/.env
@@ -417,7 +568,8 @@ fresh=1
 
 dc() { docker compose -p "$project" -f "$dir/docker-compose.yml" --env-file "$env_file" "$@"; }
 
-running=$(docker ps -q --filter "label=com.docker.compose.project=$project" 2>/dev/null | head -n 1)
+running=
+[ "$scanner" = 1 ] || running=$(docker ps -q --filter "label=com.docker.compose.project=$project" 2>/dev/null | head -n 1)
 admin=$(env_port OPENLOG_ADMIN_PORT 9464)
 admin_host=${admin% *}
 admin_port=${admin#* }
@@ -515,6 +667,19 @@ if [ -z "$compose_src" ]; then
 	[ -n "$compose_src" ] || die "$bundle_url contains no openlog-compose-*/ or deploy/compose/ docker-compose.yml"
 fi
 [ -f "$compose_src/.env.example" ] || die "the compose files contain no .env.example"
+if [ "$scanner" = 1 ]; then # another machine: the scanner's part of the files and its settings
+	scanner_compose "$compose_src/docker-compose.yml" >"$tmpdir/scanner.yml"
+	grep -q '^  scanner-state:' "$tmpdir/scanner.yml" || die "openlog $version is older than this way of setting up a scanner; update openlog first"
+	cp "$tmpdir/scanner.yml" "$dir/docker-compose.yml"
+	[ -f "$env_file" ] || (umask 077 && : >"$env_file")
+	chmod 600 "$env_file"
+	env_set OPENLOG_SCANNER_API_URL "$api_url"
+	# For a plain `docker compose` in this directory.
+	env_set COMPOSE_PROJECT_NAME "$project"
+	if [ "$openvas" = 1 ] || [ -n "$(env_get OPENLOG_SCANNER_OPENVAS_URL)" ]; then env_set COMPOSE_PROFILES scanner,openvas; else env_set COMPOSE_PROFILES scanner; fi
+	start_scanner "$IMAGE_REPO-scanner:$version"
+	exit 0
+fi
 rm -f "$compose_src/.env"
 cp -R "$compose_src/." "$dir/"
 # These files replace any compose bundle openlog-updater staged or was replacing (it would otherwise restore it).

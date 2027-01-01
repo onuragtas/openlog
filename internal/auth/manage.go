@@ -494,6 +494,15 @@ func (s *Service) CreateAPIKey(ctx context.Context, p *Principal, name string, r
 	return k, secret, nil
 }
 
+// NewKeyMaterial makes the value of an API key for a caller that stores the key in a transaction of its own (security.EnrollScanner). Who
+// may do that is the caller's decision.
+func (s *Service) NewKeyMaterial() (secret, prefix string, hash []byte, err error) {
+	if secret, err = NewSecret(PrefixAPIKey); err != nil {
+		return "", "", nil, err
+	}
+	return secret, DisplayPrefix(secret), s.cfg.KeyHasher.Hash(secret), nil
+}
+
 // RevokeAPIKey revokes an API key: its creator or an admin+. Takes effect immediately.
 func (s *Service) RevokeAPIKey(ctx context.Context, p *Principal, id string, meta ClientMeta) (APIKey, error) {
 	if err := s.gate(p, ActRevokeAPIKey); err != nil {

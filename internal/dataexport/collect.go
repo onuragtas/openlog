@@ -70,6 +70,9 @@ var OrgDocuments = []document{
 	{"security_scan_targets.json", false, `SELECT to_jsonb(t) - 'org_id' - 'created_by' - 'verify_token' FROM security_scan_targets t
 		WHERE t.org_id::text = $1 ORDER BY t.created_at, t.id`},
 	{"security_scan_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'consent_by' - 'updated_by' FROM security_scan_settings x WHERE x.org_id::text = $1`},
+	// Column by column, so that a secret that is added later stays out like the token that is there now.
+	{"security_scan_options.json", false, `SELECT jsonb_build_object('nuclei_rate', x.nuclei_rate, 'disabled_scans', x.disabled_scans, 'ct_url', x.ct_url,
+		'github_api_url', x.github_api_url, 'github_token_set', x.github_token <> '', 'updated_at', x.updated_at) FROM security_scan_options x WHERE x.org_id::text = $1`},
 	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},

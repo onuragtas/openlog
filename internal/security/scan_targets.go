@@ -200,11 +200,17 @@ type ScannerEngine struct {
 
 // Scanner is a process that asked for work.
 type Scanner struct {
+	ID         string
 	Instance   string
 	Version    string
 	Engines    []ScannerEngine
 	State      string
 	LastSeenAt time.Time
+	// Environment are the settings it has from its environment, which win over the console's (normalizeEnvironment).
+	Environment map[string]string
+	// Enrolled: it got its key for a code. Otherwise a person created the key.
+	Enrolled   bool
+	KeyRevoked bool
 }
 
 func (x *Scanner) normalize() error {
@@ -223,28 +229,47 @@ func (x *Scanner) normalize() error {
 	return nil
 }
 
-// SeeScanner records that a scanner asked.
-func (s *Store) SeeScanner(ctx context.Context, orgID string, x Scanner) error {
+// SeeScanner records that the scanner with this key asked, and returns its name: an enrolled scanner has the one it got with its key,
+// whatever it says now.
+func (s *Store) SeeScanner(ctx context.Context, orgID, apiKeyID string, x Scanner) (string, error) {
 	if err := x.normalize(); err != nil {
-		return err
+		return "", err
 	}
 	if x.Engines == nil {
 		x.Engines = []ScannerEngine{}
 	}
-	now := s.clock()
-	b := &pgx.Batch{}
-	b.Queue(`INSERT INTO security_scanners (org_id, instance, version, engines, state, last_seen_at) VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (org_id, instance) DO UPDATE SET version = EXCLUDED.version, engines = EXCLUDED.engines, state = EXCLUDED.state, last_seen_at = EXCLUDED.last_seen_at`,
-		orgID, x.Instance, x.Version, x.Engines, x.State, now)
-	// A container gets a new name when it is created again; and a key must not fill the table with names.
-	b.Queue(`DELETE FROM security_scanners WHERE org_id = $1 AND (last_seen_at < $2 OR instance IN (SELECT instance FROM security_scanners WHERE org_id = $1
-		ORDER BY last_seen_at DESC, instance OFFSET 10))`, orgID, now.Add(-7*24*time.Hour))
-	return s.pool.SendBatch(ctx, b).Close()
+	now, name := s.clock(), ""
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		if err := lockScanners(ctx, tx, orgID); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, `SELECT instance FROM security_scanner_enrollments WHERE org_id = $1 AND api_key_id = $2`, orgID, nullID(apiKeyID)).Scan(&name)
+		if errors.Is(err, pgx.ErrNoRows) {
+			name, err = freeScannerName(ctx, tx, orgID, x.Instance, apiKeyID, now)
+		}
+		if err != nil {
+			return err
+		}
+		b := &pgx.Batch{}
+		b.Queue(`INSERT INTO security_scanners (org_id, instance, version, engines, state, last_seen_at, api_key_id, environment) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			ON CONFLICT (org_id, instance) DO UPDATE SET version = EXCLUDED.version, engines = EXCLUDED.engines, state = EXCLUDED.state, last_seen_at = EXCLUDED.last_seen_at,
+			api_key_id = EXCLUDED.api_key_id, environment = EXCLUDED.environment`,
+			orgID, name, x.Version, x.Engines, x.State, now, nullID(apiKeyID), normalizeEnvironment(x.Environment))
+		// A container gets a new name when it is created again; and a key must not fill the table with names. An enrolled scanner stays
+		// until somebody removes it, however long it is silent: it has a key that works.
+		b.Queue(`DELETE FROM security_scanners s WHERE s.org_id = $1 AND (s.last_seen_at < $2 OR s.instance IN (SELECT instance FROM security_scanners WHERE org_id = $1
+			ORDER BY last_seen_at DESC, instance OFFSET 10)) AND NOT EXISTS (SELECT 1 FROM security_scanner_enrollments e JOIN api_keys k ON k.id = e.api_key_id
+			WHERE e.api_key_id = s.api_key_id AND k.revoked_at IS NULL)`, orgID, now.Add(-7*24*time.Hour))
+		return tx.SendBatch(ctx, b).Close()
+	})
+	return name, err
 }
 
-// Scanners lists the scanners that asked for work in the last week, newest first.
+// Scanners lists the enrolled scanners and those that asked for work in the last week, newest first.
 func (s *Store) Scanners(ctx context.Context, orgID string) ([]Scanner, error) {
-	rows, err := s.pool.Query(ctx, `SELECT instance, version, engines, state, last_seen_at FROM security_scanners WHERE org_id = $1 ORDER BY last_seen_at DESC, instance`, orgID)
+	rows, err := s.pool.Query(ctx, `SELECT s.id::text, s.instance, s.version, s.engines, s.state, s.last_seen_at, s.environment, e.id IS NOT NULL, coalesce(k.revoked_at IS NOT NULL, false)
+		FROM security_scanners s LEFT JOIN api_keys k ON k.id = s.api_key_id LEFT JOIN security_scanner_enrollments e ON e.api_key_id = s.api_key_id
+		WHERE s.org_id = $1 ORDER BY s.last_seen_at DESC, s.instance`, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -253,7 +278,7 @@ func (s *Store) Scanners(ctx context.Context, orgID string) ([]Scanner, error) {
 			x   Scanner
 			raw []byte
 		)
-		if err := row.Scan(&x.Instance, &x.Version, &raw, &x.State, &x.LastSeenAt); err != nil {
+		if err := row.Scan(&x.ID, &x.Instance, &x.Version, &raw, &x.State, &x.LastSeenAt, &x.Environment, &x.Enrolled, &x.KeyRevoked); err != nil {
 			return x, err
 		}
 		return x, json.Unmarshal(raw, &x.Engines)

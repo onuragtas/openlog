@@ -659,8 +659,9 @@ services:
     restart: unless-stopped
 
   # Optional security scanner (docs/operations/scanner.md, D-162): container images, web exposure, domain records, GitHub accounts.
-  #   docker compose --profile scanner up -d --build openlog-scanner
-  # after OPENLOG_SCANNER_API_KEY (an API key with the role `scanner`) is set in .env. What is scanned and when is chosen in the console.
+  # Set up with the command from Security -> Scanner in the console, which runs install-server.sh --scanner (D-170): the scanner gets its
+  # own API key for a one-time code and keeps it in the volume scanner-state. By hand: set OPENLOG_SCANNER_API_KEY (an API key with the
+  # role `scanner`), which wins, and run docker compose --profile scanner up -d --build openlog-scanner. Empty settings come from the console.
   # It asks openlog for work and opens no port. It has no route to PostgreSQL, ClickHouse or Kafka, no Docker socket and no host
   # credentials; its way out is the network, because that is what it looks at.
   openlog-scanner:
@@ -678,10 +679,10 @@ services:
       OPENLOG_SCANNER_INSTANCE: ${OPENLOG_SCANNER_INSTANCE:-compose}
       OPENLOG_SCANNER_SCANS: ${OPENLOG_SCANNER_SCANS:-}
       OPENLOG_SCANNER_POLL_SECONDS: ${OPENLOG_SCANNER_POLL_SECONDS:-60}
-      OPENLOG_SCANNER_NUCLEI_RATE: ${OPENLOG_SCANNER_NUCLEI_RATE:-30}
-      OPENLOG_SCANNER_CT_URL: ${OPENLOG_SCANNER_CT_URL:-https://crt.sh}
+      OPENLOG_SCANNER_NUCLEI_RATE: ${OPENLOG_SCANNER_NUCLEI_RATE:-}
+      OPENLOG_SCANNER_CT_URL: ${OPENLOG_SCANNER_CT_URL:-}
       OPENLOG_SCANNER_GITHUB_TOKEN: ${OPENLOG_SCANNER_GITHUB_TOKEN:-}
-      OPENLOG_SCANNER_GITHUB_API_URL: ${OPENLOG_SCANNER_GITHUB_API_URL:-https://api.github.com}
+      OPENLOG_SCANNER_GITHUB_API_URL: ${OPENLOG_SCANNER_GITHUB_API_URL:-}
       OPENLOG_SCANNER_MAX_CPU_PRESSURE: ${OPENLOG_SCANNER_MAX_CPU_PRESSURE:-40}
       OPENLOG_SCANNER_MAX_MEMORY_PRESSURE: ${OPENLOG_SCANNER_MAX_MEMORY_PRESSURE:-5}
       OPENLOG_SCANNER_MAX_IO_PRESSURE: ${OPENLOG_SCANNER_MAX_IO_PRESSURE:-30}
@@ -693,6 +694,7 @@ services:
       GOMEMLIMIT: 384MiB
     volumes:
       - scanner-cache:/var/cache/openlog-scanner
+      - scanner-state:/var/lib/openlog-scanner
       - openvas-vts:/var/lib/openvas/plugins:ro
     read_only: true
     tmpfs:
@@ -706,8 +708,8 @@ services:
     stop_grace_period: 60s
     restart: unless-stopped
 
-  # Optional network scans with OpenVAS, in addition to the profile `scanner` (docs/operations/scanner.md "OpenVAS"):
-  #   docker compose --profile scanner --profile openvas up -d
+  # Optional network scans with OpenVAS, in addition to the profile `scanner` (docs/operations/scanner.md "OpenVAS"). install-server.sh
+  # --openvas sets it up. By hand: docker compose --profile scanner --profile openvas up -d
   # after OPENLOG_SCANNER_OPENVAS_URL=http://openvasd:3000, OPENLOG_SCANNER_OPENVAS_API_KEY and OPENLOG_OPENVAS_STORAGE_KEY are set in .env.
   # Only Greenbone's scan engine and its feed run; gvmd, its PostgreSQL and its web interface do not. The images are Greenbone's own,
   # pulled from Greenbone's registry and pinned by digest; openlog neither bundles nor mirrors them. Engine and checks: GPL-2.0, feed
@@ -824,6 +826,7 @@ volumes:
   geoip:
   # Profiles scanner and openvas; empty otherwise.
   scanner-cache:
+  scanner-state:
   openvas-vts:
   openvas-notus:
   openvas-gpg:
