@@ -141,8 +141,8 @@ function FirewallCard({ firewall: f, options, onToken }: { firewall: SecurityFir
               </>
             ) : (
               t("security.firewalls.neverFetched")
-            )}{" "}
-            {t("security.firewalls.nextFetch")}
+            )}
+            <span className="block">{t("security.firewalls.nextFetch")}</span>
           </p>
         )}
         {f.kind === "feed" && !f.token_set && <p className="text-warning-text">{t("security.firewalls.noAddress")}</p>}

@@ -22,7 +22,7 @@ const REFRESH_MS = 15_000;
 export const securityBlocksQuery = (state: "active" | "ended", page: { limit: number; offset: number }) =>
   queryOptions({
     queryKey: [...BLOCKING_KEY, "blocks", state, page],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/blocks", { params: { query: { state, ...page } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/blocks", { params: { query: { state, limit: page.limit, offset: page.offset } }, signal })),
     placeholderData: keepPreviousData,
     refetchInterval: REFRESH_MS,
   });

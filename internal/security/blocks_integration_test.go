@@ -220,6 +220,7 @@ func TestBlockLivesAndEnds(t *testing.T) {
 	if !e.w.has(bad1) {
 		t.Fatal(e.w.entries)
 	}
+	e.advance(time.Second)
 	got, err := e.s.Unblock(e.ctx, e.org, b.ID, e.actor)
 	e.must(err)
 	if got.EndReason != BlockUnblocked || got.EndedEmail != e.actor.Email {

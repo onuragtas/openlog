@@ -6326,7 +6326,7 @@ class LTr extends L {
 
   @override
   String get securityBlocksHint =>
-      'Güvenlik duvarında engellenen adresler. Buradan engeli kaldırabilirsin; yeni engel onayı web konsolunu ve parolanı ister.';
+      'Güvenlik duvarınızda engellenen adresler. Buradan engeli kaldırabilirsiniz; yeni engel onayı web konsolunu ve parolanızı ister.';
 
   @override
   String get securityBlocksActive => 'Geçerli';

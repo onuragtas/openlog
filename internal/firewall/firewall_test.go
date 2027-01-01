@@ -206,11 +206,13 @@ func TestPfSenseRefuses(t *testing.T) {
 		t.Fatalf("%v: wrote into %v", err, f.alias("servers"))
 	}
 	for name, change := range map[string]func(*fakePfSense, *PfSense){
-		"no alias":   func(_ *fakePfSense, c *PfSense) { c.alias = "other" },
-		"a network":  func(f *fakePfSense, _ *PfSense) { f.alias("openlog_block")["type"] = "network" },
-		"wrong key":  func(_ *fakePfSense, c *PfSense) { c.key = "secret-but-wrong" },
-		"not public": func(_ *fakePfSense, c *PfSense) { c.http = newHTTPClient(nil, func(netip.Addr, uint16) error { return errors.New("not allowed") }) },
-		"no trust":   func(_ *fakePfSense, c *PfSense) { c.http = newHTTPClient(nil, allow) },
+		"no alias":  func(_ *fakePfSense, c *PfSense) { c.alias = "other" },
+		"a network": func(f *fakePfSense, _ *PfSense) { f.alias("openlog_block")["type"] = "network" },
+		"wrong key": func(_ *fakePfSense, c *PfSense) { c.key = "secret-but-wrong" },
+		"not public": func(_ *fakePfSense, c *PfSense) {
+			c.http = newHTTPClient(nil, func(netip.Addr, uint16) error { return errors.New("not allowed") })
+		},
+		"no trust": func(_ *fakePfSense, c *PfSense) { c.http = newHTTPClient(nil, allow) },
 	} {
 		f, c := newPf(t)
 		change(f, c)
