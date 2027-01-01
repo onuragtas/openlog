@@ -10439,7 +10439,7 @@ class LEn extends L {
 
   @override
   String get reviewSettingsDescription =>
-      'Claude by Anthropic can look at a finding and say whether it is an attack, why, and what to do. It uses the API key of your organization, and nothing is sent while this is off.';
+      'An AI such as Claude can look at a finding and say whether it is an attack, why, and what to do. Nothing is sent while this is off.';
 
   @override
   String get reviewSettingsEnabled => 'Allow reviews with AI';
@@ -10556,6 +10556,121 @@ class LEn extends L {
   @override
   String get reviewConsentAgree =>
       'I understand this and may send this data to Anthropic for my organization.';
+
+  @override
+  String get reviewSettingsProvider => 'Who makes the reviews';
+
+  @override
+  String get reviewSettingsProviderApi => 'openlog, with an Anthropic API key';
+
+  @override
+  String get reviewSettingsProviderApiHint =>
+      'The right choice when other people use this openlog. Your organization\'s key pays.';
+
+  @override
+  String get reviewSettingsProviderOwn => 'A reviewer on your own machine';
+
+  @override
+  String get reviewSettingsProviderOwnHint =>
+      'openlog-reviewer, which runs next to openlog, starts a tool that the operator of this server signed in to, such as Claude Code. openlog needs no key. For your own use, under your own agreement with the provider of the tool.';
+
+  @override
+  String get ownReviewerNotSetUp =>
+      'This openlog was installed before it came with a reviewer. Run the installer again on the server: it adds the container and keeps your data and settings.';
+
+  @override
+  String get ownReviewerNotConnected =>
+      'The reviewer is not connected, so its container does not run. Look at it on the server, or run the installer again:';
+
+  @override
+  String get ownReviewerInstallerHint =>
+      'With the option --dir when openlog is not in /opt/openlog-server. On Kubernetes, set reviewer.enabled in the values of the chart.';
+
+  @override
+  String get ownReviewerNotAllowed =>
+      'The reviewer works with an account of the operator of this openlog. Because there are several organizations, or anybody can sign up, the operator allows it for each organization in the operator console.';
+
+  @override
+  String get ownReviewerCommand => 'Command for the server';
+
+  @override
+  String get ownReviewerNotInstalled => 'not installed';
+
+  @override
+  String get ownReviewerSignedIn => 'Signed in';
+
+  @override
+  String get ownReviewerYes => 'yes';
+
+  @override
+  String get ownReviewerNo => 'no';
+
+  @override
+  String get ownReviewerLastJob => 'Last review';
+
+  @override
+  String get ownReviewerNever => 'none yet';
+
+  @override
+  String get ownReviewerIdle =>
+      'It does nothing until you save this choice. Then it gets Claude Code from Anthropic (about 300 MB); openlog does not contain it.';
+
+  @override
+  String get ownReviewerSignIn =>
+      'Sign in to Claude Code in a terminal on the server:';
+
+  @override
+  String get ownReviewerSignInHint =>
+      'The command installs Claude Code when it is missing and starts its own sign-in. That is between you and Anthropic: openlog never sees or stores what you enter and only learns whether somebody is signed in. This page updates by itself.';
+
+  @override
+  String get ownReviewerNoCommand =>
+      'Run openlog-reviewer sign-in in the container of the reviewer.';
+
+  @override
+  String get ownReviewerTest => 'Test the reviewer';
+
+  @override
+  String get ownReviewerTesting => 'The test runs…';
+
+  @override
+  String get ownReviewerTestHint =>
+      'The test sends one short sentence through the tool and nothing about your organization.';
+
+  @override
+  String get reviewOwnConsentTitle => 'What your own reviewer gets';
+
+  @override
+  String get reviewOwnConsentWhat =>
+      'For each review: the finding with its evidence, and what the tool asks for around it: log lines, command lines, user names, addresses, connections and changes of the host, where an address appears on other hosts, earlier decisions and your notes.';
+
+  @override
+  String get reviewOwnConsentQuestions =>
+      'When questions from Telegram are switched on: what people ask, the answers before it, and the same kinds of data about any host and finding of the organization. The answer is written into the chat, where everybody in it can read it.';
+
+  @override
+  String get reviewOwnConsentMasking =>
+      'Passwords, tokens, keys, card numbers, bank accounts and e-mail addresses are masked first. A secret that looks like an ordinary word cannot be recognised.';
+
+  @override
+  String get reviewOwnConsentWhere =>
+      'It goes to openlog-reviewer on this server, and from there to whatever service the tool uses: Anthropic with Claude Code. There it is handled under the agreement of whoever signed in to the tool.';
+
+  @override
+  String get reviewOwnConsentUse =>
+      'It is for your own use, and you have to follow the terms of the tool\'s provider. When other people use this openlog, choose the API key.';
+
+  @override
+  String get reviewOwnConsentOpinion =>
+      'The verdict is an opinion and can be wrong. It never closes, accepts or changes a finding.';
+
+  @override
+  String get reviewOwnConsentTerms =>
+      'Anthropic\'s page about sign-ins and terms of Claude Code';
+
+  @override
+  String get reviewOwnConsentAgree =>
+      'I understand this and may send this data there for my organization.';
 
   @override
   String reviewConsentGiven(String email) {
@@ -11092,6 +11207,16 @@ class LEn extends L {
   String get operatorActionsDenyScanner => 'Stop allowing scanning';
 
   @override
+  String get operatorActionsAllowReviewer => 'Allow the reviewer';
+
+  @override
+  String get operatorActionsAllowReviewerHint =>
+      'The organization can then have its findings reviewed by the openlog-reviewer of this installation, which works with the account that you signed in to on the server. Allow it only for your own organizations: for others an API key of theirs is the right choice.';
+
+  @override
+  String get operatorActionsDenyReviewer => 'Stop allowing the reviewer';
+
+  @override
   String get stepUpTitle => 'Confirm that it is you';
 
   @override
@@ -11230,11 +11355,12 @@ class LEn extends L {
   String get dmarcFileTooLarge => 'The file is larger than 16 MB.';
 
   @override
-  String get scannerPermissionTitle => 'Who may scan';
+  String get scannerPermissionTitle =>
+      'Who may use the scanner and the reviewer';
 
   @override
   String get scannerPermissionHint =>
-      'For the operator: which organizations of this installation may use the scanner.';
+      'For the operator: which organizations of this installation may use the scanner and the reviewer.';
 
   @override
   String get scannerPermissionSearch => 'Search organizations';
@@ -11244,6 +11370,9 @@ class LEn extends L {
 
   @override
   String get scannerPermissionAllowed => 'May scan';
+
+  @override
+  String get scannerPermissionReviewerAllowed => 'May use the reviewer';
 
   @override
   String get scannerPermissionReasonHint =>

@@ -26035,6 +26035,7 @@ class OperatorOrg {
     this.lastIngestAt,
     required this.openFlags,
     this.scannerAllowed,
+    this.reviewerAllowed,
   });
 
   factory OperatorOrg.fromJson(Object? json, [String path = 'OperatorOrg']) {
@@ -26059,6 +26060,7 @@ class OperatorOrg {
       lastIngestAt: _opt(m, 'last_ingest_at', path, _time),
       openFlags: _req(m, 'open_flags', path, _int),
       scannerAllowed: _opt(m, 'scanner_allowed', path, _bool),
+      reviewerAllowed: _opt(m, 'reviewer_allowed', path, _bool),
     );
   }
 
@@ -26086,6 +26088,7 @@ class OperatorOrg {
       'last_ingest_at': lastIngestAt!.toUtc().toIso8601String(),
     'open_flags': openFlags,
     'scanner_allowed': ?scannerAllowed,
+    'reviewer_allowed': ?reviewerAllowed,
   };
 
   final String id;
@@ -26107,6 +26110,7 @@ class OperatorOrg {
   final DateTime? lastIngestAt;
   final int openFlags;
   final bool? scannerAllowed;
+  final bool? reviewerAllowed;
 }
 
 /// 0 or absent = unlimited (retention_days absent = table default)

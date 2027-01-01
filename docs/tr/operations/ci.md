@@ -8,6 +8,7 @@ Dört GitHub Actions workflow'u var. Bir commit'in release edilip edilmeyeceğin
 | `.github/workflows/long-tests.yml` | master'a push (yalnızca doküman değişikliği değilse), her gece 02:17 UTC, elle | hayır | aşağıdaki uzun Docker test takımları |
 | `.github/workflows/vulnerability-scan.yml` | pazartesi 04:43 UTC, elle | hayır | `scripts/vuln-scan.sh go` (her Go modülünde govulncheck, kodun ulaştığı bir açıkta başarısız olur) ve `scripts/vuln-scan.sh npm` (web konsolu, doküman sitesi, tarayıcı ve Node.js agent'ları için `npm audit --omit=dev`, high ve üstünde başarısız olur) |
 | `.github/workflows/release.yml` | yeni bir tag için `release-tag` tarafından veya elle başlatılır | — | release'i derler, imzalar ve yayınlar ([releasing.md](/tr/operations/releasing)) |
+| `.github/workflows/retry-runners.yml` | `ci` ya da `release` başarısız bitince | hayır | GitHub bir iş için makine veremediyse (çoğunlukla macOS: 15 dakika sonra iptal olur) eksik işleri beş dakika sonra yeniden çalıştırır, en çok beş deneme. Başka nedenle düşen iş yeniden çalıştırılmaz |
 
 ## long-tests.yml {#long-tests-yml}
 

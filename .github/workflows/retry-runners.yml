@@ -1,0 +1,42 @@
+# GitHub sometimes has no macOS machine: the job is then cancelled after 15 minutes ("was not acquired by Runner") and with it the release, although
+# nothing is wrong. This runs such a run's missing jobs again, and only them: a job that failed for another reason stays failed.
+name: retry-runners
+
+on:
+  workflow_run:
+    workflows: [ci, release]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: run again what got no machine
+    # Runs of this repository only, and five attempts at most.
+    if: >-
+      github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 5 &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -euo pipefail
+          gh api --paginate "repos/$REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.id)\t\(.name)"' > ended.tsv
+          [ -s ended.tsv ] || { echo "no job failed or was cancelled"; exit 0; }
+          while IFS=$'\t' read -r id name; do
+            if ! gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' | grep -q 'was not acquired by Runner'; then
+              echo "$name ended for another reason: not run again"
+              exit 0
+            fi
+            echo "$name got no machine"
+          done < ended.tsv
+          sleep 300 # the shortage does not end at once
+          gh run rerun "$RUN" --repo "$REPO" --failed

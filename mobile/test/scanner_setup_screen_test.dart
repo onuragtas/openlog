@@ -218,6 +218,7 @@ void main() {
     tester,
   ) async {
     var allowed = false;
+    bool? reviewer; // null: a server that does not say it
     final s = SetupServer(elevated: true, (r) {
       if (r.method == 'GET') {
         return (
@@ -244,6 +245,7 @@ void main() {
                 'last_ingest_at': null,
                 'open_flags': 0,
                 'scanner_allowed': allowed,
+                'reviewer_allowed': ?reviewer,
               },
             ],
             'total': 1,
@@ -251,7 +253,11 @@ void main() {
           },
         );
       }
-      allowed = r.url.path.endsWith('allow-scanner');
+      if (r.url.path.endsWith('-reviewer')) {
+        reviewer = r.url.path.endsWith('allow-reviewer');
+      } else {
+        allowed = r.url.path.endsWith('allow-scanner');
+      }
       return (200, <String, Object?>{});
     });
     await showSetup(
@@ -259,6 +265,7 @@ void main() {
       s,
       ScannerPermissionScreen(session: s.session, client: s.client),
     );
+    expect(find.byKey(const Key('reviewer-permission-o9')), findsNothing);
     await tapKey(tester, 'scanner-permission-o9');
     final confirm = find.byKey(const Key('scanner-permission-confirm'));
     expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
@@ -270,5 +277,28 @@ void main() {
     await type(tester, 'scanner-permission-reason', 'left us');
     await tapKey(tester, 'scanner-permission-confirm');
     expect(s.changes.last, 'POST operator/orgs/o9/deny-scanner');
+
+    // The reviewer is a permission of its own, asked for in the same way.
+    reviewer = false;
+    s.elevated = false;
+    await tester.fling(
+      find.byKey(const Key('scanner-org-o9')),
+      const Offset(0, 900),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'reviewer-permission-o9');
+    expect(find.textContaining('with the account that you'), findsOneWidget);
+    await type(tester, 'scanner-permission-reason', 'our own');
+    await tapAndBeAsked(tester, 'scanner-permission-confirm');
+    await confirmPassword(tester);
+    expect(s.changes.last, 'POST operator/orgs/o9/allow-reviewer');
+    expect(find.text('May use the reviewer'), findsOneWidget);
+    expect(find.text('May scan'), findsNothing);
+    await tapKey(tester, 'reviewer-permission-o9');
+    expect(find.textContaining('with the account that you'), findsNothing);
+    await type(tester, 'scanner-permission-reason', 'left us');
+    await tapKey(tester, 'scanner-permission-confirm');
+    expect(s.changes.last, 'POST operator/orgs/o9/deny-reviewer');
   });
 }

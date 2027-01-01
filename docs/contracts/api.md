@@ -3047,7 +3047,7 @@ enforcement (suspension, limits, trials, flags) additionally needs `OPENLOG_SAAS
 
 ### `GET /api/v1/operator/me`
 Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). A device session has no operator console (`operator: false`). `scanner_permission`: it may list organizations
-and allow them the scanner, after a [step-up](#step-up-on-a-device).
+and allow them the scanner and the reviewer, after a [step-up](#step-up-on-a-device).
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=`
 `q`: name, tenant id, organization id or member e-mail substring. `plan`: effective plan id. `state`: `active`,
@@ -3055,7 +3055,7 @@ and allow them the scanner, after a [step-up](#step-up-on-a-device).
 `limit` 1–200 (50). Response `{"organizations": [OperatorOrg], "total", "saas_mode"}` with `id`, `tenant_id`, `name`,
 `created_at`, `plan_id`, `plan_assigned`, `state`, `suspended_at`, `suspend_reason`, `trial_plan_id`, `trial_ends_at`,
 `support_access_until`, `members`, `active_hosts` and `ingest_bytes` / `quota_level` (latest quota evaluation of the
-current period), `last_ingest_at` (latest license key use), `open_flags`, `scanner_allowed`.
+current period), `last_ingest_at` (latest license key use), `open_flags`, `scanner_allowed`, `reviewer_allowed`.
 
 ### `GET /api/v1/operator/orgs/{org}`
 `{"organization": OperatorOrg + {"member_list": [{user_id,email,name,role,joined_at,last_login_at,email_verified,disabled}] (≤ 500),
