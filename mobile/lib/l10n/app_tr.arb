@@ -4159,6 +4159,7 @@
       }
     }
   },
+  "securityScannerNoEngine": "Başlayamaz: bağlı tarayıcıların hiçbiri bunu yapamıyor. OpenVAS ayrıca kurulur.",
   "securityScannerTargets": "Hedefler",
   "securityScannerNoTargets": "Henüz hedef yok. Web konsolundan ekleyin.",
   "securityScannerUnproven": "Alan adı kanıtlanmadı",

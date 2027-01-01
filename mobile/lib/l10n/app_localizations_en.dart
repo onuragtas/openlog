@@ -7425,6 +7425,10 @@ class LEn extends L {
   }
 
   @override
+  String get securityScannerNoEngine =>
+      'Cannot start: no connected scanner can do this. OpenVAS is installed separately.';
+
+  @override
   String get securityScannerTargets => 'Targets';
 
   @override

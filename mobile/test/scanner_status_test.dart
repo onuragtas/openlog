@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openlog_mobile/l10n/app_localizations.dart';
 import 'package:openlog_mobile/src/api/client.dart';
+import 'package:openlog_mobile/src/api/schema.g.dart';
 import 'package:openlog_mobile/src/sections.dart';
 import 'package:openlog_mobile/src/security.dart';
 import 'package:openlog_mobile/src/session.dart';
@@ -119,6 +120,56 @@ void main() {
     expect(find.text('Running, 40%'), findsOneWidget);
     expect(find.text('io pressure is 64%'), findsOneWidget);
     expect(find.text('Scans between 01:00 and 06:00 (UTC)'), findsOneWidget);
+  });
+
+  testWidgets('says that a scan cannot start without its engine', (
+    tester,
+  ) async {
+    final status = scannerStatus();
+    final scanner =
+        (status['scanners']! as List).single as Map<String, Object?>;
+    scanner['last_seen_at'] = DateTime.now().toUtc().toIso8601String();
+    final target = scanTarget('t1')..['verified_at'] = '2026-12-01T10:00:00Z';
+    final answers = all(status: status);
+    answers['scanner/targets'] = (
+      200,
+      {
+        'targets': [target],
+      },
+    );
+    final (sections, _) = answering(answers);
+    await showScans(tester, sections);
+    expect(
+      find.textContaining('no connected scanner can do this'),
+      findsWidgets,
+    );
+  });
+
+  test('a scan waits for an engine only while a scanner says what it can', () {
+    final now = DateTime.utc(2027, 1, 1, 12);
+    SecurityScanner with_(List<Map<String, Object?>> engines, String seen) {
+      final status = scannerStatus();
+      (status['scanners']! as List).single as Map<String, Object?>
+        ..['engines'] = engines
+        ..['last_seen_at'] = seen;
+      return SecurityScanner.fromJson(status);
+    }
+
+    Map<String, Object?> engine(String scan, {bool ready = true}) => {
+      'scan': scan,
+      'name': scan,
+      'version': '1',
+      'feed': '',
+      'ready': ready,
+      'error': '',
+    };
+    const seen = '2027-01-01T11:59:30Z';
+    bool none(SecurityScanner s) => scanHasNoEngine('openvas', s, now: now);
+    expect(none(with_([engine('nuclei')], seen)), isTrue);
+    expect(none(with_([engine('openvas', ready: false)], seen)), isTrue);
+    expect(none(with_([engine('openvas')], seen)), isFalse);
+    expect(none(with_([], seen)), isFalse);
+    expect(none(with_([engine('nuclei')], '2027-01-01T11:00:00Z')), isFalse);
   });
 
   testWidgets('shows what was set up in the web console', (tester) async {

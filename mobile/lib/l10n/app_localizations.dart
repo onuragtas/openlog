@@ -13075,6 +13075,12 @@ abstract class L {
   /// **'Not ready: {names}'**
   String securityScannerNotReady(String names);
 
+  /// No description provided for @securityScannerNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot start: no connected scanner can do this. OpenVAS is installed separately.'**
+  String get securityScannerNoEngine;
+
   /// No description provided for @securityScannerTargets.
   ///
   /// In en, this message translates to:

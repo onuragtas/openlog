@@ -13,6 +13,7 @@ import {
   updateSecurityScanTarget,
   verifySecurityScanTarget,
   type SecurityScanKind,
+  type SecurityScanner,
   type SecurityScanTarget,
 } from "@/api/security";
 import { Field, Section } from "@/components/alerts/fields";
@@ -25,9 +26,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SCAN_KINDS, scanVariant, splitList } from "@/lib/security";
+import { SCAN_KINDS, scanHasNoEngine, scanVariant, splitList } from "@/lib/security";
 
-export function ScanTargets({ maxTargets }: { maxTargets: number }) {
+type Scanners = NonNullable<SecurityScanner["scanners"]>;
+
+export function ScanTargets({ maxTargets, scanners }: { maxTargets: number; scanners: Scanners }) {
   const { t } = useTranslation();
   const q = useQuery(securityScanTargetsQuery());
   const [adding, setAdding] = useState(false);
@@ -63,7 +66,7 @@ export function ScanTargets({ maxTargets }: { maxTargets: number }) {
           </TableHeader>
           <TableBody>
             {q.data.map((target) => (
-              <TargetRow key={target.id} target={target} />
+              <TargetRow key={target.id} target={target} scanners={scanners} />
             ))}
           </TableBody>
         </Table>
@@ -72,7 +75,7 @@ export function ScanTargets({ maxTargets }: { maxTargets: number }) {
   );
 }
 
-function TargetRow({ target }: { target: SecurityScanTarget }) {
+function TargetRow({ target, scanners }: { target: SecurityScanTarget; scanners: Scanners }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const refresh = () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
@@ -115,9 +118,11 @@ function TargetRow({ target }: { target: SecurityScanTarget }) {
               <span>{t(`security.scanner.scans.${s.scan}`)}</span>
               {s.last_status && <Badge variant={scanVariant(s.last_status)}>{t(`security.scans.statuses.${s.last_status}`)}</Badge>}
               <span className="text-xs text-muted-foreground">
-                {s.requested ? (
+                {unproven || !target.enabled ? null : scanHasNoEngine(s.scan, scanners) ? (
+                  <span className="text-warning-text">{t("security.scanner.targets.noEngine")}</span>
+                ) : s.requested ? (
                   t("security.scanner.targets.requested")
-                ) : unproven || !target.enabled ? null : (
+                ) : (
                   <>
                     {t("security.scanner.targets.next")} <DateTimeText value={s.next_run_at} />
                   </>

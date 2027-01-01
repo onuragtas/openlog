@@ -31,7 +31,7 @@ export function ScannerPanel() {
       <Scanners scanners={q.data.scanners ?? []} pending={q.data.pending_code} />
       <ScannerSettings key={`${q.data.settings.enabled}-${q.data.settings.consent_version}`} settings={q.data.settings} consentVersion={q.data.consent_version} />
       {q.data.options && <ScannerOptions options={q.data.options} scanners={q.data.scanners ?? []} />}
-      <ScanTargets maxTargets={q.data.max_targets} />
+      <ScanTargets maxTargets={q.data.max_targets} scanners={q.data.scanners ?? []} />
       <ScanJobs />
     </div>
   );

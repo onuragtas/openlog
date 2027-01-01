@@ -19,7 +19,7 @@ Read this first: **checks can run commands on the machines they scan.** To prove
 3. Run it on that machine, as root. The page shows the scanner as soon as it is connected.
 4. On the same page read what a scan does, agree, choose the time window and save. Then add targets. A domain shows the record to publish as proof.
 
-**Scan now** does not wait for the time window.
+**Scan now** does not wait for the time window. Only OpenVAS scans hosts: until [OpenVAS is installed](#_2-openvas), the target says that its scan cannot start.
 
 The code works once and for 30 minutes. The scanner exchanges it for an API key of its own, which it keeps in its Docker volume `scanner-state`; nobody sees the key, and it is in no file of the installation.
 Creating another code makes an unused one worthless.

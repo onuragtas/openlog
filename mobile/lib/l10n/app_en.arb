@@ -4260,6 +4260,7 @@
       }
     }
   },
+  "securityScannerNoEngine": "Cannot start: no connected scanner can do this. OpenVAS is installed separately.",
   "securityScannerTargets": "Targets",
   "securityScannerNoTargets": "No targets yet. Add them in the web console.",
   "securityScannerUnproven": "Domain not proven",

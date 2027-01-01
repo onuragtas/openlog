@@ -195,6 +195,15 @@ export function scannerIsAway(lastSeenAt: string, now = Date.now()): boolean {
   return now - Date.parse(lastSeenAt) > SCANNER_AWAY_MS;
 }
 
+type ScannerState = { last_seen_at: string; key_revoked?: boolean; engines: { scan: string; ready: boolean }[] };
+
+/** Whether a scan waits for an engine that no connected scanner has, such as OpenVAS where it was not installed. Without a scanner that says
+ * what it can do the page already tells that, so this stays false. */
+export function scanHasNoEngine(scan: string, scanners: ScannerState[], now = Date.now()): boolean {
+  const live = scanners.filter((s) => !s.key_revoked && s.engines.length > 0 && !scannerIsAway(s.last_seen_at, now));
+  return live.length > 0 && !live.some((s) => s.engines.some((e) => e.scan === scan && e.ready));
+}
+
 /** Reads a field that holds several values, separated by commas. */
 export function splitList(text: string): string[] {
   return text

@@ -4531,6 +4531,7 @@ export const tr: Messages = {
         days_other: "{{count}} gün",
         next: "sıradaki",
         requested: "sırada ilk",
+        noEngine: "başlayamaz: bağlı tarayıcıların hiçbiri bunu yapamıyor. Yukarıdaki tarayıcılara bakın; OpenVAS ayrıca kurulur.",
         off: "Kapalı",
         run: "Şimdi tara",
         enable: "Aç",

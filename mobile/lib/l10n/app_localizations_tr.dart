@@ -7406,6 +7406,10 @@ class LTr extends L {
   }
 
   @override
+  String get securityScannerNoEngine =>
+      'Başlayamaz: bağlı tarayıcıların hiçbiri bunu yapamıyor. OpenVAS ayrıca kurulur.';
+
+  @override
   String get securityScannerTargets => 'Hedefler';
 
   @override

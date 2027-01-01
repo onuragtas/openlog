@@ -19,7 +19,7 @@
 3. Komutu o makinede root olarak çalıştır. Tarayıcı bağlanır bağlanmaz sayfada görünür.
 4. Aynı sayfada taramanın ne yaptığını oku, onayla, zaman penceresini seç ve kaydet. Sonra hedefleri ekle. Alan adı, kanıt olarak yayınlanacak kaydı gösterir.
 
-**Şimdi tara** zaman penceresini beklemez.
+**Şimdi tara** zaman penceresini beklemez. Host'ları yalnızca OpenVAS tarar: [OpenVAS kurulana](#_2-openvas) kadar hedefin yanında taramanın başlayamayacağı yazar.
 
 Kod bir kez ve 30 dakika boyunca çalışır. Tarayıcı onu kendi API anahtarıyla değiştirir ve anahtarı `scanner-state` adlı Docker volume'unda tutar; anahtarı kimse görmez ve kurulumun hiçbir dosyasında durmaz.
 Yeni bir kod oluşturmak, kullanılmamış olanı geçersiz kılar.

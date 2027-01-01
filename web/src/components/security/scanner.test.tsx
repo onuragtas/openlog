@@ -3,12 +3,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { login } from "@/api/account";
-import type { SecurityScannerOptionsInput, SecurityScanSettingsInput, SecurityScanTargetInput } from "@/api/security";
+import type { SecurityScanner, SecurityScannerOptionsInput, SecurityScanSettingsInput, SecurityScanTargetInput } from "@/api/security";
 import { installerUrl, isLoopback, scannerCommand } from "@/lib/scanner-setup";
-import { scannerIsAway, splitList } from "@/lib/security";
+import { scanHasNoEngine, scannerIsAway, splitList } from "@/lib/security";
 import { ThemeProvider } from "@/lib/theme";
 import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
 import { connectMockScanner, resetMockSecurity, setMockScannerAvailable } from "@/mocks/security";
@@ -79,6 +79,31 @@ describe("scanner", () => {
     await user.click(within(form).getByRole("button", { name: "Add target" }));
     await waitFor(() => expect(sent).toEqual([{ kind: "host", ref: "host-db-1", address: "10.0.0.12", interval_days: 7 }]));
     expect(await screen.findAllByTestId("scan-target-row")).toHaveLength(3);
+  });
+
+  it("says that a scan cannot start when no connected scanner has its engine", () => {
+    const now = Date.parse("2027-01-01T12:00:00Z");
+    const scanner = (engines: { scan: string; ready: boolean }[], over = {}) => ({ last_seen_at: "2027-01-01T11:59:30Z", engines, ...over });
+    const nuclei = { scan: "nuclei", ready: true };
+    expect(scanHasNoEngine("openvas", [scanner([nuclei])], now)).toBe(true);
+    expect(scanHasNoEngine("openvas", [scanner([nuclei, { scan: "openvas", ready: false }])], now)).toBe(true);
+    expect(scanHasNoEngine("openvas", [scanner([nuclei]), scanner([{ scan: "openvas", ready: true }])], now)).toBe(false);
+    // One that is gone does not count, and nothing is claimed while no scanner says what it can do.
+    expect(scanHasNoEngine("openvas", [scanner([nuclei]), scanner([{ scan: "openvas", ready: true }], { last_seen_at: "2027-01-01T11:00:00Z" })], now)).toBe(true);
+    expect(scanHasNoEngine("openvas", [scanner([nuclei]), scanner([{ scan: "openvas", ready: true }], { key_revoked: true })], now)).toBe(true);
+    expect(scanHasNoEngine("openvas", [], now)).toBe(false);
+    expect(scanHasNoEngine("openvas", [scanner([])], now)).toBe(false);
+  });
+
+  it("says so next to the target, except for a domain that is not proven yet", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const data = (await (await fetch("/api/v1/security/scanner")).json()) as SecurityScanner;
+    for (const s of data.scanners ?? []) s.engines = s.engines.filter((e) => e.scan !== "openvas");
+    server.use(http.get("*/api/v1/security/scanner", () => HttpResponse.json(data)));
+    await open();
+    const rows = await screen.findAllByTestId("scan-target-row");
+    expect(rows[0]).toHaveTextContent("cannot start: no connected scanner can do this");
+    expect(rows[1]).not.toHaveTextContent("cannot start");
   });
 
   it("shows how to prove a domain until it is proven", async () => {

@@ -551,6 +551,19 @@ const scannerAwayAfter = Duration(minutes: 10);
 bool scannerIsAway(DateTime lastSeenAt, {DateTime? now}) =>
     (now ?? DateTime.now()).difference(lastSeenAt) > scannerAwayAfter;
 
+/// Whether a scan waits for an engine that no connected scanner has, such as
+/// OpenVAS where it was not installed. The web has the same rule.
+bool scanHasNoEngine(String scan, SecurityScanner scanner, {DateTime? now}) {
+  final live = (scanner.scanners ?? const []).where(
+    (s) =>
+        !(s.keyRevoked ?? false) &&
+        s.engines.isNotEmpty &&
+        !scannerIsAway(s.lastSeenAt, now: now),
+  );
+  return live.isNotEmpty &&
+      !live.any((s) => s.engines.any((e) => e.scan == scan && e.ready));
+}
+
 class SecurityScannerController extends DetailController<SecurityScannerView> {
   SecurityScannerController(this._client);
 

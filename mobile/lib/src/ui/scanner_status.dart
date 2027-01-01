@@ -61,7 +61,7 @@ class ScannerStatus extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (v.targets.isEmpty) Text(l.securityScannerNoTargets),
-          for (final t in v.targets) _target(context, l, t),
+          for (final t in v.targets) _target(context, l, v.scanner, t),
           const SizedBox(height: 12),
           Text(
             l.securityScannerJobs,
@@ -204,7 +204,12 @@ class ScannerStatus extends StatelessWidget {
     ];
   }
 
-  Widget _target(BuildContext context, L l, SecurityScanTarget t) {
+  Widget _target(
+    BuildContext context,
+    L l,
+    SecurityScanner scanner,
+    SecurityScanTarget t,
+  ) {
     final theme = Theme.of(context);
     final unproven = t.kind == SecurityScanKind.domain && t.verifiedAt == null;
     return _card(context, Key('scan-target-${t.id}'), [
@@ -234,6 +239,15 @@ class ScannerStatus extends StatelessWidget {
                 label: scanOutcome(l, s.lastStatus.wire).$1,
                 level: scanOutcome(l, s.lastStatus.wire).$2,
               ),
+              if (t.enabled &&
+                  !unproven &&
+                  scanHasNoEngine(s.scan.wire, scanner))
+                Text(
+                  l.securityScannerNoEngine,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
             ],
           ),
         ),

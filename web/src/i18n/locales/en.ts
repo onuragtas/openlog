@@ -4530,6 +4530,7 @@ export const en = {
         days_other: "{{count}} days",
         next: "due",
         requested: "starts next",
+        noEngine: "cannot start: no connected scanner can do this. See Scanners above; OpenVAS is installed separately.",
         off: "Off",
         run: "Scan now",
         enable: "Switch on",
