@@ -163,53 +163,57 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          {!own && (<div className="flex min-w-0 flex-col gap-1">
-            <Field id={`${id}-key`} label={t("security.review.settings.key")} hint={t("security.review.settings.keyHint")}>
-              <Input
-                id={`${id}-key`}
-                type="password"
-                autoComplete="new-password"
-                value={key}
-                disabled={remove || !settings.secrets_configured}
-                placeholder={settings.api_key_set ? t("security.review.settings.keyStored") : "sk-ant-…"}
-                onChange={(e) => setKey(e.target.value)}
-              />
-            </Field>
-            {!settings.secrets_configured && <p className="text-xs text-warning-text">{t("security.review.settings.noSecretsKey")}</p>}
-            {settings.api_key_unreadable && (
-              <p role="alert" className="text-xs text-destructive-text">
-                {t("security.review.settings.keyUnreadable")}
-              </p>
-            )}
-            {settings.api_key_set && (
-              <>
-                <p className="text-xs text-muted-foreground" data-testid="review-key-stored">
-                  {t("security.review.settings.keySetBy", { email: settings.api_key_set_by_email })} {settings.api_key_set_at && <DateTimeText value={settings.api_key_set_at} />}
+          {!own && (
+            <div className="flex min-w-0 flex-col gap-1">
+              <Field id={`${id}-key`} label={t("security.review.settings.key")} hint={t("security.review.settings.keyHint")}>
+                <Input
+                  id={`${id}-key`}
+                  type="password"
+                  autoComplete="new-password"
+                  value={key}
+                  disabled={remove || !settings.secrets_configured}
+                  placeholder={settings.api_key_set ? t("security.review.settings.keyStored") : "sk-ant-…"}
+                  onChange={(e) => setKey(e.target.value)}
+                />
+              </Field>
+              {!settings.secrets_configured && <p className="text-xs text-warning-text">{t("security.review.settings.noSecretsKey")}</p>}
+              {settings.api_key_unreadable && (
+                <p role="alert" className="text-xs text-destructive-text">
+                  {t("security.review.settings.keyUnreadable")}
                 </p>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={remove}
-                    onChange={(e) => {
-                      setRemove(e.target.checked);
-                      if (e.target.checked) setEnabled(false);
-                    }}
-                  />
-                  {t("security.review.settings.keyRemove")}
-                </label>
-              </>
-            )}
-          </div>)}
-          {!own && (<Field id={`${id}-model`} label={t("security.review.settings.model")} hint={t("security.review.settings.modelHint")}>
-            <NativeSelect id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)}>
-              {!settings.models.some((m) => m.id === model) && <option value={model}>{model}</option>}
-              {settings.models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>)}
+              )}
+              {settings.api_key_set && (
+                <>
+                  <p className="text-xs text-muted-foreground" data-testid="review-key-stored">
+                    {t("security.review.settings.keySetBy", { email: settings.api_key_set_by_email })} {settings.api_key_set_at && <DateTimeText value={settings.api_key_set_at} />}
+                  </p>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={remove}
+                      onChange={(e) => {
+                        setRemove(e.target.checked);
+                        if (e.target.checked) setEnabled(false);
+                      }}
+                    />
+                    {t("security.review.settings.keyRemove")}
+                  </label>
+                </>
+              )}
+            </div>
+          )}
+          {!own && (
+            <Field id={`${id}-model`} label={t("security.review.settings.model")} hint={t("security.review.settings.modelHint")}>
+              <NativeSelect id={`${id}-model`} value={model} onChange={(e) => setModel(e.target.value)}>
+                {!settings.models.some((m) => m.id === model) && <option value={model}>{model}</option>}
+                {settings.models.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
           <Field id={`${id}-limit`} label={t("security.review.settings.limit")} hint={t("security.review.settings.limitHint", { count: settings.used_today })}>
             <Input id={`${id}-limit`} type="number" required min={1} max={500} value={limit} onChange={(e) => setLimit(e.target.value)} />
           </Field>
@@ -230,11 +234,13 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
             {t("security.review.settings.save")}
           </Button>
         </WriteGuard>
-        {!own && (<SecurityWrite>
-          <Button type="button" variant="outline" disabled={test.isPending || !settings.api_key_set || remove || key !== ""} onClick={() => test.mutate()}>
-            {t("security.review.settings.test")}
-          </Button>
-        </SecurityWrite>)}
+        {!own && (
+          <SecurityWrite>
+            <Button type="button" variant="outline" disabled={test.isPending || !settings.api_key_set || remove || key !== ""} onClick={() => test.mutate()}>
+              {t("security.review.settings.test")}
+            </Button>
+          </SecurityWrite>
+        )}
         <FormError error={save.error ?? test.error} />
         {save.isSuccess && (
           <p role="status" className="text-sm text-success-text">

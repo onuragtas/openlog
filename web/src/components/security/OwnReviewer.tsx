@@ -90,7 +90,7 @@ function ReviewerCard({ reviewer: r, saved }: { reviewer: SecurityReviewer; save
             </Button>
           </SecurityWrite>
           <FormError error={test.error} />
-          {r.test && (
+          {r.test && (testing || !r.test.ok || working) && (
             <p role="status" data-testid="reviewer-test" className={testing ? "text-muted-foreground" : r.test.ok ? "text-success-text" : "text-destructive-text"}>
               {testing
                 ? t("security.review.own.testing")

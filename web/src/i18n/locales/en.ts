@@ -4442,7 +4442,7 @@ export const en = {
       },
       settings: {
         title: "Review with AI",
-        description: "Claude by Anthropic can look at a finding and say whether it is an attack, why, and what to do. Nothing is sent while this is off.",
+        description: "An AI such as Claude can look at a finding and say whether it is an attack, why, and what to do. Nothing is sent while this is off.",
         provider: "Who makes the reviews",
         providers: {
           api: "openlog, with an Anthropic API key",

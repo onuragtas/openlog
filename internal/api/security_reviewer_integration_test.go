@@ -180,11 +180,17 @@ func TestReviewByTheInstallationsReviewer(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(state, "changed"), []byte("1"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	wait("ready", func() bool { s := read().Own; return s.Problem == "" && len(s.Reviewers) == 1 && s.Reviewers[0].ToolVersion == reviewertest.Version })
+	wait("ready", func() bool {
+		s := read().Own
+		return s.Problem == "" && len(s.Reviewers) == 1 && s.Reviewers[0].ToolVersion == reviewertest.Version
+	})
 	if rec := x.owner.do("POST", path+"/test", nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"pending":true`) {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	wait("the test", func() bool { r := read().Own.Reviewers[0].Test; return r != nil && r.OK && r.Model == "claude-opus-5-6" })
+	wait("the test", func() bool {
+		r := read().Own.Reviewers[0].Test
+		return r != nil && r.OK && r.Model == "claude-opus-5-6"
+	})
 
 	review := func(behaviour string) reviewJSON {
 		t.Helper()

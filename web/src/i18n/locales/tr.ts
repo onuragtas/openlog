@@ -4443,7 +4443,7 @@ export const tr: Messages = {
       },
       settings: {
         title: "AI ile inceleme",
-        description: "Anthropic'in modeli Claude bir bulguya bakıp saldırı olup olmadığını, nedenini ve ne yapılacağını söyleyebilir. Kapalıyken hiçbir şey gönderilmez.",
+        description: "Claude gibi bir AI, bir bulguya bakıp saldırı olup olmadığını, nedenini ve ne yapılacağını söyleyebilir. Kapalıyken hiçbir şey gönderilmez.",
         provider: "İncelemeyi kim yapar",
         providers: {
           api: "openlog, bir Anthropic API anahtarıyla",
