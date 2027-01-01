@@ -379,7 +379,7 @@ func (s *Store) applyObservations(b *pgx.Batch, orgID string, f *lockedFinding, 
 	latest := &f.fresh[len(f.fresh)-1]
 	keep := true
 	for i := range f.fresh {
-		keep = keep && f.fresh[i].KeepResolved
+		keep = keep && (f.fresh[i].KeepResolved || f.fresh[i].NoReopen)
 	}
 	if f.kind == KindState && (f.isNew || latest.ObservedAt.After(f.lastSeen)) {
 		f.occurrences++

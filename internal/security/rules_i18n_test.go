@@ -18,6 +18,8 @@ func TestRuleTranslations(t *testing.T) {
 	var texts map[string]struct {
 		Title          string   `json:"title"`
 		FindingEN      string   `json:"finding_en"`
+		StrictEN       string   `json:"strict_en"`
+		Strict         string   `json:"strict"`
 		Finding        string   `json:"finding"`
 		Description    string   `json:"description"`
 		Remediation    string   `json:"remediation"`
@@ -49,6 +51,12 @@ func TestRuleTranslations(t *testing.T) {
 		}
 		if !slices.Equal(fields(text.Finding), fields(r.FindingTitle)) {
 			t.Errorf("%s: %q does not name what %q does", r.ID, text.Finding, r.FindingTitle)
+		}
+		// In strict mode a finding can have another sentence.
+		if r.Expected != nil && r.Expected.FindingTitle != r.FindingTitle {
+			if text.StrictEN != r.Expected.FindingTitle || !slices.Equal(fields(text.Strict), fields(text.StrictEN)) {
+				t.Errorf("%s: the sentence of the strict mode is %q, and the translation is %q of %q", r.ID, r.Expected.FindingTitle, text.Strict, text.StrictEN)
+			}
 		}
 		if text.Title == "" || text.Description == "" || text.Remediation == "" || len(text.FalsePositives) != len(r.FalsePositives) {
 			t.Errorf("%s: a part of the translation is missing", r.ID)

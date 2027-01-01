@@ -508,6 +508,9 @@ CHECK constraints keep an accepted finding from having no end date. `0113` adds 
 
 `0120_security_reader_role` adds the API key role `security_reader` ([security.md](security.md) §3). An older api pod treats such a key as a viewer.
 
+`0154_security_learning` (D-183) adds `security_learned_items` (who stands behind a learned value), `security_learning_ends` (where a person ended the learning), `security_expected` (expected logins and uses of sudo; a partial unique index keeps one running entry
+about the same), `security_rules.strict_since` and `strict_severity`, `security_settings.notify_severity`, `security_baselines.forgotten_at` and `security_outbound_seen.occurrences`. Explained in [security.md](security.md) §4.1.
+
 ## Security scanner (`0114_security_scanner`)
 
 What `openlog-scanner` may look at, its schedule, its scans and the log lines they caused; listed in [scanner.md](scanner.md) §8. Two rules are in the

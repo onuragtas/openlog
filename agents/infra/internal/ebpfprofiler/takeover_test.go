@@ -193,3 +193,38 @@ func TestManagerVerifyNoticesACrashLoop(t *testing.T) {
 		}
 	}
 }
+
+// The installer restarts the agent right after it installed a sensor. What was being downloaded then is no failure, which would wait for an hour, and
+// nothing that blocks every later update.
+func TestManagerStartsAgainAfterAnInterruptedDownload(t *testing.T) {
+	skipUnsupported(t)
+	install := func(e *env, c Component, ctx context.Context) {
+		mf, sig, _ := e.release(t, "1.0.0", "linux")
+		m := e.manager("linux", func(o *Options) {
+			o.Component, o.OwnManifest = c, func() ([]byte, []byte, error) { return mf, sig, nil }
+		})
+		m.Startup()
+		m.Evaluate(ctx)
+	}
+	t.Run("stopped", func(t *testing.T) {
+		e, c := packaged(t)
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		install(e, c, ctx)
+		if st := e.readState(); st.Phase != "" {
+			t.Fatalf("%+v", st)
+		}
+		install(e, c, context.Background())
+		if _, ok := e.readRequest(); !ok {
+			t.Errorf("not started again: %+v", e.readState())
+		}
+	})
+	t.Run("killed", func(t *testing.T) {
+		e, c := packaged(t)
+		writeState(t, e, State{RequestID: "00000000000000aa", Action: ActionInstall, Version: "1.0.0", Phase: StateDownloading, ChangedAt: e.now.Add(-time.Minute)})
+		install(e, c, context.Background())
+		if _, ok := e.readRequest(); !ok {
+			t.Errorf("not started again: %+v", e.readState())
+		}
+	})
+}

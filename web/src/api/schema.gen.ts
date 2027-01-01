@@ -1615,6 +1615,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/rules/{id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Switches the strict mode of a rule with an expected_kind (security.md §4.1). In strict mode everything that is not expected is reported, one finding a day for the same thing. Admin or higher; audit event security.rule.strict. */
+        put: operations["setSecurityRuleMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which rules learn, on which hosts and until when, and which report from the start (security.md §4.1). Admin or higher. */
+        get: operations["getSecurityLearning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learning/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ends the learning now. What was seen until now is known, everything else is new. It counts for hosts that have begun to learn; one that appears later still learns. Admin or higher; audit event security.learning.end. */
+        post: operations["endSecurityLearning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What a rule has learned or reported once, last seen first. Admin or higher. */
+        get: operations["listSecurityLearned"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learned/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Removes learned entries. The next time one is seen it is reported, also while its host still learns; a connection is reported when alerts for the outbound allowlist are on, its host has learned and no rule allows it. Admin or higher; audit event security.learned.remove. */
+        post: operations["removeSecurityLearned"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Logins and uses of sudo that an administrator expects, newest first. Admin or higher. */
+        get: operations["listSecurityExpected"];
+        put?: never;
+        /** @description Adds an expected login or use of sudo. What it covers is not reported and teaches nothing. An entry about the same replaces reason and end of the one before. Open findings it covers are closed, and so is finding_id. Admin or higher; audit event security.expected.add. */
+        post: operations["addSecurityExpected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/expected/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds expected logins from lines of user, network and host, separated by commas, semicolons, tabs or spaces. * or nothing = any, # begins a comment, a host is named by its id or name. With an error in any line nothing is stored. Admin or higher. */
+        post: operations["importSecurityExpected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/expected/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Ends an expected entry; what it covered is reported the next time. Admin or higher; audit event security.expected.remove. */
+        delete: operations["endSecurityExpected"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/settings": {
         parameters: {
             query?: never;
@@ -7601,6 +7742,8 @@ export interface components {
             };
             /** @description What is known about the addresses in the finding now (security.md §13). Missing from older servers */
             addresses?: components["schemas"]["SecurityAddress"][];
+            /** @description The entry "this is expected" would add, from the newest sample; null = not something that can be expected. Missing from older servers */
+            expectable?: components["schemas"]["SecurityExpectable"] | null;
         };
         SecurityHistoryEntry: {
             /** Format: date-time */
@@ -7823,6 +7966,12 @@ export interface components {
             enabled: boolean;
             /** @description 0 = the rule does not learn */
             learn_days: number;
+            /** @description ssh_login or sudo: expected entries of this kind apply to the rule, and it has a strict mode; empty = neither. Missing from older servers */
+            expected_kind?: string;
+            /** @description Everything that is not expected is reported, without learning. Missing from older servers */
+            strict?: boolean;
+            /** @description Severity in strict mode; empty = the rule's own. Missing from older servers */
+            strict_severity?: string;
             references: string[];
             false_positives: string[];
             source: string;
@@ -8029,6 +8178,11 @@ export interface components {
             digest_hour: number;
             /** @description Time zone of the digest and of the times in every security message */
             digest_timezone: string;
+            /**
+             * @description The mildest severity of an event that is sent at once, high until it is changed; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
+             * @enum {string}
+             */
+            notify_severity?: "critical" | "high" | "medium" | "low";
         };
         /**
          * @description Empty until the review is done
@@ -9171,6 +9325,132 @@ export interface components {
             sent_by: string;
             /** @description Only in the list of builds */
             artifacts?: number;
+        };
+        /** @description What an expected entry compares. Empty = any */
+        SecurityExpectable: {
+            /** @enum {string} */
+            kind: "ssh_login" | "sudo";
+            host_id?: string;
+            readonly host_name?: string;
+            /** @description Required for sudo; an SSH login needs a user or a network */
+            user?: string;
+            /** @description ssh_login: an address or a network such as 192.0.2.0/24 */
+            network?: string;
+            /** @description sudo: who the command runs as */
+            target_user?: string;
+            /** @description sudo: the whole command line with the full path; * is any text, as in /usr/bin/apt-get * */
+            command?: string;
+        };
+        SecurityExpectedEntry: components["schemas"]["SecurityExpectable"] & {
+            id: string;
+            host_id: string;
+            host_name: string;
+            user: string;
+            network: string;
+            target_user: string;
+            command: string;
+            reason: string;
+            /** @enum {string} */
+            origin: "manual" | "finding" | "import";
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a person ended it
+             */
+            ended_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it last covered something
+             */
+            last_used_at: string | null;
+        };
+        SecurityLearnedEntry: {
+            /** @description Names the entry for /security/learned/remove */
+            id: string;
+            rule_id: string;
+            host_id: string;
+            host_name: string;
+            /** @description What the rule compares */
+            value: string;
+            /** @description SSH logins and sudo; empty = an older version learned it without the user */
+            user: string;
+            /** @description SSH logins: the address, or the /64 of an IPv6 one */
+            source: string;
+            /** @description sudo: who the command ran as */
+            target_user: string;
+            /** @description Connections */
+            program: string;
+            destination: string;
+            port: number;
+            tool: string;
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            /**
+             * Format: int64
+             * @description How often at least; 0 = not counted, because an older version saw it
+             */
+            occurrences: number;
+            /** @description It raised a finding when it was new and is known since */
+            reported: boolean;
+            /** @description An expected entry, or for a connection the allowlist, covers it */
+            expected: boolean;
+        };
+        SecurityLearningHost: {
+            host_id: string;
+            host_name: string;
+            rules: {
+                rule_id: string;
+                /** Format: date-time */
+                since: string;
+                /** Format: date-time */
+                until: string;
+                learning: boolean;
+                /** @description A person ended it before its time */
+                ended_early: boolean;
+            }[];
+        };
+        SecurityLearning: {
+            /** @description The switched-on rules that learn */
+            rules: {
+                rule_id: string;
+                title: string;
+                /** @description In strict mode the one chosen for it */
+                severity: string;
+                days: number;
+                expected_kind: string;
+                /** @description It reports everything that is not expected, learning or not */
+                strict: boolean;
+                /** @description false = it reports nothing whatever it sees: alerts for the outbound allowlist are off */
+                reports: boolean;
+                hosts_learning: number;
+                hosts_learned: number;
+                /**
+                 * Format: date-time
+                 * @description When the first host that learns is done
+                 */
+                next_until: string | null;
+                /**
+                 * Format: date-time
+                 * @description When the last one is
+                 */
+                last_until: string | null;
+            }[];
+            hosts: components["schemas"]["SecurityLearningHost"][];
+            /** @description The switched-on rules that report from the start, most severe first */
+            immediate: {
+                rule_id: string;
+                title: string;
+                severity: string;
+                category: string;
+            }[];
+            /** @description Hosts whose agent reported within a day and that send no system log. No rule over the log sees anything there */
+            hosts_without_log: components["schemas"]["SecurityLearningHost"][];
         };
         SecurityOutboundRuleInput: {
             /** @description Empty = every host */
@@ -19122,6 +19402,301 @@ export interface operations {
         };
         responses: {
             /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSecurityRuleMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    strict: boolean;
+                    /**
+                     * @description Severity in strict mode; empty = the rule's own
+                     * @enum {string}
+                     */
+                    severity?: "" | "critical" | "high" | "medium" | "low" | "info";
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityLearning: {
+        parameters: {
+            query?: {
+                /** @description Only this host */
+                host_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description State of the learning */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityLearning"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    endSecurityLearning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Empty = every rule */
+                    rule_id?: string;
+                    /** @description Empty = every host */
+                    host_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityLearned: {
+        parameters: {
+            query: {
+                rule_id: string;
+                host_id?: string;
+                /** @description Substring of user, address, program or host, ignoring case */
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Learned entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityLearnedEntry"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    removeSecurityLearned: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description How many there were */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        removed: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityExpected: {
+        parameters: {
+            query?: {
+                kind?: "ssh_login" | "sudo";
+                state?: "active" | "ended";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expected entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityExpectedEntry"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    addSecurityExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityExpectable"] & {
+                    reason: string;
+                    /** @description RFC 3339; empty = no end */
+                    expires_at?: string;
+                    /** @description The finding a person marked as expected */
+                    finding_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityExpectedEntry"][];
+                        closed_findings: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    importSecurityExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    text: string;
+                    /** @description Required to store */
+                    reason?: string;
+                    /** @description RFC 3339; empty = no end */
+                    expires_at?: string;
+                    /**
+                     * @description Only says what the lines mean
+                     * @default false
+                     */
+                    dry_run?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description What was understood, and whether it was stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityExpectable"][];
+                        errors: {
+                            line: number;
+                            message: string;
+                        }[];
+                        saved: boolean;
+                        closed_findings: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    endSecurityExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
             204: {
                 headers: {
                     [name: string]: unknown;

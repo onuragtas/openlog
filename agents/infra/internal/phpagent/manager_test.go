@@ -396,3 +396,16 @@ func TestManagerRemoteConfigDisabled(t *testing.T) {
 		t.Errorf("valid remote settings not persisted: %v", err)
 	}
 }
+
+// An agent that was killed while it downloaded must not leave a state that stands in the way of every later update.
+func TestManagerStartupAfterAKilledDownload(t *testing.T) {
+	e := newMgrEnv(t)
+	writeJSON(t, filepath.Join(e.stateDir, StateSubdir, StateFile), State{RequestID: "abcdefabcdefabcdef", Action: ActionInstall, Operation: OpInstall, Version: "0.9.1", Phase: StateDownloading})
+	m := e.manager()
+	m.Startup()
+	e.setRemote(m, e.release("0.9.1", goodSO))
+	m.Evaluate(context.Background())
+	if e.restarts != 1 {
+		t.Fatalf("not started again: %+v", m.Report().Update)
+	}
+}

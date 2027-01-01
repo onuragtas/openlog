@@ -18,6 +18,13 @@ final _placeholder = RegExp(r'\{(\w+)\}');
 String? ruleText(String ruleId, String key, String lang) =>
     _texts[lang]?[ruleId]?[key];
 
+/// The English sentences of a rule, each with its translation: in strict mode a
+/// finding can have another one.
+List<(String, String)> _sentencesOf(Map<String, String> text) => [
+  (text['finding_en']!, text['finding']!),
+  if (text['strict_en'] case final en?) (en, text['strict'] ?? en),
+];
+
 RegExp _patternOf(String sentence) {
   final out = StringBuffer('^');
   var at = 0;
@@ -39,11 +46,12 @@ String? _ruleOfTitle(String title, String lang) {
   String? best;
   var most = -1;
   for (final e in (_texts[lang] ?? const {}).entries) {
-    final sentence = e.value['finding_en']!;
-    final literal = sentence.replaceAll(_placeholder, '').length;
-    if (literal > most && _patternOf(sentence).hasMatch(title)) {
-      best = e.key;
-      most = literal;
+    for (final (sentence, _) in _sentencesOf(e.value)) {
+      final literal = sentence.replaceAll(_placeholder, '').length;
+      if (literal > most && _patternOf(sentence).hasMatch(title)) {
+        best = e.key;
+        most = literal;
+      }
     }
   }
   return best;
@@ -55,19 +63,20 @@ String findingTitle(String title, String lang, {String? ruleId}) {
   final id = ruleId ?? _ruleOfTitle(title, lang);
   final text = id == null ? null : _texts[lang]?[id];
   if (text == null) return title;
-  final sentence = text['finding_en']!;
-  final match = _patternOf(sentence).firstMatch(title);
-  // Reworded since, or cut because it was too long.
-  if (match == null) return title;
-  final values = <String, String>{};
-  var i = 1;
-  for (final m in _placeholder.allMatches(sentence)) {
-    values[m.group(1)!] = match.group(i++)!;
+  for (final (sentence, translated) in _sentencesOf(text)) {
+    final match = _patternOf(sentence).firstMatch(title);
+    if (match == null) continue;
+    final values = <String, String>{};
+    var i = 1;
+    for (final m in _placeholder.allMatches(sentence)) {
+      values[m.group(1)!] = match.group(i++)!;
+    }
+    return translated.replaceAllMapped(_placeholder, (m) {
+      final name = m.group(1)!;
+      final value = values[name] ?? '';
+      final word = name == 'Change' ? _words[lang] : null;
+      return word?[value] ?? value;
+    });
   }
-  return text['finding']!.replaceAllMapped(_placeholder, (m) {
-    final name = m.group(1)!;
-    final value = values[name] ?? '';
-    final word = name == 'Change' ? _words[lang] : null;
-    return word?[value] ?? value;
-  });
+  return title; // reworded since, or cut because it was too long
 }

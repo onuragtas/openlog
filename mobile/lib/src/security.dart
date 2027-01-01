@@ -356,6 +356,13 @@ class SecurityFindingController
     return v;
   }
 
+  /// Reads it again after something else changed it.
+  Future<bool> reload() => _act(() async {
+    value = await _client.securityFinding(id);
+    stale = false;
+    return true;
+  });
+
   Future<bool> setStatus(String status) => _act(() async {
     final answer = await _client.setSecurityFindingStatus([id], status);
     if (!answer.changed.contains(id)) {

@@ -499,7 +499,7 @@ A stolen license key is then not enough to report for one of your hosts. It star
 
 Rules over the system logs of your hosts find logins from new addresses, guessed passwords, unexpected sudo, new privileged accounts, cleared logs and
 suspicious commands. Results of your own scanners come in over the API, as SARIF or JSON. Every finding has a severity, a fix target, an owner and a history;
-accepting a risk always has an end date. Resolving several at once asks first and can be undone. Severe events reach your alert channels within a minute, critical ones at once, the rest once a day. Admins and owners only. The hosts must send
+accepting a risk always has an end date. Resolving several at once asks first and can be undone. Severe events reach your alert channels within a minute, critical ones at once, the rest once a day; you choose what counts as severe. Admins and owners only. The hosts must send
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
 
 A finding says what openlog knew when it opened: the command, what started it, the container or service, the user and where they logged in from. For a public address it adds the name, network and country, whether it is one of your hosts, and whether it is
@@ -515,6 +515,9 @@ behind each, and what to do. It is off by default, uses your own Anthropic API k
 
 **Block address** on a finding blocks the address at your firewall for an hour up to 7 days: through a list the firewall fetches, pfSense or Cloudflare. A person approves each block with their password; openlog never blocks by itself and never acts on a host. Your own
 addresses, big proxies and what you protect are refused. Off until you set up a firewall. See [Block an address at the firewall](operations/blocking.md).
+
+**Learning and expected logins:** three rules learn for 7 days what is normal on a host. The console says so, shows what they learned, and lets you end it. Mark logins and uses of `sudo` as expected, one by one or from a list, and in strict mode everything else is reported. See
+[Who logs in, and what you expect](guide/expected-logins.md).
 
 **Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
 nothing watches says "Not monitored". "3 open" leads to the three.

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -189,5 +190,27 @@ func TestManagerHandsOverToApply(t *testing.T) {
 	}
 	if _, err := os.Stat(e.state + "/" + StateSubdir + "/" + StagedDir); err == nil {
 		t.Fatal("staged files kept")
+	}
+}
+
+// An agent that was killed while it downloaded must not leave a state that stands in the way of every later update.
+func TestManagerStartupAfterAKilledDownload(t *testing.T) {
+	e := newEnv(t)
+	f := newFleet(e)
+	c := &clock{t: time.Date(2026, 9, 15, 10, 0, 0, 0, time.UTC)}
+	b, _ := json.Marshal(State{RequestID: "abcdefabcdefabcdef", Action: ActionInstall, Operation: OpInstall, Version: "1.0.0", Phase: StateDownloading})
+	dir := filepath.Join(e.state, StateSubdir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, StateFile), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := e.manager(c, &[]Proc{}, true, nil)
+	m.Startup()
+	m.SetRemote(f.remote("auto", "1.0.0", ""))
+	m.Evaluate(context.Background())
+	if r := m.Report(); r.CurrentVersion != "1.0.0" {
+		t.Fatalf("not started again: %+v %+v", r, r.Update)
 	}
 }

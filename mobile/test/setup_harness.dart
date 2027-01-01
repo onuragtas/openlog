@@ -142,6 +142,8 @@ class SetupServer {
         r.method == 'GET' ||
         r.url.path.contains('/telegram/links/') ||
         r.url.path.endsWith('/security/addresses') ||
+        r.url.path.endsWith('/security/settings') ||
+        r.url.path.endsWith('/expected/import') ||
         r.url.path.contains('/dmarc/') ||
         r.url.path.endsWith('/unblock');
     if (!open && !elevated) return _json(403, error('step_up_required'));

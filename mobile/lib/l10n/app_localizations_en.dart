@@ -8370,6 +8370,266 @@ class LEn extends L {
   String get outboundAdd => 'Add rule';
 
   @override
+  String get securityTabLearning => 'Learning';
+
+  @override
+  String get learningIntro =>
+      'Some rules report what is new. They first learn what is normal on a host and stay silent about it meanwhile.';
+
+  @override
+  String learningNotice(int count, String until, String rules) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count rules are still learning what is normal and report nothing new yet, until $until: $rules.',
+      one:
+          '1 rule is still learning what is normal and reports nothing new yet, until $until: $rules.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learningImmediate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rules report from the start',
+      one: '1 rule reports from the start',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learningWithoutLog(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count hosts with an agent send no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in their agents.',
+      one:
+          '1 host with an agent sends no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in its agent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningOpen => 'See what is learned';
+
+  @override
+  String get learningHostWithoutLog =>
+      'This host sends no system log, so logins and sudo are neither learned nor reported. Switch on logs.journald or logs.files in its agent.';
+
+  @override
+  String learningUntil(String time) {
+    return 'until $time';
+  }
+
+  @override
+  String learningSince(String time) {
+    return 'done since $time';
+  }
+
+  @override
+  String learningEndedAt(String time) {
+    return 'ended by a person on $time';
+  }
+
+  @override
+  String learningOnHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'on $count hosts',
+      one: 'on 1 host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningStateStrict => 'Strict';
+
+  @override
+  String get learningStateSilent => 'Reports nothing';
+
+  @override
+  String get learningStateLearning => 'Learning';
+
+  @override
+  String get learningStateLearned => 'Active';
+
+  @override
+  String get learningStateWaiting => 'Waiting';
+
+  @override
+  String get learningStrictHint => 'Reports everything that is not expected.';
+
+  @override
+  String get learningSilentHint => 'Alerts for the allowlist are off.';
+
+  @override
+  String get learningLearnedHint => 'Reports what is new on every host.';
+
+  @override
+  String get learningWaitingHint =>
+      'No host has sent what this rule reads yet.';
+
+  @override
+  String get learningEndRule => 'End learning now';
+
+  @override
+  String get learningEndAll => 'End learning for all rules';
+
+  @override
+  String get learningEndHost => 'End learning here';
+
+  @override
+  String get learningEndTitle => 'End learning?';
+
+  @override
+  String get learningEndBody =>
+      'What was seen until now counts as normal, also what somebody did who was already inside. Everything new is reported from now on. Look at what was learned first.';
+
+  @override
+  String get learningEndConfirm => 'Report everything new';
+
+  @override
+  String get learningStrict => 'Strict mode';
+
+  @override
+  String learningHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts are learning',
+      one: '1 host is learning',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningLearned => 'What was learned';
+
+  @override
+  String get learningLearnedIntro =>
+      'What the rule knows and does not report. Remove what does not belong here: it is reported the next time it is seen.';
+
+  @override
+  String get learningNoLearned => 'Nothing has been learned here yet.';
+
+  @override
+  String get learningSearch => 'User, address, program or host';
+
+  @override
+  String get learningUnknownUser => 'user not recorded';
+
+  @override
+  String get learningWasReported => 'Reported when it was new';
+
+  @override
+  String get learningIsExpected => 'Expected';
+
+  @override
+  String learningSeen(String first, String last) {
+    return '$first to $last';
+  }
+
+  @override
+  String learningTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningRemove => 'Remove';
+
+  @override
+  String get learningRemoveTitle => 'Report it again?';
+
+  @override
+  String get learningRemoveBody => 'The next time it is seen, it is reported.';
+
+  @override
+  String get expectedTitle => 'What you expect';
+
+  @override
+  String get expectedIntro =>
+      'These are never reported as new or unexpected. Every other rule still looks at them.';
+
+  @override
+  String get expectedEmpty => 'No entries.';
+
+  @override
+  String get expectedActive => 'In force';
+
+  @override
+  String get expectedEnded => 'Ended';
+
+  @override
+  String get expectedNoEnd => 'No end';
+
+  @override
+  String get expectedAddLogin => 'Add a login';
+
+  @override
+  String get expectedAddSudo => 'Add a use of sudo';
+
+  @override
+  String get expectedThis => 'This is expected';
+
+  @override
+  String get expectedMark => 'Mark as expected';
+
+  @override
+  String get expectedFormIntro =>
+      'Say how far this goes. What you enter is no longer reported, and open findings it covers are closed.';
+
+  @override
+  String get expectedUser => 'User';
+
+  @override
+  String get expectedNetwork => 'Address or network';
+
+  @override
+  String get expectedNetworkHint =>
+      'Such as 192.0.2.7 or 192.0.2.0/24. Empty means any.';
+
+  @override
+  String get expectedAnyHint => 'Empty means any.';
+
+  @override
+  String get expectedTarget => 'Runs as';
+
+  @override
+  String get expectedCommand => 'Command';
+
+  @override
+  String get expectedCommandHint =>
+      'The whole command with its path, such as /usr/bin/apt-get *. * is any text. Empty means every command.';
+
+  @override
+  String expectedWider(String network) {
+    return 'Use $network';
+  }
+
+  @override
+  String get expectedEveryCommand => 'Every command';
+
+  @override
+  String get expectedHost => 'Host';
+
+  @override
+  String get expectedAllHosts => 'All hosts';
+
+  @override
+  String get expectedUntil => 'Until';
+
+  @override
   String get vulnCovered => 'Checked.';
 
   @override
@@ -10754,7 +11014,7 @@ class LEn extends L {
 
   @override
   String get securitySettingsHint =>
-      'What is set up once. Changing it asks for your password.';
+      'What is set up once. Most changes ask for your password.';
 
   @override
   String firewallsRemoveTitle(String name) {
@@ -10860,4 +11120,78 @@ class LEn extends L {
   @override
   String get telegramOwnBotToken =>
       'Edit the channel, replace the token with the one of the new bot, then link your account here.';
+
+  @override
+  String get expectedImport => 'Import logins';
+
+  @override
+  String get expectedImportTooLarge => 'The file is larger than 256 KB.';
+
+  @override
+  String get expectedImportLines => 'Lines of user, network and host';
+
+  @override
+  String get expectedImportLinesHint =>
+      'Separated by commas, semicolons, tabs or spaces. * is any. A host is named by its name or id. # begins a comment.';
+
+  @override
+  String get expectedImportFile => 'Or choose a file';
+
+  @override
+  String get expectedImportCheck => 'Check the lines';
+
+  @override
+  String get expectedImportSave => 'Save them';
+
+  @override
+  String expectedImportLine(String line) {
+    return 'Line $line';
+  }
+
+  @override
+  String get expectedImportEmpty => 'There is no line to import.';
+
+  @override
+  String expectedImportErrors(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines cannot be used. Nothing was saved.',
+      one: '$count line cannot be used. Nothing was saved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expectedImportPreview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries will be saved:',
+      one: '$count entry will be saved:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifyTitle => 'Sent at once';
+
+  @override
+  String get notifyHint =>
+      'How severe an event has to be to be sent within a minute. What is milder waits for the daily digest. A state, such as a setting a scan found, waits for the digest unless it has just become dangerous.';
+
+  @override
+  String get notifyFrom => 'Send at once';
+
+  @override
+  String get notifyCritical => 'Critical only';
+
+  @override
+  String get notifyHigh => 'Critical and high';
+
+  @override
+  String get notifyMedium => 'Critical, high and medium';
+
+  @override
+  String get notifyLow => 'Everything except info';
 }

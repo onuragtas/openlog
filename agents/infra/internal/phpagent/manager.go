@@ -160,6 +160,13 @@ func (m *Manager) SetStats(s *selfmon.Stats) {
 func (m *Manager) Startup() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.st.Phase == StateDownloading {
+		// The agent was killed while it downloaded. Left as it is, this would stand in the way of every later update.
+		m.st = State{}
+		m.setLocked("", "")
+		os.RemoveAll(filepath.Join(m.dir, StagedDir))
+		return
+	}
 	if m.st.Phase != StateRestarting {
 		return
 	}

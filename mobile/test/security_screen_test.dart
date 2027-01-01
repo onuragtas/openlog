@@ -27,7 +27,9 @@ typedef Answer = (int, Object?) Function(http.Request request);
     client: OpenlogClient(
       baseUrl: 'http://openlog.test',
       httpClient: MockClient((r) async {
-        requests.add(r);
+        // The note above the findings asks how far the rules are. It is tested in
+        // security_learning_test.dart, and is no read of the list here.
+        if (!r.url.path.endsWith('/security/learning')) requests.add(r);
         final (status, body) = answer(r);
         return http.Response.bytes(utf8.encode(jsonEncode(body)), status);
       }),

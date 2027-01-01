@@ -6,6 +6,7 @@ it("puts what the rule found into the translated title", () => {
   const f = (rule_id: string, title: string) => ({ rule_id, title });
   expect(findingTitle(f("openlog.account-created", "Account created: mallory"), "tr")).toBe("Hesap oluşturuldu: mallory");
   expect(findingTitle(f("openlog.ssh-login-new-source", "SSH login from a new source: ada from 192.0.2.7"), "tr")).toBe("Yeni bir kaynaktan SSH girişi: ada, kaynak 192.0.2.7");
+  expect(findingTitle(f("openlog.ssh-login-new-source", "SSH login that is not expected: ada from 192.0.2.7"), "tr")).toBe("Beklenmeyen SSH girişi: ada, kaynak 192.0.2.7");
   expect(findingTitle(f("openlog.sensor-cron", "Scheduled job modified: /etc/cron.d/x"), "tr")).toBe("Zamanlanmış iş değişti: /etc/cron.d/x");
   // A value is text, whatever it looks like.
   expect(findingTitle(f("openlog.account-created", "Account created: $& {user}"), "tr")).toBe("Hesap oluşturuldu: $& {user}");

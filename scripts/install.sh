@@ -243,6 +243,21 @@ fetch() { # url dest
 	fi
 }
 
+# dpkg_install FILE: unattended upgrades hold dpkg's lock for minutes, and dpkg gives up at once.
+dpkg_install() {
+	dpkg_tries=0
+	until DEBIAN_FRONTEND=noninteractive dpkg --force-confdef --force-confold -i "$1" >"$tmpdir/dpkg.log" 2>&1; do
+		if [ "$dpkg_tries" -ge 60 ] || ! grep -q 'lock was locked by\|lock is held by\|database is locked by' "$tmpdir/dpkg.log"; then
+			cat "$tmpdir/dpkg.log" >&2
+			return 1
+		fi
+		[ "$dpkg_tries" -gt 0 ] || log "another package installation is running on this host; waiting for it (up to 5 minutes)"
+		dpkg_tries=$((dpkg_tries + 1))
+		sleep 5
+	done
+	cat "$tmpdir/dpkg.log" >&2
+}
+
 sha256_of() {
 	if command -v sha256sum >/dev/null 2>&1; then
 		sha256sum "$1" | awk '{print $1}'
@@ -518,7 +533,7 @@ if [ "$install" = 1 ]; then
 
 	case $method in
 	deb)
-		DEBIAN_FRONTEND=noninteractive dpkg --force-confdef --force-confold -i "$tmpdir/$name" >&2
+		dpkg_install "$tmpdir/$name"
 		;;
 	rpm)
 		rpm -U --replacepkgs --oldpackage "$tmpdir/$name" >&2
@@ -610,7 +625,7 @@ install_ebpf_profiler() {
 	log "sha256 verified: $ebpf_got_sha"
 
 	case $method in
-	deb) DEBIAN_FRONTEND=noninteractive dpkg --force-confdef --force-confold -i "$tmpdir/$ebpf_name" >&2 ;;
+	deb) dpkg_install "$tmpdir/$ebpf_name" ;;
 	rpm) rpm -U --replacepkgs --oldpackage "$tmpdir/$ebpf_name" >&2 ;;
 	esac
 	# Said plainly, the way the docker group's root-equivalence is: an operator is entitled to know what
@@ -693,7 +708,7 @@ install_security_agent() {
 	[ "$sec_got_sha" = "$sec_want_sha" ] || die "$sec_name: sha256 $sec_got_sha does not match the manifest ($sec_want_sha)"
 	log "sha256 verified: $sec_got_sha"
 	case $method in
-	deb) DEBIAN_FRONTEND=noninteractive dpkg --force-confdef --force-confold -i "$tmpdir/$sec_name" >&2 ;;
+	deb) dpkg_install "$tmpdir/$sec_name" ;;
 	rpm) rpm -U --replacepkgs --oldpackage "$tmpdir/$sec_name" >&2 ;;
 	esac
 	log "openlog-security-agent installed; it can read every file and sees every process on this host, and sends hashes, never contents"

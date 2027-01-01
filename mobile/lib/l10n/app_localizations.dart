@@ -14587,6 +14587,384 @@ abstract class L {
   /// **'Add rule'**
   String get outboundAdd;
 
+  /// No description provided for @securityTabLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get securityTabLearning;
+
+  /// No description provided for @learningIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Some rules report what is new. They first learn what is normal on a host and stay silent about it meanwhile.'**
+  String get learningIntro;
+
+  /// No description provided for @learningNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule is still learning what is normal and reports nothing new yet, until {until}: {rules}.} other{{count} rules are still learning what is normal and report nothing new yet, until {until}: {rules}.}}'**
+  String learningNotice(int count, String until, String rules);
+
+  /// No description provided for @learningImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule reports from the start} other{{count} rules report from the start}}'**
+  String learningImmediate(int count);
+
+  /// No description provided for @learningWithoutLog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host with an agent sends no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in its agent.} other{{count} hosts with an agent send no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in their agents.}}'**
+  String learningWithoutLog(int count);
+
+  /// No description provided for @learningOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See what is learned'**
+  String get learningOpen;
+
+  /// No description provided for @learningHostWithoutLog.
+  ///
+  /// In en, this message translates to:
+  /// **'This host sends no system log, so logins and sudo are neither learned nor reported. Switch on logs.journald or logs.files in its agent.'**
+  String get learningHostWithoutLog;
+
+  /// No description provided for @learningUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {time}'**
+  String learningUntil(String time);
+
+  /// No description provided for @learningSince.
+  ///
+  /// In en, this message translates to:
+  /// **'done since {time}'**
+  String learningSince(String time);
+
+  /// No description provided for @learningEndedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'ended by a person on {time}'**
+  String learningEndedAt(String time);
+
+  /// No description provided for @learningOnHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{on 1 host} other{on {count} hosts}}'**
+  String learningOnHosts(int count);
+
+  /// No description provided for @learningStateStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict'**
+  String get learningStateStrict;
+
+  /// No description provided for @learningStateSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports nothing'**
+  String get learningStateSilent;
+
+  /// No description provided for @learningStateLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get learningStateLearning;
+
+  /// No description provided for @learningStateLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get learningStateLearned;
+
+  /// No description provided for @learningStateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get learningStateWaiting;
+
+  /// No description provided for @learningStrictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports everything that is not expected.'**
+  String get learningStrictHint;
+
+  /// No description provided for @learningSilentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts for the allowlist are off.'**
+  String get learningSilentHint;
+
+  /// No description provided for @learningLearnedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports what is new on every host.'**
+  String get learningLearnedHint;
+
+  /// No description provided for @learningWaitingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No host has sent what this rule reads yet.'**
+  String get learningWaitingHint;
+
+  /// No description provided for @learningEndRule.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning now'**
+  String get learningEndRule;
+
+  /// No description provided for @learningEndAll.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning for all rules'**
+  String get learningEndAll;
+
+  /// No description provided for @learningEndHost.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning here'**
+  String get learningEndHost;
+
+  /// No description provided for @learningEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning?'**
+  String get learningEndTitle;
+
+  /// No description provided for @learningEndBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What was seen until now counts as normal, also what somebody did who was already inside. Everything new is reported from now on. Look at what was learned first.'**
+  String get learningEndBody;
+
+  /// No description provided for @learningEndConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Report everything new'**
+  String get learningEndConfirm;
+
+  /// No description provided for @learningStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode'**
+  String get learningStrict;
+
+  /// No description provided for @learningHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host is learning} other{{count} hosts are learning}}'**
+  String learningHosts(int count);
+
+  /// No description provided for @learningLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'What was learned'**
+  String get learningLearned;
+
+  /// No description provided for @learningLearnedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What the rule knows and does not report. Remove what does not belong here: it is reported the next time it is seen.'**
+  String get learningLearnedIntro;
+
+  /// No description provided for @learningNoLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been learned here yet.'**
+  String get learningNoLearned;
+
+  /// No description provided for @learningSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'User, address, program or host'**
+  String get learningSearch;
+
+  /// No description provided for @learningUnknownUser.
+  ///
+  /// In en, this message translates to:
+  /// **'user not recorded'**
+  String get learningUnknownUser;
+
+  /// No description provided for @learningWasReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported when it was new'**
+  String get learningWasReported;
+
+  /// No description provided for @learningIsExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get learningIsExpected;
+
+  /// No description provided for @learningSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} to {last}'**
+  String learningSeen(String first, String last);
+
+  /// No description provided for @learningTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String learningTimes(int count);
+
+  /// No description provided for @learningRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get learningRemove;
+
+  /// No description provided for @learningRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report it again?'**
+  String get learningRemoveTitle;
+
+  /// No description provided for @learningRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The next time it is seen, it is reported.'**
+  String get learningRemoveBody;
+
+  /// No description provided for @expectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you expect'**
+  String get expectedTitle;
+
+  /// No description provided for @expectedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These are never reported as new or unexpected. Every other rule still looks at them.'**
+  String get expectedIntro;
+
+  /// No description provided for @expectedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries.'**
+  String get expectedEmpty;
+
+  /// No description provided for @expectedActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In force'**
+  String get expectedActive;
+
+  /// No description provided for @expectedEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get expectedEnded;
+
+  /// No description provided for @expectedNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No end'**
+  String get expectedNoEnd;
+
+  /// No description provided for @expectedAddLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a login'**
+  String get expectedAddLogin;
+
+  /// No description provided for @expectedAddSudo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a use of sudo'**
+  String get expectedAddSudo;
+
+  /// No description provided for @expectedThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This is expected'**
+  String get expectedThis;
+
+  /// No description provided for @expectedMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as expected'**
+  String get expectedMark;
+
+  /// No description provided for @expectedFormIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how far this goes. What you enter is no longer reported, and open findings it covers are closed.'**
+  String get expectedFormIntro;
+
+  /// No description provided for @expectedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get expectedUser;
+
+  /// No description provided for @expectedNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Address or network'**
+  String get expectedNetwork;
+
+  /// No description provided for @expectedNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as 192.0.2.7 or 192.0.2.0/24. Empty means any.'**
+  String get expectedNetworkHint;
+
+  /// No description provided for @expectedAnyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means any.'**
+  String get expectedAnyHint;
+
+  /// No description provided for @expectedTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs as'**
+  String get expectedTarget;
+
+  /// No description provided for @expectedCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get expectedCommand;
+
+  /// No description provided for @expectedCommandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole command with its path, such as /usr/bin/apt-get *. * is any text. Empty means every command.'**
+  String get expectedCommandHint;
+
+  /// No description provided for @expectedWider.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {network}'**
+  String expectedWider(String network);
+
+  /// No description provided for @expectedEveryCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Every command'**
+  String get expectedEveryCommand;
+
+  /// No description provided for @expectedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get expectedHost;
+
+  /// No description provided for @expectedAllHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'All hosts'**
+  String get expectedAllHosts;
+
+  /// No description provided for @expectedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get expectedUntil;
+
   /// No description provided for @vulnCovered.
   ///
   /// In en, this message translates to:
@@ -18440,7 +18818,7 @@ abstract class L {
   /// No description provided for @securitySettingsHint.
   ///
   /// In en, this message translates to:
-  /// **'What is set up once. Changing it asks for your password.'**
+  /// **'What is set up once. Most changes ask for your password.'**
   String get securitySettingsHint;
 
   /// No description provided for @firewallsRemoveTitle.
@@ -18610,6 +18988,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Edit the channel, replace the token with the one of the new bot, then link your account here.'**
   String get telegramOwnBotToken;
+
+  /// No description provided for @expectedImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import logins'**
+  String get expectedImport;
+
+  /// No description provided for @expectedImportTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than 256 KB.'**
+  String get expectedImportTooLarge;
+
+  /// No description provided for @expectedImportLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines of user, network and host'**
+  String get expectedImportLines;
+
+  /// No description provided for @expectedImportLinesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas, semicolons, tabs or spaces. * is any. A host is named by its name or id. # begins a comment.'**
+  String get expectedImportLinesHint;
+
+  /// No description provided for @expectedImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Or choose a file'**
+  String get expectedImportFile;
+
+  /// No description provided for @expectedImportCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the lines'**
+  String get expectedImportCheck;
+
+  /// No description provided for @expectedImportSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save them'**
+  String get expectedImportSave;
+
+  /// No description provided for @expectedImportLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {line}'**
+  String expectedImportLine(String line);
+
+  /// No description provided for @expectedImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no line to import.'**
+  String get expectedImportEmpty;
+
+  /// No description provided for @expectedImportErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} line cannot be used. Nothing was saved.} other{{count} lines cannot be used. Nothing was saved.}}'**
+  String expectedImportErrors(int count);
+
+  /// No description provided for @expectedImportPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} entry will be saved:} other{{count} entries will be saved:}}'**
+  String expectedImportPreview(int count);
+
+  /// No description provided for @notifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent at once'**
+  String get notifyTitle;
+
+  /// No description provided for @notifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How severe an event has to be to be sent within a minute. What is milder waits for the daily digest. A state, such as a setting a scan found, waits for the digest unless it has just become dangerous.'**
+  String get notifyHint;
+
+  /// No description provided for @notifyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Send at once'**
+  String get notifyFrom;
+
+  /// No description provided for @notifyCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical only'**
+  String get notifyCritical;
+
+  /// No description provided for @notifyHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical and high'**
+  String get notifyHigh;
+
+  /// No description provided for @notifyMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical, high and medium'**
+  String get notifyMedium;
+
+  /// No description provided for @notifyLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything except info'**
+  String get notifyLow;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

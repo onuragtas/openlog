@@ -8,6 +8,7 @@ import '../step_up.dart';
 import 'address_settings_screen.dart';
 import 'firewalls_screen.dart';
 import 'form_parts.dart';
+import 'notify_severity_screen.dart';
 import 'review_settings_screen.dart';
 import 'scanner_permission_screen.dart';
 import 'scanner_setup_screen.dart';
@@ -81,6 +82,16 @@ class _SecuritySettingsBodyState
         const SizedBox(height: 8),
         StepUpNote(session: session),
         StepUpStatus(session: session),
+        entry(
+          'notify',
+          Icons.notifications_active_outlined,
+          l.notifyTitle,
+          l.notifyHint,
+          () => NotifySeverityScreen(
+            session: session,
+            controller: NotifySeverityController(client),
+          ),
+        ),
         entry(
           'firewalls',
           Icons.block_outlined,

@@ -33,6 +33,7 @@ import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
 import { BlockForm } from "./BlockForm";
+import { ExpectedForm } from "./ExpectedForm";
 import { FindingAddresses, FindingContext } from "./FindingContext";
 import { FindingTimeline } from "./FindingTimeline";
 import { ReviewSection } from "./ReviewSection";
@@ -111,6 +112,8 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
   const queryClient = useQueryClient();
   const members = useQuery({ ...membersQuery(), retry: false });
   const [accepting, setAccepting] = useState(false);
+  const [expecting, setExpecting] = useState(false);
+  const [closed, setClosed] = useState(0);
   const [note, setNote] = useState("");
   const addresses = f.blockable_addresses ?? []; // missing from older servers
   const [blocking, setBlocking] = useState(block !== undefined && addresses.length > 0);
@@ -200,6 +203,11 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
               {f.exception ? t("security.actions.changeException") : t("security.actions.accept")}
             </Button>
           )}
+          {f.expectable && f.status !== "resolved" && (
+            <Button type="button" size="sm" variant={expecting ? "secondary" : "outline"} aria-expanded={expecting} disabled={busy} onClick={() => setExpecting((v) => !v)}>
+              {t("security.learning.thisIsExpected")}
+            </Button>
+          )}
           {addresses.length > 0 && (
             <Button type="button" size="sm" variant={blocking ? "secondary" : "outline"} aria-expanded={blocking} onClick={() => setBlocking((v) => !v)}>
               {t("security.blocking.blockAddress")}
@@ -226,6 +234,25 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpe
         <p role="status" className="text-sm">
           {t("security.detail.notChanged")}
         </p>
+      )}
+      {closed > 1 && (
+        <p role="status" className="text-sm">
+          {t("security.learning.closed", { count: closed })}
+        </p>
+      )}
+      {expecting && f.expectable && (
+        <WriteGuard block>
+          <ExpectedForm
+            start={f.expectable}
+            findingId={f.id}
+            onCancel={() => setExpecting(false)}
+            onDone={(n) => {
+              setExpecting(false);
+              setClosed(n);
+              reload();
+            }}
+          />
+        </WriteGuard>
       )}
       {blocking && (
         <WriteGuard block>

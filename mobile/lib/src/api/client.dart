@@ -3807,8 +3807,114 @@ class OpenlogClient {
     body: {'enabled': enabled},
   );
 
-  /// Custom checks with their last result. They are written on the web, where a
-  /// query can be tried first.
+  /// Which rules learn and until when; for one host with [hostId].
+  Future<SecurityLearning> securityLearning({
+    String hostId = '',
+  }) async => SecurityLearning.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/learning'
+          '${hostId.isEmpty ? '' : '?host_id=${Uri.encodeQueryComponent(hostId)}'}',
+    ),
+  );
+
+  /// Ends the learning now; empty is every rule, or every host.
+  Future<void> endSecurityLearning({String ruleId = '', String hostId = ''}) =>
+      _send(
+        'POST',
+        '/api/v1/security/learning/end',
+        body: {'rule_id': ruleId, 'host_id': hostId},
+      );
+
+  /// In strict mode a rule reports everything that is not expected.
+  Future<void> setSecurityRuleMode(
+    String ruleId, {
+    required bool strict,
+    String severity = '',
+  }) => _send(
+    'PUT',
+    '/api/v1/security/rules/${Uri.encodeComponent(ruleId)}/mode',
+    body: {'strict': strict, 'severity': severity},
+  );
+
+  /// What a rule has learned, last seen first.
+  Future<SecurityLearnedPage> securityLearned(
+    String ruleId, {
+    String hostId = '',
+    String q = '',
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      'rule_id': ruleId,
+      if (hostId.isNotEmpty) 'host_id': hostId,
+      if (q.isNotEmpty) 'q': q,
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return SecurityLearnedPage.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/security/learned?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// Removes learned entries; the next time one is seen it is reported.
+  Future<void> removeSecurityLearned(List<String> ids) =>
+      _send('POST', '/api/v1/security/learned/remove', body: {'ids': ids});
+
+  /// What the organization expects: what counts, or what has ended.
+  Future<SecurityExpectedPage> securityExpected({
+    String state = 'active',
+    int limit = 50,
+    int offset = 0,
+  }) async => SecurityExpectedPage.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/expected?state=$state&limit=$limit&offset=$offset',
+    ),
+  );
+
+  /// Adds an expected login or use of sudo. Open findings it covers are closed.
+  Future<void> addSecurityExpected(Map<String, Object?> entry) =>
+      _send('POST', '/api/v1/security/expected', body: entry);
+
+  /// Adds expected logins from lines of user, network and host. With [dryRun]
+  /// the server only says what the lines mean; with an error in any of them it
+  /// stores nothing.
+  Future<SecurityExpectedImport> importSecurityExpected({
+    required String text,
+    required String reason,
+    required bool dryRun,
+    DateTime? expiresAt,
+  }) async => SecurityExpectedImport.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/expected/import',
+      body: {
+        'text': text,
+        'reason': reason,
+        'dry_run': dryRun,
+        'expires_at': ?expiresAt?.toUtc().toIso8601String(),
+      },
+    ),
+  );
+
+  /// How soon findings are to be fixed, and where and when they are sent.
+  Future<SecuritySettings> securitySettings() async =>
+      SecuritySettings.fromJson(
+        await _send('GET', '/api/v1/security/settings'),
+      );
+
+  Future<void> updateSecuritySettings(Map<String, Object?> settings) =>
+      _send('PUT', '/api/v1/security/settings', body: settings);
+
+  /// Ends an entry; what it covered is reported the next time.
+  Future<void> endSecurityExpected(String id) =>
+      _send('DELETE', '/api/v1/security/expected/${Uri.encodeComponent(id)}');
+
+  /// Custom checks with their last result.
   Future<SecurityCheckPage> securityChecks() async =>
       SecurityCheckPage.fromJson(await _send('GET', '/api/v1/security/checks'));
 
@@ -3820,8 +3926,8 @@ class OpenlogClient {
         ),
       );
 
-  /// Switches a check off. Switching it on again takes a browser session: it
-  /// sends the query to the host.
+  /// Switches a check off. Switching it on again takes the step-up: it sends
+  /// the query to the host.
   Future<void> setSecurityCheckEnabled(String id, bool enabled) => _send(
     'PUT',
     '/api/v1/security/checks/${Uri.encodeComponent(id)}/enabled',

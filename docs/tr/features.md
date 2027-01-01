@@ -460,7 +460,7 @@ lisans anahtarı o zaman host'larından biri adına veri göndermeye yetmez. Gö
 
 Host'larının sistem logları üzerindeki kurallar yeni adreslerden girişi, tahmin edilen parolayı, beklenmeyen sudo'yu, yeni ayrıcalıklı hesabı, silinen logu ve
 şüpheli komutu bulur. Kendi tarayıcılarının sonuçları API ile SARIF ya da JSON olarak gelir. Her bulgunun önemi, düzeltme hedefi, sahibi ve geçmişi vardır;
-risk kabulünün her zaman bir bitiş tarihi olur. Birden çok bulguyu çözmek önce sorar ve geri alınabilir. Ciddi olaylar alarm kanallarına bir dakika içinde, critical olanlar anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
+risk kabulünün her zaman bir bitiş tarihi olur. Birden çok bulguyu çözmek önce sorar ve geri alınabilir. Ciddi olaylar alarm kanallarına bir dakika içinde, critical olanlar anında, kalanı günde bir kez ulaşır; neyin ciddi sayılacağını sen seçersin. Yalnızca admin ve owner görür. Host'ların
 journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
 [Güvenlik bulguları](/tr/contracts/security).
 
@@ -477,6 +477,9 @@ yapılacakları görürsün. Varsayılan olarak kapalıdır, kendi Anthropic API
 
 Bulgudaki **Adresi engelle**, adresi bir saatten 7 güne kadar güvenlik duvarında engeller: güvenlik duvarının çektiği bir listeyle, pfSense'te ya da Cloudflare'de. Her engeli bir kişi parolasıyla onaylar; openlog kendiliğinden engellemez ve hiçbir sunucuda işlem yapmaz. Kendi
 adreslerin, büyük proxy'ler ve koruduğun adresler reddedilir. Güvenlik duvarı tanımlayana kadar kapalıdır. Bkz. [Bir adresi güvenlik duvarında engelleme](/tr/operations/blocking).
+
+**Öğrenme ve beklenen girişler:** üç kural bir host'ta neyin normal olduğunu 7 gün öğrenir. Konsol bunu söyler, öğrendiklerini gösterir ve öğrenmeyi bitirmeni sağlar. Girişleri ve `sudo` kullanımlarını tek tek ya da listeden beklenen olarak işaretle; katı kipte geri kalan her şey bildirilir. Bkz.
+[Kim giriş yapıyor ve neyi bekliyorsunuz](/tr/guide/expected-logins).
 
 **Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
 izlemediği maddede "İzlenmiyor" yazar. "3 açık" o üçüne götürür.

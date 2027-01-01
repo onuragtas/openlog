@@ -2175,7 +2175,11 @@ biçimleri `openapi.yaml` içindedir.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | atama, not, riski kabul |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
-| `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
+| `PUT /security/rules/{id}/mode` | bir kuralın katı kipi ve önem derecesi ([security.md](/tr/contracts/security) §4.1) |
+| `GET /security/learning` · `POST …/end` | hangi kurallar host başına ne zamana kadar öğreniyor, hangileri baştan beri bildiriyor; bir kural, bir host ya da her şey için bitirme |
+| `GET /security/learned` · `POST …/remove` | bir kuralın (`rule_id`) öğrendikleri: `host_id`, `q`, `limit`, `offset`; kayıt kaldırma |
+| `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | beklenen girişler ve sudo kullanımları |
+| `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet, hemen gönderilen önem derecesi |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | bulgunun incelemeleri; inceleme iste (`202`); gönderilen veriyle birlikte bir inceleme |
 | `GET /security/questions` · `GET …/{id}` | Telegram'dan gelen sorular ve cevapları; gönderilen veriyle birlikte bir soru |

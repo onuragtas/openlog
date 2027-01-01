@@ -69,7 +69,7 @@ func startAlertAPI(cfg config.Config, pool *pgxpool.Pool, srv *api.Server, apmSe
 		Keys: kr, Sender: alertSender(cfg), PublicURL: cfg.Alert.PublicURL, MaxRulesPerOrg: cfg.Alert.MaxRulesPerOrg,
 		Limits: alert.Limits{MaxSeries: cfg.Alert.MaxSeriesPerRule}, Delay: cfg.Alert.EvaluationDelay,
 		QueryTimeout: cfg.Alert.QueryTimeout, DefaultApdexT: cfg.APM.DefaultApdexT, ApdexSettings: settings,
-		ErrorStates: apm.PGErrorStates{Pool: pool}, SLOs: slo.NewPGStore(pool),
+		ErrorStates: apm.PGErrorStates{Pool: pool}, SLOs: slo.NewPGStore(pool), TestNote: security.NewStore(pool, "").TestNote,
 	}))
 	return nil
 }

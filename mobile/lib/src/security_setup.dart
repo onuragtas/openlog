@@ -48,6 +48,31 @@ class ReviewNotesController extends SetupController<List<SecurityReviewNote>> {
   Future<List<SecurityReviewNote>> fetch() => client.securityReviewNotes();
 }
 
+/// The finding settings, of which the phone changes one.
+class NotifySeverityController extends SetupController<SecuritySettings> {
+  NotifySeverityController(super.client);
+
+  @override
+  Future<SecuritySettings> fetch() => client.securitySettings();
+
+  /// Reads the settings again first, so that what somebody changed on the web
+  /// meanwhile stays.
+  Future<void> save(String from) async {
+    final now = await client.securitySettings();
+    final channels = await client.alertChannels();
+    final known = {for (final c in channels.channels) c.id};
+    await client.updateSecuritySettings({
+      ...now.toJson(),
+      // The server refuses the whole when a channel was deleted.
+      'channel_ids': [
+        for (final id in now.channelIds)
+          if (known.contains(id)) id,
+      ],
+      'notify_severity': from,
+    });
+  }
+}
+
 /// Somebody else reads the bot of a channel, in the words of the server
 /// (internal/alert/notify/telegram_bot.go). An account linked there would lose
 /// its commands to the other program.
