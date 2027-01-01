@@ -9,6 +9,7 @@ import { ListPager } from "@/components/ListPager";
 import { WriteGuard } from "@/components/ReadOnly";
 import { DateTimeText, FormError } from "@/components/settings/common";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -294,6 +295,7 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
                         <div className="flex flex-wrap gap-1">
                           <SecuritySeverityBadge severity={f.severity} />
                           <DeploymentLabel deployments={f.deployments} />
+                          {f.attack_id && <Badge variant="outline">{t("security.attacks.badge")}</Badge>}
                         </div>
                       </TableCell>
                       <TableCell className="max-md:w-auto">

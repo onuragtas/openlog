@@ -34,6 +34,14 @@ export type SecurityEvent = S["SecurityEvent"];
 export type SecurityOutbound = S["SecurityOutbound"];
 export type SecurityOutboundRule = SecurityOutbound["rules"][number];
 export type SecurityOutboundProposal = SecurityOutbound["proposals"][number];
+export type SecurityAddress = S["SecurityAddress"];
+export type SecurityAddressSettings = S["SecurityAddressSettings"];
+export type SecurityAddressSettingsInput = S["SecurityAddressSettingsInput"];
+export type SecurityAttack = S["SecurityAttack"];
+export type SecurityAttackDetail = S["SecurityAttackDetail"];
+export type SecurityAttackStatusInput = S["SecurityAttackStatusInput"];
+export type SecurityTelegram = S["SecurityTelegram"];
+export type SecurityTelegramCode = S["SecurityTelegramCode"];
 export type SecurityOutboundRuleInput = S["SecurityOutboundRuleInput"];
 
 type FindingsQuery = NonNullable<operations["listSecurityFindings"]["parameters"]["query"]>;
@@ -90,6 +98,61 @@ export const securityTimelineQuery = (id: string, window: string) =>
 
 export async function setSecurityFindingStatus(input: SecurityFindingStatusInput): Promise<string[]> {
   return unwrap(await api.POST("/api/v1/security/findings/status", { body: input })).changed;
+}
+
+// ---- Attacks, addresses and Telegram accounts (docs/contracts/security.md §13 and §14, D-174). An older server answers 404. ----
+
+export const securityAttacksQuery = (status: string | undefined, page: { limit: number; offset: number }) =>
+  queryOptions({
+    queryKey: ["security", "attacks", status ?? "", page],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/attacks", { params: { query: { status, ...page } }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: SECURITY_REFRESH_MS,
+  });
+
+export const securityAttackKey = (id: string) => ["security-attack", id] as const;
+
+/** One attack. Audited like a finding, so it is read once per visit. */
+export const securityAttackQuery = (id: string) =>
+  queryOptions({
+    queryKey: securityAttackKey(id),
+    queryFn: async () => unwrap(await api.GET("/api/v1/security/attacks/{id}", { params: { path: { id } } })),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { autoRefresh: false },
+  });
+
+export async function setSecurityAttackStatus(id: string, input: SecurityAttackStatusInput): Promise<SecurityAttackDetail> {
+  return unwrap(await api.POST("/api/v1/security/attacks/{id}/status", { params: { path: { id } }, body: input }));
+}
+
+export const securityAddressSettingsQuery = () =>
+  queryOptions({
+    queryKey: ["security", "addresses"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/addresses", { signal })),
+  });
+
+export async function updateSecurityAddressSettings(input: SecurityAddressSettingsInput): Promise<SecurityAddressSettings> {
+  return unwrap(await api.PUT("/api/v1/security/addresses", { body: input }));
+}
+
+/** While a code waits to be used, the answer is looked at often. */
+export const securityTelegramQuery = (waiting: boolean) =>
+  queryOptions({
+    queryKey: ["security", "telegram"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/telegram", { signal })),
+    refetchInterval: waiting ? 3_000 : SECURITY_REFRESH_MS,
+  });
+
+export async function createSecurityTelegramCode(channelId: string): Promise<SecurityTelegramCode> {
+  return unwrap(await api.POST("/api/v1/security/telegram/code", { body: { channel_id: channelId } }));
+}
+
+export async function deleteSecurityTelegramLink(userId: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/telegram/links/{user_id}", { params: { path: { user_id: userId } } }));
 }
 
 /** An empty user id clears the assignee. */

@@ -13020,11 +13020,8 @@ export interface components {
                 chat_id: string;
                 /** @description Topic of a forum group; absent or 0 = the chat itself */
                 message_thread_id?: number;
-                /**
-                 * @description Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Missing from older servers
-                 * @default false
-                 */
-                buttons: boolean;
+                /** @description Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Absent = off; missing from older servers */
+                buttons?: boolean;
             };
         };
         /** @description Write-only. slack/teams/webhook: url; webhook: hmac_secret; email: smtp_password; pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key; telegram: bot_token. */

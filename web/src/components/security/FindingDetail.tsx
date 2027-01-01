@@ -28,9 +28,11 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { translateOptional } from "@/i18n/dynamic";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { openInApp } from "@/lib/links";
 import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
+import { FindingAddresses, FindingContext } from "./FindingContext";
 import { FindingTimeline } from "./FindingTimeline";
 import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
 
@@ -39,6 +41,7 @@ export interface FindingDetailProps {
   onOpenHost: (hostId: string) => void;
   onOpenTrace: (traceId: string) => void;
   onOpenFinding: (id: string) => void;
+  onOpenAttack: (id: string) => void;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -95,7 +98,7 @@ export function FindingDetail({ id, ...open }: FindingDetailProps) {
   return <FindingView finding={q.data} {...open} />;
 }
 
-function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
+function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, onOpenAttack }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const uid = useId();
@@ -152,6 +155,14 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
           </span>
           <DeploymentLabel deployments={f.deployments} />
         </div>
+        {f.attack_id && (
+          <p className="text-sm" data-testid="finding-attack">
+            {t("security.attacks.partOf")}{" "}
+            <a href={`/security/attacks/${encodeURIComponent(f.attack_id)}`} className="text-primary underline underline-offset-2" onClick={(e) => openInApp(e, () => onOpenAttack(f.attack_id!))}>
+              {t("security.attacks.openAttack")}
+            </a>
+          </p>
+        )}
         {(f.deployments ?? []).length > 0 && (
           <p className="text-sm text-muted-foreground" data-testid="finding-deployments">
             {(f.deployments ?? []).map(deploymentText).join(", ")} · {t("security.deployment.hint")}
@@ -234,6 +245,9 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
           </div>
         </Section>
       )}
+
+      <FindingContext context={f.context} />
+      <FindingAddresses addresses={f.addresses} onOpenHost={onOpenHost} />
 
       <Section title={t("security.detail.about")}>
         {f.description && <OutsideText>{text?.description ?? f.description}</OutsideText>}

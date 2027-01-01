@@ -57,6 +57,7 @@ export function ChannelForm({ channel: initial, onDone, onGenerated, onSaved }: 
   const [botToken, setBotToken] = useState("");
   const [chatId, setChatId] = useState(tg0?.chat_id ?? "");
   const [threadId, setThreadId] = useState(tg0?.message_thread_id ? String(tg0.message_thread_id) : "");
+  const [buttons, setButtons] = useState(tg0?.buttons ?? false);
   const id = (n: string) => `${uid}-${n}`;
 
   const save = useMutation({
@@ -80,7 +81,7 @@ export function ChannelForm({ channel: initial, onDone, onGenerated, onSaved }: 
         };
         if (providerKey.trim()) input.secrets = { api_key: providerKey.trim() };
       } else if (type === "telegram") {
-        input.config = { telegram: { chat_id: chatId.trim(), ...(threadId.trim() ? { message_thread_id: Number(threadId) } : {}) } };
+        input.config = { telegram: { chat_id: chatId.trim(), ...(threadId.trim() ? { message_thread_id: Number(threadId) } : {}), ...(buttons ? { buttons } : {}) } };
         if (botToken.trim()) input.secrets = { bot_token: botToken.trim() };
       } else {
         if (url.trim()) input.secrets = { url: url.trim() };
@@ -222,6 +223,15 @@ export function ChannelForm({ channel: initial, onDone, onGenerated, onSaved }: 
           <Field id={id("thread")} label={t("alerts.channels.threadId")} hint={t("alerts.channels.threadIdHint")}>
             <Input id={id("thread")} inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={threadId} onChange={(e) => setThreadId(e.target.value)} aria-describedby={`${id("thread")}-hint`} />
           </Field>
+          <div className="flex flex-col gap-1 sm:col-span-3">
+            <label className="flex w-fit items-center gap-2 text-sm">
+              <input type="checkbox" checked={buttons} onChange={(e) => setButtons(e.target.checked)} aria-describedby={`${id("buttons")}-hint`} />
+              {t("alerts.channels.buttons")}
+            </label>
+            <p id={`${id("buttons")}-hint`} className="max-w-prose text-xs text-muted-foreground">
+              {t("alerts.channels.buttonsHint")}
+            </p>
+          </div>
           <details className="text-sm sm:col-span-3" data-testid="chat-id-help">
             <summary className="w-fit cursor-pointer text-primary hover:underline">{t("alerts.channels.chatIdHelp.title")}</summary>
             <ol className="mt-2 flex max-w-prose list-decimal flex-col gap-1 pl-5 text-muted-foreground">

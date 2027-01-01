@@ -7,6 +7,8 @@ import { useMe } from "@/api/account";
 import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
+import { AddressSettings } from "@/components/security/AddressSettings";
+import { AttackDetail, AttacksList } from "@/components/security/Attacks";
 import { ComplianceView } from "@/components/security/ComplianceView";
 import { ExceptionsList } from "@/components/security/ExceptionsList";
 import { FindingDetail } from "@/components/security/FindingDetail";
@@ -17,11 +19,14 @@ import { RulesManager } from "@/components/security/RulesManager";
 import { ScannerPanel } from "@/components/security/ScannerPanel";
 import { ScansTable } from "@/components/security/ScansTable";
 import { SensorsList } from "@/components/security/SensorsList";
+import { TelegramLinks } from "@/components/security/TelegramLinks";
 import { EmptyState, LoadingState } from "@/components/StateViews";
 import type { FindingsSearch } from "@/lib/security";
 
 const findingsRoute = getRouteApi("/app/security/findings");
 const findingRoute = getRouteApi("/app/security/findings/$id");
+const attacksRoute = getRouteApi("/app/security/attacks");
+const attackRoute = getRouteApi("/app/security/attacks/$id");
 const exceptionsRoute = getRouteApi("/app/security/exceptions");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
@@ -71,15 +76,64 @@ export function SecurityLayout() {
   );
 }
 
+/** Findings one by one, or as attacks. */
+function FindingsNav() {
+  const { t } = useTranslation();
+  const link = "rounded-md border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-medium data-[status=active]:text-foreground";
+  return (
+    <nav aria-label={t("security.attacks.view")} className="flex gap-2">
+      <Link to="/security/findings" className={link}>
+        {t("security.attacks.single")}
+      </Link>
+      <Link to="/security/attacks" className={link}>
+        {t("security.attacks.title")}
+      </Link>
+    </nav>
+  );
+}
+
+export function SecurityAttacksPage() {
+  const { status } = attacksRoute.useSearch();
+  const navigate = useNavigate({ from: "/security/attacks" });
+  return (
+    <div className="flex flex-col gap-3">
+      <FindingsNav />
+      <AttacksList
+        status={status ?? "active"}
+        onStatus={(s) => void navigate({ search: (prev) => ({ ...prev, status: s === "active" ? undefined : s }), replace: true })}
+        onOpen={(id) => void navigate({ to: "/security/attacks/$id", params: { id } })}
+      />
+    </div>
+  );
+}
+
+export function SecurityAttackPage() {
+  const { t } = useTranslation();
+  const { id } = attackRoute.useParams();
+  const navigate = useNavigate();
+  return (
+    <div className="flex flex-col gap-3">
+      <Link to="/security/attacks" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        {t("security.attacks.back")}
+      </Link>
+      <AttackDetail key={id} id={id} onOpenFinding={(finding) => void navigate({ to: "/security/findings/$id", params: { id: finding } })} />
+    </div>
+  );
+}
+
 export function SecurityFindingsPage() {
   const search = findingsRoute.useSearch();
   const navigate = useNavigate({ from: "/security/findings" });
   return (
-    <FindingsList
-      search={search}
-      onSearch={(patch: Partial<FindingsSearch>) => void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })}
-      onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
-    />
+    <div className="flex flex-col gap-3">
+      <FindingsNav />
+      <FindingsList
+        search={search}
+        onSearch={(patch: Partial<FindingsSearch>) => void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })}
+        onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
+      />
+    </div>
   );
 }
 
@@ -93,7 +147,7 @@ export function SecurityFindingPage() {
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("security.detail.back")}
       </Link>
-      <FindingDetail key={id} id={id} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} onOpenTrace={(traceId) => void navigate({ to: "/traces/$traceId", params: { traceId } })} onOpenFinding={(other) => void navigate({ to: "/security/findings/$id", params: { id: other } })} />
+      <FindingDetail key={id} id={id} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} onOpenTrace={(traceId) => void navigate({ to: "/traces/$traceId", params: { traceId } })} onOpenFinding={(other) => void navigate({ to: "/security/findings/$id", params: { id: other } })} onOpenAttack={(attack) => void navigate({ to: "/security/attacks/$id", params: { id: attack } })} />
     </div>
   );
 }
@@ -130,7 +184,13 @@ export function SecurityRulesPage() {
 }
 
 export function SecuritySettingsPage() {
-  return <FindingSettings />;
+  return (
+    <div className="flex flex-col gap-4">
+      <FindingSettings />
+      <AddressSettings />
+      <TelegramLinks />
+    </div>
+  );
 }
 
 export function SecurityScannerPage() {

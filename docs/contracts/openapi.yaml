@@ -17638,9 +17638,8 @@ components:
               description: Topic of a forum group; absent or 0 = the chat itself
             buttons:
               type: boolean
-              default: false
               description: >-
-                Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Missing from older servers
+                Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Absent = off; missing from older servers
 
     AlertChannelSecrets:
       type: object
