@@ -154,11 +154,17 @@ func (a *applier) handle(ctx context.Context, req Request) {
 			a.reject("%s exists: this host opted out", a.o.OptOutFile)
 			return
 		}
-		if exists && !fleet {
+		if exists && !fleet && !a.packaged() {
 			a.reject("%s exists and was not installed by this agent; leaving it alone", a.root)
 			return
 		}
 		a.install(ctx, req)
+	case ActionRollback:
+		if !fleet {
+			a.reject("%s was not installed by this agent; leaving it alone", a.root)
+			return
+		}
+		a.rollback(ctx, req.Version)
 	case ActionUninstall:
 		a.st.Operation = OpUninstall
 		if !exists {
@@ -173,6 +179,82 @@ func (a *applier) handle(ctx context.Context, req Request) {
 	default:
 		a.reject("unknown action %q", update.Truncate(req.Action, 32))
 	}
+}
+
+// packaged reports whether the .deb or .rpm of a component that takes over packages is installed: its program is at the top of the root.
+func (a *applier) packaged() bool {
+	return a.c.TakesOverPackage && a.o.Sys.TrustedFile(filepath.Join(a.root, a.c.Binary)) == nil
+}
+
+// usePackage goes back to the packaged version and removes what this agent added next to it.
+func (a *applier) usePackage(ctx context.Context) error {
+	tmp := filepath.Join(a.root, fmt.Sprintf(".current.%d.tmp", os.Getpid()))
+	os.Remove(tmp)
+	if err := os.Symlink(".", tmp); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, filepath.Join(a.root, "current")); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	update.SyncDir(a.root)
+	// The package's own unit is in /usr/lib; ours in /etc hides it.
+	if err := os.Remove(a.sysPath("/etc/systemd/system/" + a.c.UnitName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	for _, p := range []string{"versions", MarkerFile} {
+		if err := os.RemoveAll(filepath.Join(a.root, p)); err != nil {
+			return err
+		}
+	}
+	if !a.systemdRunning() {
+		return nil
+	}
+	if err := a.run(ctx, "systemctl", "daemon-reload"); err != nil {
+		return err
+	}
+	return a.start(ctx)
+}
+
+// rollback goes back from a version that was installed but did not stay up (Manager.verify). The version comes from the root-owned status and
+// not from the request; "" = there was none but the package.
+func (a *applier) rollback(ctx context.Context, want string) {
+	a.st.Operation = OpRollback
+	bad, prev := a.st.Version, a.prev.Previous
+	if want != prev {
+		a.reject("the version before this one is %q, not %q", prev, update.Truncate(want, 64))
+		return
+	}
+	a.st.Previous = ""
+	if prev == "" {
+		if !a.packaged() {
+			a.reject("there is no version to go back to")
+			return
+		}
+		if err := a.usePackage(ctx); err != nil {
+			a.st.Result, a.st.Error = ResultFailed, update.Truncate("packaged version: "+err.Error(), 1024)
+			return
+		}
+		a.st.Result, a.st.Version = ResultRolledBack, ""
+		return
+	}
+	if !validVersion(prev) || !a.trustedVersion(prev) {
+		a.reject("version %q is not there any more", prev)
+		return
+	}
+	if err := a.switchCurrent(prev); err != nil {
+		a.st.Result, a.st.Error = ResultFailed, update.Truncate(err.Error(), 1024)
+		return
+	}
+	a.st.Version = prev
+	if ok, d := a.enable(ctx, prev); !ok {
+		a.st.Result, a.st.Error = ResultFailed, update.Truncate(d, 1024)
+		return
+	}
+	if bad != "" && bad != prev {
+		os.RemoveAll(filepath.Join(a.root, "versions", bad))
+	}
+	a.st.Result = ResultRolledBack
 }
 
 func (a *applier) install(ctx context.Context, req Request) {
@@ -265,6 +347,13 @@ func (a *applier) install(ctx context.Context, req Request) {
 			return
 		}
 	}
+	if a.packaged() {
+		if err := a.usePackage(ctx); err != nil {
+			a.st.Error = update.Truncate(detail+"; packaged version: "+err.Error(), 1024)
+		}
+		a.st.Result, a.st.Version, a.st.Previous = ResultRolledBack, "", ""
+		return
+	}
 	a.disable(ctx)
 	os.RemoveAll(a.root)
 	a.st.Result, a.st.Version, a.st.Previous = ResultFailed, "", ""
@@ -334,14 +423,25 @@ func (a *applier) enable(ctx context.Context, ver string) (bool, string) {
 		// No systemd here: the files are in place and nothing else can be checked.
 		return true, ""
 	}
-	if err := a.run(ctx, "systemctl", "enable", "--now", a.c.UnitName); err != nil {
-		return false, "systemctl enable --now " + a.c.UnitName + ": " + err.Error()
+	if err := a.start(ctx); err != nil {
+		return false, err.Error()
+	}
+	return true, ""
+}
+
+// start enables the unit and starts what current points at now. Restart, because after an upgrade the version before is still running. Without the order
+// of units, because this runs while the infra agent's own unit is starting: a unit that comes after it would wait for this step, and this step for it.
+func (a *applier) start(ctx context.Context) error {
+	for _, args := range [][]string{{"enable", a.c.UnitName}, {"--job-mode=ignore-dependencies", "restart", a.c.UnitName}} {
+		if err := a.run(ctx, "systemctl", args...); err != nil {
+			return fmt.Errorf("systemctl %s: %w", strings.Join(args, " "), err)
+		}
 	}
 	if err := a.run(ctx, "systemctl", "is-active", "--quiet", a.c.UnitName); err != nil {
-		return false, a.c.UnitName + " is not running after start: " + err.Error()
+		return fmt.Errorf("%s is not running after start: %w", a.c.UnitName, err)
 	}
 	a.st.Unit = a.c.UnitName
-	return true, ""
+	return nil
 }
 
 // account creates the user the unit runs as.
@@ -381,7 +481,7 @@ func (a *applier) installUnit(ctx context.Context, ver string) error {
 	usr := "/usr/lib/systemd/system/" + a.c.UnitName
 	target := ""
 	switch {
-	case a.exists(usr):
+	case a.exists(usr) && !a.c.TakesOverPackage:
 		// The .deb/.rpm owns that unit. This agent installs into its own root and never fights the package
 		// manager; a host with both is left to the operator (drop-ins: systemctl edit).
 		return fmt.Errorf("%s belongs to the package manager; not modified", usr)
@@ -413,6 +513,15 @@ func (a *applier) installUnit(ctx context.Context, ver string) error {
 }
 
 func (a *applier) uninstall(ctx context.Context) {
+	if a.packaged() {
+		// What the package brought is the package manager's to remove.
+		if err := a.usePackage(ctx); err != nil {
+			a.st.Result, a.st.Error = ResultFailed, update.Truncate(err.Error(), 1024)
+			return
+		}
+		a.st.Result, a.st.Version, a.st.Previous = ResultUninstalled, "", ""
+		return
+	}
 	a.disable(ctx)
 	if err := os.RemoveAll(a.root); err != nil {
 		a.st.Result, a.st.Error = ResultFailed, update.Truncate(err.Error(), 1024)

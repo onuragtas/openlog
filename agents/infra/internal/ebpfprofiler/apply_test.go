@@ -41,7 +41,7 @@ func TestApplyInstallUpgradePrune(t *testing.T) {
 	if err != nil || !strings.Contains(string(unit), "profiler 1.0.0") {
 		t.Fatalf("unit = %q %v", unit, err)
 	}
-	for _, cmd := range []string{"systemctl daemon-reload", "systemctl enable --now " + UnitName, "systemctl is-active --quiet " + UnitName} {
+	for _, cmd := range []string{"systemctl daemon-reload", "systemctl enable " + UnitName, "systemctl --job-mode=ignore-dependencies restart " + UnitName, "systemctl is-active --quiet " + UnitName} {
 		if !e.ran(cmd) {
 			t.Fatalf("%q not run; ran %v", cmd, e.runLog)
 		}

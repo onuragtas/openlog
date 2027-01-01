@@ -7,6 +7,10 @@
 set -e
 
 ROOT=/opt/openlog/security-agent
+# The infra agent keeps the sensor current (docs/contracts/security-sensor.md §8) and then has the unit of the newer version in /etc.
+if [ -f "$ROOT/.managed-by-openlog-infra-agent" ]; then
+	case "$1" in remove | 0 | purge) rm -f /etc/systemd/system/openlog-security-agent.service ;; esac
+fi
 
 case "$1" in
 remove | 0)

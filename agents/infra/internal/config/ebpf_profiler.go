@@ -10,6 +10,9 @@ const (
 	EBPFProfilerModeOff    = "off"
 	EBPFProfilerModeManual = "manual"
 	EBPFProfilerModeAuto   = "auto"
+	// EBPFProfilerModeUpdate keeps current what is installed, and never installs it. Only for a component whose packages can be taken over (the security
+	// sensor).
+	EBPFProfilerModeUpdate = "update"
 )
 
 // EBPFProfilerVersionAgent tracks the infra agent's own version.
@@ -56,8 +59,16 @@ func (p *EBPFProfilerConfig) validate(name string) []error {
 	var errs []error
 	switch p.Mode {
 	case EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto:
+	case EBPFProfilerModeUpdate:
+		if name != "security_agent" {
+			errs = append(errs, fmt.Errorf("%s.mode must be %q, %q or %q", name, EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto))
+		}
 	default:
-		errs = append(errs, fmt.Errorf("%s.mode must be %q, %q or %q", name, EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto))
+		modes := fmt.Sprintf("%q, %q or %q", EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto)
+		if name == "security_agent" {
+			modes = fmt.Sprintf("%q, %q, %q or %q", EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeUpdate, EBPFProfilerModeAuto)
+		}
+		errs = append(errs, fmt.Errorf("%s.mode must be %s", name, modes))
 	}
 	if p.Version == "" {
 		errs = append(errs, fmt.Errorf("%s.version must be %q or a version", name, EBPFProfilerVersionAgent))

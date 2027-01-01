@@ -151,7 +151,9 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 `.deb`, `.rpm` and a tarball are built, listed in the signed release manifest (component `security-agent`) and verified like those of the eBPF profiler ([ebpf-profiler.md](ebpf-profiler.md)):
 
 - `install.sh --with-security-agent` installs the package. Never without that flag.
-- `security_agent.mode: auto` in the infra agent's configuration installs the tarball and keeps it at the infra agent's version, with the verification, health check and rollback of D-149. The default, `manual`, does nothing; `off` removes what it installed. An installation made by a package is left alone. The fleet page does not control it yet.
+- **It updates itself.** Where a sensor is installed, by whatever means, the infra agent keeps it at its own version: it downloads the signed release, and the privileged step of its next start verifies it again, switches to it and restarts the sensor. Rules and checks of a new version are active at once.
+  A package's files stay as they are; newer versions are put next to them (`versions/<v>`), and the unit of the newest one goes to `/etc/systemd/system`. A version that does not start, or does not stay up for `health_check_after` (2 minutes), is replaced by the one before it, or by the packaged one, and is not tried again.
+- `security_agent.mode` in the infra agent's configuration: `update` (default) does the above and never installs a sensor by itself; `auto` also installs it where there is none; `manual` leaves it alone; `off` goes back to the packaged version, or removes what the agent installed. The fleet page does not control it yet.
 
 | Variable (`/etc/openlog-security-agent/openlog-security-agent.env`) | Default |
 |---|---|
@@ -181,4 +183,4 @@ In one of these runs the sensor went over its budget for a minute (2.1% of a CPU
 findings about files and processes.
 
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
-millions of files; the installation through `security_agent.mode: auto` on a real machine (its code is covered by unit tests). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.
+millions of files; a first installation through `security_agent.mode: auto` (updates are tested under systemd by `agents/infra/test/update/component.sh`). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.

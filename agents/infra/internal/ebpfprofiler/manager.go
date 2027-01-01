@@ -298,13 +298,15 @@ func (m *Manager) Report() Report {
 
 func (m *Manager) statusLocked() (string, string) {
 	switch {
-	case m.managed == ManagedPackage || m.managed == ManagedManual:
+	case (m.managed == ManagedPackage && !m.takesOver(m.effectiveLocked())) || m.managed == ManagedManual:
 		return StatusUnmanaged, fmt.Sprintf("%s was not installed by the infra agent (install.sh installs the package by default) "+
 			"and is left alone; the package manager keeps it updated", m.o.Config.InstallRoot)
 	case m.st.Phase == StateFailed:
 		return StatusError, m.st.Error
 	case m.st.Phase == StateDownloading || m.st.Phase == StateRestarting:
 		return StatusStaged, ""
+	case m.current == "" && m.packaged():
+		return StatusInstalled, ""
 	case m.current == "":
 		return StatusNotFound, ""
 	case !m.active && m.o.OS == "linux":
@@ -380,8 +382,14 @@ func (m *Manager) Evaluate(ctx context.Context) {
 		return
 	}
 	// An installation this agent did not make belongs to the package manager or to a person.
-	if managed == ManagedPackage || managed == ManagedManual {
+	if (managed == ManagedPackage && !m.takesOver(e)) || managed == ManagedManual {
 		return
+	}
+	if e.mode == config.EBPFProfilerModeUpdate {
+		if managed == ManagedNone {
+			return // nobody asked for it on this host
+		}
+		e.mode = config.EBPFProfilerModeAuto
 	}
 	switch e.mode {
 	case config.EBPFProfilerModeOff:
@@ -404,10 +412,27 @@ func (m *Manager) Evaluate(ctx context.Context) {
 	}
 }
 
+// takesOver reports whether an installation made by the package is kept current by this agent: it has to be one, and the host's configuration has to
+// leave that to the agent.
+func (m *Manager) takesOver(e effective) bool {
+	if !m.o.Component.TakesOverPackage || (e.mode != config.EBPFProfilerModeUpdate && e.mode != config.EBPFProfilerModeAuto) {
+		return false
+	}
+	return m.packaged()
+}
+
+func (m *Manager) packaged() bool {
+	fi, err := os.Lstat(filepath.Join(m.o.Config.InstallRoot, m.o.Component.Binary))
+	return m.o.Component.TakesOverPackage && err == nil && fi.Mode().IsRegular()
+}
+
 func (m *Manager) mayRestart() bool { return m.o.CanRestart == nil || m.o.CanRestart() }
 
 // blocked: a rolled back version is never retried automatically, a failed one not within FailedRetryDelay.
 func (m *Manager) blocked(st State, target string) bool {
+	if st.Action == ActionRollback && st.Failed == target {
+		return st.Phase == StateRolledBack || m.o.Now().Sub(st.ChangedAt) < FailedRetryDelay
+	}
 	if st.Version != target || (st.Action != ActionInstall && st.Action != ActionRollback) {
 		return false
 	}
@@ -547,11 +572,11 @@ func (m *Manager) releaseAvailable(e effective) bool {
 func (m *Manager) request(ctx context.Context, action, op, version string) {
 	id := newID()
 	m.mu.Lock()
-	keepErr := ""
+	keepErr, failed := "", ""
 	if action == ActionRollback {
-		keepErr = m.st.Error
+		keepErr, failed = m.st.Error, m.st.Version
 	}
-	m.st = State{RequestID: id, Action: action, Operation: op, Version: version, Error: keepErr}
+	m.st = State{RequestID: id, Action: action, Operation: op, Version: version, Failed: failed, Error: keepErr}
 	m.mu.Unlock()
 	m.handOver(ctx, id, action, version)
 }
@@ -622,7 +647,7 @@ func (m *Manager) verify(ctx context.Context) {
 		prev = m.status.Previous
 	}
 	m.mu.Unlock()
-	if prev != "" && m.mayRestart() {
+	if (prev != "" || m.packaged()) && m.mayRestart() {
 		m.request(ctx, ActionRollback, OpRollback, prev)
 	}
 }
