@@ -142,8 +142,10 @@ func (s *Server) operatorRoutes(mux *http.ServeMux) {
 	super("GET /api/v1/operator/orgs/{org}", s.operatorGetOrg)
 	super("POST /api/v1/operator/orgs/{org}/suspend", s.operatorSuspend)
 	super("POST /api/v1/operator/orgs/{org}/unsuspend", s.operatorUnsuspend)
-	super("POST /api/v1/operator/orgs/{org}/allow-scanner", s.operatorScanner(true))
-	super("POST /api/v1/operator/orgs/{org}/deny-scanner", s.operatorScanner(false))
+	super("POST /api/v1/operator/orgs/{org}/allow-scanner", s.operatorAllow(s.saas.d.Store.SetScannerAllowed, true))
+	super("POST /api/v1/operator/orgs/{org}/deny-scanner", s.operatorAllow(s.saas.d.Store.SetScannerAllowed, false))
+	super("POST /api/v1/operator/orgs/{org}/allow-reviewer", s.operatorAllow(s.saas.d.Store.SetReviewerAllowed, true))
+	super("POST /api/v1/operator/orgs/{org}/deny-reviewer", s.operatorAllow(s.saas.d.Store.SetReviewerAllowed, false))
 	super("POST /api/v1/operator/orgs/{org}/trial", s.operatorTrial)
 	super("POST /api/v1/operator/orgs/{org}/reset-quota-notifications", s.operatorResetNotifications)
 	super("POST /api/v1/operator/orgs/{org}/force-logout", s.operatorForceLogout)
@@ -327,14 +329,14 @@ type trialRequest struct {
 	Reason string `json:"reason"`
 }
 
-// operatorScanner lets an organization use the scanner in an installation that is open to others, or ends it (D-171).
-func (s *Server) operatorScanner(allowed bool) usageFunc {
+// operatorAllow lets an organization use something of the operator's, or ends it: the scanner (D-171), the reviewer (D-184).
+func (s *Server) operatorAllow(set func(ctx context.Context, ref string, allowed bool, reason string, a operator.Actor) (operator.Lifecycle, error), allowed bool) usageFunc {
 	return func(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
 		reason, err := s.decodeReason(r)
 		if err != nil {
 			return err
 		}
-		l, err := s.saas.d.Store.SetScannerAllowed(r.Context(), r.PathValue("org"), allowed, reason, s.operatorActor(r, p))
+		l, err := set(r.Context(), r.PathValue("org"), allowed, reason, s.operatorActor(r, p))
 		if err != nil {
 			return err
 		}

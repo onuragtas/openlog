@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -41,7 +42,8 @@ func reviewError(err error) error {
 	case errors.Is(err, security.ErrReviewLimit), errors.Is(err, security.ErrReviewTestTooSoon):
 		return &apiError{http.StatusTooManyRequests, "resource_exhausted", err.Error()}
 	case errors.Is(err, security.ErrReviewsOff), errors.Is(err, security.ErrReviewActive), errors.Is(err, security.ErrReviewNoSecretsKey),
-		errors.Is(err, security.ErrReviewNoKey), errors.Is(err, security.ErrReviewKeyUnread):
+		errors.Is(err, security.ErrReviewNoKey), errors.Is(err, security.ErrReviewKeyUnread), errors.Is(err, security.ErrNoReviewer), errors.Is(err, security.ErrReviewerNotReady),
+		errors.Is(err, security.ErrReviewerNotAllowed), errors.Is(err, security.ErrReviewerNotSetUp):
 		return &apiError{http.StatusConflict, "failed_precondition", err.Error()}
 	}
 	return err
@@ -81,17 +83,27 @@ type reviewSettingsJSON struct {
 	SecretsConfigured bool              `json:"secrets_configured"`
 	// Gateway: the operator sends requests through an address of their own instead of to api.anthropic.com.
 	Gateway bool `json:"gateway"`
+
+	// Provider is who makes the reviews: api or own (security_reviewer.go).
+	Provider string           `json:"provider"`
+	Own      *ownReviewerJSON `json:"own"`
 }
 
-func (s *Server) reviewSettingsResponse(x *security.ReviewSettings) reviewSettingsJSON {
-	out := reviewSettingsJSON{Enabled: x.Enabled, Active: x.Active() && !x.KeyUnreadable, Automatic: x.Automatic, Questions: x.Questions, Model: x.Model, Language: x.Language, DailyLimit: x.DailyLimit,
+func (s *Server) writeReviewSettings(ctx context.Context, w http.ResponseWriter, x *security.ReviewSettings) error {
+	own, err := s.ownReviewerResponse(ctx, x)
+	if err != nil {
+		return err
+	}
+	out := reviewSettingsJSON{Enabled: x.Enabled, Active: x.Usable(), Automatic: x.Automatic, Questions: x.Questions, Model: x.Model, Language: x.Language, DailyLimit: x.DailyLimit,
 		UsedToday: x.Used, APIKeySet: x.KeySet, APIKeySetAt: optTime(x.KeySetAt), APIKeySetByEmail: x.KeyEmail, APIKeyUnreadable: x.KeyUnreadable,
 		ConsentVersion: x.ConsentVersion, RequiredConsentVersion: security.ReviewConsentVersion, ConsentEmail: x.ConsentEmail, ConsentAt: optTime(x.ConsentAt),
-		Models: []reviewModelJSON{}, SecretsConfigured: s.security.SecretsConfigured(), Gateway: s.reviews.BaseURL != ""}
+		Models: []reviewModelJSON{}, SecretsConfigured: s.security.SecretsConfigured(), Gateway: s.reviews.BaseURL != "",
+		Provider: x.Provider, Own: own}
 	for _, m := range security.ReviewModels {
 		out.Models = append(out.Models, reviewModelJSON{m.ID, m.Name})
 	}
-	return out
+	writeJSON(w, http.StatusOK, out)
+	return nil
 }
 
 func (s *Server) getReviewSettings(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -99,8 +111,7 @@ func (s *Server) getReviewSettings(w http.ResponseWriter, r *http.Request, p *au
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, s.reviewSettingsResponse(x))
-	return nil
+	return s.writeReviewSettings(r.Context(), w, x)
 }
 
 func (s *Server) updateReviewSettings(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -112,33 +123,48 @@ func (s *Server) updateReviewSettings(w http.ResponseWriter, r *http.Request, p 
 		Language       string  `json:"language"`
 		DailyLimit     int     `json:"daily_limit"`
 		APIKey         *string `json:"api_key"`
+		Provider       *string `json:"provider"`
 		ConsentVersion int     `json:"consent_version"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	questions := false
+	old, err := s.security.ReviewSettings(r.Context(), p.OrgID)
+	if err != nil {
+		return err
+	}
+	// A console that does not know a setting leaves it as it is.
+	questions, provider := old.Questions, old.Provider
 	if in.Questions != nil {
 		questions = *in.Questions
-	} else { // a console that does not know the setting leaves it as it is
-		old, err := s.security.ReviewSettings(r.Context(), p.OrgID)
-		if err != nil {
-			return err
-		}
-		questions = old.Questions
 	}
-	x, err := s.security.UpdateReviewSettings(r.Context(), p.OrgID, security.ReviewSettings{Enabled: in.Enabled, Automatic: in.Automatic, Questions: questions, Model: in.Model,
+	if in.Provider != nil {
+		provider = *in.Provider
+	} else if provider != security.ProviderAPI {
+		in.ConsentVersion = 0 // it showed the other text
+	}
+	x, err := s.security.UpdateReviewSettings(r.Context(), p.OrgID, security.ReviewSettings{Provider: provider, Enabled: in.Enabled, Automatic: in.Automatic, Questions: questions, Model: in.Model,
 		Language: in.Language, DailyLimit: in.DailyLimit}, in.APIKey, in.ConsentVersion, s.securityActor(r, p))
 	if err != nil {
 		return reviewError(err)
 	}
-	writeJSON(w, http.StatusOK, s.reviewSettingsResponse(x))
-	return nil
+	return s.writeReviewSettings(r.Context(), w, x)
 }
 
 // testReviewSettings tries the stored key with a request that holds nothing of the organization. That it failed is an answer and not an
 // error of this server.
 func (s *Server) testReviewSettings(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	set, err := s.security.ReviewSettings(r.Context(), p.OrgID)
+	if err != nil {
+		return err
+	}
+	if set.Provider == security.ProviderOwn { // the reviewer asks for it in a few seconds; the settings then say how it ended
+		if err := s.security.RequestReviewerTest(r.Context(), p.OrgID, s.securityActor(r, p)); err != nil {
+			return reviewError(err)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "pending": true, "model": "", "milliseconds": 0, "error_code": "", "error": ""})
+		return nil
+	}
 	key, model, err := s.security.ReviewTestKey(r.Context(), p.OrgID, s.securityActor(r, p))
 	if err != nil {
 		return reviewError(err)
@@ -242,7 +268,13 @@ func (s *Server) writeReviews(w http.ResponseWriter, r *http.Request, p *auth.Pr
 	for i := range list {
 		out = append(out, reviewResponse(&list[i]))
 	}
-	writeJSON(w, status, map[string]any{"active": set.Active() && !set.KeyUnreadable, "used_today": set.Used, "daily_limit": set.DailyLimit, "reviews": out,
+	problem := "" // of an own reviewer: said at once, instead of after nobody took the review
+	if set.Provider == security.ProviderOwn && set.Active() {
+		if problem, err = s.security.ReviewerProblem(r.Context()); err != nil {
+			return err
+		}
+	}
+	writeJSON(w, status, map[string]any{"active": set.Usable(), "problem": problem, "used_today": set.Used, "daily_limit": set.DailyLimit, "reviews": out,
 		"notes": reviewNotesResponse(notes)})
 	return nil
 }

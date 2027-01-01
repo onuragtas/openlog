@@ -10,7 +10,7 @@ import (
 	"github.com/onuragtas/openlog/internal/security"
 )
 
-// Claude in the chat (docs/contracts/security-review.md §10, D-177): a button that asks for a review of the finding, and questions. Both are only
+// Reviews in the chat (docs/contracts/security-review.md §10, D-177): a button that asks for a review of the finding, and questions. Both are only
 // queued here. Another process works on them, and the answer comes back through the outbox as a reply, so nothing waits in this one.
 
 // ButtonReview asks for a review with AI.
@@ -20,7 +20,7 @@ const ButtonReview = "review"
 func (b *Bots) OfferReviews() {
 	b.o.Findings.AddMessageButton(security.MessageButton{ID: ButtonReview, Label: "Review with AI", On: func(ctx context.Context, orgID string) (bool, error) {
 		set, err := b.o.Findings.ReviewSettings(ctx, orgID)
-		return err == nil && set.Active() && !set.KeyUnreadable, err
+		return err == nil && set.Usable(), err
 	}})
 	b.Handle(ButtonReview, b.review)
 }
@@ -36,7 +36,7 @@ func (b *Bots) review(ctx context.Context, p Press) (Done, error) {
 		}
 		return Done{}, err
 	}
-	return Done{Toast: "Claude is looking. The verdict comes as a reply", Line: "🔎 " + p.Name + " asked for a review with AI: " + clip(f.Title, 100)}, nil
+	return Done{Toast: "The review was asked for. The verdict comes as a reply", Line: "🔎 " + p.Name + " asked for a review with AI: " + clip(f.Title, 100)}, nil
 }
 
 // refusal explains why nothing was asked; "" = the error is not one of these.
@@ -53,6 +53,10 @@ func refusal(err error) string {
 		return "Another question is being answered. Ask again when its answer is there"
 	case errors.Is(err, security.ErrReviewLimit):
 		return "The limit of reviews and questions in 24 hours is reached"
+	case errors.Is(err, security.ErrNoReviewer):
+		return "No reviewer is connected, so nobody could answer. Security > Settings says what to do"
+	case errors.Is(err, security.ErrReviewerNotReady):
+		return "The reviewer cannot work yet. Security > Settings says what is missing"
 	case errors.Is(err, security.ErrReviewKeyUnread):
 		return "The Anthropic API key cannot be read. Enter it again in Security > Settings"
 	case errors.As(err, &invalid):
@@ -79,7 +83,7 @@ func (b *Bots) ask(ctx context.Context, here []alert.Channel, m *notify.Telegram
 		}
 		err = b.o.Findings.AskQuestion(ctx, c.OrgID, question, follows, security.ReplyTo{ChannelID: c.ID, MessageID: m.MessageID, ThreadID: m.ThreadID}, actor)
 		if err == nil {
-			answer("[openlog] Claude is looking. The answer comes as a reply.")
+			answer("[openlog] The question was passed on. The answer comes as a reply.")
 			return false, nil
 		}
 		text := refusal(err)
@@ -108,7 +112,7 @@ func (b *Bots) helpText(ctx context.Context, orgID string) (string, error) {
 	}
 	lines := []string{"[openlog] In this chat you can:", "/status - open findings by severity, and silent hosts", "/findings - the most severe open findings"}
 	if set.QuestionsActive() {
-		lines = append(lines, "/ask <question> - ask Claude about your hosts and findings, for example: /ask who logged in to web-1 last night? (/sor does the same)",
+		lines = append(lines, "/ask <question> - ask the AI about your hosts and findings, for example: /ask who logged in to web-1 last night? (/sor does the same)",
 			"To go on, answer the message with the answer and begin with /ask again.")
 	}
 	lines = append(lines, "Under a finding: Acknowledge")

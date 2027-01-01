@@ -28,6 +28,8 @@ type Store struct {
 	keys      *secrets.Keyring // scan_config.go; nil = no secret can be stored
 	lists     listCache        // address_lists.go
 	buttons   []MessageButton  // notices.go
+	// review_own.go: whether the installation has a reviewer, and whether others can sign up to it.
+	reviewer, reviewerOpen bool
 }
 
 // NewStore wraps a pool. publicURL is the console's address for links in notifications ("" = no links).

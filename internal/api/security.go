@@ -82,6 +82,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	s.dmarcRoutes(route)        // security_dmarc.go (D-176)
 	s.originRoutes(route)       // security_origin.go (D-176)
 	s.reviewRoutes(route)       // security_review.go
+	s.reviewerRoutes(mux)       // security_reviewer.go: the side of openlog-reviewer (D-184)
 	s.blockRoutes(mux, route)   // blocks.go
 	s.attackRoutes(route)       // security_attacks.go
 }

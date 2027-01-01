@@ -86,7 +86,7 @@ func (s *Store) AskQuestion(ctx context.Context, orgID, text, follows string, to
 			return err
 		case !set.QuestionsActive():
 			return ErrQuestionsOff
-		case set.KeyUnreadable:
+		case set.keyUnreadable():
 			return ErrReviewKeyUnread
 		}
 		var asked, active bool
@@ -100,6 +100,9 @@ func (s *Store) AskQuestion(ctx context.Context, orgID, text, follows string, to
 		if active {
 			return ErrQuestionActive
 		}
+		if err := s.reviewerReady(ctx, tx, set, now); err != nil {
+			return err
+		}
 		used, err := reviewsUsed(ctx, tx, orgID, now)
 		if err != nil {
 			return err
@@ -108,26 +111,26 @@ func (s *Store) AskQuestion(ctx context.Context, orgID, text, follows string, to
 			return ErrReviewLimit
 		}
 		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO security_questions (org_id, reply_channel_id, reply_message_id, reply_thread_id, asked_by, asked_at, question, model, language, parent_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, (SELECT p.id FROM security_questions p WHERE $10 <> '' AND p.org_id = $1 AND p.reply_channel_id = $2 AND p.status = 'done'
+		if err := tx.QueryRow(ctx, `INSERT INTO security_questions (org_id, reply_channel_id, reply_message_id, reply_thread_id, asked_by, asked_at, question, model, language, provider, parent_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $11, (SELECT p.id FROM security_questions p WHERE $10 <> '' AND p.org_id = $1 AND p.reply_channel_id = $2 AND p.status = 'done'
 				AND starts_with(p.id::text, $10) ORDER BY p.asked_at DESC LIMIT 1)) RETURNING id::text`,
-			orgID, to.ChannelID, to.MessageID, to.ThreadID, nullID(a.UserID), now, text, set.Model, set.Language, follows).Scan(&id); err != nil {
+			orgID, to.ChannelID, to.MessageID, to.ThreadID, nullID(a.UserID), now, text, set.jobModel(), set.Language, follows, set.Provider).Scan(&id); err != nil {
 			return err
 		}
 		b := &pgx.Batch{}
-		audit(b, orgID, a, "security.question.ask", "security_question", id, map[string]any{"question": Clean(text, 500), "channel_id": to.ChannelID, "model": set.Model})
+		audit(b, orgID, a, "security.question.ask", "security_question", id, map[string]any{"question": Clean(text, 500), "channel_id": to.ChannelID, "model": set.jobModel(), "provider": set.Provider})
 		return tx.SendBatch(ctx, b).Close()
 	})
 }
 
 // claimQuestion takes a question that waits; nil = none.
-func (s *Store) claimQuestion(ctx context.Context, owner string, now time.Time) (*ReviewJob, error) {
-	j := &ReviewJob{Owner: owner, Question: &QuestionJob{}}
+func (s *Store) claimQuestion(ctx context.Context, owner, provider string, now time.Time) (*ReviewJob, error) {
+	j := &ReviewJob{Owner: owner, Provider: provider, StartedAt: now, Question: &QuestionJob{}}
 	var parent string
 	err := s.pool.QueryRow(ctx, `UPDATE security_questions r SET status = 'running', owner = $1, started_at = $2, lease_until = $3 FROM organizations o
-		WHERE o.id = r.org_id AND r.id = (SELECT q.id FROM security_questions q JOIN organizations oq ON oq.id = q.org_id AND oq.deleted_at IS NULL WHERE q.status = 'queued'
+		WHERE o.id = r.org_id AND r.id = (SELECT q.id FROM security_questions q JOIN organizations oq ON oq.id = q.org_id AND oq.deleted_at IS NULL WHERE q.status = 'queued' AND q.provider = $4
 			ORDER BY q.asked_at LIMIT 1 FOR UPDATE OF q SKIP LOCKED)
-		RETURNING r.id::text, r.org_id::text, o.tenant_id, r.model, r.language, r.question, coalesce(r.parent_id::text, '')`, owner, now, now.Add(reviewLease)).
+		RETURNING r.id::text, r.org_id::text, o.tenant_id, r.model, r.language, r.question, coalesce(r.parent_id::text, '')`, owner, now, now.Add(reviewLease), provider).
 		Scan(&j.ID, &j.OrgID, &j.TenantID, &j.Model, &j.Language, &j.Question.Text, &parent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
