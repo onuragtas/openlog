@@ -293,7 +293,7 @@ func (c ClickHouseContext) HostsWithAddresses(ctx context.Context, tenantID stri
 	if len(ids) == 0 {
 		return out, nil
 	}
-	names, err := sc.Query(ctx, sc.From(query.Hosts).Columns("host_id AS hid", "argMax(host_name, last_seen) AS hname").Where("host_id IN {hosts:Array(String)}").Param("hosts", ids).GroupBy("hid"))
+	names, err := sc.Query(ctx, sc.From(query.Hosts).Columns("host_id AS hid", "argMax(host_name, last_seen) AS hname").Where("host_id IN {ids:Array(String)}").Param("ids", ids).GroupBy("hid"))
 	if err != nil {
 		return nil, err
 	}

@@ -448,8 +448,11 @@ func (m *messages) notification(c alert.ChannelRef, part []told) alert.Notificat
 	}
 	// The attack is named when everything in the message belongs to it.
 	if a, ok := m.attacks[top.AttackID]; ok && !slices.ContainsFunc(part, func(x told) bool { return x.f.AttackID != top.AttackID }) {
-		ev.Attack = &notify.Attack{ID: a.ID, Severity: a.Severity, Findings: a.Findings, Hosts: a.HostNames, URL: m.s.link("/security/attacks/" + a.ID), Reason: raisedText(a.RaisedBy),
+		ev.Attack = &notify.Attack{ID: a.ID, Severity: a.Severity, Findings: a.Findings, Hosts: a.HostNames, URL: m.s.link("/security/attacks/" + a.ID),
 			Added: a.known && top.Severity != SeverityCritical && slices.Contains(bundledTypes, c.Type)}
+		if a.Severity != a.BaseSeverity { // nothing is above critical
+			ev.Attack.Reason = raisedText(a.RaisedBy)
+		}
 		if severityRank(a.Severity) < severityRank(severity) {
 			severity = a.Severity
 		}
@@ -593,8 +596,8 @@ func facts(f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
 		add("Last login", text)
 	}
 	process := c[CtxProcess]
-	if v := c[CtxProcessChain]; v != "" {
-		process += " (" + v + ")"
+	if _, parents, ok := strings.Cut(c[CtxProcessChain], " < "); ok {
+		process += ", started by " + parents
 	} else if v := c[CtxParent]; v != "" && process != "" {
 		process += ", started by " + path.Base(v)
 	}
