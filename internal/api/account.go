@@ -205,7 +205,7 @@ func meResponse(res auth.MeResult) meJSON {
 
 // ---- auth ----
 
-func (s *Server) authConfig(w http.ResponseWriter, _ *http.Request) error {
+func (s *Server) authConfig(w http.ResponseWriter, r *http.Request) error {
 	out := map[string]any{"mode": "static", "signup_enabled": false, "password_min_length": auth.MinPasswordLen,
 		"email_enabled": false, "email_verification_required": false, "captcha": nil, "sso_enabled": false}
 	if s.sso != nil { // sso.go: "Sign in with SSO" on the login page
@@ -213,9 +213,13 @@ func (s *Server) authConfig(w http.ResponseWriter, _ *http.Request) error {
 	}
 	if s.accounts != nil {
 		cfg := s.accounts.Config()
-		out["mode"], out["signup_enabled"] = "postgres", cfg.SignupEnabled
+		signup, err := s.accounts.SignupOpen(r.Context())
+		if err != nil {
+			s.log.Warn("cannot read whether sign-up is open; the sign-in page shows it as closed", "err", err)
+		}
+		out["mode"], out["signup_enabled"] = "postgres", signup
 		out["email_enabled"], out["email_verification_required"] = s.accounts.EmailEnabled(), cfg.RequireEmailVerification
-		if cfg.SignupEnabled && cfg.Captcha != nil {
+		if signup && cfg.Captcha != nil {
 			out["captcha"] = map[string]string{"provider": cfg.Captcha.Provider(), "site_key": cfg.Captcha.SiteKey()}
 		}
 	}

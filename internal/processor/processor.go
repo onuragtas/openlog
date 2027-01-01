@@ -167,6 +167,7 @@ type Processor struct {
 	relink     *relinkEnqueuer // relink.go
 	// patterns keeps the per-tenant log pattern clusters across chunks (internal/logpattern, D-128).
 	patterns *logpattern.Store
+	writes   writeHealth // writehealth.go
 }
 
 // New creates a processor. reg may be nil.
@@ -531,8 +532,12 @@ func (p *Processor) writeTables(ctx context.Context, c *chunk, values map[string
 			err := p.writer.Write(ictx, t, tok, Columns[t], block)
 			cancel()
 			if err != nil {
+				if ctx.Err() == nil {
+					p.writes.failed(err, p.now())
+				}
 				return err
 			}
+			p.writes.succeeded(p.now())
 			done[tok] = true
 			p.inserted.WithLabelValues(t).Add(float64(len(block)))
 		}
@@ -705,7 +710,9 @@ func (p *Processor) RunLagMonitor(ctx context.Context, interval time.Duration, f
 			}
 		} else {
 			cur := map[[2]string]bool{}
+			var waiting int64
 			for _, l := range lags {
+				waiting += max(l.Lag, 0)
 				k := [2]string{l.Topic, strconv.Itoa(int(l.Partition))}
 				cur[k] = true
 				p.lagRecords.WithLabelValues(k[0], k[1]).Set(float64(l.Lag))
@@ -716,6 +723,7 @@ func (p *Processor) RunLagMonitor(ctx context.Context, interval time.Duration, f
 				}
 			}
 			prev = cur
+			p.writes.observeLag(waiting, p.now())
 		}
 		select {
 		case <-ctx.Done():

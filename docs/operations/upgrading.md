@@ -12,7 +12,7 @@ Background: [plan §5](../plan/09-releases-updates.md), [contract §5–§6](../
 | Rule | What it means for you |
 |---|---|
 | One product version | Image, chart, UI and agents share `X.Y.Z`. Every binary reports it: `-version`, `/readyz` body (`"version"`), `GET /api/v1/version`, and the `X-Openlog-Version` header on every ingest, api and admin response (gRPC: `x-openlog-version` header metadata). |
-| `N` and `N+1` run together | During a rolling update pods of both versions share Kafka, ClickHouse and PostgreSQL. `make mixed-version` tests it; no CI workflow runs it yet. |
+| `N` and `N+1` run together | During a rolling update pods of both versions share Kafka, ClickHouse and PostgreSQL. `make mixed-version` tests it with two builds of the same commit, every night and on every push to master (`long-tests.yml`). |
 | Migrations are `expand` or `contract` | Every file in `migrations/postgres` and `schema/clickhouse` starts with `-- openlog:phase expand` or `-- openlog:phase contract`. Expand changes (new tables, nullable columns) are safe for the previous release and run **before** new code starts. Contract changes (drops, renames) declare `-- openlog:requires-all-at-least <version>` and run only when no older instance is alive. |
 | Upgrade path | A release's manifest may require `compatibility.min_upgrade_from`; older installations must upgrade through an intermediate release. `openlog-updater` picks that intermediate release automatically. |
 | Downgrades | Allowed down to the manifest's `rollback_floor` only because expand migrations stay; contract migrations of the newer release may already have run, so prefer restoring the backup for a real downgrade. |
@@ -125,9 +125,9 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATE_CHANNEL` | `stable` | `beta` also sees stable releases |
 | `OPENLOG_RELEASE_INDEX_URL` | GitHub latest `index.json` | mirror URL |
 | `OPENLOG_RELEASE_TRUSTED_KEYS_FILE` | – | extra public keys (release images have the official keys compiled in) |
-| `OPENLOG_UPDATER_INTERVAL` | `1h` | check interval |
+| `OPENLOG_UPDATER_INTERVAL` | `1h` | check interval; also in the console, **Settings → Server**, unless it is set to something other than `1h` here |
 | `OPENLOG_UPDATER_REQUEST_POLL` | `10s` | how often "Check now" / "Update now" requests from the UI are read from PostgreSQL (`update_requests`) |
-| `OPENLOG_UPDATER_MAINTENANCE_WINDOW` | – (any time) | UTC, e.g. `sat,sun 02:00-05:00; mon-fri 03:00-03:30` (`*` = every day; `end <= start` crosses midnight) |
+| `OPENLOG_UPDATER_MAINTENANCE_WINDOW` | – (any time) | UTC, also in the console unless set here, e.g. `sat,sun 02:00-05:00; mon-fri 03:00-03:30` (`*` = every day; `end <= start` crosses midnight) |
 | `OPENLOG_UPDATER_HEALTH_TIMEOUT` | `5m` | how long the new version has to become ready |
 | `OPENLOG_UPDATER_SERVICES` | `openlog` | compose services to recreate |
 | `OPENLOG_UPDATER_HEALTH_URLS` | `http://openlog:9464/readyz` | must return 200 with the target version |
@@ -137,6 +137,7 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATER_COMPOSE_DIR` | directory of `OPENLOG_UPDATER_ENV_FILE` (`/compose`) | the compose project directory as mounted in the updater |
 | `OPENLOG_UPDATER_COMPOSE_SYNC` | `auto` | `auto`: install-server.sh installations get the verified compose files of each installed version ([below](#compose-files)); `off`: compose files are never changed |
 | `OPENLOG_UPDATER_SELF_UPDATE` | `auto` | after a successful update the updater replaces its own container with the installed image ([below](#updater-self-update)): `auto` install-server.sh installations (`.bundle-version`), `on` every Compose installation, `off` never (the notice `updater_outdated*` remains) |
+| `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | after an update, remove openlog images older than the previous version |
 | `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | pull the manifest digest from a mirror repository |
 | `OPENLOG_UPDATER_COMPOSE_PROJECT` | detected from the updater container | |
 
@@ -150,7 +151,7 @@ mode, inside the maintenance window:
 4. **migrate** — a one-off container of the new image runs `openlog-migrate` with the network and the (refreshed, [below](#settings-from-env)) environment of the running `openlog` container. Only expand (and eligible contract) migrations run, so the running release keeps working even if this fails.
 5. **recreate** — for each service container: stop it (its stop timeout), rename it to `<name>-pre-update`, create a new container with the same config, labels, mounts, port bindings, restart policy, networks and aliases, the image replaced and the environment refreshed from `.env` and the compose files, start it. The step detail lists the refreshed variable names (never values).
 6. **health** — every health URL must answer 200 with the target version before `OPENLOG_UPDATER_HEALTH_TIMEOUT`; a container that exits without a restart policy fails immediately.
-7. **success** (step `cleanup`) — remove the `-pre-update` containers, install the staged compose bundle, rewrite `OPENLOG_IMAGE` in `.env`, then (step `contract-migrate`) run `openlog-migrate` again for contract migrations that were waiting for the old containers.
+7. **success** (step `cleanup`) — remove the `-pre-update` containers, install the staged compose bundle, rewrite `OPENLOG_IMAGE` in `.env`, remove the images of the same repository that are older than the previous version, unused and have no other name (about 300 MB each; one that cannot be removed is a line in the step), then (step `contract-migrate`) run `openlog-migrate` again for contract migrations that were waiting for the old containers.
 8. **failure after step 4** — remove the new containers, rename and start the previous ones, wait until they report the previous version: state `rolled_back` (or `rollback_failed`). The staged compose bundle is deleted; the compose files were never touched. The version is recorded in `failed_versions` and not retried; a newer release is.
 9. **self-update** (only after success, once the result and a UI request are recorded; never after a failure or rollback) — an updater older than the installed release replaces its own container with that release's image ([Updater self-update](#updater-self-update)). A failure here does not change the result of the update.
 
@@ -432,8 +433,9 @@ table that refers to an older one, and leaves a mix of both states. `DROP DATABA
 dashboards for good: go on only after the second command printed "readable". Start `openlog-updater` again when you want
 updates; with `OPENLOG_UPDATER_MODE=auto` it installs the newer release again.
 
-The backups are on the same disk as the database, hold no telemetry and not `.env` (without `OPENLOG_SECRETS_KEY` stored
-passwords cannot be decrypted). Copy both to another machine regularly.
+`openlog-<time>-<version>.dump` was made before an update, `daily-<time>-<version>.dump` by the daily schedule; both are restored the same way. They hold no
+telemetry and not `.env` (without `OPENLOG_SECRETS_KEY` stored passwords cannot be decrypted). How to keep a copy outside the server:
+[server-health.md](server-health.md#backups).
 
 Restoring a dump taken before an upgrade also restores `schema_migrations` of that time, so migrations
 of the newer release run again on the next upgrade.
@@ -479,6 +481,10 @@ throwaway key) runs the real `deploy/compose` stack and `openlog-updater` in `au
    the same rows, answers queries and ingests new data with it — the reason expand migrations must stay compatible with
    the previous release. The next check shows `up_to_date` with `no eligible release newer than 0.9.1: 0.9.2: failed
    before on this installation`, which is what Settings → Organization → Version and updates displays.
+
+3. **Restore**: the backup of 0.9.0 is restored with the commands of §5 after a change and two newer migrations; users, organizations, memberships and keys are
+   the same as before the update. 0.9.0 starts on it and is updated to 0.9.1 again. On the way the test checks that an older openlog image is removed and a
+   foreign one is not, and that the daily backup and one made on request exist and can be restored.
 
 `UPDTEST_FROM_IMAGE=ghcr.io/onuragtas/openlog:<published version>` starts from a published release instead of 0.9.0
 (its own `openlog-updater` performs the update; `UPDTEST_UPDATER=to` uses the new one), so the update also applies every

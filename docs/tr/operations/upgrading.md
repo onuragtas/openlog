@@ -12,7 +12,7 @@ Arka plan: [plan §5](https://github.com/onuragtas/openlog/blob/master/docs/plan
 | Kural | Senin için anlamı |
 |---|---|
 | Tek ürün sürümü | Image, chart, arayüz ve ajanlar aynı `X.Y.Z` sürümünü paylaşır. Her binary bunu bildirir: `-version`, `/readyz` gövdesi (`"version"`), `GET /api/v1/version` ve her ingest, api ve admin cevabındaki `X-Openlog-Version` header'ı (gRPC: `x-openlog-version` header metadata'sı). |
-| `N` ve `N+1` birlikte çalışır | Rolling update sırasında iki sürümün pod'ları aynı Kafka, ClickHouse ve PostgreSQL'i paylaşır. Bunu `make mixed-version` test eder; henüz hiçbir CI workflow'u çalıştırmıyor. |
+| `N` ve `N+1` birlikte çalışır | Rolling update sırasında iki sürümün pod'ları aynı Kafka, ClickHouse ve PostgreSQL'i paylaşır. Bunu `make mixed-version` aynı commit'in iki build'iyle test eder; her gece ve master'a her push'ta çalışır (`long-tests.yml`). |
 | Migration'lar `expand` veya `contract` olur | `migrations/postgres` ve `schema/clickhouse` altındaki her dosya `-- openlog:phase expand` veya `-- openlog:phase contract` ile başlar. Expand değişiklikleri (yeni tablolar, nullable kolonlar) önceki sürüm için güvenlidir ve yeni kod başlamadan **önce** çalışır. Contract değişiklikleri (silme, yeniden adlandırma) `-- openlog:requires-all-at-least <version>` bildirir ve yalnızca daha eski bir instance ayakta değilken çalışır. |
 | Güncelleme yolu | Bir sürümün manifest'i `compatibility.min_upgrade_from` şartı koyabilir; daha eski kurulumların araya bir sürüm alarak güncellemesi gerekir. `openlog-updater` bu ara sürümü kendisi seçer. |
 | Sürüm düşürme | Yalnızca manifest'in `rollback_floor` değerine kadar izinlidir, çünkü expand migration'lar yerinde kalır; yeni sürümün contract migration'ları çalışmış olabilir, bu yüzden gerçek bir sürüm düşürme için yedekten dönmeyi tercih et. |
@@ -124,9 +124,9 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATE_CHANNEL` | `stable` | `beta` stable sürümleri de görür |
 | `OPENLOG_RELEASE_INDEX_URL` | GitHub'daki en son `index.json` | mirror URL'i |
 | `OPENLOG_RELEASE_TRUSTED_KEYS_FILE` | – | ek public key'ler (release image'larında resmi anahtarlar derlenmiş olarak bulunur) |
-| `OPENLOG_UPDATER_INTERVAL` | `1h` | kontrol aralığı |
+| `OPENLOG_UPDATER_INTERVAL` | `1h` | kontrol aralığı; burada `1h` dışında bir değer yoksa konsolda da değiştirilir, **Ayarlar → Sunucu** |
 | `OPENLOG_UPDATER_REQUEST_POLL` | `10s` | arayüzden gelen "Check now" / "Update now" isteklerinin PostgreSQL'den (`update_requests`) ne sıklıkla okunacağı |
-| `OPENLOG_UPDATER_MAINTENANCE_WINDOW` | – (her zaman) | UTC, örneğin `sat,sun 02:00-05:00; mon-fri 03:00-03:30` (`*` = her gün; `end <= start` gece yarısını geçer) |
+| `OPENLOG_UPDATER_MAINTENANCE_WINDOW` | – (her zaman) | UTC, burada ayarlı değilse konsolda da değiştirilir, örneğin `sat,sun 02:00-05:00; mon-fri 03:00-03:30` (`*` = her gün; `end <= start` gece yarısını geçer) |
 | `OPENLOG_UPDATER_HEALTH_TIMEOUT` | `5m` | yeni sürümün hazır hale gelmek için ne kadar süresi olduğu |
 | `OPENLOG_UPDATER_SERVICES` | `openlog` | yeniden oluşturulacak compose servisleri |
 | `OPENLOG_UPDATER_HEALTH_URLS` | `http://openlog:9464/readyz` | hedef sürümle 200 dönmeli |
@@ -136,6 +136,7 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATER_COMPOSE_DIR` | `OPENLOG_UPDATER_ENV_FILE` dosyasının dizini (`/compose`) | updater içine mount edilmiş haliyle compose proje dizini |
 | `OPENLOG_UPDATER_COMPOSE_SYNC` | `auto` | `auto`: install-server.sh kurulumları kurulan her sürümün doğrulanmış compose dosyalarını alır ([aşağıda](#compose-files)); `off`: compose dosyaları asla değişmez |
 | `OPENLOG_UPDATER_SELF_UPDATE` | `auto` | başarılı bir güncellemeden sonra updater kendi container'ını kurulan image ile değiştirir ([aşağıda](#updater-self-update)): `auto` install-server.sh kurulumları (`.bundle-version`), `on` her Compose kurulumu, `off` asla (`updater_outdated*` bildirimi kalır) |
+| `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | güncellemeden sonra önceki sürümden eski openlog image'larını siler |
 | `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | manifest digest'ini bir mirror repository'den çeker |
 | `OPENLOG_UPDATER_COMPOSE_PROJECT` | updater container'ından algılanır | |
 
@@ -148,7 +149,7 @@ olmamış, image'ı bulunan ve `min_upgrade_from` şartına uyan en yeni sürüm
 4. **migrate** — yeni image'dan tek seferlik bir container, çalışan `openlog` container'ının ağı ve (yenilenmiş, [aşağıda](#settings-from-env)) ortamıyla `openlog-migrate` çalıştırır. Yalnızca expand (ve uygun durumdaki contract) migration'lar çalışır, yani bu adım başarısız olsa da çalışan sürüm çalışmaya devam eder.
 5. **recreate** — her servis container'ı için: durdurulur (kendi stop timeout'u ile), `<name>-pre-update` olarak yeniden adlandırılır, aynı config, label, mount, port binding, restart policy, ağ ve alias'larla yeni bir container oluşturulur, image değiştirilir ve ortam `.env` ile compose dosyalarından yenilenir, sonra başlatılır. Adımın ayrıntısı yenilenen değişkenlerin adlarını listeler (değerlerini asla).
 6. **health** — her health URL'i `OPENLOG_UPDATER_HEALTH_TIMEOUT` dolmadan hedef sürümle 200 dönmelidir; restart policy'si olmadan kapanan bir container anında başarısız sayılır.
-7. **success** (`cleanup` adımı) — `-pre-update` container'ları silinir, hazırlanan compose bundle kurulur, `.env` içindeki `OPENLOG_IMAGE` yeniden yazılır, sonra (`contract-migrate` adımı) eski container'ları bekleyen contract migration'lar için `openlog-migrate` yeniden çalıştırılır.
+7. **success** (`cleanup` adımı) — `-pre-update` container'ları silinir, hazırlanan compose bundle kurulur, `.env` içindeki `OPENLOG_IMAGE` yeniden yazılır, aynı repository'nin önceki sürümden eski, kullanılmayan ve başka adı olmayan image'ları silinir (her biri yaklaşık 300 MB; silinemeyen biri yalnızca adımda bir satırdır), sonra (`contract-migrate` adımı) eski container'ları bekleyen contract migration'lar için `openlog-migrate` yeniden çalıştırılır.
 8. **4. adımdan sonra hata** — yeni container'lar silinir, öncekiler adlarına geri döndürülüp başlatılır, önceki sürümü bildirene kadar beklenir: durum `rolled_back` (veya `rollback_failed`). Hazırlanan compose bundle silinir; compose dosyalarına hiç dokunulmamıştır. Sürüm `failed_versions` içine yazılır ve tekrar denenmez; daha yeni bir sürüm denenir.
 9. **self-update** (yalnızca başarıdan sonra, sonuç ve arayüz isteği kaydedildikten sonra; hata veya rollback'ten sonra asla) — kurulan sürümden eski bir updater kendi container'ını o sürümün image'ı ile değiştirir ([Updater'ın kendini güncellemesi](#updater-self-update)). Burada bir hata, güncellemenin sonucunu değiştirmez.
 
@@ -425,8 +426,9 @@ tablolara bağlı bir tablo eklediyse hata verir ve iki durumun karışımını 
 anahtarları, kuralları ve dashboard'ları kalıcı olarak siler: ikinci komut "okunuyor" yazmadan devam etme. Yeniden güncelleme
 istediğinde `openlog-updater`'ı başlat; `OPENLOG_UPDATER_MODE=auto` ise yeni sürümü tekrar kurar.
 
-Yedekler veritabanıyla aynı disktedir; telemetriyi ve `.env` dosyasını içermez (`OPENLOG_SECRETS_KEY` olmadan kayıtlı parolalar
-çözülemez). İkisini de düzenli olarak başka bir makineye kopyala.
+`openlog-<zaman>-<sürüm>.dump` bir güncellemeden önce, `daily-<zaman>-<sürüm>.dump` günlük olarak alınır; ikisi de aynı şekilde geri yüklenir. Telemetriyi ve
+`.env` dosyasını içermezler (`OPENLOG_SECRETS_KEY` olmadan kayıtlı parolalar çözülemez). Sunucunun dışında bir kopya için:
+[server-health.md](/tr/operations/server-health#backups).
 
 Güncellemeden önce alınmış bir dump'ı geri yüklemek, o zamanki `schema_migrations` tablosunu da geri yükler, yani yeni sürümün
 migration'ları sonraki güncellemede yeniden çalışır.
@@ -472,6 +474,10 @@ imzalanmış bir sürüm index'i) gerçek `deploy/compose` stack'ini ve `openlog
    sunar, sorgulara cevap verir ve onunla yeni veri ingest eder; expand migration'ların önceki sürümle uyumlu kalması gerekmesinin
    nedeni budur. Sonraki kontrol `up_to_date` ile `no eligible release newer than 0.9.1: 0.9.2: failed
    before on this installation` gösterir, Settings → Organization → Version and updates de bunu gösterir.
+
+3. **Geri yükleme**: 0.9.0'ın yedeği, bir değişiklikten ve daha yeni iki migration'dan sonra §5'teki komutlarla geri yüklenir; kullanıcılar, organizasyonlar,
+   üyelikler ve anahtarlar güncellemeden öncekiyle aynıdır. 0.9.0 bu veritabanıyla açılır ve yeniden 0.9.1'e güncellenir. Test bu arada eski bir openlog
+   image'ının silindiğini, yabancı birinin silinmediğini, günlük yedeğin ve istek üzerine alınanın var olduğunu ve geri yüklenebildiğini kontrol eder.
 
 `UPDTEST_FROM_IMAGE=ghcr.io/onuragtas/openlog:<published version>` 0.9.0 yerine yayınlanmış bir sürümden başlatır (güncellemeyi onun
 kendi `openlog-updater`'ı yapar; `UPDTEST_UPDATER=to` yenisini kullanır), böylece güncelleme o sürümden beri eklenen her gerçek

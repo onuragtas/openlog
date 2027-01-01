@@ -700,7 +700,9 @@ süresi dolmuş üstlenmeler `pending`'e döner. Audit: `alert.rule.*`, `alert.c
 `(component, instance_id)` primary key, `version`, `started_at`, `last_seen` (veritabanı saati). Her ingest, processor, api ve allinone süreci
 30 sn'de bir upsert eder (`component` = binary adı, `instance_id` = host adı +
 rastgele sonek, yani yeniden başlatma yeni bir satırdır); düzgün kapanışta silinir; 24 saat görülmeyen satırlar temizlenir.
-`openlog-migrate` okur (canlı = `last_seen` 5 dakika içinde). `last_seen` üzerinde index.
+`openlog-migrate` okur (canlı = `last_seen` 5 dakika içinde). `last_seen` üzerinde index. `problem` (`0124`, ≤ 2000) sürecin
+`/readyz?strict=1` cevabıdır: sorun yoksa `''`, eski bir sürümde NULL; api lideri heartbeat'in gönderilip gönderilmeyeceğine bununla karar verir
+([server-health.md](/tr/operations/server-health)).
 
 ### `system_state` {#system-state}
 `key` primary key, `value jsonb`, `updated_at`. Küçük, cluster çapında belgeler:
@@ -710,10 +712,12 @@ rastgele sonek, yani yeniden başlatma yeni bir satırdır); düzgün kapanışt
 | `update_check` | api leader'ı (advisory lock `postgres.LeaderLock` = `0x6f6c2d6c656164`, diğer leader job'larıyla paylaşılır) | `{channel, checked_at, last_success_at, error, latest: {version, notes_url, released_at}}` |
 | `updater` | `openlog-updater` | GET /api/v1/version'ın `UpdaterStatus` değeri |
 | `updater_poll` | Compose `openlog-updater`, 30 sn'de bir | `{engine, mode, poll_seconds, polled_at}` (`update_requests.updater_listening`) |
+| `postgres_backup` | Compose `openlog-updater` | son zamanlı yedek: zamanlar, dosya, boyut, hatalar, S3 kopyası |
+| `heartbeat` | api lideri, her dakika | `{checked_at, last_success_at, problem, error}` |
 
 ### `update_requests` (`0009_update_requests`) {#update-requests-0009-update-requests}
 Arayüzden `openlog-updater`'a "Check now" / "Update now" (releases-updates.md §5.1, D-041). `id` uuid, `action`
-(`check|apply`), `target_version`, `ignore_maintenance_window`, `state` (`pending|running|done|failed|expired`),
+(`check|apply|backup`; `backup`, `0123` ile, "Şimdi yedek al" için), `target_version`, `ignore_maintenance_window`, `state` (`pending|running|done|failed|expired`),
 `message` (≤ 2000), `org_id` ve `requested_by` (silmede SET NULL), `requested_by_email`, `requested_at`,
 `picked_at`, `finished_at`. Index'ler: `requested_at DESC`; updater'ın poll'u için kısmi `(requested_at) WHERE state = 'pending'`.
 Insert'ler `pg_advisory_xact_lock(0x6f6c2d7570647271)` ile sıraya sokulur (rate limit: aksiyon başına 30 sn'de bir istek; bir açık
@@ -722,6 +726,14 @@ Insert'ler `pg_advisory_xact_lock(0x6f6c2d7570647271)` ile sıraya sokulur (rate
 Updater olayları ayrıca `audit_log`'a `org_id NULL`, `actor_email = 'openlog-updater'`,
 `action` `updater.update_{available,started,succeeded,failed,rolled_back,rollback_failed}`,
 `target_type = 'openlog_release'`, `target_id` = hedef sürüm ile yazılır.
+
+### `installation_settings`, `system_notices` (`0123_installation_settings`) {#installation-settings-system-notices-0123-installation-settings}
+`installation_settings`: tek satır (`id` true), `settings` jsonb, `updated_by` (SET NULL), `updated_by_email`, `updated_at`: Ayarlar → Sunucu altında
+ayarlananlar (D-168). İçindeki heartbeat adresi ve S3 gizli anahtarı `OPENLOG_SECRETS_KEY` ile şifrelidir (`ol1:…`, gizli anahtar bucket adresine bağlıdır) ve
+`openlog-alert rotate-secrets` ile yeniden şifrelenir. Denetim kaydı: `installation_settings.update`, adlarla ve gizli değer olmadan.
+
+`system_notices`: openlog'un kendisinde bildirilmiş ve bitmemiş her sorun için bir satır: `key` (`disk:<host>/<disk>`, `writes`, `backup`), `episode`
+(mesajlarının `incident.id` değeri), `level`, `opened_at`. Mesajı kuyruğa alan transaction içinde yazılır; bu yüzden her mesaj bir kez gider.
 
 ## Kullanım, planlar ve faturalama (`0035_usage_plans`) {#usage-plans-and-billing-0035-usage-plans}
 

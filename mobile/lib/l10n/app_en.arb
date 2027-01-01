@@ -2224,6 +2224,50 @@
       }
     }
   },
+  "installationTitle": "Server",
+  "installationHeartbeatOn": "Heartbeat to {host}, last answer: {when}",
+  "@installationHeartbeatOn": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationHeartbeatOff": "No heartbeat is set up: nobody is told when openlog itself stops.",
+  "installationBackupLast": "Last good backup: {when}",
+  "@installationBackupLast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationBackupCopy": "Last copy to S3: {when}",
+  "@installationBackupCopy": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationBackupOff": "Daily backups are off.",
+  "installationBackupNone": "No openlog-updater that makes backups is running.",
+  "installationNotices": "Told about problems of openlog: {name}",
+  "@installationNotices": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "installationNoticesNobody": "Nobody is told about problems of openlog.",
+  "installationNever": "never",
+  "installationSignupOpen": "Sign-up is open to everybody.",
+  "installationSignupClosed": "Sign-up is closed.",
+  "installationOnWeb": "These settings are changed on the web.",
   "storageBroken": "The disk cannot be read.",
   "storageForbidden": "Your role does not allow seeing disk status.",
   "settingsSso": "SSO",
@@ -3917,6 +3961,7 @@
   "roleFindingsWriterHint": "Can only send scanner results.",
   "ruleTypeSecurityFinding": "Security finding",
   "ruleTypeSecurityDigest": "Security digest",
+  "ruleTypeSystem": "openlog itself",
   "deliveryKindOpened": "opened",
   "deliveryKindAcknowledged": "acknowledged",
   "deliveryKindResolved": "resolved",

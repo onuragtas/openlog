@@ -1854,6 +1854,32 @@ enum QuotaMetricMetric {
   }
 }
 
+/// InstallationSettingSource of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum InstallationSettingSource {
+  defaultValue('default'),
+  console('console'),
+  environment('environment'),
+  unknown('');
+
+  const InstallationSettingSource(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static InstallationSettingSource fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// OrgDeletionStatus of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -2417,6 +2443,7 @@ enum AlertNotificationKind {
   test('test'),
   finding('finding'),
   securityDigest('security_digest'),
+  system('system'),
   unknown('');
 
   const AlertNotificationKind(this.wire);
@@ -2812,6 +2839,7 @@ enum AlertRouteRuleType {
   inventoryChange('inventory_change'),
   securityFinding('security_finding'),
   securityDigest('security_digest'),
+  system('system'),
   unknown('');
 
   const AlertRouteRuleType(this.wire);
@@ -3577,6 +3605,34 @@ enum UsageSignalSignal {
   final String wire;
 
   static UsageSignalSignal fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// InstallationBackupRequestState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum InstallationBackupRequestState {
+  pending('pending'),
+  running('running'),
+  done('done'),
+  failed('failed'),
+  expired('expired'),
+  unknown('');
+
+  const InstallationBackupRequestState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static InstallationBackupRequestState fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -5073,6 +5129,78 @@ class UsageOverviewProjection {
 
   final double ingestBytes;
   final double? ingestPercent;
+}
+
+/// `InstallationSettings` of the openlog API contract.
+class InstallationSettings {
+  const InstallationSettings({
+    required this.canManage,
+    required this.secretsAvailable,
+    required this.signup,
+    required this.heartbeat,
+    required this.notices,
+    required this.backup,
+    this.updater,
+  });
+
+  factory InstallationSettings.fromJson(
+    Object? json, [
+    String path = 'InstallationSettings',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationSettings(
+      canManage: _req(m, 'can_manage', path, _bool),
+      secretsAvailable: _req(m, 'secrets_available', path, _bool),
+      signup: _req(
+        m,
+        'signup',
+        path,
+        (v, p) => InstallationSignup.fromJson(v, p),
+      ),
+      heartbeat: _req(
+        m,
+        'heartbeat',
+        path,
+        (v, p) => InstallationHeartbeat.fromJson(v, p),
+      ),
+      notices: _req(
+        m,
+        'notices',
+        path,
+        (v, p) => InstallationNotices.fromJson(v, p),
+      ),
+      backup: _req(
+        m,
+        'backup',
+        path,
+        (v, p) => InstallationBackup.fromJson(v, p),
+      ),
+      updater: _opt(
+        m,
+        'updater',
+        path,
+        (v, p) => InstallationUpdater.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'can_manage': canManage,
+    'secrets_available': secretsAvailable,
+    'signup': signup.toJson(),
+    'heartbeat': heartbeat.toJson(),
+    'notices': notices.toJson(),
+    'backup': backup.toJson(),
+    if (updater != null) 'updater': updater!.toJson(),
+  };
+
+  final bool canManage;
+  final bool secretsAvailable;
+  final InstallationSignup signup;
+  final InstallationHeartbeat heartbeat;
+  final InstallationNotices notices;
+  final InstallationBackup backup;
+  final InstallationUpdater? updater;
 }
 
 /// `DiskSpace` of the openlog API contract.
@@ -14061,6 +14189,261 @@ class QuotaMetric {
   final QuotaLevel level;
 }
 
+/// `InstallationSignup` of the openlog API contract.
+class InstallationSignup {
+  const InstallationSignup({required this.open, required this.allowed});
+
+  factory InstallationSignup.fromJson(
+    Object? json, [
+    String path = 'InstallationSignup',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationSignup(
+      open: _req(m, 'open', path, _bool),
+      allowed: _req(m, 'allowed', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'open': open, 'allowed': allowed};
+
+  final bool open;
+  final bool allowed;
+}
+
+/// `InstallationHeartbeat` of the openlog API contract.
+class InstallationHeartbeat {
+  const InstallationHeartbeat({
+    required this.set,
+    required this.host,
+    required this.source,
+    this.checkedAt,
+    this.lastSuccessAt,
+    required this.problem,
+    required this.error,
+  });
+
+  factory InstallationHeartbeat.fromJson(
+    Object? json, [
+    String path = 'InstallationHeartbeat',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationHeartbeat(
+      set: _req(m, 'set', path, _bool),
+      host: _req(m, 'host', path, _str),
+      source: _req(m, 'source', path, InstallationSettingSource.fromJson),
+      checkedAt: _opt(m, 'checked_at', path, _time),
+      lastSuccessAt: _opt(m, 'last_success_at', path, _time),
+      problem: _req(m, 'problem', path, _str),
+      error: _req(m, 'error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'set': set,
+    'host': host,
+    'source': source.wire,
+    if (checkedAt != null) 'checked_at': checkedAt!.toUtc().toIso8601String(),
+    if (lastSuccessAt != null)
+      'last_success_at': lastSuccessAt!.toUtc().toIso8601String(),
+    'problem': problem,
+    'error': error,
+  };
+
+  final bool set;
+  final String host;
+  final InstallationSettingSource source;
+  final DateTime? checkedAt;
+  final DateTime? lastSuccessAt;
+  final String problem;
+  final String error;
+}
+
+/// `InstallationNotices` of the openlog API contract.
+class InstallationNotices {
+  const InstallationNotices({
+    required this.organizationName,
+    required this.here,
+    required this.channelIds,
+    required this.channels,
+  });
+
+  factory InstallationNotices.fromJson(
+    Object? json, [
+    String path = 'InstallationNotices',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationNotices(
+      organizationName: _req(m, 'organization_name', path, _str),
+      here: _req(m, 'here', path, _bool),
+      channelIds: _req(
+        m,
+        'channel_ids',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      channels: _req(
+        m,
+        'channels',
+        path,
+        (v, p) => _list<InstallationChannel>(
+          v,
+          p,
+          (v, p) => InstallationChannel.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'organization_name': organizationName,
+    'here': here,
+    'channel_ids': channelIds,
+    'channels': [for (final e in channels) e.toJson()],
+  };
+
+  final String organizationName;
+  final bool here;
+  final List<String> channelIds;
+  final List<InstallationChannel> channels;
+}
+
+/// `InstallationBackup` of the openlog API contract.
+class InstallationBackup {
+  const InstallationBackup({
+    required this.available,
+    required this.enabled,
+    required this.at,
+    required this.keepDays,
+    this.s3,
+    required this.sources,
+    this.lastSuccessAt,
+    required this.lastFile,
+    required this.sizeBytes,
+    required this.error,
+    this.copyLastSuccessAt,
+    required this.copyError,
+    required this.warning,
+    this.lastRequest,
+  });
+
+  factory InstallationBackup.fromJson(
+    Object? json, [
+    String path = 'InstallationBackup',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationBackup(
+      available: _req(m, 'available', path, _bool),
+      enabled: _req(m, 'enabled', path, _bool),
+      at: _req(m, 'at', path, _str),
+      keepDays: _req(m, 'keep_days', path, _int),
+      s3: _opt(
+        m,
+        's3',
+        path,
+        (v, p) => InstallationBackupTarget.fromJson(v, p),
+      ),
+      sources: _req(
+        m,
+        'sources',
+        path,
+        (v, p) => InstallationBackupSources.fromJson(v, p),
+      ),
+      lastSuccessAt: _opt(m, 'last_success_at', path, _time),
+      lastFile: _req(m, 'last_file', path, _str),
+      sizeBytes: _req(m, 'size_bytes', path, _int),
+      error: _req(m, 'error', path, _str),
+      copyLastSuccessAt: _opt(m, 'copy_last_success_at', path, _time),
+      copyError: _req(m, 'copy_error', path, _str),
+      warning: _req(m, 'warning', path, _str),
+      lastRequest: _opt(
+        m,
+        'last_request',
+        path,
+        (v, p) => InstallationBackupRequest.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'available': available,
+    'enabled': enabled,
+    'at': at,
+    'keep_days': keepDays,
+    if (s3 != null) 's3': s3!.toJson(),
+    'sources': sources.toJson(),
+    if (lastSuccessAt != null)
+      'last_success_at': lastSuccessAt!.toUtc().toIso8601String(),
+    'last_file': lastFile,
+    'size_bytes': sizeBytes,
+    'error': error,
+    if (copyLastSuccessAt != null)
+      'copy_last_success_at': copyLastSuccessAt!.toUtc().toIso8601String(),
+    'copy_error': copyError,
+    'warning': warning,
+    if (lastRequest != null) 'last_request': lastRequest!.toJson(),
+  };
+
+  final bool available;
+  final bool enabled;
+  final String at;
+  final int keepDays;
+  final InstallationBackupTarget? s3;
+  final InstallationBackupSources sources;
+  final DateTime? lastSuccessAt;
+  final String lastFile;
+  final int sizeBytes;
+  final String error;
+  final DateTime? copyLastSuccessAt;
+  final String copyError;
+  final String warning;
+  final InstallationBackupRequest? lastRequest;
+}
+
+/// `InstallationUpdater` of the openlog API contract.
+class InstallationUpdater {
+  const InstallationUpdater({
+    required this.interval,
+    required this.maintenanceWindow,
+    required this.intervalSource,
+    required this.maintenanceWindowSource,
+  });
+
+  factory InstallationUpdater.fromJson(
+    Object? json, [
+    String path = 'InstallationUpdater',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationUpdater(
+      interval: _req(m, 'interval', path, _str),
+      maintenanceWindow: _req(m, 'maintenance_window', path, _str),
+      intervalSource: _req(
+        m,
+        'interval_source',
+        path,
+        InstallationSettingSource.fromJson,
+      ),
+      maintenanceWindowSource: _req(
+        m,
+        'maintenance_window_source',
+        path,
+        InstallationSettingSource.fromJson,
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'interval': interval,
+    'maintenance_window': maintenanceWindow,
+    'interval_source': intervalSource.wire,
+    'maintenance_window_source': maintenanceWindowSource.wire,
+  };
+
+  final String interval;
+  final String maintenanceWindow;
+  final InstallationSettingSource intervalSource;
+  final InstallationSettingSource maintenanceWindowSource;
+}
+
 /// One local ClickHouse disk of one replica. Object storage disks are not measured
 class DiskStatus {
   const DiskStatus({
@@ -21186,6 +21569,147 @@ class UsageQuery {
   final double readBytes;
   final double cpuSeconds;
   final double memoryBytes;
+}
+
+/// `InstallationChannel` of the openlog API contract.
+class InstallationChannel {
+  const InstallationChannel({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.enabled,
+  });
+
+  factory InstallationChannel.fromJson(
+    Object? json, [
+    String path = 'InstallationChannel',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationChannel(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      type: _req(m, 'type', path, _str),
+      enabled: _req(m, 'enabled', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'type': type,
+    'enabled': enabled,
+  };
+
+  final String id;
+  final String name;
+  final String type;
+  final bool enabled;
+}
+
+/// `InstallationBackupTarget` of the openlog API contract.
+class InstallationBackupTarget {
+  const InstallationBackupTarget({
+    required this.url,
+    required this.region,
+    required this.accessKeyId,
+    required this.secretSet,
+  });
+
+  factory InstallationBackupTarget.fromJson(
+    Object? json, [
+    String path = 'InstallationBackupTarget',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationBackupTarget(
+      url: _req(m, 'url', path, _str),
+      region: _req(m, 'region', path, _str),
+      accessKeyId: _req(m, 'access_key_id', path, _str),
+      secretSet: _req(m, 'secret_set', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'url': url,
+    'region': region,
+    'access_key_id': accessKeyId,
+    'secret_set': secretSet,
+  };
+
+  final String url;
+  final String region;
+  final String accessKeyId;
+  final bool secretSet;
+}
+
+/// `InstallationBackupSources` of the openlog API contract.
+class InstallationBackupSources {
+  const InstallationBackupSources({
+    required this.enabled,
+    required this.at,
+    required this.keepDays,
+    required this.s3,
+  });
+
+  factory InstallationBackupSources.fromJson(
+    Object? json, [
+    String path = 'InstallationBackupSources',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationBackupSources(
+      enabled: _req(m, 'enabled', path, InstallationSettingSource.fromJson),
+      at: _req(m, 'at', path, InstallationSettingSource.fromJson),
+      keepDays: _req(m, 'keep_days', path, InstallationSettingSource.fromJson),
+      s3: _req(m, 's3', path, InstallationSettingSource.fromJson),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled.wire,
+    'at': at.wire,
+    'keep_days': keepDays.wire,
+    's3': s3.wire,
+  };
+
+  final InstallationSettingSource enabled;
+  final InstallationSettingSource at;
+  final InstallationSettingSource keepDays;
+  final InstallationSettingSource s3;
+}
+
+/// `InstallationBackupRequest` of the openlog API contract.
+class InstallationBackupRequest {
+  const InstallationBackupRequest({
+    required this.state,
+    required this.message,
+    required this.requestedAt,
+    this.finishedAt,
+  });
+
+  factory InstallationBackupRequest.fromJson(
+    Object? json, [
+    String path = 'InstallationBackupRequest',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationBackupRequest(
+      state: _req(m, 'state', path, InstallationBackupRequestState.fromJson),
+      message: _req(m, 'message', path, _str),
+      requestedAt: _req(m, 'requested_at', path, _time),
+      finishedAt: _opt(m, 'finished_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'message': message,
+    'requested_at': requestedAt.toUtc().toIso8601String(),
+    if (finishedAt != null)
+      'finished_at': finishedAt!.toUtc().toIso8601String(),
+  };
+
+  final InstallationBackupRequestState state;
+  final String message;
+  final DateTime requestedAt;
+  final DateTime? finishedAt;
 }
 
 /// Records of the pattern per OpenTelemetry severity range

@@ -126,6 +126,10 @@ func title(ev Event) (prefix, emoji string) {
 		return "SECURITY", "🛡️"
 	case EventSecurityDigest:
 		return "SECURITY DIGEST", "🛡️"
+	case EventSystem:
+		return "OPENLOG SERVER", "⚠️"
+	case EventSystemResolved:
+		return "OPENLOG SERVER, RESOLVED", "✅"
 	default:
 		return "FIRING", "🔴"
 	}
@@ -163,8 +167,8 @@ func summaryOrTest(ev Event) string {
 
 // SlackMessage renders an incoming-webhook message with Block Kit blocks.
 func SlackMessage(ev Event) map[string]any {
-	if ev.security() {
-		return slackSecurityMessage(ev)
+	if ev.plain() {
+		return slackPlainMessage(ev)
 	}
 	prefix, emoji := title(ev)
 	head := fmt.Sprintf("%s %s: %s", emoji, prefix, ev.Rule.Name)
@@ -203,8 +207,8 @@ func SlackMessage(ev Event) map[string]any {
 // slackEscape stops Slack from reading links, mentions and channel names in text that somebody else wrote.
 var slackEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
-// slackSecurityMessage renders a finding with plain_text objects only.
-func slackSecurityMessage(ev Event) map[string]any {
+// slackPlainMessage renders an event without an incident with plain_text objects only.
+func slackPlainMessage(ev Event) map[string]any {
 	prefix, emoji := title(ev)
 	plain := func(s string, n int) map[string]any {
 		return map[string]any{"type": "plain_text", "text": truncate(s, n), "emoji": false}
@@ -231,8 +235,8 @@ func slackSecurityMessage(ev Event) map[string]any {
 
 // TeamsMessage renders an Adaptive Card message for Teams Workflows / incoming webhooks.
 func TeamsMessage(ev Event) map[string]any {
-	if ev.security() {
-		return teamsSecurityMessage(ev)
+	if ev.plain() {
+		return teamsPlainMessage(ev)
 	}
 	prefix, _ := title(ev)
 	color := "attention"
@@ -267,8 +271,8 @@ func TeamsMessage(ev Event) map[string]any {
 		"contentType": "application/vnd.microsoft.card.adaptive", "content": card}}}
 }
 
-// teamsSecurityMessage renders a finding with RichTextBlock text runs: unlike a TextBlock or a FactSet, they are not markdown.
-func teamsSecurityMessage(ev Event) map[string]any {
+// teamsPlainMessage renders an event without an incident with RichTextBlock text runs: unlike a TextBlock or a FactSet, they are not markdown.
+func teamsPlainMessage(ev Event) map[string]any {
 	prefix, _ := title(ev)
 	block := func(s string, style map[string]any) map[string]any {
 		run := map[string]any{"type": "TextRun", "text": s}

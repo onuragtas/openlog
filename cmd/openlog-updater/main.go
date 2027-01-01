@@ -16,11 +16,17 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/onuragtas/openlog/internal/admin"
+	"github.com/onuragtas/openlog/internal/alert/secrets"
 	"github.com/onuragtas/openlog/internal/app"
+	"github.com/onuragtas/openlog/internal/backup"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/release"
+	"github.com/onuragtas/openlog/internal/serversettings"
 	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/internal/updater"
 	"github.com/onuragtas/openlog/internal/updatereq"
@@ -57,6 +63,7 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, k8s, once boo
 	var stores []updater.StatusStore
 	var audit updater.Auditor
 	var requests updatereq.Poller
+	var settingsPool *pgxpool.Pool
 	if !k8s {
 		stores = append(stores, updater.FileStore{Path: filepath.Join(ucfg.BackupDir, updater.StatusFileName)})
 	}
@@ -70,6 +77,7 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, k8s, once boo
 		audit = updater.PostgresAuditor{Store: postgres.NewStore(pool), Log: log}
 		// "Check now" / "Update now" from the UI (update_requests, D-041).
 		requests = updatereq.PGQueue{Pool: pool}
+		settingsPool = pool
 	} else {
 		log.Warn("OPENLOG_POSTGRES_DSN is not set: the updater status is not shown in GET /api/v1/version, not audited, and UI update requests are not received")
 	}
@@ -93,7 +101,37 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, k8s, once boo
 		log.Info("compose updater", "project", ce.Cfg.Project, "services", ucfg.Services, "mode", ucfg.Mode, "channel", ucfg.Channel)
 		engine = ce
 	}
+	var settings func(ctx context.Context) (serversettings.Stored, error)
+	if settingsPool != nil {
+		settings = serversettings.PGStore{Pool: settingsPool}.Get
+	}
+	var backups *backup.Job
+	if ce, ok := engine.(*updater.ComposeEngine); ok {
+		// The container may have been created before the compose file passed the key to it.
+		key, previous := cfg.Alert.SecretsKey, cfg.Alert.SecretsKeyPrevious
+		if key == "" && ucfg.EnvFile != "" {
+			key, previous = updater.EnvFileValue(ucfg.EnvFile, "OPENLOG_SECRETS_KEY"), updater.EnvFileValue(ucfg.EnvFile, "OPENLOG_SECRETS_KEY_PREVIOUS")
+		}
+		keys, err := secrets.NewKeyring(key, previous)
+		if err != nil {
+			// Only the S3 key of the backups needs it: no reason to stop updating.
+			log.Error("the S3 secret key of the backups cannot be decrypted", "err", err)
+			keys = nil
+		}
+		backups = &backup.Job{Dir: ucfg.BackupDir, Dumper: ce, Store: backup.Files{Path: filepath.Join(ucfg.BackupDir, backup.StateFile), Pool: settingsPool},
+			Log: log.With("job", "backup"),
+			Settings: func(ctx context.Context) (serversettings.Backup, error) {
+				if settings == nil {
+					return serversettings.BackupOf(cfg.Server.Backup, serversettings.Stored{}, keys), nil
+				}
+				sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				defer cancel()
+				s, err := settings(sctx)
+				return serversettings.BackupOf(cfg.Server.Backup, s, keys), err
+			}}
+	}
 	runner := &updater.Runner{
+		Settings: settings, Backup: backups,
 		Cfg: ucfg, Engine: engine, Source: release.NewFetcher(keys),
 		Store: updater.MultiStore{Stores: stores, Log: log}, Audit: audit, Log: log, Requests: requests,
 	}

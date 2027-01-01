@@ -23,6 +23,9 @@ type Docker interface {
 	InspectContainer(ctx context.Context, id string) (*Container, error)
 	InspectImage(ctx context.Context, ref string) (*Image, error)
 	PullImage(ctx context.Context, ref string) error
+	ListImages(ctx context.Context) ([]ImageSummary, error)
+	// RemoveImage removes an image that no container uses; Docker refuses the others.
+	RemoveImage(ctx context.Context, id string) error
 	CreateContainer(ctx context.Context, spec ContainerSpec) (string, error)
 	StartContainer(ctx context.Context, id string) error
 	StopContainer(ctx context.Context, id string, timeout time.Duration) error
@@ -35,13 +38,24 @@ type Docker interface {
 	Exec(ctx context.Context, id string, cmd []string, stdout io.Writer) (exitCode int, stderr string, err error)
 }
 
+// ImageSummary is an entry of GET /images/json.
+type ImageSummary struct {
+	ID          string   `json:"Id"`
+	RepoTags    []string `json:"RepoTags"`
+	RepoDigests []string `json:"RepoDigests"`
+	Created     int64    `json:"Created"`
+	Size        int64    `json:"Size"`
+}
+
 // ContainerSummary is an entry of GET /containers/json.
 type ContainerSummary struct {
-	ID     string            `json:"Id"`
-	Names  []string          `json:"Names"`
-	Image  string            `json:"Image"`
-	State  string            `json:"State"`
-	Labels map[string]string `json:"Labels"`
+	ID string `json:"Id"`
+	// ImageID is the image the container was created from, whatever its name points to now.
+	ImageID string            `json:"ImageID"`
+	Names   []string          `json:"Names"`
+	Image   string            `json:"Image"`
+	State   string            `json:"State"`
+	Labels  map[string]string `json:"Labels"`
 }
 
 // Name is the container name without the leading slash.
@@ -198,7 +212,7 @@ func (c *DockerClient) call(ctx context.Context, method, path string, q url.Valu
 
 // ListContainers lists all containers (running or not) having every label.
 func (c *DockerClient) ListContainers(ctx context.Context, labels map[string]string) ([]ContainerSummary, error) {
-	var f []string
+	f := []string{}
 	for k, v := range labels {
 		f = append(f, k+"="+v)
 	}
@@ -289,6 +303,21 @@ func (c *DockerClient) CreateContainer(ctx context.Context, spec ContainerSpec) 
 		}
 	}
 	return out.ID, nil
+}
+
+// ListImages implements Docker.
+func (c *DockerClient) ListImages(ctx context.Context) ([]ImageSummary, error) {
+	var out []ImageSummary
+	return out, c.call(ctx, http.MethodGet, "/images/json", nil, nil, &out)
+}
+
+// RemoveImage implements Docker, without force: an image in use stays.
+func (c *DockerClient) RemoveImage(ctx context.Context, id string) error {
+	err := c.call(ctx, http.MethodDelete, "/images/"+url.PathEscape(id), nil, nil, nil)
+	if IsNotFound(err) {
+		return nil
+	}
+	return err
 }
 
 // StartContainer implements Docker (already running is fine).

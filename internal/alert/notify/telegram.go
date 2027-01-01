@@ -87,7 +87,7 @@ func TelegramText(ev Event) string {
 		head = emoji + " openlog test notification"
 	}
 	summary := oneLine(summaryOrTest(ev))
-	if ev.security() {
+	if ev.plain() {
 		// The digest is a list. Its line breaks are openlog's own: titles are reduced to one line when a finding is stored.
 		parts := strings.Split(ev.Incident.Summary, "\n")
 		for i, p := range parts {
@@ -104,7 +104,7 @@ func TelegramText(ev Event) string {
 	add("Organization", ev.Organization.Name)
 	if ev.Event != EventTest {
 		add("Severity", ev.Rule.Severity)
-		if !ev.security() {
+		if !ev.plain() {
 			add("Value", fmtFloat(ev.Incident.Value)+" (threshold "+fmtFloat(ev.Incident.Threshold)+")")
 		}
 		add("Opened", ev.Incident.OpenedAt)
@@ -121,7 +121,7 @@ func TelegramText(ev Event) string {
 	body, tail := strings.Join(lines, "\n"), ""
 	if u := oneLine(ev.Incident.URL); u != "" {
 		tail = "\nIncident: " + u
-		if ev.security() {
+		if ev.plain() {
 			tail = "\n" + ev.openLabel() + ": " + u
 		}
 	}

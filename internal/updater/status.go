@@ -92,6 +92,17 @@ type Status struct {
 	// MaintenanceWindow is OPENLOG_UPDATER_MAINTENANCE_WINDOW as of CheckedAt (absent in documents of older updaters;
 	// the api re-evaluates open_now / next_open_at when it serves the document).
 	MaintenanceWindow *WindowStatus `json:"maintenance_window,omitempty"`
+	// Schedule says what the updater works with and what the environment fixes (absent in documents of older updaters, which do not read
+	// the settings of the console).
+	Schedule *Schedule `json:"schedule,omitempty"`
+}
+
+// Schedule is when the updater checks.
+type Schedule struct {
+	Interval string `json:"interval"`
+	// IntervalFixed and WindowFixed: set in the environment, so the console cannot change it.
+	IntervalFixed bool `json:"interval_fixed"`
+	WindowFixed   bool `json:"window_fixed"`
 }
 
 // Self-update states (SelfUpdateRecord.State).

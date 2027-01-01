@@ -3664,6 +3664,56 @@ class LEn extends L {
   }
 
   @override
+  String get installationTitle => 'Server';
+
+  @override
+  String installationHeartbeatOn(String host, String when) {
+    return 'Heartbeat to $host, last answer: $when';
+  }
+
+  @override
+  String get installationHeartbeatOff =>
+      'No heartbeat is set up: nobody is told when openlog itself stops.';
+
+  @override
+  String installationBackupLast(String when) {
+    return 'Last good backup: $when';
+  }
+
+  @override
+  String installationBackupCopy(String when) {
+    return 'Last copy to S3: $when';
+  }
+
+  @override
+  String get installationBackupOff => 'Daily backups are off.';
+
+  @override
+  String get installationBackupNone =>
+      'No openlog-updater that makes backups is running.';
+
+  @override
+  String installationNotices(String name) {
+    return 'Told about problems of openlog: $name';
+  }
+
+  @override
+  String get installationNoticesNobody =>
+      'Nobody is told about problems of openlog.';
+
+  @override
+  String get installationNever => 'never';
+
+  @override
+  String get installationSignupOpen => 'Sign-up is open to everybody.';
+
+  @override
+  String get installationSignupClosed => 'Sign-up is closed.';
+
+  @override
+  String get installationOnWeb => 'These settings are changed on the web.';
+
+  @override
   String get storageBroken => 'The disk cannot be read.';
 
   @override
@@ -6781,6 +6831,9 @@ class LEn extends L {
 
   @override
   String get ruleTypeSecurityDigest => 'Security digest';
+
+  @override
+  String get ruleTypeSystem => 'openlog itself';
 
   @override
   String get deliveryKindOpened => 'opened';

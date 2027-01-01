@@ -65,7 +65,7 @@ func Main(service string, run func(ctx context.Context, cfg config.Config, adm *
 		adm.SetDraining()
 	}()
 
-	stopHeartbeat := startHeartbeat(cfg, service, log)
+	stopHeartbeat := startHeartbeat(cfg, service, adm, log)
 	err = run(ctx, cfg, adm, log)
 	stopHeartbeat()
 	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -218,6 +218,7 @@ func RunProcessor(ctx context.Context, cfg config.Config, adm *admin.Server, log
 	go topics.Run(ctx)
 	adm.AddCheck("kafka_topics", topics.Check)
 	p := processor.New(cfg.Processor, cfg.KafkaTopicPrefix, cl, writer, log, adm.Registry())
+	adm.AddHealthCheck(processor.HealthCheckName, p.CheckWrites) // shown by /readyz without failing it
 	p.SetPartitionEvents(events)
 	p.SetRelink(processor.RelinkOptions{Enabled: cfg.APM.RelinkEnabled, After: cfg.APM.RelinkAfter, MaxAge: cfg.APM.RelinkMaxAge}) // apm.md §6
 	go p.RunLagMonitor(ctx, 15*time.Second, func(ctx context.Context) ([]queue.PartitionLag, error) {
@@ -374,6 +375,12 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 	usageTasks = append(usageTasks, startStatusPage(cfg, pgPool, conn, srv, log)...) // privacy.go: public status page (D-108)
 	// diskspace.go: how full the ClickHouse disks are. Table TTLs bound the age of the data, never its size.
 	usageTasks = append(usageTasks, startDiskSpace(cfg, pgPool, conn, srv, adm.Registry(), log)...)
+	// server.go: settings of the installation in the console, heartbeat, notices about openlog itself, audit log retention (D-168)
+	serverTasks, err := startServerSettings(cfg, pgPool, svc, srv, adm, log)
+	if err != nil {
+		return err
+	}
+	usageTasks = append(usageTasks, serverTasks...)
 	// sourcemaps.go: delete the maps of builds nobody deploys any more (OPENLOG_SOURCE_MAPS_RETENTION_DAYS).
 	usageTasks = append(usageTasks, startSourceMapPrune(cfg, sourceMapService, log)...)
 	// The API reads ClickHouse as a read-only user, so deleting a person's analytics data happens here (analytics.md §7).

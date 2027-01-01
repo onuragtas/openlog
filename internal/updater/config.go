@@ -36,6 +36,9 @@ const (
 	SelfUpdateOff  = "off"
 )
 
+// DefaultInterval is the time between two checks when nobody chose one.
+const DefaultInterval = time.Hour
+
 // Config is parsed from OPENLOG_UPDATER_* (and the shared release variables).
 type Config struct {
 	Mode            string
@@ -71,6 +74,10 @@ type Config struct {
 	// SelfUpdate is auto (after a successful update, install-server.sh installations replace the updater's own
 	// container with the installed image), on (every Compose installation) or off (notice only). D-120.
 	SelfUpdate string
+	// ImageCleanup removes openlog images older than the previous version after an update (Compose).
+	ImageCleanup bool
+	// IntervalFixed and WindowFixed: the environment sets the value, so the console cannot (internal/serversettings).
+	IntervalFixed, WindowFixed bool
 
 	// Kubernetes engine.
 	Deployments     []string
@@ -115,7 +122,7 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		Channel:         str("OPENLOG_UPDATE_CHANNEL", "stable"),
 		IndexURL:        str("OPENLOG_RELEASE_INDEX_URL", updatecheck.DefaultIndexURL),
 		TrustedKeysFile: str("OPENLOG_RELEASE_TRUSTED_KEYS_FILE", ""),
-		Interval:        dur("OPENLOG_UPDATER_INTERVAL", time.Hour),
+		Interval:        dur("OPENLOG_UPDATER_INTERVAL", DefaultInterval),
 		RequestPoll:     dur("OPENLOG_UPDATER_REQUEST_POLL", 10*time.Second),
 		HealthTimeout:   dur("OPENLOG_UPDATER_HEALTH_TIMEOUT", 5*time.Minute),
 		ImageRepository: str("OPENLOG_UPDATER_IMAGE_REPOSITORY", ""),
@@ -147,6 +154,15 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		n = 5
 	}
 	c.BackupKeep = n
+	// .env.example wrote the default into every .env: that is nobody's choice, so it does not stop the console from changing it.
+	c.IntervalFixed = c.Interval != DefaultInterval
+	c.WindowFixed = str("OPENLOG_UPDATER_MAINTENANCE_WINDOW", "") != ""
+	switch v := str("OPENLOG_UPDATER_IMAGE_CLEANUP", "true"); v {
+	case "true", "false":
+		c.ImageCleanup = v == "true"
+	default:
+		errs = append(errs, fmt.Errorf("OPENLOG_UPDATER_IMAGE_CLEANUP: must be true or false, got %q", v))
+	}
 	switch c.Mode {
 	case ModeOff, ModeNotify, ModeAuto:
 	default:

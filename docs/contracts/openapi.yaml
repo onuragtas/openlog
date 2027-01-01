@@ -77,6 +77,8 @@ tags:
     description: Data exports, account and organization deletion (api.md "Data export and deletion", D-107)
   - name: status
     description: Public status page and its incidents (api.md "Status page", D-108)
+  - name: installation
+    description: Settings of the installation itself - heartbeat, who is told about problems, backups, updater schedule (api.md "Installation", D-168)
   - name: storage
     description: How full the ClickHouse disks are and the levels they are reported at (operations/disk-space.md)
 
@@ -9197,6 +9199,82 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/installation/settings:
+    get:
+      tags: [installation]
+      operationId: getInstallationSettings
+      summary: Settings of the installation and what they last did (who may use "Update now"; a device session may read). Missing from older servers
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallationSettings" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    patch:
+      tags: [installation]
+      operationId: patchInstallationSettings
+      summary: Change some settings (browser session of who may use "Update now"; audit installation_settings.update)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InstallationSettingsPatch" }
+      responses:
+        "200":
+          description: New state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallationSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "failed_precondition: the value is set in the environment of the server, OPENLOG_SECRETS_KEY is missing, or no updater reads the setting"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/installation/heartbeat/test:
+    post:
+      tags: [installation]
+      operationId: testInstallationHeartbeat
+      summary: Request the heartbeat address once, now (audit installation.heartbeat_tested)
+      responses:
+        "200":
+          description: What the outside service answered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallationHeartbeatTest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "failed_precondition: no address is set, or it cannot be decrypted"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/installation/backup/run:
+    post:
+      tags: [installation]
+      operationId: runInstallationBackup
+      summary: Ask openlog-updater for a PostgreSQL backup now (once per 30 s; audit installation.backup_requested). The result is backup.last_request of the settings
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallationBackupRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "failed_precondition: no openlog-updater that makes backups runs"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /api/v1/admin/orgs/{org}/plan:
     parameters:
       - { name: org, in: path, required: true, description: Organization id or tenant id, schema: { type: string } }
@@ -11151,6 +11229,172 @@ components:
         effective: { $ref: "#/components/schemas/DiskSpaceLevels" }
         can_manage: { type: boolean }
         interval_seconds: { type: integer, description: How often the disks are measured, so a change applies within this many seconds }
+
+    InstallationSettingSource:
+      type: string
+      enum: [default, console, environment]
+      description: "environment: set on the server; it wins and cannot be changed in the console"
+
+    InstallationSettings:
+      type: object
+      required: [can_manage, secrets_available, signup, heartbeat, notices, backup, updater]
+      properties:
+        can_manage: { type: boolean, description: This session may change the settings (false for a device session) }
+        secrets_available: { type: boolean, description: OPENLOG_SECRETS_KEY is set, so a secret can be stored }
+        signup: { $ref: "#/components/schemas/InstallationSignup" }
+        heartbeat: { $ref: "#/components/schemas/InstallationHeartbeat" }
+        notices: { $ref: "#/components/schemas/InstallationNotices" }
+        backup: { $ref: "#/components/schemas/InstallationBackup" }
+        updater:
+          description: When openlog-updater works; null when none runs that reads these settings
+          oneOf:
+            - $ref: "#/components/schemas/InstallationUpdater"
+            - { type: "null" }
+
+    InstallationSignup:
+      type: object
+      required: [open, allowed]
+      properties:
+        open: { type: boolean, description: Anybody can create an account and an organization now }
+        allowed: { type: boolean, description: "The server runs with OPENLOG_SIGNUP_ENABLED=true, so the console may close sign-up and open it again" }
+
+    InstallationHeartbeat:
+      type: object
+      required: [set, host, source, checked_at, last_success_at, problem, error]
+      properties:
+        set: { type: boolean }
+        host: { type: string, description: Host name of the address; the address itself is never returned }
+        source: { $ref: "#/components/schemas/InstallationSettingSource" }
+        checked_at: { type: [string, "null"], format: date-time, description: When openlog last looked at itself }
+        last_success_at: { type: [string, "null"], format: date-time }
+        problem: { type: string, description: Why no request is made, because openlog does not work; empty when it does }
+        error: { type: string, description: Why the last request failed }
+
+    InstallationNotices:
+      type: object
+      required: [organization_name, here, channel_ids, channels]
+      properties:
+        organization_name: { type: string, description: The organization that is told about problems of openlog itself; empty when nobody is }
+        here: { type: boolean, description: It is the organization of this session }
+        channel_ids: { type: array, items: { type: string }, description: "Chosen channels; empty = the routing rules, else every channel" }
+        channels:
+          type: array
+          description: Notification channels of the organization of this session
+          items: { $ref: "#/components/schemas/InstallationChannel" }
+
+    InstallationChannel:
+      type: object
+      required: [id, name, type, enabled]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        enabled: { type: boolean }
+
+    InstallationBackup:
+      type: object
+      required: [available, enabled, at, keep_days, s3, sources, last_success_at, last_file, size_bytes, error, copy_last_success_at, copy_error, warning, last_request]
+      properties:
+        available: { type: boolean, description: An openlog-updater that makes backups runs (Docker Compose) }
+        enabled: { type: boolean }
+        at: { type: string, description: "HH:MM, UTC" }
+        keep_days: { type: integer }
+        s3:
+          description: Copy outside the server; null when there is none
+          oneOf:
+            - $ref: "#/components/schemas/InstallationBackupTarget"
+            - { type: "null" }
+        sources: { $ref: "#/components/schemas/InstallationBackupSources" }
+        last_success_at: { type: [string, "null"], format: date-time }
+        last_file: { type: string }
+        size_bytes: { type: integer }
+        error: { type: string, description: Error of the last attempt; empty when it worked }
+        copy_last_success_at: { type: [string, "null"], format: date-time }
+        copy_error: { type: string }
+        warning: { type: string, description: The last good backup is too old; empty when it is not }
+        last_request:
+          description: The last backup somebody asked for
+          oneOf:
+            - $ref: "#/components/schemas/InstallationBackupRequest"
+            - { type: "null" }
+
+    InstallationBackupTarget:
+      type: object
+      required: [url, region, access_key_id, secret_set]
+      properties:
+        url: { type: string }
+        region: { type: string }
+        access_key_id: { type: string, description: Empty = the AWS credential chain }
+        secret_set: { type: boolean }
+
+    InstallationBackupSources:
+      type: object
+      required: [enabled, at, keep_days, s3]
+      properties:
+        enabled: { $ref: "#/components/schemas/InstallationSettingSource" }
+        at: { $ref: "#/components/schemas/InstallationSettingSource" }
+        keep_days: { $ref: "#/components/schemas/InstallationSettingSource" }
+        s3: { $ref: "#/components/schemas/InstallationSettingSource" }
+
+    InstallationBackupRequest:
+      type: object
+      required: [state, message, requested_at, finished_at]
+      properties:
+        state: { type: string, enum: [pending, running, done, failed, expired] }
+        message: { type: string, description: The file that was written, or why it failed }
+        requested_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+
+    InstallationUpdater:
+      type: object
+      required: [interval, maintenance_window, interval_source, maintenance_window_source]
+      properties:
+        interval: { type: string, description: "Time between two checks, e.g. 1h or 30m" }
+        maintenance_window: { type: string, description: "UTC, e.g. sat,sun 02:00-05:00; empty = any time" }
+        interval_source: { $ref: "#/components/schemas/InstallationSettingSource" }
+        maintenance_window_source: { $ref: "#/components/schemas/InstallationSettingSource" }
+
+    InstallationHeartbeatTest:
+      type: object
+      required: [ok, error, problem]
+      properties:
+        ok: { type: boolean }
+        error: { type: string }
+        problem: { type: string, description: Why the regular requests are held back at the moment }
+
+    InstallationSettingsPatch:
+      type: object
+      description: Only what is present changes
+      properties:
+        heartbeat_url: { type: string, description: "Write-only; empty removes it" }
+        signup_open: { type: boolean, description: "false closes sign-up; true opens it again, 409 unless the server runs with OPENLOG_SIGNUP_ENABLED=true" }
+        notices:
+          type: object
+          required: [channel_ids]
+          properties:
+            channel_ids: { type: array, items: { type: string }, description: Channels of the organization of this session }
+        backup:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            at: { type: string, description: "HH:MM, UTC" }
+            keep_days: { type: integer, minimum: 1, maximum: 365 }
+            s3:
+              description: "null removes the copy"
+              oneOf:
+                - type: object
+                  required: [url]
+                  properties:
+                    url: { type: string, description: "Bucket address with prefix, ending with /" }
+                    region: { type: string }
+                    access_key_id: { type: string }
+                    secret_access_key: { type: string, description: "Write-only. May be left out while address and access key stay the same" }
+                - { type: "null" }
+        updater:
+          type: object
+          properties:
+            interval: { type: string, description: "Empty = default" }
+            maintenance_window: { type: string, description: "Empty = any time" }
 
     PlanLimits:
       type: object
@@ -15078,7 +15322,7 @@ components:
       required: [mode, signup_enabled, password_min_length, email_enabled, email_verification_required, captcha]
       properties:
         mode: { type: string, enum: [postgres, static] }
-        signup_enabled: { type: boolean }
+        signup_enabled: { type: boolean, description: Sign-up is open now (OPENLOG_SIGNUP_ENABLED and not closed under Settings -> Server) }
         password_min_length: { type: integer }
         email_enabled: { type: boolean, description: "Invitation and verification e-mails are sent (SMTP and OPENLOG_PUBLIC_URL configured)" }
         email_verification_required: { type: boolean, description: "Sign-ups must confirm their e-mail before creating keys or inviting" }
@@ -15459,7 +15703,7 @@ components:
           type: [string, "null"]
           format: date-time
         latest:
-          description: The newest request (any action); null when none was made.
+          description: The newest check or update request; null when none was made.
           oneOf:
             - $ref: "#/components/schemas/UpdateRequest"
             - { type: "null" }
@@ -16504,9 +16748,9 @@ components:
     AlertChannelType: { type: string, enum: [slack, email, webhook, teams, pagerduty, opsgenie, telegram] }
     AlertRouteRuleType:
       type: string
-      description: What a routing rule can match on; security_finding and security_digest are not alert rules (security.md §6)
-      enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, inventory_change, security_finding, security_digest]
-    AlertNotificationKind: { type: string, enum: [opened, acknowledged, resolved, renotify, test, finding, security_digest] }
+      description: What a routing rule can match on; security_finding and security_digest (security.md §6) and system (problems of openlog itself, operations/server-health.md) are not alert rules
+      enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, inventory_change, security_finding, security_digest, system]
+    AlertNotificationKind: { type: string, enum: [opened, acknowledged, resolved, renotify, test, finding, security_digest, system] }
     AlertNotificationStatus: { type: string, enum: [pending, sending, delivered, failed, suppressed] }
     AlertLabels:
       type: object

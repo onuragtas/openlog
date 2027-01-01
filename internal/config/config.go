@@ -195,6 +195,8 @@ type Config struct {
 	CloudConnect CloudConnect
 	// RUM configures real user monitoring (rum.go, docs/contracts/rum.md, D-136).
 	RUM RUM
+	// Server holds the settings of the installation that the console can change too (server.go, D-168).
+	Server Server
 }
 
 // APM holds openlog-api APM variables (docs/contracts/apm.md §4, §6).
@@ -346,6 +348,7 @@ func Load(getenv func(string) string) (Config, error) {
 		Vuln:         loadVuln(&p),         // vuln.go
 		CloudConnect: loadCloudConnect(&p), // cloudconnect.go
 		RUM:          loadRUM(&p),          // rum.go (D-136)
+		Server:       loadServer(&p),       // server.go (D-168)
 		APM: APM{
 			LinkEnabled:      p.bool("OPENLOG_APM_LINK_ENABLED", true),
 			LinkInterval:     p.duration("OPENLOG_APM_LINK_INTERVAL", time.Minute),
@@ -411,6 +414,7 @@ func (c Config) validate(getenv func(string) string) error {
 	errs = append(errs, c.validateJobs()...)         // jobs.go
 	errs = append(errs, c.validateVuln()...)         // vuln.go
 	errs = append(errs, c.validateCloudConnect()...) // cloudconnect.go
+	errs = append(errs, c.validateServer()...)       // server.go
 	if c.Ingest.MaxBodyBytes <= 0 {
 		errs = append(errs, errors.New("OPENLOG_INGEST_MAX_BODY_BYTES must be > 0"))
 	}

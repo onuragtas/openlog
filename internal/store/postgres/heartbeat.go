@@ -7,18 +7,52 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/onuragtas/openlog/internal/migrate/phase"
 )
 
 // UpsertHeartbeat records that an instance is alive (component_heartbeats). last_seen uses the
 // database clock so instances with skewed clocks are compared fairly.
-func UpsertHeartbeat(ctx context.Context, q Querier, in phase.Instance) error {
-	_, err := q.Exec(ctx, `INSERT INTO component_heartbeats (component, instance_id, version, started_at, last_seen)
-		VALUES ($1, $2, $3, $4, now())
-		ON CONFLICT (component, instance_id) DO UPDATE SET version = EXCLUDED.version, last_seen = now()`,
-		in.Component, in.InstanceID, in.Version, ts(in.StartedAt))
+//
+// problem is what is wrong with the instance, "" for nothing. Before migration 0124 the column does not exist: an instance has to count
+// as alive then too, because the contract migrations wait for it.
+func UpsertHeartbeat(ctx context.Context, q Querier, in phase.Instance, problem string) error {
+	if r := []rune(problem); len(r) > 2000 {
+		problem = string(r[:2000])
+	}
+	_, err := q.Exec(ctx, `INSERT INTO component_heartbeats (component, instance_id, version, started_at, last_seen, problem)
+		VALUES ($1, $2, $3, $4, now(), $5)
+		ON CONFLICT (component, instance_id) DO UPDATE SET version = EXCLUDED.version, last_seen = now(), problem = EXCLUDED.problem`,
+		in.Component, in.InstanceID, in.Version, ts(in.StartedAt), problem)
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) && pe.Code == "42703" { // undefined_column
+		_, err = q.Exec(ctx, `INSERT INTO component_heartbeats (component, instance_id, version, started_at, last_seen)
+			VALUES ($1, $2, $3, $4, now())
+			ON CONFLICT (component, instance_id) DO UPDATE SET version = EXCLUDED.version, last_seen = now()`,
+			in.Component, in.InstanceID, in.Version, ts(in.StartedAt))
+	}
 	return err
+}
+
+// InstanceHealth is a running process and what is wrong with it. Problem is nil when it did not say (an older release).
+type InstanceHealth struct {
+	Component  string
+	InstanceID string
+	Problem    *string
+}
+
+// InstancesHealth returns the instances seen within window.
+func InstancesHealth(ctx context.Context, q Querier, window time.Duration) ([]InstanceHealth, error) {
+	rows, err := q.Query(ctx, `SELECT component, instance_id, problem FROM component_heartbeats
+		WHERE last_seen > now() - make_interval(secs => $1) ORDER BY component, instance_id`, window.Seconds())
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (InstanceHealth, error) {
+		var i InstanceHealth
+		return i, r.Scan(&i.Component, &i.InstanceID, &i.Problem)
+	})
 }
 
 // DeleteHeartbeat removes an instance's row when it stops gracefully.

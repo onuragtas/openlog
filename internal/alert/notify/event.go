@@ -14,11 +14,21 @@ const (
 	// without being one: incident.id is the finding's id and incident.url its page.
 	EventFinding        = "security.finding"
 	EventSecurityDigest = "security.digest"
+	// EventSystem and EventSystemResolved are about openlog itself: a filling disk, writes that fail, an old backup (D-168). incident.id
+	// is the same in both, so PagerDuty and Opsgenie close what the first one opened.
+	EventSystem         = "system.notice"
+	EventSystemResolved = "system.resolved"
 )
 
-// security reports an event about security findings: its text comes from monitored hosts and scanners, so it is rendered without
-// any markup, and it has no value or threshold.
-func (ev Event) security() bool { return ev.Event == EventFinding || ev.Event == EventSecurityDigest }
+// plain reports an event without an incident. Its text comes from monitored hosts, scanners or error messages, so it is rendered
+// without any markup, and it has no value or threshold.
+func (ev Event) plain() bool {
+	switch ev.Event {
+	case EventFinding, EventSecurityDigest, EventSystem, EventSystemResolved:
+		return true
+	}
+	return false
+}
 
 // openLabel is the text of the link to what the event is about.
 func (ev Event) openLabel() string {
@@ -27,6 +37,8 @@ func (ev Event) openLabel() string {
 		return "Open finding"
 	case EventSecurityDigest:
 		return "Open findings"
+	case EventSystem, EventSystemResolved:
+		return "Open openlog"
 	}
 	return "Open incident"
 }

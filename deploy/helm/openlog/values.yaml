@@ -95,6 +95,11 @@ config:
   OPENLOG_SOURCE_MAPS_S3_CREDENTIALS: ""
   # Maps nobody has uploaded for this long are deleted, document and index row. 0 keeps them forever.
   OPENLOG_SOURCE_MAPS_RETENTION_DAYS: "90"
+  # openlog itself (docs/operations/server-health.md): requested every minute while the installation works. A secret: prefer the console
+  # (Settings -> Server), or set it through api.extraEnv from a Secret.
+  OPENLOG_HEARTBEAT_URL: ""
+  # Audit log entries older than this many days are deleted; 0 keeps them.
+  OPENLOG_AUDIT_RETENTION_DAYS: "0"
 
 # Default scheduling policy for ingest / processor / api / envoy pods.
 scheduling:

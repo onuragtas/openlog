@@ -23,7 +23,8 @@ func TestAuditActorsCarryTheAPIKey(t *testing.T) {
 		// too, so Allow refuses every API key before a diskspace.Actor is ever built. Carrying the fields would
 		// mean carrying two that can only ever be empty. If that permission stops being UserOnly, delete this
 		// line rather than the assertion.
-		"diskspace.Actor": "the storage levels are UserOnly (auth.ActManageDiskSpace), so no key can make the change",
+		"diskspace.Actor":      "the storage levels are UserOnly (auth.ActManageDiskSpace), so no key can make the change",
+		"serversettings.Actor": "the settings of the installation follow auth.ActRequestUpdate, which is UserOnly, so no key can make the change",
 	}
 	files, err := filepath.Glob("*.go")
 	if err != nil {

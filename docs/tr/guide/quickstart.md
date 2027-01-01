@@ -30,10 +30,15 @@ Kurulumun tüm seçenekleri, alan adı ve sürüm kanalı dahil, [README'de](htt
 | `8080` | Arayüz ve API | Kullanıcıların |
 | `4318` | OTLP/HTTP, ajanların veri gönderdiği yer | İzlenen makineler ve uygulamalar |
 | `4317` | OTLP/gRPC | gRPC kullanan makineler ve uygulamalar |
-| `9464` | Prometheus metrikleri ve sağlık kontrolleri | Yalnızca iç ağ |
+| `9464` | Prometheus metrikleri ve sağlık kontrolleri | Yalnızca sunucunun kendisinde yayınlanır (`127.0.0.1`) |
 
 Denemenin ötesinde bir kullanım için `8080` ve `4318`'in önüne Caddy, nginx veya Traefik gibi bir ters proxy koy,
 `OPENLOG_COOKIE_SECURE=true` ve proxy'nin bağlandığı adresi `OPENLOG_API_TRUSTED_PROXIES` olarak ayarla ([neden](/tr/guide/sign-in#behind-a-proxy)) ve ajanlara `https://` adresleri ver.
+
+::: tip Güvenmeden önce
+openlog durduğunu size söyleyemez. **Ayarlar → Sunucu** altında [heartbeat](/tr/operations/server-health) ayarlayın, yedeklerin sunucu dışındaki kopyasını açın ve
+`/opt/openlog-server/.env` dosyasının bir kopyasını saklayın.
+:::
 
 ## 3. Bir makineyi izle
 

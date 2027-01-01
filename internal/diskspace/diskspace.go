@@ -121,6 +121,9 @@ type Checker struct {
 	Save func(context.Context, Snapshot) error
 	// Load reads the stored snapshot once, so the levels already reported survive a restart; nil starts clean.
 	Load func(context.Context) (Snapshot, bool, error)
+	// Notify hears of every measurement, with the level each disk is reported at; who is told, and whether anything is new, is its
+	// business. nil logs only.
+	Notify func(context.Context, Snapshot)
 	// Shed drops the oldest day when a disk is past the shedding level. nil means no disk pressure will ever
 	// delete anything, whatever the settings say.
 	Shed *Shedder
@@ -356,6 +359,9 @@ func (c *Checker) RunOnce(ctx context.Context) (Snapshot, error) {
 	c.last = snap
 	c.mu.Unlock()
 	c.metrics.runs.WithLabelValues("ok").Inc()
+	if c.Notify != nil {
+		c.Notify(ctx, snap)
+	}
 	// After the snapshot is published, so the levels and the gauges describe the disk as it was measured, and a
 	// failure to shed cannot lose the measurement.
 	if eff.ShedEnabled && c.Shed != nil {

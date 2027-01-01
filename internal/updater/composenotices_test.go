@@ -79,6 +79,21 @@ func TestPendingDefinitionKeptWhileAPortIsNotPublished(t *testing.T) {
 	}
 }
 
+// A container without the log rotation that the file asks for has ports and volumes that match; its output still grows without a limit.
+func TestPendingDefinitionKeptWithoutLogRotation(t *testing.T) {
+	f := newComposeFixture(t)
+	writeCompose(t, f, "x-logging: &logging\n  driver: json-file\n  options: {max-size: \"${OPENLOG_CONTAINER_LOG_MAX_SIZE:-50m}\"}\n"+
+		"services:\n  openlog:\n    logging: *logging\n    ports: [\"8080:8080\"]\n")
+	st := pendingDefinition("abc")
+	if n := f.engine.Notices(context.Background(), "0.9.0", st); len(n) != 1 {
+		t.Fatalf("no rotation: %+v", n)
+	}
+	f.docker.containers[f.oldID].c.HostConfig["LogConfig"] = map[string]any{"Type": "json-file", "Config": map[string]any{"max-size": "50m"}}
+	if n := f.engine.Notices(context.Background(), "0.9.0", st); len(n) != 0 || st.ComposeChanges != nil {
+		t.Errorf("recreated: %+v %+v", n, st.ComposeChanges)
+	}
+}
+
 // What the file says but this cannot read -- a port range, a variable, no compose file at all -- falls back to
 // the config hash rather than being guessed either way.
 func TestPendingDefinitionFallsBackToTheConfigHash(t *testing.T) {

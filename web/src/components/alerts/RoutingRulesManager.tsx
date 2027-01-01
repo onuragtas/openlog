@@ -30,8 +30,8 @@ import { ChannelTypeLabel } from "./badges";
 import { Field } from "./fields";
 
 const SEVERITIES = ["critical", "warning", "info"] as const;
-/** What a route can match on: the types of alert rules, and security findings and their digest, which are not alert rules. */
-const RULE_TYPES: readonly AlertRouteRuleType[] = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly", "inventory_change", "security_finding", "security_digest"];
+/** What a route can match on: the types of alert rules, and what is not an alert rule: security findings, their digest, and problems of openlog itself. */
+const RULE_TYPES: readonly AlertRouteRuleType[] = ["metric_threshold", "log_match", "no_data", "discovery", "apm", "apm_no_data", "apm_error", "oql", "slo_burn", "anomaly", "inventory_change", "security_finding", "security_digest", "system"];
 const OPS = ["eq", "neq", "contains"] as const;
 
 function browserTimeZone(): string {

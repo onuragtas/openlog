@@ -16,6 +16,7 @@ String deliveryKindLabel(L l, AlertNotificationKind kind) => switch (kind) {
   AlertNotificationKind.test => l.deliveryKindTest,
   AlertNotificationKind.finding => l.deliveryKindFinding,
   AlertNotificationKind.securityDigest => l.deliveryKindDigest,
+  AlertNotificationKind.system => l.ruleTypeSystem,
   AlertNotificationKind.unknown => kind.wire,
 };
 

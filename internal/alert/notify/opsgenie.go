@@ -112,7 +112,7 @@ func OpsgenieMessage(ev Event, cfg *OpsgenieConfig) map[string]any {
 // OpsgenieNote is the note attached to an acknowledge or close request.
 func OpsgenieNote(ev Event) map[string]any {
 	note := "acknowledged in openlog"
-	if ev.Event == EventResolved {
+	if ProviderAction(ev.Event) == PagerDutyResolve {
 		note = "resolved in openlog"
 		if r := derefString(ev.Incident.ResolveReason); r != "" {
 			note += " (" + r + ")"

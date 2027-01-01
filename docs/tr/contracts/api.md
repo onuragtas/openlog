@@ -646,6 +646,28 @@ isteği: `Retry-After` (saniye) ile `429 resource_exhausted`. Audit:
 `updater.steps`); Compose updater istekleri `OPENLOG_UPDATER_REQUEST_POLL` (10 sn) içinde alır, Kubernetes
 CronJob'u sonraki çalışmasında.
 
+## Kurulum {#installation}
+
+Sunucunun kendisinin ayarları (D-168, [server-health.md](/tr/operations/server-health)). "Şimdi güncelle"yi kullanabilenlere (yukarıda), tarayıcı oturumunda
+açıktır; aynı kişinin cihaz oturumu yalnızca okuyabilir. Eski sunucular `404` döner.
+
+### `GET /api/v1/installation/settings` · `PATCH /api/v1/installation/settings` {#get-api-v1-installation-settings-·-patch-api-v1-installation-settings}
+`{"can_manage", "secrets_available", "signup": {"open", "allowed"}, "heartbeat", "notices", "backup", "updater": {…} | null}` (openapi `InstallationSettings`). Her değerin bir kaynağı vardır:
+`default`, `console` ya da `environment`. Heartbeat adresi ve S3 gizli anahtarı yalnızca yazılır: cevapta `heartbeat.host` ve `backup.s3.secret_set` bulunur.
+`PATCH` yalnızca gövdede olanı değiştirir: `heartbeat_url` (`""` kaldırır), `signup_open` (`false` kaydı kapatır, `true` yeniden açar
+ve `OPENLOG_SIGNUP_ENABLED=true` ister), `notices.channel_ids` (o anki organizasyonun kanalları; artık ona haber verilir),
+`backup.{enabled, at, keep_days, s3}` (`s3: null` kopyayı kaldırır; adres ya da erişim anahtarı değişince `secret_access_key` yeniden gerekir),
+`updater.{interval, maintenance_window}`. Geçersiz değer `400`; değeri ortam belirliyorsa, `OPENLOG_SECRETS_KEY` yoksa ya da ayarı okuyan bir updater yoksa
+`409 failed_precondition`. Denetim kaydı `installation_settings.update`.
+
+### `POST /api/v1/installation/heartbeat/test` {#post-api-v1-installation-heartbeat-test}
+Adrese bir kez istek atar: `{"ok", "error", "problem"}`; `problem`, düzenli isteklerin neden atılmadığını söyler. Adres yoksa `409`. Denetim kaydı
+`installation.heartbeat_tested`.
+
+### `POST /api/v1/installation/backup/run` {#post-api-v1-installation-backup-run}
+`{"state": "pending", …}` ile `202`; sonuç `backup.last_request` olarak görünür. Dinleyen bir Compose `openlog-updater`'ı yoksa `409`, son istekten sonraki 30 saniye
+içinde `429`. Denetim kaydı `installation.backup_requested`.
+
 ## Onboarding {#onboarding}
 
 ### `GET /api/v1/onboarding` (organizasyonu olan her principal, iki auth modu da) {#get-api-v1-onboarding-any-principal-with-an-organization-both-auth-modes}

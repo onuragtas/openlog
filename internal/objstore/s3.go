@@ -110,7 +110,11 @@ func (s *S3) Put(ctx context.Context, key string, r io.ReadSeeker, size int64) e
 		return err
 	}
 	req.ContentLength = size
-	req.Header.Set("Content-Type", "application/zip")
+	contentType := "application/zip"
+	if strings.HasSuffix(key, ".dump") { // PostgreSQL backups
+		contentType = "application/octet-stream"
+	}
+	req.Header.Set("Content-Type", contentType)
 	resp, err := s.do(req, hex.EncodeToString(h.Sum(nil)))
 	if err != nil {
 		return err

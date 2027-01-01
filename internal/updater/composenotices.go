@@ -268,7 +268,40 @@ func (e *ComposeEngine) satisfies(service string, c *Container) (missing string,
 			return "port " + port, true
 		}
 	}
+	// Log rotation: a container created before the file asked for it keeps its output without a limit, and nothing else would say so.
+	if want := logMaxSize(svc, expand); want != "" && containerLogMaxSize(c) != want {
+		return "logging max-size " + want, true
+	}
 	return "", true
+}
+
+// logMaxSize is the max-size that the service's logging asks for, "" when it asks for none or it cannot be read.
+func logMaxSize(svc map[string]any, expand func(string) (string, bool)) string {
+	opts := asMap(asMap(svc["logging"])["options"])
+	v, _ := opts["max-size"].(string)
+	if e, ok := expand(v); ok {
+		return e
+	}
+	return defaultOf(v)
+}
+
+// defaultOf returns the default of "${NAME:-default}", what compose uses when nothing sets the variable. Anything else is returned only
+// when it holds no variable.
+func defaultOf(v string) string {
+	if inner, ok := strings.CutPrefix(v, "${"); ok && strings.HasSuffix(inner, "}") {
+		if _, def, ok := strings.Cut(strings.TrimSuffix(inner, "}"), ":-"); ok && !hasVar(def) {
+			return def
+		}
+	}
+	if hasVar(v) {
+		return ""
+	}
+	return v
+}
+
+func containerLogMaxSize(c *Container) string {
+	v, _ := asMap(asMap(c.HostConfig["LogConfig"])["Config"])["max-size"].(string)
+	return v
 }
 
 // composeService is one service of the compose file on disk.

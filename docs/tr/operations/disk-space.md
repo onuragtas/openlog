@@ -95,6 +95,9 @@ hâlâ işe yarayacağı kadar erkendir. 90'da bir merge geçici alan yokluğund
 
 `openlog_clickhouse_disk_reported_level{host,disk}`, diskin şu anda bildirildiği seviyeyi taşır. Hepsinin altındaysa `0` olur.
 
+Her seviye ve düzelme ayrıca bildirim kanallarına mesaj olarak gider; kime gideceği **Ayarlar → Sunucu** altındadır
+([server-health.md](/tr/operations/server-health)).
+
 Her seviye her kontrolde değil, **bir kez** bildirilir. Bir seviyenin yeniden devreye girmesi için diskin, bildirildiği seviyenin **5 puan** altına inmesi
 gerekir. Böylece %80'in iki yanında gezinen bir disk beş dakikada bir bildirim üretmez ve yalnızca bir puan düşen disk toparlanmış sayılmaz. Seviyeler
 snapshot ile birlikte saklanır, yani yeniden başlatma veya leader değişimi yerinden oynamamış bir diski yeniden bildirmez.

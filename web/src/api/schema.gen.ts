@@ -5739,6 +5739,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/installation/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings of the installation and what they last did (who may use "Update now"; a device session may read). Missing from older servers */
+        get: operations["getInstallationSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change some settings (browser session of who may use "Update now"; audit installation_settings.update) */
+        patch: operations["patchInstallationSettings"];
+        trace?: never;
+    };
+    "/api/v1/installation/heartbeat/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request the heartbeat address once, now (audit installation.heartbeat_tested) */
+        post: operations["testInstallationHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installation/backup/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask openlog-updater for a PostgreSQL backup now (once per 30 s; audit installation.backup_requested). The result is backup.last_request of the settings */
+        post: operations["runInstallationBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orgs/{org}/plan": {
         parameters: {
             query?: never;
@@ -7401,6 +7453,155 @@ export interface components {
             can_manage: boolean;
             /** @description How often the disks are measured */
             interval_seconds: number;
+        };
+        /**
+         * @description environment: set on the server; it wins and cannot be changed in the console
+         * @enum {string}
+         */
+        InstallationSettingSource: "default" | "console" | "environment";
+        InstallationSettings: {
+            /** @description This session may change the settings (false for a device session) */
+            can_manage: boolean;
+            /** @description OPENLOG_SECRETS_KEY is set */
+            secrets_available: boolean;
+            signup: components["schemas"]["InstallationSignup"];
+            heartbeat: components["schemas"]["InstallationHeartbeat"];
+            notices: components["schemas"]["InstallationNotices"];
+            backup: components["schemas"]["InstallationBackup"];
+            /** @description When openlog-updater works; null when none runs that reads these settings */
+            updater: components["schemas"]["InstallationUpdater"] | null;
+        };
+        InstallationSignup: {
+            /** @description Anybody can create an account and an organization now */
+            open: boolean;
+            /** @description The server runs with OPENLOG_SIGNUP_ENABLED=true, so the console may close sign-up and open it again */
+            allowed: boolean;
+        };
+        InstallationHeartbeat: {
+            set: boolean;
+            /** @description Host name of the address; the address itself is never returned */
+            host: string;
+            source: components["schemas"]["InstallationSettingSource"];
+            /**
+             * Format: date-time
+             * @description When openlog last looked at itself
+             */
+            checked_at: string | null;
+            /** Format: date-time */
+            last_success_at: string | null;
+            /** @description Why no request is made */
+            problem: string;
+            /** @description Why the last request failed */
+            error: string;
+        };
+        InstallationNotices: {
+            /** @description The organization that is told about problems of openlog itself; empty when nobody is */
+            organization_name: string;
+            /** @description It is the organization of this session */
+            here: boolean;
+            /** @description Chosen channels; empty = the routing rules, else every channel */
+            channel_ids: string[];
+            /** @description Notification channels of the organization of this session */
+            channels: components["schemas"]["InstallationChannel"][];
+        };
+        InstallationChannel: {
+            id: string;
+            name: string;
+            type: string;
+            enabled: boolean;
+        };
+        InstallationBackup: {
+            /** @description An openlog-updater that makes backups runs (Docker Compose) */
+            available: boolean;
+            enabled: boolean;
+            /** @description HH:MM, UTC */
+            at: string;
+            keep_days: number;
+            /** @description Copy outside the server; null when there is none */
+            s3: components["schemas"]["InstallationBackupTarget"] | null;
+            sources: components["schemas"]["InstallationBackupSources"];
+            /** Format: date-time */
+            last_success_at: string | null;
+            last_file: string;
+            size_bytes: number;
+            /** @description Error of the last attempt; empty when it worked */
+            error: string;
+            /** Format: date-time */
+            copy_last_success_at: string | null;
+            copy_error: string;
+            /** @description The last good backup is too old; empty when it is not */
+            warning: string;
+            /** @description The last backup somebody asked for */
+            last_request: components["schemas"]["InstallationBackupRequest"] | null;
+        };
+        InstallationBackupTarget: {
+            url: string;
+            region: string;
+            /** @description Empty = the AWS credential chain */
+            access_key_id: string;
+            secret_set: boolean;
+        };
+        InstallationBackupSources: {
+            enabled: components["schemas"]["InstallationSettingSource"];
+            at: components["schemas"]["InstallationSettingSource"];
+            keep_days: components["schemas"]["InstallationSettingSource"];
+            s3: components["schemas"]["InstallationSettingSource"];
+        };
+        InstallationBackupRequest: {
+            /** @enum {string} */
+            state: "pending" | "running" | "done" | "failed" | "expired";
+            /** @description The file that was written */
+            message: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        InstallationUpdater: {
+            /** @description Time between two checks, e.g. 1h or 30m */
+            interval: string;
+            /** @description UTC, e.g. sat,sun 02:00-05:00; empty = any time */
+            maintenance_window: string;
+            interval_source: components["schemas"]["InstallationSettingSource"];
+            maintenance_window_source: components["schemas"]["InstallationSettingSource"];
+        };
+        InstallationHeartbeatTest: {
+            ok: boolean;
+            error: string;
+            /** @description Why the regular requests are held back at the moment */
+            problem: string;
+        };
+        /** @description Only what is present changes */
+        InstallationSettingsPatch: {
+            /** @description Write-only; empty removes it */
+            heartbeat_url?: string;
+            /** @description false closes sign-up; true opens it again, 409 unless the server runs with OPENLOG_SIGNUP_ENABLED=true */
+            signup_open?: boolean;
+            notices?: {
+                /** @description Channels of the organization of this session */
+                channel_ids: string[];
+            };
+            backup?: {
+                enabled?: boolean;
+                /** @description HH:MM, UTC */
+                at?: string;
+                keep_days?: number;
+                /** @description null removes the copy */
+                s3?: {
+                    /** @description Bucket address with prefix, ending with / */
+                    url: string;
+                    region?: string;
+                    access_key_id?: string;
+                    /** @description Write-only. May be left out while address and access key stay the same */
+                    secret_access_key?: string;
+                } | null;
+            };
+            updater?: {
+                /** @description Empty = default */
+                interval?: string;
+                /** @description Empty = any time */
+                maintenance_window?: string;
+            };
         };
         /** @description 0 or absent = unlimited (retention_days absent = table default) */
         PlanLimits: {
@@ -10818,6 +11019,7 @@ export interface components {
         AuthConfig: {
             /** @enum {string} */
             mode: "postgres" | "static";
+            /** @description Sign-up is open now (OPENLOG_SIGNUP_ENABLED and not closed under Settings -> Server) */
             signup_enabled: boolean;
             password_min_length: number;
             /** @description Invitation and verification e-mails are sent (SMTP and OPENLOG_PUBLIC_URL configured) */
@@ -11150,7 +11352,7 @@ export interface components {
             updater_listening: boolean;
             /** Format: date-time */
             updater_polled_at: string | null;
-            /** @description The newest request (any action); null when none was made. */
+            /** @description The newest check or update request; null when none was made. */
             latest: components["schemas"]["UpdateRequest"] | null;
         };
         UpdateRequest: {
@@ -12035,12 +12237,12 @@ export interface components {
         /** @enum {string} */
         AlertChannelType: "slack" | "email" | "webhook" | "teams" | "pagerduty" | "opsgenie" | "telegram";
         /**
-         * @description What a routing rule can match on; security_finding and security_digest are not alert rules (security.md §6)
+         * @description What a routing rule can match on; security_finding and security_digest (security.md §6) and system (problems of openlog itself, operations/server-health.md) are not alert rules
          * @enum {string}
          */
-        AlertRouteRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "inventory_change" | "security_finding" | "security_digest";
+        AlertRouteRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "inventory_change" | "security_finding" | "security_digest" | "system";
         /** @enum {string} */
-        AlertNotificationKind: "opened" | "acknowledged" | "resolved" | "renotify" | "test" | "finding" | "security_digest";
+        AlertNotificationKind: "opened" | "acknowledged" | "resolved" | "renotify" | "test" | "finding" | "security_digest" | "system";
         /** @enum {string} */
         AlertNotificationStatus: "pending" | "sending" | "delivered" | "failed" | "suppressed";
         AlertLabels: {
@@ -25529,6 +25731,127 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getInstallationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    patchInstallationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallationSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description New state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description failed_precondition: the value is set in the environment of the server, OPENLOG_SECRETS_KEY is missing, or no updater reads the setting */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    testInstallationHeartbeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the outside service answered */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationHeartbeatTest"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description failed_precondition: no address is set, or it cannot be decrypted */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    runInstallationBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationBackupRequest"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description failed_precondition: no openlog-updater that makes backups runs */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getOrgPlan: {

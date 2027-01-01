@@ -19,6 +19,7 @@ import (
 	"github.com/onuragtas/openlog/internal/hostdeploy"
 	"github.com/onuragtas/openlog/internal/quota"
 	"github.com/onuragtas/openlog/internal/security"
+	"github.com/onuragtas/openlog/internal/serversettings"
 	"github.com/onuragtas/openlog/internal/slo"
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
 	"github.com/onuragtas/openlog/internal/store/postgres"
@@ -240,6 +241,7 @@ func RotateSecrets(ctx context.Context, cfg config.Config, check bool, log *slog
 	}{
 		{"channels", func() (int, int, int, error) { return alert.NewPGStore(pool).RotateSecrets(ctx, kr, check) }},
 		{"synthetic checks", func() (int, int, int, error) { return synthetics.NewPGStore(pool, kr).SealHeaders(ctx, check) }},
+		{"settings of the server", func() (int, int, int, error) { return serversettings.PGStore{Pool: pool}.RotateSecrets(ctx, kr, check) }},
 		{"two-factor sign-ins", func() (int, int, int, error) {
 			return postgres.NewStore(pool).RotateTwoFactorSecrets(ctx, kr.CurrentKeyID(), check, func(userID, secret string) (string, error) {
 				return auth.ResealTwoFactor(kr, userID, secret)

@@ -65,6 +65,7 @@ func startDiskSpace(cfg config.Config, pool *pgxpool.Pool, conn clickhouse.Conn,
 			Record:   store.RecordDrop,
 			Log:      log.With("job", "clickhouse-disk-shed"),
 		}
+		c.Notify = reportDisks(newNotifier(cfg, pool, log), log) // server.go
 		// Every api pod serves the page from the stored snapshot, not by querying ClickHouse itself: only the
 		// leader measures, and a page load must not become a second source of the same query.
 		srv.SetDiskSpace(api.DiskSpaceDeps{

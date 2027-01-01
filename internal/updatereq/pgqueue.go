@@ -51,7 +51,7 @@ func nullUUID(s string) any {
 // Enqueue implements Queue.
 func (q PGQueue) Enqueue(ctx context.Context, r *Request, minGap time.Duration) error {
 	switch r.Action {
-	case ActionCheck, ActionApply:
+	case ActionCheck, ActionApply, ActionBackup:
 	default:
 		return fmt.Errorf("unknown update request action %q", r.Action)
 	}
@@ -95,7 +95,14 @@ func (q PGQueue) Enqueue(ctx context.Context, r *Request, minGap time.Duration) 
 
 // Latest implements Queue.
 func (q PGQueue) Latest(ctx context.Context) (*Request, error) {
-	return scanRequest(q.Pool.QueryRow(ctx, `SELECT `+requestCols+` FROM update_requests ORDER BY requested_at DESC LIMIT 1`))
+	return scanRequest(q.Pool.QueryRow(ctx, `SELECT `+requestCols+` FROM update_requests WHERE action IN ('check', 'apply')
+		ORDER BY requested_at DESC LIMIT 1`))
+}
+
+// LatestBackup implements Queue.
+func (q PGQueue) LatestBackup(ctx context.Context) (*Request, error) {
+	return scanRequest(q.Pool.QueryRow(ctx, `SELECT `+requestCols+` FROM update_requests WHERE action = 'backup'
+		ORDER BY requested_at DESC LIMIT 1`))
 }
 
 // Heartbeat implements Queue.

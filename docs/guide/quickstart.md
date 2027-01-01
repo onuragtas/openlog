@@ -31,10 +31,15 @@ installation.
 | `8080` | The UI and the API | Your users |
 | `4318` | OTLP/HTTP, where agents send data | Monitored hosts and applications |
 | `4317` | OTLP/gRPC | Monitored hosts and applications that use gRPC |
-| `9464` | Prometheus metrics and health checks | Keep this one internal |
+| `9464` | Prometheus metrics and health checks | Published on the server itself only (`127.0.0.1`) |
 
 For anything beyond a test, put a reverse proxy such as Caddy, nginx or Traefik in front of `8080` and `4318`, set
 `OPENLOG_COOKIE_SECURE=true`, `OPENLOG_API_TRUSTED_PROXIES` to the address the proxy connects from ([why](sign-in.md#behind-a-proxy)), and give agents `https://` endpoints.
+
+::: tip Before you rely on it
+openlog cannot tell you that it is down. Set up the [heartbeat](../operations/server-health.md) under **Settings → Server**, turn on a copy of the
+backups outside the server, and keep a copy of `/opt/openlog-server/.env`.
+:::
 
 ## 3. Monitor a host
 

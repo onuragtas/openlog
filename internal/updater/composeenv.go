@@ -48,6 +48,20 @@ func (d *dotenv) lookup(name string) (string, bool) {
 	return v, ok
 }
 
+// EnvFileValue returns a variable of a compose .env file, "" when the file or the variable does not exist.
+func EnvFileValue(path, name string) string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	d, err := parseDotenv(b)
+	if err != nil {
+		return ""
+	}
+	v, _ := d.lookup(name)
+	return v
+}
+
 var envNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
 
 // parseDotenv parses the compose .env syntax: KEY=value, optional `export `, # comments, 'single quoted' (literal,

@@ -17,7 +17,7 @@ Helm: yalnızca `openlog-allinone`'a ait anahtarlar) gerekçesiyle birlikte orad
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `OPENLOG_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` (stdout'a JSON log) |
-| `OPENLOG_ADMIN_ADDR` | `:9464` | Admin HTTP: `/healthz`, `/readyz`, `/metrics` (Prometheus). `/readyz` yalnızca kayıtlı her kontrol geçerse 200 döner: bağımlılıklar (`kafka`, `kafka_topics`, `clickhouse`, `postgres`, …), servisin kendi portu (`ingest_listener`, `api_listener`) ve `openlog-allinone`'da `OPENLOG_MIGRATE_ON_START` ile, başlangıç migration'ları bitene kadar `migrations` (`"applying migrations"`) |
+| `OPENLOG_ADMIN_ADDR` | `:9464` | Admin HTTP: `/healthz`, `/readyz`, `/metrics` (Prometheus). `/readyz` yalnızca kayıtlı her kontrol geçerse 200 döner: bağımlılıklar (`kafka`, `kafka_topics`, `clickhouse`, `postgres`, …), servisin kendi portu (`ingest_listener`, `api_listener`) ve `openlog-allinone`'da `OPENLOG_MIGRATE_ON_START` ile, başlangıç migration'ları bitene kadar `migrations` (`"applying migrations"`). `storage_writes` (processor) verinin ClickHouse'a yazılıp yazılmadığını gösterir ve yalnızca `/readyz?strict=1`'i başarısız yapar ([server-health.md](/tr/operations/server-health)) |
 | `OPENLOG_KAFKA_BROKERS` | `localhost:9092` | Kafka bootstrap broker'ları |
 | `OPENLOG_KAFKA_TOPIC_PREFIX` | `openlog` | Bkz. [kafka.md](/tr/contracts/kafka) |
 | `OPENLOG_CLICKHOUSE_ADDR` | `localhost:9000` | ClickHouse native protokol adresleri |
@@ -442,6 +442,7 @@ Compose: `OPENLOG_UPDATER_SERVICES` (`openlog`), `OPENLOG_UPDATER_HEALTH_URLS` (
 `OPENLOG_UPDATER_COMPOSE_DIR` (env dosyasının dizini), `OPENLOG_UPDATER_COMPOSE_SYNC` (`auto` | `off`),
 `OPENLOG_UPDATER_SELF_UPDATE` (`auto`: güncellemeden sonra install-server.sh kurulumları updater container'ını
 kurulu image ile değiştirir; `on`: her Compose kurulumu; `off`: yalnızca bildirim; D-120),
+`OPENLOG_UPDATER_IMAGE_CLEANUP` (`true`: güncellemeden sonra önceki sürümden eski openlog image'larını siler),
 `OPENLOG_UPDATER_COMPOSE_PROJECT` (algılanır), `DOCKER_HOST` (`unix:///var/run/docker.sock`);
 Kubernetes: `OPENLOG_UPDATER_K8S_DEPLOYMENTS`, `OPENLOG_UPDATER_K8S_MIGRATE_TEMPLATE`, `OPENLOG_UPDATER_VERSION_URL`,
 `OPENLOG_UPDATER_ROLLOUT_TIMEOUT` (`15m`), `OPENLOG_UPDATER_MIGRATE_TIMEOUT` (`30m`), artı yukarıdaki sürüm değişkenleri
@@ -486,6 +487,39 @@ Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentet
 `-check` 3 ile çıkar). Readiness kontrolleri: `postgres`, `clickhouse`. Metrikler: alerting.md §8. SIGTERM'de
 çalışan değerlendirmeler ve teslimler biter, sonra pod lease'lerini bırakır (grace period ≥ sorgu timeout'u + teslim
 timeout'u). `openlog-alert` kendini `component_heartbeats`'e kaydeder.
+
+## Sunucunun kendisi (api, allinone, `openlog-updater`; D-168) {#the-server-itself-api-allinone-openlog-updater-d-168}
+
+Heartbeat ve yedek ayarları konsolda da vardır (**Ayarlar → Sunucu**). Ayarlanmış bir değişken önceliklidir ve konsolda değiştirilemez; burada "ayarlı değil",
+"konsol karar verir" demektir. Ayrıntılar: [server-health.md](/tr/operations/server-health).
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `OPENLOG_HEARTBEAT_URL` | `` | openlog çalıştığı sürece her dakika istek atılan `https://` ya da `http://` adresi. Gizlidir: loglarda yalnızca host adı yazar |
+| `OPENLOG_BACKUP_ENABLED` | `true` | `openlog-updater`'ın günlük PostgreSQL yedeği (yalnızca Compose) |
+| `OPENLOG_BACKUP_AT` | `02:30` | UTC saat, `HH:MM` |
+| `OPENLOG_BACKUP_KEEP_DAYS` | `7` | `daily-*.dump` dosyalarının saklandığı gün sayısı, 1–365; en yenisi her zaman kalır |
+| `OPENLOG_BACKUP_S3_URL` | `` | Her yedeğin kopyası için ön ekiyle bucket adresi, `/` ile biter. Ayarlanınca aşağıdaki üç değişkenle birlikte kullanılır |
+| `OPENLOG_BACKUP_S3_REGION` | `us-east-1` | |
+| `OPENLOG_BACKUP_S3_ACCESS_KEY_ID`, `OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY` | `` | İkisi de boş: AWS kimlik bilgisi zinciri |
+| `OPENLOG_AUDIT_RETENTION_DAYS` | `0` | Bu kadar günden eski denetim kayıtları günde bir kez silinir; `0` hepsini saklar |
+
+## Yalnızca Compose değişkenleri {#compose-only-variables}
+
+`docker-compose.yml` bunları konteynerleri oluştururken okur; bu yüzden `install-server.sh` ya da `docker compose up -d` uygular, `openlog-updater` uygulamaz.
+Hangi sunucuya hangi değerler: [server-sizing.md](/tr/operations/server-sizing).
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `OPENLOG_CLICKHOUSE_MEMORY`, `OPENLOG_KAFKA_MEMORY`, `OPENLOG_MEMORY`, `OPENLOG_POSTGRES_MEMORY` | `0` | Konteynerin bellek sınırı (`3g`, `768m`); `0` = yok |
+| `OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY` | `0` | ClickHouse'un toplam belleği, bayt; `0` = gördüğünün %90'ı |
+| `OPENLOG_CLICKHOUSE_MARK_CACHE`, `OPENLOG_CLICKHOUSE_INDEX_CACHE` | `5368709120` | Onun içindeki iki önbellek, bayt |
+| `OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME` | `480` | Birleştirilmiş bir parçanın bellekte ve diskte tutulduğu saniye |
+| `OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY` | `300` | Böyle parçaları silen iki tur arasındaki en uzun süre, saniye |
+| `OPENLOG_KAFKA_HEAP_OPTS` | `-Xmx1G -Xms1G` | |
+| `OPENLOG_GOMEMLIMIT` | `` | openlog sürecinin `GOMEMLIMIT` değeri, örneğin `900MiB` |
+| `OPENLOG_CONTAINER_LOG_MAX_SIZE`, `OPENLOG_CONTAINER_LOG_MAX_FILE` | `50m`, `3` | Docker'ın konteyner başına tuttuğu çıktı |
+| `OPENLOG_ADMIN_PORT` | `127.0.0.1:9464` | `PORT`, `HOST:PORT` ya da `[IPv6]:PORT`; bütün arayüzler için `9464` |
 
 ## Tail sampling (`openlog-sampler`; flag ingest, processor, api, allinone'da da; D-075) {#tail-sampling-openlog-sampler-flag-also-on-ingest-processor-api-allinone-d-075}
 

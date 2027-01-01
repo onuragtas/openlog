@@ -29,6 +29,7 @@ const schemaTargets = <String>[
   'Me', // who am I, which organizations, which role
   'Organization', // the organization itself: its name, its ids, its language
   'UsageOverview', // what the organization used this period, against its plan
+  'InstallationSettings', // the server itself: heartbeat, backups, who is told
   'DiskSpace', // how full the ClickHouse disks are, and at what level
   'AccountPrivacy', // what this account may ask for: an export, a deletion
   'LogsQueryResponse', // the log list itself: the explorer's own endpoint,

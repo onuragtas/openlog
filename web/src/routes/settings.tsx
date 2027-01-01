@@ -8,6 +8,7 @@ export { MembersSettings as MembersSettingsPage } from "@/components/settings/Me
 export { OrganizationSettings as OrganizationSettingsPage } from "@/components/settings/OrganizationSettings";
 export { ProfileSettings as ProfileSettingsPage } from "@/components/settings/ProfileSettings";
 export { SecuritySettings as SecuritySettingsPage } from "@/components/settings/SecuritySettings";
+export { ServerSettings as ServerSettingsPage } from "@/components/settings/ServerSettings";
 export { SettingsLayout } from "@/components/settings/SettingsLayout";
 export { SourceMapsSettings as SourceMapsSettingsPage } from "@/components/settings/SourceMapsSettings";
 export { SsoSettings as SsoSettingsPage } from "@/components/settings/SsoSettings";

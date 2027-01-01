@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -32,6 +33,7 @@ type Server struct {
 
 	mu       sync.RWMutex
 	checks   map[string]CheckFunc
+	health   map[string]CheckFunc
 	draining atomic.Bool
 
 	srv *http.Server
@@ -42,7 +44,7 @@ type Server struct {
 func New(addr string, log *slog.Logger) *Server {
 	reg := prometheus.NewRegistry()
 	reg.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
-	s := &Server{addr: addr, log: log, registry: reg, checks: map[string]CheckFunc{}}
+	s := &Server{addr: addr, log: log, registry: reg, checks: map[string]CheckFunc{}, health: map[string]CheckFunc{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
@@ -65,6 +67,35 @@ func (s *Server) AddCheck(name string, fn CheckFunc) {
 	s.mu.Lock()
 	s.checks[name] = fn
 	s.mu.Unlock()
+}
+
+// AddHealthCheck registers a check that /readyz shows but that does not make it fail: something is wrong, and taking this process out of
+// the load balancer, restarting it or rolling an update back would not help. Writes that fail because the disk is full are the case it
+// exists for: ingest still takes data into Kafka, and the console is where somebody looks for the reason. /readyz?strict=1 fails on
+// these too.
+func (s *Server) AddHealthCheck(name string, fn CheckFunc) {
+	s.mu.Lock()
+	s.health[name] = fn
+	s.mu.Unlock()
+}
+
+// Problem is what /readyz?strict=1 fails on ("name: reason; …"), "" when nothing is wrong.
+func (s *Server) Problem(ctx context.Context) string {
+	status, _, strict := s.evaluate(ctx)
+	if strict {
+		return ""
+	}
+	names := make([]string, 0, len(status))
+	for n, v := range status {
+		if n != "version" && v != "ok" {
+			names = append(names, n)
+		}
+	}
+	sort.Strings(names)
+	for i, n := range names {
+		names[i] = n + ": " + status[n]
+	}
+	return strings.Join(names, "; ")
 }
 
 // Gate registers a readiness check that fails with reason until the returned release function is called (e.g.
@@ -107,11 +138,10 @@ func ListenerCheck(addr string) CheckFunc {
 // before the service shuts down.
 func (s *Server) SetDraining() { s.draining.Store(true) }
 
-func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-	defer cancel()
+// evaluate runs every check. ready ignores the health checks, strict does not.
+func (s *Server) evaluate(ctx context.Context) (status map[string]string, ready, strict bool) {
 	// "version" is the product version (docs/contracts/releases-updates.md §1), not a check.
-	status := map[string]string{"version": version.String()}
+	status = map[string]string{"version": version.String()}
 	ok := true
 	if s.draining.Load() {
 		status["shutdown"] = "draining"
@@ -131,7 +161,25 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 			status[n] = "ok"
 		}
 	}
+	strict = ok
+	for n, fn := range s.health {
+		status[n] = "ok"
+		if err := fn(ctx); err != nil {
+			status[n] = err.Error()
+			strict = false
+		}
+	}
 	s.mu.RUnlock()
+	return status, ok, strict
+}
+
+func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	status, ok, strict := s.evaluate(ctx)
+	if v := r.URL.Query().Get("strict"); v == "1" || v == "true" {
+		ok = strict
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if !ok {
 		w.WriteHeader(http.StatusServiceUnavailable)

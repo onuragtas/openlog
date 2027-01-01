@@ -26,6 +26,7 @@ import { securityHandlers } from "./security";
 import { securitySensorHandlers } from "./security-sensor";
 import { syntheticHandlers } from "./synthetics";
 import { usageHandlers } from "./usage";
+import { installationHandlers } from "./installation";
 import { operatorHandlers } from "./operator";
 import { ssoHandlers } from "./sso";
 import { tailSamplingHandlers } from "./tailSampling";
@@ -361,6 +362,7 @@ export const handlers = [
   ...dashboardSharingHandlers, // before dashboardHandlers: /dashboards/settings is not /dashboards/:id
   ...dashboardHandlers,
   ...usageHandlers,
+  ...installationHandlers,
   ...operatorHandlers, // mocks/operator.ts: operator console, SaaS state, support access
   ...ssoHandlers,
   ...onboardingHandlers,

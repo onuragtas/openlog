@@ -2127,6 +2127,50 @@
       }
     }
   },
+  "installationTitle": "Sunucu",
+  "installationHeartbeatOn": "Heartbeat adresi {host}, son cevap: {when}",
+  "@installationHeartbeatOn": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationHeartbeatOff": "Heartbeat ayarlı değil: openlog durursa kimseye haber gitmez.",
+  "installationBackupLast": "Son iyi yedek: {when}",
+  "@installationBackupLast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationBackupCopy": "S3'e son kopya: {when}",
+  "@installationBackupCopy": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "installationBackupOff": "Günlük yedekler kapalı.",
+  "installationBackupNone": "Yedek alan bir openlog-updater çalışmıyor.",
+  "installationNotices": "openlog'un sorunları kime haber verilir: {name}",
+  "@installationNotices": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "installationNoticesNobody": "openlog'un sorunları kimseye haber verilmiyor.",
+  "installationNever": "hiç",
+  "installationSignupOpen": "Kayıt olma herkese açık.",
+  "installationSignupClosed": "Kayıt olma kapalı.",
+  "installationOnWeb": "Bu ayarlar web'de değiştirilir.",
   "storageBroken": "Disk okunamıyor.",
   "storageForbidden": "Rolünüz disk durumunu görmeye yetmiyor.",
   "settingsSso": "SSO",
@@ -3816,6 +3860,7 @@
   "roleFindingsWriterHint": "Yalnızca tarayıcı sonucu gönderebilir.",
   "ruleTypeSecurityFinding": "Güvenlik bulgusu",
   "ruleTypeSecurityDigest": "Güvenlik özeti",
+  "ruleTypeSystem": "openlog'un kendisi",
   "deliveryKindOpened": "açılış",
   "deliveryKindAcknowledged": "onaylandı",
   "deliveryKindResolved": "çözülme",

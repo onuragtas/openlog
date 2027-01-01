@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMe } from "@/api/account";
 import { operatorMeQuery } from "@/api/operator";
 import { can, type Permission } from "@/api/roles";
+import { versionQuery } from "@/api/version";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
 
@@ -32,6 +33,8 @@ export function SettingsLayout() {
   const role = me?.role ?? null;
   // Status page incidents: openlog operators only (D-108).
   const op = useQuery({ ...operatorMeQuery(), enabled: !!me?.user }).data;
+  // The server itself belongs to whoever may update it: admins of a single installation, superadmins where anybody can sign up (D-168).
+  const version = useQuery({ ...versionQuery(), enabled: !!me?.user }).data;
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
@@ -48,6 +51,11 @@ export function SettingsLayout() {
             {t(tab.label)}
           </Link>
         ))}
+        {version?.update_requests?.can_request && (
+          <Link to="/settings/server" className={TAB_CLASS}>
+            {t("settings.tabs.server")}
+          </Link>
+        )}
         {op?.operator && (
           <Link to="/settings/status-page" className={TAB_CLASS}>
             {t("statusPage.tab")}

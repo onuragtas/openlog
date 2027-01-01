@@ -105,11 +105,13 @@ func (c *Config) defaults() {
 // no per-user state: sessions, rate limits and keys live in the Store, so any
 // number of API replicas can serve any request.
 type Service struct {
-	store  Store
-	cfg    Config
-	log    *slog.Logger
-	now    func() time.Time
-	policy SessionPolicy // single sign-on restrictions (external.go); nil = none
+	store Store
+	cfg   Config
+	// signupClosed is the switch in the console (signupgate.go); nil = the environment alone decides.
+	signupClosed func(ctx context.Context) (bool, error)
+	log          *slog.Logger
+	now          func() time.Time
+	policy       SessionPolicy // single sign-on restrictions (external.go); nil = none
 	// memberLimit enforces the plan's users limit (saas.go); nil = unlimited
 	memberLimit MemberLimitFunc
 	// notes are the failed sign-ins still being recorded; noteSlots bounds how many at a time (signin.go).
@@ -485,7 +487,9 @@ var errSignupRate = &Error{Code: CodeResourceExhausted, Message: "too many sign-
 // are limited per client IP and per e-mail address, then the CAPTCHA (if configured) and the e-mail domain
 // policy are checked. With RequireEmailVerification the user starts unverified and gets a verification e-mail.
 func (s *Service) Signup(ctx context.Context, in SignupInput, meta ClientMeta) (LoginResult, Organization, error) {
-	if !s.cfg.SignupEnabled {
+	if open, err := s.SignupOpen(ctx); err != nil {
+		return LoginResult{}, Organization{}, err
+	} else if !open {
 		return LoginResult{}, Organization{}, denied("sign-up is disabled on this server")
 	}
 	email := NormalizeEmail(in.Email)

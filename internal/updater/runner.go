@@ -10,6 +10,8 @@ import (
 
 	lib "github.com/onuragtas/openlog/libs/release"
 
+	"github.com/onuragtas/openlog/internal/backup"
+	"github.com/onuragtas/openlog/internal/serversettings"
 	"github.com/onuragtas/openlog/internal/updatemsg"
 	"github.com/onuragtas/openlog/internal/updatereq"
 	"github.com/onuragtas/openlog/internal/version"
@@ -53,7 +55,13 @@ type Runner struct {
 	// SelfUpdate lets Loop complete a self-update handover at start and, after a successful update, let an engine
 	// implementing SelfUpdater replace the updater's own container (the long-running Compose updater, D-120).
 	SelfUpdate bool
+	// Settings reads what was set in the console: check interval and maintenance window, where the environment does not set them. nil:
+	// the environment only.
+	Settings func(ctx context.Context) (serversettings.Stored, error)
+	// Backup makes the scheduled PostgreSQL backups (Compose); nil where the updater cannot.
+	Backup *backup.Job
 
+	lastSettings  time.Time
 	lastHeartbeat time.Time
 	// selfUpdateTarget is the release installed by the last successful update, waiting for the self-update.
 	selfUpdateTarget *Target
@@ -169,6 +177,15 @@ func (r *Runner) Loop(ctx context.Context) error {
 	}
 	next := r.now() // first run immediately
 	for {
+		// A shorter interval applies to the wait that has already begun.
+		if before := r.Cfg.Interval; r.applySettings(ctx, settingsEvery) && r.Cfg.Interval != before {
+			if n := r.now().Add(r.Cfg.Interval); n.Before(next) {
+				next = n
+			}
+		}
+		if r.Backup != nil {
+			r.Backup.Tick(ctx)
+		}
 		if !r.now().Before(next) {
 			next = r.now().Add(r.afterRun(ctx, r.RunOnce(ctx)))
 			if r.selfUpdate(ctx) {
@@ -176,6 +193,9 @@ func (r *Runner) Loop(ctx context.Context) error {
 			}
 		}
 		sleep := next.Sub(r.now())
+		if r.Backup != nil || r.Settings != nil {
+			sleep = min(sleep, settingsEvery)
+		}
 		if r.Requests != nil {
 			if handled, err := r.pollRequest(ctx); handled {
 				next = r.now().Add(r.afterRun(ctx, err))
@@ -193,6 +213,44 @@ func (r *Runner) Loop(ctx context.Context) error {
 		case <-time.After(max(sleep, 0)):
 		}
 	}
+}
+
+// settingsEvery is how often Loop reads the settings of the console.
+const settingsEvery = 30 * time.Second
+
+// applySettings takes the interval and the maintenance window from the console where the environment does not set them, at most once per
+// every. It reports whether they were read.
+func (r *Runner) applySettings(ctx context.Context, every time.Duration) bool {
+	if r.Settings == nil || (every > 0 && r.now().Sub(r.lastSettings) < every) {
+		return false
+	}
+	sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	s, err := r.Settings(sctx)
+	if err != nil {
+		r.Log.Debug("cannot read the settings of the console; the previous ones stay in force", "err", err)
+		return false
+	}
+	r.lastSettings = r.now()
+	if !r.Cfg.IntervalFixed {
+		r.Cfg.Interval = DefaultInterval
+		if d, err := time.ParseDuration(s.UpdaterInterval); err == nil && d >= serversettings.MinUpdaterInterval {
+			r.Cfg.Interval = d
+		}
+	}
+	if !r.Cfg.WindowFixed {
+		spec := ""
+		if s.UpdaterMaintenanceWindow != nil {
+			spec = *s.UpdaterMaintenanceWindow
+		}
+		if w, err := ParseWindows(spec); err == nil {
+			r.Cfg.MaintenanceWindows = w
+		} else {
+			// Never read as "any time": an update at the wrong hour is worse than one that waits.
+			r.Log.Error("the maintenance window set in the console is not valid; the previous one stays in force", "err", err)
+		}
+	}
+	return true
 }
 
 // afterRun logs a failed run and returns the wait until the next regular run.
@@ -278,6 +336,12 @@ func (r *Runner) HandleRequest(ctx context.Context, req *updatereq.Request) erro
 	var st Status
 	var err error
 	switch req.Action {
+	case updatereq.ActionBackup:
+		if r.Backup == nil {
+			err = rejectf("backups are made on Docker Compose installations only")
+			break
+		}
+		st.Message, err = r.Backup.RunNow(ctx)
 	case updatereq.ActionCheck:
 		st, err = r.run(ctx, nil)
 	case updatereq.ActionApply:
@@ -291,7 +355,7 @@ func (r *Runner) HandleRequest(ctx context.Context, req *updatereq.Request) erro
 	}
 	if err != nil {
 		state, msg = updatereq.StateFailed, err.Error()
-		if st.Message != "" && !errors.As(err, new(*RejectedError)) {
+		if req.Action != updatereq.ActionBackup && st.Message != "" && !errors.As(err, new(*RejectedError)) {
 			msg = st.Message + ": " + err.Error()
 		}
 	}
@@ -326,12 +390,14 @@ func (r *Runner) RunOnce(ctx context.Context) error {
 
 // run is RunOnce; req (an apply request, or nil) forces the installation of req.TargetVersion.
 func (r *Runner) run(ctx context.Context, req *updatereq.Request) (Status, error) {
+	r.applySettings(ctx, 0)
 	st, _, err := r.Store.Load(ctx)
 	if err != nil {
 		r.Log.Debug("cannot load updater status", "err", err)
 	}
 	st.Engine, st.Mode, st.CheckedAt, st.UpdaterVersion = r.Engine.Name(), r.Cfg.Mode, r.now(), r.selfVersion()
 	st.MaintenanceWindow = NewWindowStatus(r.Cfg.MaintenanceWindows, st.CheckedAt)
+	st.Schedule = &Schedule{Interval: r.Cfg.Interval.String(), IntervalFixed: r.Cfg.IntervalFixed, WindowFixed: r.Cfg.WindowFixed}
 	save := func() {
 		if err := r.Store.Save(context.WithoutCancel(ctx), st); err != nil {
 			r.Log.Warn("cannot save updater status", "err", err)
@@ -354,6 +420,10 @@ func (r *Runner) run(ctx context.Context, req *updatereq.Request) (Status, error
 		return st, nil
 	}
 
+	if r.Settings != nil && !r.Cfg.WindowFixed && r.lastSettings.IsZero() {
+		// Without an answer, "no window" would be read as "any time".
+		return fail(errors.New("cannot read the maintenance window of the console from PostgreSQL; nothing is updated until it can be read"))
+	}
 	cur, err := r.Engine.CurrentVersion(ctx)
 	if err != nil {
 		return fail(fmt.Errorf("current version: %w", err))

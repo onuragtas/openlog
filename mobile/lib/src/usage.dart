@@ -162,6 +162,11 @@ class StorageController extends ChangeNotifier {
   final OpenlogClient client;
 
   DiskSpace? space;
+
+  /// The server itself, null where there is nothing to show: an older server
+  /// does not have it, and where anybody can sign up it belongs to the
+  /// operators alone. Neither is a failure of this screen.
+  InstallationSettings? server;
   bool loading = false;
   SessionFailure? failure;
 
@@ -171,6 +176,11 @@ class StorageController extends ChangeNotifier {
     notifyListeners();
     try {
       space = await client.diskSpace();
+      try {
+        server = await client.installationSettings();
+      } on ApiException {
+        server = null;
+      }
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');
     } on ApiException catch (e) {

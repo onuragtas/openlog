@@ -142,8 +142,10 @@ const (
 	// ActReadDiskSpace and ActManageDiskSpace cover how full the ClickHouse disks are and the levels they are
 	// reported at (diskspace.go). These are the operator's disks rather than a tenant's data, so reading them
 	// takes an admin and changing them an owner.
-	ActReadDiskSpace   Action = "disk_space.read"
-	ActManageDiskSpace Action = "disk_space.manage"
+	ActReadDiskSpace Action = "disk_space.read"
+	// ActReadInstallation is the settings of the installation (heartbeat, backups, who is told). Changing them is ActRequestUpdate.
+	ActReadInstallation Action = "installation.read"
+	ActManageDiskSpace  Action = "disk_space.manage"
 	// ActExportUsage is the usage report export (usage.go, D-079).
 	ActExportUsage Action = "usage.export"
 	// ActManageSupportAccess grants or revokes openlog operators' support access (operator.go, D-106).
@@ -246,6 +248,7 @@ var matrix = map[Action]Permission{
 	ActRequestUpdate:       {Min: RoleAdmin, UserOnly: true},
 	ActManageQueryLimits:   {Min: RoleOwner, UserOnly: true},
 	ActReadDiskSpace:       {Min: RoleAdmin},
+	ActReadInstallation:    {Min: RoleAdmin},
 	ActManageDiskSpace:     {Min: RoleOwner, UserOnly: true},
 	ActManageSupportAccess: {Min: RoleOwner, UserOnly: true},
 	ActDeleteOrganization:  {Min: RoleOwner, UserOnly: true},

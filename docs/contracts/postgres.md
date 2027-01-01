@@ -705,7 +705,9 @@ expired claims return to `pending`. Audit: `alert.rule.*`, `alert.channel.*`, `a
 `(component, instance_id)` primary key, `version`, `started_at`, `last_seen` (database clock). Upserted every
 30 s by each ingest, processor, api and allinone process (`component` = binary name, `instance_id` = host name +
 random suffix, so a restart is a new row); deleted on graceful shutdown; rows not seen for 24 h are pruned. Read
-by `openlog-migrate` (live = `last_seen` within 5 minutes). Index on `last_seen`.
+by `openlog-migrate` (live = `last_seen` within 5 minutes). Index on `last_seen`. `problem` (`0124`, ≤ 2000) is what
+`/readyz?strict=1` of the process would say, `''` for nothing, NULL from an older release; the api leader decides with it whether the
+heartbeat is sent ([server-health.md](../operations/server-health.md)).
 
 ### `system_state`
 `key` primary key, `value jsonb`, `updated_at`. Small cluster-wide documents:
@@ -715,10 +717,12 @@ by `openlog-migrate` (live = `last_seen` within 5 minutes). Index on `last_seen`
 | `update_check` | api leader (advisory lock `postgres.LeaderLock` = `0x6f6c2d6c656164`, shared with other leader jobs) | `{channel, checked_at, last_success_at, error, latest: {version, notes_url, released_at}}` |
 | `updater` | `openlog-updater` | the `UpdaterStatus` of GET /api/v1/version |
 | `updater_poll` | Compose `openlog-updater`, every 30 s | `{engine, mode, poll_seconds, polled_at}` (`update_requests.updater_listening`) |
+| `postgres_backup` | Compose `openlog-updater` | last scheduled backup: times, file, size, errors, the copy to S3 |
+| `heartbeat` | api leader, every minute | `{checked_at, last_success_at, problem, error}` |
 
 ### `update_requests` (`0009_update_requests`)
 "Check now" / "Update now" from the UI to `openlog-updater` (releases-updates.md §5.1, D-041). `id` uuid, `action`
-(`check|apply`), `target_version`, `ignore_maintenance_window`, `state` (`pending|running|done|failed|expired`),
+(`check|apply|backup`; `backup` since `0123`, for "Back up now"), `target_version`, `ignore_maintenance_window`, `state` (`pending|running|done|failed|expired`),
 `message` (≤ 2000), `org_id` and `requested_by` (SET NULL on delete), `requested_by_email`, `requested_at`,
 `picked_at`, `finished_at`. Indexes: `requested_at DESC`; partial `(requested_at) WHERE state = 'pending'` for the
 updater's poll. Inserts are serialized by `pg_advisory_xact_lock(0x6f6c2d7570647271)` (rate limit: one request per
@@ -727,6 +731,14 @@ action per 30 s; one open `apply`). The table stays small (a few rows per admin 
 Updater events are also written to `audit_log` with `org_id NULL`, `actor_email = 'openlog-updater'`,
 `action` `updater.update_{available,started,succeeded,failed,rolled_back,rollback_failed}`,
 `target_type = 'openlog_release'`, `target_id` = target version.
+
+### `installation_settings`, `system_notices` (`0123_installation_settings`)
+`installation_settings`: one row (`id` true), `settings` jsonb, `updated_by` (SET NULL), `updated_by_email`, `updated_at`: what was set under
+Settings → Server (D-168). The heartbeat address and the S3 secret key in it are encrypted with `OPENLOG_SECRETS_KEY` (`ol1:…`, the secret key bound to
+the bucket address) and re-encrypted by `openlog-alert rotate-secrets`. Audit: `installation_settings.update`, with names and no secrets.
+
+`system_notices`: one row per problem of openlog itself that was reported and is not over: `key` (`disk:<host>/<disk>`, `writes`, `backup`), `episode`
+(the `incident.id` of its messages), `level`, `opened_at`. Written in the transaction that queues the message, so each is sent once.
 
 ## Usage, plans and billing (`0035_usage_plans`)
 

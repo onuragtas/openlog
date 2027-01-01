@@ -320,6 +320,12 @@ func (e *ComposeEngine) Apply(ctx context.Context, t *Target, st *Status, save f
 		return err
 	}
 
+	previousImages := map[string]bool{}
+	for _, c := range targets {
+		if full, err := e.Docker.InspectContainer(ctx, c.ID); err == nil {
+			previousImages[full.Image] = true
+		}
+	}
 	var done []recreated
 	applyErr := step("recreate", func() (string, error) {
 		changed := map[string]bool{}
@@ -396,6 +402,9 @@ func (e *ComposeEngine) Apply(ctx context.Context, t *Target, st *Status, save f
 				errs = append(errs, fmt.Errorf("update %s: %w", e.Cfg.EnvFile, err))
 			}
 		}
+		if d := e.removeOldImages(ctx, t.Image, previousImages); d != "" {
+			details = append(details, d)
+		}
 		return strings.Join(details, "; "), errors.Join(errs...)
 	})
 	// Contract migrations need every old instance gone; the old containers are stopped now.
@@ -410,11 +419,11 @@ func (e *ComposeEngine) Apply(ctx context.Context, t *Target, st *Status, save f
 	return nil
 }
 
-// backup runs pg_dump in the PostgreSQL container and keeps the newest BackupKeep dumps.
-func (e *ComposeEngine) backup(ctx context.Context, from string) (string, error) {
+// Dump implements backup.Dumper: pg_dump in the PostgreSQL container.
+func (e *ComposeEngine) Dump(ctx context.Context, w io.Writer) error {
 	cs, err := e.Docker.ListContainers(ctx, map[string]string{labelProject: e.Cfg.Project, labelService: e.Cfg.PostgresService})
 	if err != nil {
-		return "", err
+		return err
 	}
 	var pg *ContainerSummary
 	for i := range cs {
@@ -424,8 +433,21 @@ func (e *ComposeEngine) backup(ctx context.Context, from string) (string, error)
 		}
 	}
 	if pg == nil {
-		return "", fmt.Errorf("no running %q container in project %q", e.Cfg.PostgresService, e.Cfg.Project)
+		return fmt.Errorf("no running %q container in project %q", e.Cfg.PostgresService, e.Cfg.Project)
 	}
+	code, stderr, err := e.Docker.Exec(ctx, pg.ID, []string{"pg_dump", "-U", e.Cfg.PGDumpUser, "-d", e.Cfg.PGDumpDatabase, "-Fc"}, w)
+	if err == nil && code != 0 {
+		err = fmt.Errorf("pg_dump exited %d: %s", code, strings.TrimSpace(stderr))
+	}
+	return err
+}
+
+// Version implements backup.Dumper.
+func (e *ComposeEngine) Version(ctx context.Context) (string, error) { return e.CurrentVersion(ctx) }
+
+// backup writes the backup made before an update and keeps the newest BackupKeep of them. The scheduled backups (internal/backup) have
+// their own names and retention.
+func (e *ComposeEngine) backup(ctx context.Context, from string) (string, error) {
 	if err := os.MkdirAll(e.Cfg.BackupDir, 0o750); err != nil {
 		return "", err
 	}
@@ -437,11 +459,8 @@ func (e *ComposeEngine) backup(ctx context.Context, from string) (string, error)
 	}
 	bctx, cancel := context.WithTimeout(ctx, time.Hour)
 	defer cancel()
-	code, stderr, err := e.Docker.Exec(bctx, pg.ID, []string{"pg_dump", "-U", e.Cfg.PGDumpUser, "-d", e.Cfg.PGDumpDatabase, "-Fc"}, f)
+	err = e.Dump(bctx, f)
 	closeErr := f.Close()
-	if err == nil && code != 0 {
-		err = fmt.Errorf("pg_dump exited %d: %s", code, strings.TrimSpace(stderr))
-	}
 	if err == nil {
 		err = closeErr
 	}

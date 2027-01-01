@@ -31,6 +31,10 @@ type fakeDocker struct {
 	// startErr fails StartContainer for matching containers; onStart runs (without the lock) after a start.
 	startErr func(c *Container) error
 	onStart  func(id string)
+	// imageList is GET /images/json; removed are the images deleted from it.
+	imageList []ImageSummary
+	listErr   error
+	removed   []string
 }
 
 type fakeContainer struct {
@@ -94,7 +98,7 @@ func (f *fakeDocker) ListContainers(_ context.Context, labels map[string]string)
 			state = "running"
 		}
 		img, _ := fc.c.Config["Image"].(string)
-		out = append(out, ContainerSummary{ID: fc.c.ID, Names: []string{fc.c.Name}, Image: img, State: state, Labels: ls})
+		out = append(out, ContainerSummary{ID: fc.c.ID, Names: []string{fc.c.Name}, Image: img, State: state, Labels: ls, ImageID: fc.c.Image})
 	}
 	return out, nil
 }
@@ -123,6 +127,20 @@ func (f *fakeDocker) InspectImage(_ context.Context, ref string) (*Image, error)
 		return img, nil
 	}
 	return nil, &DockerError{Status: 404, Message: "no such image " + ref}
+}
+
+func (f *fakeDocker) ListImages(context.Context) ([]ImageSummary, error) {
+	return f.imageList, f.listErr
+}
+
+func (f *fakeDocker) RemoveImage(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if id == "sha256:stuck" {
+		return &DockerError{Status: 409, Message: "image is being used"}
+	}
+	f.removed = append(f.removed, id)
+	return nil
 }
 
 func (f *fakeDocker) PullImage(_ context.Context, ref string) error {

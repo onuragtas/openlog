@@ -64,7 +64,7 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	add("Rule", ev.Rule.Name)
 	add("Severity", ev.Rule.Severity)
 	add("State", ev.Incident.State)
-	if ev.Event != EventTest && !ev.security() {
+	if ev.Event != EventTest && !ev.plain() {
 		add("Value", fmtFloat(ev.Incident.Value))
 		add("Threshold", fmtFloat(ev.Incident.Threshold))
 	}
@@ -73,7 +73,7 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 	if ev.Incident.ResolvedAt != nil {
 		add("Resolved", *ev.Incident.ResolvedAt)
 	}
-	if ev.security() {
+	if ev.plain() {
 		add("Link", ev.Incident.URL)
 	} else {
 		add("Incident", ev.Incident.URL)
@@ -93,11 +93,11 @@ func EmailMessage(ev Event, from string, to []string, threadKey string, now time
 		rows.WriteString(`<tr><th align="left" style="padding:4px 12px 4px 0;color:#555">` + html.EscapeString(k) + `</th><td style="padding:4px 0">` + v + "</td></tr>")
 	}
 	color := "#c0392b"
-	if ev.Event == EventResolved {
+	if ev.Event == EventResolved || ev.Event == EventSystemResolved {
 		color = "#1e8449"
 	}
 	summaryStyle := ""
-	if ev.security() {
+	if ev.plain() {
 		summaryStyle = ` style="white-space:pre-line"` // the daily digest is a list
 	}
 	htmlBody := `<!doctype html><html><body style="font-family:system-ui,sans-serif;font-size:14px">` +

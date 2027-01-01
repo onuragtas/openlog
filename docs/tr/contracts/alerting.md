@@ -478,6 +478,7 @@ unique index `alert_incidents_open_uniq (rule_id, series_key) WHERE state <> 're
 | `test` | `POST /alerts/channels/{id}/test` (API tarafından eşzamanlı gönderilir) | `test:<notification_id>` |
 | `finding` | ciddi bir güvenlik olayı açılır ya da yeniden açılır ([security.md](/tr/contracts/security) §6); incident yoktur | `finding:<finding_id>:<yeniden açılma sayısı>:<channel_id>` |
 | `security_digest` | bulguların günlük özeti; incident yoktur | `security-digest:<org_id>:<unix zamanı>:<channel_id>` |
+| `system` | openlog'un kendisindeki bir sorun başlar, kötüleşir ya da biter ([server-health.md](/tr/operations/server-health)); aynı `incident.id` ile `system.notice` ve `system.resolved` event'leri; incident yoktur | `system:<episode>:<seviye ya da resolved>:…:<channel_id>` |
 
 Anahtar `UNIQUE`'tir (`INSERT … ON CONFLICT DO NOTHING`) ve alıcılara gönderilir (§5.3). `opened` kanalları = incident'la eşleşen
 routing kuralının kanalları, yoksa incident açıldığı andaki kuralın etkin kanalları
@@ -713,7 +714,7 @@ etkin kanallarına iletilir (`channel_ids`, §2.1).
 | `channel_ids` | organizasyonun 1–20 kanalı (bilinmeyen id → `400`); eşleşen route'un devre dışı kanalları atılır |
 | `match.severities` | `critical`, `warning`, `info`; boş = herhangi biri |
 | `match.services` | incident label'larının birebir `service.name` değeri; boş = herhangi biri |
-| `match.rule_types` | §2.1'in kural türleri, `security_finding` ve `security_digest` ([security.md](/tr/contracts/security) §6); boş = herhangi biri |
+| `match.rule_types` | §2.1'in kural türleri, `security_finding` ve `security_digest` ([security.md](/tr/contracts/security) §6), `system` (openlog'un kendi sorunları); boş = herhangi biri |
 | `match.labels` | incident label'ları üzerinde ≤ 20 eşleştirici `{"label", "op": "eq\|neq\|contains", "value"}` (§5.2'nin operatörleri), AND ile bağlanır |
 | `match.time_window` | yerel pencere: IANA `timezone` (varsayılan `UTC`), `days` (boş = her gün), `start_time`/`end_time` `HH:MM`; `end_time` ≤ `start_time` sonraki gün demektir |
 

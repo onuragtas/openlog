@@ -17,7 +17,7 @@ Helm: `openlog-allinone`-only switches) are listed there with the reason.
 | Variable | Default | Description |
 |---|---|---|
 | `OPENLOG_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` (JSON logs to stdout) |
-| `OPENLOG_ADMIN_ADDR` | `:9464` | Admin HTTP: `/healthz`, `/readyz`, `/metrics` (Prometheus). `/readyz` is 200 only when every registered check passes: dependencies (`kafka`, `kafka_topics`, `clickhouse`, `postgres`, …), the service's own port (`ingest_listener`, `api_listener`) and, in `openlog-allinone` with `OPENLOG_MIGRATE_ON_START`, `migrations` (`"applying migrations"`) until the start-up migrations finished |
+| `OPENLOG_ADMIN_ADDR` | `:9464` | Admin HTTP: `/healthz`, `/readyz`, `/metrics` (Prometheus). `/readyz` is 200 only when every registered check passes: dependencies (`kafka`, `kafka_topics`, `clickhouse`, `postgres`, …), the service's own port (`ingest_listener`, `api_listener`) and, in `openlog-allinone` with `OPENLOG_MIGRATE_ON_START`, `migrations` (`"applying migrations"`) until the start-up migrations finished. `storage_writes` (processor) shows whether data reaches ClickHouse and fails `/readyz?strict=1` only ([server-health.md](../operations/server-health.md)) |
 | `OPENLOG_KAFKA_BROKERS` | `localhost:9092` | Kafka bootstrap brokers |
 | `OPENLOG_KAFKA_TOPIC_PREFIX` | `openlog` | See [kafka.md](kafka.md) |
 | `OPENLOG_CLICKHOUSE_ADDR` | `localhost:9000` | ClickHouse native protocol addresses |
@@ -442,6 +442,7 @@ Compose: `OPENLOG_UPDATER_SERVICES` (`openlog`), `OPENLOG_UPDATER_HEALTH_URLS` (
 `OPENLOG_UPDATER_COMPOSE_DIR` (directory of the env file), `OPENLOG_UPDATER_COMPOSE_SYNC` (`auto` | `off`),
 `OPENLOG_UPDATER_SELF_UPDATE` (`auto`: after an update install-server.sh installations replace the updater container
 with the installed image; `on`: every Compose installation; `off`: notice only; D-120),
+`OPENLOG_UPDATER_IMAGE_CLEANUP` (`true`: after an update, remove openlog images older than the previous version),
 `OPENLOG_UPDATER_COMPOSE_PROJECT` (detected), `DOCKER_HOST` (`unix:///var/run/docker.sock`);
 Kubernetes: `OPENLOG_UPDATER_K8S_DEPLOYMENTS`, `OPENLOG_UPDATER_K8S_MIGRATE_TEMPLATE`, `OPENLOG_UPDATER_VERSION_URL`,
 `OPENLOG_UPDATER_ROLLOUT_TIMEOUT` (`15m`), `OPENLOG_UPDATER_MIGRATE_TIMEOUT` (`30m`), plus the release variables
@@ -486,6 +487,39 @@ Commands: `openlog-alert rotate-secrets [-check]` (re-encrypt channel secrets, s
 while some still use another key). Readiness checks: `postgres`, `clickhouse`. Metrics: alerting.md §8. On SIGTERM
 running evaluations and deliveries finish, then the pod releases its leases (grace period ≥ query timeout + delivery
 timeout). `openlog-alert` records itself in `component_heartbeats`.
+
+## The server itself (api, allinone, `openlog-updater`; D-168)
+
+Heartbeat and backup settings are in the console too (**Settings → Server**). A variable that is set wins and cannot be changed there; "not set" here
+means "the console decides". Details: [server-health.md](../operations/server-health.md).
+
+| Variable | Default | Description |
+|---|---|---|
+| `OPENLOG_HEARTBEAT_URL` | `` | `https://` or `http://` address requested every minute while openlog works. A secret: logs name its host only |
+| `OPENLOG_BACKUP_ENABLED` | `true` | Daily PostgreSQL backup by `openlog-updater` (Compose only) |
+| `OPENLOG_BACKUP_AT` | `02:30` | Time in UTC, `HH:MM` |
+| `OPENLOG_BACKUP_KEEP_DAYS` | `7` | Days the `daily-*.dump` files are kept, 1–365; the newest always stays |
+| `OPENLOG_BACKUP_S3_URL` | `` | Bucket address with prefix, ending with `/`, for a copy of each backup. When set it is used together with the three variables below |
+| `OPENLOG_BACKUP_S3_REGION` | `us-east-1` | |
+| `OPENLOG_BACKUP_S3_ACCESS_KEY_ID`, `OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY` | `` | Both empty: the AWS credential chain |
+| `OPENLOG_AUDIT_RETENTION_DAYS` | `0` | Audit log entries older than this are deleted once a day; `0` keeps them |
+
+## Compose-only variables
+
+`docker-compose.yml` reads these when it creates the containers, so `install-server.sh` or `docker compose up -d` applies them and `openlog-updater` does
+not. Which values for which server: [server-sizing.md](../operations/server-sizing.md).
+
+| Variable | Default | Description |
+|---|---|---|
+| `OPENLOG_CLICKHOUSE_MEMORY`, `OPENLOG_KAFKA_MEMORY`, `OPENLOG_MEMORY`, `OPENLOG_POSTGRES_MEMORY` | `0` | Memory limit of the container (`3g`, `768m`); `0` = none |
+| `OPENLOG_CLICKHOUSE_MAX_SERVER_MEMORY` | `0` | What ClickHouse uses in total, in bytes; `0` = 90 % of what it sees |
+| `OPENLOG_CLICKHOUSE_MARK_CACHE`, `OPENLOG_CLICKHOUSE_INDEX_CACHE` | `5368709120` | Two caches inside that, in bytes |
+| `OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME` | `480` | Seconds a merged part stays in memory and on disk |
+| `OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY` | `300` | Seconds at most between two rounds that remove such parts |
+| `OPENLOG_KAFKA_HEAP_OPTS` | `-Xmx1G -Xms1G` | |
+| `OPENLOG_GOMEMLIMIT` | `` | `GOMEMLIMIT` of the openlog process, e.g. `900MiB` |
+| `OPENLOG_CONTAINER_LOG_MAX_SIZE`, `OPENLOG_CONTAINER_LOG_MAX_FILE` | `50m`, `3` | Output Docker keeps per container |
+| `OPENLOG_ADMIN_PORT` | `127.0.0.1:9464` | `PORT`, `HOST:PORT` or `[IPv6]:PORT`; `9464` for every interface |
 
 ## Tail sampling (`openlog-sampler`; flag also on ingest, processor, api, allinone; D-075)
 

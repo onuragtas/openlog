@@ -127,7 +127,7 @@ func TestPGStorePlansStatusNotifications(t *testing.T) {
 	if err != nil || !ing[tenant].Blocked || ing[tenant].RateBytesPerSecond != 500 {
 		t.Errorf("ingest statuses %+v %v", ing[tenant], err)
 	}
-	if err := postgres.UpsertHeartbeat(ctx, pool, phase.Instance{Component: "openlog-ingest", InstanceID: tenant, Version: "1.0.0", StartedAt: time.Now()}); err != nil {
+	if err := postgres.UpsertHeartbeat(ctx, pool, phase.Instance{Component: "openlog-ingest", InstanceID: tenant, Version: "1.0.0", StartedAt: time.Now()}, ""); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := s.LiveIngestPods(ctx); err != nil || n < 1 {

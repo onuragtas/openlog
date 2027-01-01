@@ -667,6 +667,28 @@ open; `429` within 30 s of the previous apply request. Audit `update.apply_reque
 `updater.steps`); the Compose updater picks requests up within `OPENLOG_UPDATER_REQUEST_POLL` (10 s), the Kubernetes
 CronJob at its next run.
 
+## Installation
+
+Settings of the server itself (D-168, [server-health.md](../operations/server-health.md)). Allowed for who may use "Update now" (above), in a browser
+session; a device session of the same person may only read. Older servers answer `404`.
+
+### `GET /api/v1/installation/settings` · `PATCH /api/v1/installation/settings`
+`{"can_manage", "secrets_available", "signup": {"open", "allowed"}, "heartbeat", "notices", "backup", "updater": {…} | null}` (openapi `InstallationSettings`). Every value has a source:
+`default`, `console` or `environment`. The heartbeat address and the S3 secret key are write-only: the answer has `heartbeat.host` and
+`backup.s3.secret_set`. `PATCH` changes what is in the body: `heartbeat_url` (`""` removes it), `signup_open` (`false` closes sign-up, `true`
+opens it again and needs `OPENLOG_SIGNUP_ENABLED=true`), `notices.channel_ids` (channels of the current
+organization, which is then the one that is told), `backup.{enabled, at, keep_days, s3}` (`s3: null` removes the copy; a changed address or access key needs
+`secret_access_key` again), `updater.{interval, maintenance_window}`. `400` for an invalid value; `409 failed_precondition` when the environment sets the
+value, `OPENLOG_SECRETS_KEY` is missing, or no updater reads the setting. Audit `installation_settings.update`.
+
+### `POST /api/v1/installation/heartbeat/test`
+Requests the address once: `{"ok", "error", "problem"}`; `problem` says why the regular requests are held back. `409` without an address. Audit
+`installation.heartbeat_tested`.
+
+### `POST /api/v1/installation/backup/run`
+`202` with `{"state": "pending", …}`; the result appears as `backup.last_request`. `409` when no Compose `openlog-updater` polls, `429` within 30 s of the last
+one. Audit `installation.backup_requested`.
+
 ## Onboarding
 
 ### `GET /api/v1/onboarding` (any principal with an organization, both auth modes)

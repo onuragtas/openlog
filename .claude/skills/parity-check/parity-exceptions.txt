@@ -154,3 +154,9 @@ POST /api/v1/auth/two-factor/confirm  # Needs a browser session, as above.
 POST /api/v1/auth/two-factor/disable  # Needs a browser session, as above.
 POST /api/v1/auth/two-factor/recovery-codes  # Needs a browser session, as above.
 DELETE /api/v1/members/{}/two-factor  # Needs a browser session (auth.ActManageMembers is UserOnly); the phone shows who has a second factor.
+
+# The settings of the installation itself (D-168): the owner decided that the phone shows their state read-only. They hold secrets and need
+# a browser session, which the server enforces.
+PATCH /api/v1/installation/settings  # read-only on the phone
+POST /api/v1/installation/backup/run  # read-only on the phone
+POST /api/v1/installation/heartbeat/test  # read-only on the phone

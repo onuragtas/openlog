@@ -107,6 +107,7 @@ class StorageTab extends StatelessWidget {
                   for (final d in space.disks) _Disk(disk: d, space: space),
                 ],
               ],
+              if (c.server != null) _Server(server: c.server!),
             ],
           ),
         );
@@ -185,6 +186,82 @@ class _Disk extends StatelessWidget {
                     : theme.colorScheme.onSurfaceVariant,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The state of the server itself. Read-only: the settings hold secrets and
+/// take a browser session to change.
+class _Server extends StatelessWidget {
+  const _Server({required this.server});
+
+  final InstallationSettings server;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final h = server.heartbeat;
+    final b = server.backup;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final bad = theme.textTheme.bodySmall?.copyWith(
+      color: severityTextColor(context, SeverityLevel.critical),
+    );
+    String when(DateTime? at) =>
+        at == null ? l.installationNever : relativeTimeOf(l, at);
+    return Card(
+      key: const Key('server-status'),
+      margin: const EdgeInsets.only(top: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.installationTitle, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Text(
+              h.set
+                  ? l.installationHeartbeatOn(h.host, when(h.lastSuccessAt))
+                  : l.installationHeartbeatOff,
+            ),
+            if (h.problem.isNotEmpty) Text(h.problem, style: bad),
+            if (h.set && h.error.isNotEmpty) Text(h.error, style: bad),
+            const SizedBox(height: 8),
+            Text(
+              !b.available
+                  ? l.installationBackupNone
+                  : !b.enabled
+                  ? l.installationBackupOff
+                  : l.installationBackupLast(when(b.lastSuccessAt)),
+            ),
+            if (b.s3 != null)
+              Text(
+                l.installationBackupCopy(when(b.copyLastSuccessAt)),
+                style: muted,
+              ),
+            if (b.warning.isNotEmpty)
+              Text(b.warning, style: bad)
+            else if (b.error.isNotEmpty || b.copyError.isNotEmpty)
+              Text(b.error.isNotEmpty ? b.error : b.copyError, style: bad),
+            const SizedBox(height: 8),
+            Text(
+              server.notices.organizationName.isEmpty
+                  ? l.installationNoticesNobody
+                  : l.installationNotices(server.notices.organizationName),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              server.signup.open
+                  ? l.installationSignupOpen
+                  : l.installationSignupClosed,
+            ),
+            const SizedBox(height: 8),
+            Text(l.installationOnWeb, style: muted),
           ],
         ),
       ),

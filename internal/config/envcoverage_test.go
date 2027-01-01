@@ -37,10 +37,19 @@ var composeOwnService = map[string]string{
 	"OPENLOG_S3_":        "clickhouse",       // tiered storage credentials stay in ClickHouse; exports use OPENLOG_DATA_EXPORT_S3_*
 }
 
+const backupNotInHelm = "Compose only: on Kubernetes the PostgreSQL operator or the managed database makes the backups"
+
 // notInHelm: variables of the single-process profile only.
 var notInHelm = map[string]string{
-	"OPENLOG_ALERT_ENABLED":    "openlog-allinone only; the chart runs openlog-alert as its own Deployment (alert.enabled)",
-	"OPENLOG_MIGRATE_ON_START": "openlog-allinone only; the chart runs openlog-migrate as a hook Job",
+	"OPENLOG_ALERT_ENABLED":               "openlog-allinone only; the chart runs openlog-alert as its own Deployment (alert.enabled)",
+	"OPENLOG_BACKUP_ENABLED":              backupNotInHelm,
+	"OPENLOG_BACKUP_AT":                   backupNotInHelm,
+	"OPENLOG_BACKUP_KEEP_DAYS":            backupNotInHelm,
+	"OPENLOG_BACKUP_S3_URL":               backupNotInHelm,
+	"OPENLOG_BACKUP_S3_REGION":            backupNotInHelm,
+	"OPENLOG_BACKUP_S3_ACCESS_KEY_ID":     backupNotInHelm,
+	"OPENLOG_BACKUP_S3_SECRET_ACCESS_KEY": backupNotInHelm,
+	"OPENLOG_MIGRATE_ON_START":            "openlog-allinone only; the chart runs openlog-migrate as a hook Job",
 }
 
 // composeServiceEnvKeys returns the environment keys of a Compose service (map syntax; anchors and merge keys resolved).

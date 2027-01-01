@@ -45,7 +45,7 @@ func ProviderAction(event string) string {
 	switch event {
 	case EventAcknowledged:
 		return PagerDutyAcknowledge
-	case EventResolved:
+	case EventResolved, EventSystemResolved:
 		return PagerDutyResolve
 	default:
 		return PagerDutyTrigger
@@ -83,7 +83,7 @@ func providerDetails(ev Event) map[string]string {
 		"value":        fmtFloat(ev.Incident.Value),
 		"threshold":    fmtFloat(ev.Incident.Threshold),
 	}
-	if ev.security() {
+	if ev.plain() {
 		delete(d, "value")
 		delete(d, "threshold")
 	}

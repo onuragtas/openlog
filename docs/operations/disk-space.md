@@ -110,6 +110,9 @@ disk, the percentage and the free and total bytes. 80 is early enough that short
 `openlog_clickhouse_disk_reported_level{host,disk}` carries the level a disk is currently reported at, `0` when
 it is under all of them.
 
+Each level also goes out as a message to the notification channels, and so does the recovery; who gets it is under **Settings → Server**
+([server-health.md](server-health.md)).
+
 Each level is reported **once**, not on every check. A disk has to fall **5 points** below the level it was
 reported at before that level is armed again, so a disk drifting either side of 80 % does not report every five
 minutes, and a disk that only dipped a point has not recovered. The levels are stored with the snapshot, so a

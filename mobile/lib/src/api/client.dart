@@ -2891,6 +2891,13 @@ class OpenlogClient {
   Future<DiskSpace> diskSpace() async =>
       DiskSpace.fromJson(await _send('GET', '/api/v1/storage/disk'));
 
+  /// The server itself: heartbeat, backups and who hears of its problems.
+  /// Older servers answer 404, and who may not update the server gets 403.
+  Future<InstallationSettings> installationSettings() async =>
+      InstallationSettings.fromJson(
+        await _send('GET', '/api/v1/installation/settings'),
+      );
+
   /// What the organization used this billing period, against its plan.
   ///
   /// [period] is `current`, `previous` or a `YYYY-MM` month, as the server

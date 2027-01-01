@@ -6559,6 +6559,84 @@ abstract class L {
   /// **'{free} free of {total}'**
   String storageFree(String free, String total);
 
+  /// No description provided for @installationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get installationTitle;
+
+  /// No description provided for @installationHeartbeatOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Heartbeat to {host}, last answer: {when}'**
+  String installationHeartbeatOn(String host, String when);
+
+  /// No description provided for @installationHeartbeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No heartbeat is set up: nobody is told when openlog itself stops.'**
+  String get installationHeartbeatOff;
+
+  /// No description provided for @installationBackupLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last good backup: {when}'**
+  String installationBackupLast(String when);
+
+  /// No description provided for @installationBackupCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy to S3: {when}'**
+  String installationBackupCopy(String when);
+
+  /// No description provided for @installationBackupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily backups are off.'**
+  String get installationBackupOff;
+
+  /// No description provided for @installationBackupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No openlog-updater that makes backups is running.'**
+  String get installationBackupNone;
+
+  /// No description provided for @installationNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'Told about problems of openlog: {name}'**
+  String installationNotices(String name);
+
+  /// No description provided for @installationNoticesNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is told about problems of openlog.'**
+  String get installationNoticesNobody;
+
+  /// No description provided for @installationNever.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get installationNever;
+
+  /// No description provided for @installationSignupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-up is open to everybody.'**
+  String get installationSignupOpen;
+
+  /// No description provided for @installationSignupClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-up is closed.'**
+  String get installationSignupClosed;
+
+  /// No description provided for @installationOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings are changed on the web.'**
+  String get installationOnWeb;
+
   /// No description provided for @storageBroken.
   ///
   /// In en, this message translates to:
@@ -12066,6 +12144,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Security digest'**
   String get ruleTypeSecurityDigest;
+
+  /// No description provided for @ruleTypeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog itself'**
+  String get ruleTypeSystem;
 
   /// No description provided for @deliveryKindOpened.
   ///

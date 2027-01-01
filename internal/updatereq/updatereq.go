@@ -21,6 +21,8 @@ import (
 const (
 	ActionCheck = "check"
 	ActionApply = "apply"
+	// ActionBackup makes a PostgreSQL backup now (internal/backup).
+	ActionBackup = "backup"
 )
 
 // Request states.
@@ -98,8 +100,10 @@ type Queue interface {
 	// Enqueue validates the rate limit (and, for apply, that no apply is open) and stores r with
 	// state pending, filling ID, State and RequestedAt.
 	Enqueue(ctx context.Context, r *Request, minGap time.Duration) error
-	// Latest returns the newest request (nil when there is none).
+	// Latest returns the newest check or update request (nil when there is none).
 	Latest(ctx context.Context) (*Request, error)
+	// LatestBackup returns the newest backup request (nil when there is none).
+	LatestBackup(ctx context.Context) (*Request, error)
 	// Heartbeat returns the polling updater's heartbeat (nil when none was written).
 	Heartbeat(ctx context.Context) (*Heartbeat, error)
 }
@@ -173,14 +177,21 @@ func openAt(o *Request, now time.Time) bool {
 }
 
 // Latest implements Queue.
-func (m *MemQueue) Latest(context.Context) (*Request, error) {
+func (m *MemQueue) Latest(context.Context) (*Request, error) { return m.latest(false), nil }
+
+// LatestBackup implements Queue.
+func (m *MemQueue) LatestBackup(context.Context) (*Request, error) { return m.latest(true), nil }
+
+func (m *MemQueue) latest(backup bool) *Request {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if len(m.reqs) == 0 {
-		return nil, nil
+	for i := len(m.reqs) - 1; i >= 0; i-- {
+		if (m.reqs[i].Action == ActionBackup) == backup {
+			c := *m.reqs[i]
+			return &c
+		}
 	}
-	c := *m.reqs[len(m.reqs)-1]
-	return &c, nil
+	return nil
 }
 
 // Heartbeat implements Queue.

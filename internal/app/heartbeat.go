@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/onuragtas/openlog/internal/admin"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/migrate/phase"
 	"github.com/onuragtas/openlog/internal/store/postgres"
@@ -30,7 +31,7 @@ var heartbeatServices = map[string]bool{
 // OPENLOG_POSTGRES_DSN is set. It uses its own one-connection pool and never blocks the service:
 // failures (PostgreSQL down, table not migrated yet) are logged once and retried. The returned
 // stop function removes the row so a stopped instance stops blocking contract migrations at once.
-func startHeartbeat(cfg config.Config, service string, log *slog.Logger) (stop func()) {
+func startHeartbeat(cfg config.Config, service string, adm *admin.Server, log *slog.Logger) (stop func()) {
 	if !heartbeatServices[service] || strings.TrimSpace(cfg.Postgres.DSN) == "" {
 		return func() {}
 	}
@@ -47,7 +48,7 @@ func startHeartbeat(cfg config.Config, service string, log *slog.Logger) (stop f
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		runHeartbeat(ctx, pool, inst, log)
+		runHeartbeat(ctx, pool, inst, adm, log)
 	}()
 	return func() {
 		cancel()
@@ -61,13 +62,16 @@ func startHeartbeat(cfg config.Config, service string, log *slog.Logger) (stop f
 	}
 }
 
-func runHeartbeat(ctx context.Context, pool *pgxpool.Pool, inst phase.Instance, log *slog.Logger) {
+func runHeartbeat(ctx context.Context, pool *pgxpool.Pool, inst phase.Instance, adm *admin.Server, log *slog.Logger) {
 	failing := false
 	lastPrune := time.Time{}
 	beat := func() {
 		bctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
-		err := postgres.UpsertHeartbeat(bctx, pool, inst)
+		cctx, ccancel := context.WithTimeout(bctx, 2*time.Second)
+		problem := adm.Problem(cctx)
+		ccancel()
+		err := postgres.UpsertHeartbeat(bctx, pool, inst, problem)
 		switch {
 		case err != nil && ctx.Err() == nil:
 			if !failing {
