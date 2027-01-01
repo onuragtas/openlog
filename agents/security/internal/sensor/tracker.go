@@ -1,0 +1,166 @@
+package sensor
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/onuragtas/openlog/agents/security/internal/files"
+	"github.com/onuragtas/openlog/libs/release/sensorevent"
+)
+
+// packages is what the tracker asks the package manager's database.
+type packages interface {
+	Annotate(ctx context.Context, category string, files []sensorevent.File)
+	Owns(ctx context.Context, paths []string) map[string]bool
+	Busy() bool
+}
+
+// holdFor is how long a change that no package explains is held back while a package manager is running. Between writing a file and writing
+// down that it did, the package manager's own database disagrees with the disk, and an upgrade would look like an attack. The limit is there
+// because whoever has root can keep a package manager running.
+const holdFor = 3 * time.Minute
+
+// tracker turns passes over one category into reports of what changed.
+type tracker struct {
+	category string
+	// known is what was reported last; nil before the first pass of a sensor without a memory.
+	known map[string]sensorevent.File
+	held  map[string]heldChange
+	// fullAt is when the last complete report was queued, err what the last pass could not read.
+	fullAt time.Time
+	err    error
+}
+
+type heldChange struct {
+	since   time.Time
+	file    sensorevent.File
+	removed bool
+}
+
+func same(a, b *sensorevent.File) bool {
+	return a.Type == b.Type && a.SHA256 == b.SHA256 && a.Mode == b.Mode && a.UID == b.UID && a.GID == b.GID && a.Target == b.Target && slices.Equal(a.Keys, b.Keys)
+}
+
+// pass compares what is there with what was reported and returns what to report. The first pass without a memory has nothing to compare with; a
+// complete report follows it.
+func (t *tracker) pass(ctx context.Context, r files.Result, db packages, now time.Time) (changed []sensorevent.File, removed []sensorevent.RemovedFile) {
+	t.err = r.Err
+	if t.held == nil {
+		t.held = map[string]heldChange{}
+	}
+	if t.known == nil {
+		db.Annotate(ctx, t.category, r.Files)
+		t.known = make(map[string]sensorevent.File, len(r.Files))
+		for _, f := range r.Files {
+			t.known[f.Path] = f
+		}
+		return nil, nil
+	}
+	there := make(map[string]bool, len(r.Files))
+	var differ []sensorevent.File
+	for _, f := range r.Files {
+		there[f.Path] = true
+		old, ok := t.known[f.Path]
+		if !ok || !same(&old, &f) {
+			differ = append(differ, f)
+			continue
+		}
+		if h, ok := t.held[f.Path]; ok { // it was something else for a while, and nothing explained it
+			delete(t.held, f.Path)
+			if h.removed {
+				removed = append(removed, sensorevent.RemovedFile{Path: f.Path})
+			} else {
+				changed = append(changed, h.file)
+			}
+			// Said first, and in a report of its own: the next pass sees the file as it is now and reports that.
+			if h.removed {
+				delete(t.known, f.Path)
+			} else {
+				t.known[f.Path] = h.file
+			}
+		}
+	}
+	var gone []string
+	if r.Err == nil {
+		for p := range t.known {
+			if !there[p] {
+				gone = append(gone, p)
+			}
+		}
+		slices.Sort(gone)
+	}
+	if len(differ) == 0 && len(gone) == 0 {
+		return changed, removed
+	}
+	busy := db.Busy()
+	if len(differ) > 0 {
+		if t.category == sensorevent.CategorySystemd {
+			// Links are as good as the units they lead to, so the units have to be looked at with them.
+			db.Annotate(ctx, t.category, r.Files)
+			at := map[string]sensorevent.File{}
+			for _, f := range r.Files {
+				at[f.Path] = f
+			}
+			for i := range differ {
+				differ[i] = at[differ[i].Path]
+			}
+		} else {
+			db.Annotate(ctx, t.category, differ)
+		}
+	}
+	for _, f := range differ {
+		h, held := t.held[f.Path]
+		if !f.Pristine && busy && (!held || now.Sub(h.since) < holdFor) {
+			if held && !h.removed && !same(&h.file, &f) {
+				changed = append(changed, h.file) // two different ones in a row: the first is not waited for any longer
+			}
+			if !held {
+				h.since = now
+			}
+			t.held[f.Path] = heldChange{since: h.since, file: f}
+			continue
+		}
+		delete(t.held, f.Path)
+		t.known[f.Path] = f
+		changed = append(changed, f)
+	}
+	if len(gone) > 0 {
+		var owned []string
+		for _, p := range gone {
+			if t.known[p].Package != "" {
+				owned = append(owned, p)
+			}
+		}
+		still := db.Owns(ctx, owned)
+		for _, p := range gone {
+			explained := t.known[p].Package != "" && !still[p]
+			if h, held := t.held[p]; !explained && busy && (!held || now.Sub(h.since) < holdFor) {
+				if !held {
+					h.since = now
+				}
+				t.held[p] = heldChange{since: h.since, removed: true}
+				continue
+			}
+			delete(t.held, p)
+			delete(t.known, p)
+			removed = append(removed, sensorevent.RemovedFile{Path: p, Explained: explained})
+		}
+	}
+	return changed, removed
+}
+
+// all is everything that was reported, for a complete report.
+func (t *tracker) all() []sensorevent.File {
+	out := make([]sensorevent.File, 0, len(t.known))
+	for _, f := range t.known {
+		out = append(out, f)
+	}
+	slices.SortFunc(out, func(a, b sensorevent.File) int {
+		if a.Path < b.Path {
+			return -1
+		}
+		return 1
+	})
+	return out
+}

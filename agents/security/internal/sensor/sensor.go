@@ -1,0 +1,736 @@
+// Package sensor is the security sensor itself: it reads files, listens to the kernel, keeps what it saw on the disk until openlog has it, and stays within
+// its budget (docs/contracts/security-sensor.md).
+package sensor
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math/rand/v2"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/onuragtas/openlog/agents/security/internal/config"
+	"github.com/onuragtas/openlog/agents/security/internal/files"
+	"github.com/onuragtas/openlog/agents/security/internal/kernel"
+	"github.com/onuragtas/openlog/agents/security/internal/pkgdb"
+	"github.com/onuragtas/openlog/agents/security/internal/queue"
+	"github.com/onuragtas/openlog/agents/security/internal/send"
+	"github.com/onuragtas/openlog/libs/release/hostidentity"
+	"github.com/onuragtas/openlog/libs/release/mask"
+	"github.com/onuragtas/openlog/libs/release/sensorevent"
+)
+
+const (
+	// Everything is read again this often, whatever the change notifications say.
+	passEvery = time.Minute
+	suidEvery = 30 * time.Second
+	// After a notification: a moment for the writer to finish, and a pause before the next one.
+	settle   = time.Second
+	passGap  = 3 * time.Second
+	heldPass = 10 * time.Second
+	// A complete report of every category goes out at the start and this often.
+	fullEvery = 6 * time.Hour
+	flushTick = time.Second
+	maxBatch  = 500
+	// maxPending bounds the events between two flushes.
+	maxPending  = 10_000
+	budgetTick  = 10 * time.Second
+	budgetSpan  = 6 // samples: one minute
+	shedFor     = 5 * time.Minute
+	kernelRetry = 10 * time.Minute
+	// startGrace: reading everything for the first time costs more than keeping up.
+	startGrace = 2 * time.Minute
+)
+
+// Sensor is a running sensor.
+type Sensor struct {
+	cfg     config.Config
+	version string
+	log     *slog.Logger
+	queue   *queue.Queue
+	client  *send.Client
+	files   *files.Collector
+	suid    *files.Collector // has its own state and its own loop: its walk can take minutes
+	db      *pkgdb.DB
+	started time.Time
+
+	identityMu sync.Mutex
+	hostID     string
+	hostName   string
+	key        *hostidentity.Key
+	keyAt      time.Time
+
+	// fileMu orders the file reports: the numbers must be in the order of the queue.
+	fileMu   sync.Mutex
+	trackers map[string]*tracker
+	session  int64
+	seq      int64
+
+	mu      sync.Mutex
+	pending []send.Event
+	dropped int64
+	folder  *folder
+
+	stMu         sync.Mutex
+	procs, conns bool
+	reason       string
+	level        int
+	levelReason  string
+	cpu          float64
+	rss          int64
+	statusLost   int64 // lost events already told to the server
+	shedTotal    int64
+	shedTold     int64
+
+	wakeFiles  chan struct{}
+	wakeStatus chan struct{}
+	levels     chan struct{}
+}
+
+// state is what survives a restart. Losing it loses nothing but the word whether a package explains a file that disappeared: openlog compares with what it knows.
+type state struct {
+	Session  int64                         `json:"session"`
+	HostID   string                        `json:"host_id"`
+	HostName string                        `json:"host_name"`
+	Files    map[string][]sensorevent.File `json:"files"`
+}
+
+// New prepares a sensor.
+func New(cfg config.Config, version string, log *slog.Logger) (*Sensor, error) {
+	if err := os.MkdirAll(cfg.StateDir, 0o700); err != nil {
+		return nil, err
+	}
+	q, err := queue.Open(filepath.Join(cfg.StateDir, "queue"), cfg.QueueBytes)
+	if err != nil {
+		return nil, fmt.Errorf("queue: %w", err)
+	}
+	s := &Sensor{cfg: cfg, version: version, log: log, queue: q, files: &files.Collector{}, suid: &files.Collector{}, db: &pkgdb.DB{}, started: time.Now(),
+		trackers: map[string]*tracker{}, folder: newFolder(), wakeFiles: make(chan struct{}, 1), wakeStatus: make(chan struct{}, 1), levels: make(chan struct{}, 1)}
+	for _, c := range sensorevent.Categories {
+		s.trackers[c] = &tracker{category: c}
+	}
+	s.client = &send.Client{Endpoint: cfg.Endpoint, LicenseKey: cfg.LicenseKey, Key: s.hostKey, Version: version, HTTP: &http.Client{Timeout: cfg.Timeout,
+		// A redirect would carry the license key to another host.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	s.load()
+	s.session = max(time.Now().UnixNano(), s.session+1)
+	s.hostName = hostName(s.hostName)
+	return s, nil
+}
+
+func hostName(fallback string) string {
+	if n, err := os.Hostname(); err == nil && n != "" {
+		return n
+	}
+	return fallback
+}
+
+func (s *Sensor) stateFile() string { return filepath.Join(s.cfg.StateDir, "state.json") }
+
+func (s *Sensor) load() {
+	b, err := os.ReadFile(s.stateFile())
+	var st state
+	if err != nil || json.Unmarshal(b, &st) != nil {
+		return
+	}
+	s.session, s.hostID, s.hostName = st.Session, st.HostID, st.HostName
+	for c, list := range st.Files {
+		t := s.trackers[c]
+		if t == nil {
+			continue
+		}
+		t.known = make(map[string]sensorevent.File, len(list))
+		for _, f := range list {
+			t.known[f.Path] = f
+		}
+	}
+}
+
+// save writes the state. Call it with fileMu held.
+func (s *Sensor) save() {
+	st := state{Session: s.session, Files: map[string][]sensorevent.File{}}
+	s.identityMu.Lock()
+	st.HostID, st.HostName = s.hostID, s.hostName
+	s.identityMu.Unlock()
+	for c, t := range s.trackers {
+		if t.known != nil {
+			st.Files[c] = t.all()
+		}
+	}
+	b, err := json.Marshal(st)
+	if err == nil {
+		tmp := s.stateFile() + ".tmp"
+		if err = os.WriteFile(tmp, b, 0o600); err == nil {
+			err = os.Rename(tmp, s.stateFile())
+		}
+	}
+	if err != nil {
+		s.log.Warn("state not saved", "error", err)
+	}
+}
+
+// ---- identity ----
+
+var errNoHostID = errors.New("the infra agent has not published this host's id yet; the sensor needs openlog-infra-agent on the same host")
+
+// Host returns the id of this host, which the infra agent decides.
+func (s *Sensor) Host() (string, error) {
+	s.identityMu.Lock()
+	defer s.identityMu.Unlock()
+	return s.hostLocked()
+}
+
+func (s *Sensor) hostLocked() (string, error) {
+	if b, err := os.ReadFile(filepath.Join(s.cfg.RuntimeDir, "host-id")); err == nil {
+		if id := strings.TrimSpace(string(b)); hostidentity.ValidHostID(id) {
+			s.hostID = id
+		}
+	}
+	if s.hostID == "" {
+		return "", errNoHostID
+	}
+	return s.hostID, nil
+}
+
+// hostKey reads the infra agent's key again now and then: it can be created after the sensor has started.
+func (s *Sensor) hostKey() (*hostidentity.Key, error) {
+	s.identityMu.Lock()
+	defer s.identityMu.Unlock()
+	if s.key != nil && time.Since(s.keyAt) < time.Minute {
+		return s.key, nil
+	}
+	id, err := s.hostLocked()
+	if err != nil {
+		return nil, err
+	}
+	key, err := hostidentity.Load(s.cfg.IdentityDir, id)
+	if err != nil {
+		return nil, err
+	}
+	s.key, s.keyAt = key, time.Now()
+	return key, nil
+}
+
+// ---- run ----
+
+// Run works until ctx is done.
+func (s *Sensor) Run(ctx context.Context) error {
+	for {
+		id, err := s.Host()
+		if err == nil {
+			s.log.Info("security sensor started", "host_id", id, "version", s.version, "endpoint", s.cfg.Endpoint)
+			break
+		}
+		s.log.Warn("waiting", "error", err)
+		if !sleep(ctx, 15*time.Second) {
+			return nil
+		}
+	}
+	var wg sync.WaitGroup
+	for _, loop := range []func(context.Context){s.fileLoop, s.suidLoop, s.watchLoop, s.kernelLoop, s.flushLoop, s.sendLoop, s.statusLoop, s.budgetLoop} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			loop(ctx)
+		}()
+	}
+	wg.Wait()
+	s.flush(time.Now(), true)
+	return nil
+}
+
+func sleep(ctx context.Context, d time.Duration) bool {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-t.C:
+		return true
+	}
+}
+
+// ---- files ----
+
+func (s *Sensor) fileLoop(ctx context.Context) {
+	var categories []string
+	for _, c := range sensorevent.Categories {
+		if c != sensorevent.CategorySUID {
+			categories = append(categories, c)
+		}
+	}
+	for {
+		wait := passEvery
+		if s.pass(ctx, s.files, categories) {
+			wait = heldPass
+		}
+		if !sleep(ctx, passGap) {
+			return
+		}
+		t := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return
+		case <-t.C:
+		case <-s.wakeFiles:
+			t.Stop()
+			if !sleep(ctx, settle) {
+				return
+			}
+		}
+	}
+}
+
+func (s *Sensor) suidLoop(ctx context.Context) {
+	for {
+		s.pass(ctx, s.suid, []string{sensorevent.CategorySUID})
+		if !sleep(ctx, suidEvery) {
+			return
+		}
+	}
+}
+
+func (s *Sensor) watchLoop(ctx context.Context) {
+	watch(ctx, s.files.WatchDirs, s.wakeFiles, s.log)
+}
+
+// pass reads the categories and queues what changed. It reports whether something is held back and should be looked at again soon.
+func (s *Sensor) pass(ctx context.Context, c *files.Collector, categories []string) (held bool) {
+	saved := true
+	for _, category := range categories {
+		r := c.Collect(ctx, category)
+		if ctx.Err() != nil {
+			return false
+		}
+		s.fileMu.Lock()
+		t := s.trackers[category]
+		was := t.err
+		changed, removed := t.pass(ctx, r, s.db, time.Now())
+		if r.Err != nil && was == nil {
+			s.log.Warn("files not read completely", "category", category, "error", r.Err)
+		}
+		if (r.Err == nil) != (was == nil) {
+			s.tellStatus()
+		}
+		if len(changed) > 0 || len(removed) > 0 {
+			s.report(sensorevent.Files{Category: category, Entries: changed, Removed: removed})
+			s.log.Info("files changed", "category", category, "changed", len(changed), "removed", len(removed))
+			saved = false
+		}
+		// Not while something is held back: a complete report says that there is nothing else to say.
+		if len(t.held) == 0 && time.Since(t.fullAt) >= fullEvery {
+			rep := sensorevent.Files{Category: category, Entries: t.all(), Complete: r.Err == nil}
+			if r.Err != nil {
+				rep.Error = r.Err.Error()
+			}
+			s.report(rep)
+			t.fullAt = time.Now()
+			saved = false
+		}
+		held = held || len(t.held) > 0
+		s.fileMu.Unlock()
+	}
+	if !saved {
+		s.fileMu.Lock()
+		s.save()
+		s.fileMu.Unlock()
+	}
+	return held
+}
+
+// report queues a file report. Call it with fileMu held.
+func (s *Sensor) report(rep sensorevent.Files) {
+	s.seq++
+	rep.Session, rep.Seq = s.session, s.seq
+	s.enqueue([]send.Event{{Kind: sensorevent.KindFiles, At: time.Now(), Body: rep}}, queue.PriorityFiles)
+}
+
+func (s *Sensor) enqueue(events []send.Event, priority int) {
+	id, err := s.Host()
+	if err != nil {
+		s.queue.AddLost(int64(len(events)))
+		return
+	}
+	p, err := send.Payload(id, s.hostName, s.version, events)
+	if err != nil {
+		s.queue.AddLost(int64(len(events)))
+		s.log.Error("events not encoded", "error", err)
+		return
+	}
+	if err := s.queue.Add(p, len(events), priority); err != nil {
+		s.log.Warn("events lost", "events", len(events), "error", err)
+	}
+}
+
+// ---- kernel ----
+
+func (s *Sensor) kernelLoop(ctx context.Context) {
+	if !s.cfg.Processes && !s.cfg.Connections {
+		s.setCapture(false, false, "processes and connections are switched off in the configuration")
+		return
+	}
+	for ctx.Err() == nil {
+		if s.shedLevel() >= 2 {
+			s.setCapture(false, false, "")
+			select {
+			case <-ctx.Done():
+			case <-s.levels:
+			}
+			continue
+		}
+		src, err := kernel.Open(s.cfg.Processes, s.cfg.Connections)
+		if err != nil {
+			s.setCapture(false, false, err.Error())
+			s.log.Warn("processes and connections are not watched", "error", err)
+			if !sleep(ctx, kernelRetry) {
+				return
+			}
+			continue
+		}
+		debug.FreeOSMemory() // the kernel's type description is megabytes, and is needed once
+		why := ""
+		if !s.cfg.Processes || !s.cfg.Connections {
+			why = "partly switched off in the configuration"
+		}
+		s.setCapture(s.cfg.Processes, s.cfg.Connections, why)
+		s.log.Info("watching processes and connections", "processes", s.cfg.Processes, "connections", s.cfg.Connections)
+		s.listen(ctx, src)
+		src.Close()
+	}
+}
+
+// listen reads events until the sensor stops or has to shed them.
+func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
+	users, at := s.files.Users(), time.Now()
+	e := &kernel.Enricher{Proc: "/proc", Level: src.Level}
+	e.User = func(uid uint32) string {
+		if n := users[uid]; n != "" {
+			return n
+		}
+		return fmt.Sprint(uid)
+	}
+	next := time.Now().Add(time.Second)
+	for ctx.Err() == nil && s.shedLevel() < 2 {
+		rec, err := src.Read(time.Second)
+		now := time.Now()
+		if now.After(next) {
+			next = now.Add(time.Second)
+			s.queue.AddLost(src.Lost())
+			if now.Sub(at) > time.Minute {
+				users, at = s.files.Users(), now
+			}
+		}
+		if err != nil {
+			if !errors.Is(err, os.ErrDeadlineExceeded) {
+				s.log.Warn("kernel event not read", "error", err)
+				if !sleep(ctx, 100*time.Millisecond) {
+					return
+				}
+			}
+			continue
+		}
+		switch x := rec.(type) {
+		case *kernel.Exec:
+			p := e.Process(x)
+			s.mu.Lock()
+			if s.folder.process(&p, now, s.shedLevel() >= 1) {
+				s.push(send.Event{Kind: sensorevent.KindProcess, At: now, Body: p})
+			}
+			s.mu.Unlock()
+		case *kernel.Connect:
+			if c, ok := e.Connection(x); ok {
+				s.mu.Lock()
+				if s.folder.connection(&c, now) {
+					s.push(send.Event{Kind: sensorevent.KindConnection, At: now, Body: c})
+				}
+				s.mu.Unlock()
+			}
+		}
+	}
+}
+
+// push adds an event for the next flush. Call it with mu held.
+func (s *Sensor) push(e send.Event) {
+	if len(s.pending) >= maxPending {
+		s.dropped++
+		return
+	}
+	s.pending = append(s.pending, e)
+}
+
+func (s *Sensor) setCapture(procs, conns bool, reason string) {
+	s.stMu.Lock()
+	changed := s.procs != procs || s.conns != conns || s.reason != reason
+	s.procs, s.conns, s.reason = procs, conns, reason
+	s.stMu.Unlock()
+	if changed {
+		s.tellStatus()
+	}
+}
+
+func (s *Sensor) flushLoop(ctx context.Context) {
+	for sleep(ctx, flushTick) {
+		s.flush(time.Now(), false)
+	}
+}
+
+// flush writes what was seen since the last one to the disk.
+func (s *Sensor) flush(now time.Time, all bool) {
+	s.mu.Lock()
+	for _, f := range s.folder.close(now, all) {
+		s.push(send.Event{Kind: f.kind, At: now, Body: f.body})
+	}
+	events, dropped, shed := s.pending, s.dropped, s.folder.shed
+	s.pending, s.dropped, s.folder.shed = nil, 0, 0
+	s.mu.Unlock()
+	s.queue.AddLost(dropped)
+	if shed > 0 {
+		s.stMu.Lock()
+		s.shedTotal += shed
+		s.stMu.Unlock()
+	}
+	for len(events) > 0 {
+		n := min(len(events), maxBatch)
+		s.enqueue(events[:n], queue.PriorityEvents)
+		events = events[n:]
+	}
+}
+
+// ---- sending ----
+
+func (s *Sensor) sendLoop(ctx context.Context) {
+	wait := time.Second
+	refused := ""
+	for ctx.Err() == nil {
+		it, payload, ok := s.queue.Next()
+		if !ok {
+			t := time.NewTimer(5 * time.Second)
+			select {
+			case <-ctx.Done():
+			case <-s.queue.Ready:
+			case <-t.C:
+			}
+			t.Stop()
+			continue
+		}
+		rejected, err := s.client.Send(ctx, payload)
+		if err == nil {
+			s.queue.Done(it)
+			if rejected > 0 {
+				s.queue.AddLost(rejected)
+				s.log.Warn("openlog rejected events", "events", rejected)
+			}
+			if refused != "" {
+				s.log.Info("sending again")
+			}
+			wait, refused = time.Second, ""
+			continue
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		e := send.AsError(err)
+		if e.Permanent {
+			s.queue.AddLost(int64(it.Events))
+			s.queue.Done(it)
+			s.log.Error("events dropped: openlog will never take them", "events", it.Events, "error", err)
+			continue
+		}
+		if msg := err.Error(); msg != refused { // once per cause and not once per attempt
+			s.log.Warn("events are kept on the disk", "error", err)
+			refused = msg
+		}
+		d := wait + time.Duration(rand.Int64N(int64(wait)/2+1))
+		if e.After > 0 {
+			d = e.After
+		}
+		if !sleep(ctx, d) {
+			return
+		}
+		wait = min(wait*2, 30*time.Second)
+	}
+}
+
+func (s *Sensor) tellStatus() {
+	select {
+	case s.wakeStatus <- struct{}{}:
+	default:
+	}
+}
+
+// statusLoop sends the status past the queue: it is the sign of life, and a full queue must not delay it.
+func (s *Sensor) statusLoop(ctx context.Context) {
+	// The first report waits for the kernel's answer, or it would say that nothing is watched.
+	select {
+	case <-ctx.Done():
+		return
+	case <-s.wakeStatus:
+	case <-time.After(15 * time.Second):
+	}
+	for {
+		s.sendStatus(ctx)
+		if !sleep(ctx, 2*time.Second) { // several changes at once are one report
+			return
+		}
+		t := time.NewTimer(sensorevent.StatusInterval*time.Second - 2*time.Second)
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return
+		case <-t.C:
+		case <-s.wakeStatus:
+			t.Stop()
+		}
+	}
+}
+
+func (s *Sensor) status() (st sensorevent.Status, lost, shed int64) {
+	st = sensorevent.Status{Version: s.version, Kernel: kernelRelease(), StartedAt: s.started.Unix(), Files: true}
+	st.QueueEvents, st.QueueBytes, st.Lost = s.queue.Stats()
+	s.stMu.Lock()
+	defer s.stMu.Unlock()
+	st.Processes, st.Connections, st.Reason = s.procs, s.conns, s.reason
+	st.Shedding, st.SheddingReason = s.level, s.levelReason
+	st.CPUPercent, st.MemoryBytes = s.cpu, s.rss
+	s.fileMu.Lock()
+	for _, c := range sensorevent.Categories {
+		if err := s.trackers[c].err; err != nil {
+			st.Files = false
+			if st.Reason != "" {
+				st.Reason += "; "
+			}
+			st.Reason = mask.Truncate(st.Reason+c+" files: "+err.Error(), 1000)
+		}
+	}
+	s.fileMu.Unlock()
+	st.LostRecent, st.Shed = st.Lost-s.statusLost, s.shedTotal-s.shedTold
+	return st, st.Lost, s.shedTotal
+}
+
+func (s *Sensor) sendStatus(ctx context.Context) {
+	id, err := s.Host()
+	if err != nil {
+		return
+	}
+	st, lost, shed := s.status()
+	p, err := send.Payload(id, s.hostName, s.version, []send.Event{{Kind: sensorevent.KindStatus, At: time.Now(), Body: st}})
+	if err != nil {
+		return
+	}
+	if _, err := s.client.Send(ctx, p); err != nil {
+		if ctx.Err() == nil {
+			s.log.Debug("status not sent", "error", err)
+		}
+		return
+	}
+	s.stMu.Lock()
+	s.statusLost, s.shedTold = lost, shed
+	s.stMu.Unlock()
+}
+
+// ---- budget ----
+
+func (s *Sensor) shedLevel() int {
+	s.stMu.Lock()
+	defer s.stMu.Unlock()
+	return s.level
+}
+
+func (s *Sensor) budgetLoop(ctx context.Context) {
+	b := budget{cpuLimit: s.cfg.CPUPercent, memLimit: s.cfg.MemoryBytes}
+	last, at := cpuTime(), time.Now()
+	for sleep(ctx, budgetTick) {
+		now, used := time.Now(), cpuTime()
+		percent := 100 * float64(used-last) / float64(now.Sub(at))
+		last, at = used, now
+		rss := residentBytes()
+		if rss > s.cfg.MemoryBytes*8/10 {
+			debug.FreeOSMemory()
+			rss = residentBytes()
+		}
+		level, reason := b.step(percent, rss, now, now.Sub(s.started) < startGrace)
+		s.stMu.Lock()
+		changed := level != s.level
+		s.level, s.levelReason, s.cpu, s.rss = level, reason, b.average(), rss
+		s.stMu.Unlock()
+		if changed {
+			s.log.Warn("volume changed to stay within the budget", "level", level, "reason", reason, "cpu_percent", b.average(), "memory_bytes", rss)
+			select {
+			case s.levels <- struct{}{}:
+			default:
+			}
+			s.tellStatus()
+		}
+	}
+}
+
+// budget decides how much is given up.
+type budget struct {
+	cpuLimit float64
+	memLimit int64
+	samples  []float64
+	level    int
+	reason   string
+	since    time.Time
+}
+
+func (b *budget) average() float64 {
+	if len(b.samples) == 0 {
+		return 0
+	}
+	sum := 0.0
+	for _, v := range b.samples {
+		sum += v
+	}
+	return sum / float64(len(b.samples))
+}
+
+// step takes one sample. Volume goes down one level at a time, and comes back one level at a time after a calm while.
+func (b *budget) step(cpu float64, rss int64, now time.Time, grace bool) (int, string) {
+	if b.samples = append(b.samples, cpu); len(b.samples) > budgetSpan {
+		b.samples = b.samples[1:]
+	}
+	if grace {
+		b.samples = b.samples[len(b.samples)-1:]
+		return b.level, b.reason
+	}
+	over := ""
+	switch {
+	case len(b.samples) == budgetSpan && b.average() > b.cpuLimit:
+		over = fmt.Sprintf("%.1f%% of a CPU over the last minute, limit %.1f%%", b.average(), b.cpuLimit)
+	case rss > b.memLimit:
+		over = fmt.Sprintf("%d MB of memory, limit %d MB", rss>>20, b.memLimit>>20)
+	}
+	switch {
+	case over != "" && b.level < 2:
+		b.level, b.reason, b.since, b.samples = b.level+1, over, now, nil // judged anew with the lower volume
+	case over != "":
+		b.since = now
+	case b.level > 0 && now.Sub(b.since) >= shedFor:
+		b.level, b.since, b.samples = b.level-1, now, nil
+		if b.level == 0 {
+			b.reason = ""
+		}
+	}
+	return b.level, b.reason
+}
+
+// Identity returns the host id and the fingerprint of the key the sensor would sign with.
+func Identity(cfg config.Config) (hostID, fingerprint string, err error) {
+	s := &Sensor{cfg: cfg}
+	s.load()
+	key, err := s.hostKey()
+	if err != nil {
+		return "", "", err
+	}
+	return key.HostID(), key.Fingerprint(), nil
+}

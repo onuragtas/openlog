@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# The security sensor against a real backend, in throwaway containers (docs/contracts/security-sensor.md §9).
+#
+#   agents/security/test/run.sh kernel             load the eBPF programs in this Docker host's kernel and see their events
+#   agents/security/test/run.sh up                 start PostgreSQL, Kafka, ClickHouse and openlog-allinone
+#   agents/security/test/run.sh scenarios IMAGE    harmless attacks in a container of IMAGE; prints how long each took to become a finding
+#   agents/security/test/run.sh upgrade IMAGE      an ordinary package upgrade and installation; nothing may become a finding
+#   agents/security/test/run.sh unit IMAGE PACKAGE the packaged service under systemd with its sandbox, in a container that runs systemd
+#   agents/security/test/run.sh down               remove everything this script started
+#
+# Needs Docker and Go. The containers are --privileged, because the sensor loads eBPF programs, and have a PID namespace of their own: the sensor in them reports
+# the processes of that container and of nothing else on the machine.
+#
+# What a container cannot show: a boot, a kernel older than this machine's, and how the sensor shares a kernel with an auditd that has rules loaded.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../.." && pwd)
+name=openlog-sensortest
+work=${OPENLOG_SENSORTEST_DIR:-${TMPDIR:-/tmp}/$name}
+pg_port=${PG_PORT:-27598} ch_port=${CH_PORT:-19198} kafka_port=${KAFKA_PORT:-19298} ingest_port=${INGEST_PORT:-14398} api_port=${API_PORT:-18398}
+license=sensor-test-license
+mkdir -p "$work"
+arch=$(docker version --format '{{.Server.Arch}}')
+
+die() { echo "error: $*" >&2; exit 1; }
+sql() { docker exec "$name-pg" psql -U openlog -d openlog -qAt -F ' | ' -c "$1"; }
+
+build() {
+	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-security-agent" ./cmd/openlog-security-agent)
+	(cd "$root/agents/infra" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-infra-agent" ./cmd/openlog-infra-agent)
+}
+
+up() {
+	docker run -d --name "$name-pg" -e POSTGRES_USER=openlog -e POSTGRES_PASSWORD=openlog -p "127.0.0.1:$pg_port:5432" -m 300m postgres:16-alpine >/dev/null
+	docker run -d --name "$name-ch" --hostname clickhouse -e CLICKHOUSE_USER=openlog -e CLICKHOUSE_PASSWORD=openlog -m 2g --ulimit nofile=262144:262144 \
+		-v "$root/deploy/compose/clickhouse/openlog-cluster.xml:/etc/clickhouse-server/config.d/openlog-cluster.xml:ro" \
+		-p "127.0.0.1:$ch_port:9000" clickhouse/clickhouse-server:25.8 >/dev/null
+	docker run -d --name "$name-kafka" --hostname kafka --add-host kafka:127.0.0.1 -m 900m -p "127.0.0.1:$kafka_port:9092" \
+		-e CLUSTER_ID=MkU3OEVBNTcwNTJENDM2Qk -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller -e KAFKA_HEAP_OPTS="-Xmx400m -Xms200m" \
+		-e KAFKA_LISTENERS=INTERNAL://:19092,EXTERNAL://:9092,CONTROLLER://:9093 \
+		-e KAFKA_ADVERTISED_LISTENERS="INTERNAL://kafka:19092,EXTERNAL://127.0.0.1:$kafka_port" \
+		-e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT \
+		-e KAFKA_INTER_BROKER_LISTENER_NAME=INTERNAL -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 \
+		-e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 \
+		-e KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0 -e KAFKA_MESSAGE_MAX_BYTES=12582912 "${KAFKA_IMAGE:-apache/kafka:4.1.0}" >/dev/null
+	until docker exec "$name-pg" pg_isready -qU openlog && docker exec "$name-ch" wget -qO- http://127.0.0.1:8123/ping >/dev/null 2>&1 &&
+		docker exec "$name-kafka" /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 >/dev/null 2>&1; do sleep 2; done
+	(cd "$root" && go build -o "$work/openlog-allinone" ./cmd/openlog-allinone && go build -o "$work/openlog-admin" ./cmd/openlog-admin)
+	backend_env
+	OPENLOG_BOOTSTRAP_TENANT_ID=default OPENLOG_BOOTSTRAP_ORG_NAME=Test OPENLOG_BOOTSTRAP_OWNER_EMAIL=owner@example.com \
+		OPENLOG_BOOTSTRAP_OWNER_PASSWORD=throwaway-password-1 OPENLOG_BOOTSTRAP_LICENSE_KEY=$license "$work/openlog-admin" bootstrap
+	nohup "$work/openlog-allinone" >"$work/backend.log" 2>&1 &
+	echo $! >"$work/backend.pid"
+	for _ in $(seq 90); do curl -fsS "http://127.0.0.1:$api_port/healthz" >/dev/null 2>&1 && break; sleep 1; done
+	echo "backend up; log: $work/backend.log"
+}
+
+backend_env() {
+	export OPENLOG_AUTH_MODE=postgres OPENLOG_POSTGRES_DSN="postgres://openlog@127.0.0.1:$pg_port/openlog?sslmode=disable" OPENLOG_POSTGRES_PASSWORD=openlog \
+		OPENLOG_KAFKA_BROKERS=127.0.0.1:$kafka_port OPENLOG_KAFKA_PARTITIONS=1 OPENLOG_KAFKA_REPLICATION_FACTOR=1 OPENLOG_CLICKHOUSE_ADDR=127.0.0.1:$ch_port \
+		OPENLOG_CLICKHOUSE_USER=openlog OPENLOG_CLICKHOUSE_PASSWORD=openlog OPENLOG_MIGRATE_ON_START=true OPENLOG_INGEST_HTTP_ADDR=0.0.0.0:$ingest_port \
+		OPENLOG_INGEST_GRPC_ADDR=127.0.0.1:$((ingest_port + 1)) OPENLOG_API_HTTP_ADDR=127.0.0.1:$api_port OPENLOG_ADMIN_ADDR=127.0.0.1:$((api_port + 1)) \
+		OPENLOG_VULN_FEED_URL=off OPENLOG_UPDATE_CHECK_ENABLED=false
+}
+
+down() {
+	[ ! -f "$work/backend.pid" ] || kill "$(cat "$work/backend.pid")" 2>/dev/null || true
+	rm -f "$work/backend.pid"
+	for c in $(docker ps -aq --filter "name=^$name-"); do docker rm -fv "$c" >/dev/null; done
+}
+
+# host IMAGE: a container that looks like a host with both agents; its name is printed.
+host() {
+	local c
+	c=$name-host-$(echo "$1" | tr ':/.' '---')
+	docker rm -fv "$c" >/dev/null 2>&1 || true
+	docker run -d --name "$c" --hostname "$c" --privileged --add-host host.docker.internal:host-gateway \
+		-v "$work:/work:ro" -v "$here:/test:ro" "$1" sleep infinity >/dev/null
+	docker exec "$c" sh /test/inside.sh setup "http://host.docker.internal:$ingest_port" "$license" >&2
+	echo "$c"
+}
+
+start() {
+	docker exec -d "$1" sh -c 'mkdir -p /run/openlog-infra-agent; exec /work/openlog-infra-agent -config /etc/openlog-infra-agent/config.yaml >/var/log/infra.log 2>&1'
+	# The user and the capabilities of the systemd unit; without systemd the rest of its sandbox is not there.
+	docker exec -d "$1" sh /test/inside.sh sensor
+}
+
+host_id() { docker exec "$1" cat /run/openlog-infra-agent/host-id; }
+
+wait_sql() { # seconds, query that prints something when it is done
+	local end=$((SECONDS + $1))
+	while [ $SECONDS -lt $end ]; do [ -z "$(sql "$2")" ] || return 0; sleep 1; done
+	return 1
+}
+
+baseline() {
+	wait_sql 180 "SELECT 1 FROM security_file_heads WHERE host_id = '$1' HAVING count(*) = 8" || die "no baseline of $1"
+	wait_sql 60 "SELECT 1 FROM security_sensors WHERE host_id = '$1' AND status->>'version' <> ''" || die "no status of $1"
+}
+
+findings() { sql "SELECT severity, rule_id, item, title FROM security_findings WHERE subject_id = '$1' AND rule_id NOT LIKE 'openlog.sensor-degraded' ORDER BY first_seen_at"; }
+
+scenarios() {
+	build
+	local c id failed=0 rule what
+	c=$(host "$1")
+	start "$c"
+	for _ in $(seq 60); do docker exec "$c" test -s /run/openlog-infra-agent/host-id && break; sleep 1; done
+	id=$(host_id "$c")
+	baseline "$id"
+	echo "$1: host $id"
+	sql "SELECT 'sensor: ' || status::text FROM security_sensors WHERE host_id = '$id'"
+	[ -z "$(findings "$id")" ] || { echo "findings before anything happened:"; findings "$id"; failed=1; }
+	while read -r what rule; do
+		local from took=""
+		from=$(date +%s)
+		docker exec "$c" sh /test/inside.sh "$what" >/dev/null 2>&1 || true
+		if wait_sql 60 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = '$rule' AND last_seen_at >= to_timestamp($from - 1)"; then
+			took=$(($(date +%s) - from))
+			echo "ok    ${took}s  $what -> $rule"
+		else
+			echo "FAIL  60s+ $what -> $rule"
+			failed=1
+		fi
+	done <<-LIST
+		attack_key openlog.sensor-ssh-key
+		attack_suid openlog.sensor-setuid-file
+		attack_sudoers openlog.sensor-sudoers
+		attack_unit openlog.sensor-systemd-unit
+		attack_cron openlog.sensor-cron
+		attack_sshd openlog.sensor-sshd-config
+		attack_pam openlog.sensor-pam
+		attack_preload openlog.sensor-preload
+		attack_shell openlog.sensor-reverse-shell
+		attack_temp openlog.sensor-temp-program
+		attack_hidden_suid openlog.sensor-setuid-run
+		attack_command openlog.sensor-suspicious-command
+		attack_wipe openlog.sensor-cron
+	LIST
+	echo "--- all findings"
+	findings "$id"
+	docker exec "$c" sh /test/inside.sh usage || true
+	echo "--- stopping the sensor"
+	local from
+	from=$(date +%s)
+	docker exec "$c" sh /test/inside.sh stop_sensor
+	if wait_sql 300 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.sensor-silent' AND status = 'open'"; then
+		echo "ok    $(($(date +%s) - from))s  sensor stopped -> openlog.sensor-silent"
+	else
+		echo "FAIL  300s+ sensor stopped"
+		failed=1
+	fi
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+	return $failed
+}
+
+upgrade() {
+	build
+	local c id
+	c=$(host "$1")
+	start "$c"
+	for _ in $(seq 60); do docker exec "$c" test -s /run/openlog-infra-agent/host-id && break; sleep 1; done
+	id=$(host_id "$c")
+	baseline "$id"
+	echo "$1: host $id; upgrading"
+	docker exec "$c" sh /test/inside.sh upgrade
+	sleep "${SETTLE:-240}" # longer than a change can be held back
+	echo "--- files reported as changed by now"
+	sql "SELECT category, count(*), count(*) FILTER (WHERE data->>'pristine' = 'true') FROM security_files f WHERE host_id = '$id' AND changed_at >
+		(SELECT max(baseline_at) + interval '5 seconds' FROM security_file_heads h WHERE h.host_id = f.host_id) GROUP BY 1 ORDER BY 1"
+	local found
+	found=$(findings "$id" | grep -E 'sensor-(ssh|sudoers|sshd|pam|cron|systemd|preload|setuid|temp|priv|fileless|susp|reverse)' || true)
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+	if [ -n "$found" ]; then
+		echo "FAIL  an ordinary upgrade became findings:"
+		echo "$found"
+		return 1
+	fi
+	echo "ok    no findings"
+}
+
+unit() {
+	build
+	local c id from pkg
+	c=$name-host-unit
+	pkg=$(basename "$2")
+	cp "$2" "$work/$pkg"
+	docker rm -fv "$c" >/dev/null 2>&1 || true
+	docker run -d --name "$c" --hostname "$c" --privileged --add-host host.docker.internal:host-gateway --tmpfs /run -v "$work:/work:ro" -v "$here:/test:ro" "$1" \
+		sh /test/inside.sh boot "http://host.docker.internal:$ingest_port" "$license" >/dev/null
+	for _ in $(seq 180); do docker exec "$c" systemctl is-active -q multi-user.target 2>/dev/null && break; sleep 1; done
+	docker exec "$c" systemd-run -q --unit infra --property=RuntimeDirectory=openlog-infra-agent /work/openlog-infra-agent -config /etc/openlog-infra-agent/config.yaml
+	for _ in $(seq 60); do docker exec "$c" test -s /run/openlog-infra-agent/host-id && break; sleep 1; done
+	docker exec "$c" sh /test/inside.sh install "/work/$pkg"
+	id=$(host_id "$c")
+	baseline "$id"
+	sql "SELECT 'sensor: ' || status::text FROM security_sensors WHERE host_id = '$id'"
+	docker exec "$c" sh /test/inside.sh inspect
+	from=$(date +%s)
+	docker exec "$c" sh /test/inside.sh attack_suid
+	docker exec "$c" sh /test/inside.sh attack_shell
+	wait_sql 60 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id IN ('openlog.sensor-setuid-file', 'openlog.sensor-reverse-shell') HAVING count(*) >= 2" ||
+		die "the sandboxed service did not report both"
+	echo "ok    $(($(date +%s) - from))s  setuid copy in /var/tmp and a shell on a connection, seen from inside the sandbox"
+	docker exec "$c" journalctl -u openlog-security-agent --no-pager -n 15 -o cat
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+}
+
+case "${1:-}" in
+kernel)
+	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go test -c -o "$work/kernel.test" ./internal/kernel)
+	docker run --rm --privileged --pid=host -e OPENLOG_TEST_KERNEL=1 -v "$work:/t:ro" "${2:-debian:bookworm-slim}" /t/kernel.test -test.run InTheKernel -test.v
+	;;
+up) up ;;
+scenarios) scenarios "${2:?image}" ;;
+upgrade) upgrade "${2:?image}" ;;
+unit) unit "${2:?image}" "${3:?package}" ;;
+findings) sql "SELECT subject_name, severity, rule_id, item, title, status FROM security_findings ORDER BY first_seen_at" ;;
+sql) sql "$2" ;;
+down) down ;;
+*) sed -n '2,16p' "$0"; exit 2 ;;
+esac

@@ -1,0 +1,27 @@
+# openlog-security-agent
+
+Optional security sensor for Linux hosts. It reports to openlog when files that decide who can get in change (SSH keys, `sshd`, PAM, sudo, cron, systemd, preloaded libraries, setuid programs), which programs are started and which connections they open. openlog
+compares with what it knew and opens findings.
+
+- Reads and never writes, listens on nothing, takes no commands.
+- Sends hashes, owners, modes and key fingerprints, never contents. Command lines are masked on the host.
+- Signs every request with the host key of `openlog-infra-agent`, which has to run on the same host.
+- Keeps events on the disk until openlog has confirmed them.
+- Below 2% of one CPU and 100 MB; gives up volume before it goes over, and says so.
+
+Install it with the [installer](../../scripts/install.sh): `--with-security-agent`. [Guide](../../docs/guide/security-sensor.md), [contract](../../docs/contracts/security-sensor.md).
+
+## Develop
+
+```sh
+go test ./...                                    # everywhere
+test/run.sh kernel                               # the eBPF programs in the Docker host's kernel
+test/run.sh up                                   # a throwaway backend
+test/run.sh scenarios debian:bookworm-slim       # harmless attacks, and how long each took to become a finding
+test/run.sh upgrade debian:bookworm-slim         # an ordinary upgrade must raise nothing
+test/run.sh down
+```
+
+`test/run.sh` explains what a container cannot show.
+
+Apache-2.0.
