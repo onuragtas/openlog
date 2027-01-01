@@ -13,11 +13,16 @@ import (
 )
 
 func TestBuildPackages(t *testing.T) {
-	info := &debug.BuildInfo{Main: debug.Module{Path: "example.com/secret-project", Version: "(devel)"}, Deps: []*debug.Module{
+	info := &debug.BuildInfo{Main: debug.Module{Path: "git.acme.example/secret-project", Version: "(devel)"}, Deps: []*debug.Module{
 		{Path: "golang.org/x/net", Version: "v0.20.0"},
 		{Path: "example.com/a", Version: "v1.0.0", Replace: &debug.Module{Path: "example.com/fork", Version: "v1.0.1"}},
 		{Path: "example.com/b", Version: "v1.0.0", Replace: &debug.Module{Path: "../b"}},
 		{Path: "example.com/c", Version: "(devel)"},
+		{Path: "git.acme.example/platform/auth", Version: "v1.2.0"}, // the application's own server
+		{Path: "git.acme.corp/x", Version: "v1.0.0"},
+		{Path: "10.1.2.3/x", Version: "v1.0.0"},
+		{Path: "example.com:8443/x", Version: "v1.0.0"},
+		{Path: "vendored/x", Version: "v1.0.0"},
 	}}
 	got, truncated := buildPackages(info, "go1.26.1 X:jsonv2")
 	want := [][3]any{{"stdlib", "1.26.1", 1}, {"golang.org/x/net", "v0.20.0", 1}, {"example.com/fork", "v1.0.1", 1}}
@@ -29,10 +34,17 @@ func TestBuildPackages(t *testing.T) {
 	}
 	many := &debug.BuildInfo{}
 	for range maxPackages + 1 {
-		many.Deps = append(many.Deps, &debug.Module{Path: "m", Version: "v1"})
+		many.Deps = append(many.Deps, &debug.Module{Path: "example.com/m", Version: "v1"})
 	}
 	if got, truncated := buildPackages(many, ""); len(got) != maxPackages || !truncated {
 		t.Errorf("%d modules, truncated %v", len(got), truncated)
+	}
+}
+
+func TestModulesOfAPublicHostAreNotPrivate(t *testing.T) {
+	info := &debug.BuildInfo{Main: debug.Module{Path: "github.com/acme/shop"}, Deps: []*debug.Module{{Path: "github.com/gin-gonic/gin", Version: "v1.9.0"}}}
+	if got, _ := buildPackages(info, ""); len(got) != 1 {
+		t.Errorf("%v", got)
 	}
 }
 

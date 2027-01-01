@@ -16,7 +16,8 @@ const DELAY_MS = 30_000;
 /** Bounds of the list; openlog takes 5000 packages and 1 MiB. */
 export const MAX_PACKAGES = 4000;
 const MAX_BODY = 768 * 1024;
-const MAX_LOCKFILE = 32 * 1024 * 1024;
+/** JSON.parse blocks the event loop, some 10 ms per MB; past this the manifests are read one by one, which does not. */
+const MAX_LOCKFILE = 4 * 1024 * 1024;
 /** package.json files read when there is no list of npm's own. */
 const MAX_MANIFESTS = 4000;
 const CONCURRENCY = 16;
@@ -91,7 +92,15 @@ async function moduleRoots(dirs: string[]): Promise<string[]> {
   return out;
 }
 
-const PNPM_DIR = /^((?:@[^+@]+\+)?[^@+][^@]*)@([^(_]+)/;
+/**
+ * "name@1.2.3", "@scope+name@1.2.3". Where a package does not come from the default registry, its directory says where from
+ * ("registry.example+name@1.2.3", "name@file+..+shared", "name@https+++host+name.tgz"); none of those matches.
+ */
+const PNPM_DIR = /^((?:@[^+@]+\+)?[^@+]+)@(\d[^(_]*)/;
+
+// What a name and a version can look like. Anything else may be an address or a path, and that stays on this machine.
+const NAME = /^(?:@[\w.~-]+\/)?[\w.~!'()*-]{1,214}$/;
+const VERSION = /^v?\d[\w.+-]{0,127}$/;
 
 export async function collectPackages(src: PackageSources = sources()): Promise<PackageReport> {
   /** name\0version → loaded */
@@ -99,7 +108,7 @@ export async function collectPackages(src: PackageSources = sources()): Promise<
   /** package directory → version */
   const versions = new Map<string, string>();
   const add = (dir: string, name: unknown, version: unknown): void => {
-    if (typeof name !== 'string' || typeof version !== 'string' || !name || !version || name.length > 256 || version.length > 128) return;
+    if (typeof name !== 'string' || typeof version !== 'string' || name.length > 256 || !NAME.test(name) || !VERSION.test(version)) return;
     versions.set(dir, version);
     const key = `${name}\0${version}`;
     if (!found.has(key)) found.set(key, false);
@@ -108,7 +117,8 @@ export async function collectPackages(src: PackageSources = sources()): Promise<
   const readManifest = async (dir: string): Promise<void> => {
     if (manifests++ >= MAX_MANIFESTS) return;
     const p = await readJSON(path.join(dir, 'package.json'), 1024 * 1024);
-    if (p) add(dir, p.name, p.version);
+    // "private" marks what is never published: the application's own workspaces, linked into node_modules.
+    if (p && p.private !== true) add(dir, p.name, p.version);
   };
 
   for (const root of await moduleRoots(src.dirs)) {

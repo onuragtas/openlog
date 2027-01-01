@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,8 @@ func tlsConfig(t *config.TLSConfig, host string) (*tls.Config, error) {
 	return tc, nil
 }
 
+var sqlState = regexp.MustCompile(`^[0-9A-Z]{5}$`)
+
 func pgError(err error) error {
 	var e *Error
 	var pe *pgconn.PgError
@@ -48,6 +51,9 @@ func pgError(err error) error {
 	case errors.As(err, &e):
 		return e
 	case errors.As(err, &pe):
+		if !sqlState.MatchString(pe.Code) { // whatever listens there chose it
+			return failed("protocol")
+		}
 		return failed("sqlstate_%s", pe.Code)
 	}
 	return failed("connection")
@@ -101,13 +107,21 @@ func countPostgreSQL(ctx context.Context, c *config.SQLCheck, password string) (
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	ms := strconv.FormatInt(c.EffectiveTimeout().Milliseconds(), 10)
-	// A read-only transaction does not hold back a superuser's functions (pg_read_file, pg_terminate_backend...).
-	var super bool
-	if err := tx.QueryRow(ctx, "SELECT rolsuper FROM pg_roles WHERE rolname = current_user").Scan(&super); err != nil {
+	// A read-only transaction does not hold back functions that act outside of the data (pg_read_file, pg_terminate_backend...). A
+	// superuser may call all of them, and the members of some predefined roles may call some. session_user is who could come back with
+	// RESET ROLE.
+	var super, member bool
+	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(rolsuper) FILTER (WHERE rolname IN (current_user, session_user)), false),
+			coalesce(bool_or(pg_has_role(session_user, oid, 'MEMBER')) FILTER (WHERE rolname IN
+				('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files', 'pg_signal_backend')), false)
+		FROM pg_roles`).Scan(&super, &member); err != nil {
 		return 0, pgError(err)
 	}
 	if super {
 		return 0, failed("superuser_refused")
+	}
+	if member {
+		return 0, failed("privileged_role_refused")
 	}
 	if _, err := tx.Exec(ctx, "SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $1, true)", ms); err != nil {
 		return 0, pgError(err)
@@ -171,6 +185,17 @@ func countMySQL(ctx context.Context, c *config.SQLCheck, password string) (int64
 		if _, err := conn.ExecContext(ctx, "SET SESSION max_statement_time = "+strconv.FormatFloat(float64(ms)/1000, 'f', 3, 64)); err != nil {
 			return 0, mysqlError(err)
 		}
+	}
+	// As for a PostgreSQL superuser: functions that reach files, replication or other sessions need one of these.
+	var privileged int
+	if err := conn.QueryRowContext(ctx, `SELECT count(*) FROM information_schema.user_privileges
+		WHERE grantee = concat('\'', substring_index(current_user(), '@', greatest(1, length(current_user()) - length(replace(current_user(), '@', '')))), '\'@\'', substring_index(current_user(), '@', -1), '\'')
+			AND privilege_type IN ('SUPER', 'FILE', 'SHUTDOWN', 'SYSTEM_VARIABLES_ADMIN', 'CONNECTION_ADMIN', 'GROUP_REPLICATION_ADMIN',
+				'REPLICATION_SLAVE_ADMIN', 'REPLICATION SLAVE ADMIN', 'CONNECTION ADMIN')`).Scan(&privileged); err != nil {
+		return 0, mysqlError(err)
+	}
+	if privileged > 0 {
+		return 0, failed("superuser_refused")
 	}
 	if _, err := conn.ExecContext(ctx, "START TRANSACTION READ ONLY"); err != nil {
 		return 0, mysqlError(err)

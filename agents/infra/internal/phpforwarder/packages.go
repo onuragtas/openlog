@@ -1,6 +1,7 @@
 package phpforwarder
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -74,8 +75,9 @@ func (l *packageList) key() string {
 	return sb.String()
 }
 
+// sentPackages is the hash of a list: a thousand lists themselves would be more memory than the agent may use.
 type sentPackages struct {
-	body string
+	hash [sha256.Size]byte
 	at   time.Time
 }
 
@@ -83,14 +85,14 @@ type sentPackages struct {
 func (f *Forwarder) forwardPackages(l *packageList, now time.Time) {
 	f.emitMu.Lock()
 	defer f.emitMu.Unlock()
-	k := l.key()
-	if s, ok := f.sentPackages[k]; ok && s.body == l.body && now.Sub(s.at) < packagesRepeat {
+	k, hash := l.key(), sha256.Sum256([]byte(l.body))
+	if s, ok := f.sentPackages[k]; ok && s.hash == hash && now.Sub(s.at) < packagesRepeat {
 		return
 	}
 	if len(f.sentPackages) >= maxPackageServices {
 		clear(f.sentPackages)
 	}
-	f.sentPackages[k] = sentPackages{l.body, now}
+	f.sentPackages[k] = sentPackages{hash, now}
 	attrs := []*commonpb.KeyValue{strKV("app.packages.ecosystem", "Packagist")}
 	if l.truncated {
 		attrs = append(attrs, &commonpb.KeyValue{Key: "app.packages.truncated", Value: &commonpb.AnyValue{Value: &commonpb.AnyValue_BoolValue{BoolValue: true}}})

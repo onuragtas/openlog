@@ -53,6 +53,23 @@ def test_the_list_is_cut(tmp_path, monkeypatch):
     assert truncated
 
 
+def test_a_huge_directory_is_not_read_to_its_end(tmp_path, monkeypatch):
+    monkeypatch.setattr(packages, "MAX_ENTRIES", 3)
+    for n in range(10):
+        (tmp_path / f"p{n}-1.0.dist-info").mkdir()
+    assert len(collect_packages([b"/bytes", str(tmp_path)], {})[0]) == 3
+
+
+def test_no_thread_does_not_break_the_start(monkeypatch):
+    def start(self):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(packages.threading.Timer, "start", start)
+    errors = []
+    PackageReporter(None, errors.append).stop()
+    assert len(errors) == 1
+
+
 def record_of(exporter):
     logs = exporter.get_finished_logs()
     assert len(logs) == 1

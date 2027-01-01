@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/onuragtas/openlog/agents/infra/internal/config"
 
 	metricspb "go.opentelemetry.io/proto/otlp/metrics/v1"
@@ -72,6 +74,15 @@ func TestPasswordThatCannotBeRead(t *testing.T) {
 	m.CollectOnce(t.Context())
 	if _, attrs, _ := value(t, m.Drain(), MetricUp); attrs[AttrError] != "password_unavailable" {
 		t.Errorf("%v", attrs)
+	}
+}
+
+func TestACodeTheServerMadeUp(t *testing.T) {
+	if got := pgError(&pgconn.PgError{Code: "my secret"}).(*Error).Code; got != "protocol" {
+		t.Error(got)
+	}
+	if got := pgError(&pgconn.PgError{Code: "22P02"}).(*Error).Code; got != "sqlstate_22P02" {
+		t.Error(got)
 	}
 }
 
@@ -138,6 +149,15 @@ func TestOnARealServer(t *testing.T) {
 				if _, code := check("SELECT 1", func(c *config.SQLCheck) { c.Username = "openlog" }); !strings.HasPrefix(code, "sqlstate_28") && code != "superuser_refused" {
 					t.Errorf("a superuser: %q", code)
 				}
+			}
+			if engine == config.SQLCheckMySQL {
+				if _, code := check("SELECT sqlcheck_write()"); code != "mysql_1792" {
+					t.Errorf("a function that writes: %q", code)
+				}
+			}
+			want := map[string]string{"postgresql": "privileged_role_refused", "mysql": "superuser_refused"}[engine]
+			if _, code := check("SELECT 1", func(c *config.SQLCheck) { c.Username = "sqlcheckfile" }); code != want {
+				t.Errorf("a role that may read the server's files: %q", code)
 			}
 			if n, code := check("SELECT id FROM sqlcheck_orders WHERE id < 4"); n != 3 || code != "" {
 				t.Errorf("rows are missing: %d %q", n, code)

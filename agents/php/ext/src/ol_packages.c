@@ -14,6 +14,7 @@
 #define OL_PKG_MAX_FILE (8 * 1024 * 1024)
 #define OL_PKG_SLOTS 128
 #define OL_PKG_RECHECK_NS (300ULL * 1000000000ULL) /* a worker looks for a deployment every 5 minutes */
+#define OL_PKG_RETRY_NS (10ULL * 1000000000ULL)    /* without Composer, not every request walks over its included files */
 #define OL_PKG_CLI_NS (5ULL * 1000000000ULL)       /* a command that is over sooner is not reported */
 
 /*
@@ -107,7 +108,8 @@ void ol_packages_report(void)
 		return;
 	}
 	if (!ol_pkg_find(path, sizeof(path))) {
-		return; /* not yet: another script may load it */
+		OLG(pkg_next) = now + OL_PKG_RETRY_NS; /* another script may load it */
+		return;
 	}
 	OLG(pkg_next) = now + OL_PKG_RECHECK_NS;
 	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > OL_PKG_MAX_FILE) {

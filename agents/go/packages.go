@@ -3,6 +3,7 @@ package openlog
 import (
 	"context"
 	"encoding/json"
+	"net/netip"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -44,8 +45,37 @@ func reportPackages(ctx context.Context, lp log.LoggerProvider) {
 	lp.Logger("openlog", log.WithInstrumentationVersion(Version)).Emit(ctx, r)
 }
 
+// publicHosts serve modules of many owners, so sharing one with the application's own module says nothing.
+var publicHosts = map[string]bool{"github.com": true, "gitlab.com": true, "bitbucket.org": true, "codeberg.org": true, "gitee.com": true, "gopkg.in": true,
+	"golang.org": true, "google.golang.org": true, "git.sr.ht": true}
+
+// privateModule reports whether a module comes from a server of the organization's own. Unlike a package name of other languages, a
+// module path begins with the name of the server it is fetched from, and that name stays here. No advisory is published about such a
+// module anyway.
+func privateModule(path, mainPath string) bool {
+	host, _, _ := strings.Cut(path, "/")
+	name, _, port := strings.Cut(host, ":")
+	if _, err := netip.ParseAddr(name); err == nil || port {
+		return true
+	}
+	own, _, _ := strings.Cut(mainPath, "/")
+	if host == own && strings.Contains(host, ".") && !publicHosts[host] {
+		return true
+	}
+	dot := strings.LastIndexByte(name, '.')
+	if dot < 0 {
+		return true // the go command only fetches from a host with a dot; anything else was vendored or replaced by hand
+	}
+	switch name[dot+1:] {
+	case "local", "localdomain", "internal", "intranet", "corp", "lan", "home", "private", "test":
+		return true
+	}
+	return false
+}
+
 // buildPackages lists the dependencies as [path, version, 1]. The application's own module is left out: nobody publishes advisories
-// about it, and its path is nobody's business. The standard library is a module to OSV, with the version of the toolchain.
+// about it, and its path is nobody's business. So are the modules of its own server (privateModule). The standard library is a module to
+// OSV, with the version of the toolchain.
 func buildPackages(info *debug.BuildInfo, goVersion string) (list [][3]any, truncated bool) {
 	if v, ok := strings.CutPrefix(goVersion, "go"); ok { // not "devel go1.27-abc"
 		v, _, _ = strings.Cut(v, " ") // "go1.26.1 X:experiment"
@@ -56,7 +86,7 @@ func buildPackages(info *debug.BuildInfo, goVersion string) (list [][3]any, trun
 		if m.Replace != nil {
 			m = m.Replace
 		}
-		if m.Version == "" || m.Version == "(devel)" {
+		if m.Version == "" || m.Version == "(devel)" || privateModule(m.Path, info.Main.Path) {
 			continue
 		}
 		if len(list) == maxPackages {

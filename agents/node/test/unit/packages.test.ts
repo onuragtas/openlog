@@ -65,6 +65,38 @@ test('without either: the manifests, and what is loaded from deeper down', async
   assert.deepEqual(r.packages, [['deep', '3.0.0', 1], ['@s/b', '2.0.0'], ['a', '1.0.0']]);
 });
 
+test('no address and no path of a package leaves the machine', async () => {
+  const pnpm = app(
+    Object.fromEntries(
+      ['a@file+..+shared+a', 'b@https+++registry.acme.corp+b.tgz', 'registry.acme.corp+c@1.0.0', 'd@link+packages+d', '@s+e@git+ssh+++git@acme.corp+e', 'ok@1.0.0'].map(
+        (d) => [`node_modules/.pnpm/${d}/x`, ''],
+      ),
+    ),
+  );
+  assert.deepEqual((await collectPackages({ dirs: [pnpm], loadedFiles: [] })).packages, [['ok', '1.0.0']]);
+  const npm = app({
+    'node_modules/.package-lock.json': {
+      packages: {
+        'node_modules/a': { version: 'https://user:secret@registry.acme.corp/a.tgz' },
+        'node_modules/b': { version: 'file:../b' },
+        'node_modules/c': { version: '1.0.0', name: '/srv/app/c' },
+        'node_modules/ok': { version: '1.0.0-rc.1+build', resolved: 'https://registry.acme.corp/ok.tgz' },
+      },
+    },
+  });
+  assert.deepEqual((await collectPackages({ dirs: [npm], loadedFiles: [] })).packages, [['ok', '1.0.0-rc.1+build']]);
+  const own = app({ 'node_modules/workspace/package.json': { name: 'workspace', version: '1.0.0', private: true } });
+  assert.deepEqual((await collectPackages({ dirs: [own], loadedFiles: [] })).packages, []);
+});
+
+test('a lock file that would block the event loop is not parsed', async () => {
+  const root = app({
+    'node_modules/.package-lock.json': JSON.stringify({ packages: { 'node_modules/from-lock': { version: '1.0.0' } }, x: 'x'.repeat(5 * 1024 * 1024) }),
+    'node_modules/a/package.json': manifest('a', '1.0.0'),
+  });
+  assert.deepEqual((await collectPackages({ dirs: [root], loadedFiles: [] })).packages, [['a', '1.0.0']]);
+});
+
 test('a list that is too long keeps what is loaded', async () => {
   const packages: Record<string, unknown> = {};
   for (let i = 0; i < MAX_PACKAGES + 10; i++) packages[`node_modules/p${i}`] = { version: '1.0.0' };

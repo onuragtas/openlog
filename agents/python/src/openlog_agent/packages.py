@@ -8,6 +8,7 @@ Nothing runs while the application starts: the list is read half a minute later 
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import re
@@ -23,6 +24,8 @@ DELAY = 30.0
 #: in a forked worker: later than its parent, which has the same packages but not the application's modules
 DELAY_IN_CHILD = 35.0
 MAX_PACKAGES = 4000
+#: entries read per directory: the working directory is on the path too, and may hold an application's millions of files
+MAX_ENTRIES = 50_000
 
 # "Flask-3.0.0.dist-info", "PyYAML-6.0-py3.9-linux-x86_64.egg-info"
 _INFO_DIR = re.compile(
@@ -44,10 +47,12 @@ def collect_packages(
     """
     found: Dict[str, list] = {}
     loaded = {_normalize(m) for m in list(sys.modules if modules is None else modules) if "." not in m}
-    for path in sys.path if paths is None else paths:
+    for path in list(sys.path if paths is None else paths):
+        if not isinstance(path, str):  # bytes and Path objects are ignored by the import system as well
+            continue
         try:
             with os.scandir(path or ".") as entries:
-                names = [e.name for e in entries]
+                names = [e.name for e in itertools.islice(entries, MAX_ENTRIES)]
         except OSError:  # a zip file, or a directory that does not exist
             continue
         for n in names:
@@ -92,9 +97,14 @@ class PackageReporter:
             os.register_at_fork(after_in_child=self._after_fork)
 
     def _schedule(self, delay: float) -> None:
-        self._timer = threading.Timer(delay, self._run)
-        self._timer.daemon = True
-        self._timer.start()
+        try:
+            self._timer = threading.Timer(delay, self._run)
+            self._timer.daemon = True
+            self._timer.start()
+        except Exception as exc:  # pylint: disable=broad-except
+            # No thread to be had, as at a limit of the container: the application starts without this list.
+            self._timer = None
+            self._on_error(exc)
 
     def _after_fork(self) -> None:
         if not self._stopped:
