@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS security_exposure_settings (
     -- Addresses that no host reports, such as the one of a router in front of them.
     addresses      text[] NOT NULL DEFAULT '{}' CHECK (cardinality(addresses) <= 50),
     -- Ports that are meant to be open.
-    allowed_ports  integer[] NOT NULL DEFAULT '{80,443}' CHECK (cardinality(allowed_ports) <= 100),
+    allowed_ports  integer[] NOT NULL DEFAULT '{22,80,443}' CHECK (cardinality(allowed_ports) <= 100),
     updated_by     uuid REFERENCES users (id) ON DELETE SET NULL,
     updated_at     timestamptz NOT NULL DEFAULT now()
 );
@@ -40,9 +40,9 @@ CREATE TABLE IF NOT EXISTS security_exposure_settings (
 CREATE TABLE IF NOT EXISTS security_exposure (
     org_id        uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
     address       inet NOT NULL,
-    -- '' = entered by a person, or the address of a proven domain.
+    -- '' = entered by a person.
     host_id       text NOT NULL DEFAULT '',
-    source        text NOT NULL CHECK (source IN ('host', 'domain', 'manual')),
+    source        text NOT NULL CHECK (source IN ('host', 'manual')),
     name          text NOT NULL DEFAULT '' CHECK (length(name) <= 300),
     listed_at     timestamptz NOT NULL,
     asked_at      timestamptz,

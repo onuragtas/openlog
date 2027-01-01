@@ -1059,5 +1059,36 @@
     "false_positives": [
       "Programın kullanmadığı bir kütüphane parçasındaki açıklar."
     ]
+  },
+  "openlog.exposure-sensitive-port": {
+    "title": "Veritabanı ya da yönetim servisi internete açık",
+    "finding_en": "The internet reaches {Service} at {Address} on port {Port}",
+    "finding": "İnternetten {Address} adresindeki {Service} servisine {Port} portundan erişiliyor",
+    "description": "Public adreslerinizden birinde, veriye ya da makineye erişim veren bir servise (veritabanı, Docker API gibi) internetten erişiliyor. openlog tarama yapmaz: Shodan'ın herkese açık dizinine günde bir kez sorar.",
+    "remediation": "Portu hostun ya da bulutun güvenlik duvarında kapatın veya servisi özel bir adreste dinletin. Docker, yayınladığı portları ufw'nin önünden açar: 127.0.0.1:5432:5432 biçiminde yayınlayın. Dizin yaklaşık haftada bir güncellenir; port kapandıktan sonra bulgu birkaç gün açık kalabilir.",
+    "false_positives": [
+      "Adres kısa süre önce size verildi ve dizin önceki sahibini anlatıyor.",
+      "Bilerek açık olan bir servis. Portunu Güvenlik > Ayarlar altında izinli portlara ekleyin."
+    ]
+  },
+  "openlog.exposure-port": {
+    "title": "Beklenmeyen bir port internete açık",
+    "finding_en": "The internet reaches port {Port} of {Address}",
+    "finding": "İnternetten {Address} adresinin {Port} portuna erişiliyor",
+    "description": "Public adreslerinizden birinde, izinli portlar arasında olmayan bir porta internetten erişiliyor. openlog tarama yapmaz: Shodan'ın herkese açık dizinine günde bir kez sorar.",
+    "remediation": "Orada neyin dinlediğini bulun: hostun openlog'daki portları programı gösterir. Portu kapatın ya da Güvenlik > Ayarlar altında izinli portlara ekleyin. Dizin yaklaşık haftada bir güncellenir; port kapandıktan sonra bulgu birkaç gün açık kalabilir.",
+    "false_positives": [
+      "Adres kısa süre önce size verildi ve dizin önceki sahibini anlatıyor."
+    ]
+  },
+  "openlog.exposure-vulnerability": {
+    "title": "İnternetten görünen bilinen açıklar",
+    "finding_en": "Services at {Address} look vulnerable from the internet",
+    "finding": "{Address} adresindeki servisler internetten açıklı görünüyor",
+    "description": "Public adreslerinizden birindeki bir servisin herkese gösterdiği sürüme göre bilinen açıkları var. Bu, sürüme dayalı bir tahmindir: dağıtımlar açıkları sürümü değiştirmeden kapatır. Saldırganlar da aynı dizinde arar. openlog tarama yapmaz: Shodan'ın herkese açık dizinine günde bir kez sorar.",
+    "remediation": "Servisi güncelleyin. Dağıtımınızın güncel bir paketiyse sürümü gizleyin (nginx'te server_tokens off gibi) ya da bulguyu kabul edin. Dizin yaklaşık haftada bir güncellenir; port kapandıktan sonra bulgu birkaç gün açık kalabilir.",
+    "false_positives": [
+      "Dağıtımın sürümü değiştirmeden düzelttiği bir paket."
+    ]
   }
 }

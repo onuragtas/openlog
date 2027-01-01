@@ -110,7 +110,9 @@ type Server struct {
 	blocking *BlockingDeps     // blocks.go; nil: no blocking endpoints
 	// addresses knows about addresses in findings, telegram about the accounts of people there (security_attacks.go, D-174)
 	addresses *security.AddressBook
-	telegram  *telegrambot.Store
+	// exposureURL is the index of open ports that openlog-alert asks; "" = none (security_exposure.go).
+	exposureURL string
+	telegram    *telegrambot.Store
 	// what a sensor recorded on the hosts, for the timeline of a finding (timeline.go, D-164); nil: no sensor
 	hostEvents security.HostEventSource
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)

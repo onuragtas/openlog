@@ -174,7 +174,8 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 		OS:        security.ClickHouseOS{DB: db},
 		Machines:  security.ClickHouseMachines{DB: db},
 		Images:    security.ClickHouseImages{DB: db},
-		Instance:  instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
+		Exposure:  securityExposure(cfg, log), PublicAddresses: security.ClickHouseOS{DB: db},
+		Instance: instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
 	reports := security.NewDMARCReader(findingStore, security.DMARCOptions{Instance: instance, Dial: scantarget.DialChecked(nil, mailServerAddr(cfg)),
 		Log: log.With("job", "dmarc"), Registerer: adm.Registry()})
@@ -214,6 +215,13 @@ func mailServerAddr(cfg config.Config) func(netip.Addr) (netip.Addr, error) {
 }
 
 // securityAddresses is what openlog knows, and may ask, about the addresses in findings (security.md §13).
+func securityExposure(cfg config.Config, log *slog.Logger) *security.ExposureIndex {
+	if !cfg.Alert.SecurityLookups || cfg.Alert.SecurityExposureURL == "" {
+		return nil
+	}
+	return &security.ExposureIndex{URL: cfg.Alert.SecurityExposureURL, UserAgent: "openlog", Log: log.With("job", "security-exposure")} // no version: whoever is asked need not know it
+}
+
 func securityAddresses(cfg config.Config, store *security.Store, db *query.DB, log *slog.Logger) *security.AddressBook {
 	a := cfg.Alert
 	return security.NewAddressBook(store, security.AddressBookOptions{Lookups: a.SecurityLookups, Owner: security.ClickHouseContext{DB: db}, UserAgent: "openlog/" + version.String(),

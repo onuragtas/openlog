@@ -327,6 +327,9 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		findings.SetKeys(kr)
 		srv.SetSecurity(findings)
 		srv.SetSecurityAddresses(securityAddresses(cfg, findings, db, log))
+		if x := securityExposure(cfg, log); x != nil { // openlog-alert asks; here it is only said
+			srv.SetSecurityExposure(x.URL)
+		}
 		srv.SetTelegram(telegrambot.NewStore(pgPool, kr))
 		// Where anybody can create an organization, its admins are not the people whose network the scanner stands in (D-162).
 		srv.SetScanner(!cfg.Usage.SaaSMode && !cfg.API.Auth.SignupEnabled, scantarget.NewProver(nil))

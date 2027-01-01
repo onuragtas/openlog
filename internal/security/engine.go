@@ -71,6 +71,9 @@ type EngineOptions struct {
 	Addresses *AddressBook
 	// OS reads the operating systems of the hosts; nil = one whose support has ended raises no finding.
 	OS OSReader
+	// Exposure asks which ports the internet reaches, of the addresses that PublicAddresses reads; nil = nobody is asked (exposure.go).
+	Exposure        *ExposureIndex
+	PublicAddresses ExposureReader
 	// Machines reads what hosts say about their networks; nil = nobody looks for machines without an agent (machines.go).
 	Machines MachineReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
@@ -147,6 +150,10 @@ func (e *Engine) Run(ctx context.Context) {
 	if e.o.Addresses != nil {
 		wg.Add(1)
 		go func() { defer wg.Done(); e.syncLists(ctx) }()
+	}
+	if e.o.Exposure != nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); e.runExposure(ctx) }()
 	}
 	var lastTimed time.Time
 	for ctx.Err() == nil {

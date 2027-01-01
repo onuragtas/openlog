@@ -1,0 +1,26 @@
+title: Database or admin service open to the internet
+id: openlog.exposure-sensitive-port
+status: stable
+description: >-
+  The internet reaches a service on one of your public addresses that gives access to data or to the machine, such as a database or the API of Docker.
+  openlog does not scan: it asks the public index of Shodan once a day.
+references:
+  - https://internetdb.shodan.io
+level: high
+tags: [attack.initial_access, attack.t1133, attack.t1190]
+logsource: {product: openlog, category: exposure}
+detection:
+  selection: {State: sensitive}
+  condition: selection
+falsepositives:
+  - The address was given to you a short while ago, and the index describes its last owner.
+  - A service that is open on purpose. Add its port to the allowed ones under Security > Settings.
+openlog:
+  finding: 'The internet reaches {Service} at {Address} on port {Port}'
+  item: '{Address} {Port}'
+  remediation: >-
+    Close the port in the firewall of the host or the cloud, or have the service listen on a private address. Docker opens published ports past ufw:
+    publish them as 127.0.0.1:5432:5432. The index is updated about once a week, so the finding can stay open for some days after the port was closed.
+  tests:
+    - {expect: match, event: {State: 'sensitive', Address: '192.0.2.10', Service: 'PostgreSQL', Port: '5432'}}
+    - {expect: clean, event: {State: 'other', Address: '192.0.2.10', Port: '8080'}}
