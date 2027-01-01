@@ -5092,7 +5092,7 @@
   "@vulnExplainRemove": {"placeholders": {"package": {"type": "String"}, "to": {"type": "String"}, "packages": {"type": "String"}, "from": {"type": "String"}}},
   "vulnNoteHeld": "{packages}: on hold. apt asks before it changes a held package, and an ordinary upgrade skips it. Find out why somebody put it on hold before you say yes.",
   "@vulnNoteHeld": {"placeholders": {"packages": {"type": "String"}}},
-  "vulnNoteNotOffered": "{packages}: the repositories had nothing newer when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.",
+  "vulnNoteNotOffered": "{packages}: the repositories did not have the fix when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.",
   "@vulnNoteNotOffered": {"placeholders": {"packages": {"type": "String"}}},
   "vulnNoteNotOfferedVersion": "{packages}: the repositories had only {version} when the host last read them. If the command finds nothing newer, the security repository is missing there or its mirror is behind.",
   "@vulnNoteNotOfferedVersion": {"placeholders": {"packages": {"type": "String"}, "version": {"type": "String"}}},

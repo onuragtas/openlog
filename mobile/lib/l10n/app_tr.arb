@@ -4843,7 +4843,7 @@
   "vulnActionRemove": "{packages} paketini kaldır",
   "vulnExplainRemove": "Dağıtım {package} {to} sürümünü {packages} olmadan derliyor; kurulu {from} bu yüzden hiç güncelleme almaz. İlk komut yalnızca nelerin gideceğini gösterir. Listede ihtiyacınız olan bir şey varsa durun, yoksa ikincisini çalıştırın.",
   "vulnNoteHeld": "{packages}: hold'da (sürümü sabitlenmiş). apt, hold'daki bir paketi değiştirmeden önce sorar; olağan upgrade ise onu atlar. Onaylamadan önce neden hold'a alındığını öğrenin.",
-  "vulnNoteNotOffered": "{packages}: sunucu depolarını son okuduğunda daha yeni bir sürüm yoktu. Komut da bir şey bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.",
+  "vulnNoteNotOffered": "{packages}: sunucu depolarını son okuduğunda düzeltme orada yoktu. Komut da bir şey bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.",
   "vulnNoteNotOfferedVersion": "{packages}: sunucu depolarını son okuduğunda yalnızca {version} vardı. Komut daha yenisini bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.",
   "vulnNoteOthersFixed": "{packages}: {package} kaynağının diğer paketlerinde düzeltme zaten var. Ya son güncelleme bunu atladı ve yukarıdaki komut getirir, ya da dağıtım bu paketi artık derlemiyor. Aşağıdaki ilk komutu çalıştırın: daha yeni sürüm göstermiyorsa paketi kaldırın. İkinci komut yalnızca nelerin gideceğini gösterir; listede ihtiyacınız olan bir şey varsa durun.",
   "vulnNoteDropped": "{packages}: dağıtım artık derlemiyor, bu yüzden yukarıdaki komutta yok. Aşağıdaki ilk komut yalnızca nelerin gideceğini gösterir. Listede ihtiyacınız olan bir şey varsa durun, yoksa ikincisini çalıştırın.",

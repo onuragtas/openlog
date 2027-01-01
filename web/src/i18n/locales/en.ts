@@ -4059,7 +4059,7 @@ export const en = {
         hosts_one: "On {{count}} host",
         hosts_other: "On {{count}} hosts",
         held: "{{packages}}: on hold. apt asks before it changes a held package, and an ordinary upgrade skips it. Find out why somebody put it on hold before you say yes.",
-        not_offered: "{{packages}}: the repositories had nothing newer when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.",
+        not_offered: "{{packages}}: the repositories did not have the fix when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.",
         not_offered_version: "{{packages}}: the repositories had only {{version}} when the host last read them. If the command finds nothing newer, the security repository is missing there or its mirror is behind.",
         others_fixed: "{{packages}}: other packages of {{package}} already have the fix. Either the last update left this one out, and the command above brings it, or the distribution no longer builds it. Run the first command below: when it shows no newer version, remove the package. The second only shows what would go. Stop when something you need is in its list.",
         dropped: "{{packages}}: the distribution no longer builds it, so the command above leaves it out. The first command below only shows what would go. Stop when something you need is in its list, otherwise run the second.",

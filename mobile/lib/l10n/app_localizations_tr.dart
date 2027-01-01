@@ -9217,7 +9217,7 @@ class LTr extends L {
 
   @override
   String vulnNoteNotOffered(String packages) {
-    return '$packages: sunucu depolarını son okuduğunda daha yeni bir sürüm yoktu. Komut da bir şey bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.';
+    return '$packages: sunucu depolarını son okuduğunda düzeltme orada yoktu. Komut da bir şey bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.';
   }
 
   @override

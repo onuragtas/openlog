@@ -15979,7 +15979,7 @@ abstract class L {
   /// No description provided for @vulnNoteNotOffered.
   ///
   /// In en, this message translates to:
-  /// **'{packages}: the repositories had nothing newer when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.'**
+  /// **'{packages}: the repositories did not have the fix when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.'**
   String vulnNoteNotOffered(String packages);
 
   /// No description provided for @vulnNoteNotOfferedVersion.

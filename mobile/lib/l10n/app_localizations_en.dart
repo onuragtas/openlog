@@ -9250,7 +9250,7 @@ class LEn extends L {
 
   @override
   String vulnNoteNotOffered(String packages) {
-    return '$packages: the repositories had nothing newer when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.';
+    return '$packages: the repositories did not have the fix when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.';
   }
 
   @override

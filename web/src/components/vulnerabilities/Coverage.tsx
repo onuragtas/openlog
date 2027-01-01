@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { VulnCoverage, VulnCoverageSummary, VulnFinding } from "@/api/vulnerabilities";
 import { blockedOf, builtPackages, upgradeText } from "@/lib/vulnerabilities";
 
-const BOX = "rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning-text";
+const BOX = "rounded-lg border border-warning/70 bg-warning/15 px-3 py-2 text-xs text-warning-text";
 
 /** One host's: nothing when it is covered, or when the server is older than the question. */
 export function HostCoverage({ coverage }: { coverage: VulnCoverage | undefined }) {

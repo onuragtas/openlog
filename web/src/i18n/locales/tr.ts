@@ -4060,7 +4060,7 @@ export const tr: Messages = {
         hosts_one: "{{count}} sunucuda",
         hosts_other: "{{count}} sunucuda",
         held: "{{packages}}: hold'da (sürümü sabitlenmiş). apt, hold'daki bir paketi değiştirmeden önce sorar; olağan upgrade ise onu atlar. Onaylamadan önce neden hold'a alındığını öğrenin.",
-        not_offered: "{{packages}}: sunucu depolarını son okuduğunda daha yeni bir sürüm yoktu. Komut da bir şey bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.",
+        not_offered: "{{packages}}: sunucu depolarını son okuduğunda düzeltme orada yoktu. Komut da bir şey bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.",
         not_offered_version: "{{packages}}: sunucu depolarını son okuduğunda yalnızca {{version}} vardı. Komut daha yenisini bulamazsa güvenlik deposu orada tanımlı değildir ya da mirror geriden geliyordur.",
         others_fixed: "{{packages}}: {{package}} kaynağının diğer paketlerinde düzeltme zaten var. Ya son güncelleme bunu atladı ve yukarıdaki komut getirir, ya da dağıtım bu paketi artık derlemiyor. Aşağıdaki ilk komutu çalıştırın: daha yeni sürüm göstermiyorsa paketi kaldırın. İkinci komut yalnızca nelerin gideceğini gösterir; listede ihtiyacınız olan bir şey varsa durun.",
         dropped: "{{packages}}: dağıtım artık derlemiyor, bu yüzden yukarıdaki komutta yok. Aşağıdaki ilk komut yalnızca nelerin gideceğini gösterir. Listede ihtiyacınız olan bir şey varsa durun, yoksa ikincisini çalıştırın.",
