@@ -688,21 +688,22 @@ func seenDestination(dest string) (string, netip.Addr) {
 	return ScopeExternal, ip
 }
 
-// TestNote is what a test message says to a channel that findings go to: the rules that do not report everything yet.
-func (s *Store) TestNote(ctx context.Context, orgID, channelID string) (string, error) {
+// TestNote is the language of a channel's messages, and what a test message says to one that findings go to: the rules that do not report everything yet.
+func (s *Store) TestNote(ctx context.Context, orgID, channelID string) (notify.Lang, string, error) {
 	route, err := s.loadRouting(ctx, orgID)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	now := s.clock()
+	lang, now := route.lang(channelID), s.clock()
 	to := slices.Concat(route.channels(alert.TypeSecurityFinding, alert.SeverityWarning, map[string]string{"security.severity": SeverityHigh}, now),
 		route.channels(alert.TypeSecurityDigest, alert.SeverityInfo, map[string]string{}, now))
 	if !slices.ContainsFunc(to, func(c alert.ChannelRef) bool { return c.ID == channelID }) {
-		return "", nil
+		return lang, "", nil
 	}
 	set, err := s.Settings(ctx, orgID)
 	if err != nil {
-		return "", err
+		return lang, "", err
 	}
-	return s.LearningNote(ctx, orgID, set.DigestTimezone, route.lang(channelID))
+	note, err := s.LearningNote(ctx, orgID, set.DigestTimezone, lang)
+	return lang, note, err
 }

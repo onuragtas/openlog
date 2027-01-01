@@ -169,7 +169,7 @@ func fmtFloat(v *float64) string {
 
 func summaryOrTest(ev Event) string {
 	if ev.Event == EventTest {
-		return ev.lang().T("Test notification from openlog. If you can read this, the channel works.")
+		return strings.TrimSpace(ev.lang().T("Test notification from openlog. If you can read this, the channel works.") + " " + ev.Note)
 	}
 	return ev.Incident.Summary
 }

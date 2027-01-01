@@ -86,8 +86,8 @@ type ManagerOptions struct {
 	ErrorStates apm.ErrorStateStore
 	// SLOs holds the SLO definitions of slo_burn previews (nil: such previews fail).
 	SLOs slo.Store
-	// TestNote is a sentence a test message to a channel has to add (nil or "": none).
-	TestNote func(ctx context.Context, orgID, channelID string) (string, error)
+	// TestNote is the language of the messages a channel gets, and a sentence a test message to it has to add ("": none). nil: English, and no sentence.
+	TestNote func(ctx context.Context, orgID, channelID string) (lang notify.Lang, note string, err error)
 	Now      func() time.Time
 }
 
@@ -368,9 +368,15 @@ func (m *Manager) TestChannel(ctx context.Context, orgID, id string, actor Actor
 	}
 	if m.o.TestNote != nil {
 		// The test is about the channel: it does not fail for a sentence.
-		if note, err := m.o.TestNote(ctx, orgID, id); err == nil && note != "" {
-			ev.Incident.Summary += ". " + note
+		if lang, note, err := m.o.TestNote(ctx, orgID, id); err == nil {
+			ev.Language, ev.Note = string(lang), note
+			if note != "" {
+				ev.Incident.Summary += ". " + note
+			}
 		}
+	}
+	if ch.Config.Language != "" {
+		ev.Language = ch.Config.Language
 	}
 	res := m.o.Sender.Send(ctx, TargetFor(ch, sec), ev, "")
 	out := &TestResult{Success: res.OK(), StatusCode: res.StatusCode, Duration: res.Duration, NotificationID: nid}

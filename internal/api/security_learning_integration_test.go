@@ -120,6 +120,18 @@ func TestLearningAPI(t *testing.T) {
 	if !strings.Contains(sender.last.Incident.Summary, "on up to 1 hosts: SSH login from a new source, Unexpected use of sudo.") {
 		t.Fatal(sender.last.Incident.Summary)
 	}
+	// What the chat shows has the sentence too, and the language is that of the channel's other messages.
+	if x := notify.TelegramText(sender.last); !strings.Contains(x, "If you can read this, the channel works.") || !strings.Contains(x, "Unexpected use of sudo.") {
+		t.Fatalf("%s", x)
+	}
+	settings["notify_severity"], settings["language"] = "medium", "tr"
+	ok(owner, "PUT", base+"settings", settings, 200, `"language":"tr"`)
+	ok(owner, "POST", "/api/v1/alerts/channels/"+used+"/test", nil, 200)
+	if x := notify.TelegramText(sender.last); !strings.Contains(x, "Bunu okuyabiliyorsanız kanal çalışıyor.") || !strings.Contains(x, "deneme bildirimi") || strings.Contains(x, "Test notification") {
+		t.Fatalf("%s", x)
+	}
+	settings["language"] = ""
+	ok(owner, "PUT", base+"settings", settings, 200)
 	ok(owner, "POST", "/api/v1/alerts/channels/"+other+"/test", nil, 200)
 	if strings.Contains(sender.last.Incident.Summary, "learn") {
 		t.Fatal(sender.last.Incident.Summary)
