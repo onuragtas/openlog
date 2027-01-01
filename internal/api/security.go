@@ -76,6 +76,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("PUT /api/v1/security/outbound/alerts", auth.ActWriteSecurity, s.setOutboundAlerts)
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
+	s.checkRoutes(route)        // security_checks.go (D-175)
 	s.scannerRoutes(mux, route) // scanner.go
 }
 

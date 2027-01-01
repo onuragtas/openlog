@@ -98,6 +98,7 @@ func TestExportJobEndToEnd(t *testing.T) {
 		VALUES ($1, 'hook', 'webhook', '{"method":"POST"}', 'ol1:k:CHANNEL-SECRET-VALUE', 'k', '{"url":"https://example.com/…/•••f3a9"}')`, org)
 	exec(t, p, `INSERT INTO sso_connections (org_id, protocol, name, config, secret_enc) VALUES ($1, 'oidc', 'Okta', '{"issuer":"https://idp.example.com"}', '\x5345435245542d454e43'::bytea)`, org)
 	exec(t, p, `INSERT INTO security_scan_options (org_id, nuclei_rate, github_token) VALUES ($1, 44, 'ol1:k:SCANNER-TOKEN-VALUE')`, org)
+	exec(t, p, `INSERT INTO security_checks (org_id, id, type, host_id, definition) VALUES ($1, 'wallet-balance', 'query', 'h1', '{"name":"Balance"}')`, org)
 	exec(t, p, `INSERT INTO audit_log (org_id, actor_user_id, actor_email, action, ip) VALUES ($1, $2, $3, 'org.create', '10.2.2.2')`, org, user, email)
 
 	var rows RowSource
@@ -181,6 +182,9 @@ func TestExportJobEndToEnd(t *testing.T) {
 	}
 	if got := files["organization/security_scan_options.json"]; !strings.Contains(got, "44") || !strings.Contains(got, `"github_token_set"`) {
 		t.Errorf("scanner settings: %s", got)
+	}
+	if got := files["organization/security_checks.json"]; !strings.Contains(got, "wallet-balance") {
+		t.Errorf("custom checks: %s", got)
 	}
 	var man Manifest
 	if err := json.Unmarshal([]byte(files["manifest.json"]), &man); err != nil {

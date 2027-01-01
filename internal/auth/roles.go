@@ -164,6 +164,9 @@ const (
 	// ActManageScanner is choosing what openlog-scanner looks at, when, and agreeing to it (scanner.md §2). Signed-in people only: a
 	// target is a machine that programs will be run against.
 	ActManageScanner Action = "security.scanner.manage"
+	// ActManageChecks is writing custom checks and trying their queries (custom-checks.md §7). Signed-in people only: the query runs on a
+	// database of the organization, and who tries it sees rows. Switching a check off is ActWriteSecurity.
+	ActManageChecks Action = "security.checks.manage"
 	// ActRunScans is what openlog-scanner itself does. No person and no other key can, not even an admin's: taking a scan opens the time in
 	// which its connections are not reported.
 	ActRunScans Action = "security.scanner.run"
@@ -232,6 +235,7 @@ var matrix = map[Action]Permission{
 	// The caller is a scanner or a build machine, usually with a key that can do nothing else.
 	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true, Scanner: true},
 	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
+	ActManageChecks:   {Min: RoleAdmin, UserOnly: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.

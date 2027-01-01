@@ -2966,6 +2966,208 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/checks:
+    get:
+      tags: [security]
+      operationId: listSecurityChecks
+      description: >-
+        Custom checks: queries that hosts run on databases of the organization, and watches over database logs, with their newest result (custom-checks.md). Admin or higher. Missing from older servers.
+      responses:
+        "200":
+          description: Checks
+          content:
+            application/json:
+              schema: { type: object, required: [checks, can_manage], properties: { checks: { type: array, items: { $ref: "#/components/schemas/SecurityCheck" } }, can_manage: { type: boolean, description: This caller may write checks; it takes a signed-in browser session } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: createSecurityCheck
+      description: >-
+        Creates a check, switched on. Signed-in admins only. Audit event security.check.create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [id, definition], properties: { id: { type: string, description: "a-z0-9._-, at most 100; also the rule id of its findings, so it never changes" }, definition: { $ref: "#/components/schemas/SecurityCheckDefinition" } } }
+      responses:
+        "201":
+          description: The check
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCheckDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/checks/hosts:
+    get:
+      tags: [security]
+      operationId: listSecurityCheckHosts
+      description: >-
+        Hosts that offer databases to custom checks, from their own configuration. Admin or higher.
+      responses:
+        "200":
+          description: Hosts
+          content:
+            application/json:
+              schema: { type: object, required: [hosts], properties: { hosts: { type: array, items: { $ref: "#/components/schemas/SecurityCheckHost" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/checks/templates:
+    get:
+      tags: [security]
+      operationId: listSecurityCheckTemplates
+      description: >-
+        Queries to start from, for the tables of an invented shop. Admin or higher.
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema: { type: object, required: [templates], properties: { templates: { type: array, items: { $ref: "#/components/schemas/SecurityCheckTemplate" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/checks/tests:
+    post:
+      tags: [security]
+      operationId: testSecurityCheck
+      description: >-
+        Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only. Audit event security.check.test, with the query.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [host_id, query], properties: { host_id: { type: string }, query: { $ref: "#/components/schemas/SecurityCheckQuery" } } }
+      responses:
+        "202":
+          description: The test
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCheckTest" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/checks/tests/{test_id}:
+    parameters:
+      - { name: test_id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityCheckTest
+      description: >-
+        The state of a test, for the person who asked for it. Kept for an hour.
+      responses:
+        "200":
+          description: The test
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCheckTest" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/checks/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityCheck
+      description: >-
+        A check with its versions and the history of its results. Admin or higher.
+      responses:
+        "200":
+          description: The check
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCheckDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [security]
+      operationId: updateSecurityCheck
+      description: >-
+        Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only. Audit event security.check.update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [version, definition], properties: { version: { type: integer, description: The version that was edited; another one is refused with 409 }, definition: { $ref: "#/components/schemas/SecurityCheckDefinition" } } }
+      responses:
+        "200":
+          description: The check
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCheckDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityCheck
+      description: >-
+        Deletes the check, its versions and its history; its findings stay. Signed-in admins only. Audit event security.check.delete.
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/checks/{id}/enabled:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: setSecurityCheckEnabled
+      description: >-
+        Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin. Audit events security.check.enable, .disable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/checks/{id}/restore:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: restoreSecurityCheck
+      description: >-
+        Makes an old version the newest one. Signed-in admins only. Audit event security.check.restore.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [version], properties: { version: { type: integer } } }
+      responses:
+        "200":
+          description: The check
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityCheckDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/scanner:
     get:
       tags: [security]
@@ -10606,7 +10808,7 @@ components:
         references: { type: array, items: { type: string } }
         false_positives: { type: array, items: { type: string } }
         source: { type: string }
-        category: { type: string, description: "Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself; sign_in = about the sign-in to openlog" }
+        category: { type: string, description: "Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself; sign_in = about the sign-in to openlog; database_activity = the log of a watched database; check_state = about custom checks themselves" }
         tags: { type: array, items: { type: string }, description: "Such as attack.t1098.004, a MITRE ATT&CK technique" }
         open_findings: { type: integer }
         error: { type: string, description: "Why a stored rule is not evaluated; empty = it is" }
@@ -11047,6 +11249,175 @@ components:
         remote_port: { type: integer }
         container: { type: boolean }
         count: { type: integer, format: int64, description: How many equal events this one stands for }
+    SecurityCheckColumn:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        mask: { type: string, description: 'empty, partial (the last four characters) or hash; applied on the host' }
+
+    SecurityCheckQuery:
+      type: object
+      required: [kind, database, sql, columns]
+      properties:
+        kind: { type: string, description: 'rows: every row should not exist. number: one row, its first column is compared. events: every row happened and is reported once' }
+        database: { type: string, description: The name of an entry of custom_checks.databases in the configuration of the host }
+        sql: { type: string, description: 'One SELECT. Empty for a check that is defined on its host. {since} is the time of the last run (events)' }
+        columns: { type: array, maxItems: 8, description: The only columns that leave the host. The first one identifies a row (events) or is the number (number), items: { $ref: "#/components/schemas/SecurityCheckColumn" } }
+        allowed_rows: { type: integer, description: Known rows that are accepted (rows) }
+        operator: { type: string, description: 'Reported when "number operator threshold" holds: >, >=, <, <=, =, != (number)' }
+        threshold: { type: number }
+        interval_seconds: { type: integer, minimum: 60, maximum: 86400, description: 0 or missing = 300 }
+        timeout_seconds: { type: integer, minimum: 1, maximum: 30, description: 0 or missing = 5 }
+
+    SecurityCheckWatch:
+      type: object
+      required: [engine, database]
+      properties:
+        engine: { type: string, description: 'postgresql (pgaudit) or mariadb (server_audit)' }
+        database: { type: string, description: Its name as the log writes it }
+        container: { type: string, description: Name of the container that prints the log; empty = the journal or a file of the host }
+        inspect: { type: string, description: The entry of custom_checks.databases through which the agent looks at the audit settings; empty = it does not }
+        tables: { type: array, items: { type: string }, description: 'Sensitive tables, table or schema.table' }
+        writers: { type: array, items: { type: string }, description: 'role@client that may write, change the schema and connect' }
+        clients: { type: array, items: { type: string }, description: 'role@client that may only connect' }
+        decoy_roles: { type: array, items: { type: string } }
+        decoy_tables:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              readers: { type: array, items: { type: string }, description: 'role@client that is expected to read it, such as a backup' }
+        quiet_minutes: { type: integer, description: 'How long the log may say nothing, 10 to 10080; 0 = as long as it likes' }
+
+    SecurityCheckDefinition:
+      type: object
+      required: [name, host_id]
+      description: Has either query or watch.
+      properties:
+        name: { type: string }
+        description: { type: string }
+        severity: { type: string, description: 'Of the findings of a query: critical, high, medium, low or info' }
+        remediation: { type: string, description: What to do }
+        host_id: { type: string }
+        query: { $ref: "#/components/schemas/SecurityCheckQuery" }
+        watch: { $ref: "#/components/schemas/SecurityCheckWatch" }
+
+    SecurityCheckState:
+      type: object
+      required: [status, error, last_run_at, duration_ms, row_count, truncated, value, rows, problems]
+      properties:
+        status: { type: string, description: 'waiting (no result yet), silent (none for longer than two intervals), ok, violated or error' }
+        error: { type: string, description: 'Code of a run that failed, such as sqlstate_42P01, mysql_1146, timeout or not_allowed' }
+        last_run_at: { type: [string, "null"], format: date-time }
+        last_success_at: { type: [string, "null"], format: date-time }
+        duration_ms: { type: integer }
+        row_count: { type: integer }
+        truncated: { type: boolean, description: There are more rows than were read }
+        value: { type: [number, "null"] }
+        rows: { type: array, items: { type: object, required: [values], properties: { values: { type: array, items: { type: string } } } }, description: 'Samples, in the order of the columns' }
+        problems: { type: array, items: { type: object, required: [code], properties: { code: { type: string }, subject: { type: string } } }, description: What is wrong with the audit log of a watched database }
+        last_line_at: { type: [string, "null"], format: date-time, description: When the log of a watched database last said something }
+
+    SecurityCheck:
+      type: object
+      required: [id, type, origin, enabled, version, definition, host_name, state, open_findings, created_by_email, updated_by_email, created_at, updated_at]
+      properties:
+        id: { type: string }
+        type: { type: string, description: query or database_watch }
+        origin: { type: string, description: 'console, or host: defined in a file on the host' }
+        enabled: { type: boolean }
+        version: { type: integer }
+        definition: { $ref: "#/components/schemas/SecurityCheckDefinition" }
+        host_name: { type: string }
+        state: { $ref: "#/components/schemas/SecurityCheckState" }
+        open_findings: { type: integer }
+        created_by_email: { type: string }
+        updated_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SecurityCheckDetail:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityCheck" }
+        - type: object
+          required: [versions, runs]
+          properties:
+            versions:
+              type: array
+              items:
+                type: object
+                required: [version, definition, created_by_email, created_at]
+                properties:
+                  version: { type: integer }
+                  definition: { $ref: "#/components/schemas/SecurityCheckDefinition" }
+                  restored_from: { type: [integer, "null"] }
+                  created_by_email: { type: string }
+                  created_at: { type: string, format: date-time }
+            runs:
+              type: array
+              description: Newest first; equal results in a row are one entry
+              items:
+                type: object
+                required: [version, status, error, row_count, value, runs, first_at, last_at, duration_ms]
+                properties:
+                  version: { type: integer }
+                  status: { type: string }
+                  error: { type: string }
+                  row_count: { type: integer }
+                  value: { type: [number, "null"] }
+                  runs: { type: integer }
+                  first_at: { type: string, format: date-time }
+                  last_at: { type: string, format: date-time }
+                  duration_ms: { type: integer }
+
+    SecurityCheckHost:
+      type: object
+      required: [host_id, host_name, agent_version, last_seen_at, online, databases]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        agent_version: { type: string }
+        last_seen_at: { type: string, format: date-time }
+        online: { type: boolean }
+        databases:
+          type: array
+          items:
+            type: object
+            required: [name, engine, remote_sql, values]
+            properties:
+              name: { type: string }
+              engine: { type: string, description: 'postgresql, or mysql (also MariaDB)' }
+              remote_sql: { type: boolean, description: Queries written in openlog may run on it }
+              values: { type: string, description: 'How much of a row may leave the host: shown, masked or none' }
+
+    SecurityCheckTemplate:
+      type: object
+      required: [id, name, description, severity, kind, columns, operator, threshold, interval_seconds, sql]
+      properties:
+        id: { type: string }
+        name: { type: object, required: [en, tr], properties: { en: { type: string }, tr: { type: string } } }
+        description: { type: object, required: [en, tr], properties: { en: { type: string }, tr: { type: string } } }
+        severity: { type: string }
+        kind: { type: string }
+        columns: { type: array, items: { $ref: "#/components/schemas/SecurityCheckColumn" } }
+        operator: { type: string }
+        threshold: { type: number }
+        interval_seconds: { type: integer }
+        sql: { type: object, required: [postgresql, mysql], properties: { postgresql: { type: string }, mysql: { type: string } } }
+
+    SecurityCheckTest:
+      type: object
+      required: [id, status, created_at, columns]
+      properties:
+        id: { type: string }
+        status: { type: string, description: 'queued, running, done, or expired: the host did not answer' }
+        created_at: { type: string, format: date-time }
+        columns: { type: array, items: { $ref: "#/components/schemas/SecurityCheckColumn" } }
+        result: { $ref: "#/components/schemas/SecurityCheckState" }
+
     SecurityOutboundRuleInput:
       type: object
       required: [program, destination, port, decision]

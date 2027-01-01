@@ -75,6 +75,8 @@ var OrgDocuments = []document{
 		'github_api_url', x.github_api_url, 'github_token_set', x.github_token <> '', 'updated_at', x.updated_at) FROM security_scan_options x WHERE x.org_id::text = $1`},
 	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
+	{"security_checks.json", false, `SELECT jsonb_build_object('id', c.id, 'type', c.type, 'origin', c.origin, 'enabled', c.enabled, 'version', c.version, 'definition', c.definition,
+		'created_at', c.created_at, 'updated_at', c.updated_at) FROM security_checks c WHERE c.org_id::text = $1 ORDER BY c.id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
 	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.

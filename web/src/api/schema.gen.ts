@@ -1792,6 +1792,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Custom checks: queries that hosts run on databases of the organization, and watches over database logs, with their newest result (custom-checks.md). Admin or higher. Missing from older servers. */
+        get: operations["listSecurityChecks"];
+        put?: never;
+        /** @description Creates a check, switched on. Signed-in admins only. Audit event security.check.create. */
+        post: operations["createSecurityCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/checks/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Hosts that offer databases to custom checks, from their own configuration. Admin or higher. */
+        get: operations["listSecurityCheckHosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/checks/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Queries to start from, for the tables of an invented shop. Admin or higher. */
+        get: operations["listSecurityCheckTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/checks/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only. Audit event security.check.test, with the query. */
+        post: operations["testSecurityCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/checks/tests/{test_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The state of a test, for the person who asked for it. Kept for an hour. */
+        get: operations["getSecurityCheckTest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/checks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description A check with its versions and the history of its results. Admin or higher. */
+        get: operations["getSecurityCheck"];
+        /** @description Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only. Audit event security.check.update. */
+        put: operations["updateSecurityCheck"];
+        post?: never;
+        /** @description Deletes the check, its versions and its history; its findings stay. Signed-in admins only. Audit event security.check.delete. */
+        delete: operations["deleteSecurityCheck"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/checks/{id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin. Audit events security.check.enable, .disable. */
+        put: operations["setSecurityCheckEnabled"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/checks/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Makes an old version the newest one. Signed-in admins only. Audit event security.check.restore. */
+        post: operations["restoreSecurityCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scanner": {
         parameters: {
             query?: never;
@@ -6768,7 +6915,7 @@ export interface components {
             references: string[];
             false_positives: string[];
             source: string;
-            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself; sign_in = about the sign-in to openlog */
+            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself; sign_in = about the sign-in to openlog; database_activity = the log of a watched database; check_state = about custom checks themselves */
             category?: string;
             /** @description Such as attack.t1098.004, a MITRE ATT&CK technique */
             tags?: string[];
@@ -7264,6 +7411,185 @@ export interface components {
              * @description How many equal events this one stands for
              */
             count: number;
+        };
+        SecurityCheckColumn: {
+            name: string;
+            /** @description empty, partial (the last four characters) or hash; applied on the host */
+            mask?: string;
+        };
+        SecurityCheckQuery: {
+            /** @description rows: every row should not exist. number: one row, its first column is compared. events: every row happened and is reported once */
+            kind: string;
+            /** @description The name of an entry of custom_checks.databases in the configuration of the host */
+            database: string;
+            /** @description One SELECT. Empty for a check that is defined on its host. {since} is the time of the last run (events) */
+            sql: string;
+            /** @description The only columns that leave the host. The first one identifies a row (events) or is the number (number) */
+            columns: components["schemas"]["SecurityCheckColumn"][];
+            /** @description Known rows that are accepted (rows) */
+            allowed_rows?: number;
+            /** @description Reported when "number operator threshold" holds: >, >=, <, <=, =, != (number) */
+            operator?: string;
+            threshold?: number;
+            /** @description 0 or missing = 300 */
+            interval_seconds?: number;
+            /** @description 0 or missing = 5 */
+            timeout_seconds?: number;
+        };
+        SecurityCheckWatch: {
+            /** @description postgresql (pgaudit) or mariadb (server_audit) */
+            engine: string;
+            /** @description Its name as the log writes it */
+            database: string;
+            /** @description Name of the container that prints the log; empty = the journal or a file of the host */
+            container?: string;
+            /** @description The entry of custom_checks.databases through which the agent looks at the audit settings; empty = it does not */
+            inspect?: string;
+            /** @description Sensitive tables, table or schema.table */
+            tables?: string[];
+            /** @description role@client that may write, change the schema and connect */
+            writers?: string[];
+            /** @description role@client that may only connect */
+            clients?: string[];
+            decoy_roles?: string[];
+            decoy_tables?: {
+                name: string;
+                /** @description role@client that is expected to read it, such as a backup */
+                readers?: string[];
+            }[];
+            /** @description How long the log may say nothing, 10 to 10080; 0 = as long as it likes */
+            quiet_minutes?: number;
+        };
+        /** @description Has either query or watch. */
+        SecurityCheckDefinition: {
+            name: string;
+            description?: string;
+            /** @description Of the findings of a query: critical, high, medium, low or info */
+            severity?: string;
+            /** @description What to do */
+            remediation?: string;
+            host_id: string;
+            query?: components["schemas"]["SecurityCheckQuery"];
+            watch?: components["schemas"]["SecurityCheckWatch"];
+        };
+        SecurityCheckState: {
+            /** @description waiting (no result yet), silent (none for longer than two intervals), ok, violated or error */
+            status: string;
+            /** @description Code of a run that failed, such as sqlstate_42P01, mysql_1146, timeout or not_allowed */
+            error: string;
+            /** Format: date-time */
+            last_run_at: string | null;
+            /** Format: date-time */
+            last_success_at?: string | null;
+            duration_ms: number;
+            row_count: number;
+            /** @description There are more rows than were read */
+            truncated: boolean;
+            value: number | null;
+            /** @description Samples, in the order of the columns */
+            rows: {
+                values: string[];
+            }[];
+            /** @description What is wrong with the audit log of a watched database */
+            problems: {
+                code: string;
+                subject?: string;
+            }[];
+            /**
+             * Format: date-time
+             * @description When the log of a watched database last said something
+             */
+            last_line_at?: string | null;
+        };
+        SecurityCheck: {
+            id: string;
+            /** @description query or database_watch */
+            type: string;
+            /** @description console, or host: defined in a file on the host */
+            origin: string;
+            enabled: boolean;
+            version: number;
+            definition: components["schemas"]["SecurityCheckDefinition"];
+            host_name: string;
+            state: components["schemas"]["SecurityCheckState"];
+            open_findings: number;
+            created_by_email: string;
+            updated_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SecurityCheckDetail: components["schemas"]["SecurityCheck"] & {
+            versions: {
+                version: number;
+                definition: components["schemas"]["SecurityCheckDefinition"];
+                restored_from?: number | null;
+                created_by_email: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            /** @description Newest first; equal results in a row are one entry */
+            runs: {
+                version: number;
+                status: string;
+                error: string;
+                row_count: number;
+                value: number | null;
+                runs: number;
+                /** Format: date-time */
+                first_at: string;
+                /** Format: date-time */
+                last_at: string;
+                duration_ms: number;
+            }[];
+        };
+        SecurityCheckHost: {
+            host_id: string;
+            host_name: string;
+            agent_version: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            online: boolean;
+            databases: {
+                name: string;
+                /** @description postgresql, or mysql (also MariaDB) */
+                engine: string;
+                /** @description Queries written in openlog may run on it */
+                remote_sql: boolean;
+                /** @description How much of a row may leave the host: shown, masked or none */
+                values: string;
+            }[];
+        };
+        SecurityCheckTemplate: {
+            id: string;
+            name: {
+                en: string;
+                tr: string;
+            };
+            description: {
+                en: string;
+                tr: string;
+            };
+            severity: string;
+            kind: string;
+            columns: components["schemas"]["SecurityCheckColumn"][];
+            operator: string;
+            threshold: number;
+            interval_seconds: number;
+            sql: {
+                postgresql: string;
+                mysql: string;
+            };
+        };
+        SecurityCheckTest: {
+            id: string;
+            /** @description queued, running, done, or expired: the host did not answer */
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+            columns: components["schemas"]["SecurityCheckColumn"][];
+            result?: components["schemas"]["SecurityCheckState"];
         };
         SecurityOutboundRuleInput: {
             /** @description Empty = every host */
@@ -17531,6 +17857,317 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        checks: components["schemas"]["SecurityCheck"][];
+                        /** @description This caller may write checks; it takes a signed-in browser session */
+                        can_manage: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description a-z0-9._-, at most 100; also the rule id of its findings, so it never changes */
+                    id: string;
+                    definition: components["schemas"]["SecurityCheckDefinition"];
+                };
+            };
+        };
+        responses: {
+            /** @description The check */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCheckDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityCheckHosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hosts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hosts: components["schemas"]["SecurityCheckHost"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityCheckTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        templates: components["schemas"]["SecurityCheckTemplate"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    testSecurityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    host_id: string;
+                    query: components["schemas"]["SecurityCheckQuery"];
+                };
+            };
+        };
+        responses: {
+            /** @description The test */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCheckTest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityCheckTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCheckTest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecurityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCheckDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSecurityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The version that was edited; another one is refused with 409 */
+                    version: number;
+                    definition: components["schemas"]["SecurityCheckDefinition"];
+                };
+            };
+        };
+        responses: {
+            /** @description The check */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCheckDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteSecurityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSecurityCheckEnabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreSecurityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The check */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCheckDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getSecurityScanner: {

@@ -1,0 +1,25 @@
+id: sign-up-burst
+name: {en: Burst of sign-ups, tr: Kayıt patlaması}
+description:
+  en: Many more accounts than usual were created within an hour. Set the number a little above your busiest hour.
+  tr: Bir saat içinde her zamankinden çok daha fazla hesap açıldı. Sayıyı en yoğun saatinizin biraz üstüne koyun.
+severity: medium
+kind: number
+operator: '>'
+threshold: 200
+columns: [{name: sign_ups}]
+interval_seconds: 600
+sql:
+  postgresql: |-
+    SELECT count(*) AS sign_ups
+    FROM app_user
+    WHERE created_at > now() - interval '1 hour'
+  mysql: |-
+    SELECT count(*) AS sign_ups
+    FROM app_user
+    WHERE created_at > now() - interval 1 hour
+example:
+  setup:
+    - CREATE TABLE app_user (id int, role varchar(20), role_changed_at timestamp NULL, created_at timestamp NULL)
+    - INSERT INTO app_user VALUES (1, 'customer', NULL, now()), (2, 'customer', NULL, now()), (3, 'customer', NULL, '2020-01-01 00:00:00')
+  reported: ['2']

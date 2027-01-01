@@ -363,4 +363,94 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Adresi openlog\'un önünde engelleyin ve organizasyonda iki adımlı girişi zorunlu yapın.',
   },
+  'openlog.database-write': {
+    'title': 'Hassas tabloya başkası yazdı',
+    'finding_en': 'Write to {Table} by {Role} from {Client}',
+    'finding': '{Table} tablosuna yazma: {Role}, {Client} adresinden',
+    'description':
+        'Bir veritabanı izlemesinin listesindeki tabloda satır eklendi, değişti ya da silindi; yazan, izlemenin beklediği hesap ve istemci değil. Bu tablolara uygulamanın kendisi yazar, başkası onun bütün kontrollerinin etrafından dolaşır.',
+    'remediation':
+        'Kimin yaptığını sorun. Kimse bilmiyorsa hesabı kilitleyin, oturumlarını kapatın, veritabanının logunu saklayın ve tablonun son satırlarını uygulamanın bunlar için tuttuğu kayıtlarla karşılaştırın.',
+  },
+  'openlog.database-change': {
+    'title': 'Veritabanının şeması ya da yetkileri değişti',
+    'finding_en': 'Database changed by {Role} from {Client}: {Command}',
+    'finding': 'Veritabanını {Role} değiştirdi ({Client}): {Command}',
+    'description':
+        'Bir tablo, trigger ya da başka bir nesne veya bir yetki ya da hesap oluşturuldu, değişti ya da silindi; yapan, izlemenin beklediği hesap ve istemci değil. Yeni bir yetkiyle ya da trigger olmadan, sonrası uygulamanın kendi işi gibi görünebilir.',
+    'remediation':
+        'Kimin, neden değiştirdiğini bulun. Veritabanının yetkilerini, hesaplarını ve trigger\'larını listeleyin, kimsenin açıklayamadığını geri alın.',
+  },
+  'openlog.database-client': {
+    'title': 'Beklenmeyen veritabanı istemcisi',
+    'finding_en': 'Unexpected database client {Role} from {Client}',
+    'finding': 'Beklenmeyen veritabanı istemcisi: {Role}, {Client} adresinden',
+    'description':
+        'Bir hesap veritabanına, izlemenin beklemediği bir istemciden bağlandı. Çalınan veritabanı parolaları başka bir yerden kullanılır.',
+    'remediation':
+        'Hangi programın ya da kişinin bağlandığını bulun. Kimse bilmiyorsa hesabın parolasını değiştirin, yalnız ihtiyacı olan adreslerden izin verin ve oturumun ne yaptığına bakın.',
+  },
+  'openlog.database-decoy': {
+    'title': 'Veritabanındaki yeme dokunuldu',
+    'finding_en': 'Decoy touched by {Role} from {Client}: {Object}',
+    'finding': 'Yeme dokunuldu: {Role}, {Client} adresinden: {Object}',
+    'description':
+        'Biri, yalnız yem olarak duran bir hesabı ya da tabloyu kullandı. Hiçbir program bunları bilmez; dokunan, etrafa bakınırken bulmuştur: eski bir ayar dosyasında ya da tablo listesinde.',
+    'remediation':
+        'İstemciyi ele geçirilmiş sayın. O sırada veritabanında ve kendi sunucusunda başka ne yaptığına bakın. Yem hesapsa parolasını bıraktığınız yere gidin: orayı biri okumuş.',
+  },
+  'openlog.database-audit-changed': {
+    'title': 'Veritabanının denetim ayarı değişti',
+    'finding_en': 'Audit setting of a database changed: {Command}',
+    'finding': 'Veritabanının denetim ayarı değişti: {Command}',
+    'description':
+        'Veritabanının denetim loguna ne yazdığını belirleyen bir ayar değişti. Görünmeden çalışmak isteyen birinin ilk adımı logu kapatmaktır.',
+    'remediation':
+        'Ayarı veritabanında ve ayar dosyalarında okuyun, eski haline getirin ve kimin değiştirdiğini bulun. Arada olanlar logda yoktur.',
+  },
+  'openlog.database-audit-off': {
+    'title': 'Veritabanı denetimi kapalı',
+    'finding_en': 'Database audit is off for {Name}: {Reason}',
+    'finding': '{Name} için veritabanı denetimi kapalı: {Reason}',
+    'description':
+        'Bir veritabanının denetim logu ya da bir izlemenin dayandığı bir parçası kapalı. İzlemenin bildirmediği bir şey olmuş olabilir.',
+    'remediation':
+        'Veritabanının ayarlarını rehberle karşılaştırın ve eksik olanı geri koyun. Kimin, ne zaman kapattığını bulun; o süre kapsanmıyor. Denetim tamamlanınca bulgu kendiliğinden kapanır.',
+  },
+  'openlog.database-audit-setup': {
+    'title': 'Veritabanı izlemesi eksik',
+    'finding_en': 'Database watch {Name} is not complete: {Reason}',
+    'finding': '{Name} veritabanı izlemesi eksik: {Reason}',
+    'description':
+        'Bir izleme, olması gerektiği gibi olmayan bir tabloyu ya da yemi adlandırıyor: yok, yem bir yeri açıyor ya da veritabanının logunda değerler var.',
+    'remediation':
+        'İzlemedeki adı ya da veritabanındaki nesneyi düzeltin. Bulgu kendiliğinden kapanır.',
+  },
+  'openlog.database-audit-silent': {
+    'title': 'Veritabanı logu sustu',
+    'finding_en': 'The log of database {Name} went silent',
+    'finding': '{Name} veritabanının logu sustu',
+    'description':
+        'İzlenen bir veritabanının logundan, izlemenin izin verdiğinden uzun süredir satır gelmedi. Ya orada hiçbir şey olmuyor ya da log openlog\'a ulaşmıyor; o zaman izleme hiçbir şey görmez.',
+    'remediation':
+        'Veritabanının logunu yazdığını, sunucudaki infra agent\'ın çalıştığını ve bu dosyayı ya da journal\'ı hâlâ topladığını kontrol edin. Bulgu bir sonraki satırla kapanır.',
+  },
+  'openlog.check-failed': {
+    'title': 'Özel kontrol çalışmıyor',
+    'finding_en': 'Custom check does not run: {Name} ({Reason})',
+    'finding': 'Özel kontrol çalışmıyor: {Name} ({Reason})',
+    'description':
+        'Bir özel kontrolün sorgusu hata verdi, çok uzun sürdü ya da reddedildi. Son sonucu bugün için bir şey söylemez.',
+    'remediation':
+        'Sebep, veritabanının ya da agent\'ın bir kodudur; rehberde listesi var. Sorguyu, hesabın yetkilerini ya da sunucunun ayarını düzeltin. Bulgu, çalışan ilk turda kapanır.',
+  },
+  'openlog.check-silent': {
+    'title': 'Özel kontrol sustu',
+    'finding_en': 'Custom check went silent: {Name}',
+    'finding': 'Özel kontrol sustu: {Name}',
+    'description':
+        'Açık olan bir özel kontrol, iki aralığından uzun süredir sonuç göndermedi. Aradığı şeyin olup olmadığını kimse bilmiyor.',
+    'remediation':
+        'Sunucudaki infra agent\'ın çalıştığını, ayarında custom_checks olduğunu ve sunucunun openlog\'da kanıtlanmış ve onaylı olduğunu kontrol edin. Bulgu bir sonraki sonuçla kapanır.',
+  },
 };

@@ -1,0 +1,31 @@
+id: admin-change-without-audit
+name: {en: Administrator's change without an audit row, tr: Denetim kaydı olmayan yönetici işlemi}
+description:
+  en: The application writes an audit row for everything an administrator changes. A correction of a balance without one was made by other means.
+  tr: Uygulama, bir yöneticinin değiştirdiği her şey için denetim kaydı yazar. Kaydı olmayan bir bakiye düzeltmesi başka yoldan yapılmıştır.
+severity: critical
+kind: events
+columns: [{name: id}, {name: amount}, {name: created_at}]
+interval_seconds: 300
+sql:
+  # The newest minutes are left out: the two rows may be written one after the other.
+  postgresql: |-
+    SELECT t.id, t.amount, t.created_at
+    FROM wallet_transaction t
+    LEFT JOIN admin_audit a ON a.action = 'wallet.adjust' AND a.target_id = t.id
+    WHERE t.kind = 'adjustment' AND t.created_at > '{since}' AND t.created_at < now() - interval '2 minutes' AND a.id IS NULL
+  mysql: |-
+    SELECT t.id, t.amount, t.created_at
+    FROM wallet_transaction t
+    LEFT JOIN admin_audit a ON a.action = 'wallet.adjust' AND a.target_id = t.id
+    WHERE t.kind = 'adjustment' AND t.created_at > '{since}' AND t.created_at < now() - interval 2 minute AND a.id IS NULL
+example:
+  setup:
+    - CREATE TABLE wallet_transaction (id int, wallet_id int, kind varchar(20), amount decimal(12,2), created_at timestamp)
+    - CREATE TABLE admin_audit (id int, action varchar(40), target_id int)
+    - INSERT INTO admin_audit VALUES (1, 'wallet.adjust', 21)
+  setup_postgresql:
+    - INSERT INTO wallet_transaction VALUES (21, 1, 'adjustment', 5, now() - interval '10 minutes'), (22, 1, 'adjustment', 9000, now() - interval '10 minutes'), (23, 1, 'topup', 1, now() - interval '10 minutes'), (24, 1, 'adjustment', 1, now())
+  setup_mysql:
+    - INSERT INTO wallet_transaction VALUES (21, 1, 'adjustment', 5, now() - interval 10 minute), (22, 1, 'adjustment', 9000, now() - interval 10 minute), (23, 1, 'topup', 1, now() - interval 10 minute), (24, 1, 'adjustment', 1, now())
+  reported: ['22']

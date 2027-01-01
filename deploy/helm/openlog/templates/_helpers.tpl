@@ -592,6 +592,9 @@ ctx: dict "root" $ "component" "<name>" "values" <component values>
       name: {{ include "openlog.secretName" $root }}
       key: {{ include "openlog.secret.alertSecretsKeyPreviousKey" $root }}
       optional: true
+{{- /* Links in the notifications about custom checks, whose results arrive here (custom-checks.md). */}}
+- name: OPENLOG_PUBLIC_URL
+  value: {{ $root.Values.alert.publicURL | quote }}
 {{- end }}
 {{- if and (has $c (list "api" "alert")) (include "openlog.postgres.enabled" $root) }}
 {{- /* Alerting (docs/contracts/alerting.md): channel secret encryption, links, egress policy, SMTP. */}}

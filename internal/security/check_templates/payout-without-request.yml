@@ -1,0 +1,27 @@
+id: payout-without-request
+name: {en: Payout without an approved request, tr: Onaylı talebi olmayan ödeme}
+description:
+  en: Money leaves only after somebody approved a request for the same amount. A payout without one was not made by the application.
+  tr: Para ancak aynı tutarda bir talep onaylandıktan sonra çıkar. Talebi olmayan bir ödemeyi uygulama yapmamıştır.
+severity: critical
+kind: rows
+columns: [{name: id}, {name: amount}]
+interval_seconds: 300
+sql:
+  postgresql: |-
+    SELECT p.id, p.amount
+    FROM payout p
+    LEFT JOIN payout_request r ON r.id = p.request_id AND r.status = 'approved' AND r.amount = p.amount
+    WHERE p.created_at > now() - interval '30 days' AND r.id IS NULL
+  mysql: |-
+    SELECT p.id, p.amount
+    FROM payout p
+    LEFT JOIN payout_request r ON r.id = p.request_id AND r.status = 'approved' AND r.amount = p.amount
+    WHERE p.created_at > now() - interval 30 day AND r.id IS NULL
+example:
+  setup:
+    - CREATE TABLE payout (id int, request_id int, amount decimal(12,2), created_at timestamp)
+    - CREATE TABLE payout_request (id int, amount decimal(12,2), status varchar(20))
+    - INSERT INTO payout_request VALUES (1, 100, 'approved'), (2, 100, 'rejected'), (3, 100, 'approved')
+    - INSERT INTO payout VALUES (11, 1, 100, now()), (12, 2, 100, now()), (13, 3, 900, now()), (14, NULL, 5, now())
+  reported: ['12', '13', '14']
