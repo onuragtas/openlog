@@ -80,7 +80,7 @@ Varsayılan olarak kapalıdır. Açıkken bir yönetici bulguyu sohbetten üstle
 3. **Güvenlik → Ayarlar → Telegram düğmeleri**'ni aç ve **Telegram hesabımı bağla**'ya bas. Gösterdiği `/link …` satırını bota özel sohbette ya da kanalın sohbetinde gönder. 10 dakika içinde, bir kez kullanılır. Her yönetici bunu web konsolunda oturum
    açarak kendisi için yapar.
 
-Grupta bot, yönetici olmadan `/link`, `/status` ve `/findings` komutlarını görür; gizlilik modu açık olduğu sürece (varsayılan budur) orada yazılan başka bir şeyi görmez.
+Grupta bot, yönetici olmadan `/status` gibi komutları ve kendi mesajlarına verilen yanıtları görür; gizlilik modu açık olduğu sürece (varsayılan budur) orada yazılan başka bir şeyi görmez. openlog yalnızca komutlara bakar. Birden çok bot olan grupta `/status@botun` yaz.
 
 Yalnızca yöneticilerin yazdığı bir Telegram *kanalında* düğmeler çalışır, komutlar çalışmaz. Orada hesabını botla özel sohbette bağla.
 
@@ -89,12 +89,35 @@ Yalnızca yöneticilerin yazdığı bir Telegram *kanalında* düğmeler çalı�
 | **Acknowledge** | Bulguyu senin adına üstlenir. Mesaj kimin yaptığını yazar |
 | **Acknowledge all** | Saldırının ya da mesajın bütün bulguları için aynısını yapar |
 | **Open** | Bulguyu openlog'da açar. `OPENLOG_PUBLIC_URL` internette bir adresse görünür |
+| **Review with AI** | Claude'dan bulguya bakmasını ister. Karar yanıt olarak gelir. [AI ile inceleme](/tr/operations/security-review) açıksa görünür |
 | `/status` | Öneme göre açık bulgular ve sessiz kalan host'lar |
 | `/findings` | En ciddi 10 açık bulgu |
+| `/sor <soru>` | Claude'a soru sorar. [Aşağıya](#ask-a-question) bak. `/ask` aynısını yapar |
+| `/help` | Bu sohbette neler yapılabileceği |
 
 Bunu yalnızca hesabını bağlamış ve bulguları değiştirebilen kişiler, yalnızca kanalın sohbetinde yapabilir. Başkası cevap almaz. Sohbetten hiçbir host'ta bir şey engellenemez, durdurulamaz ya da değiştirilemez.
 
 Telegram hesabını ele geçiren biri senin adına bulgu üstlenebilir. Hesabını iki adımlı doğrulamayla koru, telefonunu kaybedersen ayarlardan bağlantıyı kaldır.
+
+## Soru sor {#ask-a-question}
+
+Claude, host'ların ve bulguların hakkındaki soruları sohbette cevaplayabilir:
+
+```text
+/sor web-1'e dün gece kim girdi?
+/sor açık kritik bulgu var mı, önce ne yapmalıyım?
+```
+
+1. **Güvenlik → Ayarlar** altında [AI ile incelemeyi](/tr/operations/security-review) aç. Organizasyonunun bir Anthropic API anahtarı gerekir.
+2. Aynı sayfada **Telegram'dan gelen soruları cevapla**'yı işaretle ve Anthropic'e ne gönderildiğini onayla.
+
+Cevap bir iki dakika içinde yanıt olarak gelir ve neye bakıldığını söyler. Devam etmek için o mesajı yanıtla ve yine `/sor` ile başla: Claude son üç soruyu ve cevabı bilir.
+
+- Aynı anda tek soru cevaplanır. Sorular incelemelerle aynı günlük sınıra dahildir, çünkü her biri organizasyonuna para harcatır.
+- "Dün gece" günlük özetin saat dilimine göre anlaşılır.
+- Claude yalnızca okur. Bulgu üstlenemez, host'ta hiçbir şey yapamaz.
+- Cevabı sohbetteki herkes okur; openlog'un güvenlik sayfalarını açamayanlar da. Üyelerinin bilmesinde sakınca olmayan bir sohbette sor.
+- Cevap yanlış olabilir. **Güvenlik → Ayarlar → Telegram'dan sorular** altında her birinin neye dayandığını ve ne gönderildiğini 90 gün boyunca görürsün.
 
 ## Başarısız olduğunda
 

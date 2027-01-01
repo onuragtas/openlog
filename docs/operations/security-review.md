@@ -29,6 +29,8 @@ Open a finding and press **Review with AI**. It takes a minute or two. You get:
 
 The verdict is an opinion and can be wrong. Check the reasons before you close a finding because of it. An attacker can write into your logs, also to influence a reviewer; openlog points out text that looks like that.
 
+**From Telegram:** the button *Review with AI* under a finding asks for the same, and the verdict comes as a reply. You can also [ask questions](../guide/telegram-alerts.md#ask-a-question) there when you switch on **Answer questions from Telegram**.
+
 ## 3. Tell it what you know
 
 Under **Notes for reviews** on the same settings page you write facts that a review cannot see: "The rsync at 03:00 is the backup job", "192.0.2.0/28 is our pentest company". A note is about
@@ -36,7 +38,7 @@ everything, a host, a rule or an address. Do not write passwords into notes: the
 
 ## 4. Costs
 
-Your Anthropic account pays per token. The daily limit bounds the number of reviews, not their price: one review can read up to a few hundred thousand tokens, most of them from Anthropic's cache. Set a spending limit in
+Your Anthropic account pays per token. The daily limit bounds the number of reviews and questions, not their price: one review can read up to a few hundred thousand tokens, most of them from Anthropic's cache. Set a spending limit in
 the Claude Console as well.
 
 ## 5. Problems

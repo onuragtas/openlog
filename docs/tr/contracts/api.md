@@ -2128,6 +2128,7 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | bulgunun incelemeleri; inceleme iste (`202`); gönderilen veriyle birlikte bir inceleme |
+| `GET /security/questions` · `GET …/{id}` | Telegram'dan gelen sorular ve cevapları; gönderilen veriyle birlikte bir soru |
 | `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | incelemelere verilen gerçekler |
 | `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
 | `GET /security/attacks` · `GET …/{id}` · `POST …/{id}/status` | tek saldırıya ait bulgular: `status`, `host_id`; bulguları ve zaman çizelgesiyle tek saldırı; hepsini üstlenme, yeniden açma ya da çözme; [security.md](/tr/contracts/security) §14 |

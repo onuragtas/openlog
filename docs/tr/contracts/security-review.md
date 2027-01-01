@@ -4,7 +4,7 @@ Claude bir güvenlik bulgusuna bakıp saldırı olup olmadığını, nedenini ve
 kapatmaz, kabul etmez, değiştirmez.
 
 Bu dosya şunlar için bağlayıcıdır: `security_review*` tabloları (`migrations/postgres/0133_security_reviews.sql`), `internal/security/aireview` paketi,
-`internal/security/review*.go` ve `/api/v1/security/review-settings`, `/review-notes`, `/findings/{id}/reviews` altındaki API
+`migrations/postgres/0134_security_questions.sql`, `internal/security/review*.go`, `internal/telegrambot/review.go` ve `/api/v1/security/review-settings`, `/review-notes`, `/questions`, `/findings/{id}/reviews` altındaki API
 ([openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/contracts/openapi.yaml)). Nasıl kullanıldığı
 [operations/security-review.md](/tr/operations/security-review) sayfasındadır.
 
@@ -32,9 +32,9 @@ Ayarlar organizasyonundur ve varsayılan olarak kapalıdır. Değiştirmek için
 - **Adres sabittir:** `https://api.anthropic.com`. İstekleri başka yere yalnızca operatör gönderebilir (`OPENLOG_ANTHROPIC_BASE_URL`) ve ayar sayfası bunu söyler.
   İstekler alarm kanallarının dış bağlantılarını kullanır: yönlendirme izlenmez, TLS 1.2 veya üstü, `OPENLOG_ALERT_BLOCK_PRIVATE_DESTINATIONS=true` ile iç adreslere bağlanılmaz
   (operatörün kendi adresine uygulanmaz).
-- **Onay.** Açmak için ne gönderildiğini anlatan metni, sürümüyle birlikte kabul etmek gerekir (`ReviewConsentVersion`). Metnin söylediğinden fazlası gönderilecekse sürüm artar
+- **Onay.** Açmak için ne gönderildiğini anlatan metni, sürümüyle birlikte kabul etmek gerekir (`ReviewConsentVersion`; sorular geldiğinden beri 2, §10). Metnin söylediğinden fazlası gönderilecekse sürüm artar
   ve biri yeniden onaylayana kadar incelemeler durur.
-- **Günlük sınır:** son 24 saatteki incelemeler; varsayılan 20, en çok 500. Bir şey gönderilmeden başarısız olan inceleme sayılmaz.
+- **Günlük sınır:** son 24 saatteki incelemeler ve sorular; varsayılan 20, en çok 500. Bir şey gönderilmeden başarısız olan inceleme sayılmaz.
 - **Test:** organizasyonun hiçbir verisini içermeyen kısa bir istek; en çok on saniyede bir.
 
 Modeller: Claude Opus 5.6 (varsayılan), Claude Opus 5.5, Claude Sonnet 5.6 ve Claude Haiku 5.5. Opus 5.6, istekleri 30 gün saklayan bir hesap ister; veri saklamayan (zero data
@@ -100,8 +100,8 @@ kanıtı olurdu. Organizasyon başına en çok 500.
 aşılınca inceleme yapılmaz ve bulgu her zamanki gibi bildirilir.
 
 Karar, bulgunun gittiği kanallara tek mesaj olarak gider: karar, özet ve yapılacaklar, incelemenin dilinde ve düz metin olarak. PagerDuty ve Opsgenie dışarıda kalır,
-çünkü ikinci bir olay yeniden çağrı yapardı. Webhook `security.review` olayını alır; bulgu `incident` alanlarındadır ve `security.verdict` label'ı vardır. Bir insanın istediği inceleme
-ve başarısız olan inceleme mesaj göndermez.
+çünkü ikinci bir olay yeniden çağrı yapardı. Telegram'daki düğmeyle istenen inceleme ise sonucu ne olursa olsun o mesajın altında yanıtlanır: orada bekleyen biri vardır (§10). Webhook `security.review` olayını alır; bulgu `incident` alanlarındadır ve `security.verdict` label'ı vardır. Bir insanın konsoldan istediği inceleme
+ve başarısız olan otomatik inceleme mesaj göndermez.
 
 ## 8. Değerlendirme {#_8-evaluation}
 
@@ -122,6 +122,28 @@ Token harcar, CI'da hiç çalışmaz ve zararsız olmayan bir vakaya zararsız d
 | `security_reviews` | cevabı, token'ları ve isteyeniyle incelemeler; bulguyla birlikte silinir |
 | `security_review_steps` | gönderilen veri, 90 gün |
 | `security_review_notes` | notlar |
+| `security_questions`, `security_question_steps` | sorular, cevapları ve onlar için gönderilen veri, 90 gün |
 
-Anahtar dışındaki ayarlar, incelemeler ve notlar veri dışa aktarımına dahildir. Audit olayları: `security.review.settings.update`, `.consent`, `.test`, `.request`, `.view`, `.note.create`, `.note.update`, `.note.delete`.
-Metrikler: `openlog_security_reviews_total`, `openlog_security_review_tokens_total`.
+Anahtar dışındaki ayarlar, incelemeler, sorular ve notlar veri dışa aktarımına dahildir. Audit olayları: `security.review.settings.update`, `.consent`, `.test`, `.request`, `.view`, `.note.create`, `.note.update`, `.note.delete`,
+`security.question.ask`, `.view`. Metrikler: `openlog_security_reviews_total`, `openlog_security_review_tokens_total`.
+
+## 10. Telegram (D-177) {#_10-telegram-d-177}
+
+İkisi de düğmeleri açık bir Telegram kanalı ([alerting.md](/tr/contracts/alerting) §5.3), hesabını bağlamış bir kişi ve `security.write` yetkisi ister: cevap organizasyona para harcatır.
+
+**Düğme.** İncelemeler açıkken bulgunun altında *Review with AI* durur. Botu okuyan process (openlog-alert) incelemeyi yalnızca o kişinin adına sıraya koyar; bir api pod'u yapar. İnceleme mesajı
+hatırlar ve onu kim bitirirse kararı aynı transaction'da, o mesaja yanıt olarak outbox'a koyar. Bu yüzden yeniden başlatma bir şey kaybettirmez: process'i giden inceleme de bununla yanıtlanır. Dolan sınır, zaten süren inceleme ve kapatılmış incelemeler hemen
+söylenir.
+
+**Sorular.** Kanalın sohbetinde `/ask <soru>` ya da `/sor`. Ayrı bir ayardır (`questions`) ve varsayılan olarak kapalıdır.
+
+- Soru, incelemenin `security_reviews`'dan geçtiği gibi `security_questions`'dan geçer: aynı process, anahtar, onay, maskeleme, işaretleme, sınırlar (§5) ve günlük sınır. Bekleyen incelemelerden önce alınır. Organizasyonun aynı anda tek açık sorusu olur (kısmi unique index) ve
+  aynı mesaj iki kez sorulmaz.
+- Başlanacak bir bulgu yoktur; bu yüzden Claude'un sorabilecekleri `list_hosts`, `search_findings`, `get_finding`, `logins` ve §5'ten `timeline`, `search_logs`, `sensor_events`, `host_changes`, `seen_elsewhere`, `openlog_activity`'dir; host her seferinde adlandırılır. Her türden not verilir, en
+  yeni 20 tanesi.
+- Cevabın gerçekleri vardır ve her biri dayandığı soruları söyler. Dayanağı olmayan gerçek, hiçbir şeye bakmadan verilen cevap ve okuyana seslenen veri sohbette belirtilir. Sohbet, gerçeklerin neye dayandığını adlandırır ("web-1: girişler"); konsol gerçekleri ve gönderilen veriyi gösterir.
+- "Dün gece" gibi zamanlar günlük özetin saat dilimindedir.
+- **Devam sorusu.** Cevap kendi adıyla biter (`Q-1a2b3c4d`). Ona komutla başlayan bir yanıt onu izler; önceki en çok üç soru ve cevap, veri olarak işaretlenip birlikte gönderilir: veriden üretilmişlerdir. Komutsuz metin, yanıt da olsa okunmaz.
+- openlog'daki rolü ne olursa olsun cevabı sohbetteki herkes okur. Onay metni bunu söyler.
+
+Botun kendi metinleri düğmeleri gibi İngilizcedir; cevaplar ve cevabın neden olmadığı ayarlardaki dildedir.
