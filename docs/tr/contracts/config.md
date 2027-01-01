@@ -483,7 +483,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_SMTP_TLS` | `starttls` | `starttls` (zorunlu), `tls` (implicit, port 465) veya `none` (kimlik bilgisine izin yok) |
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Yalnızca test için** |
 
-Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
+Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini, güvenlik duvarlarının API anahtarlarını ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
 `-check` 3 ile çıkar). Readiness kontrolleri: `postgres`, `clickhouse`. Metrikler: alerting.md §8. SIGTERM'de
 çalışan değerlendirmeler ve teslimler biter, sonra pod lease'lerini bırakır (grace period ≥ sorgu timeout'u + teslim
 timeout'u). `openlog-alert` kendini `component_heartbeats`'e kaydeder.
@@ -635,7 +635,7 @@ bağla. Private ağlara izin verilen yerde bir üye diğer bütün iç servisler
 | Değişken | Varsayılan | Servisler | Açıklama |
 |---|---|---|---|
 | `OPENLOG_SYNTHETICS_ENABLED` | `true` | api | `/api/v1/synthetics/*` sunar ve zamanlayıcıyı leader'da çalıştırır |
-| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api | Kontrollerin private, loopback ve CGNAT adreslere erişmesine izin verir; openlog'un kendi veritabanları ve iç portları hariç |
+| `OPENLOG_SYNTHETICS_ALLOW_PRIVATE_NETWORKS` | `true` unless `OPENLOG_SIGNUP_ENABLED=true` | api | Kontrollerin private, loopback ve CGNAT adreslere erişmesine izin verir; openlog'un kendi veritabanları ve iç portları hariç. openlog'un özel ağdaki bir güvenlik duvarına bağlanıp bağlanamayacağını da belirler ([blocking.md](/tr/contracts/blocking) §2) |
 | `OPENLOG_SYNTHETICS_MAX_CONCURRENT` | `20` | api | Leader'da tüm organizasyonların toplam eşzamanlı çalıştırması (1–1000) |
 | `OPENLOG_SYNTHETICS_TENANT_MAX_CONCURRENT` | `5` | api | Bir organizasyonun eşzamanlı çalıştırması (1–`OPENLOG_SYNTHETICS_MAX_CONCURRENT`), böylece tek tenant tüm havuzu kullanamaz |
 | `OPENLOG_SYNTHETICS_MAX_RESPONSE_BYTES` | `1048576` | api | Bir çalıştırmanın okuduğu yanıt gövdesi (1024–67108864); daha büyük yanıt kesilmek yerine çalıştırmayı başarısız yapar |

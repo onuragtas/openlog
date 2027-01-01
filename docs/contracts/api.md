@@ -86,6 +86,7 @@ means the operation needs a signed-in user whatever the key's role.
 | Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` reads only) |
 | Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`; `scanner` for the scan it holds) |
 | Choose what is scanned (`/security/scanner/settings`, `/options`, `/targets`), set up and remove a scanner (`/codes`, `/scanners`) | | | ✓ | ✓ | |
+| Block an address at the firewall, set up firewalls, protected addresses (`POST /security/blocks`, `/security/firewalls`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), read dashboards (private ones: creator only), export | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create, import and duplicate dashboards; change/delete **own** dashboards | | ✓ | ✓ | ✓ | ✓ |
@@ -2175,6 +2176,9 @@ request and response shapes in `openapi.yaml`.
 | `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | `openlog-scanner` only: take work, report |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | `openlog-scanner` only: exchange a code for its key (no login, limited per address); its settings |
 | `GET /security/compliance` | controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A with what watches them and what is open; [security.md](security.md) §11 |
+| `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | blocked addresses (`state=active\|ended`, `limit`, `offset`); block one (password needed); may it be blocked; end a block; [blocking.md](blocking.md) |
+| `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | where addresses are blocked; test the connection; the address of a fetched list; addresses that are never blocked |
+| `GET /public/blocklists/{token}` | the blocked addresses as text, for a firewall; no login |
 | `GET /security/sensors` · `GET`, `DELETE /security/sensors/{host_id}` · `POST …/baseline` | hosts with the security sensor; one of them with its files; remove; take the next report as the new state ([security-sensor.md](security-sensor.md)) |
 | `GET /security/events?host_id=` | programs and connections of a host: `kind`, `q`, `from`, `to`, `limit` (50, max 200) |
 | `GET /security/outbound` · `POST /security/outbound/rules` · `DELETE …/rules/{id}` · `PUT /security/outbound/alerts` | outbound allowlist, its proposals, and whether a connection outside it is a finding |

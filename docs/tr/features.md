@@ -465,6 +465,9 @@ journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra a
 her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar. Varsayılan olarak kapalıdır ve onay ister, çünkü testler taradıkları şeyde komut çalıştırabilir. Konsoldan alınan tek komutla kurulur ve kimsenin görmediği kendi API anahtarını alır. Bkz.
 [Güvenlik tarayıcısı](/tr/operations/scanner).
 
+Bulgudaki **Adresi engelle**, adresi bir saatten 7 güne kadar güvenlik duvarında engeller: güvenlik duvarının çektiği bir listeyle, pfSense'te ya da Cloudflare'de. Her engeli bir kişi parolasıyla onaylar; openlog kendiliğinden engellemez ve hiçbir sunucuda işlem yapmaz. Kendi
+adreslerin, büyük proxy'ler ve koruduğun adresler reddedilir. Güvenlik duvarı tanımlayana kadar kapalıdır. Bkz. [Bir adresi güvenlik duvarında engelleme](/tr/operations/blocking).
+
 **Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
 izlemediği maddede "İzlenmiyor" yazar. "3 açık" o üçüne götürür.
 

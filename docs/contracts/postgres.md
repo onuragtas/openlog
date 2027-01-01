@@ -515,6 +515,11 @@ tables: scanning cannot be on without a recorded consent, and an organization ha
 `0116_security_finding_deployments` adds `is_change`, `deployments` and `deployments_checked_at` to `security_findings`: the deployments near a change
 ([security.md](security.md) §10). They label and sort, and no query filters by them.
 
+## Blocked addresses (`0148_security_blocks`)
+
+`security_firewalls`, `security_blocks`, `security_block_targets` and `security_block_settings`, listed in [blocking.md](blocking.md) §7. CHECK constraints refuse a block without an end or longer than 7 days, and a partial unique index
+a second active block of an address. `security_block_targets` has no foreign key to the firewall, so that the history outlives it. An older api pod uses none of these tables.
+
 ## Security sensor (`0115_security_sensor`)
 
 `security_sensors` is a row per host with `openlog-security-agent`; ingest writes its `last_contact_at` directly, and `ingest_liveness` says since when an ingest process has been

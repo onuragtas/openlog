@@ -63,6 +63,7 @@ için hedef yoktur.
 |---|---|---|
 | `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner ve `security_reader` rolündeki API anahtarları |
 | `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
+| `security.block` | bir adresin güvenlik duvarında engellenmesini onaylamak, güvenlik duvarı tanımlamak ([blocking.md](/tr/contracts/blocking)) | admin, owner; yalnız tarayıcıda |
 | `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları; elindeki tarama için `scanner` rolü |
 
 Bulgular bir organizasyonun zayıf yerlerini söyler; bu yüzden member ve viewer görmez. Yetkiler `internal/auth/roles.go` içindeki matrisin satırlarıdır;

@@ -513,6 +513,11 @@ tablolardadır: kayıtlı bir onay olmadan tarama açık olamaz ve bir organizas
 `0116_security_finding_deployments`, `security_findings` tablosuna `is_change`, `deployments` ve `deployments_checked_at` ekler: bir değişikliğin yakınındaki
 deployment'lar ([security.md](/tr/contracts/security) §10). Yalnızca etiketler ve sıralarlar; hiçbir sorgu onlara göre filtrelemez.
 
+## Engelli adresler (`0148_security_blocks`) {#blocked-addresses-0148-security-blocks}
+
+`security_firewalls`, `security_blocks`, `security_block_targets` ve `security_block_settings`; [blocking.md](/tr/contracts/blocking) §7'de listelenir. CHECK kısıtları bitişi olmayan ya da 7 günden uzun engeli, kısmi unique index ise
+bir adresin ikinci etkin engelini reddeder. `security_block_targets` tablosunun güvenlik duvarına foreign key'i yoktur; geçmiş ondan uzun yaşar. Eski bir api pod'u bu tabloların hiçbirini kullanmaz.
+
 ## Güvenlik sensörü (`0115_security_sensor`) {#security-sensor-0115-security-sensor}
 
 `security_sensors`, `openlog-security-agent` çalışan her host için bir satırdır; `last_contact_at` alanını ingest doğrudan yazar, `ingest_liveness` ise bir ingest'in ne zamandır yazabildiğini
