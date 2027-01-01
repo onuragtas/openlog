@@ -16,6 +16,38 @@ install)
 	case "$2" in *.deb) dpkg -i "$2" ;; *) rpm -i "$2" ;; esac
 	systemctl is-active openlog-security-agent
 	;;
+install_unit)
+	id $U >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin $U
+	mkdir -p /opt/openlog/security-agent/current
+	cp /work/openlog-security-agent /opt/openlog/security-agent/current/
+	cp /units/openlog-security-agent.service /etc/systemd/system/
+	systemctl daemon-reload
+	systemctl start openlog-security-agent
+	;;
+services)
+	# One the CI built, one somebody copied, one of a package, and one that an interpreter runs.
+	s=$(readlink -f "$(command -v sleep)")
+	mkdir -p /opt/shop /opt/tool /opt/script
+	cp "$s" /opt/shop/api
+	cp "$s" /opt/tool/run && printf 'by hand' >>/opt/tool/run
+	echo 'import time; time.sleep(1e6)' >/opt/script/main.py
+	svc() { printf '[Service]\nExecStart=%s\n' "$2" >"/etc/systemd/system/$1.service" && systemctl daemon-reload && systemctl start "$1"; }
+	if dpkg_host; then
+		mkdir -p /tmp/p/DEBIAN /tmp/p/opt/vendor
+		cp "$s" /tmp/p/opt/vendor/agent
+		printf 'Package: vendor-agent\nVersion: 1\nArchitecture: all\nMaintainer: a@example.com\nDescription: test\n' >/tmp/p/DEBIAN/control
+		chmod -R go-w /tmp/p
+		dpkg-deb -b /tmp/p /tmp/p.deb >/dev/null && dpkg -i /tmp/p.deb >/dev/null
+		svc vendor '/opt/vendor/agent infinity'
+	fi
+	svc shop '/opt/shop/api infinity'
+	svc tool '/opt/tool/run infinity'
+	svc script "$(readlink -f "$(command -v python3)") /opt/script/main.py"
+	;;
+replace)
+	cp /opt/shop/api /opt/shop/api.new && printf 'something else' >>/opt/shop/api.new && mv /opt/shop/api.new /opt/shop/api
+	systemctl restart shop
+	;;
 inspect)
 	openlog-security-agent -version
 	systemctl show openlog-security-agent -p User -p NRestarts -p MemoryCurrent -p CPUUsageNSec -p Result

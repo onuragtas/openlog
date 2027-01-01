@@ -1792,6 +1792,217 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/dmarc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The mailbox that receives DMARC reports, and the domains the organization has proven with what the reports of the last 30 days say (dmarc.md). Admin or higher. */
+        get: operations["getSecurityDmarc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/dmarc/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Full replacement. mailbox null removes the mailbox; the reports stay. The password is stored encrypted and is never shown. It belongs to one user on one server: for another it has to be sent again. The connection always uses port 993 with TLS. Admin or higher; audit event security.dmarc.settings.update. */
+        put: operations["updateSecurityDmarc"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/dmarc/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reads the mailbox within a minute instead of within the hour. from_start reads it from its first e-mail on, for reports that were left out because their domain was not proven; what is known already does not count twice. Admin or higher; audit event security.dmarc.read. */
+        post: operations["readSecurityDmarc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/dmarc/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Takes one report file as the receiver sent it: XML, gzip, zip, or the whole e-mail. Reports about domains that the organization has not proven are left out and named in the answer. At most 16 MiB. An API key with the role findings_writer, or admin or higher; audit event security.dmarc.upload. */
+        post: operations["addSecurityDmarcReports"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/dmarc/domains/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        /** @description Who sent e-mail in the name of a domain in the last 30 days, what needs a decision first. At most 200 sources. Admin or higher. */
+        get: operations["getSecurityDmarcDomain"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/dmarc/domains/{domain}/allowed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Lets a forwarder or mailing list fail for this domain. Admin or higher; audit event security.dmarc.source.allow. */
+        post: operations["allowSecurityDmarcSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/dmarc/allowed/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Takes the permission away. Admin or higher; audit event security.dmarc.source.delete. */
+        delete: operations["deleteSecurityDmarcSource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/origin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which programs and images have to come from the organization's CI, and how the comparison stands (program-origin.md). Admin or higher. */
+        get: operations["getSecurityOrigin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/origin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Full replacement. preview compares and reports nothing. on needs at least one build that a CI has sent. Admin or higher; audit event security.origin.settings.update. */
+        put: operations["updateSecurityOrigin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/origin/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The programs that services run and the images that containers run, with the build each is from; what is wrong first. Admin or higher. */
+        get: operations["listSecurityOriginPrograms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/origin/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says that what runs now and is in no build is right, each program exactly as it is; for the day on which a CI starts to report. Only in the preview. Admin or higher; audit event security.origin.accept. */
+        post: operations["acceptSecurityOrigin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the CI has sent, newest first. Admin or higher. */
+        get: operations["listSecurityBuilds"];
+        put?: never;
+        /** @description Says what a CI built (program-origin.md §2). Sending a build again adds what is new in it. An API key with the role build_writer, which can do nothing else, or admin or higher. At most 1 MiB; audit event security.build.add. */
+        post: operations["addSecurityBuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scanner": {
         parameters: {
             query?: never;
@@ -7265,6 +7476,155 @@ export interface components {
              */
             count: number;
         };
+        SecurityDmarc: {
+            min_messages: number;
+            mailbox: components["schemas"]["SecurityDmarcMailbox"] | null;
+            /** @description false: no password can be stored, because OPENLOG_SECRETS_KEY is not set */
+            secrets_configured: boolean;
+            /** @description Every proven domain, and domains below one with reports */
+            domains: components["schemas"]["SecurityDmarcDomain"][];
+        };
+        SecurityDmarcMailbox: {
+            host: string;
+            username: string;
+            folder: string;
+            password_set: boolean;
+            /** @description It was encrypted with another OPENLOG_SECRETS_KEY and has to be entered again */
+            password_unreadable: boolean;
+            last_read_at: string | null;
+            last_ok_at: string | null;
+            /** @description Why it could not be read the last time; empty when it could */
+            last_error: string;
+            next_read_at: string | null;
+            last_result: components["schemas"]["SecurityDmarcResult"];
+        };
+        SecurityDmarcResult: {
+            mails: number;
+            added: number;
+            /** @description Known already */
+            duplicate: number;
+            /** @description From more than 30 days ago */
+            old: number;
+            /** @description E-mails without a readable report */
+            no_report: number;
+            /** @description Left out because the organization stores as many as it may */
+            full: number;
+            /** @description About domains the organization has not proven */
+            unproven: number;
+            /** @description The first 10 of them */
+            unproven_domains: string[];
+        };
+        SecurityDmarcDomain: {
+            domain: string;
+            /** @description none, quarantine or reject, as the newest report saw it; empty without one */
+            policy: string;
+            sub_policy: string;
+            percent: number;
+            reports: number;
+            reporters: number;
+            from: string | null;
+            to: string | null;
+            /** @description false: no report came in the last 3 days, and findings stay as they are */
+            current: boolean;
+            /** Format: int64 */
+            messages: number;
+            /** Format: int64 */
+            passed: number;
+            sources: number;
+            /** @description Sources that never pass and sent more than min_messages in 7 days */
+            unauthorized: number;
+            ready_for_reject: boolean;
+        };
+        SecurityDmarcDomainDetail: {
+            domain: components["schemas"]["SecurityDmarcDomain"];
+            sources: {
+                address: string;
+                /** @description From reverse DNS; empty when it is not known */
+                name: string;
+                /** @description Of the network; empty when it is not known */
+                owner: string;
+                /** Format: int64 */
+                messages: number;
+                /**
+                 * Format: int64
+                 * @description Passed SPF for the domain in From
+                 */
+                spf_passed: number;
+                /** Format: int64 */
+                dkim_passed: number;
+                /**
+                 * Format: int64
+                 * @description Passed either, which is what DMARC asks for
+                 */
+                passed: number;
+                last_seen_at: string;
+                allowed: boolean;
+                unauthorized: boolean;
+            }[];
+            allowed: {
+                id: string;
+                network: string;
+                note: string;
+                created_by_email: string;
+                created_at: string;
+            }[];
+        };
+        /** @enum {string} */
+        SecurityOriginState: "off" | "preview" | "on";
+        SecurityOrigin: {
+            state: components["schemas"]["SecurityOriginState"];
+            paths: string[];
+            image_prefixes: string[];
+            /** @description How many programs and images have each verdict */
+            verdicts: {
+                [key: string]: number;
+            };
+            /** @description Hosts that say what runs on them */
+            hosts: number;
+            /** @description Of them, those whose last report is older than 3 hours; nothing closes for them */
+            silent_hosts: number;
+            builds: number;
+            last_build_at: string | null;
+            /** @description The CI has sent nothing for 30 days, so no finding closes */
+            builds_silent: boolean;
+        };
+        SecurityOriginProgram: {
+            host_id: string;
+            host_name: string;
+            /** @description program or image */
+            kind: string;
+            /** @description Path of the program, or the image without its tag */
+            name: string;
+            reference: string;
+            hash: string;
+            /** @description Services or containers */
+            used_by: string[];
+            /** Format: int64 */
+            size: number;
+            /** @description Why there is nothing to compare: interpreter, too_large, unreadable or no_digest; empty when there is */
+            skipped: string;
+            since: string;
+            /** @description match, unknown, changed, waiting, unchecked, outside, or empty before the first comparison */
+            verdict: string;
+            reported_at: string;
+            build: components["schemas"]["SecurityBuild"] | null;
+            /** @description The build that what ran here before was from */
+            previous_build: components["schemas"]["SecurityBuild"] | null;
+        };
+        SecurityBuild: {
+            id: string;
+            job: string;
+            build: string;
+            commit: string;
+            built_at: string;
+            received_at: string;
+            /** @description No CI built it: somebody said that what runs is right, and note says why */
+            accepted: boolean;
+            note: string;
+            sent_by: string;
+            /** @description Only in the list of builds */
+            artifacts?: number;
+        };
         SecurityOutboundRuleInput: {
             /** @description Empty = every host */
             host_id?: string;
@@ -11725,7 +12085,7 @@ export interface components {
                 id: string;
                 name: string;
                 /** @enum {string} */
-                role: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader";
+                role: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader" | "build_writer";
             } | null;
             /** @description The organization of this request (X-Openlog-Org-Id or the default one); null without memberships. */
             organization: components["schemas"]["OrgRef"] | null;
@@ -11809,7 +12169,7 @@ export interface components {
              * @description What the key may do (api.md "Roles", D-133); owner is not a key role
              * @enum {string}
              */
-            role: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader";
+            role: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader" | "build_writer";
             /**
              * @description Derived from role and kept for older clients: read for a viewer key, write for a member or admin key
              * @enum {string}
@@ -17533,6 +17893,406 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getSecurityDmarc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mailbox and domains */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityDmarc"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityDmarc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A source that never passes is reported when it sent more than this in 7 days */
+                    min_messages: number;
+                    mailbox?: {
+                        host: string;
+                        username: string;
+                        /** @description Left out: the stored one is kept */
+                        password?: string;
+                        /** @description Default INBOX */
+                        folder?: string;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description As it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityDmarc"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    readSecurityDmarc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    from_start?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description It will be read */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    addSecurityDmarcReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description What was in the file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityDmarcResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Larger than 16 MiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSecurityDmarcDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Domain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityDmarcDomainDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    allowSecurityDmarcSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description An address or a network, at most a /16 (IPv6 /32) */
+                    network: string;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The domain as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityDmarcDomainDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteSecurityDmarcSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecurityOrigin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings and counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityOrigin"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityOrigin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    state: components["schemas"]["SecurityOriginState"];
+                    /** @description Paths of programs; * is one name, /** at the end everything below */
+                    paths?: string[];
+                    /** @description Beginnings of image names */
+                    image_prefixes?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description As it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityOrigin"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityOriginPrograms: {
+        parameters: {
+            query?: {
+                host_id?: string;
+                /** @description One or more of changed, unknown, waiting, unchecked, match, outside, separated by commas */
+                verdict?: string;
+                /** @description Part of the path, image, service or container */
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Programs and images */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        programs: components["schemas"]["SecurityOriginProgram"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    acceptSecurityOrigin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description How many were accepted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityBuilds: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Builds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        builds: components["schemas"]["SecurityBuild"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    addSecurityBuild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    job: string;
+                    /** @description Number or name of the build */
+                    build: string | number;
+                    commit?: string;
+                    /**
+                     * Format: date-time
+                     * @description Default: now
+                     */
+                    built_at?: string;
+                    artifacts: {
+                        path?: string;
+                        sha256?: string;
+                        image?: string;
+                        digest?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The build as it is stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBuild"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getSecurityScanner: {
         parameters: {
             query?: never;
@@ -22853,11 +23613,11 @@ export interface operations {
                 "application/json": {
                     name: string;
                     /**
-                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. findings_writer can send results of a security scanner and do nothing else (D-161). scanner is for openlog-scanner: it takes the scan that is due and sends its results (D-162). security_reader reads what a viewer reads and the security findings, and changes nothing (D-169). A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
+                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. findings_writer can send results of a security scanner and do nothing else (D-161). scanner is for openlog-scanner: it takes the scan that is due and sends its results (D-162). security_reader reads what a viewer reads and the security findings, and changes nothing (D-169). build_writer says what a CI built and does nothing else, not even read (D-176). A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
                      * @default viewer
                      * @enum {string}
                      */
-                    role?: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader";
+                    role?: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader" | "build_writer";
                     /** @description RFC3339 or unix milliseconds, in the future */
                     expires_at?: string | null;
                 };

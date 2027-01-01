@@ -8,10 +8,12 @@ import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
 import { ComplianceView } from "@/components/security/ComplianceView";
+import { DmarcDomainPage, DmarcPage } from "@/components/security/DmarcPage";
 import { ExceptionsList } from "@/components/security/ExceptionsList";
 import { FindingDetail } from "@/components/security/FindingDetail";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
+import { OriginPage } from "@/components/security/OriginPage";
 import { OutboundAllowlist } from "@/components/security/OutboundAllowlist";
 import { RulesManager } from "@/components/security/RulesManager";
 import { ScannerPanel } from "@/components/security/ScannerPanel";
@@ -23,6 +25,7 @@ import type { FindingsSearch } from "@/lib/security";
 const findingsRoute = getRouteApi("/app/security/findings");
 const findingRoute = getRouteApi("/app/security/findings/$id");
 const exceptionsRoute = getRouteApi("/app/security/exceptions");
+const dmarcRoute = getRouteApi("/app/security/dmarc/$domain");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
 const TABS = [
@@ -30,6 +33,8 @@ const TABS = [
   { to: "/security/exceptions", label: "security.tabs.exceptions" },
   { to: "/security/sensors", label: "security.tabs.sensors" },
   { to: "/security/outbound", label: "security.tabs.outbound" },
+  { to: "/security/origin", label: "security.tabs.origin" },
+  { to: "/security/dmarc", label: "security.tabs.dmarc" },
   { to: "/security/rules", label: "security.tabs.rules" },
   { to: "/security/scanner", label: "security.tabs.scanner" },
   { to: "/security/compliance", label: "security.tabs.compliance" },
@@ -118,6 +123,28 @@ export function SecuritySensorsPage() {
 
 export function SecurityOutboundPage() {
   return <OutboundAllowlist />;
+}
+
+export function SecurityOriginPage() {
+  return <OriginPage />;
+}
+
+export function SecurityDmarcPage() {
+  return <DmarcPage />;
+}
+
+export function SecurityDmarcDomainPage() {
+  const { t } = useTranslation();
+  const { domain } = dmarcRoute.useParams();
+  return (
+    <div className="flex flex-col gap-3">
+      <Link to="/security/dmarc" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        {t("security.dmarc.back")}
+      </Link>
+      <DmarcDomainPage key={domain} domain={domain} />
+    </div>
+  );
 }
 
 export function SecurityRulesPage() {

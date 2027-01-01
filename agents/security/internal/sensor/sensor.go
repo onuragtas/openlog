@@ -241,7 +241,7 @@ func (s *Sensor) Run(ctx context.Context) error {
 		}
 	}
 	var wg sync.WaitGroup
-	for _, loop := range []func(context.Context){s.fileLoop, s.suidLoop, s.watchLoop, s.kernelLoop, s.flushLoop, s.sendLoop, s.statusLoop, s.budgetLoop} {
+	for _, loop := range []func(context.Context){s.fileLoop, s.suidLoop, s.watchLoop, s.kernelLoop, s.flushLoop, s.sendLoop, s.statusLoop, s.budgetLoop, s.programLoop} {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

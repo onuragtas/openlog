@@ -21,6 +21,7 @@ import { formatNumber } from "@/lib/format";
 import { EVENT_KINDS, EVENT_LIMITS, remoteAddress, SENSOR_WATCHES } from "@/lib/security-sensor";
 import type { RangeSpec } from "@/lib/time";
 import { HostFindings } from "./HostFindings";
+import { HostPrograms } from "./HostPrograms";
 import { SecurityLoadError } from "./parts";
 import { SensorActions, SensorDocsLink, SensorNotes, SensorState } from "./SensorParts";
 
@@ -269,9 +270,11 @@ export function HostSecurity({ hostId, hostName, linux = true, range }: { hostId
         <>
           <Summary sensor={q.data} />
           <ChangedFiles files={q.data.changed_files} />
+          <HostPrograms hostId={hostId} />
           <Events hostId={hostId} range={range} />
         </>
       )}
+      {missing && <HostPrograms hostId={hostId} />}
     </div>
   );
 }
