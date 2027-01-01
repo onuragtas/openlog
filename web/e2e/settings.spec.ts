@@ -65,7 +65,7 @@ test("settings: keys are shown once, members, sessions, organization switch", as
   await expect(page.getByRole("row", { name: /new-hire@example.com/ })).toBeVisible();
 
   // Sessions.
-  await page.getByRole("link", { name: "Security" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Security" }).click();
   await expect(page.getByText("This session")).toBeVisible();
 
   // In an organization where the user is a viewer, key management is hidden.

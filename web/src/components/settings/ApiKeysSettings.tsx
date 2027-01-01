@@ -95,9 +95,9 @@ export function ApiKeysSettings() {
               <Input id={`${id}-name`} value={name} maxLength={200} placeholder={t("settings.apiKeys.namePlaceholder")} onChange={(e) => setName(e.target.value)} />
             </div>
             {canCreateWriting && (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex min-w-0 max-w-full flex-col gap-1.5">
                 <Label htmlFor={`${id}-role`}>{t("settings.apiKeys.role")}</Label>
-                <NativeSelect id={`${id}-role`} value={role} onChange={(e) => setRole(e.target.value as ApiKeyRole)}>
+                <NativeSelect id={`${id}-role`} className="max-w-full" value={role} onChange={(e) => setRole(e.target.value as ApiKeyRole)}>
                   {KEY_ROLES.map((r) => (
                     <option key={r} value={r}>
                       {r === "findings_writer" ? t("settings.apiKeys.findingsWriterOption") : t(`settings.roles.${r}`)}
