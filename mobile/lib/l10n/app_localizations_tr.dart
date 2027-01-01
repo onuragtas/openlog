@@ -6004,4 +6004,88 @@ class LTr extends L {
   String vulnFeedFailed(String error) {
     return 'son deneme başarısız: $error';
   }
+
+  @override
+  String get vulnCovered => 'Kontrol edildi.';
+
+  @override
+  String get vulnPartlyCovered => 'Kısmen kontrol edildi.';
+
+  @override
+  String get vulnNotCovered => 'Kapsam dışı.';
+
+  @override
+  String vulnFixedOnly(String release) {
+    return '$release beslemesi yalnızca düzeltmesi olan açıkları listeler. Düzeltmesi olmayanlar burada görünmez.';
+  }
+
+  @override
+  String get vulnUnnamedOs => 'bilinmeyen sistem';
+
+  @override
+  String vulnCoverageSummary(int all, int not, int partial) {
+    return '$all hosttan $not tanesi kapsam dışı, $partial tanesi kısmen kontrol edildi';
+  }
+
+  @override
+  String vulnCoverageHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vulnReasonNotChecked =>
+      'Bu host henüz kontrol edilmedi. Bir sonraki eşleştirmede kontrol edilecek.';
+
+  @override
+  String get vulnReasonNoPackages =>
+      'Son envanter snapshot\'ında paket listesi yok, bu yüzden hiçbir şey karşılaştırılamadı.';
+
+  @override
+  String get vulnReasonUnknownOs =>
+      'Host hangi işletim sistemini çalıştırdığını bildirmiyor.';
+
+  @override
+  String vulnReasonUnsupportedOs(String os) {
+    return 'Beslemede $os için güvenlik duyurusu yok. Paketlerinde openlog\'un göremediği bilinen açıklar olabilir.';
+  }
+
+  @override
+  String vulnReasonNoAdvisories(String release) {
+    return '$release için saklanan duyuru yok. Besleme hiç okunmadı ya da bu sürümü içermiyor.';
+  }
+
+  @override
+  String vulnReasonIncompleteFeed(String release) {
+    return '$release beslemesinde dağıtımın duyurularının bir kısmı eksik, bu yüzden burada bazı açıklar görünmez.';
+  }
+
+  @override
+  String get vulnReasonOldAgent =>
+      'Bu hosttaki agent, duyuruların adlandırdığı kaynak paketleri bildirmek için çok eski. Yalnızca adı kaynağıyla aynı olan paketler kontrol edilir; agent\'ı güncelleyin.';
+
+  @override
+  String vulnFixSubscription(String name, String version) {
+    return '$version sürümünde düzeltildi, yalnızca $name aboneleri için';
+  }
+
+  @override
+  String get vulnFixWont => 'Dağıtım bunu düzeltmeyecek';
+
+  @override
+  String get vulnFixNone => 'Yayınlanmış düzeltme yok';
+
+  @override
+  String vulnNeedsSubscription(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host düzeltmeyi yalnızca abonelikle alabilir.',
+    );
+    return '$_temp0';
+  }
 }

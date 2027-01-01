@@ -75,6 +75,10 @@ const FINDINGS: VulnFinding[] = [
     score: 7.5,
     ecosystem: "Debian:12",
     package: "openssl",
+    packages: ["libssl3", "openssl"],
+    fix_state: "none",
+    subscription: "",
+    subscription_fix: "",
     version: "3.0.11-1~deb12u2",
     // No fixed version yet: the case a person cannot resolve by upgrading.
     fixed_in: "",
@@ -172,7 +176,14 @@ export const vulnerabilityHandlers = [
     }, { sort: "priority", asc: ["priority", "severity", "advisory"] });
     const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, none: 0 };
     for (const g of groups()) counts[g.severity] = (counts[g.severity] ?? 0) + 1;
-    return HttpResponse.json({ vulnerabilities: list.rows, has_more: list.has_more, severity_counts: counts });
+    return HttpResponse.json({ vulnerabilities: list.rows, has_more: list.has_more, severity_counts: counts,
+      coverage: {
+        covered: 3, partial: 1, not_covered: 2,
+        gaps: [
+          { status: "not_covered", reason: "unsupported_os", release: "", os_name: "Windows Server 2022", hosts: 2 },
+          { status: "partial", reason: "old_agent", release: "Debian:12", os_name: "Debian GNU/Linux 12 (bookworm)", hosts: 1 },
+        ],
+      } });
   })),
   http.get(`${API}/vulnerabilities/catalog/status`, authed(() =>
     HttpResponse.json({
@@ -207,6 +218,7 @@ export const vulnerabilityHandlers = [
   })),
   http.get(`${API}/hosts/:hostId/vulnerabilities`, authed(({ params, request }) => {
     const list = findingPage(new URL(request.url), FINDINGS.filter((f) => f.host_id === params.hostId));
-    return HttpResponse.json({ host_id: params.hostId, findings: list.rows, has_more: list.has_more });
+    return HttpResponse.json({ host_id: params.hostId, findings: list.rows, has_more: list.has_more,
+      coverage: { status: "covered", reason: "", release: "Debian:12", os_name: "Debian GNU/Linux 12 (bookworm)", packages: 412, checked_at: formatTs(now - 3_600_000) } });
   })),
 ];

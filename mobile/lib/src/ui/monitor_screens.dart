@@ -15,6 +15,7 @@ import 'list_scaffold.dart';
 import 'severity.dart';
 import 'sparkline.dart';
 import 'theme.dart';
+import 'vuln_coverage.dart' show fixNote;
 import 'vuln_priority.dart';
 
 /// The web's traffic light for a budget.
@@ -549,6 +550,13 @@ class VulnerabilityScreen extends StatelessWidget {
             ),
           const SizedBox(height: 6),
           const PriorityHint(),
+          if ((c.advisory?.needsSubscription ?? 0) > 0)
+            Text(
+              l.vulnNeedsSubscription(c.advisory!.needsSubscription!),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: severityTextColor(context, SeverityLevel.warning),
+              ),
+            ),
           // The case a person cannot act on by upgrading is worth saying out
           // loud rather than leaving it to a row with no arrow in it.
           if (c.withoutFix > 0)
@@ -633,7 +641,10 @@ class FindingCard extends StatelessWidget {
                       Text('EPSS ${formatEpss(f.epss)}', style: muted),
                   ],
                   Text(f.package, style: theme.textTheme.bodySmall),
+                  if (builtPackages(f).isNotEmpty)
+                    Text(builtPackages(f), style: muted),
                   Text(upgradeText(f), style: muted),
+                  if (fixNote(l, f) != null) Text(fixNote(l, f)!, style: muted),
                   if (showHost && f.ecosystem.isNotEmpty)
                     Text(f.ecosystem, style: muted),
                 ],

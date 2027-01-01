@@ -15,6 +15,8 @@ export type VulnCatalogStatus = S["VulnCatalogStatus"];
 /** The matcher runs hourly, so the screens refresh slowly. */
 export const VULN_REFRESH_MS = 5 * 60_000;
 
+export type VulnCoverage = S["VulnCoverage"];
+export type VulnCoverageSummary = S["VulnCoverageSummary"];
 export type VulnAnswer = S["VulnAnswer"];
 
 export type VulnSort = "priority" | "severity" | "epss" | "advisory" | "score" | "hosts";

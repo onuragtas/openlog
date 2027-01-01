@@ -14,6 +14,7 @@ import 'list_scaffold.dart' show relativeTimeOf;
 import 'monitor_screens.dart' show vulnSeverityLabel;
 import 'oql_view.dart' show formatNumber;
 import 'severity.dart';
+import 'vuln_coverage.dart';
 import 'vuln_priority.dart';
 
 /// The severity counters, which double as the filter: the number a person looks
@@ -126,6 +127,7 @@ class VulnCatalogNote extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 6),
+          CoverageSummaryNote(coverage: c.coverage),
           const PriorityHint(),
         ],
       ),

@@ -116,6 +116,42 @@ describe("Vulnerabilities", () => {
   });
 });
 
+describe("coverage and fixes", () => {
+  const serve = (body: Record<string, unknown>) => server.use(http.get("*/api/v1/hosts/:id/vulnerabilities", () => HttpResponse.json({ host_id: "h1", findings: [], has_more: false, ...body })));
+  const coverage = (status: string, reason: string) => ({ status, reason, release: "", os_name: "Linux Mint 21", packages: 5, checked_at: "2026-12-31T10:00:00Z" });
+
+  it.each([
+    [{ coverage: coverage("not_covered", "unsupported_os") }, /Not covered\. The feed has no advisories for Linux Mint 21/, false],
+    [{ coverage: coverage("not_covered", "not_checked") }, /has not been checked yet/, false],
+    [{ coverage: coverage("partial", "old_agent") }, /Checked in part/, true],
+  ])("never calls a host clean that nobody could check", async (body, text, saysEmpty) => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    serve(body);
+    renderWithClient(<HostVulnerabilities hostId="h1" />);
+    expect(await screen.findByTestId("vuln-coverage")).toHaveTextContent(text);
+    expect(screen.queryByText("No vulnerable package on this host.") !== null).toBe(saysEmpty);
+  });
+
+  it("does not point to a version the host cannot install", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const f = { host_id: "h1", host_name: "h1", vuln_id: "UBUNTU-CVE-1", cve: "CVE-1", severity: "high", score: 7, ecosystem: "Ubuntu:22.04", package: "openssl", packages: ["libssl3", "openssl"], version: "3.0-1", fixed_in: "", fix_state: "subscription", subscription: "Ubuntu Pro", subscription_fix: "3.0-1+esm1", summary: "", first_seen: "", last_seen: "" };
+    serve({ findings: [f, { ...f, vuln_id: "UBUNTU-CVE-2", cve: "CVE-2", fix_state: "wont_fix" }], coverage: coverage("covered", "") });
+    renderWithClient(<HostVulnerabilities hostId="h1" />);
+    const table = await screen.findByTestId("host-vulnerabilities");
+    expect(within(table).getByText("Fixed in 3.0-1+esm1 for Ubuntu Pro subscribers only")).toBeInTheDocument();
+    expect(within(table).getByText("The distribution will not fix it")).toBeInTheDocument();
+    expect(within(table).getAllByText("libssl3, openssl")).toHaveLength(2);
+    expect(table).not.toHaveTextContent("→ 3.0-1+esm1");
+    expect(screen.queryByTestId("vuln-coverage")).not.toBeInTheDocument();
+  });
+
+  it("says how many hosts the list is not about", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    renderWithClient(<VulnerabilitiesList onOpen={vi.fn()} />);
+    expect(await screen.findByTestId("vuln-coverage-summary")).toHaveTextContent(/Of 6 hosts, 2 are not covered and 1 are checked in part/);
+  });
+});
+
 describe("the findings lists", () => {
   const finding = { host_id: "h1", host_name: "web-1", vuln_id: "CVE-1", cve: "CVE-1", severity: "low", score: 1, ecosystem: "Debian:12", package: "curl", version: "1.0", fixed_in: "1.1", summary: "the row's summary", first_seen: "", last_seen: "" };
   const advisory = { cve: "CVE-1", severity: "critical", score: 9.8, summary: "the advisory's summary", findings: 60, without_fix: 7 };

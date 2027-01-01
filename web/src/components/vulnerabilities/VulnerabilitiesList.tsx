@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useListState } from "@/lib/list";
 import { advisoryLabel, formatEpss, formatScore, packagesText, SEVERITIES, severityBadgeVariant, totalCount } from "@/lib/vulnerabilities";
+import { CoverageSummary } from "./Coverage";
 import { FeedStatus, PriorityBadges, PriorityHint } from "./Priority";
 
 export interface VulnerabilitiesListProps {
@@ -56,6 +57,7 @@ export function VulnerabilitiesList({ severity, onSeverity, onOpen }: Vulnerabil
         </span>
       </div>
 
+      <CoverageSummary coverage={q.data.coverage} />
       <PriorityHint />
       <FeedStatus feeds={catalog.data?.feeds} />
 
@@ -63,7 +65,7 @@ export function VulnerabilitiesList({ severity, onSeverity, onOpen }: Vulnerabil
         {groups.length === 0 && list.state.offset === 0 ? (
           <EmptyState>
             <p>{synced ? t("vulnerabilities.empty") : t("vulnerabilities.emptyNoFeed")}</p>
-            <p className="mt-1 text-xs">{synced ? t("vulnerabilities.emptyHint") : t("vulnerabilities.emptyNoFeedHint")}</p>
+            <p className="mt-1 text-xs">{synced ? (q.data.coverage && q.data.coverage.partial + q.data.coverage.not_covered > 0 ? t("vulnerabilities.coverage.emptyHint") : t("vulnerabilities.emptyHint")) : t("vulnerabilities.emptyNoFeedHint")}</p>
           </EmptyState>
         ) : (
           <>

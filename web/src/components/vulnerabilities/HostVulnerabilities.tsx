@@ -7,7 +7,8 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { SortableHead, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { useListState } from "@/lib/list";
-import { advisoryLabel, formatEpss, formatScore, severityBadgeVariant, upgradeText } from "@/lib/vulnerabilities";
+import { advisoryLabel, formatEpss, formatScore, severityBadgeVariant } from "@/lib/vulnerabilities";
+import { FixCell, HostCoverage, PackageCell } from "./Coverage";
 import { PriorityBadges, PriorityHint } from "./Priority";
 
 export function HostVulnerabilities({ hostId, onOpen }: { hostId: string; onOpen?: (vulnId: string) => void }) {
@@ -19,16 +20,23 @@ export function HostVulnerabilities({ hostId, onOpen }: { hostId: string; onOpen
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const findings = q.data.findings;
   if (findings.length === 0 && list.state.offset === 0) {
+    const coverage = q.data.coverage;
+    // Nothing found and nobody looked are different answers. A server older than the coverage cannot tell them apart.
+    if (coverage?.status === "not_covered") return <HostCoverage coverage={coverage} />;
     return (
-      <EmptyState>
-        <p>{t("vulnerabilities.host.empty")}</p>
-        <p className="mt-1 text-xs">{t("vulnerabilities.host.emptyHint")}</p>
-      </EmptyState>
+      <div className="flex flex-col gap-3">
+        <HostCoverage coverage={coverage} />
+        <EmptyState>
+          <p>{t("vulnerabilities.host.empty")}</p>
+          {coverage?.status !== "partial" && <p className="mt-1 text-xs">{t("vulnerabilities.host.emptyHint")}</p>}
+        </EmptyState>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
+      <HostCoverage coverage={q.data.coverage} />
       <PriorityHint />
       <div className="rounded-xl border bg-card">
         <Table mobile="stack" data-testid="host-vulnerabilities">
@@ -66,10 +74,10 @@ export function HostVulnerabilities({ hostId, onOpen }: { hostId: string; onOpen
                   {formatEpss(f.epss)}
                 </TableCell>
                 <TableCell label={t("vulnerabilities.columns.package")} className="font-mono text-xs">
-                  {f.package}
+                  <PackageCell finding={f} />
                 </TableCell>
                 <TableCell label={t("vulnerabilities.columns.upgrade")} className="font-mono text-xs">
-                  {upgradeText(f)}
+                  <FixCell finding={f} />
                 </TableCell>
               </TableRow>
             ))}
