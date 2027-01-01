@@ -27,6 +27,8 @@ const (
 	originGrace = 15 * time.Minute
 	// originGone is how long what stopped running still counts: stopping a service does not show that its program was right.
 	originGone = 7 * 24 * time.Hour
+	// originKeep is how long the list of a host that no longer reports is kept. Its findings stay.
+	originKeep = 30 * 24 * time.Hour
 	// buildsSilent is how long a CI may send nothing before nothing is concluded from a build that is missing.
 	buildsSilent = 30 * 24 * time.Hour
 	buildKeep    = 400 * 24 * time.Hour
@@ -149,8 +151,8 @@ func (s *sensorRun) programOrigin(ctx context.Context) error {
 		return err
 	}
 	if set.State != OriginOff {
-		var failed error // the containers are read from ClickHouse; the programs can be judged without it
-		if images && len(set.ImagePrefixes) > 0 && e.o.Images != nil {
+		var failed error                 // the containers are read from ClickHouse; the programs can be judged without it
+		if images && e.o.Images != nil { // without prefixes too: what was covered before is then no longer
 			if failed = s.readImages(ctx, set); failed == nil {
 				e.mu.Lock()
 				e.imagesAt[org] = s.now

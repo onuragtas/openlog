@@ -32,6 +32,7 @@ sql() { docker exec "$name-pg" psql -U openlog -d openlog -qAt -F ' | ' -c "$1";
 build() { # NOBUILD=1: use what the last run built, so that several can run at once
 	[ "${NOBUILD:-}" != 1 ] || return 0
 	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-security-agent" ./cmd/openlog-security-agent)
+	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/idle" ./test/idle)
 	(cd "$root/agents/infra" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-infra-agent" ./cmd/openlog-infra-agent)
 }
 

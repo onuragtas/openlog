@@ -69,10 +69,11 @@ export const originQuery = () =>
     refetchInterval: SECURITY_REFRESH_MS,
   });
 
-export const originProgramsQuery = (query: OriginFilter) =>
+export const originProgramsQuery = (f: OriginFilter) =>
   queryOptions({
-    queryKey: ["security", "origin", "programs", query],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/origin/programs", { params: { query }, signal })),
+    queryKey: ["security", "origin", "programs", f],
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET("/api/v1/security/origin/programs", { params: { query: { host_id: f.host_id, verdict: f.verdict, q: f.q, limit: f.limit, offset: f.offset } }, signal })),
     placeholderData: keepPreviousData,
     refetchInterval: SECURITY_REFRESH_MS,
   });

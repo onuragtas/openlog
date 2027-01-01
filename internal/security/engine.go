@@ -956,6 +956,8 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
 		{`DELETE FROM security_dmarc_reports WHERE end_at < $1`, dmarcKeep},
+		{`DELETE FROM security_origin_items i USING security_origin_hosts h WHERE h.org_id = i.org_id AND h.host_id = i.host_id AND h.kind = i.kind AND h.reported_at < $1`, originKeep},
+		{`DELETE FROM security_origin_hosts WHERE reported_at < $1`, originKeep},
 		// A build stays as long as something it produced runs, however old it is.
 		{`DELETE FROM security_builds b WHERE received_at < $1 AND NOT EXISTS (SELECT 1 FROM security_origin_items i WHERE b.id IN (i.build_id, i.before_build))`, buildKeep},
 		{`DELETE FROM ingest_liveness WHERE last_at < $1`, 24 * time.Hour},

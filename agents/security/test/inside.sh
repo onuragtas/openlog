@@ -26,7 +26,7 @@ install_unit)
 	;;
 services)
 	# One the CI built, one somebody copied, one of a package, and one that an interpreter runs.
-	s=$(readlink -f "$(command -v sleep)")
+	s=/work/idle
 	mkdir -p /opt/shop /opt/tool /opt/script
 	cp "$s" /opt/shop/api
 	cp "$s" /opt/tool/run && printf 'by hand' >>/opt/tool/run
@@ -38,10 +38,10 @@ services)
 		printf 'Package: vendor-agent\nVersion: 1\nArchitecture: all\nMaintainer: a@example.com\nDescription: test\n' >/tmp/p/DEBIAN/control
 		chmod -R go-w /tmp/p
 		dpkg-deb -b /tmp/p /tmp/p.deb >/dev/null && dpkg -i /tmp/p.deb >/dev/null
-		svc vendor '/opt/vendor/agent infinity'
+		svc vendor /opt/vendor/agent
 	fi
-	svc shop '/opt/shop/api infinity'
-	svc tool '/opt/tool/run infinity'
+	svc shop /opt/shop/api
+	svc tool /opt/tool/run
 	svc script "$(readlink -f "$(command -v python3)") /opt/script/main.py"
 	;;
 replace)

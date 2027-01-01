@@ -70,7 +70,7 @@ list=$(printf '{"image":"%s","digest":"%s"},' "$IMAGE" "$digest")
 
 **Güvenlik → Program kaynağı** altında:
 
-- **Programlar:** `/opt/*/*` gibi yollar. `*` tek bir addır; `/srv/shop/**` altındaki her şeydir.
+- **Programlar:** `/opt/*/*` gibi yollar. `*` tek bir addır; `/srv/shop/**` altındaki her şeydir. Kendi dizinlerinizi yazın: `/opt/**` başkalarının programlarını da kapsar, openlog'un agent'ları dahil.
 - **Image'lar:** kendi image'larınızın adı nasıl başlıyor, örneğin `registry.example.com/shop/`.
 - **Önizleme**'yi seçip kaydedin.
 

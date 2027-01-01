@@ -181,11 +181,18 @@ func TestProgramsSilenceClosesNothing(t *testing.T) {
 	e.sensorTick(time.Minute)
 	e.wantOpen()
 
-	// A build stays as long as what it built runs.
+	// A build stays as long as what it built runs, and the list of a host that is gone does not stay forever.
 	e.advance(buildKeep)
+	e.programs("h1", prog("/opt/shop/api", sum("b"), "shop.service"))
+	e.sensorTick(time.Minute)
 	e.must(e.s.Prune(e.ctx))
 	if n := e.count(`SELECT count(*) FROM security_builds WHERE org_id = $1`, e.org); n != 1 {
 		t.Fatalf("%d builds left", n)
+	}
+	e.advance(originKeep + time.Hour)
+	e.must(e.s.Prune(e.ctx))
+	if n := e.count(`SELECT count(*) FROM security_origin_items WHERE org_id = $1`, e.org); n != 0 {
+		t.Fatalf("%d programs left", n)
 	}
 }
 
@@ -295,4 +302,13 @@ func TestImagesFromTheCI(t *testing.T) {
 	e.advance(originGrace)
 	tick(time.Minute)
 	e.wantOpen("image-unknown-origin/registry.example.com/shop/api", "program-changed/registry.example.com/shop/api")
+	// Nobody asks for images any more.
+	if _, err := e.s.UpdateOriginSettings(e.ctx, e.org, OriginSettings{State: OriginOn, Paths: []string{"/opt/*/*"}}, e.actor); err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range []string{"n1", "n2", "n3", "n4"} {
+		snapshot(h, other)
+	}
+	tick(time.Minute)
+	e.wantOpen()
 }

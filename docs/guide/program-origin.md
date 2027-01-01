@@ -70,7 +70,7 @@ list=$(printf '{"image":"%s","digest":"%s"},' "$IMAGE" "$digest")
 
 Under **Security → Program origin**:
 
-- **Programs:** paths such as `/opt/*/*`. `*` is one name; `/srv/shop/**` is everything below.
+- **Programs:** paths such as `/opt/*/*`. `*` is one name; `/srv/shop/**` is everything below. Name your own directories: `/opt/**` also covers programs of others, openlog's agents among them.
 - **Images:** how your own images begin, such as `registry.example.com/shop/`.
 - Choose **Preview** and save.
 

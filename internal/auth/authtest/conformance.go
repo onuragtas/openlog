@@ -543,7 +543,7 @@ func roleChangeRevokesKeys(t *testing.T, e *Env) {
 
 	revoked, err := e.Svc.UpdateMemberRole(ctx, owner.P, admin.P.UserID, auth.RoleMember, e.Meta)
 	ok(t, err, "admin to member")
-	if got := names(revoked); !slices.Equal(got, []string{"admin", "findings_writer", "scanner", "security_reader", "build_writer"}) {
+	if got := names(revoked); !slices.Equal(got, []string{"admin", "build_writer", "findings_writer", "scanner", "security_reader"}) {
 		t.Errorf("revoked %q", got)
 	}
 	if got := usable(); !slices.Equal(got, []string{"viewer", "member", "of the owner"}) {
