@@ -40,7 +40,7 @@ Bir kez kurarsınız. Bundan sonra infra agent onu kendisiyle birlikte güncelle
 Kendi kullanıcısıyla çalışır; okur, yazmaz, port açmaz, komut almaz. Sunucudaki her dosyayı okuyabilir; hash, sahip, izin ve anahtar parmak izi gönderir, içerik göndermez. Komut satırındaki parolalar, parolaya benzediği sürece, sunucudan çıkmadan
 maskelenir.
 
-Bütçesi bir CPU'nun %2'si ve 100 MB'tır; aşarsa bunu bildirir. Testlerimizde %1,5 CPU ve 30 MB kullandı. Bu testler arm64'te, container içinde koştu; amd64 ve eski kernel'ler için derleniyor ama henüz denenmedi, bu yüzden önce tek bir host'ta dene. Dosyalar her kernel'de izlenir; süreçler ve bağlantılar için kernel 5.8 ya da yenisi gerekir.
+Bütçesi bir CPU'nun %2'si ve 100 MB'tır; aşarsa bunu bildirir. Testlerimizde yarım milyon dosyalı bir sunucuda %1,3 CPU ve 33 MB kullandı. Bu testler arm64'te, container içinde koştu; amd64 ve eski kernel'ler için derleniyor ama henüz denenmedi, bu yüzden önce tek bir host'ta dene. Dosyalar her kernel'de izlenir; süreçler ve bağlantılar için kernel 5.8 ya da yenisi gerekir.
 
 ## İlk hafta {#the-first-week}
 

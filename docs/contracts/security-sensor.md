@@ -235,7 +235,8 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 | this sensor with an older server, which knows 13 of the attacks | each a finding within 60 s | | |
 | the package under systemd, with the sandbox of §2 | runs, sees both kinds | | runs, sees both kinds |
 
-@@
+**Budget on a full host.** 73 minutes as the packaged service, with everything switched on, on a host with Docker, 9 containers, three databases, 530 000 files, 40 programs of 41 MB without a package and 10 program starts a second: 1.25% of a CPU on average after the first 3 minutes, 1.7% in the highest
+minute, 1.4% during the hourly walk, and at most 33 MB. The first 2 minutes took 9%, which is what the first walk is allowed (§4). In an earlier run the minute after the start was 2.1%, and the sensor said so; the first hashing of programs has counted as a part of the start since.
 
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
 millions of files; a first installation through `security_agent.mode: auto` (updates are tested under systemd by `agents/infra/test/update/component.sh`). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.

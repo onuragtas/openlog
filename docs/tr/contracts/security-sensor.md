@@ -229,11 +229,12 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 | sensör durduruldu → `openlog.sensor-silent` (sınır 5 dk) | 205 sn | 211 sn | 211 sn |
 | sıradan güncelleme, yeniden kurulum ve yeni paketler | bulgu yok | bulgu yok | bulgu yok |
 | openlog'a ulaşılamıyor, arada sensör öldürüldü | kayıp yok | | |
-| 8 dakika boyunca saniyede 280 program | bir CPU'nun %1,5'i, 30 MB | | |
+| 5 dakika boyunca saniyede 280 program | bir CPU'nun %1,1'i, 43 MB | | |
+| bu sensör, saldırıların 13'ünü bilen eski bir sunucuyla | her biri 60 sn içinde bulgu | | |
 | systemd altında paket, §2'deki sandbox ile | çalışıyor, iki türü de görüyor | | çalışıyor, iki türü de görüyor |
 
-Bu çalıştırmaların birinde sensör bütçesini bir dakika aştı (bir CPU'nun %2,1'i) ve bunu bildirdi (`openlog.sensor-degraded`, orta). Hangi testin yol açtığı kaydedilmedi; güncelleme testi yalnız dosya ve süreç
-bulgularına bakar.
+**Dolu bir sunucuda bütçe.** Paketteki servis olarak, her şey açıkken 73 dakika; Docker, 9 container, üç veritabanı, 530 000 dosya, hiçbir paketin olmayan 41 MB'lık 40 program ve saniyede 10 program başlatma olan bir sunucuda: ilk 3 dakikadan sonra ortalama bir CPU'nun %1,25'i, en yüksek dakikada %1,7,
+saatlik gezi sırasında %1,4 ve en çok 33 MB. İlk 2 dakika %9 kullandı; ilk geziye izin verilen budur (§4). Daha önceki bir çalıştırmada başlangıçtan sonraki dakika %2,1'di ve sensör bunu bildirdi; programların ilk hash'lenmesi o zamandan beri başlangıçtan sayılır.
 
 **Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
 dosyalı büyük bir sunucu; `security_agent.mode: auto` ile ilk kurulum (güncelleme, systemd altında `agents/infra/test/update/component.sh` ile denenir). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.
