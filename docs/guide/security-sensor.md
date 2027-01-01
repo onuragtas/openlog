@@ -35,7 +35,7 @@ In openlog, the host appears under **Security → Sensors** within a minute. Fin
 It runs as its own user, reads and never writes, opens no port and takes no commands. It can read every file on the host, and it sends hashes, owners, modes and key fingerprints, never contents. Passwords in command lines are masked before they leave the host, as
 far as they look like one.
 
-It stays below 2% of one CPU and 100 MB. Files are watched on every kernel; processes and connections need kernel 5.8 or newer.
+Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our tests it used 1.5% and 30 MB. Those tests ran in containers on arm64; on amd64 and on older kernels it is built but not tested yet, so try it on one host first. Files are watched on every kernel; processes and connections need kernel 5.8 or newer.
 
 ## The first week
 

@@ -187,6 +187,8 @@ RELEASE_IMAGE ?=
 # Extra build-index arguments, e.g. "--entry 0.3.0=https://…/v0.3.0/manifest.json".
 RELEASE_INDEX_ARGS ?=
 RELEASE_ARCHES ?= amd64 arm64
+# 1: release-local takes the backend archives already in $(RELEASE_DIR) (release.yml builds them in their own job).
+RELEASE_SKIP_BACKEND ?= 0
 # 1: fail instead of skipping the charts when neither helm nor Docker is available (CI).
 RELEASE_REQUIRE_HELM ?= 0
 HELM ?= helm
@@ -227,7 +229,7 @@ go-agent-release-check:
 go-agent-verify:
 	scripts/go-agent-release.sh verify
 
-release-local: release-check release-agent release-packages release-ebpf-packages release-security-packages release-backend release-helm release-compose release-manifest release-index
+release-local: release-check release-agent release-packages release-ebpf-packages release-security-packages $(if $(filter 1,$(RELEASE_SKIP_BACKEND)),,release-backend) release-helm release-compose release-manifest release-index
 	@rm -rf $(RELEASE_STAGE)
 	@echo "release $(VERSION) ready in $(RELEASE_DIR)"; ls -l $(RELEASE_DIR)
 

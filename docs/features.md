@@ -546,8 +546,8 @@ or local time of day. Without a match, the alert rule's own channels are notifie
 Mute windows with recurrence, in your timezone, with DST handled, scoped to all rules or to one condition —
 plus **holiday calendars**, named date lists that a recurring mute skips.
 
-Delivery is exactly-once per transition: evaluation runs under a PostgreSQL lease with fencing, so two
-replicas cannot both page you.
+Every transition is evaluated once: evaluation runs under a PostgreSQL lease with fencing, so two replicas cannot both page
+you. Delivery is at least once: if openlog dies while it sends, the message can arrive twice.
 
 ---
 
@@ -566,8 +566,8 @@ e-mail and password rather than a single button.
 
 ![Members](images/settings-members.png)
 
-Four roles, invitations that expire after 7 days, and an honest note that invitations are not e-mailed yet —
-you send the link.
+Four roles, and invitations that expire after 7 days. They are e-mailed when SMTP is configured; without it you send the
+link yourself.
 
 ![License keys](images/settings-license-keys.png)
 
@@ -619,7 +619,8 @@ projection to period end, per-signal breakdown with retention, and CSV or JSON e
 
 ![Status page](images/settings-status-page.png)
 
-Publish incidents and maintenance windows to a public status page; component health and uptime come from
+Publish incidents and maintenance windows of your openlog installation to a public status page (off by default). Its components are
+fixed: ingest, query API, alerting and processing; you cannot add your own services. Component health and uptime come from
 automatic checks.
 
 ---

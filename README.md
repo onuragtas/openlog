@@ -238,7 +238,7 @@ More options: [deploy/compose/README.md](deploy/compose/README.md).
 | [`agents/java`](agents/java) | Java APM agent `openlog-javaagent.jar` (OpenTelemetry Java agent distribution, Apache-2.0) |
 | [`agents/dotnet`](agents/dotnet) | .NET APM agent, NuGet `OpenLog.Agent` (OpenTelemetry .NET distribution, Apache-2.0) |
 | [`agents/python`](agents/python) | Python APM agent, PyPI `openlog-agent` (OpenTelemetry Python distribution, Apache-2.0) |
-| [`agents/php`](agents/php) | PHP APM agent (C extension, in development, Apache-2.0) |
+| [`agents/php`](agents/php) | PHP APM agent (C extension, PHP 7.1–8.4, Apache-2.0) |
 | [`agents/ebpf`](agents/ebpf) | Whole-host CPU profiler (eBPF, Linux only; installed by default, `--no-ebpf-profiler` opts out, Apache-2.0) |
 | [`agents/security`](agents/security) | Security sensor: file integrity, processes and outgoing connections (Linux only, optional: `--with-security-agent`, Apache-2.0) |
 | `libs/release` | Release manifests and signatures shared by agents and backend (Apache-2.0) |

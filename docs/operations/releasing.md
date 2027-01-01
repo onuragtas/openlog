@@ -165,8 +165,10 @@ Commit with `[skip release]` in the message so the preparation push is not relea
    `ghcr.io/onuragtas/openlog:<v>` (and `:latest` for stable), outputs the digest. In parallel,
    `php-agent-artifacts` builds the PHP agent artifacts and `java-agent-jar` the Java agent jar
    (see [Java agent jar](#java-agent-jar)); both are handed to `release` as workflow artifacts.
-4. `release` – `make web`, collects previous releases that have a `manifest.json` via the GitHub API,
-   `make release-local VERSION=<v> RELEASE_IMAGE=ghcr.io/onuragtas/openlog@<digest> …`
+   `extra-images` builds the renderer and scanner images, and `backend-archives` the web UI and the backend archives (apart from
+   `release`, so that npm packages never run on the machine that holds the signing key).
+4. `release` – collects previous releases that have a `manifest.json` via the GitHub API,
+   `make release-local VERSION=<v> RELEASE_SKIP_BACKEND=1 RELEASE_IMAGE=ghcr.io/onuragtas/openlog@<digest> …`
    (build → sign → `verify --check-artifacts` → index over all releases → sign → verify), installs
    the amd64 deb/rpm in containers, creates the GitHub release as a draft, uploads everything and
    publishes it (stable: marked *latest*; beta: pre-release). For a beta, `index.json(.sig)` is also

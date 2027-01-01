@@ -12,7 +12,7 @@ Background: [plan §5](../plan/09-releases-updates.md), [contract §5–§6](../
 | Rule | What it means for you |
 |---|---|
 | One product version | Image, chart, UI and agents share `X.Y.Z`. Every binary reports it: `-version`, `/readyz` body (`"version"`), `GET /api/v1/version`, and the `X-Openlog-Version` header on every ingest, api and admin response (gRPC: `x-openlog-version` header metadata). |
-| `N` and `N+1` run together | During a rolling update pods of both versions share Kafka, ClickHouse and PostgreSQL. This is tested in CI (`make mixed-version`). |
+| `N` and `N+1` run together | During a rolling update pods of both versions share Kafka, ClickHouse and PostgreSQL. `make mixed-version` tests it; no CI workflow runs it yet. |
 | Migrations are `expand` or `contract` | Every file in `migrations/postgres` and `schema/clickhouse` starts with `-- openlog:phase expand` or `-- openlog:phase contract`. Expand changes (new tables, nullable columns) are safe for the previous release and run **before** new code starts. Contract changes (drops, renames) declare `-- openlog:requires-all-at-least <version>` and run only when no older instance is alive. |
 | Upgrade path | A release's manifest may require `compatibility.min_upgrade_from`; older installations must upgrade through an intermediate release. `openlog-updater` picks that intermediate release automatically. |
 | Downgrades | Allowed down to the manifest's `rollback_floor` only because expand migrations stay; contract migrations of the newer release may already have run, so prefer restoring the backup for a real downgrade. |
@@ -418,11 +418,22 @@ Telemetry lives in ClickHouse and Kafka volumes, which upgrades never delete; ex
 
 ```sh
 cd deploy/compose
-docker compose stop openlog
-docker compose exec -T postgres pg_restore -U openlog -d openlog --clean --if-exists < backups/openlog-20260913T030000Z-0.9.0.dump
-sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<previous image>|' .env
+docker compose stop openlog openlog-updater
+docker compose exec -T postgres pg_restore --list < backups/openlog-20260913T030000Z-0.9.0.dump > /dev/null && echo "readable"
+docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
+  -c 'DROP DATABASE openlog WITH (FORCE)' -c 'CREATE DATABASE openlog OWNER openlog'
+docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error < backups/openlog-20260913T030000Z-0.9.0.dump
+sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<image of the version in the file name>|' .env
 docker compose up -d openlog
 ```
+
+Restore into an empty database, as above. `pg_restore --clean` into the existing one fails as soon as a newer release added a
+table that refers to an older one, and leaves a mix of both states. `DROP DATABASE` deletes the current users, keys, rules and
+dashboards for good: go on only after the second command printed "readable". Start `openlog-updater` again when you want
+updates; with `OPENLOG_UPDATER_MODE=auto` it installs the newer release again.
+
+The backups are on the same disk as the database, hold no telemetry and not `.env` (without `OPENLOG_SECRETS_KEY` stored
+passwords cannot be decrypted). Copy both to another machine regularly.
 
 Restoring a dump taken before an upgrade also restores `schema_migrations` of that time, so migrations
 of the newer release run again on the next upgrade.

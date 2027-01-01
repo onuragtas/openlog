@@ -853,7 +853,15 @@ jobs:
           java-version: "21"
           cache: gradle
       - name: Java agent jar (component java-agent, like release.yml)
-        run: JAVA_BUILD=local agents/java/scripts/release-jar.sh "$DRYRUN_VERSION" "dist/v$DRYRUN_VERSION"
+        env:
+          RUN_TESTS: "0" # the java-agent job runs them
+        run: |
+          # Maven Central answers 429 now and then
+          for i in 1 2 3; do
+            JAVA_BUILD=local agents/java/scripts/release-jar.sh "$DRYRUN_VERSION" "dist/v$DRYRUN_VERSION" && exit 0
+            sleep $((i * 30))
+          done
+          exit 1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "22"
@@ -900,10 +908,9 @@ jobs:
     # No `needs`: it is the longest job, and waiting for another one only moves the end of every release by that much.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    # Optional: needs the full compose stack; a failure does not fail the workflow.
+    # Gates the release like every other job.
     # The other long suites (integration tags, Playwright, updater acceptance, installer, TLS, tiered storage, SSO) run in
     # .github/workflows/long-tests.yml, which never gates a release (docs/operations/ci.md).
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0

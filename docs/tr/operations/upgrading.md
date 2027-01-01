@@ -12,7 +12,7 @@ Arka plan: [plan §5](https://github.com/onuragtas/openlog/blob/master/docs/plan
 | Kural | Senin için anlamı |
 |---|---|
 | Tek ürün sürümü | Image, chart, arayüz ve ajanlar aynı `X.Y.Z` sürümünü paylaşır. Her binary bunu bildirir: `-version`, `/readyz` gövdesi (`"version"`), `GET /api/v1/version` ve her ingest, api ve admin cevabındaki `X-Openlog-Version` header'ı (gRPC: `x-openlog-version` header metadata'sı). |
-| `N` ve `N+1` birlikte çalışır | Rolling update sırasında iki sürümün pod'ları aynı Kafka, ClickHouse ve PostgreSQL'i paylaşır. Bu, CI'da test edilir (`make mixed-version`). |
+| `N` ve `N+1` birlikte çalışır | Rolling update sırasında iki sürümün pod'ları aynı Kafka, ClickHouse ve PostgreSQL'i paylaşır. Bunu `make mixed-version` test eder; henüz hiçbir CI workflow'u çalıştırmıyor. |
 | Migration'lar `expand` veya `contract` olur | `migrations/postgres` ve `schema/clickhouse` altındaki her dosya `-- openlog:phase expand` veya `-- openlog:phase contract` ile başlar. Expand değişiklikleri (yeni tablolar, nullable kolonlar) önceki sürüm için güvenlidir ve yeni kod başlamadan **önce** çalışır. Contract değişiklikleri (silme, yeniden adlandırma) `-- openlog:requires-all-at-least <version>` bildirir ve yalnızca daha eski bir instance ayakta değilken çalışır. |
 | Güncelleme yolu | Bir sürümün manifest'i `compatibility.min_upgrade_from` şartı koyabilir; daha eski kurulumların araya bir sürüm alarak güncellemesi gerekir. `openlog-updater` bu ara sürümü kendisi seçer. |
 | Sürüm düşürme | Yalnızca manifest'in `rollback_floor` değerine kadar izinlidir, çünkü expand migration'lar yerinde kalır; yeni sürümün contract migration'ları çalışmış olabilir, bu yüzden gerçek bir sürüm düşürme için yedekten dönmeyi tercih et. |
@@ -411,11 +411,22 @@ Telemetri, güncellemelerin asla silmediği ClickHouse ve Kafka volume'larındad
 
 ```sh
 cd deploy/compose
-docker compose stop openlog
-docker compose exec -T postgres pg_restore -U openlog -d openlog --clean --if-exists < backups/openlog-20260913T030000Z-0.9.0.dump
-sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<previous image>|' .env
+docker compose stop openlog openlog-updater
+docker compose exec -T postgres pg_restore --list < backups/openlog-20260913T030000Z-0.9.0.dump > /dev/null && echo "okunuyor"
+docker compose exec -T postgres psql -U openlog -d postgres -v ON_ERROR_STOP=1 \
+  -c 'DROP DATABASE openlog WITH (FORCE)' -c 'CREATE DATABASE openlog OWNER openlog'
+docker compose exec -T postgres pg_restore -U openlog -d openlog --exit-on-error < backups/openlog-20260913T030000Z-0.9.0.dump
+sed -i.bak 's|^OPENLOG_IMAGE=.*|OPENLOG_IMAGE=<dosya adındaki sürümün image'ı>|' .env
 docker compose up -d openlog
 ```
+
+Yukarıdaki gibi boş bir veritabanına geri yükle. Mevcut veritabanının üstüne `pg_restore --clean`, daha yeni bir sürüm eski
+tablolara bağlı bir tablo eklediyse hata verir ve iki durumun karışımını bırakır. `DROP DATABASE` şu anki kullanıcıları,
+anahtarları, kuralları ve dashboard'ları kalıcı olarak siler: ikinci komut "okunuyor" yazmadan devam etme. Yeniden güncelleme
+istediğinde `openlog-updater`'ı başlat; `OPENLOG_UPDATER_MODE=auto` ise yeni sürümü tekrar kurar.
+
+Yedekler veritabanıyla aynı disktedir; telemetriyi ve `.env` dosyasını içermez (`OPENLOG_SECRETS_KEY` olmadan kayıtlı parolalar
+çözülemez). İkisini de düzenli olarak başka bir makineye kopyala.
 
 Güncellemeden önce alınmış bir dump'ı geri yüklemek, o zamanki `schema_migrations` tablosunu da geri yükler, yani yeni sürümün
 migration'ları sonraki güncellemede yeniden çalışır.

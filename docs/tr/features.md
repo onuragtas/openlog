@@ -503,7 +503,7 @@ alarm kuralının kendi kanallarına bildirilir.
 Tekrarlı, senin saat diliminde, yaz saati uygulaması hesaba katılmış, tüm kurallara veya tek bir koşula uygulanan sessize alma pencereleri; ayrıca tekrarlı
 bir sessize almanın atladığı adlandırılmış tarih listeleri olan **tatil takvimleri**.
 
-Teslimat her geçiş için tam olarak bir kezdir: değerlendirme fencing'li bir PostgreSQL lease'i altında çalışır, yani iki replika sana birden bildirim gönderemez.
+Her geçiş bir kez değerlendirilir: değerlendirme fencing'li bir PostgreSQL lease'i altında çalışır, yani iki replika sana birden bildirim gönderemez. Teslimat en az bir kezdir: openlog gönderirken ölürse mesaj iki kez gelebilir.
 
 ---
 
@@ -520,7 +520,7 @@ Tüm organizasyonlardaki hesabın, kendin için bir veri talebi ve tek bir buton
 
 ![Üyeler](../images/settings-members.png)
 
-Dört rol, 7 gün sonra süresi dolan davetler ve davetlerin henüz e-postayla gönderilmediğine dair dürüst bir not: bağlantıyı sen gönderirsin.
+Dört rol, 7 gün sonra süresi dolan davetler. SMTP ayarlıysa davet e-postayla gider, değilse bağlantıyı sen gönderirsin.
 
 ![Lisans anahtarları](../images/settings-license-keys.png)
 
@@ -567,7 +567,7 @@ döküm ve CSV veya JSON dışa aktarma.
 
 ![Durum sayfası](../images/settings-status-page.png)
 
-Incident'ları ve bakım pencerelerini herkese açık bir durum sayfasında yayınla; bileşen sağlığı ve uptime otomatik kontrollerden gelir.
+openlog kurulumunun incident'larını ve bakım pencerelerini herkese açık bir durum sayfasında yayınla (varsayılan kapalı). Bileşenler sabittir: ingest, sorgu API'si, alarm ve işleme; kendi servislerini ekleyemezsin. Bileşen sağlığı ve uptime otomatik kontrollerden gelir.
 
 ---
 

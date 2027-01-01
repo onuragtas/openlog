@@ -4,7 +4,7 @@
 
 | Workflow | Tetikleyici | Release'i engeller mi | İçerik |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | master'a push, pull request'ler | evet (`release-tag` her job'ı bekler) | Her modülün Go vet/test'i (kök, `libs/release`, `agents/infra`, `agents/infra/test/identity`: gerçek ajan gerçek ingest'e karşı, `terraform`), ajanlar (infra macOS/Windows, Go, PHP, Node, Python, Java, .NET), web typecheck/lint/Vitest/build, Helm, shellcheck/actionlint, release dry run (paketler, `install.sh`). `make e2e` master push'larında `continue-on-error` ile çalışır |
+| `.github/workflows/ci.yml` | master'a push, pull request'ler | evet (`release-tag`, release'in içindekileri derleyen ve test eden job'ları bekler; mobile, browser, Dart, Swift, Kotlin ve Unity hariç) | Her modülün Go vet/test'i (kök, `libs/release`, `agents/infra`, `agents/infra/test/identity`: gerçek ajan gerçek ingest'e karşı, `terraform`), ajanlar (infra macOS/Windows, Go, PHP, Node, Python, Java, .NET), web typecheck/lint/Vitest/build, Helm, shellcheck/actionlint, release dry run (paketler, `install.sh`). `make e2e` master push'larında çalışır ve hata verirse release'i durdurur |
 | `.github/workflows/long-tests.yml` | master'a push (yalnızca doküman değişikliği değilse), her gece 02:17 UTC, elle | hayır | aşağıdaki uzun Docker test takımları |
 | `.github/workflows/release.yml` | yeni bir tag için `release-tag` tarafından veya elle başlatılır | — | release'i derler, imzalar ve yayınlar ([releasing.md](/tr/operations/releasing)) |
 
