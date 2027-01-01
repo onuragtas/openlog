@@ -14134,6 +14134,330 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect. Install it with the command under Add data in the web console.'**
   String get hostNoSensorHint;
+
+  /// No description provided for @invNetworkNeighbor.
+  ///
+  /// In en, this message translates to:
+  /// **'Network neighbours'**
+  String get invNetworkNeighbor;
+
+  /// No description provided for @securityScanDiscovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is on a network'**
+  String get securityScanDiscovery;
+
+  /// No description provided for @machinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Machines without an agent'**
+  String get machinesTitle;
+
+  /// No description provided for @machinesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your hosts already know these machines: they are in a neighbour table or at the other end of a connection. An entry closes by itself when its agent reports.'**
+  String get machinesIntro;
+
+  /// No description provided for @machinesReporting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} host reported its neighbours in the last 24 hours.} other{{count} hosts reported their neighbours in the last 24 hours.}}'**
+  String machinesReporting(int count);
+
+  /// No description provided for @machinesSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Address, name or hardware address'**
+  String get machinesSearch;
+
+  /// No description provided for @machinesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Every machine your hosts know has an agent.'**
+  String get machinesEmpty;
+
+  /// No description provided for @machinesEmptyFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'No machine matches.'**
+  String get machinesEmptyFiltered;
+
+  /// No description provided for @machinesNobodyLooks.
+  ///
+  /// In en, this message translates to:
+  /// **'No host reports its neighbours yet. It needs an up-to-date infra agent on Linux.'**
+  String get machinesNobodyLooks;
+
+  /// No description provided for @machinesAlertNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Report new machines as findings'**
+  String get machinesAlertNew;
+
+  /// No description provided for @machinesAlertNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium severity. What turns up in the first 7 days is not reported.'**
+  String get machinesAlertNewHint;
+
+  /// No description provided for @machinesLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning until {time}'**
+  String machinesLearning(String time);
+
+  /// No description provided for @machinesWithoutSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} Linux hosts have no security sensor'**
+  String machinesWithoutSensor(int count, int total);
+
+  /// No description provided for @machineStateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get machineStateAll;
+
+  /// No description provided for @machineStateNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get machineStateNew;
+
+  /// No description provided for @machineStateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install an agent'**
+  String get machineStateInstall;
+
+  /// No description provided for @machineStateCannotInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot have one'**
+  String get machineStateCannotInstall;
+
+  /// No description provided for @machineStateNotOurs.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ours'**
+  String get machineStateNotOurs;
+
+  /// No description provided for @machineStateIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored'**
+  String get machineStateIgnored;
+
+  /// No description provided for @machineStateClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Has an agent now'**
+  String get machineStateClosed;
+
+  /// No description provided for @machineDecideCannotInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot have an agent'**
+  String get machineDecideCannotInstall;
+
+  /// No description provided for @machineDecideIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore until a date'**
+  String get machineDecideIgnore;
+
+  /// No description provided for @machineDecideNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the decision back'**
+  String get machineDecideNew;
+
+  /// No description provided for @machineDecide.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{What happens with {count} machine?} other{What happens with {count} machines?}}'**
+  String machineDecide(int count);
+
+  /// No description provided for @machineChooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get machineChooseDate;
+
+  /// No description provided for @machineReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get machineReason;
+
+  /// No description provided for @machineReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it cannot have one'**
+  String get machineReasonRequired;
+
+  /// No description provided for @machineApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get machineApply;
+
+  /// No description provided for @machineSystemNetworkDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Network device'**
+  String get machineSystemNetworkDevice;
+
+  /// No description provided for @machineSystemPrinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer'**
+  String get machineSystemPrinter;
+
+  /// No description provided for @machineGuessPossible.
+  ///
+  /// In en, this message translates to:
+  /// **'Possibly {system}'**
+  String machineGuessPossible(String system);
+
+  /// No description provided for @machineGuessUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of system not known'**
+  String get machineGuessUnknown;
+
+  /// No description provided for @machineReasonSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH says: {detail}'**
+  String machineReasonSsh(String detail);
+
+  /// No description provided for @machineReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Its page is called: {detail}'**
+  String machineReasonTitle(String detail);
+
+  /// No description provided for @machineReasonPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ports: {detail}'**
+  String machineReasonPorts(String detail);
+
+  /// No description provided for @machineReasonGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'A host sends its traffic through it'**
+  String get machineReasonGateway;
+
+  /// No description provided for @machinePageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page title: {title}'**
+  String machinePageTitle(String title);
+
+  /// No description provided for @machineCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate for {names}'**
+  String machineCertificate(String names);
+
+  /// No description provided for @machineAlsoAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Also seen at {addresses}'**
+  String machineAlsoAt(String addresses);
+
+  /// No description provided for @machineRandomMac.
+  ///
+  /// In en, this message translates to:
+  /// **'made up, as phones and containers do'**
+  String get machineRandomMac;
+
+  /// No description provided for @machineSeenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen by {who}'**
+  String machineSeenBy(String who);
+
+  /// No description provided for @machineScannerIn.
+  ///
+  /// In en, this message translates to:
+  /// **'the scanner in {network}'**
+  String machineScannerIn(String network);
+
+  /// No description provided for @machineMore.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String machineMore(int count);
+
+  /// No description provided for @machineViaNeighbor.
+  ///
+  /// In en, this message translates to:
+  /// **'on its network'**
+  String get machineViaNeighbor;
+
+  /// No description provided for @machineViaConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'connected'**
+  String get machineViaConnection;
+
+  /// No description provided for @machineViaProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'scan'**
+  String get machineViaProbe;
+
+  /// No description provided for @machineSortAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get machineSortAddress;
+
+  /// No description provided for @machineSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get machineSortName;
+
+  /// No description provided for @machineSortFirstSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'First seen'**
+  String get machineSortFirstSeen;
+
+  /// No description provided for @machineSortLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen'**
+  String get machineSortLastSeen;
+
+  /// No description provided for @machineIgnoredUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored until {time}'**
+  String machineIgnoredUntil(String time);
+
+  /// No description provided for @machineInstallCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the install command in the web console'**
+  String get machineInstallCommand;
+
+  /// No description provided for @machineNoAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no openlog agent for this kind of system.'**
+  String get machineNoAgent;
+
+  /// No description provided for @machineOpenHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the host'**
+  String get machineOpenHost;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

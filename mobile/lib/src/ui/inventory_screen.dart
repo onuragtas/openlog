@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'machines_screen.dart';
 import 'sections_screen.dart';
 
 /// The categories the web offers, in its order, with its words. Mobile and web
@@ -18,6 +19,7 @@ const inventoryCategories = <String>[
   'systemd_unit',
   'kernel_module',
   'network_interface',
+  'network_neighbor',
   'mount',
   'user',
   'launchd_service',
@@ -34,6 +36,7 @@ String inventoryCategoryLabel(L l, String category) => switch (category) {
   'systemd_unit' => l.invSystemdUnit,
   'kernel_module' => l.invKernelModule,
   'network_interface' => l.invNetworkInterface,
+  'network_neighbor' => l.invNetworkNeighbor,
   'mount' => l.invMount,
   'user' => l.invUser,
   'launchd_service' => l.invLaunchdService,
@@ -70,12 +73,30 @@ class InventoryBody extends StatelessWidget {
       emptyTitle: (l) => l.inventoryEmpty,
       header: ListenableBuilder(
         listenable: c,
-        builder: (context, _) => _CategoryPicker(
-          category: c.category,
-          onChanged: (v) {
-            c.category = v;
-            c.refresh();
-          },
+        builder: (context, _) => Column(
+          children: [
+            ListTile(
+              key: const Key('inventory-machines'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.devices_other_outlined),
+              title: Text(L.of(context).machinesTitle),
+              trailing: const Icon(Icons.chevron_right, size: 18),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      MachinesScreen(session: session, sections: sections),
+                ),
+              ),
+            ),
+            _CategoryPicker(
+              category: c.category,
+              onChanged: (v) {
+                c.category = v;
+                c.refresh();
+              },
+            ),
+          ],
         ),
       ),
       card: (context, item) => _ItemRow(item: item),

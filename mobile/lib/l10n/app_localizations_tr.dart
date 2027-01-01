@@ -8055,4 +8055,211 @@ class LTr extends L {
   @override
   String get hostNoSensorHint =>
       'Yukarıdaki bulgular sistem logundan ve taramalardan gelir. Sensör ayrıca değişen SSH anahtarlarını, sudo kurallarını, servisleri ve cron işlerini, başlayan programları ve nereye bağlandıklarını görür. Web konsolundaki Veri ekle sayfasında yazan komutla kurulur.';
+
+  @override
+  String get invNetworkNeighbor => 'Ağ komşuları';
+
+  @override
+  String get securityScanDiscovery => 'Ağda kimler var';
+
+  @override
+  String get machinesTitle => 'Agent\'ı olmayan makineler';
+
+  @override
+  String get machinesIntro =>
+      'Sunucularınız bu makineleri zaten tanıyor: komşu tablosunda ya da bir bağlantının öbür ucundalar. Agent\'ı veri gönderince kayıt kendiliğinden kapanır.';
+
+  @override
+  String machinesReporting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Son 24 saatte $count sunucu komşularını bildirdi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get machinesSearch => 'Adres, ad ya da donanım adresi';
+
+  @override
+  String get machinesEmpty =>
+      'Sunucularınızın tanıdığı her makinede agent var.';
+
+  @override
+  String get machinesEmptyFiltered => 'Eşleşen makine yok.';
+
+  @override
+  String get machinesNobodyLooks =>
+      'Henüz hiçbir sunucu komşularını bildirmiyor. Bunun için Linux\'ta güncel infra agent gerekir.';
+
+  @override
+  String get machinesAlertNew => 'Yeni makineleri bulgu olarak bildir';
+
+  @override
+  String get machinesAlertNewHint =>
+      'Önemi orta. İlk 7 günde ortaya çıkanlar bildirilmez.';
+
+  @override
+  String machinesLearning(String time) {
+    return 'Öğrenme süresinin sonu: $time';
+  }
+
+  @override
+  String machinesWithoutSensor(int count, int total) {
+    return '$total Linux sunucusundan $count tanesinde güvenlik sensörü yok';
+  }
+
+  @override
+  String get machineStateAll => 'Hepsi';
+
+  @override
+  String get machineStateNew => 'Yeni';
+
+  @override
+  String get machineStateInstall => 'Agent kurulacak';
+
+  @override
+  String get machineStateCannotInstall => 'Kurulamaz';
+
+  @override
+  String get machineStateNotOurs => 'Bizim değil';
+
+  @override
+  String get machineStateIgnored => 'Yok sayılıyor';
+
+  @override
+  String get machineStateClosed => 'Artık agent\'ı var';
+
+  @override
+  String get machineDecideCannotInstall => 'Agent kurulamaz';
+
+  @override
+  String get machineDecideIgnore => 'Bir tarihe kadar yok say';
+
+  @override
+  String get machineDecideNew => 'Kararı geri al';
+
+  @override
+  String machineDecide(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count makine için ne yapılsın?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get machineChooseDate => 'Tarih seçin';
+
+  @override
+  String get machineReason => 'Not (isteğe bağlı)';
+
+  @override
+  String get machineReasonRequired => 'Neden kurulamıyor?';
+
+  @override
+  String get machineApply => 'Uygula';
+
+  @override
+  String get machineSystemNetworkDevice => 'Ağ cihazı';
+
+  @override
+  String get machineSystemPrinter => 'Yazıcı';
+
+  @override
+  String machineGuessPossible(String system) {
+    return '$system olabilir';
+  }
+
+  @override
+  String get machineGuessUnknown => 'Sistem türü bilinmiyor';
+
+  @override
+  String machineReasonSsh(String detail) {
+    return 'SSH karşılaması: $detail';
+  }
+
+  @override
+  String machineReasonTitle(String detail) {
+    return 'Sayfasının adı: $detail';
+  }
+
+  @override
+  String machineReasonPorts(String detail) {
+    return 'Açık portlar: $detail';
+  }
+
+  @override
+  String get machineReasonGateway => 'Bir sunucunun trafiği buradan geçiyor';
+
+  @override
+  String machinePageTitle(String title) {
+    return 'Sayfa başlığı: $title';
+  }
+
+  @override
+  String machineCertificate(String names) {
+    return 'Sertifikadaki adlar: $names';
+  }
+
+  @override
+  String machineAlsoAt(String addresses) {
+    return 'Görüldüğü diğer adresler: $addresses';
+  }
+
+  @override
+  String get machineRandomMac =>
+      'uydurulmuş; telefonlar ve container\'lar böyle yapar';
+
+  @override
+  String machineSeenBy(String who) {
+    return 'Gören: $who';
+  }
+
+  @override
+  String machineScannerIn(String network) {
+    return 'tarayıcı, $network ağında';
+  }
+
+  @override
+  String machineMore(int count) {
+    return 've $count tane daha';
+  }
+
+  @override
+  String get machineViaNeighbor => 'aynı ağda';
+
+  @override
+  String get machineViaConnection => 'bağlantı';
+
+  @override
+  String get machineViaProbe => 'tarama';
+
+  @override
+  String get machineSortAddress => 'Adres';
+
+  @override
+  String get machineSortName => 'Ad';
+
+  @override
+  String get machineSortFirstSeen => 'İlk görülme';
+
+  @override
+  String get machineSortLastSeen => 'Son görülme';
+
+  @override
+  String machineIgnoredUntil(String time) {
+    return '$time tarihine kadar yok sayılıyor';
+  }
+
+  @override
+  String get machineInstallCommand => 'Kurulum komutunu web konsolunda göster';
+
+  @override
+  String get machineNoAgent => 'Bu tür sistem için openlog agent\'ı yok.';
+
+  @override
+  String get machineOpenHost => 'Sunucuyu aç';
 }

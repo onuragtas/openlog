@@ -339,6 +339,7 @@ const knownInventoryCategories = [
   'windows_service',
   'kernel_module',
   'network_interface',
+  'network_neighbor',
   'mount',
   'user',
   'discovered_service',

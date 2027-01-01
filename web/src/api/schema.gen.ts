@@ -7035,6 +7035,16 @@ export interface components {
         };
         /** @enum {string} */
         MachineState: "new" | "install" | "cannot_install" | "not_ours" | "ignored";
+        HostsWithoutSensor: {
+            hosts: {
+                host_id: string;
+                host_name: string;
+                /** Format: date-time */
+                last_seen_at: string;
+            }[];
+            /** @description All Linux hosts that reported */
+            linux_hosts: number;
+        };
         DiscoveryStatus: {
             /** @description New machines are reported as findings */
             alert_new: boolean;
@@ -18442,16 +18452,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        hosts: {
-                            host_id: string;
-                            host_name: string;
-                            /** Format: date-time */
-                            last_seen_at: string;
-                        }[];
-                        /** @description All Linux hosts that reported */
-                        linux_hosts: number;
-                    };
+                    "application/json": components["schemas"]["HostsWithoutSensor"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

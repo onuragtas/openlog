@@ -3485,20 +3485,7 @@ paths:
           description: Hosts by name
           content:
             application/json:
-              schema:
-                type: object
-                required: [hosts, linux_hosts]
-                properties:
-                  hosts:
-                    type: array
-                    items:
-                      type: object
-                      required: [host_id, host_name, last_seen_at]
-                      properties:
-                        host_id: { type: string }
-                        host_name: { type: string }
-                        last_seen_at: { type: string, format: date-time }
-                  linux_hosts: { type: integer, description: All Linux hosts that reported }
+              schema: { $ref: "#/components/schemas/HostsWithoutSensor" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -10913,6 +10900,20 @@ components:
         ready: { type: boolean }
         error: { type: string }
     MachineState: { type: string, enum: [new, install, cannot_install, not_ours, ignored] }
+    HostsWithoutSensor:
+      type: object
+      required: [hosts, linux_hosts]
+      properties:
+        hosts:
+          type: array
+          items:
+            type: object
+            required: [host_id, host_name, last_seen_at]
+            properties:
+              host_id: { type: string }
+              host_name: { type: string }
+              last_seen_at: { type: string, format: date-time }
+        linux_hosts: { type: integer, description: All Linux hosts that reported }
     DiscoveryStatus:
       type: object
       required: [alert_new, last_run_at, last_error, reporting_hosts, learning_until]
