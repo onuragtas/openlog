@@ -8351,6 +8351,258 @@ class LTr extends L {
   String get outboundAdd => 'Kuralı ekle';
 
   @override
+  String get securityTabLearning => 'Öğrenme';
+
+  @override
+  String get learningIntro =>
+      'Bazı kurallar yeni olanı bildirir. Önce bir host\'ta neyin normal olduğunu öğrenir ve bu sırada sessiz kalır.';
+
+  @override
+  String learningNotice(int count, String until, String rules) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kural hâlâ neyin normal olduğunu öğreniyor ve yeni olanı henüz bildirmiyor; bitiş: $until: $rules.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learningImmediate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kural baştan beri bildiriyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learningWithoutLog(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Agent\'ı olan $count host sistem logu göndermiyor. Oradaki girişler ve sudo görülemez; agent ayarlarında logs.journald ya da logs.files\'ı açın.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningOpen => 'Öğrenilenleri gör';
+
+  @override
+  String get learningHostWithoutLog =>
+      'Bu host sistem logu göndermiyor; girişler ve sudo ne öğrenilir ne bildirilir. Agent ayarında logs.journald ya da logs.files\'ı açın.';
+
+  @override
+  String learningUntil(String time) {
+    return 'bitiş: $time';
+  }
+
+  @override
+  String learningSince(String time) {
+    return 'tamamlandı: $time';
+  }
+
+  @override
+  String learningEndedAt(String time) {
+    return 'bir kişi bitirdi: $time';
+  }
+
+  @override
+  String learningOnHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host\'ta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningStateStrict => 'Katı';
+
+  @override
+  String get learningStateSilent => 'Bildirmiyor';
+
+  @override
+  String get learningStateLearning => 'Öğreniyor';
+
+  @override
+  String get learningStateLearned => 'Etkin';
+
+  @override
+  String get learningStateWaiting => 'Bekliyor';
+
+  @override
+  String get learningStrictHint => 'Beklenmeyen her şeyi bildirir.';
+
+  @override
+  String get learningSilentHint => 'İzin listesinin alarmları kapalı.';
+
+  @override
+  String get learningLearnedHint => 'Her host\'ta yeni olanı bildirir.';
+
+  @override
+  String get learningWaitingHint =>
+      'Bu kuralın okuduğu veriyi henüz hiçbir host göndermedi.';
+
+  @override
+  String get learningEndRule => 'Öğrenmeyi şimdi bitir';
+
+  @override
+  String get learningEndAll => 'Tüm kurallarda öğrenmeyi bitir';
+
+  @override
+  String get learningEndHost => 'Burada öğrenmeyi bitir';
+
+  @override
+  String get learningEndTitle => 'Öğrenme bitirilsin mi?';
+
+  @override
+  String get learningEndBody =>
+      'Şimdiye kadar görülen normal sayılır; zaten içeride olan birinin yaptıkları da. Bundan sonra yeni olan her şey bildirilir. Önce öğrenilenlere bakın.';
+
+  @override
+  String get learningEndConfirm => 'Yeni olan her şeyi bildir';
+
+  @override
+  String get learningStrict => 'Katı kip';
+
+  @override
+  String learningHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count host öğreniyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningLearned => 'Öğrenilenler';
+
+  @override
+  String get learningLearnedIntro =>
+      'Kuralın bildiği ve bildirmediği şeyler. Buraya ait olmayanı kaldırın: bir daha görüldüğünde bildirilir.';
+
+  @override
+  String get learningNoLearned => 'Burada henüz bir şey öğrenilmedi.';
+
+  @override
+  String get learningSearch => 'Kullanıcı, adres, program ya da host';
+
+  @override
+  String get learningUnknownUser => 'kullanıcı kaydedilmemiş';
+
+  @override
+  String get learningWasReported => 'Yeniyken bildirildi';
+
+  @override
+  String get learningIsExpected => 'Beklenen';
+
+  @override
+  String learningSeen(String first, String last) {
+    return '$first – $last';
+  }
+
+  @override
+  String learningTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learningRemove => 'Kaldır';
+
+  @override
+  String get learningRemoveTitle => 'Yine bildirilsin mi?';
+
+  @override
+  String get learningRemoveBody => 'Bir daha görüldüğünde bildirilir.';
+
+  @override
+  String get expectedTitle => 'Bekledikleriniz';
+
+  @override
+  String get expectedIntro =>
+      'Bunlar hiçbir zaman yeni ya da beklenmeyen diye bildirilmez. Diğer kurallar bunlara da bakar. Giriş listeleri web\'de içe aktarılır.';
+
+  @override
+  String get expectedEmpty => 'Kayıt yok.';
+
+  @override
+  String get expectedActive => 'Geçerli';
+
+  @override
+  String get expectedEnded => 'Bitmiş';
+
+  @override
+  String get expectedNoEnd => 'Süresiz';
+
+  @override
+  String get expectedAddLogin => 'Giriş ekle';
+
+  @override
+  String get expectedAddSudo => 'Sudo kullanımı ekle';
+
+  @override
+  String get expectedThis => 'Bu bekleniyor';
+
+  @override
+  String get expectedMark => 'Beklenen olarak işaretle';
+
+  @override
+  String get expectedFormIntro =>
+      'Bunun ne kadarını kapsadığını söyleyin. Girdiğiniz artık bildirilmez ve kapsadığı açık bulgular kapatılır.';
+
+  @override
+  String get expectedUser => 'Kullanıcı';
+
+  @override
+  String get expectedNetwork => 'Adres ya da ağ';
+
+  @override
+  String get expectedNetworkHint =>
+      '192.0.2.7 ya da 192.0.2.0/24 gibi. Boş bırakılırsa hepsi.';
+
+  @override
+  String get expectedAnyHint => 'Boş bırakılırsa hepsi.';
+
+  @override
+  String get expectedTarget => 'Hangi kullanıcı olarak';
+
+  @override
+  String get expectedCommand => 'Komut';
+
+  @override
+  String get expectedCommandHint =>
+      'Yoluyla birlikte komutun tamamı, örneğin /usr/bin/apt-get *. * herhangi bir metindir. Boş bırakılırsa her komut.';
+
+  @override
+  String expectedWider(String network) {
+    return '$network kullan';
+  }
+
+  @override
+  String get expectedEveryCommand => 'Her komut';
+
+  @override
+  String get expectedHost => 'Host';
+
+  @override
+  String get expectedAllHosts => 'Tüm host\'lar';
+
+  @override
+  String get expectedUntil => 'Bitiş';
+
+  @override
   String get vulnCovered => 'Kontrol edildi.';
 
   @override

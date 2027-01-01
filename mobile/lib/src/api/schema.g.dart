@@ -3770,6 +3770,31 @@ enum SecurityExceptionEndReason {
   }
 }
 
+/// SecurityExpectableKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityExpectableKind {
+  sshLogin('ssh_login'),
+  sudo('sudo'),
+  unknown('');
+
+  const SecurityExpectableKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityExpectableKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SecurityScanName of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -4831,6 +4856,57 @@ enum VulnWorkReason {
   final String wire;
 
   static VulnWorkReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityExpectedEntryKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityExpectedEntryKind {
+  sshLogin('ssh_login'),
+  sudo('sudo'),
+  unknown('');
+
+  const SecurityExpectedEntryKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityExpectedEntryKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityExpectedEntryOrigin of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityExpectedEntryOrigin {
+  manual('manual'),
+  finding('finding'),
+  import('import'),
+  unknown('');
+
+  const SecurityExpectedEntryOrigin(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityExpectedEntryOrigin fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -13493,6 +13569,7 @@ class SecurityFindingDetail {
     this.blockableAddresses,
     this.context,
     this.addresses,
+    this.expectable,
   });
 
   factory SecurityFindingDetail.fromJson(
@@ -13599,6 +13676,12 @@ class SecurityFindingDetail {
           (v, p) => SecurityAddress.fromJson(v, p),
         ),
       ),
+      expectable: _opt(
+        m,
+        'expectable',
+        path,
+        (v, p) => SecurityExpectable.fromJson(v, p),
+      ),
     );
   }
 
@@ -13644,6 +13727,7 @@ class SecurityFindingDetail {
     'context': ?context,
     if (addresses != null)
       'addresses': [for (final e in addresses!) e.toJson()],
+    if (expectable != null) 'expectable': expectable!.toJson(),
   };
 
   final String id;
@@ -13683,6 +13767,7 @@ class SecurityFindingDetail {
   final List<String>? blockableAddresses;
   final Map<String, String>? context;
   final List<SecurityAddress>? addresses;
+  final SecurityExpectable? expectable;
 }
 
 /// `SecurityFindingDetailEvidenceItem` of the openlog API contract.
@@ -15371,6 +15456,175 @@ class SecurityOutboundProposalsItem {
   final String tool;
   final DateTime firstSeenAt;
   final DateTime lastSeenAt;
+}
+
+/// `SecurityLearning` of the openlog API contract.
+class SecurityLearning {
+  const SecurityLearning({
+    required this.rules,
+    required this.hosts,
+    required this.immediate,
+    required this.hostsWithoutLog,
+  });
+
+  factory SecurityLearning.fromJson(
+    Object? json, [
+    String path = 'SecurityLearning',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityLearning(
+      rules: _req(
+        m,
+        'rules',
+        path,
+        (v, p) => _list<SecurityLearningRulesItem>(
+          v,
+          p,
+          (v, p) => SecurityLearningRulesItem.fromJson(v, p),
+        ),
+      ),
+      hosts: _req(
+        m,
+        'hosts',
+        path,
+        (v, p) => _list<SecurityLearningHost>(
+          v,
+          p,
+          (v, p) => SecurityLearningHost.fromJson(v, p),
+        ),
+      ),
+      immediate: _req(
+        m,
+        'immediate',
+        path,
+        (v, p) => _list<SecurityLearningImmediateItem>(
+          v,
+          p,
+          (v, p) => SecurityLearningImmediateItem.fromJson(v, p),
+        ),
+      ),
+      hostsWithoutLog: _req(
+        m,
+        'hosts_without_log',
+        path,
+        (v, p) => _list<SecurityLearningHost>(
+          v,
+          p,
+          (v, p) => SecurityLearningHost.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'rules': [for (final e in rules) e.toJson()],
+    'hosts': [for (final e in hosts) e.toJson()],
+    'immediate': [for (final e in immediate) e.toJson()],
+    'hosts_without_log': [for (final e in hostsWithoutLog) e.toJson()],
+  };
+
+  final List<SecurityLearningRulesItem> rules;
+  final List<SecurityLearningHost> hosts;
+  final List<SecurityLearningImmediateItem> immediate;
+  final List<SecurityLearningHost> hostsWithoutLog;
+}
+
+/// `SecurityLearningRulesItem` of the openlog API contract.
+class SecurityLearningRulesItem {
+  const SecurityLearningRulesItem({
+    required this.ruleId,
+    required this.title,
+    required this.severity,
+    required this.days,
+    required this.expectedKind,
+    required this.strict,
+    required this.reports,
+    required this.hostsLearning,
+    required this.hostsLearned,
+    this.nextUntil,
+    this.lastUntil,
+  });
+
+  factory SecurityLearningRulesItem.fromJson(
+    Object? json, [
+    String path = 'SecurityLearningRulesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityLearningRulesItem(
+      ruleId: _req(m, 'rule_id', path, _str),
+      title: _req(m, 'title', path, _str),
+      severity: _req(m, 'severity', path, _str),
+      days: _req(m, 'days', path, _int),
+      expectedKind: _req(m, 'expected_kind', path, _str),
+      strict: _req(m, 'strict', path, _bool),
+      reports: _req(m, 'reports', path, _bool),
+      hostsLearning: _req(m, 'hosts_learning', path, _int),
+      hostsLearned: _req(m, 'hosts_learned', path, _int),
+      nextUntil: _opt(m, 'next_until', path, _time),
+      lastUntil: _opt(m, 'last_until', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'rule_id': ruleId,
+    'title': title,
+    'severity': severity,
+    'days': days,
+    'expected_kind': expectedKind,
+    'strict': strict,
+    'reports': reports,
+    'hosts_learning': hostsLearning,
+    'hosts_learned': hostsLearned,
+    if (nextUntil != null) 'next_until': nextUntil!.toUtc().toIso8601String(),
+    if (lastUntil != null) 'last_until': lastUntil!.toUtc().toIso8601String(),
+  };
+
+  final String ruleId;
+  final String title;
+  final String severity;
+  final int days;
+  final String expectedKind;
+  final bool strict;
+  final bool reports;
+  final int hostsLearning;
+  final int hostsLearned;
+  final DateTime? nextUntil;
+  final DateTime? lastUntil;
+}
+
+/// `SecurityLearningImmediateItem` of the openlog API contract.
+class SecurityLearningImmediateItem {
+  const SecurityLearningImmediateItem({
+    required this.ruleId,
+    required this.title,
+    required this.severity,
+    required this.category,
+  });
+
+  factory SecurityLearningImmediateItem.fromJson(
+    Object? json, [
+    String path = 'SecurityLearningImmediateItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityLearningImmediateItem(
+      ruleId: _req(m, 'rule_id', path, _str),
+      title: _req(m, 'title', path, _str),
+      severity: _req(m, 'severity', path, _str),
+      category: _req(m, 'category', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'rule_id': ruleId,
+    'title': title,
+    'severity': severity,
+    'category': category,
+  };
+
+  final String ruleId;
+  final String title;
+  final String severity;
+  final String category;
 }
 
 /// `SecurityCheckDetail` of the openlog API contract.
@@ -22783,6 +23037,53 @@ class SecurityAddressReport {
   final String usageType;
 }
 
+/// What an expected entry compares. Empty = any
+class SecurityExpectable {
+  const SecurityExpectable({
+    required this.kind,
+    this.hostId,
+    this.hostName,
+    this.user,
+    this.network,
+    this.targetUser,
+    this.command,
+  });
+
+  factory SecurityExpectable.fromJson(
+    Object? json, [
+    String path = 'SecurityExpectable',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityExpectable(
+      kind: _req(m, 'kind', path, SecurityExpectableKind.fromJson),
+      hostId: _opt(m, 'host_id', path, _str),
+      hostName: _opt(m, 'host_name', path, _str),
+      user: _opt(m, 'user', path, _str),
+      network: _opt(m, 'network', path, _str),
+      targetUser: _opt(m, 'target_user', path, _str),
+      command: _opt(m, 'command', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.wire,
+    'host_id': ?hostId,
+    'host_name': ?hostName,
+    'user': ?user,
+    'network': ?network,
+    'target_user': ?targetUser,
+    'command': ?command,
+  };
+
+  final SecurityExpectableKind kind;
+  final String? hostId;
+  final String? hostName;
+  final String? user;
+  final String? network;
+  final String? targetUser;
+  final String? command;
+}
+
 /// `ServiceVuln` of the openlog API contract.
 class ServiceVuln {
   const ServiceVuln({
@@ -23109,6 +23410,9 @@ class SecurityRule {
     required this.builtin,
     required this.enabled,
     required this.learnDays,
+    this.expectedKind,
+    this.strict,
+    this.strictSeverity,
     required this.references,
     required this.falsePositives,
     required this.source,
@@ -23130,6 +23434,9 @@ class SecurityRule {
       builtin: _req(m, 'builtin', path, _bool),
       enabled: _req(m, 'enabled', path, _bool),
       learnDays: _req(m, 'learn_days', path, _int),
+      expectedKind: _opt(m, 'expected_kind', path, _str),
+      strict: _opt(m, 'strict', path, _bool),
+      strictSeverity: _opt(m, 'strict_severity', path, _str),
       references: _req(
         m,
         'references',
@@ -23160,6 +23467,9 @@ class SecurityRule {
     'builtin': builtin,
     'enabled': enabled,
     'learn_days': learnDays,
+    'expected_kind': ?expectedKind,
+    'strict': ?strict,
+    'strict_severity': ?strictSeverity,
     'references': references,
     'false_positives': falsePositives,
     'source': source,
@@ -23178,6 +23488,9 @@ class SecurityRule {
   final bool builtin;
   final bool enabled;
   final int learnDays;
+  final String? expectedKind;
+  final bool? strict;
+  final String? strictSeverity;
   final List<String> references;
   final List<String> falsePositives;
   final String source;
@@ -24189,6 +24502,85 @@ class SecurityBlock {
   final SecurityBlockEndReason endReason;
   final String endedByEmail;
   final List<SecurityBlockTarget> firewalls;
+}
+
+/// `SecurityLearningHost` of the openlog API contract.
+class SecurityLearningHost {
+  const SecurityLearningHost({
+    required this.hostId,
+    required this.hostName,
+    required this.rules,
+  });
+
+  factory SecurityLearningHost.fromJson(
+    Object? json, [
+    String path = 'SecurityLearningHost',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityLearningHost(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      rules: _req(
+        m,
+        'rules',
+        path,
+        (v, p) => _list<SecurityLearningHostRulesItem>(
+          v,
+          p,
+          (v, p) => SecurityLearningHostRulesItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'rules': [for (final e in rules) e.toJson()],
+  };
+
+  final String hostId;
+  final String hostName;
+  final List<SecurityLearningHostRulesItem> rules;
+}
+
+/// `SecurityLearningHostRulesItem` of the openlog API contract.
+class SecurityLearningHostRulesItem {
+  const SecurityLearningHostRulesItem({
+    required this.ruleId,
+    required this.since,
+    required this.until,
+    required this.learning,
+    required this.endedEarly,
+  });
+
+  factory SecurityLearningHostRulesItem.fromJson(
+    Object? json, [
+    String path = 'SecurityLearningHostRulesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityLearningHostRulesItem(
+      ruleId: _req(m, 'rule_id', path, _str),
+      since: _req(m, 'since', path, _time),
+      until: _req(m, 'until', path, _time),
+      learning: _req(m, 'learning', path, _bool),
+      endedEarly: _req(m, 'ended_early', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'rule_id': ruleId,
+    'since': since.toUtc().toIso8601String(),
+    'until': until.toUtc().toIso8601String(),
+    'learning': learning,
+    'ended_early': endedEarly,
+  };
+
+  final String ruleId;
+  final DateTime since;
+  final DateTime until;
+  final bool learning;
+  final bool endedEarly;
 }
 
 /// Has either query or watch.
@@ -29274,6 +29666,86 @@ class SecurityExceptionPage {
   final bool hasMore;
 }
 
+/// `SecurityLearnedPage` of the openlog API contract.
+class SecurityLearnedPage {
+  const SecurityLearnedPage({
+    required this.entries,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityLearnedPage.fromJson(
+    Object? json, [
+    String path = 'SecurityLearnedPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityLearnedPage(
+      entries: _req(
+        m,
+        'entries',
+        path,
+        (v, p) => _list<SecurityLearnedEntry>(
+          v,
+          p,
+          (v, p) => SecurityLearnedEntry.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'entries': [for (final e in entries) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityLearnedEntry> entries;
+  final int total;
+  final bool hasMore;
+}
+
+/// `SecurityExpectedPage` of the openlog API contract.
+class SecurityExpectedPage {
+  const SecurityExpectedPage({
+    required this.entries,
+    required this.total,
+    required this.hasMore,
+  });
+
+  factory SecurityExpectedPage.fromJson(
+    Object? json, [
+    String path = 'SecurityExpectedPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityExpectedPage(
+      entries: _req(
+        m,
+        'entries',
+        path,
+        (v, p) => _list<SecurityExpectedEntry>(
+          v,
+          p,
+          (v, p) => SecurityExpectedEntry.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'entries': [for (final e in entries) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+  };
+
+  final List<SecurityExpectedEntry> entries;
+  final int total;
+  final bool hasMore;
+}
+
 /// `SecurityScanPage` of the openlog API contract.
 class SecurityScanPage {
   const SecurityScanPage({required this.scans});
@@ -33695,6 +34167,173 @@ class ApmDbQueryPlan {
   final bool generic;
   final DateTime capturedAt;
   final String traceId;
+}
+
+/// `SecurityLearnedEntry` of the openlog API contract.
+class SecurityLearnedEntry {
+  const SecurityLearnedEntry({
+    required this.id,
+    required this.ruleId,
+    required this.hostId,
+    required this.hostName,
+    required this.value,
+    required this.user,
+    required this.source,
+    required this.targetUser,
+    required this.program,
+    required this.destination,
+    required this.port,
+    required this.tool,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.occurrences,
+    required this.reported,
+    required this.expected,
+  });
+
+  factory SecurityLearnedEntry.fromJson(
+    Object? json, [
+    String path = 'SecurityLearnedEntry',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityLearnedEntry(
+      id: _req(m, 'id', path, _str),
+      ruleId: _req(m, 'rule_id', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      value: _req(m, 'value', path, _str),
+      user: _req(m, 'user', path, _str),
+      source: _req(m, 'source', path, _str),
+      targetUser: _req(m, 'target_user', path, _str),
+      program: _req(m, 'program', path, _str),
+      destination: _req(m, 'destination', path, _str),
+      port: _req(m, 'port', path, _int),
+      tool: _req(m, 'tool', path, _str),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      occurrences: _req(m, 'occurrences', path, _int),
+      reported: _req(m, 'reported', path, _bool),
+      expected: _req(m, 'expected', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'rule_id': ruleId,
+    'host_id': hostId,
+    'host_name': hostName,
+    'value': value,
+    'user': user,
+    'source': source,
+    'target_user': targetUser,
+    'program': program,
+    'destination': destination,
+    'port': port,
+    'tool': tool,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'occurrences': occurrences,
+    'reported': reported,
+    'expected': expected,
+  };
+
+  final String id;
+  final String ruleId;
+  final String hostId;
+  final String hostName;
+  final String value;
+  final String user;
+  final String source;
+  final String targetUser;
+  final String program;
+  final String destination;
+  final int port;
+  final String tool;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final int occurrences;
+  final bool reported;
+  final bool expected;
+}
+
+/// `SecurityExpectedEntry` of the openlog API contract.
+class SecurityExpectedEntry {
+  const SecurityExpectedEntry({
+    required this.kind,
+    required this.hostId,
+    required this.hostName,
+    required this.user,
+    required this.network,
+    required this.targetUser,
+    required this.command,
+    required this.id,
+    required this.reason,
+    required this.origin,
+    required this.createdByEmail,
+    required this.createdAt,
+    this.expiresAt,
+    this.endedAt,
+    this.lastUsedAt,
+  });
+
+  factory SecurityExpectedEntry.fromJson(
+    Object? json, [
+    String path = 'SecurityExpectedEntry',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityExpectedEntry(
+      kind: _req(m, 'kind', path, SecurityExpectedEntryKind.fromJson),
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      user: _req(m, 'user', path, _str),
+      network: _req(m, 'network', path, _str),
+      targetUser: _req(m, 'target_user', path, _str),
+      command: _req(m, 'command', path, _str),
+      id: _req(m, 'id', path, _str),
+      reason: _req(m, 'reason', path, _str),
+      origin: _req(m, 'origin', path, SecurityExpectedEntryOrigin.fromJson),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      expiresAt: _opt(m, 'expires_at', path, _time),
+      endedAt: _opt(m, 'ended_at', path, _time),
+      lastUsedAt: _opt(m, 'last_used_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.wire,
+    'host_id': hostId,
+    'host_name': hostName,
+    'user': user,
+    'network': network,
+    'target_user': targetUser,
+    'command': command,
+    'id': id,
+    'reason': reason,
+    'origin': origin.wire,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    if (expiresAt != null) 'expires_at': expiresAt!.toUtc().toIso8601String(),
+    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+    if (lastUsedAt != null)
+      'last_used_at': lastUsedAt!.toUtc().toIso8601String(),
+  };
+
+  final SecurityExpectedEntryKind kind;
+  final String hostId;
+  final String hostName;
+  final String user;
+  final String network;
+  final String targetUser;
+  final String command;
+  final String id;
+  final String reason;
+  final SecurityExpectedEntryOrigin origin;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime? expiresAt;
+  final DateTime? endedAt;
+  final DateTime? lastUsedAt;
 }
 
 /// `SecurityScan` of the openlog API contract.

@@ -19,6 +19,7 @@ import 'list_scaffold.dart';
 import 'pick_sheet.dart';
 import 'security_attacks_screen.dart';
 import 'security_labels.dart';
+import 'security_learning_body.dart';
 import 'security_review_section.dart';
 import 'security_timeline_screen.dart';
 import 'severity.dart';
@@ -131,6 +132,23 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       ownerUserId: input.ownerUserId,
       expiresAt: input.expiresAt,
     );
+  }
+
+  Future<void> _expect(SecurityExpectable start) async {
+    // Names the other hosts to choose from.
+    final learning = widget.sections.securityLearning;
+    if (!learning.loaded) await learning.refresh();
+    if (!mounted) return;
+    final saved = await openExpectedForm(
+      context,
+      widget.session,
+      widget.sections.client,
+      start,
+      findingId: widget.id,
+      learning: learning.value,
+    );
+    // The server has closed this finding and what else the entry covers.
+    if (saved) await _c.reload();
   }
 
   Future<void> _revoke() async {
@@ -568,6 +586,13 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
           ),
         button('finding-assign', l.securityAssign, _assign),
         if (!resolved) button('finding-accept', l.securityAccept, _accept),
+        // Missing from older servers.
+        if (!resolved && f.expectable != null)
+          button(
+            'finding-expected',
+            l.expectedThis,
+            () => _expect(f.expectable!),
+          ),
         button('finding-note', l.securityAddNote, _note),
       ],
     );
