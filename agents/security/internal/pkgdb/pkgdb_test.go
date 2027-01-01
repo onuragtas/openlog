@@ -55,6 +55,14 @@ func TestDpkg(t *testing.T) {
 	check("", file("/etc/trap", "644"), "", false) // a line of the description
 	check("", file("/usr/bin/bash", "755"), "cron", true)
 	check("", file("/usr/bin/bash", "4755"), "cron", false) // the content is right and the bit is not
+	// A setuid program of a system account, set while its package was installed.
+	put(t, root, "/var/lib/dpkg/info/at.md5sums", m5("at")+"  usr/bin/at\n")
+	put(t, root, "/usr/bin/at", "at")
+	at := file("/usr/bin/at", "6755")
+	at.UID = 1
+	check("", at, "at", true)
+	at.UID = 1000
+	check("", at, "at", false)
 	link := func(target string) sensorevent.File {
 		return sensorevent.File{Path: "/etc/systemd/system/multi-user.target.wants/x.service", Type: "symlink", Target: target, Mode: "777"}
 	}

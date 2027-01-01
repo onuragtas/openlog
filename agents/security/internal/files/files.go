@@ -161,7 +161,13 @@ func (r *reader) read(p string, deep bool, depth int) {
 	}
 }
 
+// notJobs are files at(1) keeps for itself next to its jobs.
+var notJobs = []string{"/var/spool/cron/atjobs/.SEQ", "/var/spool/cron/atjobs/.lockfile"}
+
 func (r *reader) add(p string, fi fs.FileInfo) {
+	if slices.Contains(notJobs, p) || strings.HasPrefix(p, "/var/spool/cron/atspool/") {
+		return
+	}
 	if len(p) > sensorevent.MaxPath || strings.ContainsRune(p, 0) {
 		return
 	}

@@ -46,6 +46,7 @@ const (
 	budgetSpan  = 6 // samples: one minute
 	shedFor     = 5 * time.Minute
 	kernelRetry = 10 * time.Minute
+	statusRetry = 15 * time.Second
 	// startGrace: reading everything for the first time costs more than keeping up.
 	startGrace = 2 * time.Minute
 )
@@ -585,11 +586,14 @@ func (s *Sensor) statusLoop(ctx context.Context) {
 	case <-time.After(15 * time.Second):
 	}
 	for {
-		s.sendStatus(ctx)
+		next := sensorevent.StatusInterval * time.Second
+		if !s.sendStatus(ctx) {
+			next = statusRetry // the sign of life is late already
+		}
 		if !sleep(ctx, 2*time.Second) { // several changes at once are one report
 			return
 		}
-		t := time.NewTimer(sensorevent.StatusInterval*time.Second - 2*time.Second)
+		t := time.NewTimer(next - 2*time.Second)
 		select {
 		case <-ctx.Done():
 			t.Stop()
@@ -624,25 +628,26 @@ func (s *Sensor) status() (st sensorevent.Status, lost, shed int64) {
 	return st, st.Lost, s.shedTotal
 }
 
-func (s *Sensor) sendStatus(ctx context.Context) {
+func (s *Sensor) sendStatus(ctx context.Context) bool {
 	id, err := s.Host()
 	if err != nil {
-		return
+		return false
 	}
 	st, lost, shed := s.status()
 	p, err := send.Payload(id, s.hostName, s.version, []send.Event{{Kind: sensorevent.KindStatus, At: time.Now(), Body: st}})
 	if err != nil {
-		return
+		return false
 	}
 	if _, err := s.client.Send(ctx, p); err != nil {
 		if ctx.Err() == nil {
 			s.log.Debug("status not sent", "error", err)
 		}
-		return
+		return false
 	}
 	s.stMu.Lock()
 	s.statusLost, s.shedTold = lost, shed
 	s.stMu.Unlock()
+	return true
 }
 
 // ---- budget ----

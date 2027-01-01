@@ -158,6 +158,16 @@ func TestSensorFileReportsWaitForTheOneBefore(t *testing.T) {
 	e.want(rule, "h1 /tmp/next x1", "h1 /tmp/short x1")
 }
 
+func TestTheFirstStatusCanArriveBeforeTheContactIsWritten(t *testing.T) {
+	e := newSensorEnv(t)
+	e.send("h9", sensorevent.KindStatus, sensorevent.Status{Version: "1", Files: true, Processes: true, Connections: true})
+	e.sendAt("h8", sensorevent.KindStatus, sensorevent.Status{Version: "1"}, e.clock().Add(-time.Hour), e.clock()) // forgotten meanwhile
+	e.sensorTick(10 * time.Second)
+	if n := e.count(`SELECT count(*) FROM security_sensors WHERE org_id = $1 AND host_id IN ('h8', 'h9') AND status->>'version' = '1' AND host_name = 'h9.example'`, e.org); n != 1 {
+		t.Fatalf("%d sensors", n)
+	}
+}
+
 func TestSensorEventsThatWaitedInTheQueueAreFound(t *testing.T) {
 	e := newSensorEnv(t)
 	e.sensorTick(time.Hour)

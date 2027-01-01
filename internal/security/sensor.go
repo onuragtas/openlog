@@ -317,7 +317,7 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 				continue
 			}
 			if old, ok := statuses[r.HostID]; !ok || r.At.After(old.At) {
-				statuses[r.HostID] = sensorStatus{At: r.At, Status: st}
+				statuses[r.HostID] = sensorStatus{At: r.At, HostName: r.HostName, Status: st}
 			}
 			if st.LostRecent > 0 {
 				e := newEvent(CategoryHostState, r, map[string]string{"State": StateEventsLost, "Detail": strconv.FormatInt(st.LostRecent, 10)})

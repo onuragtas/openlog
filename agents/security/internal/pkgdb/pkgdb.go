@@ -233,7 +233,7 @@ func (d *DB) dpkg(files []sensorevent.File) {
 		for _, i := range want[p] {
 			f := &files[i]
 			f.Package = list[0].pkg
-			if f.Type != "file" || f.Mode == "" || f.UID != 0 {
+			if f.Type != "file" || f.Mode == "" {
 				continue
 			}
 			sum := md5File(d.abs(f.Path))
@@ -246,7 +246,8 @@ func (d *DB) dpkg(files []sensorevent.File) {
 			switch {
 			case mode&0o022 != 0: // others can write to it: nobody ships that
 			case mode&0o6000 == 0:
-				f.Pristine = true
+				f.Pristine = f.UID == 0
+			case f.UID >= 1000: // the account of a person; packages use the system's (at belongs to daemon)
 			default:
 				f.Pristine = !neverSetuid.MatchString(path.Base(f.Path)) && (override[p+" "+f.Mode] || d.setByInstallation(f))
 			}

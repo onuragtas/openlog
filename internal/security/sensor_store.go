@@ -73,8 +73,9 @@ func (s *Store) finishSensorStream(ctx context.Context, instance string, st *sen
 // ---- status and connections ----
 
 type sensorStatus struct {
-	At     time.Time
-	Status sensorevent.Status
+	At       time.Time
+	HostName string
+	Status   sensorevent.Status
 }
 
 type outboundSeen struct {
@@ -88,6 +89,12 @@ func (s *Store) saveSensorEvents(ctx context.Context, orgID string, statuses map
 	b := &pgx.Batch{}
 	for _, host := range sortedKeys(statuses) {
 		st := statuses[host]
+		// Ingest writes the contact every few seconds, and the first status can be here before it. An old one creates nothing: the sensor may have been
+		// forgotten since.
+		if s.clock().Sub(st.At) < 2*time.Minute {
+			b.Queue(`INSERT INTO security_sensors (org_id, host_id, host_name, first_contact_at, last_contact_at) VALUES ($1, $2, $3, $4, $4) ON CONFLICT DO NOTHING`,
+				orgID, host, Clean(st.HostName, 300), st.At)
+		}
 		b.Queue(`UPDATE security_sensors SET status = $3::jsonb, status_at = $4,
 			learning_since = CASE WHEN $5 THEN coalesce(learning_since, $4) ELSE learning_since END
 			WHERE org_id = $1 AND host_id = $2 AND (status_at IS NULL OR status_at < $4)`, orgID, host, st.Status, st.At, st.Status.Connections)
