@@ -11762,6 +11762,22 @@ class LEn extends L {
   String get reviewSettingsSaved => 'Saved.';
 
   @override
+  String get reviewSettingsBlockedNoKey =>
+      'To save: enter the API key of an Anthropic account, or choose the reviewer on your own machine above.';
+
+  @override
+  String get reviewSettingsBlockedNotSetUp =>
+      'To save: run the command above on the server first. It adds the reviewer.';
+
+  @override
+  String get reviewSettingsBlockedNotAllowed =>
+      'To save: the operator of this openlog has to allow the reviewer for your organization.';
+
+  @override
+  String get reviewSettingsBlockedConsent =>
+      'To save: read what is sent and tick the box under it.';
+
+  @override
   String get reviewSettingsTest => 'Test the connection';
 
   @override

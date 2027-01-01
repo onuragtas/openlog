@@ -85,7 +85,8 @@ sed -i "/^OPENLOG_ADMIN_PORT=/d; /^OPENLOG_CLICKHOUSE_MEMORY=/d" $D/.env
 secrets > /tmp/secrets.1'
 
 say "re-run is idempotent"
-install --version "$version" --email "$email" --password "$password" --updater notify
+again=$(install --version "$version" --email "$email" --password "$password" --updater notify 2>&1) || { echo "$again"; exit 1; }
+! echo "$again" | grep -q 'olk_[0-9a-f]' || { echo "the re-run prints the license key"; exit 1; }
 check 'check_healthy; check_login
 secrets > /tmp/secrets.2; cmp /tmp/secrets.1 /tmp/secrets.2 && echo "secrets unchanged"
 grep -q "^OPENLOG_ADMIN_PORT=9464\$" $D/.env || { echo "the admin port of an existing installation changed"; exit 1; }

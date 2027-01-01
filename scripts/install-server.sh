@@ -1066,13 +1066,19 @@ EOF
 if [ "$password_generated" = 1 ]; then
 	printf ' Password:      %s   (generated, shown once; change it under Settings -> Security)\n' "$password"
 fi
+# The key once, for the person who installs. Later runs are upgrades, and what they print ends up in tickets and chats.
+if [ "$fresh" = 1 ]; then
+	shown_key=$(env_get OPENLOG_BOOTSTRAP_LICENSE_KEY) key_line=$shown_key
+else
+	shown_key="'<license key>'" key_line="unchanged; the keys are in the UI under Settings -> License keys"
+fi
 cat <<EOF
- License key:   $(env_get OPENLOG_BOOTSTRAP_LICENSE_KEY)
+ License key:   $key_line
  Configuration: $env_file (secrets; keep a copy with your backups)
 
  Install the infra agent on each host:
    curl -fsSL $GITHUB/releases/latest/download/install.sh |
-     sudo sh -s -- --license-key $(env_get OPENLOG_BOOTSTRAP_LICENSE_KEY) --endpoint http://$ip:$otlp_port
+     sudo sh -s -- --license-key $shown_key --endpoint http://$ip:$otlp_port
 
  Updates:       openlog-updater mode '$updater'.
 EOF

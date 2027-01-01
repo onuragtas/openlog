@@ -168,6 +168,18 @@ class _SettingsFormState extends State<_SettingsForm>
     null => (_s.apiKeySet && !_remove) || _key.text.trim().isNotEmpty,
   };
 
+  /// Why it cannot be saved as it stands: a button that is only grey says nothing.
+  String? _blocked(L l) {
+    if (_enabled && !_canRun) {
+      final own = _own;
+      if (own == null) return l.reviewSettingsBlockedNoKey;
+      return own.setUp
+          ? l.reviewSettingsBlockedNotAllowed
+          : l.reviewSettingsBlockedNotSetUp;
+    }
+    return _needsConsent && !_agree ? l.reviewSettingsBlockedConsent : null;
+  }
+
   bool get _ready {
     final limit = int.tryParse(_limit.text.trim()) ?? 0;
     return canStepUp(widget.session) &&
@@ -459,6 +471,13 @@ class _SettingsFormState extends State<_SettingsForm>
         ),
         ChangeFailure(failure: failure, session: widget.session),
         const SizedBox(height: 16),
+        if (canStepUp(widget.session))
+          if (_blocked(l) case final reason?)
+            Padding(
+              key: const Key('review-blocked'),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(reason),
+            ),
         FormButtons(
           actionKey: const Key('review-save'),
           action: l.reviewSettingsSave,

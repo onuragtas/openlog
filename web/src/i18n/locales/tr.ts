@@ -4494,6 +4494,12 @@ export const tr: Messages = {
         test: "Bağlantıyı test et",
         testHint: "Test, kayıtlı anahtarla kısa bir cümle gönderir. Organizasyonunla ilgili hiçbir şey göndermez.",
         testOk: "Çalışıyor: {{model}} {{seconds}} saniyede cevap verdi.",
+        blocked: {
+          noKey: "Kaydetmek için bir Anthropic hesabının API anahtarını girin ya da yukarıdan kendi makinenizdeki inceleyiciyi seçin.",
+          notSetUp: "Kaydetmek için önce yukarıdaki komutu sunucuda çalıştırın. İnceleyiciyi o ekler.",
+          notAllowed: "Kaydetmek için bu openlog'un operatörü inceleyiciye organizasyonunuz için izin vermeli.",
+          consent: "Kaydetmek için neyin gönderildiğini okuyup altındaki kutuyu işaretleyin.",
+        },
       },
       ownConsent: {
         title: "Kendi inceleyicine ne gider",

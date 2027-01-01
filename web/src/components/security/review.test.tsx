@@ -63,9 +63,13 @@ describe("review settings", () => {
     await user.click(within(form).getByLabelText("Answer questions from Telegram"));
     expect(screen.getByTestId("review-consent")).toHaveTextContent("When questions from Telegram are switched on");
     expect(screen.getByTestId("review-consent")).toHaveTextContent("log lines, command lines, user names, addresses");
+    // Each time it cannot be saved it says why.
+    expect(screen.getByTestId("review-blocked")).toHaveTextContent("enter the API key of an Anthropic account");
     await user.type(within(form).getByLabelText("Anthropic API key"), "sk-ant-api03-0123456789abcdef");
     expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(/tick the box/);
     await user.click(within(form).getByLabelText(/I understand this/));
+    expect(screen.queryByTestId("review-blocked")).toBeNull();
     await user.click(save);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toEqual({ enabled: true, automatic: false, model: "claude-opus-5-6", language: "en", daily_limit: 20, questions: true, provider: "api", api_key: "sk-ant-api03-0123456789abcdef", consent_version: 2 });
@@ -139,6 +143,7 @@ describe("review settings", () => {
     await user.click(screen.getByLabelText("Allow reviews with AI"));
     await user.click(screen.getByLabelText(/I understand this/));
     expect(screen.getByRole("button", { name: "Save review settings" })).toBeDisabled();
+    expect(screen.getByTestId("review-blocked")).toHaveTextContent("run the command above on the server first");
   });
 
   it("names the operator where there are several organizations", async () => {

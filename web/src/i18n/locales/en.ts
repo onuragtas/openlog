@@ -4493,6 +4493,12 @@ export const en = {
         test: "Test the connection",
         testHint: "The test sends one short sentence with the stored key and nothing about your organization.",
         testOk: "It works: {{model}} answered in {{seconds}} seconds.",
+        blocked: {
+          noKey: "To save: enter the API key of an Anthropic account, or choose the reviewer on your own machine above.",
+          notSetUp: "To save: run the command above on the server first. It adds the reviewer.",
+          notAllowed: "To save: the operator of this openlog has to allow the reviewer for your organization.",
+          consent: "To save: read what is sent and tick the box under it.",
+        },
       },
       ownConsent: {
         title: "What your own reviewer gets",

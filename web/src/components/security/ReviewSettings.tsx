@@ -61,6 +61,8 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
   const test = useMutation({ mutationFn: testSecurityReviewSettings });
   const needsConsent = enabled && !agreedBefore;
   const canRun = own ? own.set_up && own.available : (settings.api_key_set && !remove) || key.trim() !== "";
+  // Why it cannot be saved as it stands. A button that is only grey says nothing.
+  const blocked = enabled && !canRun ? (own ? (own.set_up ? "notAllowed" : "notSetUp") : "noKey") : needsConsent && !agree ? "consent" : undefined;
   const points = own ? OWN_CONSENT_POINTS : CONSENT_POINTS;
   const consentText = own ? "ownConsent" : "consent";
 
@@ -230,7 +232,7 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
       </Section>
       <div className="flex flex-wrap items-center gap-3">
         <WriteGuard>
-          <Button type="submit" disabled={save.isPending || (enabled && !canRun) || (needsConsent && !agree)}>
+          <Button type="submit" disabled={save.isPending || !!blocked} aria-describedby={blocked ? `${id}-blocked` : undefined}>
             {t("security.review.settings.save")}
           </Button>
         </WriteGuard>
@@ -240,6 +242,11 @@ function SettingsForm({ settings }: { settings: SecurityReviewSettings }) {
               {t("security.review.settings.test")}
             </Button>
           </SecurityWrite>
+        )}
+        {blocked && (
+          <p id={`${id}-blocked`} role="status" data-testid="review-blocked" className="text-sm text-warning-text">
+            {t(`security.review.settings.blocked.${blocked}`)}
+          </p>
         )}
         <FormError error={save.error ?? test.error} />
         {save.isSuccess && (

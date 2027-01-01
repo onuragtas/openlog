@@ -11692,6 +11692,22 @@ class LTr extends L {
   String get reviewSettingsSaved => 'Kaydedildi.';
 
   @override
+  String get reviewSettingsBlockedNoKey =>
+      'Kaydetmek için bir Anthropic hesabının API anahtarını girin ya da yukarıdan kendi makinenizdeki inceleyiciyi seçin.';
+
+  @override
+  String get reviewSettingsBlockedNotSetUp =>
+      'Kaydetmek için önce yukarıdaki komutu sunucuda çalıştırın. İnceleyiciyi o ekler.';
+
+  @override
+  String get reviewSettingsBlockedNotAllowed =>
+      'Kaydetmek için bu openlog\'un operatörü inceleyiciye organizasyonunuz için izin vermeli.';
+
+  @override
+  String get reviewSettingsBlockedConsent =>
+      'Kaydetmek için neyin gönderildiğini okuyup altındaki kutuyu işaretleyin.';
+
+  @override
   String get reviewSettingsTest => 'Bağlantıyı test et';
 
   @override

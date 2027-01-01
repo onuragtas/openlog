@@ -19912,6 +19912,30 @@ abstract class L {
   /// **'Saved.'**
   String get reviewSettingsSaved;
 
+  /// No description provided for @reviewSettingsBlockedNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'To save: enter the API key of an Anthropic account, or choose the reviewer on your own machine above.'**
+  String get reviewSettingsBlockedNoKey;
+
+  /// No description provided for @reviewSettingsBlockedNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'To save: run the command above on the server first. It adds the reviewer.'**
+  String get reviewSettingsBlockedNotSetUp;
+
+  /// No description provided for @reviewSettingsBlockedNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'To save: the operator of this openlog has to allow the reviewer for your organization.'**
+  String get reviewSettingsBlockedNotAllowed;
+
+  /// No description provided for @reviewSettingsBlockedConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'To save: read what is sent and tick the box under it.'**
+  String get reviewSettingsBlockedConsent;
+
   /// No description provided for @reviewSettingsTest.
   ///
   /// In en, this message translates to:

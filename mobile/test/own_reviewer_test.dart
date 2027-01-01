@@ -182,6 +182,7 @@ void main() {
 
     // Agreeing to the other text says nothing about this one.
     expect(save(tester).onPressed, isNull);
+    expect(find.textContaining('tick the box'), findsOne);
     await tapKey(tester, 'review-terms');
     expect(opened.single.host, 'code.claude.com');
     await tapKey(tester, 'review-agree');
@@ -203,6 +204,7 @@ void main() {
     await tapKey(tester, 'review-enabled');
     await tapKey(tester, 'review-agree');
     expect(save(tester).onPressed, isNull);
+    expect(find.textContaining('run the command above'), findsOne);
   });
 
   testWidgets('a reviewer that is gone counts as not connected', (
@@ -227,6 +229,7 @@ void main() {
     await tapKey(tester, 'review-enabled');
     await tapKey(tester, 'review-agree');
     expect(save(tester).onPressed, isNull);
+    expect(find.textContaining('has to allow the reviewer'), findsOne);
   });
 
   testWidgets('the sign-in is a command, and the page sees it happen', (
