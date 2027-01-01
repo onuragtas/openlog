@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { logout, useMe } from "@/api/account";
 import { can } from "@/api/roles";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
+import { needsTwoFactorSetup, TwoFactorBanner, TwoFactorGate } from "@/components/TwoFactorNotice";
 import { AccountLanguageSwitch } from "@/components/LanguageSwitch";
 import { UserLanguageSync } from "@/components/UserLanguageSync";
 import { OrgSwitcher } from "@/components/settings/OrgSwitcher";
@@ -196,6 +197,7 @@ function MoreMenu() {
 
 export function AppShell() {
   const { t } = useTranslation();
+  const me = useMe().data;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [drawerOpen, setDrawerOpen] = useNavDrawer(pathname);
   const showRange = !pathname.startsWith("/traces/") && !pathname.startsWith("/settings") && pathname !== "/inventory" && pathname !== "/hosts" && pathname !== "/fleet" && !pathname.startsWith("/alerts") && !pathname.startsWith("/security") && !pathname.startsWith("/add-data");
@@ -246,11 +248,12 @@ export function AppShell() {
         <UserLanguageSync />
         <UpdateBanner />
         <EmailVerificationBanner />
+        <TwoFactorBanner />
         <UsageBanner />
         <StorageBanner />
         <SaaSBanner />
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-auto p-4 md:p-6">
-          <Outlet />
+          {needsTwoFactorSetup(me) ? <TwoFactorGate /> : <Outlet />}
         </main>
       </div>
     </div>

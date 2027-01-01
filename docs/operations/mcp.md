@@ -20,8 +20,9 @@ Create one in the web UI under **Settings → API keys**, or with `openlog-admin
 An API key belongs to one organization and carries a role — `viewer` (the default), `member` or
 `admin` ([api.md "Roles"](../contracts/api.md#roles), D-133). Every tool here only ever calls read
 endpoints, so a `viewer` key is enough for everything but the security tools: `list_findings`, `get_finding`,
-`finding_timeline`, `host_changes` and `list_vulnerabilities` need `security.read`, which is an `admin` key. An `admin` key can also change things through the
-API, so create a separate one for this, give it an expiry and keep it out of shared configuration. Ingest license keys
+`finding_timeline`, `host_changes` and `list_vulnerabilities` need `security.read`. For those create a key with the role
+`security_reader`: it reads what a viewer reads and the findings, and cannot change anything. Do not use an `admin` key here; a tool on your machine that is talked into
+something by the text of a finding could read the key from its configuration and call the API with it. Give the key an expiry. Ingest license keys
 (`olk_…`) are **not** API keys and do not work here.
 
 ## 2. Transports
@@ -29,11 +30,17 @@ API, so create a separate one for this, give it an expiry and keep it out of sha
 | Transport | For | Key |
 |---|---|---|
 | `stdio` (default) | a local CLI or editor that starts the binary itself | `OPENLOG_MCP_API_KEY` |
-| `http` (streamable HTTP at `/mcp`) | a shared or remote server | each request's `Authorization: Bearer ola_…`, else `OPENLOG_MCP_API_KEY` |
+| `http` (streamable HTTP at `/mcp`) | a shared or remote server | each request's `Authorization: Bearer ola_…`, else `OPENLOG_MCP_API_KEY` where it may be shared |
 
 In `http` the caller's own key is used for that session, so one deployment serves several
-organizations without mixing them; a request with no key and no configured fallback is refused with
-`401` before a session starts. Put TLS in front of it as for the API (the binary serves plain HTTP).
+organizations without mixing them; a request with no usable key is refused with `401` before a session starts.
+
+`OPENLOG_MCP_API_KEY` answers callers without a key only when the server listens on a loopback address
+(`OPENLOG_MCP_HTTP_ADDR=127.0.0.1:8092`) or when you set `OPENLOG_MCP_SHARED_KEY=true`. On any other address everybody who
+reaches the port would read with it. **If you upgrade** a server that listens on `:8092` and relies on its own key, callers without one get `401` and
+the log says so at start: let them send a key of their own, or set `OPENLOG_MCP_SHARED_KEY=true` when the network in front of it is enough protection.
+
+ Put TLS in front of it as for the API (the binary serves plain HTTP).
 
 Variables: [config.md → `openlog-mcp`](../contracts/config.md#openlog-mcp).
 
@@ -162,6 +169,7 @@ of several organizations can be pinned with `OPENLOG_MCP_ORG_ID` (stdio) or the 
 | Symptom | Cause |
 |---|---|
 | `openlog rejected the API key` | wrong, revoked or expired key, or an ingest license key (`olk_…`) |
+| `401` that names `OPENLOG_MCP_SHARED_KEY` | the caller sent no key, and the server's own is not shared on this address (§2) |
 | `openlog refused the request` | the key's role does not allow the endpoint, or the organization does not have the feature (SLOs need postgres auth mode) |
 | `cannot reach the openlog API at …` | `OPENLOG_MCP_API_URL` wrong or unreachable; it is the **base** URL, without `/api/v1` |
 | `resource_exhausted` / `timeout` | the query hit the organization's ClickHouse limits — shorter range, more filters |

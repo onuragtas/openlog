@@ -26,7 +26,8 @@ class SessionFailure {
   const SessionFailure(this.kind, this.detail);
 
   /// `unreachable`, `notOpenlog`, `badAddress`, `badCredentials`,
-  /// `rateLimited`, `signUpClosed`, `signUpNeedsCaptcha` or `unexpected`.
+  /// `rateLimited`, `wrongCode`, `codeExpired`, `signUpClosed`,
+  /// `signUpNeedsCaptcha` or `unexpected`.
   final String kind;
 
   /// The server's own message when there was one, for `unexpected`.
@@ -182,6 +183,7 @@ class SessionController extends ChangeNotifier {
     _client = null;
     authConfig = null;
     me = null;
+    pendingToken = null;
     _settle(stage: SessionStage.needsServer);
   }
 
@@ -195,13 +197,45 @@ class SessionController extends ChangeNotifier {
       _settle(stage: SessionStage.needsServer);
       return;
     }
-    _settle(busy: true);
-    try {
-      final session = await client.signIn(
+    await _signInWith(
+      client,
+      () => client.signIn(
         email: email,
         password: password,
         deviceName: deviceName,
-      );
+      ),
+    );
+  }
+
+  /// Set while the password was right and the code of the second factor is
+  /// missing. The sign-in screen asks for it then.
+  String? pendingToken;
+
+  /// The second step of a sign-in with two-factor sign-in on.
+  Future<void> signInCode(String code) async {
+    final client = _client;
+    final token = pendingToken;
+    if (client == null || token == null) return;
+    await _signInWith(
+      client,
+      () => client.signInCode(pendingToken: token, code: code),
+    );
+  }
+
+  /// Back to the password.
+  void cancelCode() {
+    pendingToken = null;
+    _settle();
+  }
+
+  Future<void> _signInWith(
+    OpenlogClient client,
+    Future<DeviceSession> Function() step,
+  ) async {
+    _settle(busy: true);
+    try {
+      final session = await step();
+      pendingToken = null;
       me = session.me;
       await _store.write(
         StoredSession(
@@ -211,6 +245,44 @@ class SessionController extends ChangeNotifier {
         ),
       );
       _settle(stage: SessionStage.signedIn);
+    } on ApiUnreachable {
+      _settle(failure: const SessionFailure('unreachable', ''));
+    } on ApiException catch (e) {
+      if (e.code == 'two_factor_required' && e.pendingToken.isNotEmpty) {
+        pendingToken = e.pendingToken;
+        _settle();
+      } else if (e.code == 'two_factor_code_wrong') {
+        _settle(failure: const SessionFailure('wrongCode', ''));
+      } else if (pendingToken != null && e.isUnauthenticated) {
+        // It took too long, or had too many tries: the password again.
+        pendingToken = null;
+        _settle(failure: const SessionFailure('codeExpired', ''));
+      } else {
+        _settle(failure: _failureOf(e));
+      }
+    }
+  }
+
+  /// Asks again who this is, after something about the account was changed
+  /// elsewhere.
+  Future<void> reloadMe() async {
+    final client = _client;
+    if (client == null) return;
+    _settle(busy: true);
+    try {
+      me = await client.me();
+      final token = client.token;
+      client.orgId = me?.organization?.id ?? client.orgId;
+      if (token != null) {
+        await _store.write(
+          StoredSession(
+            baseUrl: client.baseUrl,
+            token: token,
+            orgId: client.orgId,
+          ),
+        );
+      }
+      _settle();
     } on ApiUnreachable {
       _settle(failure: const SessionFailure('unreachable', ''));
     } on ApiException catch (e) {

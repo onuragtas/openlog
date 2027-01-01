@@ -31,13 +31,14 @@ class _SignInScreenState extends State<SignInScreen> {
   final _device = TextEditingController(text: defaultDeviceName());
   final _name = TextEditingController();
   final _org = TextEditingController();
+  final _code = TextEditingController();
 
   bool _creating = false;
   String? _localError;
 
   @override
   void dispose() {
-    for (final c in [_email, _password, _device, _name, _org]) {
+    for (final c in [_email, _password, _device, _name, _org, _code]) {
       c.dispose();
     }
     super.dispose();
@@ -54,6 +55,8 @@ class _SignInScreenState extends State<SignInScreen> {
     // A server with no user accounts cannot be signed in to at all, so say that
     // instead of offering a form that can only fail.
     final staticMode = config?.mode == AuthConfigMode.static;
+
+    if (session.pendingToken != null) return _codeStep(l, text, baseUrl);
 
     return Scaffold(
       body: SafeArea(
@@ -169,6 +172,67 @@ class _SignInScreenState extends State<SignInScreen> {
                     key: const Key('change-server'),
                     onPressed: session.forgetServer,
                     child: Text(l.serverChange),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The password was right and the account has a second factor.
+  Widget _codeStep(L l, TextTheme text, String baseUrl) {
+    final session = widget.session;
+    void submit() {
+      final code = _code.text.trim();
+      if (code.isEmpty) return;
+      _code.clear();
+      session.signInCode(code);
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l.twoFactorTitle, style: text.headlineSmall),
+                  const SizedBox(height: 8),
+                  Text(l.signInCodeDescription, style: text.bodyMedium),
+                  const SizedBox(height: 20),
+                  TextField(
+                    key: const Key('code'),
+                    controller: _code,
+                    autofocus: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    onSubmitted: session.busy ? null : (_) => submit(),
+                    decoration: InputDecoration(
+                      labelText: l.signInCode,
+                      helperText: l.signInCodeHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    key: const Key('submit-code'),
+                    onPressed: session.busy ? null : submit,
+                    child: Text(
+                      session.busy ? l.signInChecking : l.signInSubmit,
+                    ),
+                  ),
+                  FailureBanner(failure: session.failure, baseUrl: baseUrl),
+                  TextButton(
+                    key: const Key('code-back'),
+                    onPressed: session.busy ? null : session.cancelCode,
+                    child: Text(l.signInCodeBack),
                   ),
                 ],
               ),

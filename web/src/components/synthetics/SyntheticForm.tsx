@@ -71,6 +71,8 @@ interface Draft {
   method: string;
   enabled: boolean;
   headers: string;
+  /** Stored headers whose value the server does not show, and that are kept as they are. */
+  secret_headers: string[];
   body: string;
   expected_status: string;
   assertion_type: SyntheticAssertionType;
@@ -94,6 +96,7 @@ function draftOf(check?: SyntheticCheck): Draft {
     method: check?.method ?? "GET",
     enabled: check?.enabled ?? true,
     headers: formatHeaders(check?.headers),
+    secret_headers: check?.secret_headers ?? [],
     body: check?.body ?? "",
     expected_status: formatExpectedStatus(check?.expected_status) || "200",
     assertion_type: check?.assertion_type ?? "none",
@@ -152,6 +155,7 @@ function toInput(d: Draft): SyntheticCheckInput {
         url: d.url.trim(),
         method: d.method as SyntheticCheckInput["method"],
         headers: parseHeaders(d.headers) ?? {},
+        secret_headers: d.secret_headers,
         body: sendsBody ? d.body : "",
         expected_status: parseExpectedStatus(d.expected_status) ?? [],
         assertion_type: d.assertion_type,
@@ -472,6 +476,25 @@ export function SyntheticForm({
                       t("synthetics.form.headersHint"),
                     )}
                   />
+                  {draft.secret_headers.length > 0 && (
+                    <ul className="flex flex-col gap-1" data-testid="secret-headers">
+                      {draft.secret_headers.map((name) => (
+                        <li key={name} className="flex flex-wrap items-center gap-2 text-sm">
+                          <code className="font-mono text-xs">{name}</code>
+                          <span className="text-muted-foreground">{t("synthetics.form.secretHeaderSet")}</span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={t("synthetics.form.secretHeaderRemoveLabel", { name })}
+                            onClick={() => update({ secret_headers: draft.secret_headers.filter((n) => n !== name) })}
+                          >
+                            {t("synthetics.form.secretHeaderRemove")}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </Field>
                 {sendsBody && (
                   <Field

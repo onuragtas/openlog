@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sort"
 	"strconv"
 	"time"
 
@@ -148,11 +149,11 @@ func (s *Store) CreateOrganization(ctx context.Context, org *auth.Organization, 
 	})
 }
 
-const orgCols = `id::text, tenant_id, name, created_at, locale`
+const orgCols = `id::text, tenant_id, name, created_at, locale, two_factor_required_since`
 
 func scanOrg(row pgx.Row) (auth.Organization, error) {
 	var o auth.Organization
-	err := row.Scan(&o.ID, &o.TenantID, &o.Name, &o.CreatedAt, &o.Locale)
+	err := row.Scan(&o.ID, &o.TenantID, &o.Name, &o.CreatedAt, &o.Locale, &o.TwoFactorRequiredSince)
 	return o, mapErr(err)
 }
 
@@ -251,10 +252,10 @@ func (s *Store) GetMembership(ctx context.Context, orgID, userID string) (auth.M
 	}
 	var m auth.Membership
 	var role string
-	err := s.pool.QueryRow(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, m.role, m.created_at
+	err := s.pool.QueryRow(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, o.two_factor_required_since, m.role, m.created_at
 		FROM memberships m JOIN organizations o ON o.id = m.org_id
 		WHERE m.org_id = $1 AND m.user_id = $2 AND o.deleted_at IS NULL`, orgID, userID). // scheduled for deletion: no access (0070, D-107)
-		Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &role, &m.CreatedAt)
+		Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &m.Org.TwoFactorRequiredSince, &role, &m.CreatedAt)
 	m.Role = auth.Role(role)
 	return m, mapErr(err)
 }
@@ -263,7 +264,7 @@ func (s *Store) ListMemberships(ctx context.Context, userID string) ([]auth.Memb
 	if !validID(userID) {
 		return []auth.Membership{}, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, m.role, m.created_at
+	rows, err := s.pool.Query(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, o.two_factor_required_since, m.role, m.created_at
 		FROM memberships m JOIN organizations o ON o.id = m.org_id
 		WHERE m.user_id = $1 AND o.deleted_at IS NULL ORDER BY m.created_at, o.name`, userID) // D-107
 	if err != nil {
@@ -272,7 +273,7 @@ func (s *Store) ListMemberships(ctx context.Context, userID string) ([]auth.Memb
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (auth.Membership, error) {
 		var m auth.Membership
 		var role string
-		err := r.Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &role, &m.CreatedAt)
+		err := r.Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &m.Org.TwoFactorRequiredSince, &role, &m.CreatedAt)
 		m.Role = auth.Role(role)
 		return m, err
 	})
@@ -282,7 +283,8 @@ func (s *Store) ListMembers(ctx context.Context, orgID string) ([]auth.Member, e
 	if !validID(orgID) {
 		return []auth.Member{}, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT u.id::text, u.email, u.name, m.role, m.created_at
+	rows, err := s.pool.Query(ctx, `SELECT u.id::text, u.email, u.name, m.role, m.created_at,
+			EXISTS (SELECT 1 FROM user_two_factor t WHERE t.user_id = u.id AND t.confirmed_at IS NOT NULL)
 		FROM memberships m JOIN users u ON u.id = m.user_id
 		WHERE m.org_id = $1 ORDER BY u.email`, orgID)
 	if err != nil {
@@ -291,7 +293,7 @@ func (s *Store) ListMembers(ctx context.Context, orgID string) ([]auth.Member, e
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (auth.Member, error) {
 		var m auth.Member
 		var role string
-		err := r.Scan(&m.UserID, &m.Email, &m.Name, &role, &m.JoinedAt)
+		err := r.Scan(&m.UserID, &m.Email, &m.Name, &role, &m.JoinedAt, &m.TwoFactor)
 		m.Role = auth.Role(role)
 		return m, err
 	})
@@ -315,11 +317,18 @@ func lockOwners(ctx context.Context, tx pgx.Tx, orgID string) (map[string]bool, 
 	return out, nil
 }
 
-func (s *Store) UpdateMemberRole(ctx context.Context, orgID, userID string, role auth.Role) error {
+func (s *Store) UpdateMemberRole(ctx context.Context, orgID, userID string, role auth.Role, by string, at time.Time) ([]auth.APIKey, error) {
 	if !validID(orgID, userID) {
-		return auth.ErrNotFound
+		return nil, auth.ErrNotFound
 	}
-	return s.inTx(ctx, func(tx pgx.Tx) error {
+	var revoked []auth.APIKey
+	keep := []string{""} // what the new role may hold; everything else goes, also a role this binary does not know
+	for _, r := range auth.KeyRoles {
+		if role.MayHoldKey(r) {
+			keep = append(keep, string(r))
+		}
+	}
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		owners, err := lockOwners(ctx, tx, orgID)
 		if err != nil {
 			return err
@@ -327,8 +336,23 @@ func (s *Store) UpdateMemberRole(ctx context.Context, orgID, userID string, role
 		if owners[userID] && role != auth.RoleOwner && len(owners) <= 1 {
 			return auth.ErrLastOwner
 		}
-		return affected(tx.Exec(ctx, `UPDATE memberships SET role = $3 WHERE org_id = $1 AND user_id = $2`, orgID, userID, string(role)))
+		if err := affected(tx.Exec(ctx, `UPDATE memberships SET role = $3 WHERE org_id = $1 AND user_id = $2`, orgID, userID, string(role))); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `UPDATE api_keys k SET revoked_at = $3, revoked_by = $4::uuid
+			WHERE k.org_id = $1 AND k.created_by = $2 AND k.revoked_at IS NULL AND k.role <> ALL ($5::text[]) RETURNING `+apiKeyCols,
+			orgID, userID, at, nullID(by), keep)
+		if err != nil {
+			return err
+		}
+		revoked, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (auth.APIKey, error) { return scanAPIKey(r) })
+		return err
 	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(revoked, func(i, j int) bool { return revoked[i].Name < revoked[j].Name })
+	return revoked, nil
 }
 
 func (s *Store) RemoveMember(ctx context.Context, orgID, userID string) error {
@@ -927,6 +951,13 @@ func (s *Store) Cleanup(ctx context.Context, now time.Time) (sessions, failures 
 	}
 	if _, err := s.pool.Exec(ctx, `DELETE FROM email_verifications WHERE expires_at < $1 OR used_at < $1`, cutoff); err != nil {
 		return sessions, tag.RowsAffected(), err
+	}
+	for _, q := range []string{`DELETE FROM pending_sign_ins WHERE expires_at < $1`, `DELETE FROM sign_in_throttle WHERE drained_at < $1`,
+		`DELETE FROM sign_in_failures WHERE last_at < $1::timestamptz - interval '6 days'`, `DELETE FROM sign_in_origins WHERE last_at < $1::timestamptz - interval '180 days'`,
+		`DELETE FROM user_two_factor WHERE confirmed_at IS NULL AND created_at < $1`} {
+		if _, err := s.pool.Exec(ctx, q, cutoff); err != nil {
+			return sessions, tag.RowsAffected(), err
+		}
 	}
 	return sessions, tag.RowsAffected(), nil
 }

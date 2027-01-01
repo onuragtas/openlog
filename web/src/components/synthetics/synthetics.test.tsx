@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { login } from "@/api/account";
+import { syntheticCheckQuery } from "@/api/synthetics";
 import i18n from "@/i18n";
 import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
 import { MOCK_SYNTHETIC_IDS, resetMockSynthetics } from "@/mocks/synthetics";
@@ -65,6 +66,26 @@ describe("Synthetics", () => {
       enabled: true,
       interval_seconds: 300,
     });
+  });
+
+  it("names a stored secret header without its value, keeps it, and removes it on request", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    const check = await new QueryClient().fetchQuery(syntheticCheckQuery(MOCK_SYNTHETIC_IDS.down));
+    const onSaved = vi.fn();
+    const first = renderWithClient(<SyntheticForm check={check} onSaved={onSaved} />);
+    expect(screen.getByTestId("secret-headers")).toHaveTextContent("Authorizationset, value not shown");
+    expect(screen.getByLabelText("Request headers")).toHaveValue("X-Api-Version: 2");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(onSaved.mock.calls[0]![0].secret_headers).toEqual(["Authorization"]);
+    first.unmount();
+
+    renderWithClient(<SyntheticForm check={check} onSaved={onSaved} />);
+    await user.click(screen.getByRole("button", { name: "Remove the header Authorization" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    expect(onSaved.mock.calls[1]![0].secret_headers).toEqual([]);
   });
 
   // Switching the kind swaps the fields the form asks for and what it validates: a TLS check is about a

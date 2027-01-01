@@ -92,6 +92,7 @@ function seed(): SyntheticCheck[] {
       url: "https://shop.example.com/api/catalog",
       method: "GET",
       headers: { "X-Api-Version": "2" },
+      secret_headers: ["Authorization"],
       body: "",
       expected_status: [200],
       assertion_type: "json_path",
@@ -208,6 +209,15 @@ function validate(body: Partial<SyntheticCheckInput>): string | null {
   return null;
 }
 
+/** Like internal/synthetics/headers.go: a value that can be a credential is only named afterwards. */
+function mergeHeaders(body: SyntheticCheckInput, existing?: SyntheticCheck): Pick<SyntheticCheck, "headers" | "secret_headers"> {
+  const plain = /^(accept|content-type|user-agent|x-api-version)$/i;
+  const sent = Object.entries(body.headers ?? {});
+  const kept = body.secret_headers ?? existing?.secret_headers ?? [];
+  const secret = new Set([...kept, ...sent.map(([k]) => k).filter((k) => !plain.test(k))]);
+  return { headers: Object.fromEntries(sent.filter(([k]) => plain.test(k))), secret_headers: [...secret].sort() };
+}
+
 function stored(body: SyntheticCheckInput, existing?: SyntheticCheck): SyntheticCheck {
   const now = Date.now();
   const locations = body.locations?.length ? body.locations : ["local"];
@@ -222,7 +232,7 @@ function stored(body: SyntheticCheckInput, existing?: SyntheticCheck): Synthetic
     dns_record_type: body.dns_record_type ?? (body.type === "dns" ? "A" : ""),
     dns_expected: body.dns_expected ?? [],
     tls_warning_days: body.tls_warning_days ?? (body.type === "tls" ? 14 : 0),
-    headers: body.headers ?? {},
+    ...mergeHeaders(body, existing),
     body: body.body ?? "",
     expected_status: body.expected_status?.length ? body.expected_status : [200],
     assertion_type: body.assertion_type ?? "none",

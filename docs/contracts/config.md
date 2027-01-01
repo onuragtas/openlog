@@ -193,7 +193,7 @@ the same rules and also uses `OPENLOG_AUTH_CACHE_MAX_STALE`; there is nothing el
 | `OPENLOG_API_HTTP_ADDR` | `:8080` | See [api.md](api.md) |
 | `OPENLOG_API_QUERY_TIMEOUT` | `30s` | Sets ClickHouse `max_execution_time` (per-tenant limits: see "ClickHouse read-only user and per-tenant query limits") |
 | `OPENLOG_API_MAX_ROWS` | `10000` | Upper bound for list endpoints |
-| `OPENLOG_API_UI_ENABLED` | `true` | Serve the embedded web UI at `/` (SPA fallback for non-`/api` paths) |
+| `OPENLOG_API_UI_ENABLED` | `true` | Serve the embedded web UI at `/` (SPA fallback for non-`/api` paths). Its pages carry `Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`: a proxy that adds a script of its own (analytics, a chat widget) finds it blocked. With sign-up and a CAPTCHA provider the provider's origin is allowed too |
 | `OPENLOG_COST_ENABLED` | `true` | Serve the infrastructure cost endpoints `/api/v1/costs/*` and the Costs view ([cost.md](cost.md), D-134). The numbers are estimates from a static price table, never billing data |
 | `OPENLOG_COST_PRICES_FILE` | `` | JSON file merged over the built-in price table (instance prices, per-vCPU/per-GB fallback rates, region multipliers), so a price can be corrected without waiting for a release. Read once at start-up; a missing, unreadable or invalid file stops the api rather than pricing silently with the numbers the operator meant to replace. Format and an example: [cost.md](cost.md) §2 |
 | `OPENLOG_INGEST_PUBLIC_URL` | `` | Public OTLP/HTTP base URL of ingest shown in the UI's **Add data** install commands (`GET /api/v1/onboarding`), e.g. `https://ingest.openlog.example.com:4318`; a path prefix is allowed, credentials/query/fragment/quotes/whitespace are not. Empty = scheme and host of `OPENLOG_PUBLIC_URL` with port `4318`, or without it the host the browser used. Set it when ingest has its own name or port (reverse proxy, load balancer). Only affects displayed commands |
@@ -205,10 +205,10 @@ the same rules and also uses `OPENLOG_AUTH_CACHE_MAX_STALE`; there is nothing el
 | `OPENLOG_COOKIE_SECURE` | `true` | `Secure` attribute of the session cookie. Set `false` only for plain-HTTP development (the API logs a warning) |
 | `OPENLOG_COOKIE_DOMAIN` | `` | Cookie `Domain`; empty = host-only cookie (recommended) |
 | `OPENLOG_SIGNUP_ENABLED` | `false` | Enables `POST /api/v1/auth/signup` (self-service organization creation, SaaS) |
-| `OPENLOG_LOGIN_MAX_FAILURES` | `10` | Failed password checks per (email, client IP) within the window before `429` |
-| `OPENLOG_LOGIN_WINDOW` | `15m` | Sliding window for `OPENLOG_LOGIN_MAX_FAILURES` (shared by all api pods through PostgreSQL) |
+| `OPENLOG_LOGIN_MAX_FAILURES` | `10` | Failed sign-ins of an account from one place, and from all places it has never signed in from, before the next has to wait; five times as many per address ([api.md](api.md) "Sign-in protection") |
+| `OPENLOG_LOGIN_WINDOW` | `15m` | The longest wait, and how long it takes until failures are forgotten (shared by all api pods through PostgreSQL) |
 | `OPENLOG_INVITATION_TTL` | `168h` | Invitation validity |
-| `OPENLOG_API_TRUSTED_PROXIES` | `` | CIDRs/addresses of reverse proxies whose `X-Forwarded-For` is trusted for the client IP (rate limiting, sessions, audit log). Empty = use the TCP peer address |
+| `OPENLOG_API_TRUSTED_PROXIES` | `` | CIDRs/addresses of reverse proxies whose `X-Forwarded-For` is trusted for the client IP (rate limiting, sessions, audit log). Empty = use the TCP peer address; behind a proxy that is the proxy's for everybody, and the api logs a warning. `install-server.sh --domain` sets it when the UI port is bound to the loopback interface |
 | `OPENLOG_SIGNUP_REQUIRE_VERIFICATION` | automatic | Sign-ups must confirm their e-mail address before creating license/API keys or inviting (D-045). Unset = `true` when e-mail is configured (`OPENLOG_SMTP_HOST` and `OPENLOG_PUBLIC_URL`), else `false`. `true` without them is a configuration error |
 | `OPENLOG_EMAIL_VERIFICATION_TTL` | `48h` | Validity of verification links |
 | `OPENLOG_SIGNUP_MAX_PER_IP` | `10` | Sign-up attempts per client IP within the window before `429` (every attempt that passes input validation counts, successful or not) |
@@ -347,7 +347,8 @@ PostgreSQL migrations before every command. It does not start an admin server.
 | `migrate` | Apply `migrations/postgres` only |
 | `bootstrap` | Idempotently ensure the organization, owner and keys described by `OPENLOG_BOOTSTRAP_*` (exits 0 without changes when `OPENLOG_BOOTSTRAP_OWNER_EMAIL` and both keys are empty) |
 | `create-owner --email E --org NAME [--tenant-id ID] [--name N] [--password-stdin] [--no-license-key]` | Self-hosted first run: creates the organization (tenant id generated unless given), the owner and an ingest license key; prints a generated password and the key once |
-| `reset-password --email E [--password-stdin]` | Sets a new (generated or stdin) password and revokes all of the user's sessions |
+| `reset-password --email E [--password-stdin]` | Sets a new (generated or stdin) password and revokes all of the user's sessions. Also ends the wait after failed sign-ins |
+| `reset-two-factor --email E` | Turns off the user's two-factor sign-in, for somebody who lost the phone and the recovery codes |
 | `storage status [--json]` | ClickHouse only (no PostgreSQL, uses `OPENLOG_CLICKHOUSE_*` writer credentials and `OPENLOG_STORAGE_*`): storage policy volumes, disks per replica, bytes/parts/rows per managed table per volume summed over the replicas, parts past their move TTL still on the hot volume, running moves, failed moves of the last 24 h (`system.part_log`), detached parts by reason and the TTL/policy ALTERs openlog-migrate would still apply ([tiered-storage.md](../operations/tiered-storage.md)) |
 
 | Variable | Default | Description |
@@ -374,7 +375,8 @@ deployment (http).
 | `OPENLOG_MCP_TRANSPORT` | `stdio` | `stdio` (one local client, over stdin/stdout) or `http` (streamable HTTP at `/mcp`). `-transport` overrides it |
 | `OPENLOG_MCP_HTTP_ADDR` | `:8092` | Listen address of the `http` transport (`-addr`). Serves plain HTTP; terminate TLS in front of it |
 | `OPENLOG_MCP_API_URL` | `http://localhost:8080` | Base URL of `openlog-api`, e.g. `https://openlog.example.com` — **without** `/api/v1`. http(s) with a host, no credentials, query or fragment |
-| `OPENLOG_MCP_API_KEY` | `` | API key (`ola_…`) tool calls act as. Required with `stdio`; with `http` it is only the fallback for requests that carry no `Authorization: Bearer` of their own (a request with neither → `401`). Ingest license keys (`olk_…`) are not API keys |
+| `OPENLOG_MCP_API_KEY` | `` | API key (`ola_…`) tool calls act as. Required with `stdio`; with `http` it is the fallback for requests that carry no `Authorization: Bearer` of their own, and only when the server listens on a loopback address or `OPENLOG_MCP_SHARED_KEY=true` (otherwise → `401`, and a warning at start). Ingest license keys (`olk_…`) are not API keys |
+| `OPENLOG_MCP_SHARED_KEY` | `false` | `http` only: answer callers without a key with `OPENLOG_MCP_API_KEY` on any listen address. Everybody who reaches the port then reads with that key |
 | `OPENLOG_MCP_ORG_ID` | `` | `X-Openlog-Org-Id` sent with every call, for keys of users in several organizations; empty = the key's organization |
 | `OPENLOG_MCP_TIMEOUT` | `60s` | Bounds one API request (a tool call may make two) |
 | `OPENLOG_MCP_MAX_ROWS` | `100` | Upper bound for the `limit` argument of the list tools (1–1000), so a model cannot pull an unbounded result into its context |
@@ -456,7 +458,7 @@ variables (integration setting passwords in agent sync).
 | Variable | Default | Description |
 |---|---|---|
 | `OPENLOG_ALERT_ENABLED` | `true` | `openlog-allinone` only: run the evaluator and dispatcher in the process |
-| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets and integration setting passwords (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, and integration settings cannot store passwords. Same value on every api, alert and ingest pod |
+| `OPENLOG_SECRETS_KEY` | `` | Base64 32-byte AES-256-GCM key for channel secrets, integration setting passwords, secret header values of synthetic checks and the secrets of two-factor sign-in (`openssl rand -base64 32`). Without it channels cannot be saved, tested or delivered, integration settings cannot store passwords, two-factor sign-in cannot be set up, and header values of synthetic checks are stored without encryption. Keep it with your backups. Same value on every api, alert and ingest pod |
 | `OPENLOG_SECRETS_KEY_PREVIOUS` | `` | Comma-separated old keys still accepted for decryption during a rotation (then run `openlog-alert rotate-secrets`) |
 | `OPENLOG_PUBLIC_URL` | `` | Web UI base URL for links in notifications (`https://openlog.example.com`); empty = no links |
 | `OPENLOG_ALERT_LEASE_TTL` | `30s` | Rule lease lifetime (≥ 5s): a dead pod's rules move after this long |
@@ -480,8 +482,8 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_SMTP_TLS` | `starttls` | `starttls` (required), `tls` (implicit, port 465) or `none` (no credentials allowed) |
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Testing only** |
 
-Commands: `openlog-alert rotate-secrets [-check]` (re-encrypt channel secrets with the current key; `-check` exits 3
-while channels still use another key). Readiness checks: `postgres`, `clickhouse`. Metrics: alerting.md §8. On SIGTERM
+Commands: `openlog-alert rotate-secrets [-check]` (re-encrypt channel secrets, secret header values of synthetic checks and the secrets of two-factor sign-in with the current key; `-check` exits 3
+while some still use another key). Readiness checks: `postgres`, `clickhouse`. Metrics: alerting.md §8. On SIGTERM
 running evaluations and deliveries finish, then the pod releases its leases (grace period ≥ query timeout + delivery
 timeout). `openlog-alert` records itself in `component_heartbeats`.
 

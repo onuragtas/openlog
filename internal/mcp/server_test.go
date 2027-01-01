@@ -232,3 +232,37 @@ func TestClosedByPeer(t *testing.T) {
 		}
 	}
 }
+
+// The server's own key answers callers without one only where nobody else can reach the port, or where somebody decided otherwise.
+func TestTheServersKeyIsNotHandedToEverybody(t *testing.T) {
+	for _, tc := range []struct {
+		addr   string
+		shared bool
+		want   bool
+	}{
+		{"127.0.0.1:8092", false, true}, {"[::1]:8092", false, true}, {"localhost:8092", false, true}, {"127.0.0.7:8092", false, true},
+		{":8092", false, false}, {"0.0.0.0:8092", false, false}, {"192.0.2.4:8092", false, false}, {"[::]:8092", false, false},
+		{"mcp.example.com:8092", false, false}, {"", false, false}, {":8092", true, true},
+	} {
+		api := newFakeAPI(t)
+		cfg := testConfig(api.srv.URL)
+		cfg.Transport, cfg.HTTPAddr, cfg.SharedKey = TransportHTTP, tc.addr, tc.shared
+		s := NewService(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
+		req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		rec := httptest.NewRecorder()
+		s.HTTPHandler().ServeHTTP(rec, req)
+		if got := rec.Code != http.StatusUnauthorized; got != tc.want {
+			t.Errorf("%q shared=%v: status %d", tc.addr, tc.shared, rec.Code)
+		}
+		if !tc.want && !strings.Contains(rec.Body.String(), "OPENLOG_MCP_SHARED_KEY") {
+			t.Errorf("%q: the refusal does not say what to set: %s", tc.addr, rec.Body)
+		}
+		// A caller's own key works everywhere, and is the one that is used.
+		req.Header.Set("Authorization", "Bearer ola_caller")
+		if got := s.credsOf(req).Key; got != "ola_caller" {
+			t.Errorf("%q: key %q", tc.addr, got)
+		}
+	}
+}

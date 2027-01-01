@@ -13,6 +13,7 @@ import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, Tabl
 import { timeOf, useLocalList } from "@/lib/list";
 import { ConfirmButton } from "./ConfirmButton";
 import { DateTimeText, FormError, SettingsSection } from "./common";
+import { TwoFactorSettings } from "./TwoFactorSettings";
 
 function shortAgent(ua: string): string {
   return ua.length > 80 ? `${ua.slice(0, 80)}…` : ua;
@@ -39,13 +40,16 @@ export function SecuritySettings() {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [mismatch, setMismatch] = useState(false);
+  const [code, setCode] = useState("");
+  const twoFactor = me?.two_factor?.enabled === true;
 
   const change = useMutation({
-    mutationFn: () => changePassword(current, next),
+    mutationFn: () => changePassword(current, next, twoFactor ? code : undefined),
     onSuccess: () => {
       setCurrent("");
       setNext("");
       setConfirm("");
+      setCode("");
       void qc.invalidateQueries({ queryKey: sessionsQuery().queryKey });
     },
   });
@@ -103,6 +107,12 @@ export function SecuritySettings() {
               onChange={(e) => setConfirm(e.target.value)}
             />
           </div>
+          {twoFactor && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`${id}-code`}>{t("settings.twoFactor.codeOrRecovery")}</Label>
+              <Input id={`${id}-code`} autoComplete="one-time-code" maxLength={24} value={code} onChange={(e) => setCode(e.target.value)} />
+            </div>
+          )}
           {mismatch && (
             <p role="alert" className="text-sm text-destructive">
               {t("settings.security.mismatch")}
@@ -115,12 +125,14 @@ export function SecuritySettings() {
             </p>
           )}
           <div>
-            <Button type="submit" disabled={change.isPending || current === "" || next === ""}>
+            <Button type="submit" disabled={change.isPending || current === "" || next === "" || (twoFactor && code.trim() === "")}>
               {t("settings.security.changePassword")}
             </Button>
           </div>
         </form>
       </SettingsSection>
+
+      <TwoFactorSettings />
 
       <SettingsSection title={t("settings.security.sessionsTitle")} description={t("settings.security.sessionsDescription")}>
         <FormError error={revoke.error} />

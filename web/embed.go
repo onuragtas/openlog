@@ -33,7 +33,12 @@ func Dist() fs.FS {
 //   - any other path without a matching file falls back to index.html
 //     (client-side routing), except paths that look like missing files
 //     (have an extension), which return 404.
-func Handler(fsys fs.FS) http.Handler {
+//
+// The page carries a Content-Security-Policy: only scripts of this server run, so text that got into the page as markup cannot run as
+// one. scriptOrigins are further sources (the CAPTCHA provider of the sign-up). The policy is the same for every path, because
+// the application moves between its pages without loading the document again.
+func Handler(fsys fs.FS, scriptOrigins ...string) http.Handler {
+	policy := ContentSecurityPolicy(scriptOrigins...)
 	fileServer := http.FileServerFS(fsys)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -63,11 +68,16 @@ func Handler(fsys fs.FS) http.Handler {
 				return
 			}
 		}
-		serveIndex(w, r, fsys)
+		serveIndex(w, r, fsys, policy)
 	})
 }
 
-func serveIndex(w http.ResponseWriter, r *http.Request, fsys fs.FS) {
+// ContentSecurityPolicy is the policy of the console.
+func ContentSecurityPolicy(scriptOrigins ...string) string {
+	return "script-src " + strings.Join(append([]string{"'self'"}, scriptOrigins...), " ") + "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+}
+
+func serveIndex(w http.ResponseWriter, r *http.Request, fsys fs.FS, policy string) {
 	b, err := fs.ReadFile(fsys, "index.html")
 	if err != nil {
 		http.Error(w, "UI not available", http.StatusNotFound)
@@ -77,6 +87,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, fsys fs.FS) {
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	h.Set("X-Frame-Options", "DENY")
+	h.Set("Content-Security-Policy", policy)
 	if strings.HasPrefix(r.URL.Path, "/shared/") || strings.HasPrefix(r.URL.Path, "/print/") {
 		// Public dashboard share links (docs/contracts/api.md "Share links") and the report print view (D-097): tokens
 		// must not leak through the Referer of links in markdown widgets, and the pages must not be indexed.

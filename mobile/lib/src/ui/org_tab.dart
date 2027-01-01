@@ -132,6 +132,13 @@ class _OrgTabState extends State<OrgTab> {
                           label: l.orgCreated,
                           value: relativeTimeOf(l, org.createdAt),
                         ),
+                        if (org.twoFactorRequired case final on?)
+                          _Row(
+                            label: l.twoFactorRequired,
+                            value: on
+                                ? l.twoFactorStateOn
+                                : l.twoFactorStateOff,
+                          ),
                         // The ids an operator asks for. Selectable because
                         // the reason anybody looks at them is to send one
                         // to somebody.

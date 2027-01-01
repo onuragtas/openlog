@@ -57,16 +57,16 @@ export async function downloadExport(id: string): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export async function scheduleOrgDeletion(confirmName: string, password: string | undefined): Promise<OrgDeletion> {
-  return unwrap(await api.POST("/api/v1/orgs/current/deletion", { body: { confirm_name: confirmName, password } })).deletion;
+export async function scheduleOrgDeletion(confirmName: string, password: string | undefined, code?: string): Promise<OrgDeletion> {
+  return unwrap(await api.POST("/api/v1/orgs/current/deletion", { body: { confirm_name: confirmName, password, code } })).deletion;
 }
 
 export async function cancelOrgDeletion(id: string): Promise<OrgDeletion> {
   return unwrap(await api.POST("/api/v1/org-deletions/{id}/cancel", { params: { path: { id } } })).deletion;
 }
 
-export async function deleteAccount(confirmEmail: string, password: string | undefined): Promise<void> {
-  expectOk(await api.POST("/api/v1/account/delete", { body: { confirm_email: confirmEmail, password } }));
+export async function deleteAccount(confirmEmail: string, password: string | undefined, code?: string): Promise<void> {
+  expectOk(await api.POST("/api/v1/account/delete", { body: { confirm_email: confirmEmail, password, code } }));
 }
 
 // ---- operators (superadmins): organization deletions and certificates ----

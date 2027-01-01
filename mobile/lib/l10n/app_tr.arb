@@ -378,6 +378,30 @@
   "signInSubmit": "Giriş yap",
   "signInChecking": "Giriş yapılıyor…",
   "signInInvalid": "E-posta veya parola hatalı.",
+  "signInCode": "Kod",
+  "signInCodeHint": "Altı rakam ya da kurtarma kodlarından biri.",
+  "signInCodeDescription": "Parola doğru. Kimlik doğrulama uygulamandaki kodu gir.",
+  "signInCodeBack": "Geri",
+  "signInCodeWrong": "Yanlış kod. Her kod bir kez çalışır: bir sonrakini bekleyip yeniden dene.",
+  "signInCodeExpired": "Bu giriş çok uzun sürdü ya da çok fazla yanlış kod girildi. Parolanı yeniden gir.",
+  "twoFactorTitle": "İki adımlı giriş",
+  "twoFactorOn": "İki adımlı giriş açık",
+  "twoFactorOff": "İki adımlı giriş kapalı",
+  "twoFactorStateOn": "Açık",
+  "twoFactorStateOff": "Kapalı",
+  "twoFactorRequired": "İki adımlı giriş zorunlu",
+  "twoFactorRetry": "Kurdum",
+  "twoFactorGate": "{org} iki adımlı giriş istiyor. Tarayıcıda {url} adresinde, Ayarlar → Güvenlik altında kur, sonra geri gel.",
+  "@twoFactorGate": {
+    "placeholders": {
+      "org": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "signInRateLimited": "Çok fazla başarısız deneme. Birkaç dakika bekleyip tekrar deneyin.",
   "signInRequired": "E-posta ve parola gerekli.",
   "signInStaticMode": "Bu sunucu OPENLOG_AUTH_MODE=static ile çalışıyor ve kullanıcı hesabı yok.",
@@ -1388,6 +1412,7 @@
   "syntheticNextRun": "Sonraki koşu",
   "syntheticNever": "hiç",
   "syntheticInterval": "Aralık",
+  "syntheticSecretHeaders": "Değeri gizli başlıklar",
   "syntheticTimeout": "Zaman aşımı",
   "syntheticUptime": "Çalışma oranı",
   "syntheticRuns": "Koşu",
@@ -1849,6 +1874,14 @@
   "@membersJoined": {
     "placeholders": {
       "when": {
+        "type": "String"
+      }
+    }
+  },
+  "membersKeysRevoked": "İptal edilen API anahtarları (yeni rol bunlara sahip olamaz): {keys}",
+  "@membersKeysRevoked": {
+    "placeholders": {
+      "keys": {
         "type": "String"
       }
     }
@@ -3812,6 +3845,7 @@
   "securityRuleProcesses": "sensör, süreçler",
   "securityRuleConnections": "sensör, bağlantılar",
   "securityRuleFiles": "sensör, dosyalar",
+  "securityRuleSignIn": "openlog girişi",
   "securityRuleHost": "host'un kendisi",
   "sensorIntro": "Güvenlik sensörü çalışan host'lar. Sensör, kimin ne yapabileceğini belirleyen dosyaları, başlatılan programları ve açtıkları bağlantıları izler.",
   "sensorSearch": "Host adı veya id",
@@ -4123,6 +4157,8 @@
   "securityScanTrivy": "Image paketleri (Trivy)",
   "securityScanGithub": "GitHub denetimi",
   "securityScannerOthers": "Tarayıcı ve kapsam başına son çalışma",
+  "roleSecurityReader": "Güvenlik okuyucu",
+  "roleSecurityReaderHint": "Viewer'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez.",
   "roleScanner": "Tarayıcı",
   "roleScannerHint": "Yalnızca openlog-scanner için: sırası gelen taramayı alır ve sonucunu gönderir.",
   "changesUnusualFirst": "Önce olağan dışı olanlar",

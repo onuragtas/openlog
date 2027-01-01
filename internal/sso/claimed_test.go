@@ -62,7 +62,7 @@ func TestClaimedDomainRedirection(t *testing.T) {
 		if r, err := svc.InvitationRedirect(ctx, inv); err != nil || r == nil || r.SameOrganization {
 			t.Fatalf("external invitation denied: %+v %v", r, err)
 		}
-		if _, _, err := as.AcceptInvitation(ctx, token, "a long enough password", "Partner", testMeta()); !errors.Is(err, auth.ErrFailedPrecondition) {
+		if _, _, err := as.AcceptInvitation(ctx, token, "a long enough password", "Partner", "", testMeta()); !errors.Is(err, auth.ErrFailedPrecondition) {
 			t.Fatalf("password acceptance of a denied external invitation: %v", err)
 		}
 	}
@@ -76,7 +76,7 @@ func TestClaimedDomainRedirection(t *testing.T) {
 	if r, err := svc.InvitationRedirect(ctx, inv); err != nil || r == nil || !r.SameOrganization {
 		t.Fatalf("own invitation redirect = %+v, %v", r, err)
 	}
-	if _, _, err := as.AcceptInvitation(ctx, token, "a long enough password", "Dave", testMeta()); !errors.Is(err, auth.ErrFailedPrecondition) {
+	if _, _, err := as.AcceptInvitation(ctx, token, "a long enough password", "Dave", "", testMeta()); !errors.Is(err, auth.ErrFailedPrecondition) {
 		t.Fatalf("password acceptance of a claimed invitation: %v", err)
 	}
 	jit := false

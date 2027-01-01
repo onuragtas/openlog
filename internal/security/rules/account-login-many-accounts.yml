@@ -1,0 +1,21 @@
+title: One address fails to sign in to many openlog accounts
+id: openlog.signin-many-accounts
+status: stable
+description: >-
+  Failed sign-ins for at least 5 accounts of the organization came from one address within an hour: trying a few common passwords on everybody looks like this.
+level: medium
+tags: [attack.credential_access, attack.t1110.003]
+logsource: {product: openlog, category: sign_in}
+detection:
+  selection: {State: many_accounts}
+  condition: selection
+falsepositives:
+  - An office whose people all come from one address.
+  - A proxy that is not in OPENLOG_API_TRUSTED_PROXIES, so that everybody has its address.
+openlog:
+  finding: 'Failed sign-ins for many openlog accounts from {Source}'
+  item: '{Source}'
+  remediation: Block the address in front of openlog, and require two-factor sign-in for the organization.
+  tests:
+    - {expect: match, event: {State: many_accounts, Source: 203.0.113.7}}
+    - {expect: clean, event: {State: failures, Source: 203.0.113.7}}

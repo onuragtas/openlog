@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"strconv"
 	"time"
@@ -82,13 +83,15 @@ func syntheticsError(err error) error {
 // ---- response shapes ----
 
 type syntheticCheckJSON struct {
-	ID              string                  `json:"id"`
-	Name            string                  `json:"name"`
-	Type            string                  `json:"type"`
-	Enabled         bool                    `json:"enabled"`
-	URL             string                  `json:"url"`
-	Method          string                  `json:"method"`
-	Headers         map[string]string       `json:"headers"`
+	ID      string            `json:"id"`
+	Name    string            `json:"name"`
+	Type    string            `json:"type"`
+	Enabled bool              `json:"enabled"`
+	URL     string            `json:"url"`
+	Method  string            `json:"method"`
+	Headers map[string]string `json:"headers"`
+	// SecretHeaders names the headers that have a value which is not shown.
+	SecretHeaders   []string                `json:"secret_headers"`
 	Body            string                  `json:"body"`
 	ExpectedStatus  []int                   `json:"expected_status"`
 	AssertionType   string                  `json:"assertion_type"`
@@ -122,13 +125,22 @@ type syntheticLocationJSON struct {
 
 func syntheticCheckResponse(c *synthetics.Check) syntheticCheckJSON {
 	out := syntheticCheckJSON{ID: c.ID, Name: c.Name, Type: c.Type, Enabled: c.Enabled, URL: c.URL,
-		Method: c.Method, Headers: nonNilMap(c.Headers), Body: c.Body, ExpectedStatus: c.ExpectedStatus,
+		Method: c.Method, Headers: maps.Clone(nonNilMap(c.Headers)), Body: c.Body, ExpectedStatus: c.ExpectedStatus,
 		AssertionType: c.AssertionType, AssertionPath: c.AssertionPath, AssertionValue: c.AssertionValue,
 		TimeoutMs: c.TimeoutMs, IntervalSeconds: c.IntervalSeconds, Locations: c.Locations,
 		Target: c.Target, DNSRecordType: c.DNSRecordType, DNSExpected: c.DNSExpected,
 		TLSWarningDays: c.TLSWarningDays, CreatedByEmail: c.CreatedByEmail, UpdatedByEmail: c.UpdatedByEmail,
 		CreatedAt: formatTime(c.CreatedAt), UpdatedAt: formatTime(c.UpdatedAt),
 		Status: make([]syntheticLocationJSON, 0, len(c.Status))}
+	for k := range out.Headers { // the store has taken them out already
+		if synthetics.SecretHeader(k) {
+			delete(out.Headers, k)
+		}
+	}
+	out.SecretHeaders = []string{}
+	if c.SecretHeaders != nil {
+		out.SecretHeaders = *c.SecretHeaders
+	}
 	if out.ExpectedStatus == nil {
 		out.ExpectedStatus = []int{}
 	}

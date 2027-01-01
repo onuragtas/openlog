@@ -37,6 +37,9 @@ Erişim sağlayan hiçbir şey düz metin olarak saklanmaz:
 | E-posta doğrulama token'ı | `olv_` + 48 hex karakter | `email_verifications.token_hash = sha256(token)` |
 | Session token'ı (cookie) | 32 rastgele bayt, base64url | `sessions.token_hash = sha256(token)` |
 | Cihaz session token'ı (bearer) | `olm_` + 48 hex karakter | `sessions.token_hash = sha256(token)`, aynı sütun; `kind = 'device'` (`0102_device_sessions`). `Authorization` içinde gönderildiği ve sızan bir tanesinin tanınabilmesi gerektiği için öneklidir; cookie olan değildir, çünkü hiçbir yere yapıştırılmaz |
+| Bekleyen giriş | `olq_` + 48 hex karakter | `pending_sign_ins.token_hash = sha256(token)` |
+| İki adımlı giriş gizli anahtarı | 20 rastgele byte | `user_two_factor.secret` = `OPENLOG_SECRETS_KEY` ile AES-256-GCM, associated data = kullanıcı id'si |
+| Kurtarma kodu | 16 base32 karakter (80 rastgele bit) | `user_recovery_codes.code_hash = sha256(code)` |
 | SCIM token'ı | `ols_` + 48 hex karakter | `scim_tokens.key_hash`, API key'leri gibi hash'lenir (D-044); `key_prefix` = ilk 12 karakter |
 | SSO giriş durumu / binding cookie'si | her biri 32 rastgele bayt, base64url | `sso_login_states.state_hash` / `binding_hash = sha256(…)`; PKCE verifier ve nonce 10 dakika saklanır |
 | Alan adı doğrulama e-posta token'ı | `oldv_` + 48 hex karakter | `sso_domains.email_token_hash = sha256(token)` |
@@ -186,13 +189,27 @@ aynı statement içinde okur. Api leader'ı (`rate-limit-prune` görevi) önceki
 dakika siler. UNLOGGED olduğu için sayaçlar crash veya failover sonrası sıfırdan başlar ve standby'larda yoktur.
 
 ### `login_failures` {#login-failures}
-`key_hash = sha256(lower(email) + "|" + client IP)`, `attempted_at`. Giriş (ve davet kabulü ile parola değişikliği sırasındaki
-parola kontrolleri), `OPENLOG_LOGIN_WINDOW` içinde `OPENLOG_LOGIN_MAX_FAILURES` başarısızlıktan sonra
-`429 resource_exhausted` ile reddedilir; başarılı giriş sayacı
-temizler. Tüm API pod'ları paylaşır. Bir günden eski satırlar saatlik silinir.
-Aynı tablo diğer API rate limit sayaçlarını da tutar, `key_hash = sha256(purpose, subject)` ile: istemci IP'si ve e-posta başına
+API rate limit sayaçları, olay başına bir satır: `key_hash`, `attempted_at`. Bir günden eski satırlar saatlik silinir. Eski sürümler başarısız girişleri de burada sayar;
+`0122`'den beri `sign_in_throttle` içindedirler.
+`key_hash = sha256(purpose, subject)`: istemci IP'si ve e-posta başına
 kayıt denemeleri (`OPENLOG_SIGNUP_MAX_PER_IP`/`_PER_EMAIL`), organizasyon ve davet edilen adres başına davet
-e-postaları ve kullanıcı başına doğrulama e-postaları (pencereler ≤ 24 sa).
+e-postaları, kullanıcı başına doğrulama e-postaları ve hesap başına başarısız giriş audit olayları (pencereler ≤ 24 sa).
+
+### Giriş koruması (`0122_sign_in_protection`, D-169) {#sign-in-protection-0122-sign-in-protection-d-169}
+Kurallar ve sınırlar: [api.md](/tr/contracts/api) "Giriş koruması" ve "İki adımlı giriş". Buradaki her şey kullanıcısıyla birlikte silinir (`ON DELETE CASCADE`).
+
+| Tablo | Ne | Ne kadar durur |
+|---|---|---|
+| `sign_in_throttle` | Konu başına bir sayaç: `key_hash`, `level`, `drained_at`, `blocked_until`. Denemeler satırlarını `FOR UPDATE` ile kilitler | son başarısızlıktan bir gün sonrasına kadar |
+| `sign_in_origins` | Kullanıcının daha önce giriş yaptığı yerler: tarayıcı cookie'sinin ya da adresin `origin_hash`'i | kullanıcı başına en yeni 20 |
+| `sign_in_failures` | Kullanıcı, saat ve adres başına başarısız girişler (saatte 50 adres, sonrası `''`) ve onların ardından yeni bir yerden yapılan girişler. `openlog-alert` bunlardan bulgu üretir | 7 gün |
+| `user_two_factor` | `secret` (TOTP, `OPENLOG_SECRETS_KEY` ile AES-256-GCM, kullanıcıya bağlı), `confirmed_at` (kurulurken NULL), `last_step` (kabul edilen son kodun zaman adımı) | kapatılana kadar; bitmemiş kurulum bir gün |
+| `user_recovery_codes` | 80 rastgele bitin `code_hash = sha256(code)`'u, `used_at` | ikinci adımla birlikte |
+| `pending_sign_ins` | Kodunu bekleyen giriş: `token_hash = sha256("olq_…")`, `kind`, `credential` (denetlenen parola hash'inin hash'i), `attempts` | 5 dakikada süresi dolar, bir gün sonra silinir |
+
+`organizations.two_factor_required_since`: organizasyon ikinci adımı zorunlu tuttuğu sürece doludur.
+
+**Karışık sürümler.** Eski bir api pod'u bunların hiçbirini bilmez ve yalnızca parolayla içeri alır. İkinci adım yalnızca yeni bir pod'da kurulabilir; yani bu, güncelleme sırasında ve eski sürüme dönünce önemlidir.
 
 Listeleme (`GET /audit-log`), `actor_email` veya `actor_api_key_name` alt dizgisine, `action` önekine (`starts_with`) ve zamana göre filtreler, en yeni
 önce, `(created_at, id)` üzerinde keyset cursor ile; `audit_log_org_idx` karşılar.
@@ -483,6 +500,8 @@ Bulgular, geçmişleri ve istisnaları, dış tarayıcı çalışmaları, log ku
 kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `0113`, outbox'a `finding` ve `security_digest` türlerini, API anahtarlarına
 `findings_writer` rolünü ekler.
 
+`0120_security_reader_role`, `security_reader` API anahtarı rolünü ekler ([security.md](/tr/contracts/security) §3). Eski bir api pod'u böyle bir anahtarı viewer sayar.
+
 ## Güvenlik tarayıcısı (`0114_security_scanner`) {#security-scanner-0114-security-scanner}
 
 `openlog-scanner`'ın neye bakabileceği, takvimi, taramaları ve bunların yol açtığı log satırları; [scanner.md](/tr/contracts/scanner) §8'de listelenir. İki kural
@@ -518,6 +537,10 @@ yetkilendirdiği şey ise tek bir monitörün kendi durumudur; tehdit modeli [ap
 HTTP olmayan türler `dns_record_type`, `dns_expected` ve `tls_warning_days` ile `target` kullanır (`host:port` veya bir dns check'inin
 çözdüğü ad). `synthetic_checks_target_per_type`, bir satırın tek bir türü tanımlamasını sağlayan kısıttır:
 `http` check'inde `url` vardır ve `target` boştur, diğer her türde tersi.
+
+`0121_synthetic_secret_headers`, `secret_headers` (kimlik bilgisi taşıyabilen başlıkların değerleri; `OPENLOG_SECRETS_KEY` ile şifreli, organizasyona, kontrole ve host'a bağlı), `secret_headers_key_id`
+ve `secret_header_names` kolonlarını ekler. Kalanı, anahtar yoksa da hepsi `headers`'ta durur. Daha önce saklanan değerler api başladıktan bir saat sonra taşınır. Eski bir binary
+yalnızca `headers`'ı okur: eski sürüme dönersen kontrollerin gizli başlıklarını yeniden gir.
 
 ### `synthetic_checks` {#synthetic-checks}
 Takvimli, dışarıdan içeriye HTTP check'leri ([api.md](/tr/contracts/api#synthetic-monitoring), D-132). `id` (uuid), `org_id`

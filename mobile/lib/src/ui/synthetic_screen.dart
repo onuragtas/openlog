@@ -162,6 +162,9 @@ class _SyntheticScreenState extends State<SyntheticScreen> {
             name: l.syntheticTimeout,
             value: _ms(check.timeoutMs.toDouble()),
           ),
+          // Their values stay on the server.
+          if (check.secretHeaders case final names? when names.isNotEmpty)
+            KeyValue(name: l.syntheticSecretHeaders, value: names.join(', ')),
         ],
       ),
       DetailSection(

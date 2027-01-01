@@ -33,7 +33,7 @@ Kurulumun tüm seçenekleri, alan adı ve sürüm kanalı dahil, [README'de](htt
 | `9464` | Prometheus metrikleri ve sağlık kontrolleri | Yalnızca iç ağ |
 
 Denemenin ötesinde bir kullanım için `8080` ve `4318`'in önüne Caddy, nginx veya Traefik gibi bir ters proxy koy,
-`OPENLOG_COOKIE_SECURE=true` ayarla ve ajanlara `https://` adresleri ver.
+`OPENLOG_COOKIE_SECURE=true` ve proxy'nin bağlandığı adresi `OPENLOG_API_TRUSTED_PROXIES` olarak ayarla ([neden](/tr/guide/sign-in#behind-a-proxy)) ve ajanlara `https://` adresleri ver.
 
 ## 3. Bir makineyi izle
 

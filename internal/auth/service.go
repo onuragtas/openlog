@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
 	"log/slog"
@@ -10,10 +9,12 @@ import (
 	"net/mail"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/onuragtas/openlog/internal/alert/secrets"
 	mailtemplates "github.com/onuragtas/openlog/internal/mail/templates"
 	"github.com/onuragtas/openlog/internal/tenant"
 )
@@ -39,8 +40,8 @@ type Config struct {
 	CookieSecure             bool
 	CookieDomain             string
 	SignupEnabled            bool
-	LoginMaxFailures         int           // failed attempts per (email, IP) within LoginWindow
-	LoginWindow              time.Duration //
+	LoginMaxFailures         int           // failed attempts of an account from one place before it has to wait (signin.go)
+	LoginWindow              time.Duration // the longest wait
 	InvitationTTL            time.Duration
 	TrustedProxies           []netip.Prefix
 
@@ -60,6 +61,8 @@ type Config struct {
 	EmailDomainBlocked func(domain string) bool
 	// Captcha verifies sign-up CAPTCHA tokens (Cloudflare Turnstile, hCaptcha); nil = no CAPTCHA.
 	Captcha CaptchaVerifier
+	// Secrets encrypts the secrets of two-factor sign-in (OPENLOG_SECRETS_KEY); without a key it cannot be set up.
+	Secrets *secrets.Keyring
 }
 
 func (c *Config) defaults() {
@@ -109,6 +112,9 @@ type Service struct {
 	policy SessionPolicy // single sign-on restrictions (external.go); nil = none
 	// memberLimit enforces the plan's users limit (saas.go); nil = unlimited
 	memberLimit MemberLimitFunc
+	// notes are the failed sign-ins still being recorded; noteSlots bounds how many at a time (signin.go).
+	notes     sync.WaitGroup
+	noteSlots chan struct{}
 }
 
 // NewService creates a Service.
@@ -117,7 +123,7 @@ func NewService(store Store, cfg Config, log *slog.Logger) *Service {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	return &Service{store: store, cfg: cfg, log: log, now: time.Now}
+	return &Service{store: store, cfg: cfg, log: log, now: time.Now, noteSlots: make(chan struct{}, 8)}
 }
 
 // SetClock replaces the clock (tests).
@@ -132,12 +138,17 @@ type ClientMeta struct {
 	UserAgent string
 	// Locale is the supported e-mail language the client prefers (Accept-Language; "" = none, English).
 	Locale string
+	// Browser is the value of the cookie that recognizes a browser an account has signed in from ("" = none, and always for a device).
+	Browser string
+	// SharedAddr: the address is that of a proxy openlog was not told about (OPENLOG_API_TRUSTED_PROXIES), so it says nothing about who asks.
+	SharedAddr bool
 }
 
 // Meta extracts ClientMeta from r, honouring OPENLOG_API_TRUSTED_PROXIES.
 func (s *Service) Meta(r *http.Request) ClientMeta {
 	return ClientMeta{IP: ClientIP(r, s.cfg.TrustedProxies), UserAgent: truncate(r.UserAgent(), 256),
-		Locale: mailtemplates.FromAcceptLanguage(r.Header.Get("Accept-Language"))}
+		Locale: mailtemplates.FromAcceptLanguage(r.Header.Get("Accept-Language")), Browser: s.browserOf(r),
+		SharedAddr: behindUnknownProxy(r, s.cfg.TrustedProxies)}
 }
 
 // fail converts store errors: *Error values pass through, anything else is
@@ -215,6 +226,7 @@ func (s *Service) Authenticate(r *http.Request) (*Principal, error) {
 	// Membership and role are read from the store on every request (no cache), so removals and role changes
 	// apply to the next request on every API pod (D-046).
 	p := &Principal{Kind: KindSession, UserID: user.ID, Email: user.Email, Name: user.Name, SessionID: sess.ID, CSRFToken: sess.CSRFToken,
+		SessionCreatedAt: sess.CreatedAt, AuthMethod: sess.AuthMethod,
 		EmailVerified: user.EmailVerifiedAt != nil, Language: user.Preference()}
 	// With a SessionPolicy (single sign-on) the organization must also be allowed for this session (external.go).
 	if err := s.selectSessionOrg(ctx, p, sess, user, strings.TrimSpace(r.Header.Get(HeaderOrg)), now); err != nil {
@@ -248,36 +260,12 @@ func (s *Service) authenticateDeviceSession(ctx context.Context, r *http.Request
 		}
 	}
 	p := &Principal{Kind: KindDevice, UserID: user.ID, Email: user.Email, Name: user.Name, SessionID: sess.ID,
+		SessionCreatedAt: sess.CreatedAt, AuthMethod: sess.AuthMethod,
 		EmailVerified: user.EmailVerifiedAt != nil, Language: user.Preference()}
 	if err := s.selectSessionOrg(ctx, p, sess, user, strings.TrimSpace(r.Header.Get(HeaderOrg)), now); err != nil {
 		return nil, err
 	}
 	return p, nil
-}
-
-func (s *Service) selectOrg(ctx context.Context, p *Principal, orgID string) error {
-	var m Membership
-	if orgID != "" {
-		var err error
-		m, err = s.store.GetMembership(ctx, orgID, p.UserID)
-		if errors.Is(err, ErrNotFound) {
-			return denied("you are not a member of this organization")
-		}
-		if err != nil {
-			return s.fail(err)
-		}
-	} else {
-		ms, err := s.store.ListMemberships(ctx, p.UserID)
-		if err != nil {
-			return s.fail(err)
-		}
-		if len(ms) == 0 {
-			return nil
-		}
-		m = ms[0]
-	}
-	p.OrgID, p.OrgName, p.TenantID, p.Role = m.Org.ID, m.Org.Name, m.Org.TenantID, m.Role
-	return nil
 }
 
 func (s *Service) authenticateAPIKey(ctx context.Context, r *http.Request, key string, now time.Time) (*Principal, error) {
@@ -350,32 +338,10 @@ func validEmail(email string) bool {
 	return err == nil && a.Address == email && a.Name == ""
 }
 
-func loginKey(email, ip string) []byte {
-	h := sha256.Sum256([]byte(email + "|" + ip))
-	return h[:]
-}
-
-func (s *Service) checkRate(ctx context.Context, key []byte, now time.Time) error {
-	n, err := s.store.CountLoginFailures(ctx, key, now.Add(-s.cfg.LoginWindow))
-	if err != nil {
-		return s.fail(err)
-	}
-	if n >= s.cfg.LoginMaxFailures {
-		return &Error{Code: CodeResourceExhausted, Message: "too many failed sign-in attempts; try again later"}
-	}
-	return nil
-}
-
-func (s *Service) recordFailure(ctx context.Context, key []byte, now time.Time) {
-	if err := s.store.AddLoginFailure(ctx, key, now); err != nil {
-		s.log.Warn("cannot record failed login", "err", err)
-	}
-}
-
 var errBadCredentials = &Error{Code: CodeUnauthenticated, Message: "invalid email or password"}
 
-// Login verifies email and password and creates a session. Failed attempts
-// are limited per (email, client IP) across all API replicas.
+// Login verifies email and password and creates a session. Failed attempts are limited across all API replicas (signin.go). For somebody
+// with a second factor it returns a *TwoFactorRequired instead, and CompleteLogin creates the session.
 func (s *Service) Login(ctx context.Context, email, password string, meta ClientMeta) (LoginResult, error) {
 	return s.login(ctx, email, password, meta, SessionBrowser, "")
 }
@@ -407,39 +373,30 @@ func (s *Service) login(ctx context.Context, email, password string, meta Client
 		return LoginResult{}, invalid("email and password are required")
 	}
 	now := s.now()
-	key := loginKey(email, meta.IP)
-	if err := s.checkRate(ctx, key, now); err != nil {
+	u, a, err := s.checkPassword(ctx, email, password, meta, now)
+	if err != nil {
 		return LoginResult{}, err
-	}
-	u, err := s.store.GetUserByEmail(ctx, email)
-	if err != nil && !errors.Is(err, ErrNotFound) {
-		return LoginResult{}, s.fail(err)
-	}
-	ok := false
-	if err == nil && u.PasswordHash != "" {
-		ok, err = VerifyPassword(u.PasswordHash, password)
-		if err != nil {
-			s.log.Error("stored password hash is malformed", "user_id", u.ID, "err", err)
-		}
-	} else {
-		burnPasswordCheck(password)
-	}
-	if !ok || u.DisabledAt != nil {
-		s.recordFailure(ctx, key, now)
-		return LoginResult{}, errBadCredentials
-	}
-	if err := s.store.ClearLoginFailures(ctx, key); err != nil {
-		s.log.Warn("cannot clear failed logins", "err", err)
 	}
 	// Single sign-on enforcement may refuse password sessions (external.go, D-077).
 	if err := s.checkPasswordLogin(ctx, u, now); err != nil {
 		s.audit(ctx, "", u.ID, u.Email, meta, "user.login_refused", "user", u.ID, map[string]any{"reason": "sso_required"})
 		return LoginResult{}, err
 	}
+	if tf, err := s.activeTwoFactor(ctx, u.ID); err != nil {
+		return LoginResult{}, err
+	} else if tf != nil {
+		return LoginResult{}, s.startPending(ctx, u, kind, deviceName, now)
+	}
+	return s.finishLogin(ctx, u, meta, kind, deviceName, a.known, now)
+}
+
+// finishLogin creates the session of a sign-in that has passed every check.
+func (s *Service) finishLogin(ctx context.Context, u User, meta ClientMeta, kind SessionKind, deviceName string, known bool, now time.Time) (LoginResult, error) {
 	res, err := s.startSessionOfKind(ctx, u, meta, now, kind, deviceName)
 	if err != nil {
 		return LoginResult{}, err
 	}
+	s.signedIn(ctx, u, meta, known, now)
 	if err := s.store.SetUserLastLogin(ctx, u.ID, now); err != nil {
 		s.log.Warn("cannot update last_login_at", "err", err)
 	}
@@ -604,6 +561,7 @@ func (s *Service) Signup(ctx context.Context, in SignupInput, meta ClientMeta) (
 	if err != nil {
 		return LoginResult{}, Organization{}, err
 	}
+	s.signedIn(ctx, u, meta, true, now)
 	s.audit(ctx, org.ID, u.ID, u.Email, meta, "org.create", "organization", org.ID, map[string]any{"name": org.Name, "via": "signup"})
 	if u.EmailVerifiedAt == nil && s.EmailEnabled() {
 		// Best effort: the user is signed in either way and can resend the e-mail.
@@ -612,8 +570,8 @@ func (s *Service) Signup(ctx context.Context, in SignupInput, meta ClientMeta) (
 	return res, org, nil
 }
 
-// ChangePassword changes the caller's password and revokes their other sessions.
-func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, next string, meta ClientMeta) error {
+// ChangePassword changes the caller's password and revokes their other sessions. Somebody with a second factor also gives a code.
+func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, next, code string, meta ClientMeta) error {
 	if err := requireSession(p); err != nil {
 		return err
 	}
@@ -621,21 +579,9 @@ func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, nex
 		return err
 	}
 	now := s.now()
-	key := loginKey(p.Email, meta.IP)
-	if err := s.checkRate(ctx, key, now); err != nil {
-		return err
-	}
-	u, err := s.store.GetUser(ctx, p.UserID)
+	u, _, err := s.reauthenticate(ctx, p, current, code, meta, now)
 	if err != nil {
-		return s.fail(err)
-	}
-	ok := false
-	if u.PasswordHash != "" {
-		ok, _ = VerifyPassword(u.PasswordHash, current)
-	}
-	if !ok {
-		s.recordFailure(ctx, key, now)
-		return denied("current password is incorrect")
+		return err
 	}
 	hash, err := HashPassword(next)
 	if err != nil {
@@ -647,6 +593,11 @@ func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, nex
 	if err := s.store.RevokeUserSessions(ctx, u.ID, p.SessionID, now); err != nil {
 		return s.fail(err)
 	}
+	// Whoever knew the old password may have signed in from a place of their own; only this one stays known.
+	if err := s.store.ForgetSignInOrigins(ctx, u.ID); err != nil {
+		return s.fail(err)
+	}
+	s.signedIn(ctx, u, meta, true, now)
 	s.audit(ctx, "", u.ID, u.Email, meta, "user.password_change", "user", u.ID, nil)
 	return nil
 }
@@ -655,6 +606,18 @@ func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, nex
 type MeResult struct {
 	Principal   *Principal
 	Memberships []Membership // session principals only
+	// TwoFactor is the caller's second factor; nil for API keys.
+	TwoFactor *TwoFactorStatus
+	// SetupRequired are the organizations (by id) the session may not act in before a second factor is set up.
+	SetupRequired map[string]bool
+}
+
+// TwoFactorStatus is what somebody sees of their own second factor.
+type TwoFactorStatus struct {
+	Enabled bool
+	// Available: it can be set up, because the server has a key for it and the account a password.
+	Available bool
+	CodesLeft int
 }
 
 // Me returns the caller and their organizations.
@@ -666,6 +629,27 @@ func (s *Service) Me(ctx context.Context, p *Principal) (MeResult, error) {
 			return res, s.fail(err)
 		}
 		res.Memberships = ms
+		u, err := s.store.GetUser(ctx, p.UserID)
+		if err != nil {
+			return res, s.fail(err)
+		}
+		tf, err := s.activeTwoFactor(ctx, p.UserID)
+		if err != nil {
+			return res, err
+		}
+		res.TwoFactor = &TwoFactorStatus{Enabled: tf != nil, Available: s.TwoFactorAvailable() && u.PasswordHash != ""}
+		if tf != nil {
+			res.TwoFactor.CodesLeft = tf.CodesLeft
+		}
+		res.SetupRequired = map[string]bool{}
+		for _, m := range ms {
+			if m.Org.TwoFactorRequiredSince != nil && m.Org.ID != p.OrgID && tf == nil {
+				sess := Session{UserID: p.UserID, CreatedAt: p.SessionCreatedAt, AuthMethod: p.AuthMethod}
+				if res.SetupRequired[m.Org.ID], err = s.needsTwoFactor(ctx, sess, m); err != nil {
+					return res, err
+				}
+			}
+		}
 	}
 	return res, nil
 }

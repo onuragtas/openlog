@@ -151,7 +151,18 @@ func (c *Checker) httpClient() *http.Client {
 				if len(via) >= c.opts.MaxRedirects {
 					return fmt.Errorf("more than %d redirects", c.opts.MaxRedirects)
 				}
-				return checkRedirectURL(req.URL)
+				if err := checkRedirectURL(req.URL); err != nil {
+					return err
+				}
+				// A credential for the target is not for whoever the target points to.
+				if !sameRecipient(via[0].URL.String(), req.URL.String()) {
+					for k := range req.Header {
+						if SecretHeader(k) {
+							req.Header.Del(k)
+						}
+					}
+				}
+				return nil
 			},
 		}
 	})
@@ -242,6 +253,9 @@ func (c *Checker) Run(ctx context.Context, due Due) Result {
 		return c.runTLS(rctx, chk, r)
 	case TypeDNS:
 		return c.runDNS(rctx, chk, r)
+	}
+	if chk.HeadersErr != nil {
+		return r.fail(ErrorRequest, errSecretHeaders.Error())
 	}
 	t := &timings{start: time.Now()}
 	req, err := c.request(httptrace.WithClientTrace(rctx, t.trace()), chk)

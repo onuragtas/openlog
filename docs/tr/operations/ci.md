@@ -1,11 +1,12 @@
 # CI: ne nerede çalışır {#ci-what-runs-where}
 
-Üç GitHub Actions workflow'u var. Bir commit'in release edilip edilmeyeceğine yalnızca `ci.yml` karar verir.
+Dört GitHub Actions workflow'u var. Bir commit'in release edilip edilmeyeceğine yalnızca `ci.yml` karar verir.
 
 | Workflow | Tetikleyici | Release'i engeller mi | İçerik |
 |---|---|---|---|
 | `.github/workflows/ci.yml` | master'a push, pull request'ler | evet (`release-tag`, release'in içindekileri derleyen ve test eden job'ları bekler; mobile, browser, Dart, Swift, Kotlin ve Unity hariç) | Her modülün Go vet/test'i (kök, `libs/release`, `agents/infra`, `agents/infra/test/identity`: gerçek ajan gerçek ingest'e karşı, `terraform`), ajanlar (infra macOS/Windows, Go, PHP, Node, Python, Java, .NET), web typecheck/lint/Vitest/build, Helm, shellcheck/actionlint, release dry run (paketler, `install.sh`). `make e2e` master push'larında çalışır ve hata verirse release'i durdurur |
 | `.github/workflows/long-tests.yml` | master'a push (yalnızca doküman değişikliği değilse), her gece 02:17 UTC, elle | hayır | aşağıdaki uzun Docker test takımları |
+| `.github/workflows/vulnerability-scan.yml` | pazartesi 04:43 UTC, elle | hayır | `scripts/vuln-scan.sh go` (her Go modülünde govulncheck, kodun ulaştığı bir açıkta başarısız olur) ve `scripts/vuln-scan.sh npm` (web konsolu, doküman sitesi, tarayıcı ve Node.js agent'ları için `npm audit --omit=dev`, high ve üstünde başarısız olur) |
 | `.github/workflows/release.yml` | yeni bir tag için `release-tag` tarafından veya elle başlatılır | — | release'i derler, imzalar ve yayınlar ([releasing.md](/tr/operations/releasing)) |
 
 ## long-tests.yml {#long-tests-yml}
@@ -46,6 +47,7 @@ Paketler teker teker çalışır. `INTTEST_KEEP=1`, `openlog-inttest` projesini 
 - Zamanlanmış run'lar: `report`, run bağlantısı ve başarısız job'larla birlikte **long-tests failing** issue'sunu açar (veya
   açık olana yorum yazar) ve sonraki bir zamanlanmış run geçince issue'yu kapatır.
 - long-tests hatası `release-tag`'i asla engellemez. Master'da düzelt, sonraki push veya gece run'ı yeniden kontrol eder.
+- `vulnerability-scan.yml` aynısını **vulnerability-scan failing** issue'suyla yapar. Paketi güncelle (Go standart kütüphanesi için `go.mod`'daki `toolchain` satırını); bir sonraki zamanlanmış run issue'yu kapatır.
 
 ## Yerelde çalıştırmak {#running-locally}
 

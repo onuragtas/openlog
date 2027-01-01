@@ -5,10 +5,12 @@ import (
 	"log/slog"
 	"net"
 	"net/url"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/onuragtas/openlog/internal/alert/secrets"
 	"github.com/onuragtas/openlog/internal/api"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
@@ -53,7 +55,14 @@ func startSynthetics(ctx context.Context, cfg config.Config, pool *pgxpool.Pool,
 		return nil
 	}
 	s := cfg.Synthetics
-	store := synthetics.NewPGStore(pool)
+	keys, err := alertKeyring(cfg) // a broken key has already stopped the alerting API
+	if err != nil {
+		log.Error("synthetic monitoring: header values are stored without encryption", "err", err)
+	}
+	if !keys.Configured() {
+		log.Warn("OPENLOG_SECRETS_KEY is not set: secret header values of synthetic checks are hidden in the API but stored without encryption")
+	}
+	store := synthetics.NewPGStore(pool, keys)
 	srv.SetSynthetics(store)
 
 	allowPrivate := cfg.SyntheticsAllowPrivateNetworks()
@@ -91,5 +100,29 @@ func startSynthetics(ctx context.Context, cfg config.Config, pool *pgxpool.Pool,
 	return []leaderTask{
 		{"synthetics-scheduler", runner.Run},
 		{"synthetics-results", writer.Run},
+		{"synthetics-secrets", func(ctx context.Context) { sealSyntheticHeaders(ctx, store, keys, log) }},
+	}
+}
+
+// sealSyntheticHeaders encrypts the secret header values that were stored before there was a key or a place for them. The first round waits an
+// hour: an update that is taken back at once finds the checks as the older version knows them.
+func sealSyntheticHeaders(ctx context.Context, store *synthetics.PGStore, keys *secrets.Keyring, log *slog.Logger) {
+	if !keys.Configured() {
+		<-ctx.Done()
+		return
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
+		changed, failed, _, err := store.SealHeaders(ctx, false)
+		if err != nil && ctx.Err() == nil {
+			log.Warn("cannot encrypt the header values of synthetic checks", "err", err)
+		}
+		if changed > 0 || failed > 0 {
+			log.Info("encrypted the header values of synthetic checks", "checks", changed, "unreadable", failed)
+		}
 	}
 }

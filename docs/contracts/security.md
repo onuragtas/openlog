@@ -61,7 +61,7 @@ Resolved findings are deleted after 400 days.
 
 | Permission | What | Who |
 |---|---|---|
-| `security.read` | findings, exceptions, rules, scans, settings | admin, owner |
+| `security.read` | findings, exceptions, rules, scans, settings | admin, owner, and API keys with the role `security_reader` |
 | `security.write` | acknowledge, resolve, reopen, assign, note, accept, rules, settings | admin, owner |
 | `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer`; the role `scanner` for the scan it holds |
 
@@ -69,6 +69,9 @@ Findings say where an organization is weak, so members and viewers do not see th
 `internal/auth/roles.go`; there is no way to give them to a single member yet.
 
 `findings_writer` is a role for API keys only. Such a key can send results and do nothing else, not even read; use it for scanners of your own. openlog's own scanner has its own role and permissions ([scanner.md](scanner.md) §1).
+
+`security_reader` is a role for API keys only, too. Such a key reads what a `viewer` key reads and has `security.read`, and it changes nothing. Use it for tools that analyse
+findings, such as [`openlog-mcp`](../operations/mcp.md): an attacker chooses part of the text of a finding, and the key of a tool that reads it should not be able to close one. Creating one needs an admin or owner.
 
 Audit log: `security.finding.view` (every read of the details), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
@@ -142,6 +145,16 @@ reopen a closed one. Switching a rule on starts its learning again.
 | `openlog.log-tampering` system log cleared, emptied or turned off with sudo or cron | critical |
 | `openlog.journal-reset` journal rotated on request, or damaged and replaced | medium |
 | `openlog.suspicious-command` download piped to a shell, network shell, hidden payload, cron job in /tmp | critical |
+
+Four more are about the sign-in of openlog itself (`logsource: {product: openlog, category: sign_in}`, built-in rules only). They read the failed sign-ins the API counted ([postgres.md](postgres.md)) for the members of the organization,
+need no log and no host, and are evaluated every minute. The subject is the account (`account`, with the e-mail address as its name) or the address (`address`).
+
+| Rule | Severity |
+|---|---|
+| `openlog.signin-failures` 10 failed sign-ins for one account in an hour, or 20 in a day; one event per hour | medium |
+| `openlog.signin-after-failures` a sign-in from a place the account had never used, after 5 failures from there or 10 from anywhere within the hour before | high |
+| `openlog.signin-code-failures` right password and wrong second factor, 5 times in an hour | high |
+| `openlog.signin-many-accounts` failed sign-ins for 5 accounts of the organization from one address in an hour | medium |
 
 The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`) are in [security-sensor.md](security-sensor.md) §6.
 

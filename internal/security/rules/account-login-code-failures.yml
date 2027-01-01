@@ -1,0 +1,19 @@
+title: Right password and wrong second factor for an openlog account
+id: openlog.signin-code-failures
+status: stable
+description: >-
+  Somebody knows the password of this openlog account and not its second factor. The second factor is all that keeps them out.
+level: high
+tags: [attack.credential_access, attack.t1078, attack.t1111]
+logsource: {product: openlog, category: sign_in}
+detection:
+  selection: {State: code_failures}
+  condition: selection
+falsepositives:
+  - A phone whose clock is wrong.
+openlog:
+  finding: Right password and wrong second factor for an openlog account
+  remediation: Ask the owner whether it was them. If not, change the password now, also everywhere else it is used.
+  tests:
+    - {expect: match, event: {State: code_failures}}
+    - {expect: clean, event: {State: failures}}

@@ -9,8 +9,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -141,7 +143,7 @@ func (e *Env) AddUser(owner *Session, name string, role auth.Role) *Session {
 	e.T.Helper()
 	_, token, err := e.Svc.CreateInvitation(ctx, owner.P, e.Email(name), role, e.Meta)
 	e.must(err)
-	res, _, err := e.Svc.AcceptInvitation(ctx, token, Password, name, e.Meta)
+	res, _, err := e.Svc.AcceptInvitation(ctx, token, Password, name, "", e.Meta)
 	e.must(err)
 	return e.session(res)
 }
@@ -176,6 +178,7 @@ func Run(t *testing.T, newStore func(t *testing.T) auth.Store) {
 		{"api_keys", nil, apiKeys},
 		{"roles", nil, roles},
 		{"last_owner", nil, lastOwner},
+		{"role_change_revokes_keys", nil, roleChangeRevokesKeys},
 		{"invitations", nil, invitations},
 		{"license_key_cache_revocation", nil, licenseKeyCache},
 		{"custom_license_keys", nil, customLicenseKeys},
@@ -186,6 +189,19 @@ func Run(t *testing.T, newStore func(t *testing.T) auth.Store) {
 		{"signup_disabled", nil, signupDisabled},
 		{"signup", func(c *auth.Config) { c.SignupEnabled = true }, signup},
 		{"language", nil, language}, // language.go (D-095)
+		// signin.go (D-169)
+		{"account_limit", nil, accountLimit},
+		{"known_browser", nil, knownBrowser},
+		{"address_limit", nil, addressLimit},
+		{"parallel_guesses", nil, parallelGuesses},
+		{"failure_audit", func(c *auth.Config) { c.LoginMaxFailures = 1000 }, failureAudit},
+		{"request_origin", nil, requestOrigin},
+		{"two_factor", withSecrets, twoFactor},
+		{"pending_sign_in", withSecrets, pendingSignIn},
+		{"recovery_codes", withSecrets, recoveryCodes},
+		{"two_factor_guards", withSecrets, twoFactorGuards},
+		{"two_factor_required", withSecrets, twoFactorRequired},
+		{"two_factor_without_key", nil, twoFactorWithoutKey},
 	}
 	for _, sc := range scenarios {
 		t.Run(sc.name, func(t *testing.T) {
@@ -444,7 +460,7 @@ func roles(t *testing.T, e *Env) {
 	expect(t, err, auth.ErrPermissionDenied, "member creates license key")
 	_, err = e.Svc.ListLicenseKeys(ctx, member.P)
 	ok(t, err, "member lists license keys")
-	err = e.Svc.UpdateMemberRole(ctx, member.P, viewer.P.UserID, auth.RoleMember, e.Meta)
+	_, err = e.Svc.UpdateMemberRole(ctx, member.P, viewer.P.UserID, auth.RoleMember, e.Meta)
 	expect(t, err, auth.ErrPermissionDenied, "member changes roles")
 	_, err = e.Svc.ListAuditEvents(ctx, member.P, auth.AuditFilter{Limit: 10})
 	expect(t, err, auth.ErrPermissionDenied, "member reads audit log")
@@ -455,17 +471,17 @@ func roles(t *testing.T, e *Env) {
 	ok(t, err, "admin creates license key")
 	_, _, err = e.Svc.CreateInvitation(ctx, admin.P, e.Email("o2"), auth.RoleOwner, e.Meta)
 	expect(t, err, auth.ErrPermissionDenied, "admin invites owner")
-	err = e.Svc.UpdateMemberRole(ctx, admin.P, viewer.P.UserID, auth.RoleMember, e.Meta)
+	_, err = e.Svc.UpdateMemberRole(ctx, admin.P, viewer.P.UserID, auth.RoleMember, e.Meta)
 	ok(t, err, "admin promotes viewer")
-	err = e.Svc.UpdateMemberRole(ctx, admin.P, viewer.P.UserID, auth.RoleOwner, e.Meta)
+	_, err = e.Svc.UpdateMemberRole(ctx, admin.P, viewer.P.UserID, auth.RoleOwner, e.Meta)
 	expect(t, err, auth.ErrPermissionDenied, "admin grants owner")
-	err = e.Svc.UpdateMemberRole(ctx, admin.P, owner.P.UserID, auth.RoleAdmin, e.Meta)
+	_, err = e.Svc.UpdateMemberRole(ctx, admin.P, owner.P.UserID, auth.RoleAdmin, e.Meta)
 	expect(t, err, auth.ErrPermissionDenied, "admin demotes owner")
 	err = e.Svc.RemoveMember(ctx, admin.P, owner.P.UserID, e.Meta)
 	expect(t, err, auth.ErrPermissionDenied, "admin removes owner")
-	err = e.Svc.UpdateMemberRole(ctx, admin.P, uuid.NewString(), auth.RoleMember, e.Meta)
+	_, err = e.Svc.UpdateMemberRole(ctx, admin.P, uuid.NewString(), auth.RoleMember, e.Meta)
 	expect(t, err, auth.ErrNotFound, "unknown member")
-	err = e.Svc.UpdateMemberRole(ctx, admin.P, viewer.P.UserID, auth.Role("root"), e.Meta)
+	_, err = e.Svc.UpdateMemberRole(ctx, admin.P, viewer.P.UserID, auth.Role("root"), e.Meta)
 	expect(t, err, auth.ErrInvalidArgument, "unknown role")
 
 	_, err = e.Svc.RevokeAPIKey(ctx, member.P, adminKey.ID, e.Meta)
@@ -492,14 +508,78 @@ func roles(t *testing.T, e *Env) {
 	}
 }
 
+// A demotion takes the keys of that person with it that the new role may not hold, and no others.
+func roleChangeRevokesKeys(t *testing.T, e *Env) {
+	_, owner := e.Bootstrap("rk")
+	admin := e.AddUser(owner, "rkadmin", auth.RoleAdmin)
+	secrets := map[string]string{}
+	create := func(s *Session, name string, role auth.Role) {
+		t.Helper()
+		_, secret, err := e.Svc.CreateAPIKey(ctx, s.P, name, role, nil, e.Meta)
+		ok(t, err, "create "+name)
+		secrets[name] = secret
+	}
+	for _, r := range auth.KeyRoles {
+		create(admin, string(r), r)
+	}
+	create(owner, "of the owner", auth.RoleAdmin)
+	usable := func() (out []string) {
+		for _, n := range []string{"viewer", "member", "admin", "findings_writer", "scanner", "security_reader", "of the owner"} {
+			if _, err := e.Auth(http.MethodGet, nil, WithBearer(secrets[n])); err == nil {
+				out = append(out, n)
+			}
+		}
+		return out
+	}
+	names := func(ks []auth.APIKey) (out []string) {
+		for _, k := range ks {
+			if k.RevokedAt == nil {
+				t.Errorf("%s is reported as revoked and is not", k.Name)
+			}
+			out = append(out, k.Name)
+		}
+		return out
+	}
+
+	revoked, err := e.Svc.UpdateMemberRole(ctx, owner.P, admin.P.UserID, auth.RoleMember, e.Meta)
+	ok(t, err, "admin to member")
+	if got := names(revoked); !slices.Equal(got, []string{"admin", "findings_writer", "scanner", "security_reader"}) {
+		t.Errorf("revoked %q", got)
+	}
+	if got := usable(); !slices.Equal(got, []string{"viewer", "member", "of the owner"}) {
+		t.Errorf("still usable: %q", got)
+	}
+	revoked, err = e.Svc.UpdateMemberRole(ctx, owner.P, admin.P.UserID, auth.RoleViewer, e.Meta)
+	ok(t, err, "member to viewer")
+	if got := names(revoked); !slices.Equal(got, []string{"member"}) {
+		t.Errorf("revoked %q", got)
+	}
+	revoked, err = e.Svc.UpdateMemberRole(ctx, owner.P, admin.P.UserID, auth.RoleAdmin, e.Meta)
+	ok(t, err, "viewer to admin")
+	if got := usable(); len(revoked) != 0 || !slices.Equal(got, []string{"viewer", "of the owner"}) {
+		t.Errorf("after the promotion: revoked %v, usable %q", revoked, got)
+	}
+	evs, err := e.Svc.ListAuditEvents(ctx, owner.P, auth.AuditFilter{Action: "member.role_change"})
+	ok(t, err, "audit")
+	if len(evs) != 3 {
+		t.Fatalf("%d role changes in the audit log", len(evs))
+	}
+	for _, ev := range evs {
+		if ev.Details["to"] == "member" && !strings.Contains(fmt.Sprint(ev.Details["api_keys"]), "findings_writer") {
+			t.Errorf("the audit log does not name the keys: %v", ev.Details)
+		}
+	}
+}
+
 func lastOwner(t *testing.T, e *Env) {
 	_, owner := e.Bootstrap("lo")
-	err := e.Svc.UpdateMemberRole(ctx, owner.P, owner.P.UserID, auth.RoleAdmin, e.Meta)
+	_, err := e.Svc.UpdateMemberRole(ctx, owner.P, owner.P.UserID, auth.RoleAdmin, e.Meta)
 	expect(t, err, auth.ErrFailedPrecondition, "demote last owner")
 	err = e.Svc.RemoveMember(ctx, owner.P, owner.P.UserID, e.Meta)
 	expect(t, err, auth.ErrFailedPrecondition, "remove last owner")
 	owner2 := e.AddUser(owner, "owner2", auth.RoleOwner)
-	ok(t, e.Svc.UpdateMemberRole(ctx, owner.P, owner.P.UserID, auth.RoleAdmin, e.Meta), "demote with a second owner")
+	_, err = e.Svc.UpdateMemberRole(ctx, owner.P, owner.P.UserID, auth.RoleAdmin, e.Meta)
+	ok(t, err, "demote with a second owner")
 	e.Refresh(owner)
 	if owner.P.Role != auth.RoleAdmin {
 		t.Fatalf("role after demotion %s", owner.P.Role)
@@ -527,15 +607,15 @@ func invitations(t *testing.T, e *Env) {
 	if info.UserExists || info.Org.ID != org.ID || info.Invitation.Role != auth.RoleMember {
 		t.Fatalf("lookup %+v", info)
 	}
-	_, _, err = e.Svc.AcceptInvitation(ctx, token, "short", "", e.Meta)
+	_, _, err = e.Svc.AcceptInvitation(ctx, token, "short", "", "", e.Meta)
 	expect(t, err, auth.ErrInvalidArgument, "weak password")
-	res, _, err := e.Svc.AcceptInvitation(ctx, token, Password, "New User", e.Meta)
+	res, _, err := e.Svc.AcceptInvitation(ctx, token, Password, "New User", "", e.Meta)
 	ok(t, err, "accept")
 	s := e.session(res)
 	if s.P.OrgID != org.ID || s.P.Role != auth.RoleMember || s.P.Name != "New User" {
 		t.Fatalf("invitee %+v", s.P)
 	}
-	_, _, err = e.Svc.AcceptInvitation(ctx, token, Password, "", e.Meta)
+	_, _, err = e.Svc.AcceptInvitation(ctx, token, Password, "", "", e.Meta)
 	expect(t, err, auth.ErrNotFound, "accept twice")
 	_, _, err = e.Svc.CreateInvitation(ctx, owner.P, e.Email("new"), auth.RoleViewer, e.Meta)
 	expect(t, err, auth.ErrAlreadyExists, "invite existing member")
@@ -564,9 +644,9 @@ func invitations(t *testing.T, e *Env) {
 	if !info.UserExists {
 		t.Fatal("UserExists = false for an existing user")
 	}
-	_, _, err = e.Svc.AcceptInvitation(ctx, tokenX, "wrong password!!", "", e.Meta)
+	_, _, err = e.Svc.AcceptInvitation(ctx, tokenX, "wrong password!!", "", "", e.Meta)
 	expect(t, err, auth.ErrUnauthenticated, "existing user with wrong password")
-	resX, _, err := e.Svc.AcceptInvitation(ctx, tokenX, Password, "", e.Meta)
+	resX, _, err := e.Svc.AcceptInvitation(ctx, tokenX, Password, "", "", e.Meta)
 	ok(t, err, "existing user accepts")
 	me, err := e.Svc.Me(ctx, e.session(resX).P)
 	ok(t, err, "me")
@@ -749,9 +829,9 @@ func changePassword(t *testing.T, e *Env) {
 	_, s1 := e.Bootstrap("pw")
 	email := e.Email("owner-pw")
 	s2 := e.Login(email, Password)
-	expect(t, e.Svc.ChangePassword(ctx, s1.P, "wrong current pw", "a brand new password", e.Meta), auth.ErrPermissionDenied, "wrong current password")
-	expect(t, e.Svc.ChangePassword(ctx, s1.P, Password, "short", e.Meta), auth.ErrInvalidArgument, "weak new password")
-	ok(t, e.Svc.ChangePassword(ctx, s1.P, Password, "a brand new password", e.Meta), "change password")
+	expect(t, e.Svc.ChangePassword(ctx, s1.P, "wrong current pw", "a brand new password", "", e.Meta), auth.ErrPermissionDenied, "wrong current password")
+	expect(t, e.Svc.ChangePassword(ctx, s1.P, Password, "short", "", e.Meta), auth.ErrInvalidArgument, "weak new password")
+	ok(t, e.Svc.ChangePassword(ctx, s1.P, Password, "a brand new password", "", e.Meta), "change password")
 	_, err := e.Auth(http.MethodGet, s2)
 	expect(t, err, auth.ErrUnauthenticated, "other session after password change")
 	_, err = e.Auth(http.MethodGet, s1)

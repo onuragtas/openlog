@@ -788,6 +788,53 @@ class LEn extends L {
   String get signInInvalid => 'Wrong e-mail address or password.';
 
   @override
+  String get signInCode => 'Code';
+
+  @override
+  String get signInCodeHint => 'Six digits, or one of your recovery codes.';
+
+  @override
+  String get signInCodeDescription =>
+      'The password is right. Enter the code of your authenticator app.';
+
+  @override
+  String get signInCodeBack => 'Back';
+
+  @override
+  String get signInCodeWrong =>
+      'Wrong code. Each code works once: wait for the next one and try again.';
+
+  @override
+  String get signInCodeExpired =>
+      'This sign-in took too long or had too many wrong codes. Enter your password again.';
+
+  @override
+  String get twoFactorTitle => 'Two-factor sign-in';
+
+  @override
+  String get twoFactorOn => 'Two-factor sign-in on';
+
+  @override
+  String get twoFactorOff => 'Two-factor sign-in off';
+
+  @override
+  String get twoFactorStateOn => 'On';
+
+  @override
+  String get twoFactorStateOff => 'Off';
+
+  @override
+  String get twoFactorRequired => 'Two-factor sign-in required';
+
+  @override
+  String get twoFactorRetry => 'I have set it up';
+
+  @override
+  String twoFactorGate(String org, String url) {
+    return '$org requires two-factor sign-in. Set it up in a browser at $url, under Settings → Security, then come back.';
+  }
+
+  @override
   String get signInRateLimited =>
       'Too many failed attempts. Wait a few minutes and try again.';
 
@@ -2545,6 +2592,9 @@ class LEn extends L {
   String get syntheticInterval => 'Interval';
 
   @override
+  String get syntheticSecretHeaders => 'Headers with a hidden value';
+
+  @override
   String get syntheticTimeout => 'Timeout';
 
   @override
@@ -3242,6 +3292,11 @@ class LEn extends L {
   @override
   String membersJoined(String when) {
     return 'joined $when';
+  }
+
+  @override
+  String membersKeysRevoked(String keys) {
+    return 'API keys revoked, because the new role may not have them: $keys';
   }
 
   @override
@@ -6777,6 +6832,9 @@ class LEn extends L {
   String get securityRuleFiles => 'sensor, files';
 
   @override
+  String get securityRuleSignIn => 'sign-in to openlog';
+
+  @override
   String get securityRuleHost => 'the host itself';
 
   @override
@@ -7399,6 +7457,13 @@ class LEn extends L {
 
   @override
   String get securityScannerOthers => 'Latest run per scanner and scope';
+
+  @override
+  String get roleSecurityReader => 'Security reader';
+
+  @override
+  String get roleSecurityReaderHint =>
+      'Reads what a viewer reads and the security findings, and changes nothing.';
 
   @override
   String get roleScanner => 'Scanner';

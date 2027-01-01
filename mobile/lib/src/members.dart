@@ -21,6 +21,9 @@ class MembersController extends ChangeNotifier {
   /// either way, so losing it here means issuing a new one.
   InvitationCreated? created;
 
+  /// The API keys the last role change revoked, by name.
+  List<String> revokedKeys = const [];
+
   bool loading = false;
 
   /// Which member or invitation is being changed, so only that row is busy.
@@ -44,8 +47,9 @@ class MembersController extends ChangeNotifier {
     }
   }
 
-  Future<void> setRole(String userId, Role role) =>
-      _act(userId, () => client.setMemberRole(userId, role.wire));
+  Future<void> setRole(String userId, Role role) => _act(userId, () async {
+    revokedKeys = await client.setMemberRole(userId, role.wire);
+  });
 
   Future<void> remove(String userId) =>
       _act(userId, () => client.removeMember(userId));
@@ -99,6 +103,7 @@ class MembersController extends ChangeNotifier {
   Future<void> _act(String id, Future<void> Function() call) async {
     busy = id;
     failure = null;
+    revokedKeys = const [];
     notifyListeners();
     try {
       await call();

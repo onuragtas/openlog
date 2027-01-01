@@ -128,20 +128,22 @@ type Actor struct {
 
 // Input is the writable part of a check.
 type Input struct {
-	Name            string            `json:"name"`
-	Type            string            `json:"type"`
-	Enabled         bool              `json:"enabled"`
-	URL             string            `json:"url"`
-	Method          string            `json:"method"`
-	Headers         map[string]string `json:"headers"`
-	Body            string            `json:"body"`
-	ExpectedStatus  []int             `json:"expected_status"`
-	AssertionType   string            `json:"assertion_type"`
-	AssertionPath   string            `json:"assertion_path"`
-	AssertionValue  string            `json:"assertion_value"`
-	TimeoutMs       int               `json:"timeout_ms"`
-	IntervalSeconds int               `json:"interval_seconds"`
-	Locations       []string          `json:"locations"`
+	Name    string            `json:"name"`
+	Type    string            `json:"type"`
+	Enabled bool              `json:"enabled"`
+	URL     string            `json:"url"`
+	Method  string            `json:"method"`
+	Headers map[string]string `json:"headers"`
+	// SecretHeaders names the headers whose stored value is not shown (headers.go). In an update it lists the ones to keep; nil keeps all.
+	SecretHeaders   *[]string `json:"secret_headers"`
+	Body            string    `json:"body"`
+	ExpectedStatus  []int     `json:"expected_status"`
+	AssertionType   string    `json:"assertion_type"`
+	AssertionPath   string    `json:"assertion_path"`
+	AssertionValue  string    `json:"assertion_value"`
+	TimeoutMs       int       `json:"timeout_ms"`
+	IntervalSeconds int       `json:"interval_seconds"`
+	Locations       []string  `json:"locations"`
 
 	// Target is what a tcp or tls check connects to (host:port) and what a dns check resolves (a name).
 	Target string `json:"target"`
@@ -162,6 +164,8 @@ type Check struct {
 	ID    string
 	OrgID string
 	Input
+	// HeadersErr says why the check cannot run with its stored header values. Claim only.
+	HeadersErr     error
 	CreatedByEmail string
 	UpdatedByEmail string
 	CreatedAt      time.Time

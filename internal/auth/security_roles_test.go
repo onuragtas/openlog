@@ -58,3 +58,30 @@ func TestTheScannersKey(t *testing.T) {
 		t.Error("an API key can add targets")
 	}
 }
+
+// The key of an AI tool reads what a viewer key reads and the findings. Every other action is refused, those added later included.
+func TestASecurityReaderKeyOnlyReads(t *testing.T) {
+	key := &Principal{Kind: KindAPIKey, APIKeyID: "k", OrgID: "o", TenantID: "t", Role: RoleSecurityReader}
+	viewer := *key
+	viewer.Role = RoleViewer
+	for action := range matrix {
+		want := Authorize(&viewer, action) == nil || action == ActReadSecurity
+		if err := Authorize(key, action); (err == nil) != want {
+			t.Errorf("%s: %v", action, err)
+		}
+	}
+	if RoleSecurityReader.Valid() || KeyScope(RoleSecurityReader) != "read" {
+		t.Error("it must not be a role a person can have, and its scope is read")
+	}
+	person := *key
+	person.Kind = KindSession
+	for _, a := range []Action{ActReadSecurity, ActReadTelemetry} {
+		if Authorize(&person, a) == nil {
+			t.Errorf("the role works outside an API key for %s", a)
+		}
+	}
+	member := &Principal{Kind: KindSession, OrgID: "o", TenantID: "t", Role: RoleMember}
+	if Authorize(member, ActCreateWritingAPIKey) == nil {
+		t.Error("a member who may not read findings can create a key that does")
+	}
+}

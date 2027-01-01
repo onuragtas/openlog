@@ -56,32 +56,48 @@ func (s *Service) ListMembers(ctx context.Context, p *Principal) ([]Member, erro
 	return ms, nil
 }
 
-// UpdateMemberRole changes a member's role (admin+; owner role changes need an owner).
-func (s *Service) UpdateMemberRole(ctx context.Context, p *Principal, userID string, role Role, meta ClientMeta) error {
+// UpdateMemberRole changes a member's role (admin+; owner role changes need an owner) and returns the API keys of that person
+// that were revoked because the new role may not hold them.
+func (s *Service) UpdateMemberRole(ctx context.Context, p *Principal, userID string, role Role, meta ClientMeta) ([]APIKey, error) {
 	if err := s.gate(p, ActManageMembers); err != nil {
-		return err
+		return nil, err
 	}
 	if !role.Valid() {
-		return invalid("role must be one of owner, admin, member, viewer")
+		return nil, invalid("role must be one of owner, admin, member, viewer")
 	}
 	cur, err := s.store.GetMembership(ctx, p.OrgID, userID)
 	if errors.Is(err, ErrNotFound) {
-		return &Error{Code: CodeNotFound, Message: "member not found"}
+		return nil, &Error{Code: CodeNotFound, Message: "member not found"}
 	}
 	if err != nil {
-		return s.fail(err)
+		return nil, s.fail(err)
 	}
 	if !CanAssign(p.Role, cur.Role, role) {
-		return denied("only owners can grant or remove the owner role")
+		return nil, denied("only owners can grant or remove the owner role")
 	}
 	if cur.Role == role {
-		return nil
+		return nil, nil
 	}
-	if err := s.store.UpdateMemberRole(ctx, p.OrgID, userID, role); err != nil {
-		return s.fail(err)
+	revoked, err := s.store.UpdateMemberRole(ctx, p.OrgID, userID, role, p.UserID, s.now())
+	if err != nil {
+		return nil, s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "member.role_change", "user", userID, map[string]any{"from": cur.Role, "to": role})
-	return nil
+	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "member.role_change", "user", userID,
+		RoleChangeDetails(map[string]any{"from": cur.Role, "to": role}, revoked))
+	return revoked, nil
+}
+
+// RoleChangeDetails adds the keys a role change revoked to the details of its audit event.
+func RoleChangeDetails(details map[string]any, revoked []APIKey) map[string]any {
+	if len(revoked) == 0 {
+		return details
+	}
+	keys := make([]map[string]any, 0, len(revoked))
+	for _, k := range revoked {
+		keys = append(keys, map[string]any{"id": k.ID, "name": k.Name, "prefix": k.Prefix, "role": k.Role})
+	}
+	details["revoked_api_keys"], details["api_keys"] = len(revoked), keys
+	return details
 }
 
 // RemoveMember removes a member (admin+), or the caller leaves the organization.
@@ -286,34 +302,38 @@ func (s *Service) LookupInvitation(ctx context.Context, token string) (Invitatio
 
 // AcceptInvitation joins the invited organization and signs the invitee in.
 // A new user chooses a password (and name); an existing user proves their
-// password.
-func (s *Service) AcceptInvitation(ctx context.Context, token, password, name string, meta ClientMeta) (LoginResult, Organization, error) {
+// password, and gives a code if they have a second factor.
+func (s *Service) AcceptInvitation(ctx context.Context, token, password, name, code string, meta ClientMeta) (LoginResult, Organization, error) {
 	info, err := s.LookupInvitation(ctx, token)
 	if err != nil {
 		return LoginResult{}, Organization{}, err
 	}
 	inv := info.Invitation
 	now := s.now()
-	key := loginKey(inv.Email, meta.IP)
-	if err := s.checkRate(ctx, key, now); err != nil {
-		return LoginResult{}, Organization{}, err
-	}
+	known := true
 	if err := s.checkClaimedInvitation(ctx, inv); err != nil { // claimed domain with SSO (external.go, D-089)
 		return LoginResult{}, Organization{}, err
 	}
 	var u User
 	if info.UserExists {
-		u, err = s.store.GetUserByEmail(ctx, inv.Email)
-		if err != nil {
-			return LoginResult{}, Organization{}, s.fail(err)
+		var a attempt
+		if u, a, err = s.checkPassword(ctx, inv.Email, password, meta, now); err != nil {
+			return LoginResult{}, Organization{}, err
 		}
-		ok := false
-		if u.PasswordHash != "" {
-			ok, _ = VerifyPassword(u.PasswordHash, password)
-		}
-		if !ok || u.DisabledAt != nil {
-			s.recordFailure(ctx, key, now)
-			return LoginResult{}, Organization{}, errBadCredentials
+		known = a.known
+		// This signs in as well, so it asks for the same second factor. The form sends the password again with the code.
+		if tf, err := s.activeTwoFactor(ctx, u.ID); err != nil {
+			return LoginResult{}, Organization{}, err
+		} else if tf != nil {
+			if strings.TrimSpace(code) == "" {
+				return LoginResult{}, Organization{}, errCodeRequired
+			}
+			if _, ok, err := s.checkCode(ctx, u, code, meta, now); err != nil {
+				return LoginResult{}, Organization{}, err
+			} else if !ok {
+				s.noteFailure(ctx, u, meta, failedCode, now)
+				return LoginResult{}, Organization{}, errWrongCode
+			}
 		}
 	} else {
 		if err := ValidatePassword(password); err != nil {
@@ -346,6 +366,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, token, password, name st
 	if err != nil {
 		return LoginResult{}, Organization{}, err
 	}
+	s.signedIn(ctx, u, meta, known, now)
 	s.audit(ctx, inv.OrgID, u.ID, u.Email, meta, "invitation.accept", "invitation", inv.ID, map[string]any{"role": inv.Role})
 	return res, info.Org, nil
 }
@@ -439,10 +460,10 @@ func (s *Service) ListAPIKeys(ctx context.Context, p *Principal) ([]APIKey, erro
 	return ks, nil
 }
 
-// KeyScope returns the scope stored with a key of role r ("read" for a viewer key,
-// "write" for one that may change configuration).
+// KeyScope returns the scope stored with a key of role r ("read" for a key that changes nothing,
+// "write" for one that may).
 func KeyScope(r Role) string {
-	if r == RoleViewer {
+	if r == RoleViewer || r == RoleSecurityReader {
 		return "read"
 	}
 	return "write"
@@ -456,7 +477,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, p *Principal, name string, r
 		role = RoleViewer
 	}
 	if !role.ValidKeyRole() {
-		return APIKey{}, "", invalid("role must be one of viewer, member, admin, findings_writer, scanner")
+		return APIKey{}, "", invalid("role must be one of viewer, member, admin, findings_writer, scanner, security_reader")
 	}
 	if err := s.gate(p, ActCreateAPIKey); err != nil {
 		return APIKey{}, "", err

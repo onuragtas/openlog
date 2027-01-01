@@ -15,6 +15,8 @@ const (
 	CategoryFile       = "file_event"
 	// CategoryHostState are conditions of the host itself: its identity, and whether it and its sensor still report. Built-in rules only.
 	CategoryHostState = "host_state"
+	// CategorySignIn is what happens at the sign-in of openlog itself (signin.go). Built-in rules only.
+	CategorySignIn = "sign_in"
 )
 
 // Changes of a file (field Change).
@@ -40,6 +42,14 @@ const (
 	StatePackageExploited = "package_exploited"
 )
 
+// What happens at the sign-in (field State).
+const (
+	SignInFailures      = "failures"
+	SignInAfterFailures = "after_failures"
+	SignInCodeFailures  = "code_failures"
+	SignInManyAccounts  = "many_accounts"
+)
+
 // sensorFields are the fields of each category. false: it differs from one event to the next, so it cannot be part of an item.
 var sensorFields = map[string]map[string]bool{
 	CategoryProcess: {"Image": true, "CommandLine": false, "ParentImage": true, "User": true, "LogonUser": true, "Tool": true, "Root": true,
@@ -48,6 +58,7 @@ var sensorFields = map[string]map[string]bool{
 		"Tool": true, "Container": true, "Allowed": true, "ProcessId": false},
 	CategoryFile:      {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true},
 	CategoryHostState: {"State": true, "Reason": true, "Detail": true},
+	CategorySignIn:    {"State": true, "Source": true},
 }
 
 func (r *Rule) checkCategory(y *ruleYAML) error {

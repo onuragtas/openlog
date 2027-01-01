@@ -193,7 +193,7 @@ uyar ve `OPENLOG_AUTH_CACHE_MAX_STALE`'i kullanır; yapılandırılacak başka b
 | `OPENLOG_API_HTTP_ADDR` | `:8080` | Bkz. [api.md](/tr/contracts/api) |
 | `OPENLOG_API_QUERY_TIMEOUT` | `30s` | ClickHouse `max_execution_time` değerini ayarlar (tenant başına limitler: bkz. "ClickHouse salt okunur kullanıcı ve tenant başına sorgu limitleri") |
 | `OPENLOG_API_MAX_ROWS` | `10000` | Liste endpoint'leri için üst sınır |
-| `OPENLOG_API_UI_ENABLED` | `true` | Gömülü web arayüzünü `/` altında sunar (`/api` dışındaki yollar için SPA fallback) |
+| `OPENLOG_API_UI_ENABLED` | `true` | Gömülü web arayüzünü `/` altında sunar (`/api` dışındaki yollar için SPA fallback). Sayfalar `Content-Security-Policy: script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` taşır: kendi script'ini ekleyen bir proxy'nin (analitik, sohbet kutusu) script'i çalışmaz. Kayıt açıksa ve CAPTCHA sağlayıcısı varsa onun origin'ine de izin verilir |
 | `OPENLOG_COST_ENABLED` | `true` | Altyapı maliyeti endpoint'leri `/api/v1/costs/*` ile Costs görünümünü sunar ([cost.md](/tr/contracts/cost), D-134). Rakamlar statik bir fiyat tablosundan çıkan tahminlerdir, asla faturalama verisi değildir |
 | `OPENLOG_COST_PRICES_FILE` | `` | Yerleşik fiyat tablosunun üzerine birleştirilen JSON dosyası (instance fiyatları, vCPU/GB başına yedek oranlar, region çarpanları), böylece bir fiyatı sürüm beklemeden düzeltebilirsin. Başlangıçta bir kez okunur; eksik, okunamayan veya geçersiz bir dosya, operatörün değiştirmek istediği rakamlarla sessizce fiyatlamak yerine api'yi durdurur. Biçim ve örnek: [cost.md](/tr/contracts/cost) §2 |
 | `OPENLOG_INGEST_PUBLIC_URL` | `` | Arayüzün **Add data** kurulum komutlarında (`GET /api/v1/onboarding`) gösterilen ingest'in public OTLP/HTTP base URL'i, örneğin `https://ingest.openlog.example.com:4318`; path prefix'e izin verilir, credentials/query/fragment/tırnak/boşluk verilmez. Boş = `OPENLOG_PUBLIC_URL`'in şeması ve host'u, port `4318`; o da yoksa tarayıcının kullandığı host. Ingest'in kendi adı veya portu varsa ayarla (ters proxy, load balancer). Yalnızca gösterilen komutları etkiler |
@@ -205,10 +205,10 @@ uyar ve `OPENLOG_AUTH_CACHE_MAX_STALE`'i kullanır; yapılandırılacak başka b
 | `OPENLOG_COOKIE_SECURE` | `true` | Oturum cookie'sinin `Secure` özelliği. `false` değerini yalnızca düz HTTP geliştirme için ayarla (API uyarı loglar) |
 | `OPENLOG_COOKIE_DOMAIN` | `` | Cookie `Domain`; boş = yalnızca host cookie'si (önerilen) |
 | `OPENLOG_SIGNUP_ENABLED` | `false` | `POST /api/v1/auth/signup` endpoint'ini açar (self-service organizasyon oluşturma, SaaS) |
-| `OPENLOG_LOGIN_MAX_FAILURES` | `10` | `429`'dan önce pencere içinde (e-posta, istemci IP'si) başına başarısız parola kontrolü |
-| `OPENLOG_LOGIN_WINDOW` | `15m` | `OPENLOG_LOGIN_MAX_FAILURES` için kayan pencere (tüm api pod'ları PostgreSQL üzerinden paylaşır) |
+| `OPENLOG_LOGIN_MAX_FAILURES` | `10` | Bir hesabın tek yerden ve daha önce giriş yapmadığı bütün yerlerden, bir sonraki beklemeye girmeden yapabileceği başarısız giriş sayısı; adres başına beş katı ([api.md](/tr/contracts/api) "Giriş koruması") |
+| `OPENLOG_LOGIN_WINDOW` | `15m` | En uzun bekleme ve başarısızlıkların unutulma süresi (tüm api pod'ları PostgreSQL üzerinden paylaşır) |
 | `OPENLOG_INVITATION_TTL` | `168h` | Davetin geçerlilik süresi |
-| `OPENLOG_API_TRUSTED_PROXIES` | `` | İstemci IP'si için `X-Forwarded-For`'una güvenilen ters proxy'lerin CIDR/adresleri (rate limiting, oturumlar, audit log). Boş = TCP peer adresi kullanılır |
+| `OPENLOG_API_TRUSTED_PROXIES` | `` | İstemci IP'si için `X-Forwarded-For`'una güvenilen ters proxy'lerin CIDR/adresleri (rate limiting, oturumlar, audit log). Boş = TCP peer adresi kullanılır; proxy arkasında bu herkes için proxy'nin adresidir ve api uyarı loglar. UI portu loopback arayüzüne bağlıysa `install-server.sh --domain` ayarlar |
 | `OPENLOG_SIGNUP_REQUIRE_VERIFICATION` | automatic | Kayıt olanlar lisans/API anahtarı oluşturmadan veya davet göndermeden önce e-posta adreslerini onaylamalıdır (D-045). Ayarlı değilse e-posta yapılandırıldığında (`OPENLOG_SMTP_HOST` ve `OPENLOG_PUBLIC_URL`) `true`, aksi halde `false`. Bunlar olmadan `true` bir yapılandırma hatasıdır |
 | `OPENLOG_EMAIL_VERIFICATION_TTL` | `48h` | Doğrulama bağlantılarının geçerlilik süresi |
 | `OPENLOG_SIGNUP_MAX_PER_IP` | `10` | `429`'dan önce pencere içinde istemci IP'si başına kayıt denemesi (girdi doğrulamasını geçen her deneme sayılır, başarılı olsun olmasın) |
@@ -347,7 +347,8 @@ PostgreSQL migration'larını uygular. Admin sunucusu başlatmaz.
 | `migrate` | Yalnızca `migrations/postgres` uygular |
 | `bootstrap` | `OPENLOG_BOOTSTRAP_*` ile tarif edilen organizasyonu, owner'ı ve anahtarları idempotent olarak garantiler (`OPENLOG_BOOTSTRAP_OWNER_EMAIL` ve iki anahtar da boşsa değişiklik yapmadan 0 ile çıkar) |
 | `create-owner --email E --org NAME [--tenant-id ID] [--name N] [--password-stdin] [--no-license-key]` | Self-hosted ilk çalıştırma: organizasyonu (tenant id verilmezse üretilir), owner'ı ve bir ingest lisans anahtarı oluşturur; üretilen parolayı ve anahtarı bir kez yazdırır |
-| `reset-password --email E [--password-stdin]` | Yeni (üretilmiş veya stdin'den) bir parola ayarlar ve kullanıcının tüm oturumlarını iptal eder |
+| `reset-password --email E [--password-stdin]` | Yeni (üretilmiş veya stdin'den) bir parola ayarlar ve kullanıcının tüm oturumlarını iptal eder. Başarısız girişlerden sonraki beklemeyi de bitirir |
+| `reset-two-factor --email E` | Telefonunu ve kurtarma kodlarını kaybeden kullanıcının iki adımlı girişini kapatır |
 | `storage status [--json]` | Yalnızca ClickHouse (PostgreSQL yok, `OPENLOG_CLICKHOUSE_*` yazma kimlik bilgilerini ve `OPENLOG_STORAGE_*` kullanır): storage policy volume'leri, replica başına diskler, replica'lar üzerinden toplanmış volume başına yönetilen tablo byte/part/satır sayıları, move TTL'ini geçip hâlâ hot volume'da olan part'lar, çalışan taşımalar, son 24 saatin başarısız taşımaları (`system.part_log`), nedene göre detached part'lar ve openlog-migrate'in daha uygulayacağı TTL/policy ALTER'ları ([tiered-storage.md](/tr/operations/tiered-storage)) |
 
 | Değişken | Varsayılan | Açıklama |
@@ -374,7 +375,8 @@ deployment'ı olarak (http) çalışır.
 | `OPENLOG_MCP_TRANSPORT` | `stdio` | `stdio` (stdin/stdout üzerinden tek yerel istemci) veya `http` (`/mcp` altında streamable HTTP). `-transport` bunu ezer |
 | `OPENLOG_MCP_HTTP_ADDR` | `:8092` | `http` transport'unun dinleme adresi (`-addr`). Düz HTTP sunar; TLS'i önünde sonlandır |
 | `OPENLOG_MCP_API_URL` | `http://localhost:8080` | `openlog-api` base URL'i, örneğin `https://openlog.example.com`, `/api/v1` **olmadan**. Host'lu http(s), credentials, query veya fragment yok |
-| `OPENLOG_MCP_API_KEY` | `` | Araç çağrılarının kimliğiyle çalıştığı API anahtarı (`ola_…`). `stdio` ile zorunlu; `http` ile yalnızca kendi `Authorization: Bearer`'ı olmayan istekler için yedektir (ikisi de olmayan istek → `401`). Ingest lisans anahtarları (`olk_…`) API anahtarı değildir |
+| `OPENLOG_MCP_API_KEY` | `` | Araç çağrılarının kimliğiyle çalıştığı API anahtarı (`ola_…`). `stdio` ile zorunlu; `http` ile kendi `Authorization: Bearer`'ı olmayan istekler için yedektir ve yalnızca sunucu bir loopback adresini dinliyorsa ya da `OPENLOG_MCP_SHARED_KEY=true` ise kullanılır (aksi halde → `401` ve açılışta uyarı). Ingest lisans anahtarları (`olk_…`) API anahtarı değildir |
+| `OPENLOG_MCP_SHARED_KEY` | `false` | Yalnızca `http`: anahtarsız gelenlere her dinleme adresinde `OPENLOG_MCP_API_KEY` ile cevap verir. Porta erişen herkes o anahtarla okur |
 | `OPENLOG_MCP_ORG_ID` | `` | Her çağrıyla gönderilen `X-Openlog-Org-Id`, birden çok organizasyondaki kullanıcıların anahtarları için; boş = anahtarın organizasyonu |
 | `OPENLOG_MCP_TIMEOUT` | `60s` | Tek bir API isteğini sınırlar (bir araç çağrısı iki istek yapabilir) |
 | `OPENLOG_MCP_MAX_ROWS` | `100` | Liste araçlarının `limit` argümanı için üst sınır (1–1000), böylece bir model bağlamına sınırsız sonuç çekemez |
@@ -456,7 +458,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `OPENLOG_ALERT_ENABLED` | `true` | Yalnızca `openlog-allinone`: evaluator ve dispatcher'ı süreç içinde çalıştırır |
-| `OPENLOG_SECRETS_KEY` | `` | Kanal secret'ları ve entegrasyon ayarı parolaları için Base64 32 byte AES-256-GCM anahtarı (`openssl rand -base64 32`). O olmadan kanallar kaydedilemez, test edilemez, teslim edilemez ve entegrasyon ayarları parola saklayamaz. Her api, alert ve ingest pod'unda aynı değer |
+| `OPENLOG_SECRETS_KEY` | `` | Kanal secret'ları, entegrasyon ayarı parolaları, sentetik kontrollerin gizli başlık değerleri ve iki adımlı girişin gizli anahtarları için Base64 32 byte AES-256-GCM anahtarı (`openssl rand -base64 32`). O olmadan kanallar kaydedilemez, test edilemez, teslim edilemez, entegrasyon ayarları parola saklayamaz, iki adımlı giriş kurulamaz ve sentetik kontrollerin başlık değerleri şifrelenmeden saklanır. Yedeklerinle birlikte sakla. Her api, alert ve ingest pod'unda aynı değer |
 | `OPENLOG_SECRETS_KEY_PREVIOUS` | `` | Rotasyon sırasında şifre çözmek için hâlâ kabul edilen, virgülle ayrılmış eski anahtarlar (sonra `openlog-alert rotate-secrets` çalıştır) |
 | `OPENLOG_PUBLIC_URL` | `` | Bildirimlerdeki bağlantılar için web arayüzü base URL'i (`https://openlog.example.com`); boş = bağlantı yok |
 | `OPENLOG_ALERT_LEASE_TTL` | `30s` | Kural lease ömrü (≥ 5s): ölü bir pod'un kuralları bu süreden sonra taşınır |
@@ -480,7 +482,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_SMTP_TLS` | `starttls` | `starttls` (zorunlu), `tls` (implicit, port 465) veya `none` (kimlik bilgisine izin yok) |
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Yalnızca test için** |
 
-Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını güncel anahtarla yeniden şifreler; kanallar hâlâ başka bir anahtar kullanıyorsa
+Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
 `-check` 3 ile çıkar). Readiness kontrolleri: `postgres`, `clickhouse`. Metrikler: alerting.md §8. SIGTERM'de
 çalışan değerlendirmeler ve teslimler biter, sonra pod lease'lerini bırakır (grace period ≥ sorgu timeout'u + teslim
 timeout'u). `openlog-alert` kendini `component_heartbeats`'e kaydeder.

@@ -44,11 +44,22 @@ membership is used. A header naming an organization the user is not a member of 
 is optional and must match the key's organization. A signed-in user without any membership gets `403` on
 telemetry endpoints.
 
-**Rate limiting.** Failed password checks (sign-in, invitation acceptance by an existing user, password change)
-are counted per (email, client IP) in PostgreSQL; after `OPENLOG_LOGIN_MAX_FAILURES` within `OPENLOG_LOGIN_WINDOW`
-the request gets `429 resource_exhausted`, even with the right password. The client IP is the TCP peer, or the
-right-most untrusted `X-Forwarded-For` hop when the peer is in `OPENLOG_API_TRUSTED_PROXIES`. Unknown emails and
-wrong passwords return the same `401` with equal timing.
+**Sign-in protection (D-169).** Failed attempts are counted in PostgreSQL, shared by all api pods, for three subjects at once: the account from one place,
+the account from everywhere, and the address over all accounts. Over its limit a counter delays the next attempt, 30 s at first and twice as long each time up to
+`OPENLOG_LOGIN_WINDOW`; the first one waits that long at once. The limits are `OPENLOG_LOGIN_MAX_FAILURES`, the same, and five times as many; counters run down by
+themselves. Meanwhile the answer is `429 resource_exhausted`, even with the right password. An attempt is counted before the password is looked at and given back when it was right, under a row
+lock, so attempts at the same time on several pods do not get past the limit either.
+
+A place the account has signed in from in the last 90 days (the browser, by the cookie `openlog_session_browser`, or the address; the /64 of an IPv6 one) has only its own counter: guessing from elsewhere does not keep
+the owner out. Changing or resetting the password forgets these places. The cookie is no credential, it only separates counters. What remains: signing in from a new place can take up to `OPENLOG_LOGIN_WINDOW` while
+somebody is guessing, and may then have to be tried more than once. Checking the current password inside a session (password change, two-factor settings) has a counter of its own.
+
+Unknown e-mails and wrong passwords return the same `401` with equal timing, and the same `429`. The client IP is the TCP peer, or the
+right-most untrusted `X-Forwarded-For` hop when the peer is in `OPENLOG_API_TRUSTED_PROXIES`. For a request that carries a forwarding header and comes from a private or loopback address that is not
+in that list, the limit per address does not apply, because it would stop everybody behind that proxy; the api logs a warning.
+
+A failed sign-in is audited as `user.login_failed` in every organization of the account (`details.reason`: `password`, `two_factor_code` or `account_disabled`; `details.email`), at most 20 an hour per account; the last of them says
+`more_not_listed`. For an address without an account there is an event without an organization and without what was typed (at most 100 an hour). Findings: [security.md](security.md) §4.
 
 `OPENLOG_AUTH_MODE=static` (development/tests): the license keys of `OPENLOG_LICENSE_KEYS` authenticate the query
 endpoints (`openlog-license-key` header or `Authorization: Bearer`) as `viewer`; only `GET /auth/config` and
@@ -72,7 +83,7 @@ means the operation needs a signed-in user whatever the key's role.
 | APM error inbox: change status/assignee (`PATCH /apm/errors/groups`), comment, delete **own** comments | | ✓ | ✓ | ✓ | ✓ |
 | Delete any error group comment | | | ✓ | ✓ | ✓ |
 | Create, change and delete service level objectives (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
-| Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ |
+| Security findings, exceptions, rules and settings, read and write (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` reads only) |
 | Send scanner results (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (also `findings_writer`; `scanner` for the scan it holds) |
 | Choose what is scanned (`/security/scanner/settings`, `/options`, `/targets`), set up and remove a scanner (`/codes`, `/scanners`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -105,6 +116,13 @@ signed-in user.
 Body `{"email": "…", "password": "…"}`. `200` sets the session cookie and returns the **Me** object. `401` for any
 wrong email/password combination, `429` when rate limited.
 
+With two-factor sign-in on, the right password gives `401` with the code `two_factor_required` and
+`{"error": {"code": "two_factor_required", "message": "…", "pending_token": "olq_…", "expires_at": "…"}}`, and no session. An older client shows the message.
+
+### `POST /api/v1/auth/login/code` · `POST /api/v1/auth/device/code` (public) `{"pending_token", "code"}`
+The second step: answers like `/auth/login` and `/auth/device`. `code` is a code of the app or a recovery code. `401 two_factor_code_wrong`: try another one; `401 unauthenticated`: the sign-in is
+over (five minutes, five tries, used, the password changed, the account disabled) and starts again with the password. `429` after 5 wrong codes, counted like passwords. A token from `/auth/login` works only at the first address, one from `/auth/device` only at the second.
+
 ### `POST /api/v1/auth/signup` (public, `OPENLOG_SIGNUP_ENABLED=true`)
 Body `{"email", "password", "name", "organization_name", "captcha_token"?}` → `201` + cookie + **Me**. Creates a new
 organization (generated tenant id) owned by the new user. `403` when disabled, `409` when the email exists.
@@ -131,12 +149,15 @@ verified or e-mail is not configured, `429` after 5 e-mails per hour, `503` when
 {"auth": "session", "user": {"id": "…", "email": "ada@example.com", "name": "Ada", "email_verified": true, "language": "auto"},
  "api_key": null, "organization": {"id": "…", "tenant_id": "default", "name": "Default"}, "role": "owner",
  "organizations": [{"id": "…", "tenant_id": "default", "name": "Default", "role": "owner"}],
- "csrf_token": "…"}
+ "csrf_token": "…",
+ "two_factor": {"enabled": true, "available": true, "recovery_codes_left": 10}}
 ```
 For API keys: `"auth": "api_key"`, `user`/`csrf_token` `null`, `organizations: []`, `api_key: {"id", "name", "role"}`
 (the key that authenticated the request) and `role` = that key's role — `viewer`, `member` or `admin` (D-133).
 `api_key` is `null` for sessions.
 `user.language` is the user's language preference: `"auto"` (the browser's) or `"en"`/`"tr"` (D-095).
+`two_factor` is the caller's own second factor (`null` for API keys); `available`: it can be set up. An entry of `organizations` with `two_factor_setup_required: true` requires a second factor the user
+does not have: this session cannot act there yet, and `organization` is `null` when that leaves none.
 
 ### `PATCH /api/v1/auth/me` `{"language": "auto" | "en" | "tr"}`
 Signed-in users set their own language for the web UI and for e-mails sent to them → `200` **Me**. The web UI starts in
@@ -148,20 +169,44 @@ Other values → `400`; API keys → `403`. Audit `user.language_change` (`detai
 Revokes the session and clears the cookie → `204`.
 
 ### `POST /api/v1/auth/password`
-Body `{"current_password", "new_password"}` → `204`; revokes the user's other sessions. Wrong current password → `403`.
+Body `{"current_password", "new_password", "code"?}` → `204`; revokes the user's other sessions. Wrong current password → `403`. With two-factor sign-in on, `code` is needed too
+(`403 two_factor_code_required` without it).
+
+## Two-factor sign-in
+
+TOTP (RFC 6238: SHA-1, six digits, 30 s, one step of clock difference) and ten one-time recovery codes, per account (D-169). All of it needs a browser session; API keys and device sessions get `403`. Single sign-on sessions are
+not asked for a code, and accounts without a password cannot set it up. API keys and sessions that exist go on working.
+
+- `POST /api/v1/auth/two-factor` `{"password"}` → `{"secret", "otpauth_uri"}`. Nothing is asked for yet. `409` when it is on already, and when the server has no `OPENLOG_SECRETS_KEY`.
+- `POST /api/v1/auth/two-factor/confirm` `{"code"}` → `{"recovery_codes": […]}`, shown once. On from here. The setup is valid for 30 minutes.
+- `POST /api/v1/auth/two-factor/disable` `{"password", "code"}` → `204`.
+- `POST /api/v1/auth/two-factor/recovery-codes` `{"password", "code"}` → new codes; the old ones end.
+- `DELETE /api/v1/members/{user_id}/two-factor` → `204`: an admin removes the second factor of a member who lost it (of an owner: an owner). `409` for somebody who is in another organization too, since the
+  account is one for all of them; the operator has `openlog-admin reset-two-factor --email`.
+- `PATCH /api/v1/orgs/current` `{"two_factor_required": true}` (signed-in admin or owner who has a second factor or uses single sign-on): sessions created with a password from then on act in the organization only
+  while their user has a second factor (`403` otherwise). Older sessions go on until they end.
+
+A code works once: its time step is stored, and only later ones are accepted. The secret is encrypted with `OPENLOG_SECRETS_KEY`, recovery codes are stored as hashes. Without the key, or with another one, a code of the app
+gets `503` and a recovery code still works. Audit, in every organization of the account: `user.two_factor_enable`, `user.two_factor_disable`, `user.recovery_codes_renew`, `user.recovery_code_use`, `member.two_factor_reset`; `org.two_factor_requirement`.
 
 ## Organization and members
 
-### `GET /api/v1/orgs/current` · `PATCH /api/v1/orgs/current` `{"name"?, "language"?}`
-`{"id", "tenant_id", "name", "role", "created_at", "language"}` (`role` = caller's role). `language` is the organization's
+### `GET /api/v1/orgs/current` · `PATCH /api/v1/orgs/current` `{"name"?, "language"?, "two_factor_required"?}`
+`{"id", "tenant_id", "name", "role", "created_at", "language", "two_factor_required"}` (`role` = caller's role). `language` is the organization's
 default e-mail language: `""` (none), `"en"` or `"tr"` (D-095). `PATCH` (admin, owner) needs at least one field; audit
 `org.rename`, `org.language_change` (`details.from`/`to`).
 
 ### `GET /api/v1/members`
-`{"members": [{"user_id", "email", "name", "role", "joined_at"}]}`
+`{"members": [{"user_id", "email", "name", "role", "joined_at", "two_factor"}]}`; `two_factor` (has a second factor) only for signed-in admins and owners
 
 ### `PATCH /api/v1/members/{user_id}` `{"role"}` · `DELETE /api/v1/members/{user_id}`
-`204`. A user may always remove themselves (leave).
+`PATCH` → `200 {"revoked_api_keys": [API key]}` (older servers: `204`), `DELETE` → `204`. A user may always remove themselves (leave).
+
+An API key keeps its own role when its creator loses theirs. So when a role goes down, the keys that person created in
+the organization and that the new role may not hold are revoked in the same transaction: `admin` keys and the keys for
+security data (`findings_writer`, `scanner`, `security_reader`) below `admin`, `member` keys below `member`. Read-only
+`viewer` keys stay. This also holds for role changes through SSO groups and SCIM. The answer lists the keys, and so does the `member.role_change` audit event
+(`details.revoked_api_keys` is their number, `details.api_keys` names them).
 
 Changes take effect **immediately on every API pod** (D-046): sessions are not cached — every request reads the
 session and the membership/role of the selected organization from PostgreSQL — so the removed user's next request
@@ -206,9 +251,9 @@ Audit `invitation.resend`.
 ### `POST /api/v1/invitations/lookup` (public) `{"token"}`
 `{"organization_name", "email", "role", "expires_at", "user_exists"}`; `404` when invalid, used, revoked or expired.
 
-### `POST /api/v1/invitations/accept` (public) `{"token", "password", "name"}`
+### `POST /api/v1/invitations/accept` (public) `{"token", "password", "name", "code"?}`
 New user: creates the account with `password` (policy: 8–256 characters). Existing user (`user_exists`): `password`
-must be their current password. Adds the membership, signs in (cookie) and returns **Me** with the user's default
+must be their current password, and with two-factor sign-in `code` is needed (`403 two_factor_code_required`). Adds the membership, signs in (cookie) and returns **Me** with the user's default
 organization (send `X-Openlog-Org-Id` to switch).
 
 ## Ingest license keys
@@ -351,14 +396,14 @@ Admin or owner. `204`, or `404` when the organization has no such file. Audit `s
 
 ### `GET /api/v1/api-keys`
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` is what the key may do (`viewer`, `member`, `admin`, `findings_writer` or `scanner`; [Roles](#roles), D-133). `scope` is derived from it
-and kept for older clients: `read` for a viewer key, `write` for a member or admin key.
+`role` is what the key may do (`viewer`, `member`, `admin`, `findings_writer`, `scanner` or `security_reader`; [Roles](#roles), D-133). `scope` is derived from it
+and kept for older clients: `read` for a `viewer` or `security_reader` key, `write` for the others.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}`
 `201 {"api_key": {…}, "key": "ola_…"}` — **shown once**. `expires_at` (optional) must be in the future.
 `role` is `viewer` (the default when it is absent, so older clients keep creating read-only keys), `member`,
-`admin`, `findings_writer` (sends scanner results and does nothing else, [security.md](security.md) §3) or `scanner` (for `openlog-scanner` only, [scanner.md](scanner.md) §1); anything else →
-`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner"). A key above
+`admin`, `findings_writer` (sends scanner results and does nothing else, [security.md](security.md) §3), `scanner` (for `openlog-scanner` only, [scanner.md](scanner.md) §1) or `security_reader` (reads what a viewer reads and the security findings, changes nothing; [security.md](security.md) §3); anything else →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner, security_reader"). A key above
 `viewer` needs an admin or owner, and nobody creates a key more capable than their own role
 (`403 permission_denied`). Audit `api_key.create` carries `details.role`.
 
@@ -2339,6 +2384,13 @@ check is a request the server makes on behalf of a member, so it is guarded: onl
 a redirect cap and a response size cap ([config.md](config.md#synthetic-monitoring-api-allinone-d-132)). openlog's own databases and internal ports and the cloud metadata
 service are refused in any case (`error_kind` `blocked`), and a failed `json_path` assertion does not say which value the response had.
 
+**Secret header values.** The value of a header that can carry a credential is write-only. `headers` in a response has only well-known harmless headers (`Accept`, `Content-Type`, `User-Agent`,
+`X-Api-Version` and the like); every other header that is set is named in `secret_headers`, without its value, whatever the caller's role. In a `PUT`, a
+secret header that is left out (or sent as `""`) keeps its stored value, a value replaces it, and `secret_headers` lists the stored ones to keep: absent keeps all, `[]` removes them.
+A stored value is not sent to a new place: when the scheme, host or port of `url` changes (other than from `http` to `https` on the same host), keeping one is refused with `400` until its value is entered again,
+and a redirect to another host is followed without the secret headers. With `OPENLOG_SECRETS_KEY` the values are stored encrypted, bound to the check and its host;
+without it they are hidden in the API but stored as they are. A check whose stored value cannot be decrypted fails with `error_kind` `request` and says why. `url` and `body` are shown to everybody who may read checks, so put no credential there.
+
 Every run is also written as two gauge data points, so **metric alert rules** ([alerting.md](alerting.md)
 §2.2) and dashboards watch a check like any other metric and the 1-minute rollup keeps it for 395 days
 ([apm.md](apm.md) §8):
@@ -2373,7 +2425,7 @@ and when the next run is due. The list adds `summary` per check over the range (
 last 24 h) unless `summary=false`; `uptime` and the percentiles are `null` without runs in the range.
 ```json
 {"checks": [{"id": "…", "name": "Checkout health", "type": "http", "enabled": true,
-  "url": "https://shop.example.com/health", "method": "GET", "headers": {}, "body": "",
+  "url": "https://shop.example.com/health", "method": "GET", "headers": {}, "secret_headers": ["Authorization"], "body": "",
   "expected_status": [200], "assertion_type": "contains", "assertion_path": "", "assertion_value": "ok",
   "target": "", "dns_record_type": "", "dns_expected": [], "tls_warning_days": 0,
   "timeout_ms": 10000, "interval_seconds": 300, "locations": ["local"],
@@ -2926,7 +2978,7 @@ organizations are no longer selectable, so this is where owners see and cancel t
 Personal exports of the caller (newest 20) / request one (`202 {"export": DataExport}`; `409 failed_precondition` while
 one is pending or running, `429` after 5 within 24 hours).
 
-### `POST /api/v1/account/delete` `{"confirm_email", "password"?}`
+### `POST /api/v1/account/delete` `{"confirm_email", "password"?, "code"?}`
 Deletes the caller's account (`204`, session cookie cleared). `400` when `confirm_email` is not the caller's address;
 `409 failed_precondition` when the caller is the only owner of an organization (message names them). Confirmation
 e-mail to the old address; installation-level audit `user.delete` with the pseudonym.
@@ -2949,7 +3001,7 @@ organization (current organization) and to the subject of a personal export; any
 The archive through the e-mailed link until `expires_at` (`404` for unknown, expired or deleted archives). Responses
 carry `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
-### `POST /api/v1/orgs/current/deletion` `{"confirm_name", "password"?}` (owner)
+### `POST /api/v1/orgs/current/deletion` `{"confirm_name", "password"?, "code"?}` (owner)
 Schedules the current organization's deletion (`202 {"deletion": OrgDeletion}`): `confirm_name` must equal the
 organization name (`400`), `409 already_exists` when already scheduled. Members lose access immediately, license and
 SCIM keys are revoked; hard deletion after `OPENLOG_ORG_DELETION_GRACE`. Audit `org.deletion_schedule`; owners are

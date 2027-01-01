@@ -317,6 +317,7 @@ enum MeApiKeyRole {
   admin('admin'),
   findingsWriter('findings_writer'),
   scanner('scanner'),
+  securityReader('security_reader'),
   unknown('');
 
   const MeApiKeyRole(this.wire);
@@ -3900,6 +3901,7 @@ enum APIKeyRole {
   admin('admin'),
   findingsWriter('findings_writer'),
   scanner('scanner'),
+  securityReader('security_reader'),
   unknown('');
 
   const APIKeyRole(this.wire);
@@ -4776,6 +4778,7 @@ class Me {
     this.organization,
     this.role,
     required this.organizations,
+    this.twoFactor,
     this.csrfToken,
   });
 
@@ -4798,6 +4801,12 @@ class Me {
         path,
         (v, p) => _list<OrgRef>(v, p, (v, p) => OrgRef.fromJson(v, p)),
       ),
+      twoFactor: _opt(
+        m,
+        'two_factor',
+        path,
+        (v, p) => MeTwoFactor.fromJson(v, p),
+      ),
       csrfToken: _opt(m, 'csrf_token', path, _str),
     );
   }
@@ -4809,6 +4818,7 @@ class Me {
     if (organization != null) 'organization': organization!.toJson(),
     if (role != null) 'role': role!.wire,
     'organizations': [for (final e in organizations) e.toJson()],
+    if (twoFactor != null) 'two_factor': twoFactor!.toJson(),
     'csrf_token': ?csrfToken,
   };
 
@@ -4818,6 +4828,7 @@ class Me {
   final OrgRef? organization;
   final Role? role;
   final List<OrgRef> organizations;
+  final MeTwoFactor? twoFactor;
   final String? csrfToken;
 }
 
@@ -4841,6 +4852,34 @@ class MeApiKey {
   final MeApiKeyRole role;
 }
 
+/// `MeTwoFactor` of the openlog API contract.
+class MeTwoFactor {
+  const MeTwoFactor({
+    required this.enabled,
+    required this.available,
+    required this.recoveryCodesLeft,
+  });
+
+  factory MeTwoFactor.fromJson(Object? json, [String path = 'MeTwoFactor']) {
+    final m = _obj(json, path);
+    return MeTwoFactor(
+      enabled: _req(m, 'enabled', path, _bool),
+      available: _req(m, 'available', path, _bool),
+      recoveryCodesLeft: _req(m, 'recovery_codes_left', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    'available': available,
+    'recovery_codes_left': recoveryCodesLeft,
+  };
+
+  final bool enabled;
+  final bool available;
+  final int recoveryCodesLeft;
+}
+
 /// `Organization` of the openlog API contract.
 class Organization {
   const Organization({
@@ -4850,6 +4889,7 @@ class Organization {
     required this.role,
     required this.createdAt,
     required this.language,
+    this.twoFactorRequired,
   });
 
   factory Organization.fromJson(Object? json, [String path = 'Organization']) {
@@ -4861,6 +4901,7 @@ class Organization {
       role: _req(m, 'role', path, Role.fromJson),
       createdAt: _req(m, 'created_at', path, _time),
       language: _req(m, 'language', path, OrgLanguage.fromJson),
+      twoFactorRequired: _opt(m, 'two_factor_required', path, _bool),
     );
   }
 
@@ -4871,6 +4912,7 @@ class Organization {
     'role': role.wire,
     'created_at': createdAt.toUtc().toIso8601String(),
     'language': language.wire,
+    'two_factor_required': ?twoFactorRequired,
   };
 
   final String id;
@@ -4879,6 +4921,7 @@ class Organization {
   final Role role;
   final DateTime createdAt;
   final OrgLanguage language;
+  final bool? twoFactorRequired;
 }
 
 /// `UsageOverview` of the openlog API contract.
@@ -13790,6 +13833,7 @@ class OrgRef {
     required this.tenantId,
     required this.name,
     this.role,
+    this.twoFactorSetupRequired,
   });
 
   factory OrgRef.fromJson(Object? json, [String path = 'OrgRef']) {
@@ -13799,6 +13843,7 @@ class OrgRef {
       tenantId: _req(m, 'tenant_id', path, _str),
       name: _req(m, 'name', path, _str),
       role: _opt(m, 'role', path, Role.fromJson),
+      twoFactorSetupRequired: _opt(m, 'two_factor_setup_required', path, _bool),
     );
   }
 
@@ -13807,12 +13852,14 @@ class OrgRef {
     'tenant_id': tenantId,
     'name': name,
     if (role != null) 'role': role!.wire,
+    'two_factor_setup_required': ?twoFactorSetupRequired,
   };
 
   final String id;
   final String tenantId;
   final String name;
   final Role? role;
+  final bool? twoFactorSetupRequired;
 }
 
 /// `UsagePeriod` of the openlog API contract.
@@ -19211,6 +19258,7 @@ class SyntheticCheck {
     required this.url,
     required this.method,
     required this.headers,
+    this.secretHeaders,
     required this.body,
     required this.expectedStatus,
     required this.assertionType,
@@ -19243,6 +19291,12 @@ class SyntheticCheck {
       url: _req(m, 'url', path, _str),
       method: _req(m, 'method', path, _str),
       headers: _req(m, 'headers', path, (v, p) => _map<String>(v, p, _str)),
+      secretHeaders: _opt(
+        m,
+        'secret_headers',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
       body: _req(m, 'body', path, _str),
       expectedStatus: _req(
         m,
@@ -19300,6 +19354,7 @@ class SyntheticCheck {
     'url': url,
     'method': method,
     'headers': headers,
+    'secret_headers': ?secretHeaders,
     'body': body,
     'expected_status': expectedStatus,
     'assertion_type': assertionType.wire,
@@ -19326,6 +19381,7 @@ class SyntheticCheck {
   final String url;
   final String method;
   final Map<String, String> headers;
+  final List<String>? secretHeaders;
   final String body;
   final List<int> expectedStatus;
   final SyntheticAssertionType assertionType;
@@ -25999,6 +26055,7 @@ class Member {
     required this.name,
     required this.role,
     required this.joinedAt,
+    this.twoFactor,
   });
 
   factory Member.fromJson(Object? json, [String path = 'Member']) {
@@ -26009,6 +26066,7 @@ class Member {
       name: _req(m, 'name', path, _str),
       role: _req(m, 'role', path, Role.fromJson),
       joinedAt: _req(m, 'joined_at', path, _time),
+      twoFactor: _opt(m, 'two_factor', path, _bool),
     );
   }
 
@@ -26018,6 +26076,7 @@ class Member {
     'name': name,
     'role': role.wire,
     'joined_at': joinedAt.toUtc().toIso8601String(),
+    'two_factor': ?twoFactor,
   };
 
   final String userId;
@@ -26025,6 +26084,7 @@ class Member {
   final String name;
   final Role role;
   final DateTime joinedAt;
+  final bool? twoFactor;
 }
 
 /// `Invitation` of the openlog API contract.
@@ -28478,6 +28538,7 @@ class SyntheticCheckListItem {
     required this.url,
     required this.method,
     required this.headers,
+    this.secretHeaders,
     required this.body,
     required this.expectedStatus,
     required this.assertionType,
@@ -28511,6 +28572,12 @@ class SyntheticCheckListItem {
       url: _req(m, 'url', path, _str),
       method: _req(m, 'method', path, _str),
       headers: _req(m, 'headers', path, (v, p) => _map<String>(v, p, _str)),
+      secretHeaders: _opt(
+        m,
+        'secret_headers',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
       body: _req(m, 'body', path, _str),
       expectedStatus: _req(
         m,
@@ -28574,6 +28641,7 @@ class SyntheticCheckListItem {
     'url': url,
     'method': method,
     'headers': headers,
+    'secret_headers': ?secretHeaders,
     'body': body,
     'expected_status': expectedStatus,
     'assertion_type': assertionType.wire,
@@ -28601,6 +28669,7 @@ class SyntheticCheckListItem {
   final String url;
   final String method;
   final Map<String, String> headers;
+  final List<String>? secretHeaders;
   final String body;
   final List<int> expectedStatus;
   final SyntheticAssertionType assertionType;

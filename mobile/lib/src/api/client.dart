@@ -28,6 +28,7 @@ class ApiException implements Exception {
     this.code = '',
     String? message,
     this.retryable = false,
+    this.pendingToken = '',
   }) : message = message ?? 'the server answered $status';
 
   /// HTTP status, or 0 when the request never got an answer.
@@ -40,6 +41,9 @@ class ApiException implements Exception {
 
   /// The server said the same request is expected to succeed later.
   final bool retryable;
+
+  /// With [code] `two_factor_required`: what a sign-in continues with.
+  final String pendingToken;
 
   bool get isUnauthenticated => status == 401;
   bool get isForbidden => status == 403;
@@ -226,7 +230,26 @@ class OpenlogClient {
       '/api/v1/auth/device',
       body: {'email': email, 'password': password, 'device_name': deviceName},
     );
-    final session = DeviceSession.fromJson(body);
+    return _keep(DeviceSession.fromJson(body));
+  }
+
+  /// The second step for an account with two-factor sign-in: [pendingToken]
+  /// comes from the [ApiException] the first one ended with, [code] from the
+  /// authenticator app or the recovery codes.
+  Future<DeviceSession> signInCode({
+    required String pendingToken,
+    required String code,
+  }) async => _keep(
+    DeviceSession.fromJson(
+      await _send(
+        'POST',
+        '/api/v1/auth/device/code',
+        body: {'pending_token': pendingToken, 'code': code},
+      ),
+    ),
+  );
+
+  DeviceSession _keep(DeviceSession session) {
     token = session.token;
     orgId = session.me.organization?.id;
     return session;
@@ -3344,11 +3367,22 @@ class OpenlogClient {
 
   /// Changes somebody's role. The server refuses to leave an organization
   /// without an owner, which is the 409 this can answer with.
-  Future<void> setMemberRole(String userId, String role) => _send(
-    'PATCH',
-    '/api/v1/members/${Uri.encodeComponent(userId)}',
-    body: {'role': role},
-  );
+  ///
+  /// Answers with the names of the API keys revoked because the new role may
+  /// not hold them. An older server answers 204 and revokes nothing.
+  Future<List<String>> setMemberRole(String userId, String role) async {
+    final body = await _send(
+      'PATCH',
+      '/api/v1/members/${Uri.encodeComponent(userId)}',
+      body: {'role': role},
+    );
+    final keys = body is Map ? body['revoked_api_keys'] : null;
+    return [
+      if (keys is List)
+        for (final k in keys)
+          if (k is Map<String, Object?>) APIKey.fromJson(k).name,
+    ];
+  }
 
   /// Removes a member. Any member may remove themselves, which is leaving.
   Future<void> removeMember(String userId) =>
@@ -3476,6 +3510,9 @@ class OpenlogClient {
             code: err['code'] is String ? err['code'] as String : '',
             message: message is String && message.isNotEmpty ? message : null,
             retryable: err['retryable'] == true,
+            pendingToken: err['pending_token'] is String
+                ? err['pending_token'] as String
+                : '',
           );
         }
       }

@@ -24,6 +24,11 @@ const (
 	// and send the results of exactly that scan. It is not RoleFindingsWriter with more rights: a build machine's key must not learn what
 	// is scanned or start a scan, and the scanner's key must not close the findings of other tools.
 	RoleScanner Role = "scanner"
+
+	// RoleSecurityReader exists only for API keys (D-169): it reads what a viewer key reads and the security findings, and changes
+	// nothing. It is for tools that analyse findings (openlog-mcp): text inside a finding is chosen by attackers, so the key such a
+	// tool holds must not be able to close the finding it is talked into closing.
+	RoleSecurityReader Role = "security_reader"
 )
 
 var roleRank = map[Role]int{RoleViewer: 1, RoleMember: 2, RoleAdmin: 3, RoleOwner: 4}
@@ -44,7 +49,25 @@ func (r Role) ValidKeyRole() bool {
 }
 
 // machineOnly reports whether r is one of the roles that only an API key can have and that have no rank.
-func (r Role) machineOnly() bool { return r == RoleFindingsWriter || r == RoleScanner }
+func (r Role) machineOnly() bool {
+	return r == RoleFindingsWriter || r == RoleScanner || r == RoleSecurityReader
+}
+
+// MayHoldKey reports whether somebody with role r may have an API key with role key. A key keeps its role when its creator loses
+// theirs, so keys above it are revoked with the demotion; otherwise the person would keep by key what was taken from them.
+// The roles without a rank can only be given by an admin.
+func (r Role) MayHoldKey(key Role) bool {
+	if !key.ValidKeyRole() || key == RoleViewer {
+		return true // an unknown role acts as a viewer
+	}
+	if key.machineOnly() {
+		return r.AtLeast(RoleAdmin)
+	}
+	return r.AtLeast(key)
+}
+
+// KeyRoles are the roles an API key can have.
+var KeyRoles = []Role{RoleViewer, RoleMember, RoleAdmin, RoleFindingsWriter, RoleScanner, RoleSecurityReader}
 
 // Action is something a principal can do inside an organization.
 type Action string
@@ -162,6 +185,8 @@ type Permission struct {
 	// Scanner also admits an API key with RoleScanner, and ScannerOnly nobody else.
 	Scanner     bool
 	ScannerOnly bool
+	// SecurityReader also admits an API key with RoleSecurityReader. Without it such a key gets what a viewer key gets.
+	SecurityReader bool
 }
 
 // matrix is the permission matrix (docs/contracts/api.md "Roles"). It is the only
@@ -200,7 +225,7 @@ var matrix = map[Action]Permission{
 	// Not user-only either: the caller is a build machine.
 	ActManageSymbols: {Min: RoleAdmin},
 
-	ActReadSecurity:  {Min: RoleAdmin},
+	ActReadSecurity:  {Min: RoleAdmin, SecurityReader: true},
 	ActWriteSecurity: {Min: RoleAdmin},
 	// The caller is a scanner or a build machine, usually with a key that can do nothing else.
 	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true, Scanner: true},
@@ -262,6 +287,9 @@ func Allow(p *Principal, perm Permission) error {
 		return nil
 	}
 	if perm.Scanner && p.Kind == KindAPIKey && p.Role == RoleScanner {
+		return nil
+	}
+	if p.Kind == KindAPIKey && p.Role == RoleSecurityReader && (perm.SecurityReader || RoleViewer.AtLeast(perm.Min)) {
 		return nil
 	}
 	if perm.ScannerOnly {

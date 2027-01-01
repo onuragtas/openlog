@@ -83,11 +83,13 @@ func (s *Service) SyncSCIMRoles(ctx context.Context, orgID, userID, ip string) (
 		if role == m.Role {
 			continue
 		}
-		if err := s.users.UpdateMemberRole(ctx, orgID, u.UserID, role); err != nil {
+		revoked, err := s.users.UpdateMemberRole(ctx, orgID, u.UserID, role, "", s.now())
+		if err != nil {
 			return changed, s.fail(err)
 		}
 		changed++
-		s.audit(ctx, orgID, "", "scim", ip, "member.role_change", "user", u.UserID, map[string]any{"from": m.Role, "to": role, "via": "scim_groups"})
+		s.audit(ctx, orgID, "", "scim", ip, "member.role_change", "user", u.UserID,
+			auth.RoleChangeDetails(map[string]any{"from": m.Role, "to": role, "via": "scim_groups"}, revoked))
 	}
 	return changed, nil
 }

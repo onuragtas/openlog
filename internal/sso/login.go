@@ -568,10 +568,12 @@ func (s *Service) provision(ctx context.Context, c Connection, id Identity, meta
 			role = r
 		}
 		if role != m.Role {
-			if err := s.users.UpdateMemberRole(ctx, c.OrgID, u.ID, role); err != nil {
+			revoked, err := s.users.UpdateMemberRole(ctx, c.OrgID, u.ID, role, "", s.now())
+			if err != nil {
 				return auth.User{}, false, ErrCodeUnavailable, err
 			}
-			s.audit(ctx, c.OrgID, u.ID, u.Email, meta.IP, "member.role_change", "user", u.ID, map[string]any{"from": m.Role, "to": role, "via": "sso_groups"})
+			s.audit(ctx, c.OrgID, u.ID, u.Email, meta.IP, "member.role_change", "user", u.ID,
+				auth.RoleChangeDetails(map[string]any{"from": m.Role, "to": role, "via": "sso_groups"}, revoked))
 		}
 	}
 	return u, jit, "", nil

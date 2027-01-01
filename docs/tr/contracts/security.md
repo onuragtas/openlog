@@ -61,7 +61,7 @@ için hedef yoktur.
 
 | Yetki | Ne | Kim |
 |---|---|---|
-| `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner |
+| `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner ve `security_reader` rolündeki API anahtarları |
 | `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
 | `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları; elindeki tarama için `scanner` rolü |
 
@@ -69,6 +69,9 @@ Bulgular bir organizasyonun zayıf yerlerini söyler; bu yüzden member ve viewe
 tek bir üyeye ayrıca verilemez.
 
 `findings_writer` yalnızca API anahtarları için bir roldür. Böyle bir anahtar sonuç gönderir, başka hiçbir şey yapamaz, okuyamaz da; kendi tarayıcılarında bunu kullan. openlog'un kendi tarayıcısının ayrı rolü ve yetkileri vardır ([scanner.md](/tr/contracts/scanner) §1).
+
+`security_reader` da yalnızca API anahtarları için bir roldür. Böyle bir anahtar `viewer` anahtarının okuduklarını okur, ayrıca `security.read` yetkisi vardır ve hiçbir şeyi değiştirmez. Bulguları inceleyen
+araçlarda ([`openlog-mcp`](/tr/operations/mcp) gibi) bunu kullan: bulgu metninin bir kısmını saldırgan seçer ve onu okuyan aracın anahtarı bulgu kapatamamalıdır. Oluşturmak admin veya owner ister.
 
 Audit log: `security.finding.view` (ayrıntının her okunuşu), `security.finding.timeline` (§9), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
 `security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
@@ -142,6 +145,16 @@ yeniden açmaz. Kuralı açmak öğrenmeyi yeniden başlatır.
 | `openlog.log-tampering` sistem logu sudo ya da cron ile silindi, boşaltıldı veya kapatıldı | critical |
 | `openlog.journal-reset` journal istek üzerine döndürüldü ya da bozulup yenilendi | medium |
 | `openlog.suspicious-command` shell'e aktarılan indirme, ağa bağlı shell, gizlenmiş içerik, /tmp'den çalışan cron işi | critical |
+
+Dört kural da openlog'un kendi girişi hakkındadır (`logsource: {product: openlog, category: sign_in}`, yalnızca yerleşik kurallar). API'nin organizasyon üyeleri için saydığı başarısız girişleri okur ([postgres.md](/tr/contracts/postgres)),
+log ya da host istemez ve dakikada bir değerlendirilirler. Konu hesaptır (`account`, adı e-posta adresidir) ya da adrestir (`address`).
+
+| Kural | Önem |
+|---|---|
+| `openlog.signin-failures` bir hesap için saatte 10 ya da günde 20 başarısız giriş; saat başına bir olay | medium |
+| `openlog.signin-after-failures` önceki saat içinde oradan 5 ya da her yerden 10 başarısız denemeden sonra, hesabın hiç kullanmadığı bir yerden giriş | high |
+| `openlog.signin-code-failures` doğru parola ve yanlış ikinci adım, saatte 5 kez | high |
+| `openlog.signin-many-accounts` bir adresten bir saatte organizasyonun 5 hesabı için başarısız giriş | medium |
 
 Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır.
 

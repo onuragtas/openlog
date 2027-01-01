@@ -235,6 +235,11 @@ func (s *Service) ResetPassword(ctx context.Context, email, password string) err
 	if err := s.store.RevokeUserSessions(ctx, u.ID, "", s.now()); err != nil {
 		return err
 	}
+	if err := s.store.ForgetSignInOrigins(ctx, u.ID); err != nil {
+		return err
+	}
+	// Somebody who was kept out by guessing can sign in with the new password at once.
+	s.right(ctx, attempt{clear: [][]byte{rateKey("password-account", u.Email), rateKey("code-account", u.Email)}})
 	s.audit(ctx, "", u.ID, u.Email, ClientMeta{}, "user.password_reset", "user", u.ID, map[string]any{"via": "openlog-admin"})
 	return nil
 }

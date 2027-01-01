@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"net/http"
+	"time"
 )
 
 // Kind is how a request was authenticated.
@@ -38,7 +39,10 @@ type Principal struct {
 	Name      string
 	SessionID string
 	CSRFToken string // session principals only
-	APIKeyID  string
+	// SessionCreatedAt and AuthMethod are those of the session (Session.AuthMethod).
+	SessionCreatedAt time.Time
+	AuthMethod       string
+	APIKeyID         string
 	// APIKeyName is the name of the authenticating API key (key principals only); it names the
 	// actor of the audit events the key writes.
 	APIKeyName string

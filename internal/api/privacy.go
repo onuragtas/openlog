@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"crypto/sha256"
 	"errors"
 	"io"
 	"net/http"
@@ -156,9 +155,9 @@ func requireOwner(p *auth.Principal) error {
 	return nil
 }
 
-// reauthenticate confirms a destructive operation: the current password, or for users without one a session created
-// within reauthWindow. Wrong passwords count toward a per-user limit.
-func (s *Server) reauthenticate(ctx context.Context, r *http.Request, p *auth.Principal, password string) error {
+// reauthenticate confirms a destructive operation: the current password and, with two-factor sign-in, a code, or for users without a
+// password a session created within reauthWindow. Wrong passwords count toward a per-user limit.
+func (s *Server) reauthenticate(ctx context.Context, r *http.Request, p *auth.Principal, password, code string) error {
 	st := s.accounts.Store()
 	now := s.now()
 	u, err := st.GetUser(ctx, p.UserID)
@@ -177,19 +176,7 @@ func (s *Server) reauthenticate(ctx context.Context, r *http.Request, p *auth.Pr
 		}
 		return &apiError{http.StatusForbidden, "permission_denied", "sign in again with single sign-on, then confirm within 10 minutes"}
 	}
-	key := sha256.Sum256([]byte("reauth|" + p.UserID))
-	n, err := st.CountLoginFailures(ctx, key[:], now.Add(-15*time.Minute))
-	if err != nil {
-		return err
-	}
-	if n >= 5 {
-		return &apiError{http.StatusTooManyRequests, "resource_exhausted", "too many wrong passwords; try again later"}
-	}
-	if ok, _ := auth.VerifyPassword(u.PasswordHash, password); !ok {
-		_ = st.AddLoginFailure(ctx, key[:], now)
-		return &apiError{http.StatusForbidden, "permission_denied", "the password is incorrect"}
-	}
-	return nil
+	return s.accounts.Reauthenticate(ctx, p, password, code, s.accounts.Meta(r))
 }
 
 func (s *Server) hasPassword(ctx context.Context, userID string) (bool, error) {
@@ -306,6 +293,7 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request, p *auth.P
 	var in struct {
 		ConfirmEmail string `json:"confirm_email"`
 		Password     string `json:"password"`
+		Code         string `json:"code"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
@@ -313,7 +301,7 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request, p *auth.P
 	if auth.NormalizeEmail(in.ConfirmEmail) != auth.NormalizeEmail(p.Email) {
 		return badRequest("type your e-mail address to confirm")
 	}
-	if err := s.reauthenticate(r.Context(), r, p, in.Password); err != nil {
+	if err := s.reauthenticate(r.Context(), r, p, in.Password, in.Code); err != nil {
 		return err
 	}
 	res, err := s.privacy.Deletions.DeleteUser(r.Context(), p.UserID, deletion.InitiatorSelf, s.now())
@@ -358,6 +346,7 @@ func (s *Server) scheduleOrgDeletion(w http.ResponseWriter, r *http.Request, p *
 	var in struct {
 		ConfirmName string `json:"confirm_name"`
 		Password    string `json:"password"`
+		Code        string `json:"code"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
@@ -365,7 +354,7 @@ func (s *Server) scheduleOrgDeletion(w http.ResponseWriter, r *http.Request, p *
 	if strings.TrimSpace(in.ConfirmName) != p.OrgName {
 		return badRequest("type the organization name to confirm")
 	}
-	if err := s.reauthenticate(r.Context(), r, p, in.Password); err != nil {
+	if err := s.reauthenticate(r.Context(), r, p, in.Password, in.Code); err != nil {
 		return err
 	}
 	d, n, err := s.privacy.Deletions.ScheduleOrg(r.Context(), deletion.ScheduleInput{OrgID: p.OrgID, Initiator: deletion.InitiatorOwner,

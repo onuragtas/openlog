@@ -17,6 +17,12 @@ const (
 	CodeUnavailable        Code = "unavailable"
 	// CodeQuotaExceeded: a plan limit (e.g. users in SaaS mode) forbids the operation (HTTP 403).
 	CodeQuotaExceeded Code = "quota_exceeded"
+	// CodeTwoFactorRequired: the password was right and the sign-in continues with a code (HTTP 401, with the token to continue).
+	CodeTwoFactorRequired Code = "two_factor_required"
+	// CodeTwoFactorCodeRequired: this request needs a code of the caller's second factor as well (HTTP 403).
+	CodeTwoFactorCodeRequired Code = "two_factor_code_required"
+	// CodeTwoFactorCodeWrong: the code is not (or no longer) right; the sign-in goes on with another one (HTTP 401).
+	CodeTwoFactorCodeWrong Code = "two_factor_code_wrong"
 )
 
 // Error is an auth error with a code and a message that is safe to show to
@@ -50,6 +56,10 @@ var (
 	ErrFailedPrecondition = &Error{Code: CodeFailedPrecondition}
 	ErrResourceExhausted  = &Error{Code: CodeResourceExhausted}
 	ErrUnavailable        = &Error{Code: CodeUnavailable}
+
+	ErrTwoFactorRequired     = &Error{Code: CodeTwoFactorRequired}
+	ErrTwoFactorCodeRequired = &Error{Code: CodeTwoFactorCodeRequired}
+	ErrTwoFactorCodeWrong    = &Error{Code: CodeTwoFactorCodeWrong}
 )
 
 func newError(code Code, format string, args ...any) *Error {

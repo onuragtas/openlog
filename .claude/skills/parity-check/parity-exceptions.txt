@@ -147,3 +147,10 @@ POST /api/v1/security/scanner/targets/{}/verify  # Choosing what is scanned need
 PUT /api/v1/security/scanner/settings  # Agreeing to scans and their time window needs a browser session.
 PUT /api/v1/security/scanner/targets/{}  # Choosing what is scanned needs a browser session.
 params GET /api/v1/security/scanner/jobs  # Both page by limit and offset; the web passes them as one object, which the script does not see.
+POST /api/v1/auth/login/code  # The browser's cookie session. A phone signs in through /auth/device/code.
+POST /api/v1/auth/device/code  # A phone keeps a device token, and a browser has a session cookie instead.
+POST /api/v1/auth/two-factor  # The server takes changes to how an account is protected from a browser session only (auth.ActManageOwnAccount is UserOnly).
+POST /api/v1/auth/two-factor/confirm  # Needs a browser session, as above.
+POST /api/v1/auth/two-factor/disable  # Needs a browser session, as above.
+POST /api/v1/auth/two-factor/recovery-codes  # Needs a browser session, as above.
+DELETE /api/v1/members/{}/two-factor  # Needs a browser session (auth.ActManageMembers is UserOnly); the phone shows who has a second factor.

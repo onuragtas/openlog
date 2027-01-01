@@ -270,7 +270,7 @@ func TestACodeStopsWorking(t *testing.T) {
 	}
 	// Where organizations are customers there is no scanner.
 	e.s.SetScanner(false, scantarget.NewProver(nil))
-	e.refused(code.Code, "not available")
+	e.refused(code.Code, "not switched on")
 }
 
 func TestOnlyOneOfManyExchangesWins(t *testing.T) {

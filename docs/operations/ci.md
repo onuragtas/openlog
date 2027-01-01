@@ -1,11 +1,12 @@
 # CI: what runs where
 
-Three GitHub Actions workflows. Only `ci.yml` decides whether a commit is released.
+Four GitHub Actions workflows. Only `ci.yml` decides whether a commit is released.
 
 | Workflow | Trigger | Gates the release | Contents |
 |---|---|---|---|
 | `.github/workflows/ci.yml` | push to master, pull requests | yes (`release-tag` needs every job that builds or tests something a release contains; not mobile, browser, Dart, Swift, Kotlin and Unity) | Go vet/test of every module (root, `libs/release`, `agents/infra`, `agents/infra/test/identity`: the real agent against the real ingest, `terraform`), agents (infra macOS/Windows, Go, PHP, Node, Python, Java, .NET), web typecheck/lint/Vitest/build, Helm, shellcheck/actionlint, release dry run (packages, `install.sh`). `make e2e` runs on master pushes and stops the release when it fails |
 | `.github/workflows/long-tests.yml` | push to master (not docs-only), nightly 02:17 UTC, manual | no | the long Docker suites below |
+| `.github/workflows/vulnerability-scan.yml` | Mondays 04:43 UTC, manual | no | `scripts/vuln-scan.sh go` (govulncheck in every Go module, fails on a vulnerability the code reaches) and `scripts/vuln-scan.sh npm` (`npm audit --omit=dev` of the web console, the docs site and the browser and Node.js agents, fails from severity high on) |
 | `.github/workflows/release.yml` | started by `release-tag` for a new tag, or manually | — | builds, signs and publishes the release ([releasing.md](releasing.md)) |
 
 ## long-tests.yml
@@ -45,6 +46,7 @@ Packages run one at a time. `INTTEST_KEEP=1` keeps `openlog-inttest`.
 - Scheduled runs: `report` opens the issue **long-tests failing** (or comments on the open one) with the run link and
   the failed jobs, and closes it when a later scheduled run passes.
 - A long-tests failure never blocks `release-tag`. Fix it on master; the next push or nightly run re-checks.
+- `vulnerability-scan.yml` does the same with the issue **vulnerability-scan failing**. Update the package (or the `toolchain` line in `go.mod` for the Go standard library); the next scheduled run closes the issue.
 
 ## Running locally
 

@@ -268,7 +268,14 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		if err := applyAccountOptions(&acfg, cfg, log); err != nil { // accounts.go
 			return err
 		}
+		if acfg.Secrets, err = alertKeyring(cfg); err != nil {
+			return err
+		}
+		if !acfg.Secrets.Configured() {
+			log.Warn("OPENLOG_SECRETS_KEY is not set: two-factor sign-in cannot be set up")
+		}
 		svc = auth.NewService(store, acfg, log)
+		defer svc.Flush() // failed sign-ins still being recorded, before the pool closes
 		if !a.CookieSecure {
 			log.Warn("OPENLOG_COOKIE_SECURE=false: session cookies are sent over plain HTTP (development only)")
 		}
@@ -403,7 +410,7 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 	fleetController := startFleetAPI(ctx, cfg, pgPool, srv, adm.Registry(), log)
 	startLeaderTasks(ctx, cfg, pgPool, srv, log, fleetController, apmLinker, append(append(usageTasks, dashboardTasks...), ssoTasks...)...)
 	if cfg.API.UIEnabled {
-		srv.SetUI(web.Handler(web.Dist()))
+		srv.SetUI(web.Handler(web.Dist(), captchaScriptOrigins(cfg)...))
 		log.Info("web UI enabled", "path", "/")
 	}
 	return srv.Run(ctx, cfg.API.HTTPAddr, ShutdownTimeout)

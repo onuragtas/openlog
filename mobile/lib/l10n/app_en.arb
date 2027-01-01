@@ -385,6 +385,30 @@
   "signInSubmit": "Sign in",
   "signInChecking": "Signing in…",
   "signInInvalid": "Wrong e-mail address or password.",
+  "signInCode": "Code",
+  "signInCodeHint": "Six digits, or one of your recovery codes.",
+  "signInCodeDescription": "The password is right. Enter the code of your authenticator app.",
+  "signInCodeBack": "Back",
+  "signInCodeWrong": "Wrong code. Each code works once: wait for the next one and try again.",
+  "signInCodeExpired": "This sign-in took too long or had too many wrong codes. Enter your password again.",
+  "twoFactorTitle": "Two-factor sign-in",
+  "twoFactorOn": "Two-factor sign-in on",
+  "twoFactorOff": "Two-factor sign-in off",
+  "twoFactorStateOn": "On",
+  "twoFactorStateOff": "Off",
+  "twoFactorRequired": "Two-factor sign-in required",
+  "twoFactorRetry": "I have set it up",
+  "twoFactorGate": "{org} requires two-factor sign-in. Set it up in a browser at {url}, under Settings → Security, then come back.",
+  "@twoFactorGate": {
+    "placeholders": {
+      "org": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "signInRateLimited": "Too many failed attempts. Wait a few minutes and try again.",
   "signInRequired": "E-mail address and password are required.",
   "signInStaticMode": "This server runs with OPENLOG_AUTH_MODE=static and has no user accounts.",
@@ -1485,6 +1509,7 @@
   "syntheticNextRun": "Next run",
   "syntheticNever": "never",
   "syntheticInterval": "Interval",
+  "syntheticSecretHeaders": "Headers with a hidden value",
   "syntheticTimeout": "Timeout",
   "syntheticUptime": "Uptime",
   "syntheticRuns": "Runs",
@@ -1946,6 +1971,14 @@
   "@membersJoined": {
     "placeholders": {
       "when": {
+        "type": "String"
+      }
+    }
+  },
+  "membersKeysRevoked": "API keys revoked, because the new role may not have them: {keys}",
+  "@membersKeysRevoked": {
+    "placeholders": {
+      "keys": {
         "type": "String"
       }
     }
@@ -3913,6 +3946,7 @@
   "securityRuleProcesses": "sensor, processes",
   "securityRuleConnections": "sensor, connections",
   "securityRuleFiles": "sensor, files",
+  "securityRuleSignIn": "sign-in to openlog",
   "securityRuleHost": "the host itself",
   "sensorIntro": "Hosts that run the security sensor. It watches the files that decide who may do what, the programs that are started and the connections they open.",
   "sensorSearch": "Host name or id",
@@ -4224,6 +4258,8 @@
   "securityScanTrivy": "Image packages (Trivy)",
   "securityScanGithub": "GitHub audit",
   "securityScannerOthers": "Latest run per scanner and scope",
+  "roleSecurityReader": "Security reader",
+  "roleSecurityReaderHint": "Reads what a viewer reads and the security findings, and changes nothing.",
   "roleScanner": "Scanner",
   "roleScannerHint": "Only for openlog-scanner: takes the scan that is due and sends its results.",
   "changesUnusualFirst": "Unusual first",

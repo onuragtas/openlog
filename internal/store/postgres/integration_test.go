@@ -128,6 +128,13 @@ func TestServiceConformance(t *testing.T) {
 	migrate(t)
 	st := postgres.NewStore(pool)
 	authtest.Run(t, func(*testing.T) auth.Store { return st })
+	t.Run("disabled_between_steps", func(t *testing.T) {
+		authtest.RunDisabled(t, st, func(userID string) {
+			if _, err := pool.Exec(context.Background(), `UPDATE users SET disabled_at = now() WHERE id = $1`, userID); err != nil {
+				t.Fatal(err)
+			}
+		})
+	})
 }
 
 // TestLastOwnerConcurrent demotes two owners concurrently: exactly one may succeed.
@@ -144,7 +151,7 @@ func TestLastOwnerConcurrent(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				results[i] = st.UpdateMemberRole(context.Background(), s.P.OrgID, s.P.UserID, auth.RoleAdmin)
+				_, results[i] = st.UpdateMemberRole(context.Background(), s.P.OrgID, s.P.UserID, auth.RoleAdmin, "", time.Now())
 			}()
 		}
 		wg.Wait()

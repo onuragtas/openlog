@@ -22,8 +22,10 @@ function DeleteOrganizationForm({ orgName }: { orgName: string }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const hasPassword = privacy.data?.has_password ?? true;
+  const [code, setCode] = useState("");
+  const twoFactor = useMe().data?.two_factor?.enabled === true;
   const del = useMutation({
-    mutationFn: () => scheduleOrgDeletion(name.trim(), hasPassword ? password : undefined),
+    mutationFn: () => scheduleOrgDeletion(name.trim(), hasPassword ? password : undefined, twoFactor ? code : undefined),
     onSuccess: () => {
       // The organization is no longer accessible: continue in the profile, where the deletion can be cancelled.
       setSelectedOrg(null);
@@ -31,7 +33,7 @@ function DeleteOrganizationForm({ orgName }: { orgName: string }) {
     },
   });
   const days = Math.round((privacy.data?.org_deletion_grace_seconds ?? 7 * 86_400) / 86_400);
-  const ready = name.trim() === orgName && (!hasPassword || password !== "");
+  const ready = name.trim() === orgName && (!hasPassword || password !== "") && (!twoFactor || code.trim() !== "");
 
   return (
     <section className="rounded-xl border border-destructive/40 bg-card p-4">
@@ -55,6 +57,12 @@ function DeleteOrganizationForm({ orgName }: { orgName: string }) {
           </label>
         ) : (
           <p className="text-xs text-muted-foreground">{t("privacy.ssoReauth", { minutes: Math.round((privacy.data?.reauth_max_age_seconds ?? 600) / 60) })}</p>
+        )}
+        {twoFactor && (
+          <label htmlFor={`${id}-code`} className="flex flex-col gap-1 text-sm">
+            {t("settings.twoFactor.codeOrRecovery")}
+            <Input id={`${id}-code`} autoComplete="one-time-code" maxLength={24} value={code} onChange={(e) => setCode(e.target.value)} />
+          </label>
         )}
         <div>
           <Button type="submit" variant="destructive" size="sm" disabled={!ready || del.isPending}>

@@ -70,6 +70,54 @@ void main() {
     ]);
   });
 
+  test('a role change names the API keys it revoked', () async {
+    var old = false;
+    final server = await FakeServer.start((req, seen) {
+      if (seen.method == 'PATCH') {
+        if (old) {
+          req.response.statusCode = 204;
+          return;
+        }
+        writeJson(req, 200, {
+          'revoked_api_keys': [
+            {
+              'id': 'k1',
+              'name': 'deploy',
+              'prefix': 'ola_1',
+              'role': 'admin',
+              'scope': 'write',
+              'created_by_user_id': 'u2',
+              'created_by_email': 'u2@example.com',
+              'created_at': '2026-10-01T00:00:00.000000000Z',
+              'last_used_at': null,
+              'expires_at': null,
+              'revoked_at': '2026-10-02T00:00:00.000000000Z',
+            },
+          ],
+        });
+      } else if (seen.path.endsWith('/invitations')) {
+        writeJson(req, 200, {'invitations': <Object?>[]});
+      } else {
+        writeJson(req, 200, {'members': <Object?>[]});
+      }
+    });
+    addTearDown(server.stop);
+    final c = MembersController(
+      OpenlogClient(baseUrl: server.baseUrl)..token = 'olm_x',
+    );
+    addTearDown(c.dispose);
+
+    await c.setRole('u2', Role.viewer);
+    expect(c.failure, isNull);
+    expect(c.revokedKeys, ['deploy']);
+
+    // An older server answers 204, and revokes nothing.
+    old = true;
+    await c.setRole('u2', Role.member);
+    expect(c.failure, isNull);
+    expect(c.revokedKeys, isEmpty);
+  });
+
   test(
     'an invitation hands its token over once, and it stays on screen',
     () async {

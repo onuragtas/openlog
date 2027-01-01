@@ -118,13 +118,25 @@ func (s *Service) policyError(err error) error {
 	return s.fail(err)
 }
 
-// selectSessionOrg is selectOrg for session principals with a SessionPolicy: an SSO session defaults to its
-// organization, and a session without an explicit organization gets its oldest membership the policy allows
+// allowOrg reports whether sess may act in m now: the SessionPolicy (single sign-on) and the organization's requirement of a second factor.
+func (s *Service) allowOrg(ctx context.Context, sess Session, u User, m Membership, now time.Time) error {
+	if s.policy != nil {
+		if err := s.policy.CheckSession(ctx, sess, u, m, now); err != nil {
+			return s.policyError(err)
+		}
+	}
+	if needs, err := s.needsTwoFactor(ctx, sess, m); err != nil {
+		return err
+	} else if needs {
+		return errTwoFactorSetup
+	}
+	return nil
+}
+
+// selectSessionOrg sets the organization p acts in. An SSO session defaults to its
+// organization, and a session without an explicit organization gets its oldest membership it may act in
 // (none: the principal acts without an organization).
 func (s *Service) selectSessionOrg(ctx context.Context, p *Principal, sess Session, u User, orgID string, now time.Time) error {
-	if s.policy == nil {
-		return s.selectOrg(ctx, p, orgID)
-	}
 	if orgID == "" && sess.OrgID != "" {
 		orgID = sess.OrgID
 	}
@@ -136,8 +148,8 @@ func (s *Service) selectSessionOrg(ctx context.Context, p *Principal, sess Sessi
 		if err != nil {
 			return s.fail(err)
 		}
-		if err := s.policy.CheckSession(ctx, sess, u, m, now); err != nil {
-			return s.policyError(err)
+		if err := s.allowOrg(ctx, sess, u, m, now); err != nil {
+			return err
 		}
 		p.OrgID, p.OrgName, p.TenantID, p.Role = m.Org.ID, m.Org.Name, m.Org.TenantID, m.Role
 		return nil
@@ -147,16 +159,27 @@ func (s *Service) selectSessionOrg(ctx context.Context, p *Principal, sess Sessi
 		return s.fail(err)
 	}
 	for _, m := range ms {
-		err := s.policy.CheckSession(ctx, sess, u, m, now)
+		err := s.allowOrg(ctx, sess, u, m, now)
 		if err == nil {
 			p.OrgID, p.OrgName, p.TenantID, p.Role = m.Org.ID, m.Org.Name, m.Org.TenantID, m.Role
 			return nil
 		}
 		if !errors.Is(err, ErrPermissionDenied) {
-			return s.policyError(err)
+			return err
 		}
 	}
 	return nil
+}
+
+// NewPrincipal is the principal of a session that has just been created, acting in the organization it gets by default.
+func (s *Service) NewPrincipal(ctx context.Context, res LoginResult) (*Principal, error) {
+	p := &Principal{Kind: KindSession, UserID: res.User.ID, Email: res.User.Email, Name: res.User.Name, SessionID: res.Session.ID,
+		CSRFToken: res.Session.CSRFToken, SessionCreatedAt: res.Session.CreatedAt, AuthMethod: res.Session.AuthMethod,
+		EmailVerified: res.User.EmailVerifiedAt != nil, Language: res.User.Preference()}
+	if res.Session.Kind == SessionDevice {
+		p.Kind, p.CSRFToken = KindDevice, ""
+	}
+	return p, s.selectSessionOrg(ctx, p, res.Session, res.User, "", s.now())
 }
 
 // checkPasswordLogin applies the SessionPolicy to a password sign-in.

@@ -23,6 +23,10 @@ String? failureText(
       return l.serverNotOpenlog;
     case 'badCredentials':
       return l.signInInvalid;
+    case 'wrongCode':
+      return l.signInCodeWrong;
+    case 'codeExpired':
+      return l.signInCodeExpired;
     case 'rateLimited':
       return l.signInRateLimited;
     case 'signUpClosed':

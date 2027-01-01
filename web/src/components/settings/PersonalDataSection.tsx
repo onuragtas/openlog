@@ -40,14 +40,16 @@ function PersonalData({ email }: { email: string }) {
   const [confirmEmail, setConfirmEmail] = useState("");
   const [password, setPassword] = useState("");
   const hasPassword = privacy.data?.has_password ?? true;
+  const [code, setCode] = useState("");
+  const twoFactor = useMe().data?.two_factor?.enabled === true;
   const del = useMutation({
-    mutationFn: () => deleteAccount(confirmEmail.trim(), hasPassword ? password : undefined),
+    mutationFn: () => deleteAccount(confirmEmail.trim(), hasPassword ? password : undefined, twoFactor ? code : undefined),
     onSuccess: () => {
       clearAuthState();
       window.location.assign("/login");
     },
   });
-  const readyToDelete = confirmEmail.trim().toLowerCase() === email.toLowerCase() && (!hasPassword || password !== "");
+  const readyToDelete = confirmEmail.trim().toLowerCase() === email.toLowerCase() && (!hasPassword || password !== "") && (!twoFactor || code.trim() !== "");
   const deletions = privacy.data?.org_deletions ?? [];
 
   return (
@@ -116,6 +118,12 @@ function PersonalData({ email }: { email: string }) {
             </label>
           ) : (
             <p className="text-xs text-muted-foreground">{t("privacy.ssoReauth", { minutes: Math.round((privacy.data?.reauth_max_age_seconds ?? 600) / 60) })}</p>
+          )}
+          {twoFactor && (
+            <label htmlFor={`${id}-code`} className="flex flex-col gap-1 text-sm">
+              {t("settings.twoFactor.codeOrRecovery")}
+              <Input id={`${id}-code`} autoComplete="one-time-code" maxLength={24} value={code} onChange={(e) => setCode(e.target.value)} />
+            </label>
           )}
           <div>
             <Button type="submit" variant="destructive" size="sm" disabled={!readyToDelete || del.isPending}>

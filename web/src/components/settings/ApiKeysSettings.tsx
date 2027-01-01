@@ -24,10 +24,10 @@ type Expiry = (typeof EXPIRY)[number];
 const EXPIRY_DAYS: Record<Expiry, number | null> = { never: null, d30: 30, d90: 90, d365: 365 };
 /**
  * Key roles, weakest first; "viewer" only reads and stays the default (D-133). findings_writer and scanner read nothing: they are for a scanner
- * of your own (D-161) and for openlog-scanner (D-162).
+ * of your own (D-161) and for openlog-scanner (D-162). security_reader reads findings too and changes nothing (D-169).
  */
-const KEY_ROLES: readonly ApiKeyRole[] = ["viewer", "member", "admin", "findings_writer", "scanner"];
-const USAGE = { viewer: "settings.apiKeys.usageRead", member: "settings.apiKeys.usageWriting", admin: "settings.apiKeys.usageWriting", findings_writer: "settings.apiKeys.usageFindings", scanner: "settings.apiKeys.usageScanner" } as const;
+const KEY_ROLES: readonly ApiKeyRole[] = ["viewer", "security_reader", "member", "admin", "findings_writer", "scanner"];
+const USAGE = { viewer: "settings.apiKeys.usageRead", member: "settings.apiKeys.usageWriting", admin: "settings.apiKeys.usageWriting", findings_writer: "settings.apiKeys.usageFindings", scanner: "settings.apiKeys.usageScanner", security_reader: "settings.apiKeys.usageSecurityReader" } as const;
 
 const KEY_COLUMNS = {
   name: (k: ApiKey) => k.name,
@@ -103,7 +103,7 @@ export function ApiKeysSettings() {
                 <NativeSelect id={`${id}-role`} className="max-w-full" value={role} onChange={(e) => setRole(e.target.value as ApiKeyRole)}>
                   {KEY_ROLES.map((r) => (
                     <option key={r} value={r}>
-                      {r === "findings_writer" ? t("settings.apiKeys.findingsWriterOption") : r === "scanner" ? t("settings.apiKeys.scannerOption") : t(`settings.roles.${r}`)}
+                      {r === "findings_writer" ? t("settings.apiKeys.findingsWriterOption") : r === "scanner" ? t("settings.apiKeys.scannerOption") : r === "security_reader" ? t("settings.apiKeys.securityReaderOption") : t(`settings.roles.${r}`)}
                     </option>
                   ))}
                 </NativeSelect>

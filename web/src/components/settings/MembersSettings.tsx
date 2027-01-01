@@ -11,6 +11,7 @@ import {
   meQuery,
   membersQuery,
   removeMember,
+  resetMemberTwoFactor,
   resendInvitation,
   revokeInvitation,
   updateMemberRole,
@@ -79,7 +80,7 @@ export function MembersSettings() {
     void qc.invalidateQueries({ queryKey: meQuery().queryKey });
   };
   const update = useMutation({
-    mutationFn: (v: { userId: string; role: Role }) => updateMemberRole(v.userId, v.role),
+    mutationFn: (v: { userId: string; role: Role; email: string }) => updateMemberRole(v.userId, v.role),
     onSettled: refresh,
   });
   const remove = useMutation({
@@ -119,11 +120,26 @@ export function MembersSettings() {
     mutationFn: (invitationId: string) => revokeInvitation(invitationId),
     onSettled: () => void qc.invalidateQueries({ queryKey: invitationsQuery().queryKey }),
   });
+  const resetFactor = useMutation({ mutationFn: (userId: string) => resetMemberTwoFactor(userId), onSettled: refresh });
+  // Older servers, and a caller who manages nobody, get no answer to who has one.
+  const showsFactor = (members.data ?? []).some((m) => m.two_factor !== undefined);
 
   return (
     <div className="flex flex-col gap-4">
       <SettingsSection title={t("settings.members.title")} description={t("settings.members.description")}>
-        <FormError error={update.error ?? remove.error} />
+        <FormError error={update.error ?? remove.error ?? resetFactor.error} />
+        {update.isSuccess && update.data.length > 0 && (
+          <div role="status" data-testid="revoked-keys" className="rounded-md border border-warning/50 bg-warning/10 p-3 text-sm">
+            <p>{t("settings.members.keysRevoked", { email: update.variables.email })}</p>
+            <ul className="mt-1 list-disc pl-5">
+              {update.data.map((k) => (
+                <li key={k.id}>
+                  {k.name} <code className="font-mono text-xs">{k.prefix}…</code> ({t(`settings.roles.${k.role}`)})
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {members.isPending ? (
           <LoadingState />
         ) : members.isError ? (
@@ -137,6 +153,7 @@ export function MembersSettings() {
                 <TableRow>
                   <SortableHead column="member" defaultDir="asc" {...memberList.head}>{t("settings.columns.member")}</SortableHead>
                   <SortableHead column="role" defaultDir="asc" {...memberList.head}>{t("settings.columns.role")}</SortableHead>
+                  {showsFactor && <TableHead>{t("settings.twoFactor.title")}</TableHead>}
                   <SortableHead column="joined" className="hidden md:table-cell" {...memberList.head}>{t("settings.columns.joined")}</SortableHead>
                   <TableHead>
                     <span className="sr-only">{t("settings.columns.actions")}</span>
@@ -162,7 +179,7 @@ export function MembersSettings() {
                             aria-label={t("settings.members.roleFor", { email: m.email })}
                             value={m.role}
                             disabled={update.isPending}
-                            onChange={(e) => update.mutate({ userId: m.user_id, role: e.target.value as Role })}
+                            onChange={(e) => update.mutate({ userId: m.user_id, role: e.target.value as Role, email: m.email })}
                           >
                             {options.map((r) => (
                               <option key={r} value={r}>
@@ -174,6 +191,21 @@ export function MembersSettings() {
                           <Badge variant="secondary">{t(`settings.roles.${m.role}`)}</Badge>
                         )}
                       </TableCell>
+                      {showsFactor && (
+                        <TableCell label={t("settings.twoFactor.title")}>
+                          <span className="inline-flex flex-wrap items-center gap-1">
+                            <Badge variant={m.two_factor ? "success" : "muted"}>{m.two_factor ? t("settings.twoFactor.on") : t("settings.twoFactor.off")}</Badge>
+                            {m.two_factor && !self && canManage && (m.role !== "owner" || role === "owner") && (
+                              <ConfirmButton
+                                label={t("settings.twoFactor.reset")}
+                                confirmLabel={t("settings.twoFactor.confirmReset")}
+                                pending={resetFactor.isPending && resetFactor.variables === m.user_id}
+                                onConfirm={() => resetFactor.mutate(m.user_id)}
+                              />
+                            )}
+                          </span>
+                        </TableCell>
+                      )}
                       <TableCell label={t("settings.columns.joined")} className="hidden md:table-cell">
                         <DateTimeText value={m.joined_at} />
                       </TableCell>

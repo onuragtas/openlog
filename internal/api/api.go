@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	ch "github.com/ClickHouse/clickhouse-go/v2"
@@ -51,6 +52,8 @@ type Server struct {
 	accounts    *auth.Service // nil in OPENLOG_AUTH_MODE=static
 	log         *slog.Logger
 	now         func() time.Time
+	// proxyWarned: a request from an unknown proxy was reported, by whether it is in a private network (warnUnknownProxy).
+	proxyWarned [2]sync.Once
 	requests    *prometheus.CounterVec
 	latency     *prometheus.HistogramVec
 	ui          http.Handler
@@ -241,7 +244,28 @@ func (s *Server) instrument(routeLabel string, fn func(w *statusRecorder, r *htt
 			s.requests.WithLabelValues(routeLabel, strconv.Itoa(rec.code)).Inc()
 			s.latency.WithLabelValues(routeLabel).Observe(time.Since(start).Seconds())
 		}()
+		s.warnUnknownProxy(r)
 		fn(rec, r)
+	})
+}
+
+// warnUnknownProxy says once that requests come through a proxy that OPENLOG_API_TRUSTED_PROXIES does not name. Anybody can send the header, so what
+// comes from the internet has a warning of its own and cannot use up the one for a proxy next to this server.
+func (s *Server) warnUnknownProxy(r *http.Request) {
+	if s.accounts == nil {
+		return
+	}
+	peer, header, ok := auth.UntrustedProxy(r, s.accounts.Config().TrustedProxies)
+	if !ok {
+		return
+	}
+	kind, hint := 0, "a reverse proxy that is not trusted"
+	if !peer.IsPrivate() && !peer.IsLoopback() && !peer.IsLinkLocalUnicast() {
+		kind, hint = 1, "a reverse proxy or CDN that is not trusted, or a client that sends the header itself"
+	}
+	s.proxyWarned[kind].Do(func() {
+		s.log.Warn("requests come through "+hint+": sign-in limits and the addresses in sessions and the audit log are the proxy's. "+
+			"If it is your proxy, set OPENLOG_API_TRUSTED_PROXIES to its address", "peer", peer.String(), "header", header)
 	})
 }
 
@@ -331,6 +355,10 @@ var authStatus = map[auth.Code]int{
 	auth.CodeResourceExhausted:  http.StatusTooManyRequests,
 	auth.CodeUnavailable:        http.StatusServiceUnavailable,
 	auth.CodeQuotaExceeded:      http.StatusForbidden, // plan users limit (SaaS mode, D-105)
+	// two_factor.go
+	auth.CodeTwoFactorRequired:     http.StatusUnauthorized,
+	auth.CodeTwoFactorCodeRequired: http.StatusForbidden,
+	auth.CodeTwoFactorCodeWrong:    http.StatusUnauthorized,
 }
 
 func (s *Server) toAPIError(err error) *apiError {

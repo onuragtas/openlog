@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"mime"
 	"net/http"
@@ -50,6 +51,7 @@ func (s *Server) accountRoutes(mux *http.ServeMux) {
 	}
 	public("POST /api/v1/auth/login", s.login)
 	public("POST /api/v1/auth/device", s.loginDevice)
+	s.twoFactorRoutes(public, authed) // two_factor.go
 	public("POST /api/v1/auth/signup", s.signup)
 	public("POST /api/v1/invitations/lookup", s.lookupInvitation)
 	public("POST /api/v1/invitations/accept", s.acceptInvitation)
@@ -81,6 +83,11 @@ func (s *Server) accountRoutes(mux *http.ServeMux) {
 func noStore(w http.ResponseWriter) { w.Header().Set("Cache-Control", "no-store") }
 
 func (s *Server) writeAccountError(w http.ResponseWriter, route string, err error) {
+	var tf *auth.TwoFactorRequired
+	if errors.As(err, &tf) {
+		writeTwoFactorChallenge(w, tf)
+		return
+	}
 	ae := s.toAPIError(err)
 	if ae.status >= 500 {
 		s.log.Error("api request failed", "route", route, "err", err)
@@ -131,11 +138,16 @@ type orgJSON struct {
 	CreatedAt *string `json:"created_at,omitempty"`
 	// Language is the default e-mail language ("" = none; GET/PATCH /orgs/current only, D-095).
 	Language *string `json:"language,omitempty"`
+	// TwoFactorRequired: members who sign in with a password need a second factor (GET/PATCH /orgs/current only).
+	TwoFactorRequired *bool `json:"two_factor_required,omitempty"`
+	// TwoFactorSetupRequired: this session may not act here before a second factor is set up (GET /auth/me only).
+	TwoFactorSetupRequired bool `json:"two_factor_setup_required,omitempty"`
 }
 
 func currentOrgJSON(org auth.Organization, p *auth.Principal) orgJSON {
-	created, lang := formatTime(org.CreatedAt), org.Locale
-	return orgJSON{ID: org.ID, TenantID: org.TenantID, Name: org.Name, Role: string(p.Role), CreatedAt: &created, Language: &lang}
+	created, lang, tf := formatTime(org.CreatedAt), org.Locale, org.TwoFactorRequiredSince != nil
+	return orgJSON{ID: org.ID, TenantID: org.TenantID, Name: org.Name, Role: string(p.Role), CreatedAt: &created, Language: &lang,
+		TwoFactorRequired: &tf}
 }
 
 // apiKeyRefJSON names the API key that authenticated the request and the role it
@@ -154,9 +166,12 @@ type meJSON struct {
 	Role          *string        `json:"role"`
 	Organizations []orgJSON      `json:"organizations"`
 	CSRFToken     *string        `json:"csrf_token"`
+	// TwoFactor is null for API keys.
+	TwoFactor *twoFactorJSON `json:"two_factor"`
 }
 
-func meResponse(p *auth.Principal, ms []auth.Membership) meJSON {
+func meResponse(res auth.MeResult) meJSON {
+	p, ms := res.Principal, res.Memberships
 	out := meJSON{Auth: string(p.Kind), Organizations: []orgJSON{}}
 	if p.Kind == auth.KindAPIKey {
 		out.APIKey = &apiKeyRefJSON{ID: p.APIKeyID, Name: p.APIKeyName, Role: string(p.Role)}
@@ -179,7 +194,11 @@ func meResponse(p *auth.Principal, ms []auth.Membership) meJSON {
 		out.Role = &role
 	}
 	for _, m := range ms {
-		out.Organizations = append(out.Organizations, orgJSON{ID: m.Org.ID, TenantID: m.Org.TenantID, Name: m.Org.Name, Role: string(m.Role)})
+		out.Organizations = append(out.Organizations, orgJSON{ID: m.Org.ID, TenantID: m.Org.TenantID, Name: m.Org.Name, Role: string(m.Role),
+			TwoFactorSetupRequired: res.SetupRequired[m.Org.ID]})
+	}
+	if tf := res.TwoFactor; tf != nil {
+		out.TwoFactor = &twoFactorJSON{Enabled: tf.Enabled, Available: tf.Available, RecoveryCodesLeft: tf.CodesLeft}
 	}
 	return out
 }
@@ -205,15 +224,14 @@ func (s *Server) authConfig(w http.ResponseWriter, _ *http.Request) error {
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	var ms []auth.Membership
+	res := auth.MeResult{Principal: p}
 	if s.accounts != nil {
-		res, err := s.accounts.Me(r.Context(), p)
-		if err != nil {
+		var err error
+		if res, err = s.accounts.Me(r.Context(), p); err != nil {
 			return err
 		}
-		ms = res.Memberships
 	}
-	writeJSON(w, http.StatusOK, meResponse(p, ms))
+	writeJSON(w, http.StatusOK, meResponse(res))
 	return nil
 }
 
@@ -235,20 +253,19 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request, p *auth.Princi
 }
 
 // startSession sets the session cookie and answers with the /auth/me shape
-// for the new session (organization: the user's default one).
-func (s *Server) startSession(w http.ResponseWriter, r *http.Request, res auth.LoginResult, status int) error {
-	http.SetCookie(w, s.accounts.SessionCookie(res.Token, res.Session.ExpiresAt))
-	p := &auth.Principal{Kind: auth.KindSession, UserID: res.User.ID, Email: res.User.Email, Name: res.User.Name,
-		SessionID: res.Session.ID, CSRFToken: res.Session.CSRFToken, EmailVerified: res.User.EmailVerifiedAt != nil, Language: res.User.Preference()}
+// for the new session (organization: the user's default one). browser is the cookie that recognizes this browser the next time.
+func (s *Server) startSession(w http.ResponseWriter, r *http.Request, res auth.LoginResult, browser *http.Cookie, status int) error {
+	p, err := s.accounts.NewPrincipal(r.Context(), res)
+	if err != nil {
+		return err
+	}
 	me, err := s.accounts.Me(r.Context(), p)
 	if err != nil {
 		return err
 	}
-	if len(me.Memberships) > 0 {
-		m := me.Memberships[0]
-		p.OrgID, p.OrgName, p.TenantID, p.Role = m.Org.ID, m.Org.Name, m.Org.TenantID, m.Role
-	}
-	writeJSON(w, status, meResponse(p, me.Memberships))
+	http.SetCookie(w, s.accounts.SessionCookie(res.Token, res.Session.ExpiresAt))
+	http.SetCookie(w, browser)
+	writeJSON(w, status, meResponse(me))
 	return nil
 }
 
@@ -260,11 +277,15 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	res, err := s.accounts.Login(r.Context(), in.Email, in.Password, s.accounts.Meta(r))
+	meta, browser, err := s.accounts.BrowserMeta(r)
 	if err != nil {
 		return err
 	}
-	return s.startSession(w, r, res, http.StatusOK)
+	res, err := s.accounts.Login(r.Context(), in.Email, in.Password, meta)
+	if err != nil {
+		return err
+	}
+	return s.startSession(w, r, res, browser, http.StatusOK)
 }
 
 // loginDevice signs in and answers with a bearer token instead of a cookie, for the mobile console
@@ -282,15 +303,17 @@ func (s *Server) loginDevice(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	p := &auth.Principal{Kind: auth.KindDevice, UserID: res.User.ID, Email: res.User.Email, Name: res.User.Name,
-		SessionID: res.Session.ID, EmailVerified: res.User.EmailVerifiedAt != nil, Language: res.User.Preference()}
-	me, err := s.accounts.Me(r.Context(), p)
+	return s.startDeviceSession(w, r, res)
+}
+
+func (s *Server) startDeviceSession(w http.ResponseWriter, r *http.Request, res auth.LoginResult) error {
+	p, err := s.accounts.NewPrincipal(r.Context(), res)
 	if err != nil {
 		return err
 	}
-	if len(me.Memberships) > 0 {
-		m := me.Memberships[0]
-		p.OrgID, p.OrgName, p.TenantID, p.Role = m.Org.ID, m.Org.Name, m.Org.TenantID, m.Role
+	me, err := s.accounts.Me(r.Context(), p)
+	if err != nil {
+		return err
 	}
 	// The same /auth/me body the app will read on every later start, so it needs no second request now and no
 	// second shape to parse.
@@ -298,7 +321,7 @@ func (s *Server) loginDevice(w http.ResponseWriter, r *http.Request) error {
 		"token":      res.Token,
 		"session_id": res.Session.ID,
 		"expires_at": formatTime(res.Session.ExpiresAt),
-		"me":         meResponse(p, me.Memberships),
+		"me":         meResponse(me),
 	})
 	return nil
 }
@@ -314,12 +337,16 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) error {
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	res, _, err := s.accounts.Signup(r.Context(), auth.SignupInput{Email: in.Email, Password: in.Password, Name: in.Name,
-		OrgName: in.OrganizationName, CaptchaToken: in.CaptchaToken}, s.accounts.Meta(r))
+	meta, browser, err := s.accounts.BrowserMeta(r)
 	if err != nil {
 		return err
 	}
-	return s.startSession(w, r, res, http.StatusCreated)
+	res, _, err := s.accounts.Signup(r.Context(), auth.SignupInput{Email: in.Email, Password: in.Password, Name: in.Name,
+		OrgName: in.OrganizationName, CaptchaToken: in.CaptchaToken}, meta)
+	if err != nil {
+		return err
+	}
+	return s.startSession(w, r, res, browser, http.StatusCreated)
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -335,11 +362,12 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, p *auth.
 	var in struct {
 		CurrentPassword string `json:"current_password"`
 		NewPassword     string `json:"new_password"`
+		Code            string `json:"code"` // with a second factor
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	if err := s.accounts.ChangePassword(r.Context(), p, in.CurrentPassword, in.NewPassword, s.accounts.Meta(r)); err != nil {
+	if err := s.accounts.ChangePassword(r.Context(), p, in.CurrentPassword, in.NewPassword, in.Code, s.accounts.Meta(r)); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -360,14 +388,15 @@ func (s *Server) currentOrg(w http.ResponseWriter, r *http.Request, p *auth.Prin
 // renameOrg changes the organization's name and/or default e-mail language: {"name"?, "language"?: "" | "en" | "tr"}.
 func (s *Server) renameOrg(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
 	var in struct {
-		Name     *string `json:"name"`
-		Language *string `json:"language"`
+		Name              *string `json:"name"`
+		Language          *string `json:"language"`
+		TwoFactorRequired *bool   `json:"two_factor_required"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	if in.Name == nil && in.Language == nil {
-		return &auth.Error{Code: auth.CodeInvalidArgument, Message: "name or language is required"}
+	if in.Name == nil && in.Language == nil && in.TwoFactorRequired == nil {
+		return &auth.Error{Code: auth.CodeInvalidArgument, Message: "name, language or two_factor_required is required"}
 	}
 	var (
 		org auth.Organization
@@ -383,6 +412,11 @@ func (s *Server) renameOrg(w http.ResponseWriter, r *http.Request, p *auth.Princ
 			return err
 		}
 	}
+	if in.TwoFactorRequired != nil {
+		if org, err = s.accounts.RequireTwoFactor(r.Context(), p, *in.TwoFactorRequired, s.accounts.Meta(r)); err != nil {
+			return err
+		}
+	}
 	writeJSON(w, http.StatusOK, currentOrgJSON(org, p))
 	return nil
 }
@@ -393,6 +427,8 @@ type memberJSON struct {
 	Name     string `json:"name"`
 	Role     string `json:"role"`
 	JoinedAt string `json:"joined_at"`
+	// TwoFactor says whether the member has a second factor. Only for those who manage members: it names the accounts easiest to take over.
+	TwoFactor *bool `json:"two_factor,omitempty"`
 }
 
 func (s *Server) listMembers(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -401,8 +437,13 @@ func (s *Server) listMembers(w http.ResponseWriter, r *http.Request, p *auth.Pri
 		return err
 	}
 	out := make([]memberJSON, 0, len(ms))
+	manages := authorize(p, auth.ActManageMembers) == nil
 	for _, m := range ms {
-		out = append(out, memberJSON{UserID: m.UserID, Email: m.Email, Name: m.Name, Role: string(m.Role), JoinedAt: formatTime(m.JoinedAt)})
+		j := memberJSON{UserID: m.UserID, Email: m.Email, Name: m.Name, Role: string(m.Role), JoinedAt: formatTime(m.JoinedAt)}
+		if manages {
+			j.TwoFactor = &m.TwoFactor
+		}
+		out = append(out, j)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"members": out})
 	return nil
@@ -415,10 +456,15 @@ func (s *Server) updateMember(w http.ResponseWriter, r *http.Request, p *auth.Pr
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	if err := s.accounts.UpdateMemberRole(r.Context(), p, r.PathValue("user_id"), auth.Role(in.Role), s.accounts.Meta(r)); err != nil {
+	revoked, err := s.accounts.UpdateMemberRole(r.Context(), p, r.PathValue("user_id"), auth.Role(in.Role), s.accounts.Meta(r))
+	if err != nil {
 		return err
 	}
-	w.WriteHeader(http.StatusNoContent)
+	keys := make([]apiKeyJSON, 0, len(revoked))
+	for _, k := range revoked {
+		keys = append(keys, apiKeyResponse(k))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"revoked_api_keys": keys})
 	return nil
 }
 
@@ -530,15 +576,20 @@ func (s *Server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 		Token    string `json:"token"`
 		Password string `json:"password"`
 		Name     string `json:"name"`
+		Code     string `json:"code"` // an existing user with a second factor
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
-	res, _, err := s.accounts.AcceptInvitation(r.Context(), in.Token, in.Password, in.Name, s.accounts.Meta(r))
+	meta, browser, err := s.accounts.BrowserMeta(r)
 	if err != nil {
 		return err
 	}
-	return s.startSession(w, r, res, http.StatusOK)
+	res, _, err := s.accounts.AcceptInvitation(r.Context(), in.Token, in.Password, in.Name, in.Code, meta)
+	if err != nil {
+		return err
+	}
+	return s.startSession(w, r, res, browser, http.StatusOK)
 }
 
 // ---- keys ----

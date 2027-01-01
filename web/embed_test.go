@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -95,5 +96,29 @@ func TestHandlerNoIndex(t *testing.T) {
 func TestDistHasIndex(t *testing.T) {
 	if _, err := fs.Stat(Dist(), "index.html"); err != nil {
 		t.Fatalf("embedded dist has no index.html: %v", err)
+	}
+}
+
+// The policy must be on every page of the application, and the page must not need what the policy forbids.
+func TestContentSecurityPolicy(t *testing.T) {
+	const want = "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+	h := Handler(testFS())
+	for _, path := range []string{"/", "/login", "/shared/olds_x", "/print/dashboards/1", "/status"} {
+		if got := get(t, h, "GET", path).Header().Get("Content-Security-Policy"); got != want {
+			t.Errorf("%s: %q", path, got)
+		}
+	}
+	got := get(t, Handler(testFS(), "https://captcha.example.com"), "GET", "/signup").Header().Get("Content-Security-Policy")
+	if !strings.HasPrefix(got, "script-src 'self' https://captcha.example.com; ") {
+		t.Errorf("with a CAPTCHA: %q", got)
+	}
+	src, err := os.ReadFile("index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tag := range strings.Split(string(src), "<script")[1:] {
+		if attrs, _, _ := strings.Cut(tag, ">"); !strings.Contains(attrs, "src=") {
+			t.Errorf("index.html has a script written into the page, which the policy does not run: <script%s>", attrs)
+		}
 	}
 }

@@ -36,6 +36,7 @@ type Store struct {
 	audit       []auth.AuditEvent
 	failures    map[string][]time.Time
 	verifies    map[string]auth.EmailVerification
+	signIn      signIn // signin.go
 
 	// Err, when set, is returned by every method (simulates an outage).
 	Err error
@@ -52,6 +53,7 @@ func New() *Store {
 		sessions: map[string]auth.Session{}, licenseKeys: map[string]auth.LicenseKey{},
 		browserKeys: map[string]auth.BrowserKey{}, apiKeys: map[string]auth.APIKey{},
 		invitations: map[string]auth.Invitation{}, failures: map[string][]time.Time{}, verifies: map[string]auth.EmailVerification{},
+		signIn: newSignIn(),
 	}
 }
 
@@ -335,7 +337,8 @@ func (s *Store) ListMembers(_ context.Context, orgID string) ([]auth.Member, err
 	for k, m := range s.members {
 		if k[0] == orgID {
 			u := s.users[k[1]]
-			out = append(out, auth.Member{UserID: u.ID, Email: u.Email, Name: u.Name, Role: m.role, JoinedAt: m.created})
+			out = append(out, auth.Member{UserID: u.ID, Email: u.Email, Name: u.Name, Role: m.role, JoinedAt: m.created,
+				TwoFactor: s.signIn.factors[u.ID].ConfirmedAt != nil})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Email < out[j].Email })
@@ -352,22 +355,31 @@ func (s *Store) ownersLocked(orgID string) int {
 	return n
 }
 
-func (s *Store) UpdateMemberRole(_ context.Context, orgID, userID string, role auth.Role) error {
+func (s *Store) UpdateMemberRole(_ context.Context, orgID, userID string, role auth.Role, _ string, at time.Time) ([]auth.APIKey, error) {
 	defer s.mu.Unlock()
 	if err := s.lock(); err != nil {
-		return err
+		return nil, err
 	}
 	k := [2]string{orgID, userID}
 	m, ok := s.members[k]
 	if !ok {
-		return auth.ErrNotFound
+		return nil, auth.ErrNotFound
 	}
 	if m.role == auth.RoleOwner && role != auth.RoleOwner && s.ownersLocked(orgID) <= 1 {
-		return auth.ErrLastOwner
+		return nil, auth.ErrLastOwner
 	}
 	m.role = role
 	s.members[k] = m
-	return nil
+	var revoked []auth.APIKey
+	for id, key := range s.apiKeys {
+		if key.OrgID == orgID && key.CreatedBy == userID && key.RevokedAt == nil && !role.MayHoldKey(key.Role) {
+			key.RevokedAt = tp(at)
+			s.apiKeys[id] = key
+			revoked = append(revoked, key)
+		}
+	}
+	sort.Slice(revoked, func(i, j int) bool { return revoked[i].Name < revoked[j].Name })
+	return revoked, nil
 }
 
 func (s *Store) RemoveMember(_ context.Context, orgID, userID string) error {

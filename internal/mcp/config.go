@@ -14,6 +14,8 @@ package mcp
 import (
 	"errors"
 	"fmt"
+	"net"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -49,8 +51,10 @@ type Config struct {
 	// APIURL is the base URL of openlog-api, e.g. https://openlog.example.com (no /api/v1 suffix).
 	APIURL string
 	// APIKey is the openlog API key (ola_…) tool calls act as. Required for stdio; in http it is the
-	// fallback for requests that carry no Authorization header of their own.
+	// fallback for requests that carry no Authorization header of their own, see SharesKey.
 	APIKey string
+	// SharedKey lets the http transport use APIKey for callers without a key on any listen address.
+	SharedKey bool
 	// OrgID selects the organization for keys of users in several organizations (X-Openlog-Org-Id);
 	// empty = the key's organization.
 	OrgID string
@@ -58,6 +62,23 @@ type Config struct {
 	Timeout time.Duration
 	// MaxRows caps the row limit a tool argument may ask for.
 	MaxRows int
+}
+
+// SharesKey reports whether the http transport answers callers that bring no key with the configured one. Whoever reaches the port
+// then reads with that key, so by itself it happens only when nobody outside this machine can reach it.
+func (c Config) SharesKey() bool {
+	if c.APIKey == "" || c.SharedKey {
+		return c.APIKey != ""
+	}
+	host, _, err := net.SplitHostPort(c.HTTPAddr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.Unmap().IsLoopback()
 }
 
 // LoadConfig parses the server configuration. Unset variables take their documented defaults.
@@ -90,6 +111,13 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		OrgID:     str("OPENLOG_MCP_ORG_ID", ""),
 		Timeout:   dur("OPENLOG_MCP_TIMEOUT", 60*time.Second),
 		MaxRows:   defaultMaxRows,
+	}
+	if v := str("OPENLOG_MCP_SHARED_KEY", ""); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("OPENLOG_MCP_SHARED_KEY: must be true or false, got %q", v))
+		}
+		c.SharedKey = b
 	}
 	if v := str("OPENLOG_MCP_MAX_ROWS", ""); v != "" {
 		n, err := strconv.Atoi(v)

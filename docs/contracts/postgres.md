@@ -37,6 +37,9 @@ Nothing that grants access is stored in plaintext:
 | E-mail verification token | `olv_` + 48 hex chars | `email_verifications.token_hash = sha256(token)` |
 | Session token (cookie) | 32 random bytes, base64url | `sessions.token_hash = sha256(token)` |
 | Device session token (bearer) | `olm_` + 48 hex chars | `sessions.token_hash = sha256(token)`, same column; `kind = 'device'` (`0102_device_sessions`). Prefixed because it is sent in `Authorization` and a leaked one should be recognizable; the cookie one is not, because it is never pasted anywhere |
+| Pending sign-in | `olq_` + 48 hex chars | `pending_sign_ins.token_hash = sha256(token)` |
+| Two-factor secret | 20 random bytes | `user_two_factor.secret` = AES-256-GCM with `OPENLOG_SECRETS_KEY`, associated data = the user id |
+| Recovery code | 16 base32 chars (80 random bits) | `user_recovery_codes.code_hash = sha256(code)` |
 | SCIM token | `ols_` + 48 hex chars | `scim_tokens.key_hash`, hashed like API keys (D-044); `key_prefix` = first 12 chars |
 | SSO sign-in state / binding cookie | 32 random bytes each, base64url | `sso_login_states.state_hash` / `binding_hash = sha256(…)`; the PKCE verifier and nonce are stored for 10 minutes |
 | Domain verification e-mail token | `oldv_` + 48 hex chars | `sso_domains.email_token_hash = sha256(token)` |
@@ -187,13 +190,27 @@ the same statement. The api leader (task `rate-limit-prune`) deletes buckets old
 minute. Being UNLOGGED, the counters start from zero after a crash or failover and are not on standbys.
 
 ### `login_failures`
-`key_hash = sha256(lower(email) + "|" + client IP)`, `attempted_at`. Sign-in (and password checks
-during invitation acceptance and password change) is refused with `429 resource_exhausted` after
-`OPENLOG_LOGIN_MAX_FAILURES` failures within `OPENLOG_LOGIN_WINDOW`; a successful sign-in clears the
-counter. Shared by all API pods. Rows older than a day are deleted hourly.
-The same table holds the other API rate-limit counters, with `key_hash = sha256(purpose, subject)`: sign-up
+API rate-limit counters, one row per event: `key_hash`, `attempted_at`. Rows older than a day are deleted hourly. Older releases also count failed sign-ins here; since
+`0122` they are in `sign_in_throttle`.
+`key_hash = sha256(purpose, subject)`: sign-up
 attempts per client IP and per e-mail (`OPENLOG_SIGNUP_MAX_PER_IP`/`_PER_EMAIL`), invitation e-mails per
-organization and per invited address, and verification e-mails per user (windows ≤ 24 h).
+organization and per invited address, verification e-mails per user, and audit events for failed sign-ins per account (windows ≤ 24 h).
+
+### Sign-in protection (`0122_sign_in_protection`, D-169)
+Rules and limits: [api.md](api.md) "Sign-in protection" and "Two-factor sign-in". Everything here goes with its user (`ON DELETE CASCADE`).
+
+| Table | What | Kept |
+|---|---|---|
+| `sign_in_throttle` | One counter per subject: `key_hash`, `level`, `drained_at`, `blocked_until`. Attempts lock their rows `FOR UPDATE` | a day after the last failure |
+| `sign_in_origins` | Where a user has signed in from: `origin_hash` of the browser cookie or the address | the newest 20 per user |
+| `sign_in_failures` | Failed sign-ins by user, hour and address (50 addresses an hour, then `''`), and sign-ins from a new place after them. `openlog-alert` makes findings of it | 7 days |
+| `user_two_factor` | `secret` (TOTP, AES-256-GCM with `OPENLOG_SECRETS_KEY`, bound to the user), `confirmed_at` (NULL while it is being set up), `last_step` (time step of the last accepted code) | until turned off; an unfinished setup for a day |
+| `user_recovery_codes` | `code_hash = sha256(code)` of 80 random bits, `used_at` | with the second factor |
+| `pending_sign_ins` | A sign-in waiting for its code: `token_hash = sha256("olq_…")`, `kind`, `credential` (a hash of the password hash that was checked), `attempts` | expires after 5 minutes, deleted after a day |
+
+`organizations.two_factor_required_since`: set while the organization requires a second factor.
+
+**Mixed versions.** An older api pod knows none of this and signs in with the password alone. A second factor can be set up only on a newer pod, so this matters during an update and after going back to an older version.
 
 Listing (`GET /audit-log`) filters by `actor_email` or `actor_api_key_name` substring, `action` prefix (`starts_with`) and time, newest
 first with a keyset cursor on `(created_at, id)`, served by `audit_log_org_idx`.
@@ -485,6 +502,8 @@ listed in [security.md](security.md) §8 and explained in the migration. `securi
 CHECK constraints keep an accepted finding from having no end date. `0113` adds the outbox kinds `finding` and `security_digest`, and the API key role
 `findings_writer`.
 
+`0120_security_reader_role` adds the API key role `security_reader` ([security.md](security.md) §3). An older api pod treats such a key as a viewer.
+
 ## Security scanner (`0114_security_scanner`)
 
 What `openlog-scanner` may look at, its schedule, its scans and the log lines they caused; listed in [scanner.md](scanner.md) §8. Two rules are in the
@@ -520,6 +539,10 @@ Extended by `0095_synthetic_check_types` (D-140): `type` accepts `http`, `tcp`, 
 non-HTTP kinds use `target` (`host:port`, or the name a dns check resolves) with `dns_record_type`,
 `dns_expected` and `tls_warning_days`. `synthetic_checks_target_per_type` is the constraint that keeps a row
 describing one kind: an `http` check has a `url` and an empty `target`, every other kind the reverse.
+
+`0121_synthetic_secret_headers` adds `secret_headers` (the values of headers that can carry a credential, encrypted with `OPENLOG_SECRETS_KEY` and bound to the organization, check and host), `secret_headers_key_id`
+and `secret_header_names`. `headers` keeps the rest, and everything when there is no key. Values stored before are moved an hour after the api started. An older
+binary reads `headers` only: after going back to one, enter the secret headers of the checks again.
 
 ### `synthetic_checks`
 Scheduled outside-in HTTP checks ([api.md](api.md#synthetic-monitoring), D-132). `id` (uuid), `org_id`
@@ -835,7 +858,7 @@ superadmins (`GET /api/v1/admin/deletion-certificates`).
 
 ### Account deletion
 `DELETE`s the `users` row in one transaction (cascade: memberships, sessions, `sso_sessions`, `sso_login_states`,
-`email_verifications`, `scim_users`, `scim_group_members`), deletes `invitations` to the address, API keys the user
+`email_verifications`, `scim_users`, `scim_group_members`, and the tables of `0122_sign_in_protection`), deletes `invitations` to the address, API keys the user
 created and personal `data_exports`, removes the address from `dashboard_reports.recipients` (reports left without
 recipients are disabled) and `sso_domains.email_address`, and replaces the user in retained records with a random
 stable pseudonym `deleted-user-<10 hex>`: `audit_log` (`actor_email`, `actor_user_id` NULL, `ip` cleared, `target_id`

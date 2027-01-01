@@ -33,6 +33,9 @@ export function InvitePage() {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  // Asked for when the existing account has a second factor.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const info = lookup.data;
@@ -47,13 +50,15 @@ export function InvitePage() {
     setPending(true);
     setError(null);
     try {
-      const me = await acceptInvitation(token, password, name.trim());
+      const me = await acceptInvitation(token, password, name.trim(), needsCode ? code : undefined);
       setSelectedOrg(me.organizations.find((o) => o.name === info.organization_name)?.id ?? null);
       queryClient.clear();
       router.history.push("/hosts");
     } catch (err) {
       setPending(false);
       if (!(err instanceof ApiError)) setError(t("login.unreachable"));
+      else if (err.code === "two_factor_code_required") setNeedsCode(true);
+      else if (err.code === "two_factor_code_wrong") setError(t("login.badCode"));
       else if (err.status === 401) setError(t("invite.wrongPassword"));
       else if (err.status === 404) setError(t("invite.invalid"));
       else if (err.status === 409 && err.code === "failed_precondition") setError(err.message); // claimed domain: SSO required
@@ -130,6 +135,13 @@ export function InvitePage() {
                 <Input id={`${id}-confirm`} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
               </div>
             )}
+            {needsCode && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${id}-code`}>{t("login.codeLabel")}</Label>
+                <Input id={`${id}-code`} autoComplete="one-time-code" autoFocus maxLength={24} value={code} onChange={(e) => setCode(e.target.value)} />
+                <p className="text-xs text-muted-foreground">{t("login.codeHint")}</p>
+              </div>
+            )}
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
@@ -137,7 +149,7 @@ export function InvitePage() {
             )}
           </CardContent>
           <CardFooter className="mt-4 justify-end">
-            <Button type="submit" disabled={pending || password === ""}>
+            <Button type="submit" disabled={pending || password === "" || (needsCode && code.trim() === "")}>
               {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
               {pending ? t("invite.submitting") : t("invite.submit")}
             </Button>

@@ -3,7 +3,7 @@
 // useMutation. The server enforces every permission; roles.ts only hides UI.
 import { infiniteQueryOptions, queryOptions, useQuery } from "@tanstack/react-query";
 import { clearAuthState, getSelectedOrg, setCsrfToken, setSelectedOrg } from "./auth";
-import { api, expectOk, unwrap } from "./client";
+import { api, ApiError, expectOk, unwrap } from "./client";
 import type { Role } from "./roles";
 import type { components } from "./schema.gen";
 
@@ -98,6 +98,43 @@ export async function login(email: string, password: string): Promise<Me> {
   return remember(unwrap(await api.POST("/api/v1/auth/login", { body: { email, password } })));
 }
 
+/** The token a sign-in continues with when the password was right and the account has a second factor; null for any other error. */
+export function pendingSignIn(err: unknown): string | null {
+  const token = err instanceof ApiError && err.code === "two_factor_required" ? err.details.pending_token : null;
+  return typeof token === "string" ? token : null;
+}
+
+/** Second step of a sign-in: a code of the authenticator app or a recovery code. */
+export async function loginCode(pendingToken: string, code: string): Promise<Me> {
+  return remember(unwrap(await api.POST("/api/v1/auth/login/code", { body: { pending_token: pendingToken, code } })));
+}
+
+export async function startTwoFactor(password: string) {
+  return unwrap(await api.POST("/api/v1/auth/two-factor", { body: { password } }));
+}
+
+export async function confirmTwoFactor(code: string): Promise<string[]> {
+  return unwrap(await api.POST("/api/v1/auth/two-factor/confirm", { body: { code } })).recovery_codes;
+}
+
+export async function disableTwoFactor(password: string, code: string): Promise<void> {
+  expectOk(await api.POST("/api/v1/auth/two-factor/disable", { body: { password, code } }));
+}
+
+export async function renewRecoveryCodes(password: string, code: string): Promise<string[]> {
+  return unwrap(await api.POST("/api/v1/auth/two-factor/recovery-codes", { body: { password, code } })).recovery_codes;
+}
+
+/** Removes the second factor of a member who lost it. */
+export async function resetMemberTwoFactor(userId: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/members/{user_id}/two-factor", { params: { path: { user_id: userId } } }));
+}
+
+/** Whether members who sign in with a password need a second factor. */
+export async function requireTwoFactor(required: boolean): Promise<Organization> {
+  return unwrap(await api.PATCH("/api/v1/orgs/current", { body: { two_factor_required: required } }));
+}
+
 export async function logout(): Promise<void> {
   try {
     const res = await api.POST("/api/v1/auth/logout");
@@ -108,8 +145,8 @@ export async function logout(): Promise<void> {
   }
 }
 
-export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  expectOk(await api.POST("/api/v1/auth/password", { body: { current_password: currentPassword, new_password: newPassword } }));
+export async function changePassword(currentPassword: string, newPassword: string, code?: string): Promise<void> {
+  expectOk(await api.POST("/api/v1/auth/password", { body: { current_password: currentPassword, new_password: newPassword, ...(code ? { code } : {}) } }));
 }
 
 export async function renameOrg(name: string): Promise<Organization> {
@@ -129,8 +166,10 @@ export async function setMyLanguage(language: UserLanguage): Promise<Me> {
   return remember(unwrap(await api.PATCH("/api/v1/auth/me", { body: { language } })));
 }
 
-export async function updateMemberRole(userId: string, role: Role): Promise<void> {
-  expectOk(await api.PATCH("/api/v1/members/{user_id}", { params: { path: { user_id: userId } }, body: { role } }));
+/** Changes a role and returns the API keys of that person that were revoked because the new role may not hold them. */
+export async function updateMemberRole(userId: string, role: Role): Promise<ApiKey[]> {
+  const res = unwrap(await api.PATCH("/api/v1/members/{user_id}", { params: { path: { user_id: userId } }, body: { role } }));
+  return res.revoked_api_keys ?? [];
 }
 
 export async function removeMember(userId: string): Promise<void> {
@@ -149,8 +188,8 @@ export async function lookupInvitation(token: string): Promise<InvitationLookup>
   return unwrap(await api.POST("/api/v1/invitations/lookup", { body: { token } }));
 }
 
-export async function acceptInvitation(token: string, password: string, name: string): Promise<Me> {
-  return remember(unwrap(await api.POST("/api/v1/invitations/accept", { body: { token, password, name } })));
+export async function acceptInvitation(token: string, password: string, name: string, code?: string): Promise<Me> {
+  return remember(unwrap(await api.POST("/api/v1/invitations/accept", { body: { token, password, name, ...(code ? { code } : {}) } })));
 }
 
 /** Creates an ingest key. With `key`, that value is imported (response `key` is null). */

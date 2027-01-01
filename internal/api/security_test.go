@@ -39,6 +39,20 @@ func TestSecurityEndpointsAreForAdminsAndScanners(t *testing.T) {
 	viewer := e.addMember(t, owner, "viewer@example.com", "viewer")
 	scanner := &client{t: t, h: e.h, bearer: createKey(t, owner, "scanner", "findings_writer")}
 	reader := &client{t: t, h: e.h, bearer: createKey(t, owner, "reader", "member")}
+	// The key of an AI tool reads findings (the store behind them is not there, so only writes are tried) and changes nothing.
+	ai := &client{t: t, h: e.h, bearer: createKey(t, owner, "ai", "security_reader")}
+	for _, ep := range securityEndpoints {
+		if ep.method != http.MethodGet {
+			if rec := ai.do(ep.method, ep.path, map[string]any{}); rec.Code != http.StatusForbidden {
+				t.Errorf("%s %s with a security_reader key: %d", ep.method, ep.path, rec.Code)
+			}
+		}
+	}
+	for path, want := range map[string]int{"/api/v1/orgs/current": 200, "/api/v1/members": 200, "/api/v1/audit-log": 403, "/api/v1/api-keys": 403} {
+		if rec := ai.do("GET", path, nil); rec.Code != want {
+			t.Errorf("GET %s with a security_reader key: %d, want %d", path, rec.Code, want)
+		}
+	}
 	for _, ep := range securityEndpoints {
 		for name, c := range map[string]*client{"member": member, "viewer": viewer, "member key": reader} {
 			if rec := c.do(ep.method, ep.path, map[string]any{}); rec.Code != http.StatusForbidden {

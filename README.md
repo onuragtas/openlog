@@ -55,7 +55,7 @@ Running a stack from a git clone? [Migrate it to this layout](docs/operations/up
 | `--channel stable\|beta` | `stable` | release channel |
 | `--dir DIR` | `/opt/openlog-server` | installation directory (`docker-compose.yml`, `.env`, `backups/`, `releases/`, `.bundle-version`) |
 | `--updater auto\|notify\|off` | `auto` | `notify` only reports new releases in the UI |
-| `--domain HOST` | – | public address behind your TLS reverse proxy: sets `OPENLOG_PUBLIC_URL=https://HOST` and `OPENLOG_COOKIE_SECURE=true` and prints a Caddy example (`http://HOST` keeps plain HTTP) |
+| `--domain HOST` | – | public address behind your TLS reverse proxy: sets `OPENLOG_PUBLIC_URL=https://HOST` and `OPENLOG_COOKIE_SECURE=true` and prints a Caddy example (`http://HOST` keeps plain HTTP). With the UI port on the loopback interface (`OPENLOG_API_PORT=127.0.0.1:8080`) it also sets `OPENLOG_API_TRUSTED_PROXIES`, so that sign-in limits and the audit log see the real addresses |
 | `--cors-origins LIST` | – | browser OTLP origins for ingest `:4318` |
 | `--project NAME` | `openlog` | compose project name |
 | `--index-url URL` | GitHub `index.json` | release index (mirror) |

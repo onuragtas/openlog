@@ -521,6 +521,7 @@ func deleteUserTx(ctx context.Context, tx pgx.Tx, userID string, now time.Time) 
 		{"org_deletions", `UPDATE org_deletions SET requested_by_email = $1, requested_by = NULL WHERE requested_by::text = $2`, []any{p, userID}},
 		{"invitations", `DELETE FROM invitations WHERE email = $1`, []any{email}},
 		{"sso_domains", `UPDATE sso_domains SET email_address = '', email_token_hash = NULL, email_expires_at = NULL WHERE lower(email_address) = $1`, []any{email}},
+		{"security_findings", `DELETE FROM security_findings WHERE subject_type = 'account' AND subject_id = $1`, []any{userID}}, // sign-in findings (D-169)
 		{"dashboard_report_recipients", `UPDATE dashboard_reports SET recipients = array_remove(recipients, $1),
 			enabled = enabled AND cardinality(array_remove(recipients, $1)) > 0, updated_at = now() WHERE $1 = ANY (recipients)`, []any{email}},
 		{"api_keys", `DELETE FROM api_keys WHERE created_by::text = $1`, []any{userID}},
@@ -567,7 +568,8 @@ func deleteUserTx(ctx context.Context, tx pgx.Tx, userID string, now time.Time) 
 			res.Rows[key] = n
 		}
 	}
-	// ON DELETE CASCADE: memberships, sessions, sso_sessions, sso_login_states, email_verifications, scim_users, scim_group_members.
+	// ON DELETE CASCADE: memberships, sessions, sso_sessions, sso_login_states, email_verifications, scim_users, scim_group_members,
+	// user_two_factor, user_recovery_codes, pending_sign_ins, sign_in_origins, sign_in_failures.
 	if err := exec("users", `DELETE FROM users WHERE id::text = $1`, userID); err != nil {
 		return res, err
 	}

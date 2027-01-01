@@ -14,6 +14,7 @@ import (
 	"github.com/onuragtas/openlog/internal/alert/secrets"
 	"github.com/onuragtas/openlog/internal/api"
 	"github.com/onuragtas/openlog/internal/apm"
+	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/hostdeploy"
 	"github.com/onuragtas/openlog/internal/quota"
@@ -21,6 +22,7 @@ import (
 	"github.com/onuragtas/openlog/internal/slo"
 	"github.com/onuragtas/openlog/internal/store/clickhouse"
 	"github.com/onuragtas/openlog/internal/store/postgres"
+	"github.com/onuragtas/openlog/internal/synthetics"
 	"github.com/onuragtas/openlog/internal/version"
 )
 
@@ -211,19 +213,44 @@ func (l *lazyShardedInserter) close() {
 	}
 }
 
-// RotateAlertSecrets re-encrypts channel secrets with the current OPENLOG_SECRETS_KEY (openlog-alert rotate-secrets).
-func RotateAlertSecrets(ctx context.Context, cfg config.Config, check bool, log *slog.Logger) (rotated, failed, pending int, err error) {
+// RotatedSecrets is what rotate-secrets did, or with -check has left to do, for one kind of secret.
+type RotatedSecrets struct {
+	What                     string
+	Rotated, Failed, Pending int
+}
+
+// RotateSecrets re-encrypts stored secrets with the current OPENLOG_SECRETS_KEY (openlog-alert rotate-secrets).
+func RotateSecrets(ctx context.Context, cfg config.Config, check bool, log *slog.Logger) ([]RotatedSecrets, error) {
 	kr, err := alertKeyring(cfg)
 	if err != nil {
-		return 0, 0, 0, err
+		return nil, err
 	}
 	pool, err := OpenPostgres(ctx, cfg, "openlog-alert-rotate")
 	if err != nil {
-		return 0, 0, 0, err
+		return nil, err
 	}
 	defer pool.Close()
 	if err := postgres.WaitReady(ctx, pool, log); err != nil {
-		return 0, 0, 0, err
+		return nil, err
 	}
-	return alert.NewPGStore(pool).RotateSecrets(ctx, kr, check)
+	var out []RotatedSecrets
+	for _, k := range []struct {
+		what string
+		fn   func() (int, int, int, error)
+	}{
+		{"channels", func() (int, int, int, error) { return alert.NewPGStore(pool).RotateSecrets(ctx, kr, check) }},
+		{"synthetic checks", func() (int, int, int, error) { return synthetics.NewPGStore(pool, kr).SealHeaders(ctx, check) }},
+		{"two-factor sign-ins", func() (int, int, int, error) {
+			return postgres.NewStore(pool).RotateTwoFactorSecrets(ctx, kr.CurrentKeyID(), check, func(userID, secret string) (string, error) {
+				return auth.ResealTwoFactor(kr, userID, secret)
+			})
+		}},
+	} {
+		rotated, failed, pending, err := k.fn()
+		out = append(out, RotatedSecrets{k.what, rotated, failed, pending})
+		if err != nil {
+			return out, err
+		}
+	}
+	return out, nil
 }

@@ -77,3 +77,18 @@ func applyAccountOptions(ac *auth.Config, cfg config.Config, log *slog.Logger) e
 	}
 	return nil
 }
+
+// captchaScriptOrigins are the origins the sign-up page loads the script of the configured CAPTCHA provider from
+// (web/src/components/settings/Captcha.tsx), for the Content-Security-Policy of the console.
+func captchaScriptOrigins(cfg config.Config) []string {
+	if !cfg.API.Auth.SignupEnabled {
+		return nil
+	}
+	switch cfg.API.Auth.Signup.CaptchaProvider {
+	case "turnstile":
+		return []string{"https://challenges.cloudflare.com"}
+	case "hcaptcha":
+		return []string{"https://hcaptcha.com", "https://*.hcaptcha.com"}
+	}
+	return nil
+}

@@ -62,6 +62,7 @@ String securityRuleCategoryLabel(L l, String category) => switch (category) {
   'network_connection' => l.securityRuleConnections,
   'file_event' => l.securityRuleFiles,
   'host_state' => l.securityRuleHost,
+  'sign_in' => l.securityRuleSignIn,
   _ => category,
 };
 

@@ -455,3 +455,36 @@ func TestScopeOnlyCreatedInWrap(t *testing.T) {
 		t.Errorf("found %d .Scope() calls, want exactly 3 (one each in wrap, shareScope and scannerScope)", calls)
 	}
 }
+
+func TestUnknownProxyIsReportedOnce(t *testing.T) {
+	run := func(trusted string, peers ...string) string {
+		t.Helper()
+		var buf bytes.Buffer
+		proxies, err := auth.ParseCIDRs([]string{trusted})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc := auth.NewService(memstore.New(), auth.Config{TrustedProxies: proxies}, quietLog())
+		s := New(config.API{QueryTimeout: time.Second, MaxRows: 1000}, query.New(&recordingConn{}, "openlog", time.Second), svc, slog.New(slog.NewTextHandler(&buf, nil)), nil)
+		s.SetAccounts(svc)
+		for _, peer := range peers {
+			for _, header := range []string{"", "203.0.113.9"} {
+				r := httptest.NewRequest(http.MethodGet, "/api/v1/auth/config", nil)
+				r.RemoteAddr = peer + ":1234"
+				if header != "" {
+					r.Header.Set("X-Forwarded-For", header)
+				}
+				s.srv.Handler.ServeHTTP(httptest.NewRecorder(), r)
+			}
+		}
+		return buf.String()
+	}
+	if got := run("10.0.0.5", "10.0.0.5"); got != "" {
+		t.Errorf("a trusted proxy: %s", got)
+	}
+	// Somebody on the internet who sends the header first does not hide the real proxy.
+	got := run("", "198.51.100.3", "172.20.0.1", "172.20.0.1", "198.51.100.4")
+	if strings.Count(got, "OPENLOG_API_TRUSTED_PROXIES") != 2 || !strings.Contains(got, "peer=172.20.0.1") || strings.Contains(got, "198.51.100.4") {
+		t.Errorf("unknown proxies: %s", got)
+	}
+}

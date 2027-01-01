@@ -359,3 +359,24 @@ func TestSyntheticChecksListSummaryQueries(t *testing.T) {
 		t.Errorf("summary=false ran %d queries", n)
 	}
 }
+
+// Whatever a store hands over, the value of a header that can carry a credential does not leave the API.
+func TestSyntheticCheckHidesHeaderValues(t *testing.T) {
+	e := newSyntheticsEnv(t)
+	body := validCheckBody()
+	body["headers"] = map[string]string{"Authorization": "Bearer hunter2", "X-Shop-Key": "hunter3", "Accept": "application/json"}
+	rec := e.owner.do(http.MethodPost, "/api/v1/synthetics/checks", body)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body)
+	}
+	id := decode[syntheticCheckJSON](t, rec).ID
+	for _, path := range []string{"/api/v1/synthetics/checks", "/api/v1/synthetics/checks/" + id} {
+		got := e.owner.do(http.MethodGet, path, nil).Body.String()
+		if strings.Contains(got, "hunter") || !strings.Contains(got, `"Accept":"application/json"`) {
+			t.Errorf("GET %s: %s", path, got)
+		}
+	}
+	if strings.Contains(rec.Body.String(), "hunter") {
+		t.Errorf("the answer to the create has the value: %s", rec.Body)
+	}
+}

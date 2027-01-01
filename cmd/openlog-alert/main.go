@@ -2,7 +2,7 @@
 // number of replicas: rules are shared through PostgreSQL leases.
 //
 //	openlog-alert                      run the evaluator and dispatcher
-//	openlog-alert rotate-secrets       re-encrypt channel secrets with OPENLOG_SECRETS_KEY
+//	openlog-alert rotate-secrets       re-encrypt stored secrets with OPENLOG_SECRETS_KEY
 //	openlog-alert rotate-secrets -check
 package main
 
@@ -33,7 +33,7 @@ func main() {
 
 func rotateSecrets(args []string) int {
 	fs := flag.NewFlagSet("rotate-secrets", flag.ContinueOnError)
-	check := fs.Bool("check", false, "only report how many channels are not encrypted with the current key")
+	check := fs.Bool("check", false, "only report how many secrets are not encrypted with the current key")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -45,20 +45,23 @@ func rotateSecrets(args []string) int {
 	log := logging.New(cfg.LogLevel, "openlog-alert")
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	rotated, failed, pending, err := app.RotateAlertSecrets(ctx, cfg, *check, log)
-	if err != nil {
+	done, err := app.RotateSecrets(ctx, cfg, *check, log)
+	failed, pending := 0, 0
+	for _, r := range done {
+		failed, pending = failed+r.Failed, pending+r.Pending
+		if *check {
+			fmt.Printf("%s not encrypted with the current key: %d\n", r.What, r.Pending)
+		} else {
+			fmt.Printf("re-encrypted %d %s; %d could not be decrypted with the configured keys\n", r.Rotated, r.What, r.Failed)
+		}
+	}
+	switch {
+	case err != nil:
 		fmt.Fprintf(os.Stderr, "openlog-alert rotate-secrets: %v\n", err)
 		return 1
-	}
-	if *check {
-		fmt.Printf("channels not encrypted with the current key: %d\n", pending)
-		if pending > 0 {
-			return 3
-		}
-		return 0
-	}
-	fmt.Printf("re-encrypted %d channels; %d could not be decrypted with the configured keys\n", rotated, failed)
-	if failed > 0 {
+	case pending > 0:
+		return 3
+	case failed > 0:
 		return 1
 	}
 	return 0

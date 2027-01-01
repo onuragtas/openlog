@@ -104,7 +104,8 @@ var OrgDocuments = []document{
 var UserDocuments = []document{
 	{"profile.json", true, `SELECT jsonb_build_object('id', id, 'email', email, 'name', name, 'language', CASE WHEN locale_explicit THEN locale ELSE 'auto' END,
 		'request_language', locale, 'has_password', password_hash IS NOT NULL, 'email_verified_at', email_verified_at, 'created_at', created_at,
-		'updated_at', updated_at, 'last_login_at', last_login_at, 'disabled_at', disabled_at) FROM users WHERE id::text = $1`},
+		'updated_at', updated_at, 'last_login_at', last_login_at, 'disabled_at', disabled_at,
+		'two_factor_since', (SELECT t.confirmed_at FROM user_two_factor t WHERE t.user_id = users.id)) FROM users WHERE id::text = $1`},
 	{"memberships.json", false, `SELECT jsonb_build_object('organization_id', o.id, 'organization_name', o.name, 'tenant_id', o.tenant_id,
 		'role', m.role, 'joined_at', m.created_at) FROM memberships m JOIN organizations o ON o.id = m.org_id WHERE m.user_id::text = $1 ORDER BY m.created_at`},
 	// Session metadata only: token hashes and CSRF tokens are never exported.

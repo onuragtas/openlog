@@ -125,6 +125,10 @@ var checkTitles = map[string]Text{
 	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı hosttan gelmeyen veri"},
 	rulePrefix + "host-exploited-package":     {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
 	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni host anahtarı onay bekliyor"},
+	rulePrefix + "signin-failures":            {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
+	rulePrefix + "signin-after-failures":      {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
+	rulePrefix + "signin-code-failures":       {"Wrong second factor for openlog", "openlog girişinde yanlış ikinci adım"},
+	rulePrefix + "signin-many-accounts":       {"One address tries many openlog accounts", "Tek adresten çok sayıda openlog hesabı deneniyor"},
 }
 
 type controlSpec struct {
@@ -169,7 +173,7 @@ var frameworks = []struct {
 		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
 		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain")},
-		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("ssh-login-new-source", "ssh-success-after-failures", "ssh-password-login")},
+		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("ssh-login-new-source", "ssh-success-after-failures", "ssh-password-login", "signin-failures", "signin-after-failures", "signin-code-failures", "signin-many-accounts")},
 		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload")},
 		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package")...)},
 		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload")...)},
@@ -279,6 +283,8 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			category = r.Rule.Category
 		}
 		switch {
+		case category == CategorySignIn:
+			return true // openlog counts its own sign-ins
 		case category == CategoryFile:
 			return files
 		case category == CategoryProcess:

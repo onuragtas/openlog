@@ -71,3 +71,44 @@ func isTrusted(a netip.Addr, trusted []netip.Prefix) bool {
 	}
 	return false
 }
+
+// ForwardingHeaders are what proxies add to say who asked them.
+var forwardingHeaders = []string{"X-Forwarded-For", "X-Real-Ip", "Forwarded"}
+
+// Forwarded reports whether r carries a proxy's word about the client, and which header does.
+func Forwarded(r *http.Request) (string, bool) {
+	for _, h := range forwardingHeaders {
+		if r.Header.Get(h) != "" {
+			return h, true
+		}
+	}
+	return "", false
+}
+
+// peerAddr is the address r's connection comes from.
+func peerAddr(r *http.Request) (netip.Addr, bool) {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	a, err := netip.ParseAddr(host)
+	return a.Unmap(), err == nil
+}
+
+// UntrustedProxy returns the peer of r when it forwards for others and is not in trusted. Then the address of every client is the
+// proxy's.
+func UntrustedProxy(r *http.Request, trusted []netip.Prefix) (peer netip.Addr, header string, ok bool) {
+	h, fwd := Forwarded(r)
+	if !fwd {
+		return netip.Addr{}, "", false
+	}
+	a, valid := peerAddr(r)
+	return a, h, valid && !isTrusted(a, trusted)
+}
+
+// behindUnknownProxy is UntrustedProxy for a peer on this machine or a private network. Anybody can send the header; from there
+// it is almost always a proxy that OPENLOG_API_TRUSTED_PROXIES should name.
+func behindUnknownProxy(r *http.Request, trusted []netip.Prefix) bool {
+	a, _, ok := UntrustedProxy(r, trusted)
+	return ok && (a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast())
+}

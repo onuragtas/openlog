@@ -27,7 +27,7 @@ func createKey(t *testing.T, c *client, name, role string) string {
 	if wantRole == "" {
 		wantRole = "viewer"
 	}
-	if wantRole == "viewer" {
+	if wantRole == "viewer" || wantRole == "security_reader" {
 		wantScope = "read"
 	}
 	if res.APIKey.Role != wantRole || res.APIKey.Scope != wantScope {

@@ -3308,6 +3308,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Second step of a sign-in with two-factor sign-in on. Sets the session cookie like login. Older servers have no such step. */
+        post: operations["loginCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/device": {
         parameters: {
             query?: never;
@@ -3332,6 +3349,23 @@ export interface paths {
          *     revoked there like any other.
          */
         post: operations["loginDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/device/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Second step of a device sign-in with two-factor sign-in on. Answers like device. Older servers have no such step. */
+        post: operations["loginDeviceCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3399,6 +3433,74 @@ export interface paths {
         put?: never;
         /** @description Revokes the user's other sessions. */
         post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs a browser session and the password; 409 when it is on already, the account has no password (single sign-on) or the server has no OPENLOG_SECRETS_KEY. */
+        post: operations["startTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Turns two-factor sign-in on with a code of the app. */
+        post: operations["confirmTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Turns two-factor sign-in off. Needs the password and a code (403 two_factor_code_required without one). */
+        post: operations["disableTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/two-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Replaces the recovery codes. Needs the password and a code. */
+        post: operations["renewRecoveryCodes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4063,6 +4165,25 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateMemberRole"];
+        trace?: never;
+    };
+    "/api/v1/members/{user_id}/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed-in browser session). Refused (409) for somebody who is also a member of another organization. */
+        delete: operations["resetMemberTwoFactor"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/invitations": {
@@ -6558,7 +6679,7 @@ export interface components {
             references: string[];
             false_positives: string[];
             source: string;
-            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself */
+            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself; sign_in = about the sign-in to openlog */
             category?: string;
             /** @description Such as attack.t1098.004, a MITRE ATT&CK technique */
             tags?: string[];
@@ -7690,7 +7811,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout";
+                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong";
                 message: string;
                 /** @description Present (true) on storage_unavailable; the same request is expected to succeed later. */
                 retryable?: boolean;
@@ -9286,10 +9407,12 @@ export interface components {
              * @enum {string}
              */
             method: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
-            /** @description At most 20 headers; Host, Content-Length, Connection, Transfer-Encoding and Upgrade are rejected */
+            /** @description At most 20 headers; Host, Content-Length, Connection, Transfer-Encoding and Upgrade are rejected. The value of a header that can carry a credential is stored and never returned. In an update, leaving such a header out (or sending "") keeps its stored value. */
             headers?: {
                 [key: string]: string;
             };
+            /** @description Update only: the names of the stored secret headers to keep; absent keeps all of them, an empty list removes them. Keeping one while the scheme, host or port of the url changes is refused (400); enter its value again. Older servers ignore this. */
+            secret_headers?: string[];
             /** @description Only with a method that sends a body */
             body?: string;
             /** @description The run succeeds only with one of these codes (default [200]) */
@@ -10228,9 +10351,12 @@ export interface components {
             enabled: boolean;
             url: string;
             method: string;
+            /** @description The headers whose value is shown */
             headers: {
                 [key: string]: string;
             };
+            /** @description Names of the headers that have a stored value which is not shown (everything but well-known harmless headers). Missing from older servers. */
+            secret_headers?: string[];
             body: string;
             expected_status: number[];
             assertion_type: components["schemas"]["SyntheticAssertionType"];
@@ -10975,6 +11101,8 @@ export interface components {
         PasswordChangeRequest: {
             current_password: string;
             new_password: string;
+            /** @description With two-factor sign-in on; without it the answer is 403 two_factor_code_required */
+            code?: string;
         };
         NameRequest: {
             name: string;
@@ -11240,6 +11368,30 @@ export interface components {
             tenant_id: string;
             name: string;
             role?: components["schemas"]["Role"];
+            /** @description In `organizations` of /auth/me, this session may not act here before the user has set up two-factor sign-in. Missing from older servers. */
+            two_factor_setup_required?: boolean;
+        };
+        TwoFactorChallenge: {
+            error: {
+                /** @enum {string} */
+                code: "unauthenticated" | "two_factor_required";
+                message: string;
+                /** @description Only with two_factor_required */
+                pending_token?: string;
+                /**
+                 * Format: date-time
+                 * @description Only with two_factor_required
+                 */
+                expires_at?: string;
+            };
+        };
+        RecoveryCodes: {
+            recovery_codes: string[];
+        };
+        PasswordAndCode: {
+            password: string;
+            /** @description The six digits of the authenticator app or a recovery code */
+            code: string;
         };
         Me: {
             /** @enum {string} */
@@ -11250,12 +11402,19 @@ export interface components {
                 id: string;
                 name: string;
                 /** @enum {string} */
-                role: "viewer" | "member" | "admin" | "findings_writer" | "scanner";
+                role: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader";
             } | null;
             /** @description The organization of this request (X-Openlog-Org-Id or the default one); null without memberships. */
             organization: components["schemas"]["OrgRef"] | null;
             role: components["schemas"]["Role"] | null;
             organizations: components["schemas"]["OrgRef"][];
+            /** @description The caller's own two-factor sign-in; null for API keys. Missing from older servers. */
+            two_factor?: {
+                enabled: boolean;
+                /** @description It can be set up. The server has OPENLOG_SECRETS_KEY and the account a password. */
+                available: boolean;
+                recovery_codes_left: number;
+            } | null;
             /** @description Send as X-CSRF-Token on mutating cookie-authenticated requests. Null for API keys and for device sessions, which authenticate with a bearer token and need none. */
             csrf_token: string | null;
         };
@@ -11266,6 +11425,8 @@ export interface components {
             role: components["schemas"]["Role"];
             created_at: components["schemas"]["Timestamp"];
             language: components["schemas"]["OrgLanguage"];
+            /** @description Members who sign in with a password need a second factor. Missing from older servers. */
+            two_factor_required?: boolean;
         };
         Member: {
             user_id: string;
@@ -11273,6 +11434,8 @@ export interface components {
             name: string;
             role: components["schemas"]["Role"];
             joined_at: components["schemas"]["Timestamp"];
+            /** @description The member has a second factor. Only for those who manage members; missing from older servers. */
+            two_factor?: boolean;
         };
         Invitation: {
             id: string;
@@ -11323,7 +11486,7 @@ export interface components {
              * @description What the key may do (api.md "Roles", D-133); owner is not a key role
              * @enum {string}
              */
-            role: "viewer" | "member" | "admin" | "findings_writer" | "scanner";
+            role: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader";
             /**
              * @description Derived from role and kept for older clients: read for a viewer key, write for a member or admin key
              * @enum {string}
@@ -20132,6 +20295,46 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            /** @description Wrong e-mail or password, or (code `two_factor_required`) the password was right and the sign-in continues at `/auth/login/code` with `error.pending_token`, which works for five minutes and five tries */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorChallenge"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    loginCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pending_token: string;
+                    /** @description The six digits of the authenticator app or a recovery code. Each works once. */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["Unavailable"];
@@ -20151,6 +20354,52 @@ export interface operations {
                     password: string;
                     /** @description What the person sees in their session list, for example "Onur's iPhone". Required. */
                     device_name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description `olm_...`, shown only here */
+                        token: string;
+                        session_id: string;
+                        expires_at: components["schemas"]["Timestamp"];
+                        me: components["schemas"]["Me"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Wrong e-mail or password, or (code `two_factor_required`) the password was right and the sign-in continues at `/auth/device/code` with `error.pending_token`, which works for five minutes and five tries */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorChallenge"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    loginDeviceCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pending_token: string;
+                    /** @description The six digits of the authenticator app or a recovery code. Each works once. */
+                    code: string;
                 };
             };
         };
@@ -20299,6 +20548,125 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    startTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The secret, shown only here */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Base32 */
+                        secret: string;
+                        /** @description What the QR code says */
+                        otpauth_uri: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description On; the recovery codes are shown only here */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    disableTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordAndCode"];
+            };
+        };
+        responses: {
+            /** @description Off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    renewRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordAndCode"];
+            };
+        };
+        responses: {
+            /** @description The new codes, shown only here; the old ones no longer work */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -21648,6 +22016,8 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     language?: components["schemas"]["OrgLanguage"];
+                    /** @description Members who sign in with a password need a second factor. Signed-in admins and owners who have one themselves. */
+                    two_factor_required?: boolean;
                 };
             };
         };
@@ -21731,14 +22101,43 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Role changed */
+            /** @description Role changed. API keys of that person that the new role may not hold are revoked with it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The keys revoked by this change. Missing from older servers, which answer 204 and revoke nothing. */
+                        revoked_api_keys?: components["schemas"]["APIKey"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    resetMemberTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -21902,6 +22301,8 @@ export interface operations {
                     token: string;
                     password: string;
                     name?: string;
+                    /** @description An existing user with two-factor sign-in also sends a code; without one the answer is 403 two_factor_code_required */
+                    code?: string;
                 };
             };
         };
@@ -22041,11 +22442,11 @@ export interface operations {
                 "application/json": {
                     name: string;
                     /**
-                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. findings_writer can send results of a security scanner and do nothing else (D-161). scanner is for openlog-scanner: it takes the scan that is due and sends its results (D-162). A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
+                     * @description What the key may do (D-133). Absent means viewer, so older clients keep creating read-only keys. findings_writer can send results of a security scanner and do nothing else (D-161). scanner is for openlog-scanner: it takes the scan that is due and sends its results (D-162). security_reader reads what a viewer reads and the security findings, and changes nothing (D-169). A role above viewer needs an admin or owner caller and never exceeds the caller's own role (403).
                      * @default viewer
                      * @enum {string}
                      */
-                    role?: "viewer" | "member" | "admin" | "findings_writer" | "scanner";
+                    role?: "viewer" | "member" | "admin" | "findings_writer" | "scanner" | "security_reader";
                     /** @description RFC3339 or unix milliseconds, in the future */
                     expires_at?: string | null;
                 };
@@ -25862,6 +26263,8 @@ export interface operations {
                     confirm_email: string;
                     /** @description Required for users with a password */
                     password?: string;
+                    /** @description With two-factor sign-in on; without it the answer is 403 two_factor_code_required */
+                    code?: string;
                 };
             };
         };
@@ -26018,6 +26421,8 @@ export interface operations {
                     confirm_name: string;
                     /** @description Required for users with a password */
                     password?: string;
+                    /** @description With two-factor sign-in on; without it the answer is 403 two_factor_code_required */
+                    code?: string;
                 };
             };
         };

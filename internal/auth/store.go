@@ -15,6 +15,8 @@ type Organization struct {
 	CreatedAt time.Time
 	// Locale is the organization's default e-mail language ("" = none, "en", "tr"; 0060_language_preferences, D-095).
 	Locale string
+	// TwoFactorRequiredSince: members who sign in with a password since then need a second factor; nil = not required.
+	TwoFactorRequiredSince *time.Time
 }
 
 // User is an account. PasswordHash is never serialized to clients.
@@ -86,6 +88,8 @@ type Member struct {
 	Name     string
 	Role     Role
 	JoinedAt time.Time
+	// TwoFactor: the member has a second factor for signing in with a password.
+	TwoFactor bool
 }
 
 // SessionKind separates a browser session from one a device holds as a bearer token.
@@ -321,8 +325,10 @@ type Store interface {
 	GetMembership(ctx context.Context, orgID, userID string) (Membership, error)
 	ListMemberships(ctx context.Context, userID string) ([]Membership, error) // oldest first
 	ListMembers(ctx context.Context, orgID string) ([]Member, error)
-	UpdateMemberRole(ctx context.Context, orgID, userID string, role Role) error // ErrLastOwner
-	RemoveMember(ctx context.Context, orgID, userID string) error                // ErrLastOwner; see MemberRemover
+	// UpdateMemberRole changes the role and, in the same transaction, revokes the API keys the member created in the
+	// organization that the new role may not hold (Role.MayHoldKey). It returns the revoked keys. Errors: ErrLastOwner.
+	UpdateMemberRole(ctx context.Context, orgID, userID string, role Role, by string, at time.Time) ([]APIKey, error)
+	RemoveMember(ctx context.Context, orgID, userID string) error // ErrLastOwner; see MemberRemover
 
 	CreateSession(ctx context.Context, s *Session) error
 	GetSessionByTokenHash(ctx context.Context, hash []byte) (Session, User, error)
@@ -380,4 +386,51 @@ type Store interface {
 	CountLoginFailures(ctx context.Context, key []byte, since time.Time) (int, error)
 	AddLoginFailure(ctx context.Context, key []byte, at time.Time) error
 	ClearLoginFailures(ctx context.Context, key []byte) error
+
+	// Sign-in protection (signin.go).
+
+	// TakeAttempt counts an attempt with every rule (Throttle.Take) in one transaction that locks the counters, or returns how long the
+	// longest block lasts and counts nothing.
+	TakeAttempt(ctx context.Context, rules []Throttle, now time.Time) (time.Duration, error)
+	// ReturnAttempt forgets the counters clear, and takes one failure and the block off those in refund.
+	ReturnAttempt(ctx context.Context, clear, refund [][]byte) error
+	// KnownSignInOrigin returns the first of origins the account of email has signed in from since then, nil if none. An unknown account has none.
+	KnownSignInOrigin(ctx context.Context, email string, origins [][]byte, since time.Time) ([]byte, error)
+	// RecordSignIn remembers the origins (the newest maxOrigins of a user are kept). If the place was not known and failures came before
+	// (SuspiciousSignIn), it also marks the sign-in for a security finding.
+	RecordSignIn(ctx context.Context, userID string, origins [][]byte, source string, known bool, at time.Time) error
+	// ForgetSignInOrigins removes the places a user has signed in from.
+	ForgetSignInOrigins(ctx context.Context, userID string) error
+	// AddSignInFailure counts a failed sign-in by user, hour and source; code: the password was right.
+	AddSignInFailure(ctx context.Context, userID, source string, code bool, at time.Time) error
+
+	// Two-factor sign-in (twofactor.go).
+
+	GetTwoFactor(ctx context.Context, userID string) (TwoFactor, error)
+	// StartTwoFactor stores a secret that is not confirmed yet, in place of an earlier one; ErrAlreadyExists when one is confirmed.
+	StartTwoFactor(ctx context.Context, tf TwoFactor) error
+	// ConfirmTwoFactor turns on the unconfirmed secret and stores the recovery codes; ErrNotFound when it is not that secret (any more).
+	ConfirmTwoFactor(ctx context.Context, userID, secret string, step int64, recovery [][]byte, at time.Time) error
+	// UseTwoFactorStep accepts a time step once: false when this or a later one was accepted before.
+	UseTwoFactorStep(ctx context.Context, userID string, step int64) (bool, error)
+	// UseRecoveryCode accepts a recovery code once.
+	UseRecoveryCode(ctx context.Context, userID string, hash []byte, at time.Time) (bool, error)
+	ReplaceRecoveryCodes(ctx context.Context, userID string, recovery [][]byte) error
+	// DeleteTwoFactor removes the secret and the recovery codes; ErrNotFound when there is nothing confirmed.
+	DeleteTwoFactor(ctx context.Context, userID string) error
+	// SetTwoFactorRequired sets the organization's requirement; nil = none.
+	SetTwoFactorRequired(ctx context.Context, orgID string, since *time.Time) error
+
+	// CreatePendingSignIn stores a sign-in that waits for its code and ends the user's oldest beyond MaxPendingSignIns.
+	CreatePendingSignIn(ctx context.Context, p *PendingSignIn) error
+	// TakePendingSignIn counts an attempt and returns the sign-in; ErrNotFound when it is unknown, expired, used, or has had max attempts.
+	TakePendingSignIn(ctx context.Context, tokenHash []byte, max int, now time.Time) (PendingSignIn, error)
+	// FinishPendingSignIn uses it up; ErrNotFound when somebody else did.
+	FinishPendingSignIn(ctx context.Context, id string, at time.Time) error
 }
+
+// MaxSignInOrigins and MaxFailureSources bound what a store keeps per user (and hour).
+const (
+	MaxSignInOrigins  = maxOrigins
+	MaxFailureSources = maxFailureSources
+)

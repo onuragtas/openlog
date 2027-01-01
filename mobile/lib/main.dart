@@ -15,6 +15,7 @@ import 'src/ui/app_shell.dart';
 import 'src/ui/server_screen.dart';
 import 'src/ui/theme.dart';
 import 'src/ui/sign_in_screen.dart';
+import 'src/ui/two_factor_gate.dart';
 
 void main() => runApp(OpenlogApp(store: SecureTokenStore()));
 
@@ -103,6 +104,9 @@ class _OpenlogAppState extends State<OpenlogApp> {
             case SessionStage.needsSignIn:
               return SignInScreen(session: _session);
             case SessionStage.signedIn:
+              if (needsTwoFactorSetup(_session.me)) {
+                return TwoFactorGate(session: _session);
+              }
               final sections = _sectionsFor(_session.client);
               if (sections == null) {
                 // Signed in with no client is not a state the controller

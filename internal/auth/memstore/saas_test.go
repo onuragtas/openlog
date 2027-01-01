@@ -297,7 +297,7 @@ func TestRemovedMemberRevocation(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Demotion applies immediately.
-	if err := e.Svc.UpdateMemberRole(bg, owner.P, member.P.UserID, auth.RoleViewer, e.Meta); err != nil {
+	if _, err := e.Svc.UpdateMemberRole(bg, owner.P, member.P.UserID, auth.RoleViewer, e.Meta); err != nil {
 		t.Fatal(err)
 	}
 	p, err := e.Auth(http.MethodGet, member, authtest.WithOrg(org.ID))

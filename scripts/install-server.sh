@@ -15,7 +15,8 @@
 #   --updater MODE        auto (default: backup, migrate, update, roll back on failure),
 #                         notify (report new versions only) or off      [OPENLOG_UPDATER_MODE]
 #   --domain HOST|URL     public UI address behind your TLS reverse proxy, e.g. openlog.example.com
-#                         (https assumed: Secure session cookie); http://HOST keeps plain HTTP
+#                         (https assumed: Secure session cookie); http://HOST keeps plain HTTP. With the UI
+#                         port on the loopback interface it also sets OPENLOG_API_TRUSTED_PROXIES
 #   --cors-origins LIST   browser OTLP origins for ingest :4318, e.g. https://app.example.com
 #   --project NAME        docker compose project (default openlog)
 #   --index-url URL       release index                                 [OPENLOG_RELEASE_INDEX_URL]
@@ -75,7 +76,7 @@ die() {
 	log "error: $*"
 	exit 1
 }
-usage() { sed -n '2,41s/^# \{0,1\}//p' "$0" 2>/dev/null | grep . || echo "see $GITHUB#install-on-a-server-docker-compose-single-machine"; }
+usage() { sed -n '2,42s/^# \{0,1\}//p' "$0" 2>/dev/null | grep . || echo "see $GITHUB#install-on-a-server-docker-compose-single-machine"; }
 
 cleanup() {
 	[ -z "$tmpdir" ] || rm -rf "$tmpdir"
@@ -826,6 +827,26 @@ if [ "$updater" = off ]; then
 	dc --profile updater rm -sf openlog-updater >/dev/null 2>&1 || true
 else
 	dc --profile updater up -d --wait --wait-timeout 120 openlog-updater || die "openlog-updater did not start"
+fi
+
+# Behind a proxy every request comes from the proxy's address until openlog is told to believe its X-Forwarded-For: sign-in limits and
+# the addresses in the audit log are then wrong. A proxy on this server reaches a published port through the gateway of the
+# compose network. That is safe to trust only while nobody else can: with the port on the loopback interface. An address set by hand stays.
+if [ -n "$domain" ] && [ -z "$(env_get OPENLOG_API_TRUSTED_PROXIES)" ]; then
+	gateway=
+	if is_loopback "$api_host"; then
+		gateway=$(docker network inspect "${project}_default" --format '{{range .IPAM.Config}}{{.Gateway}} {{end}}' 2>/dev/null | tr -s ' ' ',' | sed 's/^,*//; s/,*$//') || gateway=
+	fi
+	case $gateway in
+	"" | *[!0-9A-Fa-f:.,]*)
+		warn "set OPENLOG_API_TRUSTED_PROXIES in $env_file to the address your reverse proxy connects from, or bind the UI to this server (OPENLOG_API_PORT=127.0.0.1:$api_port) and re-run with --domain"
+		;;
+	*)
+		env_set OPENLOG_API_TRUSTED_PROXIES "$gateway"
+		log "trusting X-Forwarded-For from $gateway, where a reverse proxy on this server connects from (OPENLOG_API_TRUSTED_PROXIES)"
+		dc up -d --wait --wait-timeout 600 openlog || die "openlog did not restart with OPENLOG_API_TRUSTED_PROXIES=$gateway"
+		;;
+	esac
 fi
 
 readyz_url="http://$(local_host "$admin_host"):$admin_port/readyz"

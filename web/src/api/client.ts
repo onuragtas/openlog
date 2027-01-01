@@ -9,12 +9,15 @@ import type { ApiErrorBody } from "./types";
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** The whole error object of the answer, for the few codes that carry more than a message. */
+  readonly details: Record<string, unknown>;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details: Record<string, unknown> = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -26,7 +29,7 @@ export function setUnauthorizedHandler(fn: (() => void) | null): void {
 }
 
 /** Endpoints whose 401 means "wrong credentials", not "the session ended". */
-const PUBLIC_PATHS = new Set(["/api/v1/auth/login", "/api/v1/auth/signup", "/api/v1/auth/config", "/api/v1/auth/verify-email", "/api/v1/invitations/lookup", "/api/v1/invitations/accept"]);
+const PUBLIC_PATHS = new Set(["/api/v1/auth/login", "/api/v1/auth/login/code", "/api/v1/auth/signup", "/api/v1/auth/config", "/api/v1/auth/verify-email", "/api/v1/invitations/lookup", "/api/v1/invitations/accept"]);
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function pathOf(url: string): string {
@@ -112,6 +115,7 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
     result.response.status,
     body?.error?.code ?? "unknown",
     body?.error?.message ?? result.response.statusText ?? "request failed",
+    { ...body?.error },
   );
 }
 

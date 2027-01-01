@@ -19,8 +19,9 @@ Web arayüzünde **Settings → API keys** altından veya `openlog-admin bootstr
 Bir API key tek bir organizasyona aittir ve bir rol taşır: `viewer` (varsayılan), `member` veya
 `admin` ([api.md "Roles"](/tr/contracts/api#roles), D-133). Buradaki her araç yalnızca okuma endpoint'lerini çağırır, yani
 güvenlik araçları dışındaki her şey için `viewer` anahtarı yeterlidir. `list_findings`, `get_finding`, `finding_timeline`, `host_changes` ve `list_vulnerabilities` ise
-`security.read` ister; bu `admin` anahtarı demektir. `admin` anahtarı API üzerinden değişiklik de yapabilir; bu yüzden bunun için ayrı bir
-anahtar oluştur, bitiş tarihi ver ve paylaşılan yapılandırmaya koyma. Ingest lisans anahtarları
+`security.read` ister. Bunlar için `security_reader` rolünde bir anahtar oluştur: viewer'ın okuduklarını ve bulguları okur, hiçbir şeyi
+değiştiremez. Burada `admin` anahtarı kullanma: bir bulgunun metniyle kandırılan bir araç, anahtarı yapılandırmadan okuyup API'yi onunla çağırabilir.
+Anahtara bitiş tarihi ver. Ingest lisans anahtarları
 (`olk_…`) API key **değildir** ve burada çalışmaz.
 
 ## 2. Transport'lar {#_2-transports}
@@ -28,10 +29,16 @@ anahtar oluştur, bitiş tarihi ver ve paylaşılan yapılandırmaya koyma. Inge
 | Transport | Kimin için | Anahtar |
 |---|---|---|
 | `stdio` (varsayılan) | binary'yi kendisi başlatan yerel bir CLI veya editör | `OPENLOG_MCP_API_KEY` |
-| `http` (`/mcp` üzerinde streamable HTTP) | paylaşılan veya uzak bir sunucu | her isteğin `Authorization: Bearer ola_…` başlığı, yoksa `OPENLOG_MCP_API_KEY` |
+| `http` (`/mcp` üzerinde streamable HTTP) | paylaşılan veya uzak bir sunucu | her isteğin `Authorization: Bearer ola_…` başlığı, yoksa paylaşılabildiği yerde `OPENLOG_MCP_API_KEY` |
 
 `http` modunda o oturum için çağıranın kendi anahtarı kullanılır, böylece tek bir kurulum birden fazla organizasyona
-karıştırmadan hizmet verir; anahtarsız ve yapılandırılmış yedeği olmayan bir istek, oturum başlamadan `401` ile reddedilir.
+karıştırmadan hizmet verir; kullanılabilir anahtarı olmayan bir istek, oturum başlamadan `401` ile reddedilir.
+
+`OPENLOG_MCP_API_KEY`, anahtarsız gelenlere yalnızca sunucu bir loopback adresini dinliyorsa (`OPENLOG_MCP_HTTP_ADDR=127.0.0.1:8092`)
+ya da `OPENLOG_MCP_SHARED_KEY=true` ise cevap verir. Başka her adreste porta erişen herkes onunla okurdu. `:8092` dinleyen ve kendi anahtarına
+güvenen bir sunucuyu **yükseltirsen** anahtarsız istemciler `401` alır ve log bunu açılışta söyler: istemciler kendi anahtarını
+göndersin ya da önündeki ağ yeterli korumaysa `OPENLOG_MCP_SHARED_KEY=true` yap.
+
 API'de olduğu gibi önüne TLS koy (binary düz HTTP sunar).
 
 Değişkenler: [config.md → `openlog-mcp`](/tr/contracts/config#openlog-mcp).
@@ -158,6 +165,7 @@ belirtmelidir, yoksa API `403` yanıtı verir.
 | Belirti | Neden |
 |---|---|
 | `openlog rejected the API key` | yanlış, iptal edilmiş veya süresi dolmuş anahtar ya da ingest lisans anahtarı (`olk_…`) |
+| `OPENLOG_MCP_SHARED_KEY` diyen `401` | çağıran anahtar göndermedi ve sunucunun kendi anahtarı bu adreste paylaşılmıyor (§2) |
 | `openlog refused the request` | anahtarın rolü endpoint'e izin vermiyor veya organizasyonda bu özellik yok (SLO'lar postgres auth modu ister) |
 | `cannot reach the openlog API at …` | `OPENLOG_MCP_API_URL` yanlış veya ulaşılamıyor; bu **temel** URL'dir, `/api/v1` olmadan |
 | `resource_exhausted` / `timeout` | sorgu organizasyonun ClickHouse limitlerine takıldı: daha kısa aralık, daha fazla filtre |

@@ -97,6 +97,14 @@ class _MembersTabState extends State<MembersTab> {
                 baseUrl: widget.session.baseUrl ?? '',
               ),
               if (c.created != null) _Created(controller: c),
+              if (c.revokedKeys.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    l.membersKeysRevoked(c.revokedKeys.join(', ')),
+                    key: const Key('members-keys-revoked'),
+                  ),
+                ),
               Text(l.membersTitle, style: theme.textTheme.titleSmall),
               for (final m in c.members)
                 _MemberRow(
@@ -336,6 +344,16 @@ class _MemberRow extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                // Only sent to those who manage members. Resetting it is for
+                // a browser session, like every change to an account.
+                if (member.twoFactor case final on?)
+                  Text(
+                    on ? l.twoFactorOn : l.twoFactorOff,
+                    key: Key('member-two-factor-${member.userId}'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
               ],
             ),
           ),

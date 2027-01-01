@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { currentOrgQuery, meQuery, renameOrg, setOrgLanguage, type OrgLanguage } from "@/api/account";
+import { currentOrgQuery, meQuery, renameOrg, requireTwoFactor, setOrgLanguage, type OrgLanguage } from "@/api/account";
 import { ErrorState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,11 @@ export function OrganizationSettings() {
 
   const language = useMutation({
     mutationFn: (l: OrgLanguage) => setOrgLanguage(l),
+    onSuccess: (next) => qc.setQueryData(currentOrgQuery().queryKey, next),
+  });
+
+  const factor = useMutation({
+    mutationFn: (required: boolean) => requireTwoFactor(required),
     onSuccess: (next) => qc.setQueryData(currentOrgQuery().queryKey, next),
   });
 
@@ -130,6 +135,25 @@ export function OrganizationSettings() {
           )}
           <FormError error={language.error} />
         </dd>
+        {o.two_factor_required !== undefined && (
+          <>
+            <dt className="text-muted-foreground">{t("settings.twoFactor.title")}</dt>
+            <dd className="flex flex-col gap-1">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={o.two_factor_required}
+                  disabled={!canEdit || factor.isPending}
+                  onChange={(e) => factor.mutate(e.target.checked)}
+                />
+                {t("settings.twoFactor.require")}
+              </label>
+              <p className="text-xs text-muted-foreground">{t("settings.twoFactor.requireHint")}</p>
+              <FormError error={factor.error} />
+            </dd>
+          </>
+        )}
       </dl>
     </SettingsSection>
     <SupportAccessSettings />

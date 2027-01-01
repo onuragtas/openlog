@@ -1537,6 +1537,90 @@ abstract class L {
   /// **'Wrong e-mail address or password.'**
   String get signInInvalid;
 
+  /// No description provided for @signInCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get signInCode;
+
+  /// No description provided for @signInCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Six digits, or one of your recovery codes.'**
+  String get signInCodeHint;
+
+  /// No description provided for @signInCodeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is right. Enter the code of your authenticator app.'**
+  String get signInCodeDescription;
+
+  /// No description provided for @signInCodeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get signInCodeBack;
+
+  /// No description provided for @signInCodeWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong code. Each code works once: wait for the next one and try again.'**
+  String get signInCodeWrong;
+
+  /// No description provided for @signInCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in took too long or had too many wrong codes. Enter your password again.'**
+  String get signInCodeExpired;
+
+  /// No description provided for @twoFactorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor sign-in'**
+  String get twoFactorTitle;
+
+  /// No description provided for @twoFactorOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor sign-in on'**
+  String get twoFactorOn;
+
+  /// No description provided for @twoFactorOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor sign-in off'**
+  String get twoFactorOff;
+
+  /// No description provided for @twoFactorStateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get twoFactorStateOn;
+
+  /// No description provided for @twoFactorStateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get twoFactorStateOff;
+
+  /// No description provided for @twoFactorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor sign-in required'**
+  String get twoFactorRequired;
+
+  /// No description provided for @twoFactorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'I have set it up'**
+  String get twoFactorRetry;
+
+  /// No description provided for @twoFactorGate.
+  ///
+  /// In en, this message translates to:
+  /// **'{org} requires two-factor sign-in. Set it up in a browser at {url}, under Settings → Security, then come back.'**
+  String twoFactorGate(String org, String url);
+
   /// No description provided for @signInRateLimited.
   ///
   /// In en, this message translates to:
@@ -4609,6 +4693,12 @@ abstract class L {
   /// **'Interval'**
   String get syntheticInterval;
 
+  /// No description provided for @syntheticSecretHeaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Headers with a hidden value'**
+  String get syntheticSecretHeaders;
+
   /// No description provided for @syntheticTimeout.
   ///
   /// In en, this message translates to:
@@ -5826,6 +5916,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'joined {when}'**
   String membersJoined(String when);
+
+  /// No description provided for @membersKeysRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys revoked, because the new role may not have them: {keys}'**
+  String membersKeysRevoked(String keys);
 
   /// No description provided for @membersRemove.
   ///
@@ -12061,6 +12157,12 @@ abstract class L {
   /// **'sensor, files'**
   String get securityRuleFiles;
 
+  /// No description provided for @securityRuleSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'sign-in to openlog'**
+  String get securityRuleSignIn;
+
   /// No description provided for @securityRuleHost.
   ///
   /// In en, this message translates to:
@@ -13020,6 +13122,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Latest run per scanner and scope'**
   String get securityScannerOthers;
+
+  /// No description provided for @roleSecurityReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Security reader'**
+  String get roleSecurityReader;
+
+  /// No description provided for @roleSecurityReaderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads what a viewer reads and the security findings, and changes nothing.'**
+  String get roleSecurityReaderHint;
 
   /// No description provided for @roleScanner.
   ///

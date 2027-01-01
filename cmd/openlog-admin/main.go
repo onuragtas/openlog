@@ -4,6 +4,7 @@
 //	openlog-admin bootstrap                    ensure the organization, owner and keys from OPENLOG_BOOTSTRAP_*
 //	openlog-admin create-owner --email E --org NAME [--tenant-id ID] [--name N] [--password-stdin] [--no-license-key]
 //	openlog-admin reset-password --email E [--password-stdin]
+//	openlog-admin reset-two-factor --email E
 //
 // Connection settings come from the environment (OPENLOG_POSTGRES_DSN,
 // OPENLOG_POSTGRES_PASSWORD; docs/contracts/config.md). Every command applies
@@ -38,6 +39,7 @@ const usage = `usage:
   openlog-admin bootstrap
   openlog-admin create-owner --email EMAIL --org NAME [--tenant-id ID] [--name NAME] [--password-stdin] [--no-license-key]
   openlog-admin reset-password --email EMAIL [--password-stdin]
+  openlog-admin reset-two-factor --email EMAIL
   openlog-admin storage status [--json]
 openlog-admin storage clean [--apply] [--json]
 `
@@ -74,7 +76,7 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, cmd string, a
 	case "storage":
 		// storage.go: ClickHouse, and for `clean` the settings row and the audit log; no PostgreSQL migrations.
 		return storageCommand(ctx, cfg, args, stdout)
-	case "migrate", "bootstrap", "create-owner", "reset-password":
+	case "migrate", "bootstrap", "create-owner", "reset-password", "reset-two-factor":
 	case "-h", "--help", "help":
 		fmt.Fprint(stdout, usage)
 		return nil
@@ -100,6 +102,8 @@ func run(ctx context.Context, cfg config.Config, log *slog.Logger, cmd string, a
 		return bootstrap(ctx, svc, cfg.Bootstrap, log, stdout)
 	case "create-owner":
 		return createOwner(ctx, svc, args, stdin, stdout)
+	case "reset-two-factor":
+		return resetTwoFactor(ctx, svc, args, stdout)
 	default:
 		return resetPassword(ctx, svc, args, stdin, stdout)
 	}
@@ -243,5 +247,26 @@ func resetPassword(ctx context.Context, svc *auth.Service, args []string, stdin 
 	} else {
 		fmt.Fprintf(stdout, "password for %s reset; all sessions revoked\n", auth.NormalizeEmail(*email))
 	}
+	return nil
+}
+
+// resetTwoFactor is the way back in for somebody who lost their phone and their recovery codes and whom no administrator can help.
+func resetTwoFactor(ctx context.Context, svc *auth.Service, args []string, stdout io.Writer) error {
+	fs := flag.NewFlagSet("reset-two-factor", flag.ContinueOnError)
+	email := fs.String("email", "", "user email (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *email == "" {
+		fs.Usage()
+		return errors.New("--email is required")
+	}
+	if err := svc.ResetTwoFactor(ctx, *email); err != nil {
+		if errors.Is(err, auth.ErrNotFound) {
+			return fmt.Errorf("no user %s with two-factor sign-in", *email)
+		}
+		return err
+	}
+	fmt.Fprintf(stdout, "two-factor sign-in of %s is off; they sign in with the password alone until they set it up again\n", auth.NormalizeEmail(*email))
 	return nil
 }

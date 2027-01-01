@@ -225,8 +225,8 @@ func closedByPeer(err error) bool {
 //
 // The caller's own "Authorization: Bearer <key>" is used for every tool call of that session, so one
 // deployment serves many organizations without ever mixing them; OPENLOG_MCP_API_KEY is only the
-// fallback for requests that bring no key. A request with neither is refused here, before a session
-// starts, instead of being sent to the API without credentials.
+// fallback for requests that bring no key, and only where Config.SharesKey allows it. A request without
+// a usable key is refused here, before a session starts, instead of being sent to the API without credentials.
 func (s *Service) HTTPHandler() http.Handler {
 	streamable := mcpsdk.NewStreamableHTTPHandler(func(r *http.Request) *mcpsdk.Server {
 		return s.Server(s.credsOf(r))
@@ -241,17 +241,24 @@ func (s *Service) HTTPHandler() http.Handler {
 	return version.Middleware(mux)
 }
 
-// credsOf reads the credentials of one HTTP request, falling back to the configured ones.
+// credsOf reads the credentials of one HTTP request, falling back to the configured ones where that is allowed.
 func (s *Service) credsOf(r *http.Request) Creds {
-	return s.client.Creds(bearer(r.Header.Get("Authorization")), r.Header.Get("X-Openlog-Org-Id"))
+	key := bearer(r.Header.Get("Authorization"))
+	if key == "" && !s.cfg.SharesKey() {
+		return Creds{}
+	}
+	return s.client.Creds(key, r.Header.Get("X-Openlog-Org-Id"))
 }
 
 func (s *Service) requireKey(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.credsOf(r).Key == "" {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="openlog"`)
-			writeJSONError(w, http.StatusUnauthorized, "unauthenticated",
-				"send an openlog API key as \"Authorization: Bearer ola_…\"")
+			msg := "send an openlog API key as \"Authorization: Bearer ola_…\""
+			if s.cfg.APIKey != "" {
+				msg += "; this server has a key of its own, but shares it only on a loopback address or with OPENLOG_MCP_SHARED_KEY=true"
+			}
+			writeJSONError(w, http.StatusUnauthorized, "unauthenticated", msg)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -281,6 +288,13 @@ func (s *Service) RunHTTP(ctx context.Context, addr string) error {
 		return err
 	}
 	s.log.Info("mcp server listening", "transport", TransportHTTP, "addr", ln.Addr().String(), "path", "/mcp", "api_url", s.cfg.APIURL)
+	switch {
+	case s.cfg.APIKey != "" && !s.cfg.SharesKey():
+		s.log.Warn("OPENLOG_MCP_API_KEY is not used for callers without a key of their own, because this address can be reached from other machines. "+
+			"Let clients send their own key, listen on 127.0.0.1, or set OPENLOG_MCP_SHARED_KEY=true", "addr", s.cfg.HTTPAddr)
+	case s.cfg.SharedKey && s.cfg.APIKey != "":
+		s.log.Warn("everybody who reaches this address reads with OPENLOG_MCP_API_KEY (OPENLOG_MCP_SHARED_KEY=true)", "addr", s.cfg.HTTPAddr)
+	}
 	errc := make(chan error, 1)
 	go func() {
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {

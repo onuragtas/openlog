@@ -34,7 +34,7 @@ installation.
 | `9464` | Prometheus metrics and health checks | Keep this one internal |
 
 For anything beyond a test, put a reverse proxy such as Caddy, nginx or Traefik in front of `8080` and `4318`, set
-`OPENLOG_COOKIE_SECURE=true`, and give agents `https://` endpoints.
+`OPENLOG_COOKIE_SECURE=true`, `OPENLOG_API_TRUSTED_PROXIES` to the address the proxy connects from ([why](sign-in.md#behind-a-proxy)), and give agents `https://` endpoints.
 
 ## 3. Monitor a host
 

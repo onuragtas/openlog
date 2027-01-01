@@ -421,6 +421,12 @@ class _SettingsBodyState extends State<SettingsBody>
                     session.organization?.name ?? '—',
                   ),
                   _row(context, l.homeRole, _roleName(l, me?.role)),
+                  if (me?.twoFactor case final tf?)
+                    _row(
+                      context,
+                      l.twoFactorTitle,
+                      tf.enabled ? l.twoFactorStateOn : l.twoFactorStateOff,
+                    ),
                 ],
               ),
             ),

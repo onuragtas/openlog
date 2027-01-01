@@ -11,6 +11,9 @@ import { formatTs } from "./fixtures";
 
 export const MOCK_EMAIL = "admin@openlog.local";
 export const MOCK_PASSWORD = "openlog-dev-password";
+/** The code the mock accepts as the second factor, and its secret. */
+export const MOCK_CODE = "123456";
+const MOCK_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 export const MOCK_API_KEY = "ola_mock-read-only-api-key";
 export const MOCK_INVITE_TOKEN = "oli_mock-invitation";
 export const MOCK_VERIFY_TOKEN = "olv_mock-verification";
@@ -20,7 +23,7 @@ const SESSION_KEY = "openlog.mock.session";
 
 const RANK: Record<Role, number> = { viewer: 1, member: 2, admin: 3, owner: 4 };
 /** Roles an API key may carry; "owner" is not one of them (D-133). */
-const KEY_ROLES: readonly string[] = ["viewer", "member", "admin", "findings_writer", "scanner"];
+const KEY_ROLES: readonly string[] = ["viewer", "member", "admin", "findings_writer", "scanner", "security_reader"];
 
 type Code = "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition";
 const STATUS: Record<Code, number> = {
@@ -143,9 +146,9 @@ function seed() {
       { id: MOCK_STAGING_ORG_ID, tenant_id: "staging", name: "Staging", role: "viewer", created_at: ago(12 * day), language: "" },
     ] as MockOrg[],
     members: [
-      { user_id: user.id, email: user.email, name: user.name, role: "owner", joined_at: ago(40 * day) },
-      { user_id: "7c1e2d9a-3b4f-4e5a-8b6c-000000000002", email: "grace@example.com", name: "Grace Hopper", role: "admin", joined_at: ago(30 * day) },
-      { user_id: "7c1e2d9a-3b4f-4e5a-8b6c-000000000003", email: "linus@example.com", name: "Linus", role: "viewer", joined_at: ago(3 * day) },
+      { user_id: user.id, email: user.email, name: user.name, role: "owner", joined_at: ago(40 * day), two_factor: false },
+      { user_id: "7c1e2d9a-3b4f-4e5a-8b6c-000000000002", email: "grace@example.com", name: "Grace Hopper", role: "admin", joined_at: ago(30 * day), two_factor: true },
+      { user_id: "7c1e2d9a-3b4f-4e5a-8b6c-000000000003", email: "linus@example.com", name: "Linus", role: "viewer", joined_at: ago(3 * day), two_factor: false },
     ] as Member[],
     invitations: [
       { id: "inv-1", email: "new@example.com", role: "member", invited_by_email: user.email, created_at: ago(day), expires_at: formatTs(now + 6 * day), expired: false, last_sent_at: null, send_count: 0 },
@@ -175,6 +178,8 @@ function seed() {
       { id: "s-3", created_at: ago(9 * day), last_seen_at: ago(20 * 60_000), expires_at: formatTs(now + 81 * day), ip: "203.0.113.44", user_agent: "openlog-mobile/1.0 (iOS 18.2)", current: false, kind: "device", device_name: "Onur's iPhone" },
     ] as Session[],
     seq: 100,
+    twoFactor: { enabled: false, pending: null as string | null, left: 0 },
+    twoFactorRequired: false,
   };
 }
 
@@ -210,6 +215,14 @@ export function setMockRole(role: Role): void {
 export function setMockEmailVerified(verified: boolean): void {
   db.user = { ...db.user, email_verified: verified };
 }
+
+/** The mock user's second factor, and whether the default organization lets nobody in without one (tests). */
+export function setMockTwoFactor(state: { enabled: boolean; required?: boolean }): void {
+  db.twoFactor = { enabled: state.enabled, pending: null, left: state.enabled ? 10 : 0 };
+  db.twoFactorRequired = state.required ?? false;
+}
+const recoveryCodes = () => Array.from({ length: 10 }, () => hex(16).replace(/(.{4})(?=.)/g, "$1-"));
+const blocked = () => db.twoFactorRequired && !db.twoFactor.enabled;
 
 const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("");
 const nextId = (prefix: string) => `${prefix}-${++db.seq}`;
@@ -273,9 +286,10 @@ function me(ctx: Ctx) {
     user: session ? db.user : null,
     // The bearer key of authenticate() is read-only (MOCK_API_KEY); sessions have no key.
     api_key: session ? null : { id: "ak-mock", name: "mock api key", role: "viewer" },
-    organization: { id: ctx.org.id, tenant_id: ctx.org.tenant_id, name: ctx.org.name },
-    role: ctx.role,
-    organizations: session ? db.orgs.map((o) => ({ id: o.id, tenant_id: o.tenant_id, name: o.name, role: o.role })) : [],
+    organization: blocked() ? null : { id: ctx.org.id, tenant_id: ctx.org.tenant_id, name: ctx.org.name },
+    role: blocked() ? null : ctx.role,
+    organizations: session ? db.orgs.map((o) => ({ id: o.id, tenant_id: o.tenant_id, name: o.name, role: o.role, two_factor_setup_required: blocked() })) : [],
+    two_factor: session ? { enabled: db.twoFactor.enabled, available: true, recovery_codes_left: db.twoFactor.left } : null,
     csrf_token: session ? mockAuth.get().csrf : null,
   };
 }
@@ -347,9 +361,58 @@ export const accountHandlers = [
     const { email, password } = await body<{ email: string; password: string }>(request);
     if (!email || !password) return fail("invalid_argument", "email and password are required");
     if (email.trim().toLowerCase() !== MOCK_EMAIL || password !== MOCK_PASSWORD) return fail("unauthenticated", "invalid email or password");
+    if (db.twoFactor.enabled) {
+      db.twoFactor.pending = `olq_${hex(48)}`;
+      return HttpResponse.json(
+        { error: { code: "two_factor_required", message: "enter the code of your authenticator app", pending_token: db.twoFactor.pending, expires_at: formatTs(Date.now() + 300_000) } },
+        { status: 401 },
+      );
+    }
     mockAuth.signIn();
     return HttpResponse.json(me({ org: db.orgs[0]!, role: db.orgs[0]!.role, kind: "session" }));
   }),
+
+  http.post(`${API}/auth/login/code`, async ({ request }) => {
+    const b = await body<{ pending_token: string; code: string }>(request);
+    if (!db.twoFactor.pending || b.pending_token !== db.twoFactor.pending) return fail("unauthenticated", "this sign-in has expired; enter your password again");
+    if (b.code !== MOCK_CODE) return HttpResponse.json({ error: { code: "two_factor_code_wrong", message: "wrong code" } }, { status: 401 });
+    db.twoFactor.pending = null;
+    mockAuth.signIn();
+    return HttpResponse.json(me({ org: db.orgs[0]!, role: db.orgs[0]!.role, kind: "session" }));
+  }),
+
+  http.post(`${API}/auth/two-factor`, sessionOnly(async (_ctx, { request }) => {
+    const b = await body<{ password: string }>(request);
+    if (b.password !== MOCK_PASSWORD) return fail("permission_denied", "current password is incorrect");
+    return HttpResponse.json({ secret: MOCK_SECRET, otpauth_uri: `otpauth://totp/openlog:${MOCK_EMAIL}?secret=${MOCK_SECRET}&issuer=openlog` });
+  })),
+
+  http.post(`${API}/auth/two-factor/confirm`, sessionOnly(async (_ctx, { request }) => {
+    const b = await body<{ code: string }>(request);
+    if (b.code !== MOCK_CODE) return fail("invalid_argument", "wrong code; check that the clock of the phone is right and try the next code");
+    db.twoFactor = { enabled: true, pending: null, left: 10 };
+    return HttpResponse.json({ recovery_codes: recoveryCodes() });
+  })),
+
+  http.post(`${API}/auth/two-factor/disable`, sessionOnly(async (_ctx, { request }) => {
+    const b = await body<{ password: string; code: string }>(request);
+    if (b.password !== MOCK_PASSWORD || b.code !== MOCK_CODE) return fail("permission_denied", "wrong code; wait for the next one and try again");
+    db.twoFactor = { enabled: false, pending: null, left: 0 };
+    return noContent();
+  })),
+
+  http.post(`${API}/auth/two-factor/recovery-codes`, sessionOnly(async (_ctx, { request }) => {
+    const b = await body<{ password: string; code: string }>(request);
+    if (b.password !== MOCK_PASSWORD || b.code !== MOCK_CODE) return fail("permission_denied", "wrong code; wait for the next one and try again");
+    return HttpResponse.json({ recovery_codes: recoveryCodes() });
+  })),
+
+  http.delete(`${API}/members/:userId/two-factor`, authed("admin", (_ctx, info) => {
+    const m = db.members.find((x) => x.user_id === param(info, "userId"));
+    if (!m?.two_factor) return fail("failed_precondition", "this member has no two-factor sign-in");
+    m.two_factor = false;
+    return noContent();
+  })),
 
   http.get(`${API}/auth/me`, authed(null, (ctx) => HttpResponse.json(me(ctx)))),
 
@@ -388,11 +451,15 @@ export const accountHandlers = [
     return noContent();
   })),
 
-  http.get(`${API}/orgs/current`, authed(null, (ctx) => HttpResponse.json({ ...ctx.org, role: ctx.role }))),
+  http.get(`${API}/orgs/current`, authed(null, (ctx) => HttpResponse.json({ ...ctx.org, role: ctx.role, two_factor_required: db.twoFactorRequired }))),
 
   http.patch(`${API}/orgs/current`, authed("admin", async (ctx, { request }) => {
-    const b = await body<{ name?: string; language?: string }>(request);
-    if (b.name === undefined && b.language === undefined) return fail("invalid_argument", "name or language is required");
+    const b = await body<{ name?: string; language?: string; two_factor_required?: boolean }>(request);
+    if (b.name === undefined && b.language === undefined && b.two_factor_required === undefined) return fail("invalid_argument", "name, language or two_factor_required is required");
+    if (b.two_factor_required !== undefined) {
+      if (b.two_factor_required && !db.twoFactor.enabled) return fail("failed_precondition", "set up two-factor sign-in for yourself first");
+      db.twoFactorRequired = b.two_factor_required;
+    }
     if (b.name !== undefined) {
       const name = b.name.trim();
       if (!name) return fail("invalid_argument", "name is required");
@@ -402,7 +469,7 @@ export const accountHandlers = [
       if (!["", "en", "tr"].includes(b.language)) return fail("invalid_argument", 'language must be one of "", en, tr');
       ctx.org.language = b.language as MockOrg["language"];
     }
-    return HttpResponse.json({ ...ctx.org, role: ctx.role });
+    return HttpResponse.json({ ...ctx.org, role: ctx.role, two_factor_required: db.twoFactorRequired });
   })),
 
   http.patch(`${API}/auth/me`, sessionOnly(async (ctx, { request }) => {
@@ -424,7 +491,9 @@ export const accountHandlers = [
       return fail("failed_precondition", "an organization must keep at least one owner");
     }
     target.role = role;
-    return noContent();
+    const revoked = db.apiKeys.filter((k) => k.created_by_user_id === target.user_id && !k.revoked_at && k.role !== "viewer" && RANK[role] < (k.role === "member" ? RANK.member : RANK.admin));
+    for (const k of revoked) k.revoked_at = formatTs(Date.now());
+    return HttpResponse.json({ revoked_api_keys: revoked });
   })),
 
   http.delete(`${API}/members/:userId`, sessionOnly((ctx, info) => {
@@ -527,11 +596,11 @@ export const accountHandlers = [
     if (!name) return fail("invalid_argument", "name is required");
     // An absent role means viewer, so older clients keep creating read-only keys; a writing one needs an admin or owner.
     const role = b.role ?? "viewer";
-    if (!KEY_ROLES.includes(role)) return fail("invalid_argument", "role must be one of viewer, member, admin, findings_writer, scanner");
+    if (!KEY_ROLES.includes(role)) return fail("invalid_argument", "role must be one of viewer, member, admin, findings_writer, scanner, security_reader");
     if (role !== "viewer" && RANK[ctx.role] < RANK.admin) return fail("permission_denied", `your role (${ctx.role}) does not allow creating a key that can write`);
     const key = `ola_${hex(48)}`;
     const api_key: ApiKey = {
-      id: nextId("ak"), name, prefix: key.slice(0, 12), role: role as ApiKeyRole, scope: role === "viewer" ? "read" : "write",
+      id: nextId("ak"), name, prefix: key.slice(0, 12), role: role as ApiKeyRole, scope: role === "viewer" || role === "security_reader" ? "read" : "write",
       created_by_user_id: db.user.id, created_by_email: db.user.email,
       created_at: formatTs(Date.now()), last_used_at: null, expires_at: b.expires_at ? formatTs(Date.parse(b.expires_at)) : null, revoked_at: null,
     };

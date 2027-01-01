@@ -41,11 +41,22 @@ istek başına `X-Openlog-Org-Id: <organization id>` header'ı ile birini seçer
 üyeliği kullanılır. Kullanıcının üyesi olmadığı bir organizasyonu gösteren header → `403`. API anahtarlarında header
 isteğe bağlıdır ve anahtarın organizasyonuyla eşleşmelidir. Hiç üyeliği olmayan, giriş yapmış bir kullanıcı telemetri endpoint'lerinde `403` alır.
 
-**Rate limit.** Başarısız parola kontrolleri (giriş, var olan bir kullanıcının daveti kabul etmesi, parola değişikliği)
-PostgreSQL'de (e-posta, istemci IP'si) başına sayılır; `OPENLOG_LOGIN_WINDOW` içinde `OPENLOG_LOGIN_MAX_FAILURES` kadar başarısızlıktan sonra
-istek, parola doğru olsa bile `429 resource_exhausted` alır. İstemci IP'si TCP karşı ucudur; karşı uç `OPENLOG_API_TRUSTED_PROXIES` içindeyse
-`X-Forwarded-For`'daki en sağdaki güvenilmeyen adımdır. Bilinmeyen e-postalar ve
-yanlış parolalar aynı sürede aynı `401`'i döner.
+**Giriş koruması (D-169).** Başarısız denemeler PostgreSQL'de, bütün api pod'ları için ortak olarak aynı anda üç şey için sayılır: tek yerden o hesap,
+her yerden o hesap ve bütün hesaplar için o adres. Sınırını aşan sayaç bir sonraki denemeyi geciktirir: önce 30 sn, sonra her seferinde iki katı, en çok
+`OPENLOG_LOGIN_WINDOW`; birincisi baştan o kadar bekletir. Sınırlar sırayla `OPENLOG_LOGIN_MAX_FAILURES`, aynısı ve beş katıdır; sayaçlar kendiliğinden
+iner. Bu sırada cevap, parola doğru olsa bile `429 resource_exhausted` olur. Deneme parolaya bakılmadan önce sayılır ve doğruysa geri verilir; satır
+kilitli olduğu için birkaç pod'da aynı anda yapılan denemeler de sınırı aşamaz.
+
+Hesabın son 90 günde giriş yaptığı yerin (`openlog_session_browser` cookie'siyle tanınan tarayıcı ya da adres; IPv6'da /64) yalnızca kendi sayacı vardır: başka yerlerden yapılan tahminler
+hesabın sahibini dışarıda bırakmaz. Parolayı değiştirmek ya da sıfırlamak bu yerleri unutturur. Cookie bir kimlik bilgisi değildir, yalnızca sayaçları ayırır. Geriye kalan: biri tahmin yürütürken yeni bir yerden giriş
+`OPENLOG_LOGIN_WINDOW` kadar sürebilir ve birden fazla kez denemek gerekebilir. Oturum içinde mevcut parolanın denetlenmesi (parola değişikliği, iki adımlı giriş ayarları) ayrı sayaçtadır.
+
+Bilinmeyen e-postalar ve yanlış parolalar aynı sürede aynı `401`'i, aynı koşulda aynı `429`'u döner. İstemci IP'si TCP karşı ucudur; karşı uç `OPENLOG_API_TRUSTED_PROXIES` içindeyse
+`X-Forwarded-For`'daki en sağdaki güvenilmeyen adımdır. Yönlendirme header'ı taşıyan ve o listede olmayan özel ya da loopback bir adresten gelen istekte
+adres başına sınır uygulanmaz, çünkü o proxy'nin arkasındaki herkesi durdururdu; api uyarı loglar.
+
+Başarısız giriş, hesabın her organizasyonunda `user.login_failed` olarak audit'e yazılır (`details.reason`: `password`, `two_factor_code` ya da `account_disabled`; `details.email`), hesap başına saatte en çok 20; sonuncusu
+`more_not_listed` der. Hesabı olmayan adres için organizasyonsuz ve ne yazıldığını içermeyen bir olay vardır (saatte en çok 100). Bulgular: [security.md](/tr/contracts/security) §4.
 
 `OPENLOG_AUTH_MODE=static` (geliştirme/testler): `OPENLOG_LICENSE_KEYS` içindeki lisans anahtarları sorgu
 endpoint'lerinde (`openlog-license-key` header'ı veya `Authorization: Bearer`) `viewer` olarak kimlik doğrular; telemetri endpoint'leri dışında yalnızca `GET /auth/config` ve
@@ -69,7 +80,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | APM hata gelen kutusu: durum/atanan kişi değiştirme (`PATCH /apm/errors/groups`), yorum yazma, **kendi** yorumlarını silme | | ✓ | ✓ | ✓ | ✓ |
 | Herhangi bir hata grubu yorumunu silme | | | ✓ | ✓ | ✓ |
 | Service level objective oluşturma, değiştirme ve silme (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
-| Güvenlik bulguları, istisnalar, kurallar ve ayarlar; okuma ve yazma (`/security/*`) | | | ✓ | ✓ | ✓ |
+| Güvenlik bulguları, istisnalar, kurallar ve ayarlar; okuma ve yazma (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` yalnızca okur) |
 | Tarayıcı sonucu gönderme (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (`findings_writer` da; `scanner` yalnızca elindeki taramanın) |
 | Neyin taranacağını seçme (`/security/scanner/settings`, `/options`, `/targets`), tarayıcı kurma ve kaldırma (`/codes`, `/scanners`) | | | ✓ | ✓ | |
 | `GET /integrations/settings` | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -101,6 +112,13 @@ operation` ve giriş yapmış kullanıcı için `your role (viewer) does not all
 Gövde `{"email": "…", "password": "…"}`. `200` oturum cookie'sini ayarlar ve **Me** nesnesini döner. Yanlış her
 e-posta/parola kombinasyonu için `401`, rate limit'e takılınca `429`.
 
+İki adımlı giriş açıksa doğru parola `two_factor_required` kodlu `401` ve
+`{"error": {"code": "two_factor_required", "message": "…", "pending_token": "olq_…", "expires_at": "…"}}` döner, oturum açılmaz. Eski bir istemci mesajı gösterir.
+
+### `POST /api/v1/auth/login/code` · `POST /api/v1/auth/device/code` (herkese açık) `{"pending_token", "code"}` {#post-api-v1-auth-login-code-·-post-api-v1-auth-device-code-public-pending-token-code}
+İkinci adım: `/auth/login` ve `/auth/device` gibi cevap verir. `code`, uygulamanın kodu ya da bir kurtarma kodudur. `401 two_factor_code_wrong`: başka bir kod dene; `401 unauthenticated`: giriş
+bitmiştir (beş dakika, beş deneme, kullanılmış, parola değişmiş, hesap kapatılmış) ve parolayla yeniden başlar. 5 yanlış koddan sonra `429`; parolalar gibi sayılır. `/auth/login`'den gelen token yalnızca ilk adreste, `/auth/device`'tan gelen yalnızca ikincisinde çalışır.
+
 ### `POST /api/v1/auth/signup` (herkese açık, `OPENLOG_SIGNUP_ENABLED=true`) {#post-api-v1-auth-signup-public-openlog-signup-enabled-true}
 Gövde `{"email", "password", "name", "organization_name", "captcha_token"?}` → `201` + cookie + **Me**. Sahibi yeni kullanıcı olan
 yeni bir organizasyon oluşturur (tenant id üretilir). Kapalıysa `403`, e-posta varsa `409`.
@@ -127,12 +145,15 @@ doğrulanmışsa veya e-posta yapılandırılmamışsa `409`, saatte 5 e-postada
 {"auth": "session", "user": {"id": "…", "email": "ada@example.com", "name": "Ada", "email_verified": true, "language": "auto"},
  "api_key": null, "organization": {"id": "…", "tenant_id": "default", "name": "Default"}, "role": "owner",
  "organizations": [{"id": "…", "tenant_id": "default", "name": "Default", "role": "owner"}],
- "csrf_token": "…"}
+ "csrf_token": "…",
+ "two_factor": {"enabled": true, "available": true, "recovery_codes_left": 10}}
 ```
 API anahtarlarında: `"auth": "api_key"`, `user`/`csrf_token` `null`, `organizations: []`, `api_key: {"id", "name", "role"}`
 (isteğin kimliğini doğrulayan anahtar) ve `role` = o anahtarın rolü: `viewer`, `member` veya `admin` (D-133).
 Oturumlarda `api_key` `null`'dır.
 `user.language` kullanıcının dil tercihidir: `"auto"` (tarayıcınınki) veya `"en"`/`"tr"` (D-095).
+`two_factor` çağıranın kendi ikinci adımıdır (API anahtarlarında `null`); `available`: kurulabilir. `organizations` içinde `two_factor_setup_required: true` olan kayıt, kullanıcıda olmayan bir ikinci adımı
+zorunlu tutar: bu oturum orada henüz işlem yapamaz; başka organizasyon kalmazsa `organization` `null` olur.
 
 ### `PATCH /api/v1/auth/me` `{"language": "auto" | "en" | "tr"}` {#patch-api-v1-auth-me-language-auto-en-tr}
 Giriş yapmış kullanıcılar web arayüzü ve kendilerine gönderilen e-postalar için kendi dillerini ayarlar → `200` **Me**. Web arayüzü tarayıcının dili yerine
@@ -144,20 +165,44 @@ Diğer değerler → `400`; API anahtarları → `403`. Audit: `user.language_ch
 Oturumu iptal eder ve cookie'yi temizler → `204`.
 
 ### `POST /api/v1/auth/password` {#post-api-v1-auth-password}
-Gövde `{"current_password", "new_password"}` → `204`; kullanıcının diğer oturumlarını iptal eder. Mevcut parola yanlışsa → `403`.
+Gövde `{"current_password", "new_password", "code"?}` → `204`; kullanıcının diğer oturumlarını iptal eder. Mevcut parola yanlışsa → `403`. İki adımlı giriş açıksa `code` da gerekir
+(yoksa `403 two_factor_code_required`).
+
+## İki adımlı giriş {#two-factor-sign-in}
+
+Hesap başına TOTP (RFC 6238: SHA-1, altı hane, 30 sn, bir adımlık saat farkı) ve on adet tek kullanımlık kurtarma kodu (D-169). Hepsi tarayıcı oturumu ister; API anahtarları ve cihaz oturumları `403` alır. Tek oturum açma (SSO) oturumlarından
+kod istenmez, parolası olmayan hesaplar kuramaz. Var olan API anahtarları ve oturumlar çalışmaya devam eder.
+
+- `POST /api/v1/auth/two-factor` `{"password"}` → `{"secret", "otpauth_uri"}`. Henüz hiçbir şey istenmez. Zaten açıksa ve sunucuda `OPENLOG_SECRETS_KEY` yoksa `409`.
+- `POST /api/v1/auth/two-factor/confirm` `{"code"}` → `{"recovery_codes": […]}`, bir kez gösterilir. Buradan sonra açıktır. Kurulum 30 dakika geçerlidir.
+- `POST /api/v1/auth/two-factor/disable` `{"password", "code"}` → `204`.
+- `POST /api/v1/auth/two-factor/recovery-codes` `{"password", "code"}` → yeni kodlar; eskileri biter.
+- `DELETE /api/v1/members/{user_id}/two-factor` → `204`: admin, ikinci adımını kaybeden üyeninkini kaldırır (owner için: owner). Başka bir organizasyonda da olan kişi için `409`, çünkü
+  hesap hepsi için tektir; operatörde `openlog-admin reset-two-factor --email` vardır.
+- `PATCH /api/v1/orgs/current` `{"two_factor_required": true}` (ikinci adımı olan ya da SSO ile giren, giriş yapmış admin veya owner): o andan sonra parolayla açılan oturumlar organizasyonda yalnızca
+  kullanıcının ikinci adımı varken işlem yapar (yoksa `403`). Daha eski oturumlar bitene kadar sürer.
+
+Bir kod bir kez çalışır: zaman adımı saklanır ve yalnızca daha sonrakiler kabul edilir. Gizli anahtar `OPENLOG_SECRETS_KEY` ile şifrelenir, kurtarma kodları hash olarak saklanır. Anahtar yoksa ya da başkaysa uygulamanın kodu
+`503` alır, kurtarma kodu yine çalışır. Audit, hesabın her organizasyonunda: `user.two_factor_enable`, `user.two_factor_disable`, `user.recovery_codes_renew`, `user.recovery_code_use`, `member.two_factor_reset`; `org.two_factor_requirement`.
 
 ## Organizasyon ve üyeler {#organization-and-members}
 
-### `GET /api/v1/orgs/current` · `PATCH /api/v1/orgs/current` `{"name"?, "language"?}` {#get-api-v1-orgs-current-·-patch-api-v1-orgs-current-name-language}
-`{"id", "tenant_id", "name", "role", "created_at", "language"}` (`role` = çağıranın rolü). `language` organizasyonun
+### `GET /api/v1/orgs/current` · `PATCH /api/v1/orgs/current` `{"name"?, "language"?, "two_factor_required"?}` {#get-api-v1-orgs-current-·-patch-api-v1-orgs-current-name-language}
+`{"id", "tenant_id", "name", "role", "created_at", "language", "two_factor_required"}` (`role` = çağıranın rolü). `language` organizasyonun
 varsayılan e-posta dilidir: `""` (yok), `"en"` veya `"tr"` (D-095). `PATCH` (admin, owner) en az bir alan ister; audit:
 `org.rename`, `org.language_change` (`details.from`/`to`).
 
 ### `GET /api/v1/members` {#get-api-v1-members}
-`{"members": [{"user_id", "email", "name", "role", "joined_at"}]}`
+`{"members": [{"user_id", "email", "name", "role", "joined_at", "two_factor"}]}`; `two_factor` (ikinci adımı var) yalnızca giriş yapmış admin ve owner'lar için
 
 ### `PATCH /api/v1/members/{user_id}` `{"role"}` · `DELETE /api/v1/members/{user_id}` {#patch-api-v1-members-user-id-role-·-delete-api-v1-members-user-id}
-`204`. Kullanıcı kendini her zaman çıkarabilir (ayrılma).
+`PATCH` → `200 {"revoked_api_keys": [API anahtarı]}` (eski sunucular: `204`), `DELETE` → `204`. Kullanıcı kendini her zaman çıkarabilir (ayrılma).
+
+Bir API anahtarı, oluşturanının rolü düşse de kendi rolünü korur. Bu yüzden rol düşünce, kişinin o organizasyonda oluşturduğu ve
+yeni rolün sahip olamayacağı anahtarlar aynı transaction içinde iptal edilir: `admin` altında `admin` anahtarları ve güvenlik verisi
+anahtarları (`findings_writer`, `scanner`, `security_reader`), `member` altında `member` anahtarları. Salt okunur
+`viewer` anahtarları kalır. SSO grupları ve SCIM ile gelen rol değişikliklerinde de aynıdır. Cevap anahtarları listeler, `member.role_change` audit
+olayı da (`details.revoked_api_keys` sayısı, `details.api_keys` adlarıdır).
 
 Değişiklikler **her API pod'unda anında** geçerli olur (D-046): oturumlar cache'lenmez, her istek oturumu ve seçili organizasyonun
 üyelik/rol bilgisini PostgreSQL'den okur. Bu yüzden çıkarılan kullanıcının o organizasyonla yaptığı sonraki istek
@@ -200,9 +245,9 @@ Audit: `invitation.resend`.
 ### `POST /api/v1/invitations/lookup` (herkese açık) `{"token"}` {#post-api-v1-invitations-lookup-public-token}
 `{"organization_name", "email", "role", "expires_at", "user_exists"}`; geçersiz, kullanılmış, iptal edilmiş veya süresi dolmuşsa `404`.
 
-### `POST /api/v1/invitations/accept` (herkese açık) `{"token", "password", "name"}` {#post-api-v1-invitations-accept-public-token-password-name}
+### `POST /api/v1/invitations/accept` (herkese açık) `{"token", "password", "name", "code"?}` {#post-api-v1-invitations-accept-public-token-password-name}
 Yeni kullanıcı: hesabı `password` ile oluşturur (politika: 8–256 karakter). Var olan kullanıcı (`user_exists`): `password`
-mevcut parolası olmalıdır. Üyeliği ekler, giriş yapar (cookie) ve kullanıcının varsayılan
+mevcut parolası olmalıdır, iki adımlı giriş açıksa `code` da gerekir (`403 two_factor_code_required`). Üyeliği ekler, giriş yapar (cookie) ve kullanıcının varsayılan
 organizasyonuyla **Me** döner (geçiş için `X-Openlog-Org-Id` gönder).
 
 ## Ingest lisans anahtarları {#ingest-license-keys}
@@ -340,14 +385,14 @@ Admin veya owner. `204` veya organizasyonda böyle bir dosya yoksa `404`. Audit:
 
 ### `GET /api/v1/api-keys` {#get-api-v1-api-keys}
 `{"api_keys": [{"id", "name", "prefix": "ola_…", "role": "viewer", "scope": "read", "created_by_user_id", "created_by_email", "created_at", "last_used_at", "expires_at", "revoked_at"}]}`
-`role` anahtarın neler yapabileceğidir (`viewer`, `member`, `admin`, `findings_writer` veya `scanner`; [Roller](#roles), D-133). `scope` bundan türetilir
-ve eski istemciler için tutulur: viewer anahtarı için `read`, member veya admin anahtarı için `write`.
+`role` anahtarın neler yapabileceğidir (`viewer`, `member`, `admin`, `findings_writer`, `scanner` veya `security_reader`; [Roller](#roles), D-133). `scope` bundan türetilir
+ve eski istemciler için tutulur: `viewer` ve `security_reader` anahtarı için `read`, diğerleri için `write`.
 
 ### `POST /api/v1/api-keys` `{"name", "role"?, "expires_at"?}` {#post-api-v1-api-keys-name-role-expires-at}
 `201 {"api_key": {…}, "key": "ola_…"}`: **bir kez gösterilir**. `expires_at` (isteğe bağlı) gelecekte olmalıdır.
 `role`, `viewer` (yoksa varsayılan budur, böylece eski istemciler salt okunur anahtar oluşturmaya devam eder), `member`,
-`admin`, `findings_writer` (tarayıcı sonucu gönderir, başka bir şey yapamaz; [security.md](/tr/contracts/security) §3) veya `scanner` (yalnızca `openlog-scanner` için, [scanner.md](/tr/contracts/scanner) §1) olur; başka her şey →
-`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner"). `viewer` üstündeki anahtar
+`admin`, `findings_writer` (tarayıcı sonucu gönderir, başka bir şey yapamaz; [security.md](/tr/contracts/security) §3), `scanner` (yalnızca `openlog-scanner` için, [scanner.md](/tr/contracts/scanner) §1) veya `security_reader` (viewer'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez; [security.md](/tr/contracts/security) §3) olur; başka her şey →
+`400 invalid_argument` ("role must be one of viewer, member, admin, findings_writer, scanner, security_reader"). `viewer` üstündeki anahtar
 admin veya owner ister ve kimse kendi rolünden daha yetenekli bir anahtar oluşturamaz
 (`403 permission_denied`). `api_key.create` audit kaydı `details.role` taşır.
 
@@ -2290,6 +2335,13 @@ sunucunun bir üye adına yaptığı istektir, bu yüzden korunur: `OPENLOG_SYNT
 yönlendirme sınırı ve yanıt boyutu sınırı ([config.md](/tr/contracts/config#synthetic-monitoring-api-allinone-d-132)). openlog'un kendi veritabanları ve iç portları
 ile bulut metadata servisi her durumda reddedilir (`error_kind` `blocked`); geçemeyen bir `json_path` beklentisi yanıttaki değeri yazmaz.
 
+**Gizli başlık değerleri.** Kimlik bilgisi taşıyabilen bir başlığın değeri yalnızca yazılır. Cevaptaki `headers` yalnızca bilinen zararsız başlıkları içerir (`Accept`, `Content-Type`, `User-Agent`,
+`X-Api-Version` gibi); ayarlı olan diğer her başlık, çağıranın rolü ne olursa olsun, değeri olmadan `secret_headers` içinde adıyla görünür. `PUT` isteğinde
+gönderilmeyen (ya da `""` gönderilen) gizli başlık saklanan değerini korur, gönderilen değer onun yerine geçer; `secret_headers` saklananlardan hangilerinin kalacağını söyler: yoksa hepsi kalır, `[]` hepsini kaldırır.
+Saklanan değer yeni bir yere gönderilmez: `url`'nin şeması, host'u ya da portu değişince (aynı host'ta `http`'den `https`'e geçiş dışında) değer yeniden girilene kadar onu korumak `400` ile reddedilir
+ve başka bir host'a yönlendirme gizli başlıklar olmadan izlenir. `OPENLOG_SECRETS_KEY` varsa değerler kontrole ve host'una bağlı olarak şifreli saklanır;
+yoksa API'de gizlenir ama olduğu gibi saklanır. Saklanan değeri çözülemeyen kontrol `error_kind` `request` ile başarısız olur ve nedenini söyler. `url` ve `body`, kontrolleri okuyabilen herkese görünür; oraya kimlik bilgisi yazma.
+
 Her çalışma ayrıca iki gauge veri noktası olarak yazılır, böylece **metrik alert kuralları** ([alerting.md](/tr/contracts/alerting)
 §2.2) ve dashboard'lar bir kontrolü diğer metrikler gibi izler ve 1 dakikalık rollup onu 395 gün tutar
 ([apm.md](/tr/contracts/apm) §8):
@@ -2324,7 +2376,7 @@ ve sonraki çalışmanın ne zaman olduğu. `summary=false` değilse liste, aral
 kontrol başına `summary` ekler; aralıkta çalışma yoksa `uptime` ve yüzdelikler `null`'dır.
 ```json
 {"checks": [{"id": "…", "name": "Checkout health", "type": "http", "enabled": true,
-  "url": "https://shop.example.com/health", "method": "GET", "headers": {}, "body": "",
+  "url": "https://shop.example.com/health", "method": "GET", "headers": {}, "secret_headers": ["Authorization"], "body": "",
   "expected_status": [200], "assertion_type": "contains", "assertion_path": "", "assertion_value": "ok",
   "target": "", "dns_record_type": "", "dns_expected": [], "tls_warning_days": 0,
   "timeout_ms": 10000, "interval_seconds": 300, "locations": ["local"],
@@ -2868,7 +2920,7 @@ organizasyonlar artık seçilemez, yani owner'lar onları burada görür ve ipta
 Çağıranın kişisel dışa aktarımları (en yeni 20) / yenisini isteme (`202 {"export": DataExport}`; biri bekliyor veya çalışıyorsa
 `409 failed_precondition`, 24 saatte 5'ten sonra `429`).
 
-### `POST /api/v1/account/delete` `{"confirm_email", "password"?}` {#post-api-v1-account-delete-confirm-email-password}
+### `POST /api/v1/account/delete` `{"confirm_email", "password"?, "code"?}` {#post-api-v1-account-delete-confirm-email-password}
 Çağıranın hesabını siler (`204`, oturum cookie'si temizlenir). `confirm_email` çağıranın adresi değilse `400`;
 çağıran bir organizasyonun tek owner'ıysa `409 failed_precondition` (mesaj onları adıyla söyler). Eski adrese onay
 e-postası; takma adla kurulum düzeyinde audit `user.delete`.
@@ -2891,7 +2943,7 @@ Tek dışa aktarım / ZIP arşivi (`application/zip`, `Content-Disposition: atta
 E-postayla gönderilen bağlantı üzerinden arşiv, `expires_at` zamanına kadar (bilinmeyen, süresi dolmuş veya silinmiş arşivler için `404`). Yanıtlar
 `Cache-Control: no-store` ve `Referrer-Policy: no-referrer` taşır.
 
-### `POST /api/v1/orgs/current/deletion` `{"confirm_name", "password"?}` (owner) {#post-api-v1-orgs-current-deletion-confirm-name-password-owner}
+### `POST /api/v1/orgs/current/deletion` `{"confirm_name", "password"?, "code"?}` (owner) {#post-api-v1-orgs-current-deletion-confirm-name-password-owner}
 Mevcut organizasyonun silinmesini zamanlar (`202 {"deletion": OrgDeletion}`): `confirm_name` organizasyon adına eşit olmalıdır (`400`),
 zaten zamanlanmışsa `409 already_exists`. Üyeler erişimi hemen kaybeder, lisans ve
 SCIM anahtarları iptal edilir; kesin silme `OPENLOG_ORG_DELETION_GRACE` sonrasında. Audit: `org.deletion_schedule`; owner'lara

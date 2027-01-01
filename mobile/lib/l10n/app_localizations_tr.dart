@@ -789,6 +789,53 @@ class LTr extends L {
   String get signInInvalid => 'E-posta veya parola hatalı.';
 
   @override
+  String get signInCode => 'Kod';
+
+  @override
+  String get signInCodeHint => 'Altı rakam ya da kurtarma kodlarından biri.';
+
+  @override
+  String get signInCodeDescription =>
+      'Parola doğru. Kimlik doğrulama uygulamandaki kodu gir.';
+
+  @override
+  String get signInCodeBack => 'Geri';
+
+  @override
+  String get signInCodeWrong =>
+      'Yanlış kod. Her kod bir kez çalışır: bir sonrakini bekleyip yeniden dene.';
+
+  @override
+  String get signInCodeExpired =>
+      'Bu giriş çok uzun sürdü ya da çok fazla yanlış kod girildi. Parolanı yeniden gir.';
+
+  @override
+  String get twoFactorTitle => 'İki adımlı giriş';
+
+  @override
+  String get twoFactorOn => 'İki adımlı giriş açık';
+
+  @override
+  String get twoFactorOff => 'İki adımlı giriş kapalı';
+
+  @override
+  String get twoFactorStateOn => 'Açık';
+
+  @override
+  String get twoFactorStateOff => 'Kapalı';
+
+  @override
+  String get twoFactorRequired => 'İki adımlı giriş zorunlu';
+
+  @override
+  String get twoFactorRetry => 'Kurdum';
+
+  @override
+  String twoFactorGate(String org, String url) {
+    return '$org iki adımlı giriş istiyor. Tarayıcıda $url adresinde, Ayarlar → Güvenlik altında kur, sonra geri gel.';
+  }
+
+  @override
   String get signInRateLimited =>
       'Çok fazla başarısız deneme. Birkaç dakika bekleyip tekrar deneyin.';
 
@@ -2540,6 +2587,9 @@ class LTr extends L {
   String get syntheticInterval => 'Aralık';
 
   @override
+  String get syntheticSecretHeaders => 'Değeri gizli başlıklar';
+
+  @override
   String get syntheticTimeout => 'Zaman aşımı';
 
   @override
@@ -3236,6 +3286,11 @@ class LTr extends L {
   @override
   String membersJoined(String when) {
     return 'katıldı $when';
+  }
+
+  @override
+  String membersKeysRevoked(String keys) {
+    return 'İptal edilen API anahtarları (yeni rol bunlara sahip olamaz): $keys';
   }
 
   @override
@@ -6761,6 +6816,9 @@ class LTr extends L {
   String get securityRuleFiles => 'sensör, dosyalar';
 
   @override
+  String get securityRuleSignIn => 'openlog girişi';
+
+  @override
   String get securityRuleHost => 'host\'un kendisi';
 
   @override
@@ -7376,6 +7434,13 @@ class LTr extends L {
 
   @override
   String get securityScannerOthers => 'Tarayıcı ve kapsam başına son çalışma';
+
+  @override
+  String get roleSecurityReader => 'Güvenlik okuyucu';
+
+  @override
+  String get roleSecurityReaderHint =>
+      'Viewer\'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez.';
 
   @override
   String get roleScanner => 'Tarayıcı';
