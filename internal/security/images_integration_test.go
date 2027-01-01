@@ -29,6 +29,9 @@ func TestContainerImages(t *testing.T) {
 		e.must(err)
 		var out []string
 		for _, f := range list {
+			if f.RuleID == "openlog.no-security-channel" {
+				continue // nobody set one up here
+			}
 			out = append(out, strings.TrimPrefix(f.RuleID, "openlog.image-")+"/"+f.Subject.Type+"/"+f.Subject.ID+"/"+f.Severity)
 		}
 		return strings.Join(out, " ")

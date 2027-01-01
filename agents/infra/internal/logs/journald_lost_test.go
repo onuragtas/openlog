@@ -15,7 +15,7 @@ import (
 func fakeJournal(t *testing.T, h *harness, cursor string) (empty func()) {
 	t.Helper()
 	bin := h.path("journalctl")
-	script := "#!/bin/sh\n[ -e " + h.path("empty") + " ] || printf '__CURSOR=" + cursor + "\\nMESSAGE=x\\n\\n'\ncase \"$*\" in *--follow*) exec sleep 60 ;; esac\n"
+	script := "#!/bin/sh\n[ -e " + h.path("empty") + " ] || printf '__CURSOR=" + cursor + "\\nMESSAGE=x\\n\\n'\ncase \"$*\" in *--follow*) exec sleep 60 ;; *) echo >> " + h.path("asked") + " ;; esac\n"
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -53,12 +53,17 @@ func TestAJournalThatWasEmptiedIsReported(t *testing.T) {
 		}
 		return n
 	}
-	time.Sleep(700 * time.Millisecond)
+	// Until it was looked for a few times, however slow the machine is.
+	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		if b, _ := os.ReadFile(h.path("asked")); len(b) >= 3 {
+			break
+		}
+	}
 	if lost() != 0 {
 		t.Fatalf("reported while the entry is there: %q", h.sink.bodies())
 	}
 	empty()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(30 * time.Second)
 	for lost() == 0 && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}

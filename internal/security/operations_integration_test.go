@@ -519,7 +519,7 @@ func TestCoverageTellsWhatIsWatched(t *testing.T) {
 		return c, areas
 	}
 	_, a := cover(CoverageInput{})
-	if a[AreaChannels].Reason != WhyNoChannel || a[AreaSensors].Reason != WhyNoHosts || a[AreaScanNetwork].Reason != WhyNoScanner || len(a) != 24 {
+	if a[AreaChannels].Reason != WhyNoChannel || a[AreaSensors].Reason != WhyNoHosts || a[AreaScanNetwork].Reason != WhyNoScanner || a[AreaOutside].Reason != WhyNotSet || len(a) != 25 {
 		t.Fatalf("an empty organization: %+v", a)
 	}
 	e.useChannels(e.channel("telegram"))
