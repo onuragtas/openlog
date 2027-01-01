@@ -64,7 +64,7 @@ it("shows who weakened the protection first when a message links to it, and undo
   const { user } = await open(`/security/coverage?change=${MOCK_CHANGE_IDS.rule}`);
   const rows = await screen.findAllByTestId("protection-change", {}, LONG);
   expect(rows[0]).toHaveAttribute("aria-current", "true");
-  expect(rows[0]).toHaveTextContent(/Rule switched off.*admin@openlog\.local · 192\.0\.2\.14.*2 channels were told/);
+  expect(rows[0]).toHaveTextContent(/Rule switched off: SSH password login after repeated failures.*admin@openlog\.local · 192\.0\.2\.14.*2 channels were told/);
   expect(rows[1]).toHaveTextContent(/<b>ops<\/b>.*API key terraform.*Nobody was told.*Cannot be undone here/);
   await user.click(within(rows[0]!).getByRole("button", { name: "Undo" }));
   await user.click(screen.getByRole("button", { name: "Yes, restore it" }));
@@ -100,7 +100,7 @@ it("lists the known ports, and expects a learned one", async () => {
   const { user } = await open("/security/learning");
   const rows = await screen.findAllByTestId("known-port", {}, LONG);
   expect(rows[2]).toHaveTextContent(/tcp > 32767.*postgres.*db-1/);
-  await user.click(within(rows[1]!).getByRole("button", { name: "This is expected" }));
+  await user.click(within(rows[1]!).getByRole("button", { name: "Expected" }));
   const form = within(screen.getByTestId("port-form"));
   expect(form.getByLabelText("Port")).toHaveValue(443);
   await user.selectOptions(form.getByLabelText("Host"), "All hosts");

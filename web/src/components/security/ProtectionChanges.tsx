@@ -11,25 +11,24 @@ import { LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { translateOptional } from "@/i18n/dynamic";
 import { useListState } from "@/lib/list";
-import { ruleText } from "@/lib/rule-text";
 import { SECURITY_PAGE_SIZES } from "@/lib/security";
 import { cn } from "@/lib/utils";
-import { SecurityLoadError, SecurityWrite } from "./parts";
+import { SecurityLoadError, SecurityWrite, useRuleName } from "./parts";
 
 const RULE_KINDS = ["rule_off", "rule_deleted", "rule_lowered", "strict_off", "learning_ended", "exception_wide"];
 
 /** What the change was about, in words where openlog knows some. */
-function changeName(c: SecurityProtectionChange, locale: string): string {
+function changeName(c: SecurityProtectionChange, ruleName: (id: string) => string): string {
   const name = c.name || c.target;
   if (c.kind === "learning_ended" && name === "*") return translateOptional("security.protection.everyRule", name);
   if (c.kind === "threshold_raised") return translateOptional(`security.severity.${name}`, name);
   if (c.kind === "identity_mode") return translateOptional(`security.protection.identityModes.${name}`, name);
-  return (RULE_KINDS.includes(c.kind) && ruleText(name, locale)?.title) || name;
+  return RULE_KINDS.includes(c.kind) ? ruleName(name) : name;
 }
 
 export function ProtectionChanges({ highlight }: { highlight?: string }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? "en";
+  const { t } = useTranslation();
+  const ruleName = useRuleName();
   const queryClient = useQueryClient();
   const list = useListState<"at">("at", "desc", 20, "SecurityProtection");
   const q = useQuery({ ...securityProtectionQuery({ limit: Math.min(list.state.limit, SECURITY_PAGE_SIZES.at(-1)!), offset: list.state.offset }), retry: false });
@@ -47,7 +46,7 @@ export function ProtectionChanges({ highlight }: { highlight?: string }) {
         <>
           <ul className="divide-y" data-testid="protection-changes">
             {q.data.changes.map((c) => {
-              const name = changeName(c, locale);
+              const name = changeName(c, ruleName);
               return (
                 <li
                   key={c.id}

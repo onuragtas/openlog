@@ -15,6 +15,7 @@ import { findingTitle, ruleText } from "@/lib/rule-text";
 import { dateInDays, exceptionExpiry, EXCEPTION_PRESETS, MAX_EXCEPTION_DAYS } from "@/lib/security";
 import { ruleNamed, wideScope, type PatternScope } from "@/lib/security-operations";
 import { useLearningHosts } from "./ExpectedForm";
+import { useRuleName } from "./parts";
 
 const TYPING_MS = 400;
 
@@ -22,6 +23,7 @@ export function PatternForm({ start, onDone, onCancel }: { start?: PatternScope;
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const id = useId();
+  const ruleName = useRuleName();
   const queryClient = useQueryClient();
   const me = useMe();
   const members = useQuery({ ...membersQuery(), retry: false });
@@ -79,7 +81,7 @@ export function PatternForm({ start, onDone, onCancel }: { start?: PatternScope;
     >
       <p className="text-sm text-muted-foreground">{t("security.patterns.formIntro", { count: MAX_EXCEPTION_DAYS })}</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id={`${id}-rule`} label={t("security.detail.rule")} hint={ruleText(scope.rule_id, locale)?.title ?? t("security.patterns.ruleHint")} error={errors.rule}>
+        <Field id={`${id}-rule`} label={t("security.detail.rule")} hint={ruleName(scope.rule_id) === scope.rule_id ? t("security.patterns.ruleHint") : ruleName(scope.rule_id)} error={errors.rule}>
           <Input id={`${id}-rule`} list={`${id}-rules`} maxLength={200} className="font-mono" autoCapitalize="off" spellCheck={false} value={form.rule_id} onChange={(e) => set({ rule_id: e.target.value })} {...describedBy(`${id}-rule`, errors.rule, t("security.patterns.ruleHint"))} />
           <datalist id={`${id}-rules`}>
             {(rules.data?.rules ?? []).map((r) => (

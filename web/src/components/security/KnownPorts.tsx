@@ -125,7 +125,7 @@ export function KnownPorts({ hostId }: { hostId: string }) {
             <TableBody>
               {q.data.ports.map((p) => (
                 <TableRow key={p.id} data-testid="known-port">
-                  <TableCell className="font-mono">{portText(p)}</TableCell>
+                  <TableCell className="font-mono whitespace-nowrap">{portText(p)}</TableCell>
                   <TableCell label={t("security.ports.program")} className="max-w-96 [overflow-wrap:anywhere]">
                     <span className="font-mono">{portProgram(p.program) || t("security.ports.unknownProgram")}</span>
                     {p.note && <span className="block text-xs text-muted-foreground">{p.note}</span>}
@@ -142,10 +142,10 @@ export function KnownPorts({ hostId }: { hostId: string }) {
                   </TableCell>
                   <TableCell>
                     <SecurityWrite>
-                      <div className="flex flex-wrap justify-end gap-2 max-md:justify-start">
+                      <div className="flex justify-end gap-2 max-md:flex-wrap max-md:justify-start">
                         {p.state !== "expected" && p.program && (
                           <Button type="button" size="sm" variant="outline" onClick={() => setAdding({ host_id: p.host_id, protocol: p.protocol, port: p.port, program: p.program })}>
-                            {t("security.learning.thisIsExpected")}
+                            {t("security.learning.markExpected")}
                           </Button>
                         )}
                         <ConfirmAction

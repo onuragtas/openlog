@@ -11,15 +11,14 @@ import { LoadingState } from "@/components/StateViews";
 import { Button } from "@/components/ui/button";
 import { translateOptional } from "@/i18n/dynamic";
 import { useListState } from "@/lib/list";
-import { ruleText } from "@/lib/rule-text";
 import { SECURITY_PAGE_SIZES } from "@/lib/security";
 import type { ExceptionState } from "./ExceptionsList";
-import { OutsideText, SecurityLoadError, SecurityWrite } from "./parts";
+import { OutsideText, SecurityLoadError, SecurityWrite, useRuleName } from "./parts";
 import { PatternForm } from "./PatternForm";
 
 export function ExceptionPatterns({ state }: { state: ExceptionState }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? "en";
+  const { t } = useTranslation();
+  const ruleName = useRuleName();
   const queryClient = useQueryClient();
   const active = useListState<"expires">("expires", "asc", 50, "SecurityPatterns");
   const ended = useListState<"expires">("expires", "asc", 50, "SecurityPatternsEnded");
@@ -65,7 +64,7 @@ export function ExceptionPatterns({ state }: { state: ExceptionState }) {
             {q.data.patterns.map((p) => (
               <li key={p.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 text-sm" data-testid="exception-pattern">
                 <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-                  <p className="font-medium [overflow-wrap:anywhere]">{ruleText(p.rule_id, locale)?.title ?? p.rule_id}</p>
+                  <p className="font-medium [overflow-wrap:anywhere]">{ruleName(p.rule_id)}</p>
                   <p className="[overflow-wrap:anywhere]">
                     {p.host_id ? p.host_name || p.host_id : t("security.learning.allHosts")} · {p.item === "*" ? t("security.patterns.anything") : <span className="font-mono">{p.item}</span>}
                   </p>
