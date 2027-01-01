@@ -163,6 +163,7 @@ Geliştirme yardımcıları (kaynağı geçici bir dizine kopyalar, resmi imajı
 | `openlog.transaction_tracer.max_memory_kb` | `4096` | all | |
 | `openlog.log_level` | `warning` | all | `off`, `error`, `warning`, `info`, `debug`; PHP hata logu, süreç başına dakikada en fazla 10 satır |
 | `openlog.userland_hooks` | `1` | system | `0` = lean modu: fcall observer (PHP 8) / `zend_execute_ex` override (7.x) yok, böylece motorun çağrı başına observer maliyeti kalkar; yalnızca dahili fonksiyonlar enstrümante edilir (PDO, mysqli, pgsql, phpredis, curl, stream'ler, sleep). Kaybedilenler: framework route adları, framework'ün raporladığı exception'lar, Predis, uzun ömürlü worker transaction'ları; yakalanmamış exception'lar fatal error'dan kaydedilir. Bkz. "Ek yük" |
+| `openlog.report_packages` | `1` | system | Composer paketlerinin adlarını ve sürümlerini başlangıçta bir kez gönder; bilinen açıklar bununla bulunur ([ne gönderilir](/tr/contracts/apm#_14-application-libraries)) |
 
 PHP fonksiyonları (log korelasyonu, özel adlandırma): `openlog\trace_id(): string`, `openlog\span_id(): string`,
 `openlog\traceparent(): string`, `openlog\set_transaction_name(string $name): bool`, `openlog\is_sampled(): bool`,

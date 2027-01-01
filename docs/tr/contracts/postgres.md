@@ -466,6 +466,9 @@ kataloğudur ve her sync'te bütünüyle değiştirilir. `vulnerability_epss`, d
 EPSS skorlarını tutar. Sync'leri, `vulnerability_sync`'in kaynağı `kev` ve `epss`, ekosistemi boş olan satırlarıdır. `vulnerability_sync.succeeded_at`
 hatasız son sync'tir; başarısız olan, `count`'u ve saklananı korur.
 
+`0117_vuln_app_packages`, `vulnerability_app_packages` tablosunu ekler: son tam eşitlemenin ekosistem başına aradığı uygulama kütüphaneleri ([apm.md](/tr/contracts/apm) §14). Yalnızca
+adlar vardır ve yine `org_id` yoktur. Duyurular `vulnerabilities` içinde `osv-apps` kaynağıyla durur; kimsenin kullanmadığı kütüphaneninki saklanmaz.
+
 `0110_alert_inventory_change`, `alert_rules_type_check`'i `inventory_change` ile genişletir (alerting.md §2.13).
 
 ## Güvenlik bulguları (`0112_security_findings`, `0113_security_notifications`) {#security-findings-0112-security-findings-0113-security-notifications}

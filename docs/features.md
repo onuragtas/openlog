@@ -390,6 +390,10 @@ network, then severity, with EPSS deciding between equals. Where openlog cannot 
 
 One advisory: which hosts have it, which package, and the installed version next to the fixed one.
 
+**Libraries of applications** does the same for the libraries inside your services: npm, Go, Composer and PyPI, reported by the Node.js, Go, PHP and Python agents. Libraries the
+agent saw in use come before those that are only installed. Java, .NET and the other agents do not report libraries yet. See
+[Application libraries](contracts/apm.md#_14-application-libraries).
+
 ---
 
 ## Logs
@@ -487,6 +491,9 @@ Rules over the system logs of your hosts find logins from new addresses, guessed
 suspicious commands. Results of your own scanners come in over the API, as SARIF or JSON. Every finding has a severity, a fix target, an owner and a history;
 accepting a risk always has an end date. Severe events reach your alert channels at once, the rest once a day. Admins and owners only. The hosts must send
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
+
+**Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
+nothing watches says "Not monitored".
 
 ## Alerts
 

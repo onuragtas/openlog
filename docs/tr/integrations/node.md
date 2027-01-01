@@ -78,6 +78,7 @@ gerekir (`import-in-the-middle`). `--require` veya `start()` ile yalnızca `requ
 | `OPENLOG_INFRA_STATE_DIR` | `infraStateDir` | `/var/lib/openlog-infra-agent` | Altyapı ajanının ürettiği host id'yi sakladığı yer |
 | `OPENLOG_STATE_DIR` | `stateDir` | kullanıcı önbellek dizini `/openlog` | Bu ajanın ürettiği host id'yi sakladığı yer (son çare) |
 | `OPENLOG_RUNTIME_METRICS` | `runtimeMetrics` | `true` | Node.js runtime metrikleri |
+| `OPENLOG_REPORT_PACKAGES` | `reportPackages` | `true` | Kurulu npm paketlerinin adlarını ve sürümlerini başlangıçta bir kez gönder; bilinen açıklar bununla bulunur ([ne gönderilir](/tr/contracts/apm#_14-application-libraries)) |
 | `OPENLOG_PROFILING` | `profiling` | `false` | Sürekli CPU profilleme, bkz. [Profilleme](#profiling) |
 | `OPENLOG_PROFILE_INTERVAL` (Go süresi) | `profileIntervalMs` | `60s` | Her CPU profilinin kapsadığı süre |
 | `OPENLOG_METRIC_EXPORT_INTERVAL` (Go süresi; `OTEL_METRIC_EXPORT_INTERVAL` ms cinsinden) | `metricIntervalMs` | `60s` | Metrik export aralığı |

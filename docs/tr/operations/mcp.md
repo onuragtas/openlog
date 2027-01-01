@@ -18,7 +18,7 @@ Web arayüzünde **Settings → API keys** altından veya `openlog-admin bootstr
 
 Bir API key tek bir organizasyona aittir ve bir rol taşır: `viewer` (varsayılan), `member` veya
 `admin` ([api.md "Roles"](/tr/contracts/api#roles), D-133). Buradaki her araç yalnızca okuma endpoint'lerini çağırır, yani
-güvenlik bulguları dışındaki her şey için `viewer` anahtarı yeterlidir. `list_findings`, `get_finding` ve `finding_timeline` ise
+güvenlik araçları dışındaki her şey için `viewer` anahtarı yeterlidir. `list_findings`, `get_finding`, `finding_timeline`, `host_changes` ve `list_vulnerabilities` ise
 `security.read` ister; bu `admin` anahtarı demektir. `admin` anahtarı API üzerinden değişiklik de yapabilir; bu yüzden bunun için ayrı bir
 anahtar oluştur, bitiş tarihi ver ve paylaşılan yapılandırmaya koyma. Ingest lisans anahtarları
 (`olk_…`) API key **değildir** ve burada çalışmaz.

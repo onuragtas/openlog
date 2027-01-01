@@ -98,6 +98,7 @@ Precedence: **options > `OPENLOG_*` > `OTEL_*` > defaults**.
 | `OPENLOG_INFRA_STATE_DIR` | — | `/var/lib/openlog-infra-agent` | Where the infra agent persists a generated host id |
 | `OPENLOG_STATE_DIR` | — | user cache dir `/openlog` | Where this agent persists a generated host id (last resort) |
 | `OPENLOG_RUNTIME_METRICS` | `WithRuntimeMetrics` | `true` | Go runtime metrics |
+| `OPENLOG_REPORT_PACKAGES` | `WithReportPackages` | `true` | Send the names and versions of the modules in the binary once per start, to find known vulnerabilities in them ([what is sent](https://github.com/onuragtas/openlog/blob/master/docs/contracts/apm.md#14-application-libraries)) |
 | `OPENLOG_METRIC_EXPORT_INTERVAL` (`OTEL_METRIC_EXPORT_INTERVAL`, ms) | `WithMetricInterval` | `60s` | Metric export interval |
 | `OPENLOG_PROFILING` | `WithProfiling` | `true` | Continuous CPU profiling (HTTP protocol only). Set `false` when the process needs `net/http/pprof` |
 | `OPENLOG_PROFILE_INTERVAL` | `WithProfileInterval` | `60s` | How long each CPU profile covers, and how often one is sent (minimum 10s) |

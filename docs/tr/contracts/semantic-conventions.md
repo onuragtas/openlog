@@ -1203,7 +1203,7 @@ kontrol keşfedilmiş bir servise bağlanmaz ve yalnızca bu host'un `config.yam
 | `openlog.check.up` | Gauge, int | `1` | aynıları ve `0` iken `error.type` |
 
 `violations` `max_rows` değerinde durur ve `up` `0` iken gönderilmez. `error.type`; `sqlstate_<kod>`, `mysql_<numara>`, `timeout`, `connection`, `configuration`,
-`tls_ca_file`, `password_unavailable` ya da `superuser_refused` olur, hiçbir zaman veritabanı hatasının metni olmaz. Her çalışma tek örnek gönderir.
+`tls_ca_file`, `protocol`, `password_unavailable`, `superuser_refused` ya da `privileged_role_refused` olur, hiçbir zaman veritabanı hatasının metni olmaz. Her çalışma tek örnek gönderir.
 
 ## 7. Kubernetes (altyapı ajanı, M4, D-070, D-071) {#_7-kubernetes-infra-agent-m4-d-070-d-071}
 

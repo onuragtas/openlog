@@ -587,3 +587,58 @@ descriptors, context switches); .NET
 `nodejs.eventloop.*`, `v8js.*` (heap spaces, `v8js.gc.duration`, `v8js.resource.active`), `process.cpu.time`,
 `process.memory.usage`. All openlog agents authenticate with the `openlog-license-key` header and export OTLP/HTTP protobuf
 (gzip) by default.
+
+## 14. Application libraries
+
+A language agent sends the libraries of its process once per start, and openlog compares them with the advisories of [OSV](https://osv.dev) (D-164).
+This finds what the package list of a host cannot: a vulnerable library inside an application.
+
+| Agent | Ecosystem | Read from | "In use" means | When |
+|---|---|---|---|---|
+| Node.js | `npm` | npm's `node_modules/.package-lock.json`, pnpm's directory names, else each `package.json` | a file of it was loaded with `require()` | 30 s after the start |
+| Go | `Go` | the build information inside the binary; the toolchain is the module `stdlib` | always: what is listed is compiled in | at the start, from memory |
+| Python | `PyPI` | names of the `*.dist-info` and `*.egg-info` directories on `sys.path` | a module with the distribution's name is imported | 30 s after the start, and in each forked worker |
+| PHP | `Packagist` | Composer's `vendor/composer/installed.json` | not known | after the first request that loads Composer's autoloader, and when the file changes; for commands, after 5 s |
+
+**Not reported yet:** Java, .NET, Ruby, and everything that runs in a browser or on a phone. An application without a list has no findings, and that says nothing about it.
+
+### 14.1 The record
+
+One OTLP log record with the event name `app.packages` and the resource of the service:
+
+| Field | Value |
+|---|---|
+| body | string: a JSON array of `[name, version]`, or `[name, version, 1]` for a library in use |
+| `app.packages.ecosystem` | the OSV name: `npm`, `Go`, `PyPI`, `Packagist`. `Maven` and `NuGet` are stored and not matched |
+| `app.packages.truncated` | `true` when the list was cut. Libraries in use come first where the agent knows them |
+
+The processor stores it in `service_packages` instead of `logs`. It takes 5000 libraries and 1 MiB; the agents stop at 4000. A list from which nothing can be read is
+dropped and does not replace the one before. The PHP extension sends the list to the infra agent ([php-agent.md](php-agent.md) §2.4), which forwards it.
+
+### 14.2 What an agent must keep to
+
+- It never delays or breaks the start of the application: reading is late, bounded and off the main path, and a failure is a debug line.
+- It sends names and versions, and never a path, an environment value or the address of a registry. What does not look like a name and a version is left out, such
+  as pnpm's directory names for packages from a file, a git address or another registry. Go module paths begin with the name of a server, so modules of the application's own server, of an
+  address and of names such as `.internal` and `.corp` are left out.
+- Names of private packages are sent like any other. Who does not want that turns the list off: `OPENLOG_REPORT_PACKAGES=false`, for PHP `openlog.report_packages=0`.
+
+### 14.3 Matching
+
+The api leader matches every `OPENLOG_VULN_MATCH_INTERVAL` ([config.md](config.md)) and writes `service_vulnerabilities`, one row per service, library and flaw:
+
+- **Which lists count:** one per host, while that host sent a span of the service within 24 hours of the service's last one.
+- **Versions** follow the rules of the language: semantic versions, PEP 440, Composer. A branch such as `dev-main` is no version and is not matched.
+- **One flaw once:** GitHub's entry and the language project's name each other as aliases.
+- **Closing:** a finding closes when the service reports a list without the vulnerable version. A service that went silent closes nothing. Neither does an organization
+  with more than 2,000,000 libraries over all lists, of which the rest is not read.
+- **Order:** exploited in the wild, then in use, then severity, with EPSS between equals, as for hosts.
+
+Only advisories about libraries that some application uses are kept (`vulnerability_app_packages`, [postgres.md](postgres.md)). A library nobody used before is matched within about 6 hours.
+
+| Table | Key | Kept |
+|---|---|---|
+| `service_packages` (`0108`) | service, host, ecosystem | 365 days after the last start |
+| `service_vulnerabilities` (`0109`) | service, ecosystem, library, advisory | 90 days after it was last seen |
+
+Read with `GET /api/v1/apm/services/{service}/packages` and `GET /api/v1/service-vulnerabilities` ([api.md](api.md)).

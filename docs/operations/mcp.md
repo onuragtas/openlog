@@ -19,8 +19,8 @@ Create one in the web UI under **Settings → API keys**, or with `openlog-admin
 
 An API key belongs to one organization and carries a role — `viewer` (the default), `member` or
 `admin` ([api.md "Roles"](../contracts/api.md#roles), D-133). Every tool here only ever calls read
-endpoints, so a `viewer` key is enough for everything but security findings: `list_findings`, `get_finding` and
-`finding_timeline` need `security.read`, which is an `admin` key. An `admin` key can also change things through the
+endpoints, so a `viewer` key is enough for everything but the security tools: `list_findings`, `get_finding`,
+`finding_timeline`, `host_changes` and `list_vulnerabilities` need `security.read`, which is an `admin` key. An `admin` key can also change things through the
 API, so create a separate one for this, give it an expiry and keep it out of shared configuration. Ingest license keys
 (`olk_…`) are **not** API keys and do not work here.
 

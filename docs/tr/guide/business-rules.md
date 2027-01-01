@@ -44,7 +44,8 @@ GRANT SELECT (id, paid, created_at) ON shop.orders TO 'openlog_check'@'127.0.0.1
 GRANT SELECT (id, order_id) ON shop.payments TO 'openlog_check'@'127.0.0.1';
 ```
 
-Bu rolü başka hiçbir şey için kullanma. Agent, PostgreSQL superuser'ını reddeder.
+Bu rolü başka hiçbir şey için kullanma. Agent, PostgreSQL superuser'ını, sunucudaki dosyaları okuyan ya da başkalarının oturumunu kapatabilen rollerin üyelerini
+(`pg_read_server_files`, `pg_signal_backend`…) ve `root` gibi `SUPER`, `FILE` ya da yönetim yetkisi olan MySQL kullanıcısını reddeder.
 
 ### 2. Kontrolü host'ta tanımla {#_2-describe-the-check-on-the-host}
 
@@ -84,7 +85,7 @@ Sonra agent'ı yeniden başlat: `sudo systemctl restart openlog-infra-agent`.
 | `openlog.check.up` | `1`'in altında | kontrol çalışamadı. Bu alarm yoksa değişen bir tablo ya da parola "her şey yolunda" gibi görünür |
 
 Başarısız olan kontrol ihlal sayısı göndermez, çünkü `0` yalan olurdu. Nedenini `error.type` söyler: `sqlstate_42501` (PostgreSQL'in kodu), `mysql_1142` (MySQL'in
-hata numarası), `timeout`, `connection`, `password_unavailable` ya da `superuser_refused`.
+hata numarası), `timeout`, `connection`, `password_unavailable`, `superuser_refused` ya da `privileged_role_refused`.
 
 ## Host'tan çıkan {#what-leaves-the-host}
 

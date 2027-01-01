@@ -156,6 +156,13 @@ Nesne içindeki alan sırası önemli değildir (eklenti `seq`, `last` ve `dropp
 Forwarder (`pid`, `trace_id`) başına yeniden birleştirir ve `last` gelince veya **5 sn** sonra export eder; eksik trace'ler
 root span'de (root yoksa her span'de) `openlog.php.incomplete=true` alır.
 
+### 2.4 Composer paketleri {#_2-4-composer-packages}
+
+Trace'i olmayan, ayrı bir mesajdır: §2.1'deki gibi `v`, `pid` ve `resource`; `[ad, sürüm]` dizilerinden oluşan `packages`; liste tek datagram'a
+sığmadıysa `packages_truncated: true`. Geliştirme paketleri dışarıda kalır. Havuzun her başlangıcında tek bir süreç, Composer'ın autoloader'ını yükleyen
+transaction'dan sonra gönderir; `installed.json` değişince (5 dakikada bir bakılır) yeniden gönderir. Forwarder bunu
+[apm.md](/tr/contracts/apm) §14'teki gibi iletir ve değişmediği sürece 12 saat içinde tekrar göndermez.
+
 ## 3. Fonksiyon düzeyinde trace'ler (transaction tracer) {#_3-function-level-traces-transaction-tracer}
 
 - Eklenti, örneklenen her istek için userland fonksiyon çağrılarının **sınırlı bir segment ağacını** yalnızca bellekte kaydeder.
@@ -200,6 +207,7 @@ root span'de (root yoksa her span'de) `openlog.php.incomplete=true` alır.
 | `openlog.transaction_tracer.max_memory_kb` | `4096` |
 | `openlog.log_level` | `warning` (PHP error log'a, rate limit'li) |
 | `openlog.userland_hooks` | `1`. `0` (system): yalın mod; fcall observer / `zend_execute_ex` override yok, yalnızca dahili fonksiyonlar instrumente edilir (datastore'lar, HTTP client'ları, sleep); framework route adları, framework'ün bildirdiği exception'lar, Predis, uzun süre çalışan worker transaction'ları yok; yakalanmamış exception'lar fatal hatadan kaydedilir (`exception.type` = `E_ERROR`) |
+| `openlog.report_packages` | `1` (system): Composer paketlerinin adlarını ve sürümlerini gönder (§2.4) |
 
 Eklentinin öz metrikleri, yalnızca sıfır değilse her mesajın root span attribute'larında taşınır
 (`openlog.php.send_errors`, bu worker'ın önceki mesajından beri `openlog.php.dropped_messages`).

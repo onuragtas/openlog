@@ -468,6 +468,9 @@ stored advisories name, and not the hundreds of thousands the file has. Their sy
 and `epss` and an empty ecosystem. `vulnerability_sync.succeeded_at` is the last sync without an error; a failed one keeps `count` and what
 is stored.
 
+`0117_vuln_app_packages` adds `vulnerability_app_packages`: the application libraries the last complete sync looked for, by ecosystem ([apm.md](apm.md) §14). Names only, again
+without an `org_id`. Advisories about them are in `vulnerabilities` with source `osv-apps`; one about a library nobody uses is not kept.
+
 `0110_alert_inventory_change` extends `alert_rules_type_check` with `inventory_change` (alerting.md §2.13).
 
 ## Security findings (`0112_security_findings`, `0113_security_notifications`)

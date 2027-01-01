@@ -357,6 +357,10 @@ EPSS belirler. openlog'un bilemediği yerde "bilinmiyor" yazar, "hayır" değil.
 
 Tek bir bildirim: hangi makinelerde var, hangi pakette ve kurulu sürümün yanında düzeltilmiş sürüm.
 
+**Uygulamaların kütüphaneleri** aynısını servislerinin içindeki kütüphaneler için yapar: Node.js, Go, PHP ve Python agent'larının bildirdiği npm, Go, Composer ve PyPI paketleri. Agent'ın
+kullanımda gördüğü kütüphaneler, yalnızca kurulu olanlardan önce gelir. Java, .NET ve diğer agent'lar kütüphaneleri henüz bildirmiyor. Bkz.
+[Uygulama kütüphaneleri](/tr/contracts/apm#_14-application-libraries).
+
 ---
 
 ## Logs {#logs-1}
@@ -447,6 +451,9 @@ Host'larının sistem logları üzerindeki kurallar yeni adreslerden girişi, ta
 risk kabulünün her zaman bir bitiş tarihi olur. Ciddi olaylar alarm kanallarına anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
 journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
 [Güvenlik bulguları](/tr/contracts/security).
+
+**Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
+izlemediği maddede "İzlenmiyor" yazar.
 
 ## Alerts {#alerts}
 

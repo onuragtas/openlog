@@ -293,3 +293,36 @@ and sorts it lower. **It never hides it.**
 **Why so little.** A deployment is a new `service.version` in the traces, and traces need only the license key, which every application server has.
 Somebody who broke in can deploy, or can send one span with a new version, before or after the change. All that buys is a place further down among
 equals, with the label naming the deployment to check. The label covers a service and not one host: a release that has reached only another host counts too.
+
+## 11. Compliance view
+
+`GET /api/v1/security/compliance` lists controls of **CIS Controls v8** and **ISO/IEC 27001:2022 Annex A** by number, what in openlog watches a part of each, and what it
+found (D-164). Admin or owner.
+
+**It is a map, not an assessment.** A control also asks for processes and evidence that no telemetry has. openlog never says that a control is met, and no status here is a
+certification. The short descriptions are openlog's own; the controls themselves are in the two documents.
+
+| `status` | Meaning |
+|---|---|
+| `no_open_findings` | at least one check watches now, and nothing is open |
+| `open_findings` | something is open or acknowledged, also when the check that found it has stopped since |
+| `not_monitored` | no check watches now |
+
+Accepted risks are counted in `accepted` and do not open a control. Each control lists its checks, so a control that is watched by one of three shows which two are missing.
+`total` is the number of controls in the document: 153 and 93. Those that are not listed are not monitored.
+
+| Check | Watches while |
+|---|---|
+| `rule:<id>`, one per built-in rule (§4) | it is switched on, the rules ran without an error in the last hour, and a system log arrived in the last 24 hours |
+| `system_logs` | a host sent its system log in the last 24 hours |
+| `host_inventory` | a host sent an inventory in the last 24 hours |
+| `host_vulnerabilities`, `app_libraries` | the advisories were synced in the last 7 days, and there is a host with an inventory or a running service with a library list |
+| `scan_network`, `scan_web`, `scan_code`, `scan_image` | the latest run of a scanner for such a scope is complete, and it is not overdue or older than 35 days |
+
+When a check does not watch, `reason` is `disabled`, `no_data`, `failing` or `outdated`. One host, service or scope is enough for a check to watch: the view does not say that
+*every* host is covered.
+
+What a scan covers is taken from the prefix of its scope (`host:`, `network:`, `domain:`, `url:`, `repository:`, `image:`), else from the scanner when openlog knows it. Findings of your own rules
+and of scans that cannot be placed belong to no control; `unmapped_open` counts them.
+
+The map is `internal/security/compliance.go`. A new built-in rule has to be placed in it, or a test fails.

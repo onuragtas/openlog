@@ -44,7 +44,8 @@ GRANT SELECT (id, paid, created_at) ON shop.orders TO 'openlog_check'@'127.0.0.1
 GRANT SELECT (id, order_id) ON shop.payments TO 'openlog_check'@'127.0.0.1';
 ```
 
-Use this role for nothing else. The agent refuses a PostgreSQL superuser.
+Use this role for nothing else. The agent refuses a PostgreSQL superuser, a member of the roles that read server files or end sessions of others
+(`pg_read_server_files`, `pg_signal_backend`…), and a MySQL user with `SUPER`, `FILE` or an administration privilege such as `root`.
 
 ### 2. Describe the check on the host
 
@@ -84,7 +85,7 @@ Both are of the type **metric threshold**, grouped by `attr.openlog.check.name`,
 | `openlog.check.up` | below `1` | the check could not run. Without this alert, a changed table or password looks like "all is well" |
 
 A check that fails sends no number of violations, because `0` would be a lie. Its `error.type` says why: `sqlstate_42501` (PostgreSQL's code), `mysql_1142` (MySQL's
-error number), `timeout`, `connection`, `password_unavailable` or `superuser_refused`.
+error number), `timeout`, `connection`, `password_unavailable`, `superuser_refused` or `privileged_role_refused`.
 
 ## What leaves the host
 

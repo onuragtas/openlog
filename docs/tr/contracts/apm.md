@@ -586,3 +586,58 @@ descriptor'lar, context switch'ler); .NET
 `nodejs.eventloop.*`, `v8js.*` (heap space'ler, `v8js.gc.duration`, `v8js.resource.active`), `process.cpu.time`,
 `process.memory.usage`. Tüm openlog ajanları `openlog-license-key` header'ıyla kimlik doğrular ve varsayılan olarak OTLP/HTTP protobuf
 (gzip) export eder.
+
+## 14. Uygulama kütüphaneleri {#_14-application-libraries}
+
+Dil agent'ı, sürecinin kütüphanelerini her başlangıçta bir kez gönderir; openlog bunları [OSV](https://osv.dev) duyurularıyla karşılaştırır (D-164).
+Bu, host'un paket listesinin gösteremediğini bulur: uygulamanın içindeki açıklı kütüphaneyi.
+
+| Agent | Ekosistem | Nereden okur | "Kullanımda" ne demek | Ne zaman |
+|---|---|---|---|---|
+| Node.js | `npm` | npm'in `node_modules/.package-lock.json` dosyası, pnpm'in dizin adları, yoksa her `package.json` | bir dosyası `require()` ile yüklenmiş | başlangıçtan 30 sn sonra |
+| Go | `Go` | binary'nin içindeki derleme bilgisi; toolchain `stdlib` modülüdür | her zaman: listelenen derlenmiştir | başlangıçta, bellekten |
+| Python | `PyPI` | `sys.path` üzerindeki `*.dist-info` ve `*.egg-info` dizinlerinin adları | paketle aynı adlı bir modül import edilmiş | başlangıçtan 30 sn sonra ve fork edilen her worker'da |
+| PHP | `Packagist` | Composer'ın `vendor/composer/installed.json` dosyası | bilinmez | Composer'ın autoloader'ını yükleyen ilk istekten sonra ve dosya değişince; komutlarda 5 sn sonra |
+
+**Henüz bildirmeyenler:** Java, .NET, Ruby ve tarayıcıda ya da telefonda çalışan her şey. Listesi olmayan uygulamanın bulgusu da olmaz; bu, uygulama hakkında bir şey söylemez.
+
+### 14.1 Kayıt {#_14-1-the-record}
+
+Event adı `app.packages` olan, servisin resource'unu taşıyan tek bir OTLP log kaydı:
+
+| Alan | Değer |
+|---|---|
+| gövde | metin: `[ad, sürüm]` dizilerinden oluşan JSON dizisi; kullanımdaki kütüphane için `[ad, sürüm, 1]` |
+| `app.packages.ecosystem` | OSV'deki adı: `npm`, `Go`, `PyPI`, `Packagist`. `Maven` ve `NuGet` saklanır, eşlenmez |
+| `app.packages.truncated` | liste kesildiyse `true`. Agent'ın bildiği yerde kullanımdaki kütüphaneler öne gelir |
+
+Processor bunu `logs` yerine `service_packages` tablosuna yazar. 5000 kütüphane ve 1 MiB kabul eder; agent'lar 4000'de durur. Hiçbir şeyi okunamayan liste
+atılır ve öncekinin yerine geçmez. PHP eklentisi listeyi infra agent'a gönderir ([php-agent.md](/tr/contracts/php-agent) §2.4), o da iletir.
+
+### 14.2 Agent'ın uyması gerekenler {#_14-2-what-an-agent-must-keep-to}
+
+- Uygulamanın başlangıcını geciktirmez ve bozmaz: okuma geç, sınırlı ve ana akışın dışındadır; hata yalnızca bir debug satırıdır.
+- Ad ve sürüm gönderir; yol, ortam değişkeni değeri ya da registry adresi göndermez. Ada ve sürüme benzemeyen dışarıda kalır; örneğin dosyadan, git adresinden ya da
+  başka bir registry'den gelen paketlerin pnpm dizin adları. Go modül yolu bir sunucunun adıyla başlar; bu yüzden uygulamanın kendi sunucusundan, bir IP adresinden ya da
+  `.internal` ve `.corp` gibi adlardan gelen modüller dışarıda kalır.
+- Özel paketlerin adları diğerleri gibi gönderilir. Bunu istemeyen listeyi kapatır: `OPENLOG_REPORT_PACKAGES=false`, PHP'de `openlog.report_packages=0`.
+
+### 14.3 Eşleme {#_14-3-matching}
+
+API lideri her `OPENLOG_VULN_MATCH_INTERVAL` aralığında ([config.md](/tr/contracts/config)) eşler ve `service_vulnerabilities` tablosuna servis, kütüphane ve açık başına bir satır yazar:
+
+- **Hangi listeler sayılır:** host başına bir tane; o host, servisin son span'inden önceki 24 saat içinde servise ait span gönderdiyse.
+- **Sürümler** dilin kurallarına göre karşılaştırılır: semantic version, PEP 440, Composer. `dev-main` gibi bir branch sürüm değildir ve eşlenmez.
+- **Bir açık bir kez:** GitHub'ın kaydı ile dil projesinin kaydı birbirini alias olarak gösterir.
+- **Kapanma:** servis, açıklı sürümün olmadığı bir liste bildirince bulgu kapanır. Susan servis hiçbir şeyi kapatmaz. Tüm listelerinde 2.000.000'dan fazla kütüphane olan
+  organizasyonda da bulgu kapanmaz; fazlası okunmaz.
+- **Sıra:** host'lardaki gibi önce sahada istismar edilen, sonra kullanımda olan, sonra önem; eşitlikte EPSS.
+
+Yalnızca bir uygulamanın kullandığı kütüphanelerle ilgili duyurular saklanır (`vulnerability_app_packages`, [postgres.md](/tr/contracts/postgres)). Daha önce kimsenin kullanmadığı bir kütüphane yaklaşık 6 saat içinde eşlenir.
+
+| Tablo | Anahtar | Saklama |
+|---|---|---|
+| `service_packages` (`0108`) | servis, host, ekosistem | son başlangıçtan sonra 365 gün |
+| `service_vulnerabilities` (`0109`) | servis, ekosistem, kütüphane, duyuru | son görülmesinden sonra 90 gün |
+
+Okumak için `GET /api/v1/apm/services/{service}/packages` ve `GET /api/v1/service-vulnerabilities` ([api.md](/tr/contracts/api)).

@@ -1208,7 +1208,7 @@ bound to a discovered service, and it is configured in this host's `config.yaml`
 | `openlog.check.up` | Gauge, int | `1` | the same, and `error.type` when `0` |
 
 `violations` stops at `max_rows` and is missing while `up` is `0`. `error.type` is `sqlstate_<code>`, `mysql_<number>`, `timeout`, `connection`, `configuration`,
-`tls_ca_file`, `password_unavailable` or `superuser_refused`, and never the text of a database error. Each run sends one sample.
+`tls_ca_file`, `protocol`, `password_unavailable`, `superuser_refused` or `privileged_role_refused`, and never the text of a database error. Each run sends one sample.
 
 ## 7. Kubernetes (infra agent, M4, D-070, D-071)
 

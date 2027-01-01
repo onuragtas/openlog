@@ -2116,6 +2116,16 @@ Tek bir advisory'nin veya tek bir host'un bulguları: `host_name`, `package`, ku
 
 Advisory ayrıca tüm açık bulguları üzerinden ve sayfadan bağımsız olarak `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}` ve yukarıdaki cevapları döner: herhangi bir host'taki en ciddi severity ve en yüksek skor. Açık bulgusu olmayan advisory `404`'tür. Sonuncuyu aşan sayfa `findings` olmadan `200`'dür, çünkü advisory hâlâ vardır.
 
+### `GET /api/v1/service-vulnerabilities?service=&namespace=&environment=&ecosystem=&severity=&q=&sort=&dir=&limit=&offset=`
+
+Uygulama kütüphanelerindeki açık bulgular ([apm.md](/tr/contracts/apm) §14), ilk düzeltilecek olan en üstte. Agent kütüphaneyi kullanımda gördüyse `loaded` `yes`, yalnızca kurulu olduğu biliniyorsa
+`unknown` olur. `severity_counts`, diğer filtrelerden kalanların sayısıdır. `limit` 100, en çok 1000.
+
+### `GET /api/v1/apm/services/{service}/packages?namespace=&environment=&q=&sort=&dir=&limit=&offset=`
+
+Servisin şu anda çalıştığı kütüphaneler ve açık bulguları. `reports`, bunun hangi listelerden çıktığını söyler: host, runtime, başlangıç zamanı, listenin kesilip kesilmediği ve `matched`: openlog'da
+o ekosistemin duyuruları olup olmadığı. Rapor olmaması hiçbir şey gönderilmediği anlamına gelir, sorun olmadığı anlamına değil.
+
 ### `GET /api/v1/vulnerabilities/catalog/status` {#get-api-v1-vulnerabilities-catalog-status}
 Kataloğun ne tuttuğu ve her ekosistemin en son ne zaman eşitlendiği. Boş listeyi hiç eşitlenmemiş bir feed'den
 ayıran şey budur: `{"vulnerabilities": 61234, "affected_ranges": 98211, "ecosystems": 3,

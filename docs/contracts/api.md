@@ -2159,6 +2159,16 @@ The findings of one advisory, or of one host: `host_name`, `package`, the instal
 
 The advisory also answers `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}` and the answers above, over all of its open findings and whatever the page: the most serious severity and the highest score any host has. An advisory with no open finding is `404`. A page past the last one is `200` with no `findings`, because the advisory still exists.
 
+### `GET /api/v1/service-vulnerabilities?service=&namespace=&environment=&ecosystem=&severity=&q=&sort=&dir=&limit=&offset=`
+
+Open findings in the libraries of applications ([apm.md](apm.md) §14), what to fix first at the top. `loaded` is `yes` when the agent saw the library in use and `unknown` when it is only known to be
+installed. `severity_counts` are of what the other filters leave. `limit` 100, at most 1000.
+
+### `GET /api/v1/apm/services/{service}/packages?namespace=&environment=&q=&sort=&dir=&limit=&offset=`
+
+The libraries a service runs with now, with their open findings. `reports` names the lists it is made from: host, runtime, time of the start, whether the list was cut, and `matched`: whether
+openlog has advisories for the ecosystem. No reports means that nothing was sent, and not that nothing is wrong.
+
 ### `GET /api/v1/vulnerabilities/catalog/status`
 What the catalog holds and when each ecosystem was last synced. This is what tells an empty list apart from
 a feed that never synced: `{"vulnerabilities": 61234, "affected_ranges": 98211, "ecosystems": 3,

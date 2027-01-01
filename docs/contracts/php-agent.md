@@ -157,6 +157,13 @@ retry a part on `EAGAIN` for at most ~2 ms per message, never longer.
 The forwarder reassembles per (`pid`, `trace_id`) and exports when `last` arrives or after **5 s**; incomplete traces
 get `openlog.php.incomplete=true` on the root span (or on every span if the root is missing).
 
+### 2.4 Composer packages
+
+A message of its own, without a trace: `v`, `pid` and `resource` as in §2.1, `packages` as an array of `[name, version]`, and `packages_truncated: true` when
+the list did not fit into one datagram. Development packages are left out. One process per start of the pool sends it, after the transaction that
+loaded Composer's autoloader, and again when `installed.json` changes (looked at every 5 minutes). The forwarder sends it on as
+[apm.md](apm.md) §14 describes, and not again within 12 hours while it is unchanged.
+
 ## 3. Function-level traces (transaction tracer)
 
 - The extension records a **bounded segment tree** of userland function calls for every sampled request, in memory only.
@@ -201,6 +208,7 @@ get `openlog.php.incomplete=true` on the root span (or on every span if the root
 | `openlog.transaction_tracer.max_memory_kb` | `4096` |
 | `openlog.log_level` | `warning` (to the PHP error log, rate-limited) |
 | `openlog.userland_hooks` | `1`. `0` (system): lean mode — no fcall observer / `zend_execute_ex` override, only internal functions are instrumented (datastores, HTTP clients, sleep); no framework route names, no framework-reported exceptions, no Predis, no long-running worker transactions; uncaught exceptions are recorded from the fatal error (`exception.type` = `E_ERROR`) |
+| `openlog.report_packages` | `1` (system): send the names and versions of the Composer packages (§2.4) |
 
 Extension self-metrics are carried in each message's root span attributes only when non-zero
 (`openlog.php.send_errors`, `openlog.php.dropped_messages` since the previous message of this worker).

@@ -292,3 +292,36 @@ yanında adlandırır ve değişikliği daha aşağıda sıralar. **Hiçbir zama
 anahtarı yeter. İçeri giren biri deploy yapabilir ya da değişiklikten önce veya sonra yeni sürümlü tek bir span gönderebilir. Bunun kazandırdığı tek şey,
 eşitler arasında daha aşağıda bir yer ve kontrol edilecek deployment'ı söyleyen bir etikettir. Etiket tek bir host'u değil servisi kapsar: yalnızca başka bir
 host'a ulaşmış sürüm de sayılır.
+
+## 11. Uyum görünümü {#_11-compliance-view}
+
+`GET /api/v1/security/compliance`, **CIS Controls v8** ve **ISO/IEC 27001:2022 Ek A** maddelerini numarasıyla listeler: openlog'da her birinin bir kısmını neyin izlediğini ve ne
+bulduğunu gösterir (D-164). Yönetici ya da sahip ister.
+
+**Bu bir haritadır, denetim değildir.** Maddeler, hiçbir telemetride olmayan süreçleri ve kanıtları da ister. openlog hiçbir zaman bir maddenin karşılandığını söylemez; buradaki hiçbir
+durum sertifika değildir. Kısa açıklamalar openlog'un kendi ifadesidir; maddelerin kendisi iki belgededir.
+
+| `status` | Anlamı |
+|---|---|
+| `no_open_findings` | şu anda en az bir kontrol izliyor ve açık bulgu yok |
+| `open_findings` | açık ya da onaylanmış bulgu var; onu bulan kontrol sonradan durmuş olsa da |
+| `not_monitored` | şu anda hiçbir kontrol izlemiyor |
+
+Kabul edilen riskler `accepted` içinde sayılır ve maddeyi açık yapmaz. Her madde kontrollerini listeler; üç kontrolünden biri izleyen madde, eksik olan ikisini gösterir.
+`total` belgedeki madde sayısıdır: 153 ve 93. Listede olmayanlar izlenmiyor.
+
+| Kontrol | Ne zaman izler |
+|---|---|
+| `rule:<id>`, her yerleşik kural için bir tane (§4) | kural açık, kurallar son bir saatte hatasız çalışmış ve son 24 saatte sistem logu gelmiş |
+| `system_logs` | son 24 saatte bir host sistem logunu göndermiş |
+| `host_inventory` | son 24 saatte bir host envanter göndermiş |
+| `host_vulnerabilities`, `app_libraries` | duyurular son 7 günde eşitlenmiş; envanteri olan bir host ya da kütüphane listesi olan, çalışan bir servis var |
+| `scan_network`, `scan_web`, `scan_code`, `scan_image` | böyle bir kapsam için tarayıcının son çalışması tam, gecikmemiş ve 35 günden eski değil |
+
+Kontrol izlemiyorsa `reason` alanı `disabled`, `no_data`, `failing` ya da `outdated` olur. Bir kontrolün izlemesi için tek bir host, servis ya da kapsam yeter: görünüm *her* host'un
+kapsandığını söylemez.
+
+Taramanın neyi kapsadığı, kapsamının önekinden (`host:`, `network:`, `domain:`, `url:`, `repository:`, `image:`), yoksa openlog'un tanıdığı tarayıcının adından anlaşılır. Kendi
+kurallarının ve yerleştirilemeyen taramaların bulguları hiçbir maddeye girmez; `unmapped_open` bunları sayar.
+
+Harita `internal/security/compliance.go` dosyasındadır. Yeni bir yerleşik kural oraya yerleştirilmezse bir test hata verir.
