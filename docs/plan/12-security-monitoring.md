@@ -145,6 +145,23 @@ Yeni, isteğe bağlı bileşen: `openlog-security-agent` (`agents/security`). Ay
   bulguyu kapatamaz.
 - **Uyum görünümü:** bulguların CIS ve ISO 27001 teknik maddelerine eşlenmesi.
 
+### Faz 8 — Sunucunun sağlamlığı, inceleme ve özel kontroller
+
+Durum: **yapılıyor** (Ocak 2027). Kararlar D-172 – D-177.
+
+- **Sağlamlık (D-172):** sensör yalnız değişikliği değil, güvensiz durumu da bildirir: parolasız veritabanı, zayıf SSH ve sudo ayarı, değişmiş
+  sistem dosyası, webshell, çalışmayan yedek, desteği bitmiş işletim sistemi, okunmaması gereken yem dosya. Düzelince kendi kapanır.
+- **AI incelemesi (D-173):** organizasyonun kendi anahtarıyla, varsayılan kapalı. Salt okunur araçlarla bakar; karar yazar, hiçbir şeyi kapatamaz.
+- **Anlaşılır bildirim (D-174):** komut, süreç zinciri, oturum ve adres bilgisi; aynı saldırının bulguları tek kayıtta; Telegram'da onay düğmesi.
+- **Özel kontroller (D-175):** organizasyon kendi iş kuralını konsolda tanımlar: salt okunur SQL ile "olmaması gereken satırlar", hassas tabloya
+  uygulama dışından yazma, yem hesap ve tablo. Kod değişmez, tanım organizasyonun verisidir. Host sahibi kendi yapılandırmasında izin vermeden
+  konsoldan gelen SQL çalışmaz.
+- **DMARC ve program kökeni (D-176):** alan adı adına kimin e-posta gönderdiği; production'da çalışan programın CI'dan çıkıp çıkmadığı.
+- **Telegram'dan soru (D-177):** hesabını bağlamış kullanıcı AI incelemesine serbest soru sorar; aynı salt okunur araçlar ve günlük sınır.
+
+**Kabul:** temiz bir Ubuntu/Debian kurulumu sağlamlık bulgusu açmaz; özel kontrol sorgusu veritabanına yazamaz; log'a gizlenmiş bir talimat AI
+kararını değiştirmez.
+
 ## Tehdit modeli
 
 | Tehdit | Önlem |
