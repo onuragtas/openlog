@@ -14218,7 +14218,7 @@ components:
       type: object
       required: [status, error, last_run_at, duration_ms, row_count, truncated, value, rows, problems]
       properties:
-        status: { type: string, description: 'waiting (no result yet), silent (none for longer than two intervals), ok, violated or error' }
+        status: { type: string, description: 'waiting (no result yet), silent (none for longer than two intervals), no_log (a watch whose audit is on and whose log has never arrived), ok, violated or error' }
         error: { type: string, description: 'Code of a run that failed, such as sqlstate_42P01, mysql_1146, timeout or not_allowed' }
         error_text: { oneOf: [ { $ref: "#/components/schemas/SecurityCheckText" }, { type: "null" } ], description: What the code means }
         last_run_at: { type: [string, "null"], format: date-time }

@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -210,6 +211,9 @@ func New(o Options) *Manager {
 		s := &source{glob: f.Path, exclude: f.Exclude, attrs: f.Attributes}
 		if f.MultilineStart != "" {
 			s.multiline = regexp.MustCompile(f.MultilineStart)
+		}
+		for _, p := range f.IncludeLines {
+			s.include = append(s.include, regexp.MustCompile(p))
 		}
 		m.explicit = append(m.explicit, s)
 	}
@@ -585,6 +589,11 @@ func (m *Manager) updateFingerprint(t *tailer) {
 }
 
 func (m *Manager) emitFileRecord(t *tailer, line []byte, truncated bool) {
+	if len(t.src.include) > 0 && !slices.ContainsFunc(t.src.include, func(re *regexp.Regexp) bool { return re.Match(line) }) {
+		// It stays on the host, and counts as read.
+		m.batch.files[t.key] = fileCheckpoint{gen: t.gen, offset: t.commitOffset()}
+		return
+	}
 	body, trunc := sanitize(string(line), m.cfg.MaxLineBytes, m.cfg.MaskSecrets)
 	rec := &logspb.LogRecord{
 		ObservedTimeUnixNano: uint64(m.now().UnixNano()),

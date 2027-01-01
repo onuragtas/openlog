@@ -32,6 +32,7 @@ type source struct {
 	glob        string
 	exclude     []string
 	multiline   *regexp.Regexp
+	include     []*regexp.Regexp // logs.files include_lines: nil = every record
 	attrs       map[string]string
 	discoveryID string // set for discovery-driven sources
 	// Container json-file logs (containers.go): the container, its state when listed and the

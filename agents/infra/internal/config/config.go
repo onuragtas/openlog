@@ -227,10 +227,12 @@ func (m ContainerMatch) empty() bool {
 
 // LogFile is one file tailing input.
 type LogFile struct {
-	Path           string            `yaml:"path"`
-	Exclude        []string          `yaml:"exclude"`
-	MultilineStart string            `yaml:"multiline_start"`
-	Attributes     map[string]string `yaml:"attributes"`
+	Path           string   `yaml:"path"`
+	Exclude        []string `yaml:"exclude"`
+	MultilineStart string   `yaml:"multiline_start"`
+	// IncludeLines are regular expressions: when there are any, only records that match one of them leave the host.
+	IncludeLines []string          `yaml:"include_lines"`
+	Attributes   map[string]string `yaml:"attributes"`
 }
 
 // JournaldInput configures reading the systemd journal through journalctl.
@@ -520,6 +522,13 @@ func (l *LogsConfig) validate() []error {
 		if f.MultilineStart != "" {
 			if _, err := regexp.Compile(f.MultilineStart); err != nil {
 				add("logs.files[%d].multiline_start: %v", i, err)
+			}
+		}
+		for _, p := range f.IncludeLines {
+			if re, err := regexp.Compile(p); err != nil {
+				add("logs.files[%d].include_lines: %v", i, err)
+			} else if re.MatchString("") {
+				add("logs.files[%d].include_lines: %q matches every line", i, p)
 			}
 		}
 	}

@@ -4057,6 +4057,7 @@
   "securityCheckError": "Çalışmıyor",
   "securityCheckSilent": "Sustu",
   "securityCheckWaiting": "Henüz sonuç yok",
+  "securityCheckNoLog": "Log gelmiyor",
   "securityCheckWatch": "Veritabanı izlemesi",
   "securityCheckOnHost": "Sunucuda tanımlı",
   "securityCheckRows": "{count, plural, one{{count} satır} other{{count} satır}}",

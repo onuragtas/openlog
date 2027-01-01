@@ -330,6 +330,35 @@ func TestCopyTruncate(t *testing.T) {
 	}
 }
 
+// What does not match stays on the host, is not read again, and does not hide what comes after it.
+func TestOnlyMatchingLinesLeaveTheHost(t *testing.T) {
+	h := newHarness(t)
+	h.cfg.Files[0].IncludeLines = []string{`@shop .*AUDIT: `, `@shop .*connection authorized: `}
+	h.start()
+	h.write("var/log/app/a.log", "1 a@shop LOG:  AUDIT: x\n2 a@shop ERROR:  duplicate key\n3 a@shop STATEMENT:  insert into t values ('secret')\n4 a@other LOG:  AUDIT: y\n5 b@shop LOG:  connection authorized: z\n6 a@shop DETAIL:  Key (email)=(secret)\n")
+	h.tick(time.Second)
+	want := []string{"1 a@shop LOG:  AUDIT: x", "5 b@shop LOG:  connection authorized: z"}
+	if got := h.sink.bodies(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("bodies = %q", got)
+	}
+	h.m.flush()
+	all, err := os.ReadFile(h.path("var/log/app/a.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := h.m.committed[h.m.tailers[keys(h.m.tailers)[0]].key]; st.Offset != int64(len(all)) {
+		t.Errorf("committed offset = %d of %d", st.Offset, len(all))
+	}
+	h.stop()
+	h.sink.reset()
+	h.start()
+	h.write("var/log/app/a.log", "7 a@shop LOG:  AUDIT: again\n")
+	h.tick(time.Second)
+	if got := h.sink.bodies(); !reflect.DeepEqual(got, []string{"7 a@shop LOG:  AUDIT: again"}) {
+		t.Fatalf("after a restart = %q", got)
+	}
+}
+
 func TestMultilineAndMaxLine(t *testing.T) {
 	h := newHarness(t)
 	h.cfg.MaxLineBytes = 256

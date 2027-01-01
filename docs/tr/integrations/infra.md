@@ -327,7 +327,8 @@ maskelenerek çıkar. Agent ayrıca izlenen bir veritabanının denetim logunun 
 
 Loglar düz OTLP LogRecord olarak gönderilir (asla envanter event'i olarak değil). Alanlar ve attribute'lar için bkz. `semantic-conventions.md` §4.
 
-**Dosyalar** (`logs.files`): mutlak glob pattern'leri (`filepath.Match` sözdizimi; `**` yok), isteğe bağlı `exclude`, `multiline_start` ve `attributes`.
+**Dosyalar** (`logs.files`): mutlak glob pattern'leri (`filepath.Match` sözdizimi; `**` yok), isteğe bağlı `exclude`, `multiline_start`, `include_lines` ve `attributes`.
+- `include_lines` düzenli ifadelerdir. Varsa yalnız birine uyan kayıt sunucudan çıkar; kalanı orada okunur ve atılır. openlog'un görmesi gerekenden fazlasını içeren loglar için kullanın, örneğin bir veritabanınınki.
 - Dosyalar device + inode ve ilk 1 KiB'lerinin parmak izi ile tanınır (inode yeniden kullanımına karşı). Glob'lar 10 sn'de bir yeniden açılır.
 - Rename + create ile rotasyon: eski dosya, rename sonrası 5 sn boşta kalana kadar okunmaya devam eder, yeni dosya baştan okunur.
   copytruncate: okuma offset'inin altına küçülen bir dosya 0'dan yeniden okunur (kopya ile bir sonraki yoklamamız arasında yazılan satırlar kaybolabilir;

@@ -132,6 +132,9 @@ func checkResponse(c *security.Check) checkJSON {
 			out.State.Status = st.Status
 		}
 		out.State.LastLineAt = optTime(st.LastLineAt)
+		if out.State.Status == customcheck.StatusOK && c.Definition.Watch != nil && st.LastLineAt == nil {
+			out.State.Status = "no_log" // the audit is on, and nobody has seen a line of it: that is not clean
+		}
 	}
 	if c.Silent {
 		out.State.Status = "silent"

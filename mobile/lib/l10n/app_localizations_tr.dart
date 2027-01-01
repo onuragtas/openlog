@@ -7418,6 +7418,9 @@ class LTr extends L {
   String get securityCheckWaiting => 'Henüz sonuç yok';
 
   @override
+  String get securityCheckNoLog => 'Log gelmiyor';
+
+  @override
   String get securityCheckWatch => 'Veritabanı izlemesi';
 
   @override

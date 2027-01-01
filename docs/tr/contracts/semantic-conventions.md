@@ -466,7 +466,7 @@ geçmez. Geçersiz bir label deseni o container için gruplamayı kapatır (bir 
 | `containers.cri_sockets` | `[/run/containerd/containerd.sock, /run/k3s/containerd/containerd.sock, /var/run/crio/crio.sock]` | containerd / CRI-O'nun CRI (`runtime.v1`) socket'leri, `host.root_path` altında host yolları (`/var/run/…`, `/run/…` olarak da denenir); yanıt veren her socket'in container'ları Docker'ınkilere eklenir (id ile birleşim, Docker kazanır); Docker çalışırken CRI hataları yok sayılır; CRI servisi olmayan socket'e 5 dk boyunca tekrar sorulmaz; `[]` kapatır |
 | `containers.images` | `true` | çalışan Docker container'larının image'larında hangi paketler olduğunu image başına bir kez oku (`container_image`, §3); `false` = okuma |
 | `logs.enabled` | `true` | ana şalter; dosyalar, journald veya otomatik discovery yapılandırılmadıkça hiçbir şey okunmaz |
-| `logs.files[]` | `[]` | `path` (mutlak glob, `filepath.Match` sözdizimi, `**` yok), `exclude` (yol ve basename ile eşleştirilen glob'lar), `multiline_start` (kaydın ilk satırının regex'i), `attributes` (map) |
+| `logs.files[]` | `[]` | `path` (mutlak glob, `filepath.Match` sözdizimi, `**` yok), `exclude` (yol ve basename ile eşleştirilen glob'lar), `multiline_start` (kaydın ilk satırının regex'i), `include_lines` (regex'ler; yalnız birine uyan kayıtlar gönderilir), `attributes` (map) |
 | `logs.auto_from_discovery` | `false` | bulunan servislerin `log_paths` değerlerini tail et |
 | `logs.journald.enabled` | `false` | `journalctl -o export -f` çalıştır |
 | `logs.journald.journalctl_path` / `units` / `priority` | `journalctl` / `[]` / `""` | binary, `--unit` filtreleri, `--priority` (emerg..debug veya 0..7) |

@@ -333,7 +333,8 @@ whether the audit log of a watched database is still on. Requests are signed, an
 
 Logs are sent as plain OTLP LogRecords (never inventory events). See `semantic-conventions.md` §4 for fields and attributes.
 
-**Files** (`logs.files`): absolute glob patterns (`filepath.Match` syntax; no `**`), optional `exclude`, `multiline_start` and `attributes`.
+**Files** (`logs.files`): absolute glob patterns (`filepath.Match` syntax; no `**`), optional `exclude`, `multiline_start`, `include_lines` and `attributes`.
+- `include_lines` are regular expressions. When there are any, only a record that matches one of them leaves the host; the rest is read and dropped there. Use it for a log that holds more than openlog should get, such as that of a database.
 - Files are identified by device + inode plus a fingerprint of their first 1 KiB (guards against inode reuse). Globs are re-expanded every 10 s.
 - Rotation by rename + create: the old file keeps being read until it has been idle for 5 s after the rename, and the new file is read from its start.
   copytruncate: a file that shrinks below the read offset is read again from 0 (lines written between the copy and our next poll can be lost; a

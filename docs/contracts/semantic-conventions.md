@@ -468,7 +468,7 @@ passes a record that was not sent. An invalid label pattern disables grouping fo
 | `containers.cri_sockets` | `[/run/containerd/containerd.sock, /run/k3s/containerd/containerd.sock, /var/run/crio/crio.sock]` | CRI (`runtime.v1`) sockets of containerd / CRI-O, host paths under `host.root_path` (`/var/run/…` also tried as `/run/…`); containers of every answering socket are added to Docker's (union by id, Docker wins); CRI errors are ignored while Docker works; a socket without the CRI service is not asked again for 5 min; `[]` disables |
 | `containers.images` | `true` | read once per image which packages the images of running Docker containers contain (`container_image`, §3); `false` = not |
 | `logs.enabled` | `true` | master switch; nothing is read unless files, journald or auto discovery is configured |
-| `logs.files[]` | `[]` | `path` (absolute glob, `filepath.Match` syntax, no `**`), `exclude` (globs matched against the path and the basename), `multiline_start` (regex of a record's first line), `attributes` (map) |
+| `logs.files[]` | `[]` | `path` (absolute glob, `filepath.Match` syntax, no `**`), `exclude` (globs matched against the path and the basename), `multiline_start` (regex of a record's first line), `include_lines` (regexes; only records that match one are sent), `attributes` (map) |
 | `logs.auto_from_discovery` | `false` | tail `log_paths` of discovered services |
 | `logs.journald.enabled` | `false` | run `journalctl -o export -f` |
 | `logs.journald.journalctl_path` / `units` / `priority` | `journalctl` / `[]` / `""` | binary, `--unit` filters, `--priority` (emerg..debug or 0..7) |

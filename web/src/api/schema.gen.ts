@@ -9905,7 +9905,7 @@ export interface components {
             watch?: components["schemas"]["SecurityCheckWatch"];
         };
         SecurityCheckState: {
-            /** @description waiting (no result yet), silent (none for longer than two intervals), ok, violated or error */
+            /** @description waiting (no result yet), silent (none for longer than two intervals), no_log (a watch whose audit is on and whose log has never arrived), ok, violated or error */
             status: string;
             /** @description Code of a run that failed, such as sqlstate_42P01, mysql_1146, timeout or not_allowed */
             error: string;

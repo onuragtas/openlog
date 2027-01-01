@@ -140,6 +140,7 @@ logs:
     - path: /var/log/app/*.log
       exclude: ["*.gz"]
       multiline_start: '^\d{4}-'
+      include_lines: ['AUDIT: ', '^FATAL']
       attributes: { app: billing }
   journald: { enabled: true, units: [nginx.service], priority: warning }
 process_metrics: { top_n_cpu: 5, top_n_memory: 0 }

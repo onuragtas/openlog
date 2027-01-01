@@ -5473,7 +5473,7 @@ export const en = {
       types: { query: "Query", watch: "Database watch" },
       onHost: "Defined on the host",
       sqlOnHost: "The query is in a file on the host and is not sent to openlog.",
-      status: { waiting: "No result yet", silent: "Silent", ok: "Clean", violated: "Found something", error: "Does not run" },
+      status: { waiting: "No result yet", silent: "Silent", no_log: "No log arrives", ok: "Clean", violated: "Found something", error: "Does not run" },
       rows_one: "{{count}} row",
       rows_other: "{{count}} rows",
       moreRows_one: "more than {{count}} row",

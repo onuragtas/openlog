@@ -163,6 +163,15 @@ logs:
     - path: /var/log/postgresql/*.log     # MariaDB: /var/log/mysql/server_audit.log
 ```
 
+Böyle bir log openlog'un gerekenden fazlasını içerebilir: hata veren sorgunun metnini, yani bir müşterinin verisini. Onu sunucuda bırakın:
+
+```yaml
+    - path: /var/log/postgresql/*.log
+      include_lines:                     # shop, veritabanının adı
+        - '@shop .*(AUDIT: |connection authorized: |FATAL: )'
+        - 'LOG:  parameter "'
+```
+
 Veritabanı journal'a yazıyorsa `logs.journald.enabled: true` kullanın. Bir container'da çalışıp logunu çıktısına yazıyorsa bir şey gerekmez: izlemede container'ın adını verin. Connection pool'u olmayan yoğun bir uygulama, her bağlantı için bir satır yazar.
 
 ### Yemler {#decoys}
@@ -189,6 +198,8 @@ MariaDB'de hesabı ve tabloyu oluşturun, son iki satırı atlayın; orada yetki
 - **Kim yalnız bağlanabilir:** yedekler, izleme, agent'ın kendi hesabı `openlog_check@127.0.0.1`.
 - **Denetim ayarlarına bak:** `custom_checks`'teki veritabanını seçin. Agent o zaman beş dakikada bir denetimin açık ve tam olduğuna, yemlerin yerinde olduğuna bakar. `sql_from_openlog` olmadan da çalışır.
 - **Sessizliği bildir:** üstteki ayar verildiyse 30 dakika.
+
+Logun ilk satırı gelene kadar izleme **Log gelmiyor** der: denetimin kendisi düzgün olsa bile henüz hiçbir şey izlenmiyordur.
 
 İlk günlerde unuttuğunuz hesapları göreceksiniz. Bildiklerinizi ekleyin; kalanların her biri sorulmaya değer bir sorudur.
 

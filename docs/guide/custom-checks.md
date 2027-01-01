@@ -163,6 +163,15 @@ logs:
     - path: /var/log/postgresql/*.log     # MariaDB: /var/log/mysql/server_audit.log
 ```
 
+Such a log can hold more than openlog needs: the text of a failed statement, and so a customer's data. Keep that on the host:
+
+```yaml
+    - path: /var/log/postgresql/*.log
+      include_lines:                     # shop is the name of the database
+        - '@shop .*(AUDIT: |connection authorized: |FATAL: )'
+        - 'LOG:  parameter "'
+```
+
 If the database logs to the journal, use `logs.journald.enabled: true`. If it runs in a container and prints its log, nothing is needed: name the container in the watch. A busy application without a connection pool writes one line for every connection.
 
 ### Decoys
@@ -189,6 +198,8 @@ On MariaDB, create the account and the table and leave out the last two lines; a
 - **Who may only connect:** backups, monitoring, the agent's own account `openlog_check@127.0.0.1`.
 - **Look at the audit settings:** choose the database of `custom_checks`. The agent then checks every five minutes that the audit is on, complete, and that the decoys are in order. It works without `sql_from_openlog`.
 - **Report silence after:** 30 minutes, when the line above is set.
+
+Until the first line of the log has arrived, the watch says **No log arrives**: nothing is watched yet, even when the audit itself is in order.
 
 In the first days you will see accounts you forgot. Add those you know; each of the others is a question worth asking.
 

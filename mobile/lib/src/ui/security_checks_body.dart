@@ -24,6 +24,7 @@ import 'theme.dart';
       'violated' => (l.securityCheckViolated, SeverityLevel.critical),
       'error' => (l.securityCheckError, SeverityLevel.warning),
       'silent' => (l.securityCheckSilent, SeverityLevel.warning),
+      'no_log' => (l.securityCheckNoLog, SeverityLevel.warning),
       'waiting' => (l.securityCheckWaiting, SeverityLevel.unknown),
       _ => (status, SeverityLevel.unknown),
     };

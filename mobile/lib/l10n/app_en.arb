@@ -4258,6 +4258,7 @@
   "securityCheckError": "Does not run",
   "securityCheckSilent": "Silent",
   "securityCheckWaiting": "No result yet",
+  "securityCheckNoLog": "No log arrives",
   "securityCheckWatch": "Database watch",
   "securityCheckOnHost": "Defined on the host",
   "securityCheckRows": "{count, plural, one{{count} row} other{{count} rows}}",

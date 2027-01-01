@@ -70,6 +70,7 @@ logs:
   #   - path: /var/log/myapp/*.log          # absolute glob (no **)
   #     exclude: ["*.gz", "*.1"]            # matched against the full path and the basename
   #     multiline_start: '^\d{4}-\d{2}-\d{2}'   # a record starts at a matching line (stack traces)
+  #     include_lines: ['AUDIT: ']           # only records that match one of these leave the host
   #     attributes: { app: billing }
   journald:
     enabled: false               # runs "journalctl -o export -f" (journalctl must be available to the agent)

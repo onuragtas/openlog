@@ -13153,6 +13153,12 @@ abstract class L {
   /// **'No result yet'**
   String get securityCheckWaiting;
 
+  /// No description provided for @securityCheckNoLog.
+  ///
+  /// In en, this message translates to:
+  /// **'No log arrives'**
+  String get securityCheckNoLog;
+
   /// No description provided for @securityCheckWatch.
   ///
   /// In en, this message translates to:

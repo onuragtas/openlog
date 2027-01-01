@@ -7435,6 +7435,9 @@ class LEn extends L {
   String get securityCheckWaiting => 'No result yet';
 
   @override
+  String get securityCheckNoLog => 'No log arrives';
+
+  @override
   String get securityCheckWatch => 'Database watch';
 
   @override

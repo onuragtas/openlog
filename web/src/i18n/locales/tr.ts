@@ -5474,7 +5474,7 @@ export const tr: Messages = {
       types: { query: "Sorgu", watch: "Veritabanı izlemesi" },
       onHost: "Sunucuda tanımlı",
       sqlOnHost: "Sorgu, sunucudaki bir dosyadadır ve openlog'a gönderilmez.",
-      status: { waiting: "Henüz sonuç yok", silent: "Sustu", ok: "Temiz", violated: "Bir şey buldu", error: "Çalışmıyor" },
+      status: { waiting: "Henüz sonuç yok", silent: "Sustu", no_log: "Log gelmiyor", ok: "Temiz", violated: "Bir şey buldu", error: "Çalışmıyor" },
       rows_one: "{{count}} satır",
       rows_other: "{{count}} satır",
       moreRows_one: "{{count}} satırdan fazla",
