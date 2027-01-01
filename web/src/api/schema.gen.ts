@@ -3137,6 +3137,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/exception-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Exceptions by pattern (security-operations.md §6), soonest expiry first, or past ones, newest first. Admin or higher. Older servers answer 404. */
+        get: operations["listSecurityExceptionPatterns"];
+        put?: never;
+        /** @description Accepts what a rule finds on one host or all, now and until `expires_at`, at most 90 days away. One with the same rule, host and item is replaced. Admin or higher; audit event security.exception.pattern.create. */
+        post: operations["createSecurityExceptionPattern"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/exception-patterns/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says how many open findings a pattern would accept; nothing is stored. `reason`, `owner_user_id` and `expires_at` may be left out. Admin or higher. */
+        post: operations["previewSecurityExceptionPattern"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/exception-patterns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Ends a pattern; what it covered is open again. Admin or higher; audit event security.exception.pattern.end. */
+        delete: operations["endSecurityExceptionPattern"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/allow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "This is expected" for a finding with an `allow_kind`: the port or the connection is allowed on its host or on every host, and the findings that covers are closed. 409 when the finding has no `allow_kind`. Admin or higher. */
+        post: operations["allowSecurityFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/protection/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Changes of the last 400 days that weakened the protection, newest first (security-operations.md §5). Admin or higher. Older servers answer 404. */
+        get: operations["listSecurityProtectionChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/protection/changes/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Restores what a change took away. 409 when it cannot be undone or was already. Admin or higher. */
+        post: operations["undoSecurityProtectionChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What is watched, what waits for a setting and what is switched off, by area, host, rule and ATT&CK technique (security-operations.md §13). Admin or higher. Older servers answer 404. */
+        get: operations["getSecurityCoverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Log lines about logins, sudo and accounts, newest first, kept for `log_keep_days` of the settings (security-operations.md §12). Admin or higher. Older servers answer 404. */
+        get: operations["searchSecurityLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Takes over accepted risks, expected logins, allowed connections, expected ports, decoy accounts and notes from a file (security-operations.md §14). An entry that is wrong is named in `problems` and the others are taken. Sending a file again replaces what it made. At most 2000 entries and 2 MiB. Admin or higher; notes need the permission to manage reviews, and exceptions a person, not an API key. Older servers answer 404. */
+        post: operations["importSecurity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/compliance": {
         parameters: {
             query?: never;
@@ -7623,6 +7783,8 @@ export interface components {
             deployments?: components["schemas"]["SecurityDeployment"][];
             /** @description The attack it belongs to (security.md §14), empty for none. Missing from older servers */
             attack_id?: string;
+            /** @description port or outbound: it can be marked as expected with POST /security/findings/{id}/allow; empty = it cannot. Missing from older servers */
+            allow_kind?: string;
         };
         SecurityDeployment: {
             service: string;
@@ -8161,6 +8323,225 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        SecurityExceptionPatternInput: {
+            /** @description `*` stands for any text, but not for every rule */
+            rule_id: string;
+            /** @description Empty = every host */
+            host_id?: string;
+            /** @description What the finding is about; `*` stands for any text, empty is everything */
+            item?: string;
+            reason: string;
+            /** Format: uuid */
+            owner_user_id: string;
+            /**
+             * Format: date-time
+             * @description At most 90 days away
+             */
+            expires_at: string;
+        };
+        SecurityExceptionPattern: {
+            /** Format: uuid */
+            id: string;
+            rule_id: string;
+            /** @description Empty = every host */
+            host_id: string;
+            host_name: string;
+            item: string;
+            reason: string;
+            /** @enum {string} */
+            origin: "manual" | "import";
+            /** @description Empty when the account was deleted */
+            owner_user_id: string;
+            owner_email: string;
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** @description empty, expired, revoked or replaced */
+            end_reason: string;
+            /**
+             * Format: date-time
+             * @description When it accepted a finding last
+             */
+            last_used_at: string | null;
+            /** @description How many findings it covers now */
+            findings: number;
+        };
+        SecurityProtectionChange: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @description rule_off, rule_deleted, rule_lowered, channel_removed, channel_changed, threshold_raised, digest_off, decoys_removed, log_keep_shortened, mute, learning_ended, strict_off, exception_wide, outbound_off, sensor_removed, baseline_reset, scanner_off, scanner_removed, scan_target_off, firewall_off, review_off, origin_off, check_off, check_deleted, identity_mode or two_factor_off. Others may be added */
+            kind: string;
+            /** @description Id of what was changed */
+            target: string;
+            /** @description Its name, or the new value: the severity of threshold_raised, the days of log_keep_shortened, the mode of identity_mode */
+            name: string;
+            /** @description Empty when openlog or an API key did it */
+            actor_email: string;
+            actor_api_key_name: string;
+            actor_ip: string;
+            can_undo: boolean;
+            /** @description How many channels were told */
+            told_channels: number;
+            /** Format: date-time */
+            undone_at: string | null;
+            undone_by_email: string;
+        };
+        /**
+         * @description waiting: it needs a setting, or data that does not arrive. off: somebody switched it off
+         * @enum {string}
+         */
+        SecurityCoverageState: "on" | "waiting" | "off";
+        SecurityCoverage: {
+            /** @description In the order to show them */
+            areas: {
+                /** @description channels, sensors, system_log, processes, connections, ports, setup, backups, decoy_files, decoy_ssh, vulnerabilities, databases, custom_checks, scan_network, scan_web, scan_github, scan_image, code_scans, dmarc, program_origin, machines, review, blocking or host_identity. Others may be added */
+                id: string;
+                state: components["schemas"]["SecurityCoverageState"];
+                /** @description Why it is not fully on, empty when it is: no_channel, no_hosts, some_hosts, not_installed, not_set, switched_off, no_data, no_scanner, no_target or observe. Others may be added */
+                reason: string;
+                /** @description Hosts, channels, targets or identities that have it; only meaningful when it or total is above 0 */
+                on: number;
+                /** @description Hosts that could have it; 0 = it is not about hosts */
+                total: number;
+                /** @description openlog watches as well as it can without it */
+                optional: boolean;
+            }[];
+            /** @description Linux hosts, the one with the most missing first; at most 2000 */
+            hosts: {
+                host_id: string;
+                host_name: string;
+                /** @description ok, silent, degraded or none */
+                sensor: string;
+                /** @description Sent in the last day */
+                system_log: boolean;
+                files: boolean;
+                processes: boolean;
+                connections: boolean;
+                learning: boolean;
+                decoy_files: boolean;
+                /** @description How many of sensor, system_log, files, processes and connections are not there */
+                missing: number;
+            }[];
+            /** @description MITRE ATT&CK techniques that a rule is about. on = at least one of the rules watches */
+            techniques: {
+                /** @description Such as T1110 or T1059.004 */
+                id: string;
+                /** @description The name MITRE gives it; empty for one that only an own rule names */
+                name: string;
+                /** @description Such as defense_evasion */
+                tactics: string[];
+                state: components["schemas"]["SecurityCoverageState"];
+                /** @description Ids */
+                rules: string[];
+            }[];
+            rules: {
+                id: string;
+                title: string;
+                /** @description Empty for a rule that cannot be read */
+                severity: string;
+                state: components["schemas"]["SecurityCoverageState"];
+                /** @description empty, disabled, no_data, failing or outdated, as in the compliance view */
+                reason: string;
+                tags: string[];
+            }[];
+            /** Format: date-time */
+            evaluated_at: string;
+        };
+        SecurityLog: {
+            lines: {
+                /** Format: date-time */
+                at: string;
+                host_id: string;
+                host_name: string;
+                program: string;
+                /** @description With secrets masked; from a host */
+                text: string;
+            }[];
+            has_more: boolean;
+            keep_days: number;
+        };
+        /** @description Hosts are named by id or name; empty or `*` is every host. Times are a day or RFC 3339. A field that is not listed here is an error. */
+        SecurityImportFile: {
+            /** @enum {string} */
+            format: "openlog-security-import";
+            /** @enum {integer} */
+            version: 1;
+            /** @description Become exceptions by pattern, owned by the person who imports, for at most 90 days */
+            exceptions?: {
+                rule_id: string;
+                host?: string;
+                item?: string;
+                reason: string;
+                /** @description Empty = 90 days; a later one is shortened to that */
+                expires_at?: string;
+            }[];
+            /** @description SSH logins and uses of sudo */
+            expected?: {
+                /** @enum {string} */
+                kind: "ssh" | "sudo";
+                host?: string;
+                user?: string;
+                network?: string;
+                target_user?: string;
+                command?: string;
+                reason: string;
+                /** @description Empty = no end */
+                expires_at?: string;
+            }[];
+            /** @description Allowed connections */
+            outbound?: {
+                host?: string;
+                program: string;
+                /** @description An address, a network, internal or any */
+                destination: string;
+                /** @description 0 = every port */
+                port?: number;
+                note?: string;
+            }[];
+            /** @description Expected listening ports */
+            ports?: {
+                host?: string;
+                /**
+                 * @default tcp
+                 * @enum {string}
+                 */
+                protocol: "tcp" | "udp";
+                port: number;
+                /** @description The executable, or image:<repository> for a container */
+                program: string;
+                note?: string;
+            }[];
+            decoy_users?: string[];
+            /** @description For reviews with AI */
+            notes?: {
+                scope?: components["schemas"]["SecurityReviewNoteScope"];
+                /** @description The host, rule or address; empty for the organization */
+                value?: string;
+                text: string;
+            }[];
+        };
+        SecurityImportReport: {
+            /** @description Entries that were taken, or would be, by list: exceptions, expected, outbound, ports, decoy_users, notes */
+            added: {
+                [key: string]: number;
+            };
+            problems: {
+                list: string;
+                /** @description Counted from 0 */
+                index: number;
+                problem: string;
+            }[];
+            /** @description Open findings that the exceptions accepted */
+            accepted_findings: number;
+            /** @description false for a dry run */
+            saved: boolean;
+        };
         SecuritySettings: {
             fix_days: {
                 /** @default 1 */
@@ -8187,6 +8568,11 @@ export interface components {
              * @enum {string}
              */
             language?: "" | "en" | "tr";
+            /**
+             * @description How long log lines about logins
+             * @default 90
+             */
+            log_keep_days: number;
             /**
              * @description The mildest severity of an event that is sent at once, high until it is changed; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
              * @enum {string}
@@ -9478,6 +9864,8 @@ export interface components {
             alerts_enabled: boolean;
             hosts_learning: number;
             hosts_learned: number;
+            /** @description What was learned in the first days counts as allowed. Missing from older servers */
+            learned_counts?: boolean;
             rules: (components["schemas"]["SecurityOutboundRuleInput"] & {
                 /** Format: uuid */
                 id: string;
@@ -14965,6 +15353,11 @@ export interface components {
                 /** @description Buttons under security findings. openlog then reads the updates of the bot, which no other program may do at the same time. Absent = off; missing from older servers */
                 buttons?: boolean;
             };
+            /**
+             * @description Language of the messages of this channel. Absent or empty = that of the organization for security messages and English for alerts. Missing from older servers
+             * @enum {string}
+             */
+            language?: "" | "en" | "tr";
         };
         /** @description Write-only. slack/teams/webhook: url; webhook: hmac_secret; email: smtp_password; pagerduty: routing_key (Events API v2 integration key); opsgenie: api_key; telegram: bot_token. */
         AlertChannelSecrets: {
@@ -20401,6 +20794,11 @@ export interface operations {
             content: {
                 "application/json": {
                     enabled: boolean;
+                    /**
+                     * @description What was learned in the first days counts as allowed; false = only what a person allowed
+                     * @default true
+                     */
+                    learned_counts?: boolean;
                 };
             };
         };
@@ -22449,6 +22847,310 @@ export interface operations {
                     "application/json": components["schemas"]["HostsWithoutSensor"];
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityExceptionPatterns: {
+        parameters: {
+            query?: {
+                state?: "active" | "ended";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of patterns */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        patterns: components["schemas"]["SecurityExceptionPattern"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityExceptionPattern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityExceptionPatternInput"];
+            };
+        };
+        responses: {
+            /** @description Created, and how many findings it covers */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pattern: components["schemas"]["SecurityExceptionPattern"];
+                        accepted: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewSecurityExceptionPattern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rule_id: string;
+                    host_id?: string;
+                    item?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description How many, and the titles of up to 5 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        findings: number;
+                        examples: string[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    endSecurityExceptionPattern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    allowSecurityFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default false */
+                    every_host?: boolean;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description How many findings were closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        closed: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSecurityProtectionChanges: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of changes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        changes: components["schemas"]["SecurityProtectionChange"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    undoSecurityProtectionChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityProtectionChange"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSecurityCoverage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Coverage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityCoverage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    searchSecurityLog: {
+        parameters: {
+            query?: {
+                /** @description Empty = every host */
+                host_id?: string;
+                /** @description Part of the line; upper and lower case are the same */
+                q?: string;
+                /** @description RFC 3339 or unix milliseconds; default 7 days ago */
+                from?: string;
+                /** @description Default now */
+                to?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lines. For the next page ask with `to` = the time of the last one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityLog"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    importSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    file: components["schemas"]["SecurityImportFile"];
+                    /**
+                     * @description Only says what would happen
+                     * @default false
+                     */
+                    dry_run?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description What became of the file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityImportReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
         };
