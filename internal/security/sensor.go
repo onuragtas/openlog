@@ -194,6 +194,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if err := run.operatingSystems(ctx); err != nil {
 		vulns = errors.Join(vulns, fmt.Errorf("operating systems: %w", err))
 	}
+	vulns = errors.Join(vulns, run.exploitedLibraries(ctx)) // exploited.go
 	if e.o.Sensor == nil || !st.Sensors {
 		return errors.Join(vulns, run.programOrigin(ctx)) // containers need no sensor
 	}

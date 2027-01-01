@@ -170,6 +170,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 		Addresses: securityAddresses(cfg, findingStore, db, log),
 		Sensor:    security.ClickHouseSensor{DB: db},
 		Vulns:     security.ClickHouseVulns{DB: db},
+		Libraries: security.ClickHouseVulns{DB: db},
 		OS:        security.ClickHouseOS{DB: db},
 		Machines:  security.ClickHouseMachines{DB: db},
 		Images:    security.ClickHouseImages{DB: db},

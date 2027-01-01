@@ -2,7 +2,7 @@ title: Similar domain name came into use
 id: openlog.domain-lookalike-active
 status: stable
 description: >-
-  Since the last scan, a domain name that is easy to take for yours got a server or receives e-mail. This is how phishing of your customers begins.
+  Since the last scan, a domain name that is easy to take for yours began to receive e-mail. This is how phishing of your customers begins.
 level: high
 tags: [attack.resource_development, attack.t1583.001, attack.initial_access, attack.t1566]
 logsource: {product: openlog, category: scan_change}

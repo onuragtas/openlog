@@ -698,6 +698,7 @@ class SecurityComplianceController
 /// What a finding can have in its context, in the order it is shown: the web's
 /// `CONTEXT_KEYS`. One of a newer server follows under its own name.
 const securityContextKeys = <String>[
+  'known_exploited',
   'command_line',
   'process',
   'process_chain',

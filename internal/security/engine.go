@@ -61,6 +61,8 @@ type EngineOptions struct {
 	Sensor SensorReader
 	// Vulns reads the vulnerable packages; nil = they raise no findings.
 	Vulns VulnReader
+	// Libraries reads the vulnerable libraries of applications; nil = they raise no findings (exploited.go).
+	Libraries LibraryReader
 	// Images reads which container images run; nil = their origin is not checked.
 	Images ImageReader
 	// Context reads what else is known about an event when its finding opens; nil = findings have what the event itself says.
@@ -89,6 +91,7 @@ type Engine struct {
 
 	vulnsAt map[string]time.Time // organization -> when its packages were last looked at
 	osAt    map[string]time.Time // organization -> when its operating systems were
+	taskAt  map[string]time.Time // task/organization -> its last success (exploited.go)
 	// originAt and imagesAt are when the origin of what it runs was last judged, and its containers were last read (origin.go).
 	originAt, imagesAt map[string]time.Time
 
@@ -116,7 +119,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{}, taskAt: map[string]time.Time{},
 		originAt: map[string]time.Time{}, imagesAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),

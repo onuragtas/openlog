@@ -4705,6 +4705,7 @@
   "contextProcess": "Program",
   "contextCommand": "Komut",
   "contextParent": "Başlatan",
+  "contextKnownExploited": "Saldırılarda kullanılıyor (CISA KEV)",
   "contextChain": "Program ve üst süreçleri",
   "contextPid": "Süreç ID",
   "contextParentPid": "Üst süreç ID",

@@ -46,8 +46,8 @@ const (
 	RepositoryPrivate = "private"
 
 	LookalikeFree       = "free"       // nobody has registered it
-	LookalikeRegistered = "registered" // somebody has, and it leads nowhere or to a page that sells it
-	LookalikeActive     = "active"     // it has a server or takes mail
+	LookalikeRegistered = "registered" // somebody has, and it takes no e-mail
+	LookalikeActive     = "active"     // it takes e-mail
 )
 
 // Attributes that the scanner adds to a workflow file.
@@ -421,3 +421,11 @@ const (
 
 // ScanFeatures are all of them.
 var ScanFeatures = []string{FeatureFacts, FeatureLight, FeatureNotJudged}
+
+// list is an empty array for SQL instead of NULL, which compares with nothing.
+func list(in []string) []string {
+	if in == nil {
+		return []string{}
+	}
+	return in
+}

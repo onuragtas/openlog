@@ -4,6 +4,7 @@ package security
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -25,6 +26,7 @@ func (e *env) openTitles() string {
 	for _, f := range list {
 		out = append(out, strings.TrimPrefix(f.RuleID, "openlog.")+":"+f.Severity+":"+f.Title)
 	}
+	slices.Sort(out)
 	return strings.Join(out, "\n")
 }
 
@@ -79,7 +81,7 @@ func TestWhatIsNewSinceTheLastScan(t *testing.T) {
 	for range 2 {
 		e.facts(j, key, keys("1", "2"), repos(RepositoryPublic))
 	}
-	want := "github-repository-public:critical:The repository acme/shop is public now\ngithub-deploy-key:high:New deploy key on acme/shop: key 2"
+	want := "github-deploy-key:high:New deploy key on acme/shop: key 2\ngithub-repository-public:critical:The repository acme/shop is public now"
 	if got := e.openTitles(); got != want {
 		t.Fatalf("%s", got)
 	}
@@ -165,10 +167,10 @@ func TestChangesOfADomain(t *testing.T) {
 		t.Fatal(got)
 	}
 	if got := look("ns1.b", "10 mx.a", map[string]string{"example.net": LookalikeActive, "exmple.com": LookalikeRegistered, "examp1e.com": LookalikeActive, "new.example": LookalikeActive}, "www.example.com", "login.example.com"); got !=
-		"domain-lookalike-active:high:Somebody uses a domain name that looks like example.com: example.net\n"+
-			"domain-name-servers:high:The name servers of example.com changed\n"+
-			"domain-certificate-name:medium:First certificate for login.example.com\n"+
-			"domain-lookalike-registered:medium:A domain name that looks like example.com was registered: exmple.com" {
+		"domain-certificate-name:medium:First certificate for login.example.com\n"+
+			"domain-lookalike-active:high:Somebody uses a domain name that looks like example.com: example.net\n"+
+			"domain-lookalike-registered:medium:A domain name that looks like example.com was registered: exmple.com\n"+
+			"domain-name-servers:high:The name servers of example.com changed" {
 		t.Fatal(got)
 	}
 }

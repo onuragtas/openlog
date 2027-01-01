@@ -973,7 +973,7 @@
     "title": "Benzer bir alan adı kullanılmaya başladı",
     "finding_en": "Somebody uses a domain name that looks like {Where}: {Object}",
     "finding": "Biri {Where} alan adına benzeyen bir ad kullanıyor: {Object}",
-    "description": "Son taramadan bu yana, sizinkiyle kolayca karıştırılabilecek bir alan adı sunucu aldı ya da e-posta almaya başladı. Müşterilerinize yönelik oltalama böyle başlar.",
+    "description": "Son taramadan bu yana, sizinkiyle kolayca karıştırılabilecek bir alan adı e-posta almaya başladı. Müşterilerinize yönelik oltalama böyle başlar.",
     "remediation": "Sayfayı önemli bir bilgisayarda açmadan kimin kaydettiğine (whois) bakın. Sizi taklit ediyorsa kayıt ve barındırma firmasına bildirin, müşterilerinizi ve çalışanlarınızı uyarın.",
     "false_positives": [
       "Adı benzeyen ve sizinle ilgisi olmayan bir firma.",
@@ -984,10 +984,20 @@
     "title": "Benzer bir alan adı kaydedildi",
     "finding_en": "A domain name that looks like {Where} was registered: {Object}",
     "finding": "{Where} alan adına benzeyen bir ad kaydedildi: {Object}",
-    "description": "Son taramadan bu yana biri sizinkiyle kolayca karıştırılabilecek bir alan adı kaydetti. Henüz kendi sunucusu yok ve e-posta almıyor.",
-    "remediation": "Bugün yapılması gereken bir şey yok. Sunucu ya da posta kaydı alırsa openlog bunu yüksek önemle yeniden bildirir. Kimin kaydettiğine bakabilir ya da en benzer adları kendiniz kaydedebilirsiniz.",
+    "description": "Son taramadan bu yana biri sizinkiyle kolayca karıştırılabilecek bir alan adı kaydetti. Henüz e-posta almıyor; bir sunucuya yönlenip yönlenmediği örneklerde yazar.",
+    "remediation": "Bugün yapılması gereken bir şey yok. E-posta almaya başlarsa openlog bunu yüksek önemle yeniden bildirir. Kimin kaydettiğine bakabilir ya da en benzer adları kendiniz kaydedebilirsiniz.",
     "false_positives": [
       "Alan adı satıcıları benzer adları her gün toplu olarak kaydeder."
+    ]
+  },
+  "openlog.app-exploited-library": {
+    "title": "Uygulama, saldırganların kullandığı açığı olan bir kütüphane kullanıyor",
+    "finding_en": "Attackers use a vulnerability of {Detail}",
+    "finding": "Saldırganlar {Detail} paketinin bir açığını kullanıyor",
+    "description": "Çalışan bir uygulamanın kullandığı kütüphanede, CISA'nın istismar edildiği bilinen açıklar listesinden bir açık var: saldırı yalnız mümkün değil, yapılmış. Açık ve sunucu sayısı ne olursa olsun servis ve kütüphane başına tek bulgu açılır.",
+    "remediation": "Kütüphaneyi güncelleyin, uygulamayı derleyip deploy edin. Düzeltilmiş sürüm Zafiyetler > Uygulamalar sayfasında yazar. Eski sürümü çalıştıran sunucu kalmayınca bulgu kendiliğinden kapanır.",
+    "false_positives": [
+      "Uygulamanın kullanmadığı bir parçadaki açık. Riski gerekçe ve tarihle kabul edin."
     ]
   }
 }

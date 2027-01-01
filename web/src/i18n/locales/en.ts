@@ -4506,6 +4506,7 @@ export const en = {
       hint: "What openlog knew at that moment. Secrets are masked.",
       someContainer: "Yes, which one is not known",
       keys: {
+        known_exploited: "Used in attacks (CISA KEV)",
         process: "Program", command_line: "Command", parent: "Started by", process_chain: "Program and its parents", pid: "Process ID", parent_pid: "Parent process ID", directory: "Directory", user: "User",
         target_user: "Ran as", login_user: "Logged in as", login_method: "Login method", login_address: "Last SSH login from", login_at: "Last SSH login at", login_other_addresses: "Same user also from",
         container: "Container", image: "Image", systemd_unit: "systemd unit", remote_address: "Remote address", remote_port: "Remote port", file: "File", file_owner: "File owner", package: "Package", sha256: "SHA-256",

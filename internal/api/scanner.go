@@ -699,7 +699,8 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		s.accounts.Audit(ctx, p, s.accounts.Meta(r), "security.scanner.job.start", "security_scan_job", j.ID, map[string]any{"scan": j.Scan, "scope": j.Scope, "addresses": j.Addresses})
 		writeJSON(w, http.StatusOK, map[string]any{"reason": "", "config_revision": options.RevisionName(), "job": map[string]any{"id": j.ID, "scan": j.Scan, "kind": j.Kind, "ref": j.Ref, "name": j.Name,
 			"scanner": security.ScannerName(j.Scan), "scope": j.Scope, "addresses": j.Addresses, "options": t.Options, "min_qod": x.MinQoD,
-			"started_at": formatTime(j.StartedAt), "deadline_at": formatTime(j.DeadlineAt), "exclude": exclude, "features": security.ScanFeatures}})
+			"started_at": formatTime(j.StartedAt), "deadline_at": formatTime(j.DeadlineAt), "exclude": exclude, "features": security.ScanFeatures,
+			"requested": slices.ContainsFunc(t.Checks, func(c security.ScanCheck) bool { return c.Scan == j.Scan && c.Requested })}})
 		return nil
 	}
 	return idle(security.ScanIdleNothing)
@@ -781,7 +782,7 @@ func (s *Server) scanFacts(w http.ResponseWriter, r *http.Request, p *auth.Princ
 	var in struct {
 		Lists []security.ScanFacts `json:"lists"`
 	}
-	if err := decodeJSON(r, &in); err != nil {
+	if err := decodeJSONLimit(r, &in, 8<<20); err != nil {
 		return err
 	}
 	res, err := s.security.SaveScanFacts(r.Context(), p.OrgID, r.PathValue("id"), p.APIKeyID, in.Lists)

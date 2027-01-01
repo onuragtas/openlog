@@ -226,7 +226,7 @@ export function attackStatuses(s: AttackStatusFilter): string | undefined {
 
 /** What a finding can have in its context, in the order it is shown (docs/contracts/security.md §12). The phone shows the same order. */
 export const CONTEXT_KEYS = [
-  "command_line", "process", "process_chain", "parent", "user", "target_user", "login_user", "login_method", "login_address", "login_at", "login_other_addresses",
+  "known_exploited", "command_line", "process", "process_chain", "parent", "user", "target_user", "login_user", "login_method", "login_address", "login_at", "login_other_addresses",
   "remote_address", "remote_port", "container", "image", "systemd_unit", "file", "file_owner", "package", "sha256", "directory", "pid", "parent_pid",
 ] as const;
 

@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/onuragtas/openlog/internal/scantarget"
@@ -21,13 +22,21 @@ import (
 )
 
 // Domain looks at what a domain says about its mail (SPF, DKIM, DMARC) and which certificates were issued for it (Certificate
-// Transparency). It reads public records only and never connects to the domain itself. Whether the domain's own certificate is valid is
+// Transparency), and what changes about it (domain_watch.go, lookalike.go). It reads public records, and connects to a name below the domain only when that
+// points to a service where somebody else could claim it. Whether the domain's own certificate is valid is
 // what the tls check of synthetic monitoring watches, every minute and not once a week.
 type Domain struct {
 	dns   txtResolver
 	ctURL string
 	http  *http.Client
 	now   func() time.Time
+
+	watch domainDNS
+	page  func(ctx context.Context, name string) string
+	pause time.Duration // between two lookups of similar names
+
+	mu    sync.Mutex
+	known map[string]*domainMemory
 }
 
 type txtResolver interface {
@@ -39,7 +48,8 @@ func NewDomain(dns txtResolver, ctURL string) *Domain {
 	if dns == nil {
 		dns = net.DefaultResolver
 	}
-	return &Domain{dns: dns, ctURL: ctURL, http: &http.Client{Timeout: 90 * time.Second}, now: time.Now}
+	return &Domain{dns: dns, ctURL: ctURL, http: &http.Client{Timeout: 90 * time.Second}, now: time.Now,
+		watch: systemDNS{net.DefaultResolver}, page: fetchPage, pause: similarPause}
 }
 
 // Status implements Engine.
@@ -71,6 +81,10 @@ type domainScan struct {
 	d    *Domain
 	name string
 	list []security.ResultsFinding
+
+	facts     []security.ScanFacts
+	notJudged []string
+	names     map[string]bool // that certificates were issued for; nil = the logs were not read
 }
 
 func (s *domainScan) add(rule, severity, title, item, fix, evidence string) {
@@ -85,7 +99,13 @@ func (d *Domain) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 		return nil, err
 	}
 	s := &domainScan{d: d, name: name}
+	defer func() { j.facts, j.notJudged = s.facts, s.notJudged }()
 	var problems []string
+	watch := j.knows(security.FeatureFacts) && j.knows(security.FeatureNotJudged)
+	certificates := func() error { return s.certificates(ctx, j.Options.ExpectedIssuers) }
+	if watch {
+		certificates = func() error { s.certificateLogs(ctx, j); return nil }
+	}
 	for i, step := range []struct {
 		name string
 		run  func() error
@@ -93,12 +113,15 @@ func (d *Domain) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 		{"SPF", func() error { return s.spf(ctx) }},
 		{"DMARC", func() error { return s.dmarc(ctx) }},
 		{"DKIM", func() error { return s.dkim(ctx, j.Options.DKIMSelectors) }},
-		{"certificate logs", func() error { return s.certificates(ctx, j.Options.ExpectedIssuers) }},
+		{"certificate logs", certificates},
 	} {
-		report("reading "+step.name, 5+i*20)
+		report("reading "+step.name, 5+i*15)
 		if err := step.run(); err != nil {
 			problems = append(problems, step.name+": "+err.Error())
 		}
+	}
+	if watch {
+		s.changes(ctx, j, report)
 	}
 	if len(problems) > 0 {
 		return s.list, incomplete("%s", strings.Join(problems, "; "))
@@ -373,10 +396,14 @@ func (s *domainScan) certificates(ctx context.Context, expected []string) error 
 		evidence []security.ResultsEvidence
 	}
 	byIssuer := map[string]*group{}
+	s.names = map[string]bool{}
 	for _, e := range entries {
 		end, err := time.Parse("2006-01-02T15:04:05", e.NotAfter)
 		if err != nil || end.Before(s.d.now()) {
 			continue
+		}
+		for _, n := range strings.Fields(e.Names) {
+			s.names[strings.ToLower(n)] = true
 		}
 		issuer := organization(e.Issuer)
 		if containsIssuer(expected, issuer) {

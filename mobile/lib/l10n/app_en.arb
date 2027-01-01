@@ -4917,6 +4917,7 @@
   "contextProcess": "Program",
   "contextCommand": "Command",
   "contextParent": "Started by",
+  "contextKnownExploited": "Used in attacks (CISA KEV)",
   "contextChain": "Program and its parents",
   "contextPid": "Process ID",
   "contextParentPid": "Parent process ID",

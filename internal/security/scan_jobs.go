@@ -115,7 +115,7 @@ func (s *Store) ScanDue(ctx context.Context, orgID string, scans, light []string
 	// What a person asked for first, then what may run now, and of that what waits longest.
 	err = s.pool.QueryRow(ctx, `SELECT c.target_id::text, c.scan, c.requested FROM security_scan_checks c JOIN security_scan_targets t ON t.id = c.target_id
 		WHERE c.org_id = $1 AND c.next_run_at <= $2 AND c.scan = ANY($3) AND t.enabled AND (t.kind <> 'domain' OR t.verified_at IS NOT NULL)
-		ORDER BY c.requested DESC, ($4 OR c.scan = ANY($5)) DESC, c.next_run_at, c.target_id, c.scan LIMIT 1`, orgID, now, scans, open, slices.Concat([]string{}, light)).Scan(&id, &scan, &requested)
+		ORDER BY c.requested DESC, ($4 OR c.scan = ANY($5)) DESC, c.next_run_at, c.target_id, c.scan LIMIT 1`, orgID, now, scans, open, list(light)).Scan(&id, &scan, &requested)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", ScanIdleNothing, nil
 	}

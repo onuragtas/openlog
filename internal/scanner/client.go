@@ -48,6 +48,8 @@ type Job struct {
 
 	// Features are what this openlog knows; an older one sends none (docs/contracts/scanner.md §4.5).
 	Features []string `json:"features"`
+	// Requested: a person asked for this scan, so nothing is left for later.
+	Requested bool `json:"requested"`
 
 	// machines are what a discovery found.
 	machines []security.ProbedMachine

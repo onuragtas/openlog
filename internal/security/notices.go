@@ -631,6 +631,7 @@ func facts(f *Finding, addresses []AddressInfo, zone string) []notify.Fact {
 	if v := c[CtxPackage]; v != "" {
 		add("Package", v)
 	}
+	add("Used in attacks", c[CtxKnownExploited]) // in CISA's catalog of exploited vulnerabilities
 	// The consoles and the digest count occurrences; here it matters whether it goes on.
 	day := "2006-01-02 15:04:05"
 	when := f.LastSeenAt.In(loc).Format(day)

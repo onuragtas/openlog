@@ -131,6 +131,7 @@ String outboundToolLabel(L l, String tool) => switch (tool) {
 /// The name of a part of a finding's context; its own name when this build has
 /// never heard of it.
 String contextKeyLabel(L l, String key) => switch (key) {
+  'known_exploited' => l.contextKnownExploited,
   'process' => l.contextProcess,
   'command_line' => l.contextCommand,
   'parent' => l.contextParent,

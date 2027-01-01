@@ -11755,7 +11755,7 @@ components:
               type: object
               description: >-
                 What was known when it opened (security.md §12): process, command_line, parent, process_chain, pid, parent_pid, directory, user, target_user, login_user,
-                login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256.
+                login_method, login_address, login_at, login_other_addresses, container, image, systemd_unit, remote_address, remote_port, file, file_owner, package, sha256, known_exploited.
                 Others may be added. Missing from older servers
               additionalProperties: { type: string }
             addresses:

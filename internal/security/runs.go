@@ -126,6 +126,9 @@ func (s *Store) ApplyRun(ctx context.Context, orgID string, r Run) (RunResult, e
 	if err := r.normalize(s.clock()); err != nil {
 		return res, err
 	}
+	if err := s.markExploited(ctx, r.Findings); err != nil {
+		return res, err
+	}
 	groups, err := groupObservations(r.Findings, s.clock())
 	if err != nil {
 		return res, err
@@ -238,7 +241,7 @@ func (s *Store) resolveUnseen(ctx context.Context, tx pgx.Tx, orgID string, r *R
 	rows, err := tx.Query(ctx, `SELECT id::text FROM security_findings
 		WHERE org_id = $1 AND source = $2 AND kind = 'state' AND scope = ANY($3) AND status <> 'resolved'
 		  AND last_run_id IS DISTINCT FROM $4::uuid AND last_seen_at <= $5 AND NOT (rule_id = ANY($6)) ORDER BY fingerprint FOR UPDATE`,
-		orgID, r.Scanner, r.Scopes, runID, r.StartedAt, slices.Concat([]string{}, r.NotJudged))
+		orgID, r.Scanner, r.Scopes, runID, r.StartedAt, list(r.NotJudged))
 	if err != nil {
 		return 0, err
 	}

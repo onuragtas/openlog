@@ -4507,6 +4507,7 @@ export const tr: Messages = {
       hint: "openlog'un o anda bildikleri. Gizli değerler maskelenir.",
       someContainer: "Evet, hangisi olduğu bilinmiyor",
       keys: {
+        known_exploited: "Saldırılarda kullanılıyor (CISA KEV)",
         process: "Program", command_line: "Komut", parent: "Başlatan", process_chain: "Program ve üst süreçleri", pid: "Süreç ID", parent_pid: "Üst süreç ID", directory: "Dizin", user: "Kullanıcı",
         target_user: "Yetkisiyle çalıştığı kullanıcı", login_user: "Giriş yapan kullanıcı", login_method: "Giriş yöntemi", login_address: "Son SSH girişinin adresi", login_at: "Son SSH girişi", login_other_addresses: "Aynı kullanıcının diğer adresleri",
         container: "Container", image: "Image", systemd_unit: "systemd birimi", remote_address: "Uzak adres", remote_port: "Uzak port", file: "Dosya", file_owner: "Dosyanın sahibi", package: "Paket", sha256: "SHA-256",

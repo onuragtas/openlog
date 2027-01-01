@@ -375,7 +375,7 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			return reports
 		case category == CategoryOrigin:
 			return origin
-		case category == CategoryScanChange, category == CategoryExposure, category == CategoryImage:
+		case category == CategoryScanChange, category == CategoryExposure, category == CategoryImage, strings.HasPrefix(name, "app-"):
 			return outside(name, category)
 		case category == CategoryFile:
 			return files
