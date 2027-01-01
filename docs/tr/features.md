@@ -351,7 +351,7 @@ son çıktıyla. Ping URL'si crontab'da durduğu için doğası gereği herkese 
 
 Makinelerinin zaten bildirdiği paketler, yayınlanmış güvenlik bildirimleriyle eşleştirilir, önem derecesine göre sayılır; kataloğun eşitleme zamanı sayfada
 yazar. Sıra, ilk neyin düzeltileceğidir: sahada istismar edilen (CISA'nın KEV kataloğu), sonra çalışan, sonra ağa açık olan, sonra önem derecesi; eşitlikte
-EPSS belirler. openlog'un bilemediği yerde "bilinmiyor" yazar, "hayır" değil.
+EPSS belirler. openlog'un bilemediği yerde "bilinmiyor" yazar, "hayır" değil; kontrol edemediği makineleri de temiz diye değil, kapsam dışı diye gösterir.
 
 ![Güvenlik açığı ayrıntısı](../images/vulnerability-detail.png)
 

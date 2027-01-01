@@ -2043,17 +2043,53 @@ happens on the host.
 The inventory has known every installed package and its version since M1. What was missing was the other
 half of the sentence — which of those versions are known to be vulnerable — and that half is a feed. openlog
 downloads the OSV exports (osv.dev) of the ecosystems its hosts actually run, and the api **leader** matches
-every host's packages against them:
+every host's packages against them (D-142, D-165):
 
 | Step | What it means |
 |---|---|
-| ecosystem | derived per host from its operating system item and package manager: `Debian:12`, `Ubuntu:22.04`, `Alpine:v3.19`, `Rocky Linux:9`. The release is part of it because the same package is patched at different versions on different releases |
+| release | derived per host from the `id` and `version_id` of its operating system: `Debian:12`, `Ubuntu:22.04`, `Alpine:v3.19`, `Rocky Linux:9`, `AlmaLinux:9`, `Red Hat:9`, `SUSE:15.6`, `openSUSE:15.6`, `Mageia:9`. The same package is patched at different versions on different releases. A distribution that is not among these is not guessed at, however much it resembles one that is |
+| package | an advisory of Debian, Ubuntu, Alpine and SUSE names the **source package**, and is compared with the source's version, which the infra agent reports. Red Hat and its rebuilds name the installed packages; where they name only the source, that is used |
 | version | compared in the ecosystem's own scheme — dpkg's `epoch:upstream-revision`, rpm's `rpmvercmp`, apk's suffixes, SemVer elsewhere. `1.2.3-4ubuntu0.2 < 1.2.3-4ubuntu0.3` is a fact about dpkg, not about strings |
-| finding | one row per (host, advisory, package). It carries the version the host has and the version that fixes it |
+| finding | one row per (host, advisory, source package): one upgrade fixes it, however many packages were built from the source. `packages` are the installed ones |
 | resolution | the next match run that no longer finds the package vulnerable sets `resolved_at`; `first_seen` survives, because "since when" is the question about a vulnerability nobody has patched yet |
 
 A distribution's advisory carries the **distribution's** fixed version, which is what makes "1.2.3-4+deb12u2
 is patched" answerable at all; an upstream feed would report every backported fix as still vulnerable.
+
+**What is left out, so that a finding means something.** Kernel headers, tools and documentation are not findings of the kernel. A module
+stream (`nodejs:18`) is only compared with advisories for the same stream. A bulletin (DSA, USN) is dropped where the entry per CVE says the
+same, and one that names no flaw, such as a new time zone database, always. A package from a software's own repository (nginx.org,
+PostgreSQL, Docker) is compared with the distribution's fixes, and not with what the distribution says it has not fixed in its own build.
+
+#### Whether there is a fix
+`fix_state` says why `fixed_in` is or is not set. `fixed_in` is only ever a version that this host's repositories can offer.
+
+| `fix_state` | Meaning |
+|---|---|
+| `available` | `fixed_in` resolves it |
+| `subscription` | the fix is for subscribers only: `subscription` is `Ubuntu Pro` (ESM) or `SUSE LTSS`, `subscription_fix` the version. A host with an ESM package installed has Ubuntu Pro, and gets `available` |
+| `wont_fix` | Debian calls it `unimportant` (then the severity is `low`) or the release has reached its end of life |
+| `none` | no fix is published. Ubuntu also decides not to fix some flaws, but the feed does not carry that, so it is not claimed here |
+
+#### Coverage
+An empty list is good news only for a host that could be checked. Every match run says how far that was, and both consoles show it.
+
+| `status` | `reason` | |
+|---|---|---|
+| `covered` | | `fixed_only: true` for every distribution but Debian and Ubuntu: their feeds tell only of flaws that have a fix |
+| `partial` | `old_agent` | the agent does not report source packages. Only packages called like their source are checked |
+| `partial` | `incomplete_feed` | Rocky Linux: its export lacks part of the advisories, among them the one for OpenSSH's CVE-2024-6387 |
+| `not_covered` | `unsupported_os` | no advisories for the distribution or release: CentOS Stream, Fedora, Amazon Linux, derivatives such as Linux Mint, Debian testing, Alpine edge, macOS, Windows |
+| `not_covered` | `no_advisories` | a known release for which none are stored: the feed never synced, or no longer has it |
+| `not_covered` | `no_packages`, `unknown_os`, `not_checked` | the snapshot has no package list or no operating system, or no run has seen the host yet |
+
+A missing package list and missing advisories fix nothing, so the open findings of such a host stay open.
+
+**How it compares.** On 2027-01-01 the packages of twelve images were matched by openlog and by Trivy 0.77 (pairs of CVE and installed package).
+Both found the same on AlmaLinux 9.2, Alpine 3.18 and 3.21 and openSUSE 15.5. On Ubuntu 22.04 and 24.04 openlog misses 1 of 463 and 1 of 333, where
+Ubuntu's entry leaves a release out, and shows 58 and 39 more, mostly flaws Ubuntu has decided to ignore. On Debian 12 it lacks the tracker's provisional
+`TEMP-…` numbers. On Rocky Linux 9.2 it misses 62 of 711 because of the feed. On Red Hat 9.2 the 541 that only Trivy has are the ones without a
+fix. A sample of this is a test (`internal/vuln/trivy_test.go`).
 
 The feed URL is configurable ([config.md](config.md#vulnerabilities-api-allinone-d-142)): a mirror keeps the
 download inside the network, and `off` disables downloading entirely for an air-gapped
@@ -2090,20 +2126,23 @@ host and `no` only when they are on all, and `running_hosts` and `exposed_hosts`
   "summary": "buffer overflow in libexample", "hosts": 12, "packages": ["libexample"],
   "first_seen": "…", "last_seen": "…", "exploited": "yes", "exploited_since": "2026-11-03", "ransomware": false,
   "epss": 0.9711, "epss_percentile": 0.998, "running": "yes", "exposed": "unknown", "running_hosts": 7, "exposed_hosts": 0}],
- "severity_counts": {"critical": 1, "high": 4, "medium": 9, "low": 2, "none": 0}}
+ "severity_counts": {"critical": 1, "high": 4, "medium": 9, "low": 2, "none": 0},
+ "coverage": {"covered": 40, "partial": 2, "not_covered": 1,
+  "gaps": [{"status": "not_covered", "reason": "unsupported_os", "release": "", "os_name": "Fedora Linux 43", "hosts": 1}]}}
 ```
+`coverage` counts all hosts of the organization, whatever the filters, and lists those that are not covered in full by reason, at most 20 groups.
 
 ### `GET /api/v1/vulnerabilities/{id}?limit=&sort=&dir=&offset=` · `GET /api/v1/hosts/{host_id}/vulnerabilities?limit=&sort=&dir=&offset=`
-The findings of one advisory, or of one host: `host_name`, `package`, the installed `version` and the
-`fixed_in` that resolves it (`""` when the feed knows no fix — the case that matters most), the answers above and their `evidence`. `sort`: `priority` (default, then by package), `severity`, `score`, `epss`, `advisory`, `package`, `host`, `version` (as text), `ecosystem`. `limit` defaults to and stops at 1000; a larger one is cut to that rather than refused. The response carries `has_more` (see [Lists](#lists)).
+The findings of one advisory, or of one host, which also answers its `coverage`: `host_name`, `package` and `packages`, the installed `version` and the
+`fixed_in` that resolves it (`""` when there is none for this host, with `fix_state` saying why), the answers above and their `evidence`. `sort`: `priority` (default, then by package), `severity`, `score`, `epss`, `advisory`, `package`, `host`, `version` (as text), `ecosystem`. `limit` defaults to and stops at 1000; a larger one is cut to that rather than refused. The response carries `has_more` (see [Lists](#lists)).
 
-The advisory also answers `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}` and the answers above, over all of its open findings and whatever the page: the most serious severity and the highest score any host has. An advisory with no open finding is `404`. A page past the last one is `200` with no `findings`, because the advisory still exists.
+The advisory also answers `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix", "needs_subscription"}` and the answers above, over all of its open findings and whatever the page: the most serious severity and the highest score any host has. An advisory with no open finding is `404`. A page past the last one is `200` with no `findings`, because the advisory still exists.
 
 ### `GET /api/v1/vulnerabilities/catalog/status`
 What the catalog holds and when each ecosystem was last synced. This is what tells an empty list apart from
 a feed that never synced: `{"vulnerabilities": 61234, "affected_ranges": 98211, "ecosystems": 3,
-"last_synced_at": "…", "sources": [{"source": "osv", "ecosystem": "Debian:12", "synced_at": "…",
-"count": 41022, "error": ""}], "feeds": [{"source": "kev", "synced_at": "…", "succeeded_at": "…", "count": 1883, "error": ""}]}`.
+"last_synced_at": "…", "sources": [{"source": "osv", "ecosystem": "Debian", "synced_at": "…",
+"count": 83420, "error": ""}], "feeds": [{"source": "kev", "synced_at": "…", "succeeded_at": "…", "count": 1883, "error": ""}]}`.
 `feeds` are KEV and EPSS. `synced_at` is the last attempt and `succeeded_at` the last one that worked: after a failure what is stored stays in
 use. A feed that is off or was never read is not in the list. `count` of `epss` is the scores kept, those of the CVEs the stored advisories name.
 

@@ -450,6 +450,11 @@ stored advisories name, and not the hundreds of thousands the file has. Their sy
 and `epss` and an empty ecosystem. `vulnerability_sync.succeeded_at` is the last sync without an error; a failed one keeps `count` and what
 is stored.
 
+`0118_vuln_feed_entries` (D-165) is what lets a sync read only what changed: `vulnerability_feed_entries` holds the checksum of every advisory of an
+export, and `vulnerability_sync.scope` which releases and kernels were kept of it. Rows of `vulnerability_sync` are per distribution since then.
+`vulnerability_affected` got `subscription`, `urgency` and `module`, and its `ecosystem` is openlog's name of the release (`Ubuntu:22.04`, not
+`Ubuntu:22.04:LTS`). ClickHouse `host_vulnerability_coverage` holds one row per host, 7 days after the last run that saw it.
+
 `0110_alert_inventory_change` extends `alert_rules_type_check` with `inventory_change` (alerting.md §2.13).
 
 ## Job monitoring (`0096_job_monitors`)

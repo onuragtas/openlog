@@ -2001,17 +2001,53 @@ host'ta olur.
 Envanter, M1'den beri kurulu her paketi ve sürümünü biliyor. Eksik olan, cümlenin diğer yarısıydı (bu sürümlerin
 hangilerinin açıklı olduğu bilindiği) ve o yarı bir feed'dir. openlog,
 host'larının gerçekten çalıştırdığı ekosistemlerin OSV dışa aktarımlarını (osv.dev) indirir ve API **leader**'ı
-her host'un paketlerini bunlarla eşleştirir:
+her host'un paketlerini bunlarla eşleştirir (D-142, D-165):
 
 | Adım | Ne demek |
 |---|---|
-| ekosistem | host başına işletim sistemi öğesinden ve paket yöneticisinden türetilir: `Debian:12`, `Ubuntu:22.04`, `Alpine:v3.19`, `Rocky Linux:9`. Sürüm numarası bunun parçasıdır, çünkü aynı paket farklı dağıtım sürümlerinde farklı sürümlerde yamalanır |
+| dağıtım sürümü | host başına işletim sisteminin `id` ve `version_id`'sinden türetilir: `Debian:12`, `Ubuntu:22.04`, `Alpine:v3.19`, `Rocky Linux:9`, `AlmaLinux:9`, `Red Hat:9`, `SUSE:15.6`, `openSUSE:15.6`, `Mageia:9`. Aynı paket farklı dağıtım sürümlerinde farklı sürümlerde yamalanır. Bunların arasında olmayan bir dağıtım, birine ne kadar benzese de tahmin edilmez |
+| paket | Debian, Ubuntu, Alpine ve SUSE advisory'si **kaynak paketi** adlandırır ve infra agent'ın bildirdiği kaynak sürümüyle karşılaştırılır. Red Hat ve ondan türetilenler kurulu paketleri adlandırır; yalnızca kaynağı adlandırdıkları yerde o kullanılır |
 | sürüm | ekosistemin kendi şemasında karşılaştırılır: dpkg'nin `epoch:upstream-revision`'ı, rpm'in `rpmvercmp`'si, apk'nın son ekleri, başka yerde SemVer. `1.2.3-4ubuntu0.2 < 1.2.3-4ubuntu0.3`, string'lerle değil dpkg ile ilgili bir gerçektir |
-| bulgu | (host, advisory, paket) başına bir satır. Host'taki sürümü ve onu düzelten sürümü taşır |
+| bulgu | (host, advisory, kaynak paket) başına bir satır: kaynaktan kaç paket üretilmiş olursa olsun onu tek bir yükseltme düzeltir. `packages` kurulu olanlardır |
 | çözüm | paketi artık açıklı bulmayan sonraki eşleştirme çalışması `resolved_at` ayarlar; `first_seen` kalır, çünkü henüz kimsenin yamalamadığı bir açık hakkındaki soru "ne zamandan beri"dir |
 
 Bir dağıtımın advisory'si **dağıtımın** düzeltilmiş sürümünü taşır, "1.2.3-4+deb12u2
 yamalı" sorusunu yanıtlanabilir kılan da budur; upstream feed backport edilen her düzeltmeyi hâlâ açıklı olarak bildirirdi.
+
+**Bir bulgunun anlamı olsun diye dışarıda bırakılanlar.** Kernel header'ları, araçları ve dokümanları kernel'in bulgusu değildir. Bir modül akışı
+(`nodejs:18`) yalnızca aynı akışın advisory'leriyle karşılaştırılır. Bir bülten (DSA, USN), CVE başına kayıt aynı şeyi söylüyorsa, yeni saat dilimi
+veritabanı gibi bir açık adlandırmıyorsa da her zaman atılır. Yazılımın kendi deposundan gelen paket (nginx.org, PostgreSQL, Docker) dağıtımın
+düzeltmeleriyle karşılaştırılır, dağıtımın kendi derlemesinde düzeltmediğini söyledikleriyle değil.
+
+#### Düzeltme var mı {#whether-there-is-a-fix}
+`fix_state`, `fixed_in`'in neden dolu ya da boş olduğunu söyler. `fixed_in` yalnızca bu host'un depolarının sunabildiği bir sürümdür.
+
+| `fix_state` | Anlamı |
+|---|---|
+| `available` | `fixed_in` bunu çözer |
+| `subscription` | düzeltme yalnızca aboneler içindir: `subscription` `Ubuntu Pro` (ESM) ya da `SUSE LTSS`, `subscription_fix` ise sürümdür. Kurulu bir ESM paketi olan host'ta Ubuntu Pro vardır ve `available` alır |
+| `wont_fix` | Debian buna `unimportant` diyor (o zaman severity `low` olur) ya da sürümün ömrü dolmuş |
+| `none` | yayınlanmış düzeltme yok. Ubuntu da bazı açıkları düzeltmemeye karar verir, ama feed bunu taşımadığı için burada iddia edilmez |
+
+#### Kapsam {#coverage}
+Boş liste yalnızca kontrol edilebilen bir host için iyi haberdir. Her eşleştirme bunun ne kadar olduğunu söyler ve iki konsol da gösterir.
+
+| `status` | `reason` | |
+|---|---|---|
+| `covered` | | Debian ve Ubuntu dışındaki her dağıtımda `fixed_only: true`: feed'leri yalnızca düzeltmesi olan açıkları bildirir |
+| `partial` | `old_agent` | agent kaynak paketleri bildirmiyor. Yalnızca adı kaynağıyla aynı olan paketler kontrol edilir |
+| `partial` | `incomplete_feed` | Rocky Linux: export'unda advisory'lerin bir kısmı eksik, OpenSSH'ın CVE-2024-6387'si de bunların arasında |
+| `not_covered` | `unsupported_os` | dağıtım ya da sürüm için advisory yok: CentOS Stream, Fedora, Amazon Linux, Linux Mint gibi türevler, Debian testing, Alpine edge, macOS, Windows |
+| `not_covered` | `no_advisories` | bilinen ama hiç advisory saklanmamış bir sürüm: feed hiç eşitlenmedi ya da artık içermiyor |
+| `not_covered` | `no_packages`, `unknown_os`, `not_checked` | snapshot'ta paket listesi ya da işletim sistemi yok, ya da host'u henüz hiçbir eşleştirme görmedi |
+
+Eksik bir paket listesi ve eksik advisory'ler hiçbir şeyi düzeltmez, bu yüzden böyle bir host'un açık bulguları açık kalır.
+
+**Nasıl kıyaslanıyor.** 2027-01-01'de on iki image'ın paketleri openlog ve Trivy 0.77 ile eşleştirildi (CVE ve kurulu paket çiftleri). AlmaLinux 9.2, Alpine
+3.18 ve 3.21 ile openSUSE 15.5'te ikisi aynı sonucu buldu. Ubuntu 22.04 ve 24.04'te openlog, Ubuntu'nun kaydı bir sürümü atladığı için 463'te 1 ve 333'te 1
+bulguyu kaçırıyor, çoğu Ubuntu'nun yok saymaya karar verdiği açıklar olmak üzere 58 ve 39 fazla gösteriyor. Debian 12'de tracker'ın geçici `TEMP-…` numaraları
+yok. Rocky Linux 9.2'de feed yüzünden 711'de 62'sini kaçırıyor. Red Hat 9.2'de yalnızca Trivy'de olan 541 tanesi, düzeltmesi olmayanlardır. Bunun bir
+örneği testtir (`internal/vuln/trivy_test.go`).
 
 Feed URL'si yapılandırılabilir ([config.md](/tr/contracts/config#vulnerabilities-api-allinone-d-142)): mirror indirmeyi ağ içinde tutar,
 `off` ise air-gapped kurulum için indirmeyi tamamen kapatır; böyle bir kurulum kataloğu kendisi doldurur ve eşleştirmeyi yine alır.
@@ -2047,20 +2083,23 @@ Açık bulgular advisory'ye göre gruplanmış. Advisory, en kötü bulgusunun y
   "summary": "buffer overflow in libexample", "hosts": 12, "packages": ["libexample"],
   "first_seen": "…", "last_seen": "…", "exploited": "yes", "exploited_since": "2026-11-03", "ransomware": false,
   "epss": 0.9711, "epss_percentile": 0.998, "running": "yes", "exposed": "unknown", "running_hosts": 7, "exposed_hosts": 0}],
- "severity_counts": {"critical": 1, "high": 4, "medium": 9, "low": 2, "none": 0}}
+ "severity_counts": {"critical": 1, "high": 4, "medium": 9, "low": 2, "none": 0},
+ "coverage": {"covered": 40, "partial": 2, "not_covered": 1,
+  "gaps": [{"status": "not_covered", "reason": "unsupported_os", "release": "", "os_name": "Fedora Linux 43", "hosts": 1}]}}
 ```
+`coverage`, filtrelerden bağımsız olarak organizasyonun tüm host'larını sayar ve tam kapsanmayanları nedene göre en fazla 20 grup hâlinde listeler.
 
 ### `GET /api/v1/vulnerabilities/{id}?limit=&sort=&dir=&offset=` · `GET /api/v1/hosts/{host_id}/vulnerabilities?limit=&sort=&dir=&offset=` {#get-api-v1-vulnerabilities-id-limit-sort-dir-offset-·-get-api-v1-hosts-host-id-vulnerabilities-limit-sort-dir-offset}
-Tek bir advisory'nin veya tek bir host'un bulguları: `host_name`, `package`, kurulu `version` ve onu çözen
-`fixed_in` (feed düzeltme bilmiyorsa `""`; en önemli durum budur), yukarıdaki cevaplar ve `evidence`'ları. `sort`: `priority` (varsayılan, sonra pakete göre), `severity`, `score`, `epss`, `advisory`, `package`, `host`, `version` (metin olarak), `ecosystem`. `limit` varsayılan olarak 1000'dir ve orada durur; daha büyüğü reddedilmez, buna kesilir. Yanıt `has_more` taşır (bkz. [Listeler](#lists)).
+Tek bir advisory'nin veya tek bir host'un bulguları (host için `coverage` de döner): `host_name`, `package` ve `packages`, kurulu `version` ve onu çözen
+`fixed_in` (bu host için yoksa `""`; nedenini `fix_state` söyler), yukarıdaki cevaplar ve `evidence`'ları. `sort`: `priority` (varsayılan, sonra pakete göre), `severity`, `score`, `epss`, `advisory`, `package`, `host`, `version` (metin olarak), `ecosystem`. `limit` varsayılan olarak 1000'dir ve orada durur; daha büyüğü reddedilmez, buna kesilir. Yanıt `has_more` taşır (bkz. [Listeler](#lists)).
 
-Advisory ayrıca tüm açık bulguları üzerinden ve sayfadan bağımsız olarak `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix"}` ve yukarıdaki cevapları döner: herhangi bir host'taki en ciddi severity ve en yüksek skor. Açık bulgusu olmayan advisory `404`'tür. Sonuncuyu aşan sayfa `findings` olmadan `200`'dür, çünkü advisory hâlâ vardır.
+Advisory ayrıca tüm açık bulguları üzerinden ve sayfadan bağımsız olarak `advisory`, `{"cve", "severity", "score", "summary", "findings", "without_fix", "needs_subscription"}` ve yukarıdaki cevapları döner: herhangi bir host'taki en ciddi severity ve en yüksek skor. Açık bulgusu olmayan advisory `404`'tür. Sonuncuyu aşan sayfa `findings` olmadan `200`'dür, çünkü advisory hâlâ vardır.
 
 ### `GET /api/v1/vulnerabilities/catalog/status` {#get-api-v1-vulnerabilities-catalog-status}
 Kataloğun ne tuttuğu ve her ekosistemin en son ne zaman eşitlendiği. Boş listeyi hiç eşitlenmemiş bir feed'den
 ayıran şey budur: `{"vulnerabilities": 61234, "affected_ranges": 98211, "ecosystems": 3,
-"last_synced_at": "…", "sources": [{"source": "osv", "ecosystem": "Debian:12", "synced_at": "…",
-"count": 41022, "error": ""}], "feeds": [{"source": "kev", "synced_at": "…", "succeeded_at": "…", "count": 1883, "error": ""}]}`.
+"last_synced_at": "…", "sources": [{"source": "osv", "ecosystem": "Debian", "synced_at": "…",
+"count": 83420, "error": ""}], "feeds": [{"source": "kev", "synced_at": "…", "succeeded_at": "…", "count": 1883, "error": ""}]}`.
 `feeds` KEV ve EPSS'tir. `synced_at` son deneme, `succeeded_at` başarılı olan son denemedir: bir hatadan sonra saklanan veri kullanılmaya devam eder.
 Kapalı ya da hiç okunmamış feed listede yoktur. `epss`'in `count`'u saklanan skorlardır, yani saklanan advisory'lerin adını andığı CVE'lerinki.
 
