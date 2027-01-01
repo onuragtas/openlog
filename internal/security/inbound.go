@@ -171,7 +171,11 @@ func (s *sensorRun) inboundObservations(r *SensorRow) []Observation {
 		}
 	}
 	program, port := orDefault(x.Program, "a program that has ended"), strconv.Itoa(int(x.Port))
-	text := fmt.Sprintf("%d addresses that are not expected connected to %s on port %s (%d connections): %s", len(list), program, port, n, strings.Join(names, ", "))
+	what := "addresses that are not expected"
+	if len(list) == 1 {
+		what = "address that is not expected"
+	}
+	text := fmt.Sprintf("%d %s connected to %s on port %s (%d connections): %s", len(list), what, program, port, n, strings.Join(names, ", "))
 	if len(list) > len(names) {
 		text += fmt.Sprintf(" and %d more", len(list)-len(names))
 	}

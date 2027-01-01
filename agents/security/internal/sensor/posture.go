@@ -211,6 +211,7 @@ func (s *Sensor) decoyLoop(ctx context.Context) {
 		told[p] = now
 		s.log.Warn("a decoy file was opened", "path", p)
 		s.enqueue([]send.Event{{Kind: sensorevent.KindDecoy, At: now, Body: sensorevent.Decoy{Path: p, Programs: s.recent.naming(p, now), Count: n}}}, queue.PriorityFiles)
+		s.takeEvidence("decoy_read", p, 0)
 	}
 	for {
 		select {
