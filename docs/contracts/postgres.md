@@ -477,6 +477,13 @@ listed in [security.md](security.md) §8 and explained in the migration. `securi
 CHECK constraints keep an accepted finding from having no end date. `0113` adds the outbox kinds `finding` and `security_digest`, and the API key role
 `findings_writer`.
 
+## Security sensor (`0115_security_sensor`)
+
+`security_sensors` is a row per host with `openlog-security-agent`; ingest writes its `last_contact_at` directly, and `ingest_liveness` says since when an ingest process has been
+able to. `security_file_heads` and `security_files` are what openlog knows of each host's files, `security_outbound_seen` what programs connected to (90 days), `security_outbound_rules` what
+an administrator decided about it, `security_sensor_streams` who reads the events and how far. `security_settings.outbound_alerts` switches the allowlist rule on. Explained in
+[security-sensor.md](security-sensor.md) §4 and §6.
+
 ## Job monitoring (`0096_job_monitors`)
 
 `job_monitors` is the definition (name, schedule kind, cron expression and its time zone or the reporting

@@ -162,6 +162,15 @@ func VerifiedHost(ctx context.Context) (hostID string, ok bool)
 yazar ([kafka.md](/tr/contracts/kafka)); tüketiciler `queue.HeaderValue` ile okur. **Veriyi bir makine hakkında kanıt sayan her şey**,
 organizasyonun modu ne olursa olsun, **bunu şart koşmalıdır.**
 
+`openlog-processor` bunu her log kaydı için yazar (`logs.host_verified`: 1 kanıtlandı, 2 kanıtlanmadı, 0 eski sürüm yazdı); önce kaydın `host.id`'sini header ile bir kez
+daha karşılaştırır. Güvenlik bulguları cevabı oradan alır ([security.md](/tr/contracts/security) §1).
+
+**Güvenlik verisi** (`openlog.security.*`, [security-sensor.md](/tr/contracts/security-sensor)) kanıtlanmış host olmadan **her** modda reddedilir: `403` ve başarısız denetimin
+nedeni, `unsigned`, ya da organizasyonun modu `off` ise `identity_off`. Böyle bir istekteki diğer kayıtlar §5'e göre kabul edilir.
+
+Bekleyen başka anahtar, başarısız denetimler ve imzalarken susan host'lar bulgudur (`openlog.host-key-pending`, `openlog.host-identity-mismatch`,
+`openlog.host-silent`).
+
 `openlog-ingest` metrikleri:
 
 | Metrik | Anlamı |

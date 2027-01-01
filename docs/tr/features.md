@@ -448,6 +448,9 @@ risk kabulünün her zaman bir bitiş tarihi olur. Ciddi olaylar alarm kanallar�
 journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
 [Güvenlik bulguları](/tr/contracts/security).
 
+Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, cron işi, servis ve setuid programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
+izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.
+
 ## Alerts {#alerts}
 
 ![Incident'lar](../images/alerts-incidents.png)

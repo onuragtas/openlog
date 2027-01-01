@@ -475,6 +475,13 @@ Bulgular, geçmişleri ve istisnaları, dış tarayıcı çalışmaları, log ku
 kısıtları, kabul edilmiş bir bulgunun bitiş tarihi olmamasını engeller. `0113`, outbox'a `finding` ve `security_digest` türlerini, API anahtarlarına
 `findings_writer` rolünü ekler.
 
+## Güvenlik sensörü (`0115_security_sensor`) {#security-sensor-0115-security-sensor}
+
+`security_sensors`, `openlog-security-agent` çalışan her host için bir satırdır; `last_contact_at` alanını ingest doğrudan yazar, `ingest_liveness` ise bir ingest'in ne zamandır yazabildiğini
+söyler. `security_file_heads` ve `security_files` openlog'un her host'un dosyaları hakkında bildiğidir; `security_outbound_seen` programların nereye bağlandığı (90 gün), `security_outbound_rules` yöneticinin bu konudaki
+kararı, `security_sensor_streams` olayları kimin okuduğu ve nereye geldiğidir. `security_settings.outbound_alerts` izin listesi kuralını açar. Açıklaması
+[security-sensor.md](/tr/contracts/security-sensor) §4 ve §6'dadır.
+
 ## Job izleme (`0096_job_monitors`) {#job-monitoring-0096-job-monitors}
 
 `job_monitors` tanımdır (ad, takvim türü, cron ifadesi ve saat dilimi veya raporlama

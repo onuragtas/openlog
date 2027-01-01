@@ -1,0 +1,64 @@
+# Sunucuları saldırılara karşı izlemek
+
+Güvenlik sensörü; birisi SSH anahtarı, sudo kuralı, servis ya da cron işi eklediğinde, ağa bağlı bir shell açıldığında ve bir program daha önce hiç gitmediği bir yere bağlandığında haber verir. Linux sunucularda infra agent'ın yanında çalışan, isteğe bağlı bir
+programdır.
+
+## Kurulum {#install-it}
+
+PostgreSQL hesaplarıyla çalışan bir openlog ve sunucuda `openlog-infra-agent` gerekir. [Host kimliği](../operations/host-identity.md) `observe` (varsayılan) ya da `enforce` olmalıdır.
+
+```sh
+curl -fsSL https://github.com/onuragtas/openlog/releases/latest/download/install.sh |
+  sudo sh -s -- --license-key YOUR_LICENSE_KEY --endpoint https://apm.resoft.org --with-security-agent
+```
+
+Infra agent tarball ile kuruluysa `/etc/openlog-infra-agent/config.yaml` dosyasına şunu yazıp `openlog-infra-agent`'ı yeniden başlatın:
+
+```yaml
+security_agent:
+  mode: auto
+```
+
+Sunucuda kontrol edin:
+
+```sh
+sudo systemctl status openlog-security-agent
+sudo openlog-security-agent -self-test
+```
+
+Host bir dakika içinde openlog'da **Güvenlik → Sensörler** altında görünür. Bulguları admin ve owner görür.
+
+**Güvendiğiniz bir sunucuya kurun.** O anda sunucuda ne varsa normal durum sayılır ve raporlanmaz.
+
+## Sunucuda ne yapar {#what-it-does-on-the-host}
+
+Kendi kullanıcısıyla çalışır; okur, yazmaz, port açmaz, komut almaz. Sunucudaki her dosyayı okuyabilir; hash, sahip, izin ve anahtar parmak izi gönderir, içerik göndermez. Komut satırındaki parolalar, parolaya benzediği sürece, sunucudan çıkmadan
+maskelenir.
+
+Bir CPU'nun %2'sinin ve 100 MB'ın altında kalır. Dosyalar her kernel'de izlenir; süreçler ve bağlantılar için kernel 5.8 ya da yenisi gerekir.
+
+## İlk hafta {#the-first-week}
+
+- **Hemen:** SSH anahtarı, sudo, PAM, cron, servis ve setuid program değişiklikleri, şüpheli komutlar ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
+- **7 gün sonra:** **Güvenlik → Dış bağlantılar** altında programlarınızın nerelere bağlandığını görürsünüz. Doğru olanlara izin verin. Shell'ler, yorumlayıcılar ve `curl` gibi araçlar ayrı listelenir, çünkü kendilerine ne söylenirse oraya bağlanırlar.
+- **Sonra** "izin listesi dışındaki bağlantılarda alarm ver" seçeneğini açın. Bundan sonra yeni bir hedef bulgudur.
+
+Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([nasıl](../contracts/security.md)).
+
+## Bilerek bir şey değiştirdiğinizde {#when-something-changes-on-purpose}
+
+- **Sunucuyu yeniden kurdunuz:** sensörler sayfasında şu anki dosyaları yeni temel olarak alın; yoksa her dosya değişmiş görünür.
+- **Sensörü kaldırdınız:** sensörler sayfasından da kaldırın. Yoksa sustuğu raporlanır; bilerek yapıldığını kimse söylemedikçe doğrusu da budur.
+- **Bulgu bekleniyordu:** onaylayın ya da gerekçe ve tarihle riski kabul edin.
+
+## Çalışmadığında {#when-it-does-not-work}
+
+| Gördüğünüz | Yapılacak |
+|---|---|
+| Host görünmüyor | `journalctl -u openlog-security-agent`. "no host key": infra agent henüz başlamadı ya da yapılandırmasında `host.identity` `off` |
+| "refused the identity of this host: identity_off" | Fleet sayfasında host kimliğini `observe` yapın |
+| "refused the identity of this host: key_mismatch" | `openlog-infra-agent -identity` çıktısını Fleet sayfasında bekleyen anahtarla karşılaştırın, aynıysa onaylayın |
+| Kısıtlı, "the kernel…" | Kernel çok eski ya da eBPF'e izin vermiyor. Dosyalar yine izlenir |
+| Kısıtlı, "to stay within its CPU…" | Sunucu çok fazla program başlatıyor. `OPENLOG_SECURITY_CPU_PERCENT` değerini yükseltin ya da `OPENLOG_SECURITY_PROCESSES=false` ile süreçleri kapatın |
+
+Ayrıntıların tamamı: [sözleşme](../contracts/security-sensor.md).

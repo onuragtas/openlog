@@ -27,8 +27,10 @@ Yalnızca PostgreSQL auth modunda çalışır.
 arındırılır ve maskelenir (parola, token, anahtar, URL içindeki kimlik bilgisi); bütün konsollar ve kanallar düz metin olarak gösterir. Maskeleme sırrın
 biçimini arar; sıradan bir kelimeye benzeyen sırrı bulamaz.
 
-**Host kimliği.** `host_verified` değeri `null`, yani "kontrol edilmedi": `host.id` gönderenin beyanıdır, dolayısıyla lisans anahtarı olan biri başka bir
-host adına log gönderebilir.
+**Host kimliği.** `host_verified`, bulgunun en yeni gözleminin host'u kanıtlayan bir istekle gelip gelmediğini söyler
+([host-identity.md](host-identity.md)): `true`; `false` = kanıtlanmadı, yani sahte demek değildir; `null` = kaydedilmedi (eski sürüm ya da tarayıcı). Her log satırı saklanırken
+onunla birlikte kaydedilir (`logs.host_verified`), sonradan bakılmaz, çünkü "bu host'un anahtarı var" tek bir satırı kimin gönderdiğini söylemez. Kanıt örneklerinin her birinde de
+vardır (`host.verified`). Anahtarı olan bir host'ta kanıtlanmamış satır yine raporlanır ama öğrenen kurallara bir şey öğretmez.
 
 ## 2. Bulgunun yaşam döngüsü {#_2-life-of-a-finding}
 
@@ -103,7 +105,7 @@ openlog:
 |---|---|
 | `id` | `a-z0-9._-`, en çok 100. `openlog.` ayrılmıştır. Sonradan değişemez |
 | `level` | `critical`, `high`, `medium`, `low`, `informational` |
-| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` ve `syslog` (herhangi bir program) ya da bir programın adı. `category` yok |
+| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` ve `syslog` (herhangi bir program) ya da bir programın adı. Bunun yerine `category` verilebilir: `process_creation`, `network_connection`, `file_event`; [güvenlik sensörünün](security-sensor.md) olayları üzerindedir, §6 |
 | alanlar | `message`, `program`, `pid`, `unit`, `command`, `source`, `file.path`, `host.name`, `syslog.host` ve `openlog.extract`'in buldukları |
 | modifier | `contains`, `startswith`, `endswith`, `re` (RE2), `re\|i`, `all`. `re` dışında büyük/küçük harf fark etmez. `*` ve `?` joker karakterleri yok |
 | `condition` | `and`, `or`, `not`, parantez, `1 of x*`, `all of x*`, `1 of them`, `all of them`. `timeframe` ve toplama yok; `correlate`'e bak |
@@ -141,6 +143,8 @@ yeniden açmaz. Kuralı açmak öğrenmeyi yeniden başlatır.
 | `openlog.journal-reset` journal istek üzerine döndürüldü ya da bozulup yenilendi | medium |
 | `openlog.suspicious-command` shell'e aktarılan indirme, ağa bağlı shell, gizlenmiş içerik, /tmp'den çalışan cron işi | critical |
 
+Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır.
+
 ## 5. Değerlendirme {#_5-evaluation}
 
 Kurallar işletim sisteminin loglarını okur: journald ve syslog'un yazdığı dosyalar (`auth.log`, `secure`, `syslog`, `messages`, `cron`…). Container'lar ve
@@ -165,7 +169,7 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Anında:** critical ve high `event` bulguları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
+- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent` ve `openlog.host-key-pending` durumları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
   mesaj bunu söyler.
 - **Günlük özet:** açılan diğer her şey, `digest_timezone` diliminde `digest_hour` saatinde (varsayılan 08:00 UTC). Yalnızca yeni bir şey varsa gönderilir;
   PagerDuty ve Opsgenie'ye gitmez.
@@ -223,8 +227,8 @@ olduğunu söyleyen ya da `results` içermeyen dosya, `status` ne derse desin `p
 ### 7.1 openlog içindeki kod için {#_7-1-for-code-inside-openlog}
 
 `security.Store.Observe` olayları, `security.Store.ApplyRun` bir çalışmanın sonucunu yazar; ikisi de §2'deki garantileri korur. `Observe` bir `EventKey` ister;
-bu, tek bir olayı tanımlar ve aynı olayı yeniden göndermeyi zararsız kılar. Host kimliğini doğrulayabilen bir kaynak `security.HostVerifier` arayüzünü
-uygular; yeri `IDENTITY HOOK` ile işaretlidir.
+bu, tek bir olayı tanımlar ve aynı olayı yeniden göndermeyi zararsız kılar. Host'un kanıtlanıp kanıtlanmadığını bilen kaynak
+`Observation.HostVerified` alanını doldurur.
 
 ## 8. Saklama {#_8-storage}
 
@@ -237,3 +241,4 @@ uygular; yeri `IDENTITY HOOK` ile işaretlidir.
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | değerlendirmenin durumu (§5); öğrenilen değer 180 gün kullanılmazsa unutulur |
 
 Bulgular, istisnalar ve kurallar organizasyonun veri dışa aktarımına dahildir. ClickHouse'a bir şey yazılmaz.
+Güvenlik sensörünün tabloları [security-sensor.md](security-sensor.md) içindedir.

@@ -1,0 +1,165 @@
+# Contract: Security sensor (D-163)
+
+`openlog-security-agent` (`agents/security`, Apache-2.0) is an optional program for Linux hosts. It reports which files that decide who can get in have changed, which
+programs are started and which connections they open. openlog compares, applies rules and opens [findings](security.md). How to install it is in
+[the guide](../guide/security-sensor.md).
+
+This file is binding for the events `openlog.security.*`, the tables `security_sensors`, `security_sensor_streams`, `security_file_*`, `security_outbound_*`,
+`ingest_liveness` (`0115_security_sensor.sql`) and `security_events` (`0107_security_sensor.sql`), and the API below `/api/v1/security/sensors`, `/events` and
+`/outbound`. Agent and backend share the event types: Go package `libs/release/sensorevent`.
+
+## 1. What it is for, and what it is not
+
+- It **only reads**. It listens on no port, takes no commands and blocks nothing. openlog cannot make it do anything.
+- It sends **no contents**: of a file the hash, owner and mode, of an SSH key the fingerprint and its options. Command lines are masked on the host by the
+  same code as the infra agent's (`libs/release/mask`), which looks for the shape of a secret and cannot find one that looks like an ordinary word.
+- Listening ports, accounts and packages come from the infra agent ([inventory changes](api.md)) and are not collected twice.
+- Linux only. It needs `openlog-infra-agent` on the same host, whose host id, key, license key and endpoint it uses.
+
+## 2. Privileges
+
+It has its own user (`openlog-security`) and systemd unit, and four capabilities, because the infra agent's sandbox forbids this work and is not to be opened for it (D-148):
+
+| Capability | For |
+|---|---|
+| `CAP_DAC_READ_SEARCH` | reading `sudoers`, crontabs and `authorized_keys`, whoever owns them; the infra agent's key |
+| `CAP_SYS_PTRACE` | which program another user's process runs, and whether its input is a network connection |
+| `CAP_BPF`, `CAP_PERFMON` | loading the two programs of §5 |
+
+Everything is mounted read-only but its own state directory; `/etc/shadow` is not readable; binding a port is refused where systemd can (249 or newer). It is
+**not** harmless to break into: who controls it can read every other file of the host. What it starts (`rpm`) gets none of its capabilities.
+
+`PrivateTmp` is off on purpose: the host's `/tmp` and `/dev/shm` are where a setuid copy of a shell is put.
+
+## 3. Events and delivery
+
+Events are OTLP log records on `POST /v1/logs` with `event.name` `openlog.security.<kind>`, `openlog.security.event_id` and the event as JSON in the body.
+
+| Kind | When |
+|---|---|
+| `status` | every 60 seconds and when something about the sensor changes: version, what it watches, lost events, queue, CPU and memory. It goes past the queue |
+| `files` | complete reports of every category at the start and every 6 hours; changes at once |
+| `process`, `connection` | the first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
+
+**Every request is signed** with the host's key as [host-identity.md](host-identity.md) §2 describes. Ingest takes these events only from a proven host, in every mode: unsigned
+ones are refused with `403` and the reason in `Openlog-Host-Identity-Refused`. With host identities switched `off` the reason is `identity_off`; the sensor then keeps its
+events and tries again. The processor checks the proof once more and never turns such an event into a log line.
+
+**Nothing is lost on the way.** Events are written to the disk (`/var/lib/openlog-security-agent/queue`, 64 MiB) and synced before they are sent, and deleted when ingest has answered `200`,
+which it does after Kafka has them. Between an event and the disk lies at most about a second. When the queue is full the oldest process and connection events go first and file reports last; what was dropped is
+counted, reported and is the finding `openlog.sensor-events-lost`.
+
+## 4. Files
+
+| Category | What is read |
+|---|---|
+| `sshd` | `/etc/ssh/sshd_config`, `sshd_config.d`, `sshrc` |
+| `pam` | `/etc/pam.conf`, `/etc/pam.d`, the PAM modules |
+| `sudoers` | `/etc/sudoers`, `sudoers.d`, `sudo.conf`, `doas.conf` |
+| `cron` | `/etc/crontab`, `anacrontab`, `/etc/cron.*`, `/var/spool/cron` |
+| `systemd` | units and generators in `/etc`, `/usr/lib` and `/usr/local/lib`, and units of users. Not `/run`, which is written anew at every boot |
+| `preload` | `/etc/ld.so.preload`, `ld.so.conf`, `ld.so.conf.d` |
+| `authorized_keys` | of every user, and wherever `AuthorizedKeysFile` points |
+| `suid` | programs with the setuid or setgid bit |
+
+- **Reading everything again is the truth.** Every minute (setuid programs: 30 seconds) every file is read and hashed anew; times and sizes are not trusted. Change notifications (inotify) only start the
+  next pass earlier, so one that is missed delays a change and never loses it.
+- **openlog compares, not the host.** It keeps what it knows of each host's files. Deleting the sensor's memory makes it send a complete report, and everything that is different in it is reported.
+- **The first complete report is a baseline** and raises nothing, however suspicious it is. Install the sensor on a host you trust.
+- **Setuid programs** are looked for in the directories of programs, in `/tmp`, `/var/tmp`, `/dev/shm`, `/opt`, `/srv`, `/var/www`, `/root` and `/home` every 30 seconds (30 000 entries, in that order), and on every local
+  file system once an hour. One that is created elsewhere in between is reported when it is run (`openlog.sensor-setuid-run`). Container file systems are left out, and file systems mounted `nosuid`.
+- **What a package shipped is no finding.** A file whose content is what `dpkg` or `rpm` recorded is stored silently. `rpm` also records owner and mode. `dpkg` does not: there a setuid bit counts as shipped only when it was set
+  within two minutes of the installation, and never on a shell, an interpreter or a similar tool. A service that is switched on is as good as the unit it links to. While a package manager runs, a change
+  it does not explain is held back for at most 3 minutes, because its database is written after the files.
+
+What this cannot see: a change that is made and undone between two passes without a notification; a root user who also changes the package database, so that a file of theirs looks shipped.
+
+## 5. Processes and connections
+
+Two eBPF programs on the tracepoints `sched_process_exec` and `inet_sock_set_state` report every program that is started and every outgoing TCP connection attempt. They are assembled in Go, without clang, and read kernel structures at
+offsets taken from the running kernel's type description.
+
+**eBPF and not audit:** audit has one rule set and one reader per machine. Rules of our own would change what an `auditd` that is already there records, and an execve rule costs every system call of every process. The sensor
+neither reads nor changes audit's rules, and works the same whether `auditd` runs or not.
+
+- Needs kernel 5.8 or newer with BTF (`/sys/kernel/btf/vmlinux`) and no lockdown. Without them files are still watched, and the sensor is shown as degraded (`openlog.sensor-degraded`) with the reason.
+- Of a process: program, masked command line, parent, user, who logged in at the start of the session, whether it has the setuid bit, has no file, talks to the network with its input or output, became root without a way to, runs in a container.
+- A process that ends within about a millisecond is reported with what the kernel said about it; its parent's path and its sockets may be missing.
+- Connections to the host itself are left out. UDP is not reported.
+
+**Budget.** Below 2% of one CPU (averaged over a minute) and 100 MB. When it goes over, it first stops telling command lines of the same program apart, then switches the eBPF programs off for 5 minutes. Files are never given up. Either is
+the finding `openlog.sensor-degraded`. Not more than 1200 different events a minute are sent; the rest is counted (`shed`). Events that tell most (§6: no file, network input, became root, setuid) are never shed.
+
+## 6. What openlog does with it
+
+`openlog-alert` reads the events of an organization every 10 seconds by the time they were **stored**, so what waited in a queue for days is found like any other. Reading twice changes nothing. Metric: `openlog_security_sensor_runs_total`.
+
+Rules are [Sigma rules](security.md#4-rules) with a `logsource.category`:
+
+| Category | Fields |
+|---|---|
+| `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
+| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed` |
+| `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `many`), `Detail`, `Package`, `Owner`, `Mode`, `User` |
+| `host_state` | `State`, `Reason`, `Detail`; built-in rules only |
+
+Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are not available, a text of 4 characters is not needed, and samples are written as `event: {Image: /bin/sh, …}`.
+
+| Built-in rule | ATT&CK | Severity |
+|---|---|---|
+| `openlog.sensor-ssh-key` key added, or its options changed | T1098.004 | high |
+| `openlog.sensor-sudoers`, `openlog.sensor-sshd-config` | T1548.003, T1556 | high |
+| `openlog.sensor-pam` | T1556.003 | critical |
+| `openlog.sensor-cron`, `openlog.sensor-systemd-unit` | T1053.003, T1543.002 | high |
+| `openlog.sensor-preload` | T1574.006 | critical |
+| `openlog.sensor-setuid-file`, `openlog.sensor-setuid-run` | T1548.001 | critical |
+| `openlog.sensor-reverse-shell` shell whose input is a network connection | T1059.004 | critical |
+| `openlog.sensor-suspicious-command` | T1059.004, T1105, T1027 | critical |
+| `openlog.sensor-fileless` program without a file | T1620 | critical |
+| `openlog.sensor-privilege-gain` root without sudo, su or setuid | T1068 | critical |
+| `openlog.sensor-temp-program` program in `/tmp`, `/dev/shm` | T1059, T1036.005 | medium |
+| `openlog.sensor-shell-connection` a shell itself connects to the internet | T1059.004, T1095 | critical |
+| `openlog.sensor-outbound` not on the allowlist | T1071, T1041 | high |
+| `openlog.sensor-silent` | T1562.001 | high, sent at once |
+| `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | medium |
+| `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | medium, medium, high (sent at once) |
+
+More than 50 unexplained changes of one category in one report are 50 findings and one that says how many there were.
+
+**Silence.** Ingest writes down directly in PostgreSQL when it heard from a sensor and since when it has been listening (`ingest_liveness`), so a slow pipeline is not mistaken for a silent host. A sensor is silent after 3.5 minutes, a host that signs after
+15 minutes, if an ingest process was listening all that time. The finding closes by itself when it reports again. Somebody with root can stop the sensor; they cannot keep that secret.
+
+**Outbound allowlist.** For 7 days after the sensor first reported connections, a host's destinations are only collected. Then they are **proposed**; nothing is allowed until an administrator says so. Shells, interpreters (Python, PHP, Node.js, Java…) and download tools (curl, wget, nc,
+ssh…) connect to whatever they are told to: they are listed for a decision one by one and never proposed. Internal addresses (RFC 1918, 100.64.0.0/10, link-local, ULA) are one destination, `internal`, and never a finding of this rule. A program with more than 5 addresses on one port is
+proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only after alerts were switched on, and only for hosts that have learned.
+
+## 7. API
+
+Permissions and audit are those of [findings](security.md#3-permissions). Audit log: `security.sensor.forget`, `.reset_baseline`, `security.outbound.allow`, `.reject`, `.delete`, `.alerts`.
+
+| Endpoint | What |
+|---|---|
+| `GET /security/sensors`, `GET /security/sensors/{host_id}` | sensors; one of them with its files |
+| `DELETE /security/sensors/{host_id}` | forget a sensor that was uninstalled on purpose; otherwise it stays silent forever |
+| `POST /security/sensors/{host_id}/baseline` | the next complete report is the new state, for a host that was reinstalled |
+| `GET /security/events?host_id=` | processes and connections, kept for 30 days |
+| `GET /security/outbound`, `POST …/rules`, `DELETE …/rules/{id}`, `PUT …/alerts` | allowlist |
+
+## 8. Installation, updates and settings
+
+`.deb`, `.rpm` and a tarball are built, listed in the signed release manifest (component `security-agent`) and verified like those of the eBPF profiler ([ebpf-profiler.md](ebpf-profiler.md)):
+
+- `install.sh --with-security-agent` installs the package. Never without that flag.
+- `security_agent.mode: auto` in the infra agent's configuration installs the tarball and keeps it at the infra agent's version, with the verification, health check and rollback of D-149. The default, `manual`, does nothing; `off` removes what it installed. An installation made by a package is left alone. The fleet page does not control it yet.
+
+| Variable (`/etc/openlog-security-agent/openlog-security-agent.env`) | Default |
+|---|---|
+| `OPENLOG_ENDPOINT`, `OPENLOG_LICENSE_KEY` | those of `/etc/openlog-infra-agent/config.yaml` (`OPENLOG_INFRA_CONFIG`) |
+| `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
+| `OPENLOG_SECURITY_QUEUE_MB` | `64` |
+| `OPENLOG_SECURITY_CPU_PERCENT` | `2` |
+| `OPENLOG_STATE_DIR`, `OPENLOG_IDENTITY_DIR`, `OPENLOG_INFRA_RUNTIME_DIR`, `OPENLOG_LOG_LEVEL` | `/var/lib/openlog-security-agent`, `/var/lib/openlog-infra-agent/identity`, `/run/openlog-infra-agent`, `info` |
+
+`openlog-security-agent -self-test` says which key it signs with and what this kernel allows.
+
+@@TESTED@@

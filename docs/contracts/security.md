@@ -27,8 +27,10 @@ line number, age, counter or time. "26 hours old" and "27 hours old" would be tw
 masked (passwords, tokens, keys, credentials in URLs) before they are stored, and every console and channel shows them as plain text.
 Masking looks for the shape of a secret and cannot find one that looks like an ordinary word.
 
-**Host identity.** `host_verified` is `null`, "not checked": `host.id` is what the sender claims, so somebody with the license key can send
-logs in the name of another host.
+**Host identity.** `host_verified` says whether the newest observation of a finding came in a request that proved the host
+([host-identity.md](host-identity.md)): `true`, `false` = not proven, which is not the same as forged, `null` = not recorded (an older version, or a scanner). It is recorded with
+every log line when it is stored (`logs.host_verified`), never looked up afterwards, because "this host has a key" says nothing about who sent one line. The
+evidence has it for every sample (`host.verified`). On a host that has a key, a line that is not proven is still reported but teaches the learning rules nothing.
 
 ## 2. Life of a finding
 
@@ -103,7 +105,7 @@ openlog:
 |---|---|
 | `id` | `a-z0-9._-`, at most 100. `openlog.` is reserved. It cannot change later |
 | `level` | `critical`, `high`, `medium`, `low`, `informational` |
-| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` and `syslog` (any program), or a program's name. No `category` |
+| `logsource` | `product: linux`; `service`: `sshd`, `sudo`, `su`, `cron`, `auditd`, `journald`, `auth` and `syslog` (any program), or a program's name. Or a `category` instead: `process_creation`, `network_connection`, `file_event`, over the events of the [security sensor](security-sensor.md) §6 |
 | fields | `message`, `program`, `pid`, `unit`, `command`, `source`, `file.path`, `host.name`, `syslog.host`, and what `openlog.extract` finds |
 | modifiers | `contains`, `startswith`, `endswith`, `re` (RE2), `re\|i`, `all`. Comparison ignores case, except `re`. No `*` and `?` wildcards |
 | `condition` | `and`, `or`, `not`, parentheses, `1 of x*`, `all of x*`, `1 of them`, `all of them`. No `timeframe` and no aggregation; see `correlate` |
@@ -141,6 +143,8 @@ reopen a closed one. Switching a rule on starts its learning again.
 | `openlog.journal-reset` journal rotated on request, or damaged and replaced | medium |
 | `openlog.suspicious-command` download piped to a shell, network shell, hidden payload, cron job in /tmp | critical |
 
+The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`) are in [security-sensor.md](security-sensor.md) §6.
+
 ## 5. Evaluation
 
 Rules read what the operating system logs: journald, and the files syslog writes (`auth.log`, `secure`, `syslog`, `messages`, `cron`…).
@@ -167,7 +171,7 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **At once:** `event` findings that are critical or high, when they open or reopen. At most 30 per organization and hour; the rest waits for the
+- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent` and `openlog.host-key-pending`, when they open or reopen. At most 30 per organization and hour; the rest waits for the
   digest, and the last message says so.
 - **Daily digest:** everything else that opened, at `digest_hour` in `digest_timezone` (default 08:00 UTC). It is sent only when there is something
   new, and not to PagerDuty or Opsgenie.
@@ -225,8 +229,8 @@ file that says that its tool failed, or that has no `results`, is recorded as `p
 ### 7.1 For code inside openlog
 
 `security.Store.Observe` records events and `security.Store.ApplyRun` the result of a run; both keep the guarantees of §2. `Observe` needs an
-`EventKey`, which identifies one event so that sending it again changes nothing. A source that can check a host's identity implements
-`security.HostVerifier`; the place is marked `IDENTITY HOOK`.
+`EventKey`, which identifies one event so that sending it again changes nothing. A source that knows whether the host was proven sets
+`Observation.HostVerified`.
 
 ## 8. Storage
 
@@ -239,3 +243,4 @@ file that says that its tool failed, or that has no `results`, is recorded as `p
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | state of the evaluation (§5); a learned value is forgotten after 180 days without use |
 
 Findings, exceptions and rules are part of the organization's data export. Nothing is written to ClickHouse.
+The tables of the security sensor are in [security-sensor.md](security-sensor.md).

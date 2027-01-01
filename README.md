@@ -240,6 +240,7 @@ More options: [deploy/compose/README.md](deploy/compose/README.md).
 | [`agents/python`](agents/python) | Python APM agent, PyPI `openlog-agent` (OpenTelemetry Python distribution, Apache-2.0) |
 | [`agents/php`](agents/php) | PHP APM agent (C extension, in development, Apache-2.0) |
 | [`agents/ebpf`](agents/ebpf) | Whole-host CPU profiler (eBPF, Linux only; installed by default, `--no-ebpf-profiler` opts out, Apache-2.0) |
+| [`agents/security`](agents/security) | Security sensor: file integrity, processes and outgoing connections (Linux only, optional: `--with-security-agent`, Apache-2.0) |
 | `libs/release` | Release manifests and signatures shared by agents and backend (Apache-2.0) |
 
 ## Releases

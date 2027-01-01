@@ -488,6 +488,9 @@ suspicious commands. Results of your own scanners come in over the API, as SARIF
 accepting a risk always has an end date. Severe events reach your alert channels at once, the rest once a day. Admins and owners only. The hosts must send
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
 
+An optional **[security sensor](guide/security-sensor.md)** for Linux sees what logs do not say: changed SSH keys, sudo rules, PAM, cron jobs, services and setuid programs, shells connected to the network, and connections outside an
+allowlist it learns and you approve. It reads only, sends hashes and never contents, and when it goes silent that is a finding too.
+
 ## Alerts
 
 ![Incidents](images/alerts-incidents.png)
