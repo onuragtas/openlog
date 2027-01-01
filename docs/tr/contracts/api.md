@@ -2131,6 +2131,13 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/learning` · `POST …/end` | hangi kurallar host başına ne zamana kadar öğreniyor, hangileri baştan beri bildiriyor; bir kural, bir host ya da her şey için bitirme |
 | `GET /security/learned` · `POST …/remove` | bir kuralın (`rule_id`) öğrendikleri: `host_id`, `q`, `limit`, `offset`; kayıt kaldırma |
 | `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | beklenen girişler ve sudo kullanımları |
+| `GET /security/exception-patterns?state=active\|ended` · `POST` · `POST …/preview` · `DELETE …/{id}` | bir kuralın bir sunucuda ya da hepsinde bulduğu için istisna; kaç açık bulguyu kabul edeceği ([security-operations.md](security-operations.md) §6) |
+| `POST /security/findings/{id}/allow` | yeni port ya da bağlantı için "bu bekleniyor"; o sunucuda ya da her yerde |
+| `GET /security/ports` · `POST` · `DELETE …/{id}` | yeni sayılmayan dinleyen portlar: `state`, `host_id`, `q`; elle ekleme, geri alma ([security-operations.md](security-operations.md) §7) |
+| `GET /security/protection/changes` · `POST …/{id}/undo` | korumayı zayıflatan değişiklikler; birini geri alma ([security-operations.md](security-operations.md) §5) |
+| `GET /security/coverage` | neyin izlendiği; alan, sunucu, kural ve ATT&CK tekniğine göre ([security-operations.md](security-operations.md) §13) |
+| `GET /security/log` | diğer loglardan uzun saklanan giriş, sudo ve hesap satırları: `host_id`, `q`, `from`, `to`, `limit`, `offset` ([security-operations.md](security-operations.md) §12) |
+| `POST /security/import` | başka bir araçtan kabul edilmiş riskler, izin listeleri ve notlar ([security-operations.md](security-operations.md) §14) |
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet, hemen gönderilen önem derecesi |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | bulgunun incelemeleri; inceleme iste (`202`); gönderilen veriyle birlikte bir inceleme |

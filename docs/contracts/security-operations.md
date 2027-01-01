@@ -1,7 +1,8 @@
 # Contract: Watching the watcher (D-185)
 
 What openlog does so that its own protection does not fail or get switched off without anybody noticing, and the settings that go with the rules of
-[security.md](security.md). Binding for `migrations/postgres/0156_security_operations.sql`.
+[security.md](security.md). Binding for `migrations/postgres/0156_security_operations.sql`, `0157_security_protection.sql` and
+`schema/clickhouse/0155_security_logs.sql`.
 
 ## 1. Decoy SSH accounts
 
@@ -72,7 +73,7 @@ links to **Security → Coverage**, where one click undoes it.
 | the severity of an own rule is lowered; learning is ended; strict mode is switched off | no |
 | a channel gets no security messages any more, by its own settings, a routing rule or the security settings | yes, when it is switched off or was taken out of the security settings |
 | a channel sends to another place | no |
-| fewer findings are sent at once (threshold); the daily digest is switched off; decoy accounts are removed | digest and decoys |
+| fewer findings are sent at once (threshold); the daily digest is switched off; decoy accounts are removed; the security log is kept for fewer days (§12) | yes |
 | a mute that holds back every security message | yes, it deletes the mute |
 | an exception for a whole rule on every host, or for several rules (§6) | yes |
 | new outbound connections are not reported any more (§8) | yes |
@@ -125,6 +126,9 @@ restarted does not tell you again.
 A host that openlog has known for more than 7 days starts with the ports it has at the moment of the update. **This is expected** in the finding allows the port for this host or for
 all (`POST /security/findings/{id}/allow`) and closes the findings it covers.
 
+`GET /security/ports` lists what was learned, reported and expected. `POST` adds an expected port by hand, and `DELETE …/{id}` takes one back: while something listens on it, it is a new finding within
+minutes, also while the host still learns. A port that was expected on every host stays known on the hosts that had learned it themselves.
+
 ## 8. The list of outbound connections starts by itself
 
 What a host connected to during its first 7 days counts as allowed, and the first connection to somewhere else is `openlog.sensor-outbound` (high). Nobody has to switch anything
@@ -145,3 +149,92 @@ one that had not starts with everything its hosts connected to until the update.
 person allowed.
 
 The price of quiet: somebody who is on the host in its first week, or who uses an address next to a known one, is not seen by this rule. The others still are.
+
+## 9. From the code to the data
+
+Somebody who takes over an account at GitHub puts code into a build, and hours later something writes to the database. The two findings have no address, user or program in
+common. When a scan of GitHub reports a change and a [database audit](custom-checks.md) reports a write, an unknown client or a read decoy within 24 hours of each other, they become one
+attack (security.md §14), and it is critical: each alone may have a good reason, both together seldom do. How a repository has been set up for years does not count.
+
+## 10. Messages: language and the daily digest
+
+- **Language.** A channel may have its own (`config.language`); else security messages come in the language of the security settings, and else in that of the organization. Alerts come in English
+  unless the channel says otherwise. Titles of built-in rules are translated, own rules and what hosts sent are not. Webhooks say which one it is in `language`.
+- **Digest.** It names what is new, what was closed, and what people did: accepted, allowed, switched off. With `digest_daily` it comes also when nothing is new, so that a missing
+  digest means something. Off until an organization switches it on.
+
+## 11. Commands in Telegram
+
+In a chat with a [linked account](security.md) the bot answers these at once, without AI, and changes nothing. English and Turkish names both work.
+
+| Command | Answer |
+|---|---|
+| `/status`, `/durum` | what is open, and whether something is silent |
+| `/findings`, `/bulgular` `[host]` | open findings |
+| `/attacks`, `/saldirilar`; `/attack`, `/saldiri` | attacks; one of them |
+| `/timeline`, `/zaman` `<host> [hours]` | what happened on a host, 24 hours unless told otherwise, at most 7 days |
+| `/changes`, `/degisiklik` `[host]` | changes of the last 7 days |
+| `/backups`, `/yedek` | backups of every host |
+
+**Block…** under a finding opens the form of the console, where a person confirms. The button itself blocks nothing.
+
+## 12. The security log
+
+Logs are kept for 14 days unless a plan says otherwise, and a break-in is often noticed weeks later. The lines about logins, sudo, accounts and cron go into a second table as well,
+`security_logs` in ClickHouse, and stay there for `log_keep_days`: 90 unless changed, from 14 to 365.
+
+| In it | Not in it |
+|---|---|
+| the journal of sshd, sudo, su, login, logind, polkit, cron, the tools that change accounts, auditd, journald and openlog's own agents | other programs |
+| `auth.log` and `secure`, also rotated ones | `audit.log`, which would be larger than all the rest |
+| what arrived since this version | older lines |
+
+Search it under **Security → Security log** or with `GET /api/v1/security/log` (`host_id`, `q`, `from`, `to`; `security.read`). Passwords and keys in a line are masked. For further pages
+send `offset` and the `to` of the first answer. Reviews with AI read it for a time of which the other logs are gone.
+
+The api leader removes old days every 6 hours. Fewer days are told like any change that weakens the protection (§5), and **undo** brings the setting back but not the lines. On an ordinary host
+these are a few thousand lines a day; a server whose SSH port is open to the internet has many more, because every attempt is a line.
+
+## 13. What is watched
+
+Silence looks the same whether nothing happens or nobody looks. **Security → Coverage** (`GET /api/v1/security/coverage`, `security.read`) tells the two apart.
+
+- **Areas**, such as sensors, system log, backups, decoys, scans or blocking: *on*, *waiting* for a setting or for data, or *off* because somebody switched it off, each with the reason. What openlog can
+  do without is marked optional.
+- **Hosts**: what of each Linux host is seen; the one with the most missing comes first.
+- **MITRE ATT&CK**: the techniques that a rule is about, and whether one of them watches now. A technique with a rule is not a technique that is covered in full.
+- **Changes that weakened the protection** (§5).
+
+`openlog.no-security-channel` (high) opens when hosts have been watched for an hour and a severe finding would reach no channel: none is chosen in the security settings and no routing rule
+leads to one. It can only be seen in the console. It closes within 5 minutes of choosing a channel. Accept it where openlog is only tried out.
+
+ATT&CK® is a registered trademark of The MITRE Corporation.
+
+## 14. Taking over from another tool
+
+`POST /api/v1/security/import` (`security.write`) takes a JSON file with what another tool knew. Open findings are not in it: openlog finds them again by itself.
+
+```json
+{"file": {
+  "format": "openlog-security-import", "version": 1,
+  "exceptions": [{"rule_id": "openlog.sensor-setuid-file", "host": "web-1", "item": "/opt/app/*", "reason": "Needed by the app", "expires_at": "2027-03-01"}],
+  "expected": [{"kind": "ssh_login", "user": "deploy", "network": "192.0.2.0/28", "reason": "Deployments"}],
+  "outbound": [{"host": "web-1", "program": "/usr/bin/curl", "destination": "203.0.113.7", "port": 443, "note": "Payment provider"}],
+  "ports": [{"host": "web-1", "port": 8080, "program": "image:example/app"}],
+  "decoy_users": ["svc-archive"],
+  "notes": [{"scope": "host", "value": "web-1", "text": "Runs the nightly import."}]
+}, "dry_run": true}
+```
+
+| List | Becomes |
+|---|---|
+| `exceptions` | exceptions by pattern (§6), owned by the person who imports. Without an end, or with a later one, they end after 90 days |
+| `expected` | expected logins (`ssh_login`) and uses of sudo (`sudo`) ([security.md](security.md) §4.1) |
+| `outbound`, `ports` | allowed connections (§8) and expected ports (§7). Open findings about connections stay open until somebody closes them |
+| `decoy_users` | added to the decoy accounts (§1) |
+| `notes` | notes for reviews with AI; needs the permission to manage reviews |
+
+- `host` is a name or an id; nothing is every host. A name that two hosts have is refused, and so is a field that is not known, because a misspelt `host` would otherwise mean all of them.
+- An entry that is wrong is named in `problems` with its list and its place, counted from 0, and the others are taken. Look at `dry_run` first.
+- Sending the file again replaces what it made and adds nothing twice.
+- At most 2000 entries and 2 MiB. An API key cannot import exceptions, because nobody would answer for them.

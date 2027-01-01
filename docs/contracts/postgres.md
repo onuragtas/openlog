@@ -507,6 +507,10 @@ CHECK constraints keep an accepted finding from having no end date. `0113` adds 
 `0154_security_learning` (D-183) adds `security_learned_items` (who stands behind a learned value), `security_learning_ends` (where a person ended the learning), `security_expected` (expected logins and uses of sudo; a partial unique index keeps one running entry
 about the same), `security_rules.strict_since` and `strict_severity`, `security_settings.notify_severity`, `security_baselines.forgotten_at` and `security_outbound_seen.occurrences`. Explained in [security.md](security.md) §4.1.
 
+`0156_security_operations` and `0157_security_protection` (D-185) add `security_settings.decoy_users`, `digest_daily`, `digest_sent_for`, `log_keep_days`, `language`, `outbound_learned` and
+`outbound_started_at`; `security_protection_changes`, `security_protection_state` and `security_protection_cursor` (what weakened the protection, read from the audit log);
+`security_exception_patterns` with `security_exceptions.pattern_id`; and `security_ports` with `security_port_hosts` (known listening ports). Explained in [security-operations.md](security-operations.md).
+
 ## Security scanner (`0114_security_scanner`)
 
 What `openlog-scanner` may look at, its schedule, its scans and the log lines they caused; listed in [scanner.md](scanner.md) §8. Two rules are in the
