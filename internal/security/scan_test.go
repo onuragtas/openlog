@@ -56,8 +56,12 @@ func TestVisitor(t *testing.T) {
 		{"Connection closed by 10.0.0.5 port 41234 [preauth]", scanner, false},
 		{"Unable to negotiate with 10.0.0.5 port 41234: no matching host key type found. Their offer: ssh-dss [preauth]", scanner, false},
 		{"Did not receive identification string from 10.0.0.5 port 41234", scanner, false},
+		{"drop connection #0 from [10.0.0.5]:54353 on [10.0.0.1]:22 penalty: connections without attempting authentication", scanner, false},
+		{"Received disconnect from 10.0.0.5 port 43031:11: Bye Bye [preauth]", scanner, false},
+		{"banner exchange: Connection from 10.0.0.5 port 48723: invalid format", scanner, false},
 		{"Connection closed by ::ffff:10.0.0.5 port 41234 [preauth]", "::ffff:10.0.0.5", false},
 
+		{"drop connection #0 from [10.0.0.5]:54353 on [10.0.0.1]:22 penalty: failed authentication", "", false}, // that is somebody guessing
 		{"Accepted password for root from 10.0.0.5 port 41234 ssh2", "", false},
 		{"Accepted publickey for OpenVASVT from 10.0.0.5 port 41234 ssh2: ED25519 SHA256:x", "", false},
 		{"Failed password for root from 10.0.0.5 port 41234 ssh2", "", false},

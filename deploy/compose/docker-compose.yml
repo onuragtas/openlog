@@ -347,7 +347,8 @@ services:
       dockerfile: Dockerfile
     image: ${OPENLOG_IMAGE:-openlog:dev}
     # `renderer`: internal network shared only with openlog-renderer (profile renderer, D-097).
-    networks: [default, renderer]
+    # `scanner`: shared only with openlog-scanner (profile scanner, D-162), which must not reach the databases or Kafka.
+    networks: [default, renderer, scanner]
     environment:
       <<: *openlog-settings
       OPENLOG_LOG_LEVEL: ${OPENLOG_LOG_LEVEL:-info}
@@ -656,8 +657,157 @@ services:
     stop_grace_period: 70s
     restart: unless-stopped
 
+  # Optional security scanner (docs/operations/scanner.md, D-162): container images, web exposure, domain records, GitHub accounts.
+  #   docker compose --profile scanner up -d --build openlog-scanner
+  # after OPENLOG_SCANNER_API_KEY (an API key with the role `scanner`) is set in .env. What is scanned and when is chosen in the console.
+  # It asks openlog for work and opens no port. It has no route to PostgreSQL, ClickHouse or Kafka, no Docker socket and no host
+  # credentials; its way out is the network, because that is what it looks at.
+  openlog-scanner:
+    profiles: ["scanner", "openvas"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: scanner
+    image: ${OPENLOG_SCANNER_IMAGE:-openlog-scanner:dev}
+    networks: [scanner, openvas-api]
+    environment:
+      OPENLOG_LOG_LEVEL: ${OPENLOG_LOG_LEVEL:-info}
+      OPENLOG_SCANNER_API_URL: ${OPENLOG_SCANNER_API_URL:-http://openlog:8080}
+      OPENLOG_SCANNER_API_KEY: ${OPENLOG_SCANNER_API_KEY:-}
+      OPENLOG_SCANNER_INSTANCE: ${OPENLOG_SCANNER_INSTANCE:-compose}
+      OPENLOG_SCANNER_SCANS: ${OPENLOG_SCANNER_SCANS:-}
+      OPENLOG_SCANNER_POLL_SECONDS: ${OPENLOG_SCANNER_POLL_SECONDS:-60}
+      OPENLOG_SCANNER_NUCLEI_RATE: ${OPENLOG_SCANNER_NUCLEI_RATE:-30}
+      OPENLOG_SCANNER_CT_URL: ${OPENLOG_SCANNER_CT_URL:-https://crt.sh}
+      OPENLOG_SCANNER_GITHUB_TOKEN: ${OPENLOG_SCANNER_GITHUB_TOKEN:-}
+      OPENLOG_SCANNER_GITHUB_API_URL: ${OPENLOG_SCANNER_GITHUB_API_URL:-https://api.github.com}
+      OPENLOG_SCANNER_MAX_CPU_PRESSURE: ${OPENLOG_SCANNER_MAX_CPU_PRESSURE:-40}
+      OPENLOG_SCANNER_MAX_MEMORY_PRESSURE: ${OPENLOG_SCANNER_MAX_MEMORY_PRESSURE:-5}
+      OPENLOG_SCANNER_MAX_IO_PRESSURE: ${OPENLOG_SCANNER_MAX_IO_PRESSURE:-30}
+      OPENLOG_SCANNER_PRESSURE_REQUIRED: ${OPENLOG_SCANNER_PRESSURE_REQUIRED:-true}
+      # Set with the profile `openvas` below.
+      OPENLOG_SCANNER_OPENVAS_URL: ${OPENLOG_SCANNER_OPENVAS_URL:-}
+      OPENLOG_SCANNER_OPENVAS_API_KEY: ${OPENLOG_SCANNER_OPENVAS_API_KEY:-}
+      OPENLOG_SCANNER_OPENVAS_FEED_DIR: /var/lib/openvas/plugins
+      GOMEMLIMIT: 384MiB
+    volumes:
+      - scanner-cache:/var/cache/openlog-scanner
+      - openvas-vts:/var/lib/openvas/plugins:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: ${OPENLOG_SCANNER_CPUS:-1.5}
+    mem_limit: ${OPENLOG_SCANNER_MEMORY:-2g}
+    pids_limit: 512
+    # Time to report what an interrupted scan had found.
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  # Optional network scans with OpenVAS, in addition to the profile `scanner` (docs/operations/scanner.md "OpenVAS"):
+  #   docker compose --profile scanner --profile openvas up -d
+  # after OPENLOG_SCANNER_OPENVAS_URL=http://openvasd:3000, OPENLOG_SCANNER_OPENVAS_API_KEY and OPENLOG_OPENVAS_STORAGE_KEY are set in .env.
+  # Only Greenbone's scan engine and its feed run; gvmd, its PostgreSQL and its web interface do not. The images are Greenbone's own,
+  # pulled from Greenbone's registry and pinned by digest; openlog neither bundles nor mirrors them. Engine and checks: GPL-2.0, feed
+  # database: ODbL 1.0. At least 16 GB of memory and an SSD on a machine that also runs openlog.
+  openvas-feed:
+    profiles: ["openvas"]
+    image: ${OPENLOG_OPENVAS_FEED_IMAGE:-registry.community.greenbone.net/community/vulnerability-tests@sha256:aa50f75db22860233fcd91c586f2ca489de4da90ccb7519d57b542dffc1ed731}
+    network_mode: none
+    environment:
+      FEED_RELEASE: "24.10"
+    volumes: ["openvas-vts:/mnt"]
+    mem_limit: 512m
+    cpus: 1.0
+    restart: "no"
+  openvas-notus:
+    profiles: ["openvas"]
+    image: ${OPENLOG_OPENVAS_NOTUS_IMAGE:-registry.community.greenbone.net/community/notus-data@sha256:bc80002fe791b95fad576a4e22641964c84b1da086c8e44b5b19bc81dd790d83}
+    network_mode: none
+    volumes: ["openvas-notus:/mnt"]
+    mem_limit: 512m
+    cpus: 1.0
+    restart: "no"
+  openvas-gpg:
+    profiles: ["openvas"]
+    image: registry.community.greenbone.net/community/gpg-data@sha256:561b3406214a94526feb8189237e505c45b6606c49828a75cdedc2d99b13867e
+    network_mode: none
+    volumes: ["openvas-gpg:/mnt"]
+    mem_limit: 128m
+    restart: "no"
+  # The engine ignores the limits of a scan request (max_hosts, max_checks) and takes them from this file.
+  openvas-config:
+    profiles: ["openvas"]
+    image: &openvas-scanner registry.community.greenbone.net/community/openvas-scanner@sha256:f1fd24242b56d475bb9494bb0182731983a315c3608b5e98b5b3574aeae92d97
+    network_mode: none
+    volumes: ["openvas-conf:/mnt", "openvas-log:/var/log/openvas"]
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        printf '%s\n' 'table_driven_lsc = yes' 'openvasd_server = http://127.0.0.1:3000' 'max_hosts = 1' 'max_checks = 4' 'safe_checks = yes' \
+          'test_empty_vhost = yes' 'expand_vhosts = no' > /mnt/openvas.conf
+        sed "s/127/64/" /etc/openvas/openvas_log.conf | sed 's/gvm/openvas/' > /mnt/openvas_log.conf
+        touch /var/log/openvas/openvas.log
+        chmod 666 /var/log/openvas/openvas.log
+        chmod 644 /mnt/openvas.conf /mnt/openvas_log.conf
+    mem_limit: 128m
+    restart: "no"
+  openvas-redis:
+    profiles: ["openvas"]
+    image: registry.community.greenbone.net/community/redis-server@sha256:6da6a7c7221aa3ab231961fd6ca001d552b6a2c7727ac6201c6d8a360baa963a
+    network_mode: none # a unix socket in a volume
+    volumes: ["openvas-redis:/run/redis/"]
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+  openvasd:
+    profiles: ["openvas"]
+    image: *openvas-scanner
+    # Its API can scan whatever this container reaches, so only openlog-scanner shares a network with it. `openvas-out` is its way to the
+    # hosts and has nobody else in it.
+    networks: [openvas-api, openvas-out]
+    cap_add: [NET_RAW, NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SCANNER_TYPE: openvas
+      GNUPGHOME: /etc/openvas/gnupg
+      XDG_CACHE_HOME: /var/cache/
+      LISTENING: 0.0.0.0:3000
+      OPENVASD_LOG: WARN
+      API_KEY: ${OPENLOG_SCANNER_OPENVAS_API_KEY:-}
+      # Scans are kept encrypted with this key while they run.
+      STORAGE_TYPE: fs
+      STORAGE_KEY: ${OPENLOG_OPENVAS_STORAGE_KEY:-}
+    volumes:
+      - openvas-conf:/etc/openvas
+      - openvas-log:/var/log/openvas
+      - openvas-gpg:/etc/openvas/gnupg
+      - openvas-notus:/var/lib/notus
+      - openvas-vts:/var/lib/openvas/plugins
+      - openvas-redis:/run/redis/
+      - openvas-cache:/var/cache/
+    mem_limit: 3g
+    cpus: ${OPENLOG_OPENVAS_CPUS:-2.0}
+    pids_limit: 1024
+    depends_on:
+      openvas-feed: {condition: service_completed_successfully}
+      openvas-notus: {condition: service_completed_successfully}
+      openvas-gpg: {condition: service_completed_successfully}
+      openvas-config: {condition: service_completed_successfully}
+      openvas-redis: {condition: service_started}
+    restart: unless-stopped
+
 networks:
   default:
+  # openlog <-> openlog-scanner. Not internal: the scanner has to reach what it scans. The databases and Kafka are not in it.
+  scanner:
+  # openlog-scanner <-> openvasd only.
+  openvas-api:
+    internal: true
+  openvas-out:
   # No external connectivity: openlog <-> openlog-renderer only.
   renderer:
     internal: true
@@ -671,3 +821,12 @@ volumes:
   data-exports:
   source-maps:
   geoip:
+  # Profiles scanner and openvas; empty otherwise.
+  scanner-cache:
+  openvas-vts:
+  openvas-notus:
+  openvas-gpg:
+  openvas-conf:
+  openvas-log:
+  openvas-redis:
+  openvas-cache:

@@ -83,6 +83,7 @@ var (
 		regexp.MustCompile(`^Disconnected from (\S+) port \d+ \[preauth\]$`),
 		regexp.MustCompile(`^Unable to negotiate with (\S+) port \d+: .*\[preauth\]$`),
 		regexp.MustCompile(`^Did not receive identification string from (\S+)(?: port \d+)?$`),
+		regexp.MustCompile(`^drop connection #\d+ from \[([^\]]+)\]:\d+ on \[[^\]]+\]:\d+ penalty: connections without attempting authentication$`),
 		regexp.MustCompile(`^banner exchange: Connection from (\S+) port \d+: (?:invalid format|could not read protocol version)$`),
 	}
 )

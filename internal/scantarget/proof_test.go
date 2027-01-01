@@ -96,12 +96,15 @@ func TestProofConnectsToPublicAddressesOnly(t *testing.T) {
 	hits := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { hits++; _, _ = w.Write([]byte("openlog-scan=" + token)) }))
 	defer srv.Close()
-	res, err := (&http.Client{Transport: PublicTransport()}).Get(srv.URL)
-	if err == nil {
-		res.Body.Close()
-	}
-	if !errors.Is(err, ErrAddress) || hits != 0 {
-		t.Fatalf("%v, %d requests", err, hits)
+	port := srv.URL[strings.LastIndex(srv.URL, ":"):]
+	for _, url := range []string{srv.URL, "http://rebound.example.com" + port, "http://[::ffff:127.0.0.1]" + port} {
+		res, err := (&http.Client{Transport: PublicTransport(fakeDNS{ip: map[string][]string{"rebound.example.com.": {"127.0.0.1"}}})}).Get(url)
+		if err == nil {
+			res.Body.Close()
+		}
+		if !errors.Is(err, ErrAddress) || hits != 0 {
+			t.Fatalf("%s: %v, %d requests", url, err, hits)
+		}
 	}
 }
 

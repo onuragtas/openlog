@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -50,24 +49,46 @@ func NewProver(resolver Resolver) *Prover {
 	if resolver == nil {
 		resolver = net.DefaultResolver
 	}
-	return &Prover{resolver: resolver, client: &http.Client{Timeout: 10 * time.Second, Transport: PublicTransport(),
+	return &Prover{resolver: resolver, client: &http.Client{Timeout: 10 * time.Second, Transport: PublicTransport(resolver),
 		// A redirect would let one page answer for another.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
-// PublicTransport connects to public addresses only. The address is checked after the name was resolved, right before the connection,
-// so a name cannot answer differently to the check and to the connection.
-func PublicTransport() *http.Transport {
-	d := &net.Dialer{Timeout: 5 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
-		ap, err := netip.ParseAddrPort(address)
+// PublicTransport connects to public addresses only.
+func PublicTransport(resolver Resolver) *http.Transport {
+	return &http.Transport{Proxy: nil, DialContext: DialChecked(resolver, CheckPublicAddr), TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 5 * time.Second,
+		DisableKeepAlives: true, MaxResponseHeaderBytes: 64 << 10, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
+}
+
+// DialChecked connects to addresses that check accepts. The name is resolved here and the connection goes to the address that was
+// checked, so a name cannot answer differently to the check and to the connection.
+func DialChecked(resolver Resolver, check func(netip.Addr) (netip.Addr, error)) func(ctx context.Context, network, address string) (net.Conn, error) {
+	if resolver == nil {
+		resolver = net.DefaultResolver
+	}
+	d := &net.Dialer{Timeout: 5 * time.Second}
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(address)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		_, err = CheckPublicAddr(ap.Addr())
-		return err
-	}}
-	return &http.Transport{Proxy: nil, DialContext: d.DialContext, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 5 * time.Second, DisableKeepAlives: true,
-		MaxResponseHeaderBytes: 64 << 10, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
+		var addrs []netip.Addr
+		if a, err := netip.ParseAddr(host); err == nil {
+			addrs = []netip.Addr{a}
+		} else if addrs, err = resolver.LookupNetIP(ctx, "ip", strings.TrimSuffix(host, ".")+"."); err != nil {
+			return nil, err
+		}
+		if addrs, err = CheckAll(addrs, check); err != nil {
+			return nil, err
+		}
+		for _, a := range addrs {
+			var c net.Conn
+			if c, err = d.DialContext(ctx, network, net.JoinHostPort(a.String(), port)); err == nil {
+				return c, nil
+			}
+		}
+		return nil, err
+	}
 }
 
 func equal(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
