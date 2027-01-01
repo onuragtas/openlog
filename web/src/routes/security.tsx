@@ -1,6 +1,6 @@
 // Security screens (/security/…): findings of the log rules and of external scanners, accepted risks, security sensors
 // and their outbound allowlist, rules and settings (docs/contracts/security.md, D-161; docs/contracts/security-sensor.md, D-163). Notifications link to /security/findings/<id>.
-import { getRouteApi, Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMe } from "@/api/account";
@@ -44,6 +44,8 @@ const TABS = [
 export function SecurityLayout() {
   const { t } = useTranslation();
   const me = useMe();
+  // Attacks are another view of the findings.
+  const onAttacks = useLocation({ select: (l) => l.pathname.startsWith("/security/attacks") });
   if (me.isPending) return <LoadingState />;
   // Nothing below is mounted for anybody else, so nothing is asked that the server would refuse.
   const allowed = can(me.data?.role, "security.read");
@@ -62,6 +64,7 @@ export function SecurityLayout() {
               <Link
                 key={tab.to}
                 to={tab.to}
+                {...(onAttacks && tab.to === "/security/findings" ? { "data-status": "active" } : {})}
                 className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap pointer-coarse:py-2.5 text-muted-foreground hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-medium data-[status=active]:text-foreground"
               >
                 {t(tab.label)}
