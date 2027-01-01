@@ -20,6 +20,8 @@ export interface PreviewChartProps {
   to: number;
   title: string;
   height?: number;
+  /** What a shaded band means, when it is not a prediction. */
+  bandLabel?: string;
 }
 
 const AXIS_FONT = "12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -34,7 +36,7 @@ function cssVar(name: string, fallback: string): string {
  * Rule preview chart: one line per series, the threshold (solid) and recovery threshold (dashed) as horizontal lines,
  * shaded bands where the rule would have had an open incident and a marker where it would have fired.
  */
-export function PreviewChart({ series, unit, threshold, recoveryThreshold, bands, fires, from, to, title, height = 240 }: PreviewChartProps) {
+export function PreviewChart({ series, unit, threshold, recoveryThreshold, bands, fires, from, to, title, height = 240, bandLabel }: PreviewChartProps) {
   const { t, i18n } = useTranslation();
   const { resolved } = useTheme();
   const locale = i18n.resolvedLanguage ?? "en";
@@ -154,7 +156,7 @@ export function PreviewChart({ series, unit, threshold, recoveryThreshold, bands
         {bands.length > 0 && (
           <li className="inline-flex items-center gap-1.5 text-muted-foreground">
             <span aria-hidden="true" className="inline-block size-2.5 rounded-[3px] bg-destructive/20" />
-            {t("alerts.preview.wouldFireBand")}
+            {bandLabel ?? t("alerts.preview.wouldFireBand")}
           </li>
         )}
         <li className="ml-auto text-muted-foreground">{formatDateTime(from, locale)} – {timeFormatter(locale).format(new Date(to))}</li>

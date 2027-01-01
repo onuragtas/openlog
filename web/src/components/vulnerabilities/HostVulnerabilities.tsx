@@ -6,6 +6,7 @@ import { ListPager } from "@/components/ListPager";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { SortableHead, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
+import { openInApp } from "@/lib/links";
 import { useListState } from "@/lib/list";
 import { advisoryLabel, formatEpss, formatScore, severityBadgeVariant } from "@/lib/vulnerabilities";
 import { FixCell, HostCoverage, PackageCell } from "./Coverage";
@@ -55,9 +56,9 @@ export function HostVulnerabilities({ hostId, onOpen }: { hostId: string; onOpen
             {findings.map((f) => (
               <TableRow key={`${f.vuln_id}/${f.package}`}>
                 <TableCell className="max-w-80">
-                  <button type="button" className="block truncate text-left font-medium hover:underline" onClick={() => onOpen?.(f.vuln_id)}>
+                  <a href={`/vulnerabilities/${encodeURIComponent(f.vuln_id)}`} className="block truncate font-medium hover:underline" onClick={(e) => openInApp(e, () => onOpen?.(f.vuln_id))}>
                     {advisoryLabel(f)}
-                  </button>
+                  </a>
                   {f.summary && <p className="truncate text-xs text-muted-foreground">{f.summary}</p>}
                 </TableCell>
                 <TableCell className="whitespace-normal">

@@ -52,8 +52,8 @@ konuyu boş bırak.
 
 ## 4. Kanalı ekle
 
-Web'de **Alarmlar → Kanallar → Yeni kanal**'ı aç, **Telegram**'ı seç; token'ı, sohbet kimliğini ve istiyorsan konu kimliğini gir. Kaydet ve
-**Test gönder**'e bas. Mobil konsol kanalı gösterir ve test edebilir; kanallar web'de oluşturulur.
+Web'de **Alarmlar → Kanallar → Yeni kanal**'ı aç, **Telegram**'ı seç; token'ı, sohbet kimliğini ve istiyorsan konu kimliğini gir. **Kaydet ve test gönder**,
+sonuç gelene kadar formu açık tutar; yanlış bir kimlik orada düzeltilir. Alarm kuralı formundaki **Kanal ekle** aynısını kuralın yanında yapar ve kural o kanalı kullanır. Mobil konsol kanalı gösterir ve test edebilir; kanallar web'de oluşturulur.
 
 Token şifreli saklanır ve bir daha gösterilmez. Değiştirmek için kanalı düzenle ve yenisini gir.
 
@@ -62,7 +62,7 @@ Bir şey kanalı göstermedikçe oraya bildirim gitmez: kanalı bir alarm kural�
 
 ## Neler gelir
 
-Incident açıldığında, onaylandığında, kuralın hatırlatma aralığından sonra hâlâ sürüyorsa ve çözüldüğünde birer mesaj. Her mesaj özeti, önem
+Incident açıldığında, üstlenildiğinde, kuralın hatırlatma aralığından sonra hâlâ sürüyorsa ve çözüldüğünde birer mesaj. Her mesaj `[openlog]` ile başlar; böylece başka sistemlerin de yazdığı bir sohbette ayırt edilir. Mesaj özeti, önem
 derecesini, değeri ve label'ları, `OPENLOG_PUBLIC_URL` ayarlıysa incident'ın bağlantısını taşır.
 
 Mesajlar düz metindir, çünkü içlerinde host ve log içeriği bulunabilir ve bu içerik biçimlendirme sayılmamalıdır. Telegram adresleri ve

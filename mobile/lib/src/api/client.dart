@@ -63,6 +63,18 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// The findings that are counted and not listed as work (`VulnWaiting` of the
+/// contract, which only a parameter uses).
+enum VulnWaiting {
+  noFix('no_fix'),
+  subscription('subscription'),
+  oldKernels('old_kernels'),
+  low('low');
+
+  const VulnWaiting(this.wire);
+  final String wire;
+}
+
 /// A template rendered into a rule, before anybody stores it.
 ///
 /// [rule] is the server's own JSON, kept verbatim: it goes back to the server
@@ -1157,6 +1169,7 @@ class OpenlogClient {
   Future<HostChangePage> hostChanges(
     String hostId, {
     required DateTime from,
+    DateTime? to,
     String category = '',
     String kind = '',
     bool unexplained = false,
@@ -1173,6 +1186,7 @@ class OpenlogClient {
         q,
         extra: {
           'from': from.toUtc().toIso8601String(),
+          if (to != null) 'to': to.toUtc().toIso8601String(),
           if (category.isNotEmpty) 'category': category,
           if (kind.isNotEmpty) 'kind': kind,
           if (unexplained) 'explained': 'false',
@@ -2285,9 +2299,9 @@ class OpenlogClient {
       );
 
   /// The advisories, grouped. The counters in the answer are of the whole
-  /// list, not of the page, and the severity is what filters it: the contract
-  /// has no search here.
+  /// list, not of the page. An older server ignores [q].
   Future<VulnPage> vulnerabilities({
+    String q = '',
     String severity = '',
     String sort = 'priority',
     String dir = 'asc',
@@ -2298,7 +2312,7 @@ class OpenlogClient {
       'GET',
       _listPath(
         '/api/v1/vulnerabilities',
-        '',
+        q,
         extra: {
           if (severity.isNotEmpty) 'severity': severity,
           ..._prioritySort(sort, dir),
@@ -2308,6 +2322,35 @@ class OpenlogClient {
       ),
     ),
   );
+
+  /// The findings as work to do, or one of the groups it only counts. An older
+  /// server takes "work" for the id of an advisory, and answers 404.
+  Future<VulnWorkPage> vulnerabilityWork({
+    VulnWaiting? waiting,
+    int limit = 50,
+    int offset = 0,
+  }) async => VulnWorkPage.fromJson(
+    await _send(
+      'GET',
+      _listPath(
+        '/api/v1/vulnerabilities/work',
+        '',
+        extra: {
+          if (waiting != null) 'waiting': waiting.wire,
+          'limit': '$limit',
+          if (offset > 0) 'offset': '$offset',
+        },
+      ),
+    ),
+  );
+
+  Future<VulnWorkDetail> vulnerabilityWorkItem(String id) async =>
+      VulnWorkDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/vulnerabilities/work/${Uri.encodeComponent(id)}',
+        ),
+      );
 
   /// Known vulnerabilities in the libraries of applications, of one [service] or
   /// of all.

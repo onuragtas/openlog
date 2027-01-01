@@ -13,7 +13,7 @@ import { SecuritySettings } from "./SecuritySettings";
 function renderAt(path: string, component: () => React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
-  const routes = [createRoute({ getParentRoute: () => root, path, component }), createRoute({ getParentRoute: () => root, path: "/hosts", component: () => <p>signed in</p> })];
+  const routes = [createRoute({ getParentRoute: () => root, path, component }), createRoute({ getParentRoute: () => root, path: "/alerts/incidents", component: () => <p>signed in</p> })];
   const router = createRouter({ routeTree: root.addChildren(routes), history: createMemoryHistory({ initialEntries: [path] }) });
   render(
     <QueryClientProvider client={client}>

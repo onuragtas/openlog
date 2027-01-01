@@ -30,7 +30,7 @@ export function HostCostCard({ hostId, range }: { hostId: string; range: RangeSp
             to="/costs"
             search={(prev) => ({ range: prev.range, from: prev.from, to: prev.to })}
             className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs hover:border-primary"
-            aria-label={t("costs.host.open")}
+            title={t("costs.host.open")}
           >
             <Wallet className="size-3 text-muted-foreground" aria-hidden="true" />
             <span className="font-medium">{formatMoney(h.total, currency, locale)}</span>

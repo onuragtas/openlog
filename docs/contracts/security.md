@@ -129,7 +129,8 @@ The block `openlog` holds what Sigma has no word for:
 An organization can have 100 rules of its own. A learned or once reported value stays known: later logins from it update an open finding and do not
 reopen a closed one. Switching a rule on starts its learning again.
 
-**Built-in rules** (`internal/security/rules`), each with samples of Debian, Ubuntu and RHEL:
+**Built-in rules** (`internal/security/rules`), each with samples of Debian, Ubuntu and RHEL. Rules, findings and notifications are English; the consoles show what
+openlog wrote itself in Turkish too, by the id of the rule (`web/src/i18n/rules.tr.json`):
 
 | Rule | Severity |
 |---|---|
@@ -350,7 +351,8 @@ When a check does not watch, `reason` is `disabled`, `no_data`, `failing` or `ou
 *every* host is covered.
 
 What a scan covers is taken from the prefix of its scope (`host:`, `network:`, `domain:`, `url:`, `repository:`, `image:`), else from the scanner when openlog knows it. Findings of your own rules
-and of scans that cannot be placed belong to no control; `unmapped_open` counts them.
+and of scans that cannot be placed belong to no control; `unmapped_open` counts them. A check of scans names the `sources` of its
+open findings; the consoles link what is open with it, and a rule by its id.
 
 The map is `internal/security/compliance.go`. A new built-in rule has to be placed in it, or a test fails.
 

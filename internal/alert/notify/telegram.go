@@ -82,6 +82,10 @@ func truncateUTF16(s string, n int) string {
 // TelegramText renders the plain-text message. A text over the limit is cut before the incident link and says so.
 func TelegramText(ev Event) string {
 	prefix, emoji := title(ev)
+	// A chat can receive the messages of several systems through one bot, so each says who wrote it, as an e-mail's subject does.
+	if ev.Event != EventSystem && ev.Event != EventSystemResolved { // those name openlog already
+		prefix = "[openlog] " + prefix
+	}
 	head := fmt.Sprintf("%s %s: %s", emoji, prefix, oneLine(ev.Rule.Name))
 	if ev.Event == EventTest {
 		head = emoji + " openlog test notification"

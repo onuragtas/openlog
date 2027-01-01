@@ -11,6 +11,7 @@ import { setSelectedOrg } from "@/api/auth";
 import { applyPrefill, createAlertSearch } from "@/lib/alerts";
 import { ThemeProvider } from "@/lib/theme";
 import { MOCK_EMAIL, MOCK_PASSWORD, MOCK_STAGING_ORG_ID } from "@/mocks/account";
+import { HOST_IDS } from "@/mocks/fixtures";
 import { MOCK_ALERT_IDS, resetMockAlerts } from "@/mocks/alerts";
 import { server } from "@/mocks/server";
 import { ChannelsManager } from "./ChannelsManager";
@@ -81,6 +82,36 @@ describe("alerting UI", () => {
     expect(onSaved.mock.calls[0]![0]).toMatchObject({ name: "system.cpu.utilization on web-1", type: "metric_threshold", channel_ids: [MOCK_ALERT_IDS.channels.slack] });
   }, 40_000);
 
+  it("rule editor: adds a Telegram channel beside the form, tests it and keeps what was filled in", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    renderUi(<RuleEditor onSaved={onSaved} />);
+    await user.type(await screen.findByLabelText("Name"), "Load is high");
+    await user.click(await screen.findByRole("button", { name: "Add a channel" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New channel" }));
+    await user.type(dialog.getByLabelText("Name"), "on-call fail");
+    await user.selectOptions(dialog.getByLabelText("Type"), "telegram");
+    expect(dialog.getByTestId("chat-id-help")).toHaveTextContent("How do I find the chat ID?");
+    await user.type(dialog.getByLabelText("Bot token"), "123456789:AAexampleexampleexampleexampleexample");
+    await user.type(dialog.getByLabelText("Chat ID"), "-1001234567890");
+
+    // The test failed, so the form is still there to correct it, and saving again does not make a second channel.
+    await user.click(dialog.getByRole("button", { name: "Save and send a test" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent("HTTP 500");
+    await user.clear(dialog.getByLabelText("Name"));
+    await user.type(dialog.getByLabelText("Name"), "on-call");
+    await user.click(dialog.getByRole("button", { name: "Save and send a test" }));
+    expect(await dialog.findByText(/Test notification delivered/)).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Done" }));
+
+    expect(await screen.findByRole("checkbox", { name: "on-call" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "on-call fail" })).toBeNull();
+    expect(screen.getByLabelText("Name")).toHaveValue("Load is high");
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.queryByText("Fix the highlighted fields.")).toBeNull();
+  }, 40_000);
+
   it("rule editor: switching type shows the matching condition builder", async () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     const user = userEvent.setup();
@@ -108,9 +139,16 @@ describe("alerting UI", () => {
     unmount();
 
     renderUi(<IncidentDetail id={MOCK_ALERT_IDS.incidents.cpu} />);
-    expect(await screen.findByTestId("incident-summary")).toHaveTextContent("web-1");
+    expect(await screen.findByTestId("incident-summary")).toHaveTextContent("web-1: CPU 94% (limit 90%)");
     expect(screen.getAllByTestId("delivery-row")).toHaveLength(3);
+    expect(await screen.findByTestId("incident-chart")).toBeInTheDocument();
+    const links = within(screen.getByTestId("incident-links"));
+    expect(links.getByRole("link", { name: "Open the host" })).toHaveAttribute("href", expect.stringContaining(`/hosts/${HOST_IDS.web}?from=`));
+    expect(links.getByRole("link", { name: "Logs at that moment" }).getAttribute("href")).toContain(`host=${HOST_IDS.web}`);
+    expect(links.getByRole("link", { name: "Changes before it" }).getAttribute("href")).toContain("tab=changes");
     await user.click(screen.getByRole("button", { name: "Acknowledge" }));
+    // The focused button goes away; the keyboard goes on with the next one.
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Resolve" })).toHaveFocus());
     expect(await screen.findByText("acknowledged by admin@openlog.local")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Note"), "Restarted the batch job.");
     await user.click(screen.getByRole("button", { name: "Add note" }));

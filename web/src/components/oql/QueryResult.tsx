@@ -8,7 +8,7 @@ import { TimeSeriesChart } from "@/components/TimeSeriesChart";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateTime, formatNumber, formatValue, type UnitKind } from "@/lib/format";
+import { formatDateTime, formatNumber, formatPercent, formatValue, type UnitKind } from "@/lib/format";
 import {
   barItems,
   deltaPercent,
@@ -297,7 +297,7 @@ export function PieChart({ result, unit, title, showLegend = true, onSelect }: {
                 <span title={s.label}>{s.label || t("oql.result.emptyValue")}</span>
               </FacetValue>
               <span className="ml-auto shrink-0 pl-2 font-mono tabular-nums">{formatValue(s.value, unit, locale)}</span>
-              <span className="w-10 shrink-0 text-right text-muted-foreground tabular-nums">{Math.round(s.fraction * 100)}%</span>
+              <span className="w-10 shrink-0 text-right text-muted-foreground tabular-nums">{formatPercent(s.fraction)}</span>
             </li>
           ))}
         </ul>

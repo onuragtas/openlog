@@ -8,6 +8,7 @@ import type { ProfileFunction } from "@/api/profiles";
 import { EmptyState } from "@/components/StateViews";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatValue } from "@/lib/profile-format";
+import { formatPercent } from "@/lib/format";
 
 export function FunctionsTable({ functions, total, unit }: { functions: ProfileFunction[]; total: number; unit: string }) {
   const { t, i18n } = useTranslation();
@@ -33,7 +34,7 @@ export function FunctionsTable({ functions, total, unit }: { functions: ProfileF
             <TableRow key={f.function}>
               <TableCell className="font-mono text-xs break-all">{f.function}</TableCell>
               <TableCell className="text-right tabular-nums">{formatValue(f.self, unit, i18n.language)}</TableCell>
-              <TableCell className="text-right tabular-nums">{total > 0 ? `${((f.self / total) * 100).toFixed(1)}%` : "–"}</TableCell>
+              <TableCell className="text-right tabular-nums">{total > 0 ? formatPercent(f.self / total, undefined, { min: 1, max: 1 }) : "–"}</TableCell>
               <TableCell className="hidden text-right tabular-nums sm:table-cell">{number.format(f.samples)}</TableCell>
             </TableRow>
           ))}

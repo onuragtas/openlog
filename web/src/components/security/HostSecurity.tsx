@@ -1,16 +1,17 @@
-// The security sensor of one host, shown as a tab of the host screen (docs/contracts/security-sensor.md, D-163): its state, the files it
+// The security of one host: its open findings, and its sensor or how to get one. Shown as a tab of the host screen (docs/contracts/security-sensor.md, D-163): its state, the files it
 // watches and what the host started and connected to. Paths, command lines, users and programs are chosen on the host, where an
 // attacker may be, so they are only ever rendered as text.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { ApiError } from "@/api/client";
 import { securityEventsQuery, securitySensorQuery, type SecurityEvent, type SecuritySensorDetail } from "@/api/security";
 import { Section } from "@/components/alerts/fields";
 import { DateTimeText } from "@/components/settings/common";
 import { EmptyState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -19,8 +20,9 @@ import { translateOptional } from "@/i18n/dynamic";
 import { formatNumber } from "@/lib/format";
 import { EVENT_KINDS, EVENT_LIMITS, remoteAddress, SENSOR_WATCHES } from "@/lib/security-sensor";
 import type { RangeSpec } from "@/lib/time";
+import { HostFindings } from "./HostFindings";
 import { SecurityLoadError } from "./parts";
-import { SensorActions, SensorNotes, SensorState } from "./SensorParts";
+import { SensorActions, SensorDocsLink, SensorNotes, SensorState } from "./SensorParts";
 
 const categoryLabel = (c: string) => translateOptional(`security.host.categories.${c}`, c);
 
@@ -229,15 +231,47 @@ function Events({ hostId, range }: { hostId: string; range: RangeSpec }) {
   );
 }
 
-export function HostSecurity({ hostId, range }: { hostId: string; range: RangeSpec }) {
+/** A host without the sensor: what it would add, and how to get it there. */
+function NoSensor({ linux, hostName }: { linux: boolean; hostName?: string }) {
+  const { t } = useTranslation();
+  return (
+    <Section title={t("security.host.sensor")}>
+      <div className="flex flex-col items-start gap-2 text-sm" data-testid="host-no-sensor">
+        <p>{t("security.host.noSensor")}</p>
+        <p className="text-muted-foreground">{linux ? t("security.host.noSensorHint") : t("security.host.noSensorLinux")}</p>
+        {linux && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to="/add-data/$" params={{ _splat: "security/sensor" }} search={{ hostName }} className={buttonVariants({ size: "sm" })}>
+              {t("security.host.installSensor")}
+            </Link>
+            <SensorDocsLink />
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+export function HostSecurity({ hostId, hostName, linux = true, range }: { hostId: string; hostName?: string; linux?: boolean; range: RangeSpec }) {
   const q = useQuery(securitySensorQuery(hostId));
-  if (q.isPending) return <LoadingState />;
-  if (q.isError) return <SecurityLoadError error={q.error} onRetry={() => void q.refetch()} />;
+  // An older server has no sensors at all, which is not a host without one.
+  const missing = q.error instanceof ApiError && q.error.status === 404 && q.error.message !== "no such endpoint";
   return (
     <div className="flex flex-col gap-4" data-testid="host-security">
-      <Summary sensor={q.data} />
-      <ChangedFiles files={q.data.changed_files} />
-      <Events hostId={hostId} range={range} />
+      <HostFindings hostId={hostId} />
+      {q.isPending ? (
+        <LoadingState />
+      ) : missing ? (
+        <NoSensor linux={linux} hostName={hostName} />
+      ) : q.isError ? (
+        <SecurityLoadError error={q.error} onRetry={() => void q.refetch()} />
+      ) : (
+        <>
+          <Summary sensor={q.data} />
+          <ChangedFiles files={q.data.changed_files} />
+          <Events hostId={hostId} range={range} />
+        </>
+      )}
     </div>
   );
 }

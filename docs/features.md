@@ -1,6 +1,9 @@
 # What openlog does
 
-A tour of the product, screen by screen — every menu and every tab, in the order the sidebar lists them.
+A tour of the product, screen by screen — every menu and every tab.
+
+The console and the mobile app open on the **incidents**, and the menu counts the ones nobody has taken yet. The rest of the menu is seven more entries: Infrastructure,
+Applications, Explore, Checks, Security, Dashboards and Administration. A group opens to its screens, and stays open if you leave it so.
 Everything here is built and shipped in the current release; the things deliberately left out are named at the
 end, because a feature list that only lists wins is not one you can plan against.
 
@@ -18,7 +21,7 @@ portable and the platform has no private wire format to lock you in.
 
 The starting point: pick what to monitor and copy a command that is already filled in with this server's
 endpoint and a license key. Infrastructure (Linux, macOS, Windows, Docker, Kubernetes), APM (Go, Node.js,
-Python, Java, .NET, PHP) and logs (files and journald, containers, browsers). Cards say what a step depends
+Python, Java, .NET, PHP), logs (files and journald, containers, browsers) and security (the sensor and the scanner). Cards say what a step depends
 on rather than letting you discover it later — the PHP agent is marked *Set up first: Linux host*.
 
 ---
@@ -382,9 +385,13 @@ because it lives in a crontab; the screen says so and offers to replace it.
 
 ![Vulnerabilities](images/vulnerabilities.png)
 
-The packages your hosts already report, matched against published advisories, counted by severity, with the
-catalog's sync time on the page. The order is what to fix first: exploited in the wild (CISA's KEV catalog), then running, then open to the
-network, then severity, with EPSS deciding between equals. Where openlog cannot tell, it says "unknown" and not "no", and hosts it cannot check are listed as not covered rather than as clean.
+The packages your hosts already report, matched against published advisories, as work to do: a row is one package to update on some hosts, or one host
+whose kernel needs an update, a reboot or a clean-up. First comes what is exploited in the wild (CISA's KEV catalog), then what runs and is open to the network, then
+critical and high. Open a row for the hosts, the CVEs, what the answer rests on and a command to copy; openlog never runs it.
+
+What you can't act on now is a number below the list that you can open: no fix yet, a fix for subscribers only, old kernels that do not run, and medium or low. An
+exploited flaw is always listed, even without a fix. Hosts openlog cannot check are listed as not covered rather than as clean. **Every CVE** is the list with one row
+per advisory, with EPSS and a search by package or CVE.
 
 ![Vulnerability detail](images/vulnerability-detail.png)
 
@@ -489,7 +496,7 @@ A stolen license key is then not enough to report for one of your hosts. It star
 
 Rules over the system logs of your hosts find logins from new addresses, guessed passwords, unexpected sudo, new privileged accounts, cleared logs and
 suspicious commands. Results of your own scanners come in over the API, as SARIF or JSON. Every finding has a severity, a fix target, an owner and a history;
-accepting a risk always has an end date. Severe events reach your alert channels at once, the rest once a day. Admins and owners only. The hosts must send
+accepting a risk always has an end date. Resolving several at once asks first and can be undone. Severe events reach your alert channels at once, the rest once a day. Admins and owners only. The hosts must send
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
 
 `openlog-scanner`, an optional container, scans your hosts (OpenVAS), domains (Nuclei, SPF, DKIM, DMARC, certificate logs), container images (Trivy) and GitHub accounts on a
@@ -497,7 +504,9 @@ schedule, one target at a time and only what an admin allowed. It is off by defa
 [Security scanner](operations/scanner.md).
 
 **Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
-nothing watches says "Not monitored".
+nothing watches says "Not monitored". "3 open" leads to the three.
+
+Every host has a **Security** tab for admins and owners: its open findings first, whether a sensor runs there or not, then the sensor or how to install it.
 
 An optional **[security sensor](guide/security-sensor.md)** for Linux sees what logs do not say: changed SSH keys, sudo rules, PAM, cron jobs, services and setuid programs, shells connected to the network, and connections outside an
 allowlist it learns and you approve. It reads only, sends hashes and never contents, and when it goes silent that is a finding too.
@@ -507,13 +516,13 @@ allowlist it learns and you approve. It reads only, sends hashes and never conte
 ![Incidents](images/alerts-incidents.png)
 
 Incidents with state, severity, the condition that opened them and how long they have been open. The
-incident title *is* the evaluation — `system.cpu.utilization avg over 5m is 0.94 (> 0.9) on web-1` — so the
-list reads without opening a row.
+title says what happened where, *web-1: CPU 94% (limit 90%)*, in your language, so the list reads without opening a row.
 
 ![Incident](images/alerts-incident.png)
 
-One incident: the value at open against the threshold, the current value, labels, a timeline you can annotate,
-and the delivery attempts per channel including the ones that failed and were retried.
+One incident: **Acknowledge** first, then the value as a chart with its limit, and links to the host, to the logs of that moment and to what changed on the host
+in the day before it. Below that are the metrics that changed with it, a timeline you can annotate, and the delivery attempts per channel, including the ones that failed
+and were retried.
 
 ![Rules](images/alerts-rules.png)
 
@@ -534,7 +543,7 @@ parameters, check the preview, create the rule — or open it in the editor and 
 ![Channels](images/alerts-channels.png)
 
 Slack, e-mail, signed webhooks, Microsoft Teams, **PagerDuty** (Events API v2), **Opsgenie** and
-[**Telegram**](guide/telegram-alerts.md), each testable from the row, with an outbox so a notification is not lost when a channel is down.
+[**Telegram**](guide/telegram-alerts.md), each testable from the row or as it is created, also from the form of a rule, with an outbox so a notification is not lost when a channel is down.
 
 ![Routing](images/alerts-routing.png)
 

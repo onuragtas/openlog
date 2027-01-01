@@ -861,6 +861,21 @@ void main() {
           'locations': <Object>[],
         },
         '/api/v1/jobs/monitors' => {'monitors': <Object>[]},
+        '/api/v1/vulnerabilities/work' => {
+          'work': <Object>[],
+          'total': 0,
+          'has_more': false,
+          'waiting': {
+            for (final k in ['no_fix', 'subscription', 'old_kernels', 'low'])
+              k: {'work': 0, 'vulnerabilities': 0},
+          },
+          'coverage': {
+            'covered': 1,
+            'partial': 0,
+            'not_covered': 0,
+            'gaps': <Object>[],
+          },
+        },
         '/api/v1/vulnerabilities' => {
           'vulnerabilities': <Object>[],
           'severity_counts': <String, int>{},
@@ -890,6 +905,7 @@ void main() {
       PodsController(client),
       SyntheticsController(client),
       JobsController(client),
+      VulnWorkController(client),
       VulnerabilitiesController(client),
       DatabasesController(client),
     ]) {

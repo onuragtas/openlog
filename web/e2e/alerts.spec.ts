@@ -19,12 +19,12 @@ test("alerts: incident workflow, rule editor with preview, channels and mutes", 
   await signIn(page, "/alerts");
   await expect(page).toHaveURL(/\/alerts\/incidents/);
   await expect(page.getByRole("heading", { name: "Alerts", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Alerts", exact: true })).toHaveAttribute("data-status", "active");
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /^Incidents/ })).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("incident-row")).toHaveCount(2);
   await shot(page, "alerts-incidents");
 
   // Incident detail: acknowledge, note, resolve.
-  await page.getByRole("link", { name: /system\.cpu\.utilization avg over 5m is 0\.94/ }).click();
+  await page.getByRole("link", { name: "web-1: CPU 94% (limit 90%)" }).click();
   await expect(page.getByTestId("incident-summary")).toContainText("web-1");
   await expect(page.getByTestId("delivery-row")).toHaveCount(3);
   await shot(page, "alerts-incident-detail");
@@ -84,7 +84,7 @@ test("alerts: incident workflow, rule editor with preview, channels and mutes", 
   await shot(page, "alerts-mutes");
 
   // Turkish.
-  await page.getByRole("link", { name: "Incidents", exact: true }).click();
+  await page.getByRole("navigation", { name: "Alerting sections" }).getByRole("link", { name: "Incidents", exact: true }).click();
   await page.getByLabel("Language").selectOption("tr");
   await expect(page.getByRole("heading", { name: "Alarmlar", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Tümü/ }).click();
@@ -118,8 +118,8 @@ test("alerts: create an alert from a host chart", async ({ page }) => {
 test("alerts: viewers cannot change incidents or channels", async ({ page }) => {
   await signIn(page, "/alerts");
   await page.getByLabel("Organization", { exact: true }).selectOption({ label: "Staging" });
-  await page.getByRole("link", { name: "Alerts", exact: true }).click();
-  await page.getByRole("link", { name: /system\.cpu\.utilization avg over 5m is 0\.94/ }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /^Incidents/ }).click();
+  await page.getByRole("link", { name: "web-1: CPU 94% (limit 90%)" }).click();
   await expect(page.getByText("Your role can view incidents but not change them.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Acknowledge" })).toHaveCount(0);
   await page.getByRole("link", { name: "Channels", exact: true }).click();

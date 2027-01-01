@@ -35,7 +35,7 @@ Until then the agent keeps its data in the disk buffer and delivers it after the
 Passwords of integrations that you enter in openlog are sent only to hosts that you approved. A host that is new since this rule shows
 "Settings with a password are not sent to this host yet" where you configure the integration.
 
-1. Open the host, **Overview → Host identity → Key details**.
+1. Open the host, **Overview → Host identity → Key details**. The card is there while something needs a decision; otherwise a badge next to the name of the host says how it stands.
 2. Run `sudo openlog-infra-agent -identity` on the machine and compare the fingerprint.
 3. Choose **Approve host**. The passwords arrive with one of the next syncs.
 

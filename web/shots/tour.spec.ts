@@ -28,8 +28,8 @@ async function login(page: Page) {
   await email.fill("admin@openlog.local");
   await page.getByLabel("Password", { exact: true }).fill("openlog-dev-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/hosts/, { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Hosts" })).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/\/alerts\/incidents/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Alerts" })).toBeVisible({ timeout: 30_000 });
 }
 
 /** Screenshots the current page once it has settled. */
@@ -77,7 +77,7 @@ async function mustNavigate(page: Page, before: string, name: string) {
 
 /** Opens the first row of a list whose rows are not links.
  *
- * SLOs, synthetics, jobs and vulnerabilities render clickable rows rather than anchors (probed: their
+ * SLOs, synthetics and jobs render clickable rows rather than anchors (probed: their
  * `main` carries no a[href] at all), so neither the accessible name nor an href prefix finds them. */
 async function shotFirstRow(page: Page, listUrl: string, listTestId: string, name: string) {
   await page.goto(listUrl);
@@ -189,7 +189,7 @@ test("detail rows", async ({ page }) => {
   await shotFirstRow(page, "/slos", "slo-list", "slo-detail");
   await shotFirstRow(page, "/synthetics", "synthetics-list", "synthetic-detail");
   await shotFirstRow(page, "/jobs", "jobs-list", "job-detail");
-  await shotFirstRow(page, "/vulnerabilities", "vulnerabilities-list", "vulnerability-detail");
+  await shotFirst(page, "/vulnerabilities?of=cves", "/vulnerabilities/", "vulnerability-detail");
   // Ids observed in the mock DOM: these two lists are real links, so the detail page is reachable directly.
   await shot(page, "/dashboards/d0000000-0000-4000-8000-000000000001", "dashboard");
   await shot(page, "/alerts/incidents/i0000000-0000-4000-8000-000000000001", "alerts-incident");

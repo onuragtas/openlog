@@ -153,5 +153,5 @@ test("an invitation to a domain claimed by single sign-on is accepted with SSO",
   await page.getByRole("button", { name: "Continue with SSO" }).click();
   await expect(page.getByLabel("Work e-mail")).toHaveValue("new.hire@openlog.local");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page).toHaveURL(/\/hosts/);
+  await expect(page).toHaveURL(/\/alerts\/incidents/);
 });

@@ -201,7 +201,7 @@ describe("ApmHintFooter", { timeout: 20_000 }, () => {
     const user = userEvent.setup();
     renderHint({ language: "php", agent: "openlog-agent-php", status: "not_installed" });
     await user.click(await screen.findByRole("button", { name: "openlog-php-agent kur" }));
-    expect(screen.getByText("PHP-FPM PHP kodu çalıştırıyor. İz ve uygulama metrikleri için openlog-php-agent kurun.")).toBeInTheDocument();
+    expect(screen.getByText("PHP-FPM PHP kodu çalıştırıyor. Trace ve uygulama metrikleri için openlog-php-agent kurun.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Kurulum rehberini aç" })).toBeInTheDocument();
     expect(screen.queryByText(/yol haritas/i)).not.toBeInTheDocument();
   });

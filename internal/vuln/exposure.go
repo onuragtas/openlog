@@ -84,6 +84,12 @@ var kernelImage = regexp.MustCompile(`^linux-image-(?:unsigned-)?([0-9].*)$`)
 // maxEvidence bounds the addresses named as evidence.
 const maxEvidence = 3
 
+// boots reports whether the package is the image of the running kernel.
+func (f *runtimeFacts) boots(pkg InstalledPackage) bool {
+	m := kernelImage.FindStringSubmatch(pkg.Name)
+	return m != nil && f.kernel != "" && m[1] == f.kernel
+}
+
 func (f *runtimeFacts) exposure(pkg InstalledPackage) Exposure {
 	if m := kernelImage.FindStringSubmatch(pkg.Name); m != nil && f.kernel != "" {
 		if m[1] == f.kernel {

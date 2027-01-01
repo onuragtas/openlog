@@ -2217,6 +2217,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vulnerabilities/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The open findings as work to do: a row is one package to update on some hosts, or one host whose kernel needs something. It lists what has a fix and is exploited, open to the network, critical or high, and counts the rest in `waiting`. An older server answers 404. */
+        get: operations["listVulnerabilityWork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vulnerabilities/work/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a row */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description One row with its hosts (at most 500) and its vulnerabilities (the 100 to fix first). 404 once nothing is open. */
+        get: operations["getVulnerabilityWork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vulnerabilities/catalog/status": {
         parameters: {
             query?: never;
@@ -7097,6 +7134,8 @@ export interface components {
             reason: string;
             open: number;
             accepted: number;
+            /** @description The scanners its open findings are from, as the `source` filter of the findings takes them. Not sent for a rule or by older servers. */
+            sources?: string[];
         };
         /** @description openlog's own wording in the languages of the consoles */
         LocalizedText: {
@@ -9739,6 +9778,88 @@ export interface components {
             truncated: boolean;
             /** @description openlog compares this ecosystem with advisories */
             matched: boolean;
+        };
+        /**
+         * @description Why something is not work for now: no fix is published, the fix is for subscribers only, only kernels that do not run have it, or nothing in it is more than medium.
+         * @enum {string}
+         */
+        VulnWaiting: "no_fix" | "subscription" | "old_kernels" | "low";
+        VulnWaitingCount: {
+            /** @description Rows behind it */
+            work: number;
+            /**
+             * Format: int64
+             * @description Different vulnerabilities in them; of low, per package
+             */
+            vulnerabilities: number;
+        };
+        VulnWork: {
+            id: string;
+            /**
+             * @description reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that do not run have the flaws. subscription and no_fix are listed as work only when the flaw is exploited.
+             * @enum {string}
+             */
+            action: "update" | "reboot" | "update_reboot" | "remove_kernel" | "subscription" | "no_fix";
+            /**
+             * @description Why it stands where it does: a known exploited flaw, a process that listens on the network, or the worst severity
+             * @enum {string}
+             */
+            reason: "exploited" | "exposed" | "critical" | "high" | "medium" | "low" | "none";
+            /** @description The source package, or kernel */
+            package: string;
+            ecosystem: string;
+            /** @description The installed version, '' when the hosts differ. Of a kernel, the release that runs */
+            version_from: string;
+            /** @description The version that closes all of it, '' without one */
+            version_to: string;
+            subscription: string;
+            /** Format: int64 */
+            hosts: number;
+            /** @description The first 5 */
+            host_names: string[];
+            /** @description The host when it is only one, '' otherwise */
+            host_id: string;
+            /** Format: int64 */
+            vulnerabilities: number;
+            /** Format: int64 */
+            critical: number;
+            /** Format: int64 */
+            high: number;
+            /** Format: int64 */
+            exploited: number;
+            running: components["schemas"]["VulnAnswer"];
+            exposed: components["schemas"]["VulnAnswer"];
+            first_seen: components["schemas"]["Timestamp"];
+            /** @description Shell commands to copy. openlog never runs them. */
+            commands: string[];
+        };
+        VulnWorkHost: {
+            host_id: string;
+            host_name: string;
+            version: string;
+            /** @description The version this host needs */
+            fixed_in: string;
+            /** Format: int64 */
+            vulnerabilities: number;
+            running: components["schemas"]["VulnAnswer"];
+            exposed: components["schemas"]["VulnAnswer"];
+            evidence: string;
+        };
+        VulnWorkVulnerability: {
+            vuln_id: string;
+            cve: string;
+            severity: components["schemas"]["VulnSeverity"];
+            score: number;
+            summary: string;
+            /** Format: int64 */
+            hosts: number;
+            exploited?: components["schemas"]["VulnAnswer"];
+            exploited_since?: string | null;
+            ransomware?: boolean;
+            epss?: number | null;
+            epss_percentile?: number | null;
+            running?: components["schemas"]["VulnAnswer"];
+            exposed?: components["schemas"]["VulnAnswer"];
         };
         VulnGroup: {
             /** @description The advisory id as the feed publishes it (CVE-…, DSA-…, GHSA-…) */
@@ -12527,6 +12648,22 @@ export interface components {
             resolved_by_email: string | null;
             resolve_reason: components["schemas"]["AlertResolveReason"] | null;
             channel_ids: string[];
+            /** @description What it happened on (a host, a service, a mount point of a host), '' for a rule over everything. Missing from older servers. */
+            subject?: string;
+            /** @description The value that was compared with the limit; null for a rule without one. Missing from older servers. */
+            measure?: components["schemas"]["AlertMeasure"] | null;
+        };
+        AlertMeasure: {
+            metric: string;
+            /** @description '' for an APM metric, which has it in its name */
+            aggregation: string;
+            /** @enum {string} */
+            operator: "gt" | "gte" | "lt" | "lte";
+            /**
+             * @description percent: value, last_value and threshold are shares of one
+             * @enum {string}
+             */
+            unit: "percent" | "ms" | "";
         };
         AlertIncidentEvent: {
             id: number;
@@ -18118,6 +18255,8 @@ export interface operations {
                 severity?: components["schemas"]["VulnSeverity"];
                 /** @description Only the findings of this host */
                 host_id?: string;
+                /** @description Part of the package, the advisory or the CVE. Older servers ignore it. */
+                q?: string;
                 sort?: "priority" | "severity" | "advisory" | "score" | "epss" | "hosts";
                 /** @description Default and maximum 1000 */
                 limit?: number;
@@ -18153,6 +18292,76 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             504: components["responses"]["Timeout"];
+        };
+    };
+    listVulnerabilityWork: {
+        parameters: {
+            query?: {
+                /** @description List one of the counted groups instead */
+                waiting?: components["schemas"]["VulnWaiting"];
+                limit?: number;
+                /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
+                offset?: components["parameters"]["ListOffset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The work, most urgent first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        work: components["schemas"]["VulnWork"][];
+                        /** @description Rows of this list on all pages */
+                        total: number;
+                        has_more: boolean;
+                        waiting: {
+                            no_fix: components["schemas"]["VulnWaitingCount"];
+                            subscription: components["schemas"]["VulnWaitingCount"];
+                            old_kernels: components["schemas"]["VulnWaitingCount"];
+                            low: components["schemas"]["VulnWaitingCount"];
+                        };
+                        coverage: components["schemas"]["VulnCoverageSummary"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    getVulnerabilityWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of a row */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        work: components["schemas"]["VulnWork"];
+                        hosts: components["schemas"]["VulnWorkHost"][];
+                        vulnerabilities: components["schemas"]["VulnWorkVulnerability"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     getVulnerabilityCatalogStatus: {

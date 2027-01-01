@@ -78,11 +78,14 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await show(tester, drawer(role), locale: 'tr');
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('nav-Güvenlik')));
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('nav-Güvenlik')),
+        find.byKey(const Key('nav-Bulgular')),
         offered ? findsOneWidget : findsNothing,
       );
       expect(find.byKey(const Key('nav-Güvenlik açıkları')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('nav-Güvenlik')));
     });
   }
 
@@ -150,6 +153,40 @@ void main() {
 
     expect(find.textContaining('1 changed, 1 skipped'), findsOneWidget);
     expect(find.byKey(const Key('security-bulk')), findsNothing);
+  });
+
+  testWidgets('resolving several can be taken back', (tester) async {
+    final sent = <Object?>[];
+    final (sections, _) = sectionsAnswering((r) {
+      if (r.method != 'POST') {
+        return (
+          200,
+          findingPage([
+            finding('a'),
+            {...finding('b'), 'status': 'acknowledged'},
+          ]),
+        );
+      }
+      final body = jsonDecode(r.body) as Map<String, Object?>;
+      sent.add('${body['status']} ${body['ids']}');
+      return (200, {'changed': body['ids']});
+    });
+    await show(tester, section(sections));
+    await tester.pumpAndSettle();
+    for (final id in ['a', 'b']) {
+      await tester.ensureVisible(find.byKey(Key('finding-select-$id')));
+      await tester.tap(find.byKey(Key('finding-select-$id')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const Key('security-bulk-resolve')));
+    await tester.pumpAndSettle();
+    expect(sent, isEmpty); // it asks first
+    await tester.tap(find.widgetWithText(FilledButton, 'Resolve').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    // The one somebody had acknowledged is theirs again.
+    expect(sent, ['resolved [a, b]', 'open [a, b]', 'acknowledged [b]']);
   });
 
   testWidgets('the list is read again after a change, and only then', (
@@ -264,6 +301,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests, hasLength(1));
 
+    await tester.ensureVisible(
+      find.byKey(const Key('security-tab-exceptions')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('security-tab-exceptions')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('exception-e1')), findsOneWidget);
@@ -275,12 +316,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.where((r) => r.method == 'DELETE'), hasLength(1));
 
+    await tester.ensureVisible(find.byKey(const Key('security-tab-rules')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('security-tab-rules')));
     await tester.pumpAndSettle();
     expect(find.text('Root signed in'), findsOneWidget);
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('not evaluated yet'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('security-tab-scans')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('security-tab-scans')));
     await tester.pumpAndSettle();
     expect(find.text('hosts/a'), findsOneWidget);
@@ -311,6 +356,7 @@ void main() {
           'reason': reason,
           'open': open,
           'accepted': 0,
+          if (open > 0) 'sources': ['trivy'],
         },
       ],
     };
@@ -361,6 +407,13 @@ void main() {
     await tester.tap(find.byKey(const Key('control-cis-v8-7.6')));
     await tester.pumpAndSettle();
     expect(find.text('Last result is too old'), findsOneWidget);
+
+    // What is open leads to it.
+    await tester.tap(find.byKey(const Key('control-cis-v8-7.5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('· 3 open'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['source'], 'trivy');
   });
 
   testWidgets('markup from an attacker is drawn as text, not as a link', (

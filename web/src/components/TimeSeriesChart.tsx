@@ -355,7 +355,7 @@ function ChartLegend({
                 aria-pressed={it.visible}
                 title={t("charts.toggleSeries", { label: it.label })}
                 onClick={() => onToggle(i)}
-                className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 hover:bg-muted pointer-coarse:py-2"
+                className="inline-flex min-h-6 max-w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 hover:bg-muted pointer-coarse:py-2"
               >
                 <span
                   aria-hidden="true"
@@ -371,7 +371,7 @@ function ChartLegend({
                   aria-label={filterLabel}
                   title={filterLabel}
                   onClick={() => onSelect?.(it.label)}
-                  className="inline-flex shrink-0 items-center rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:p-2"
+                  className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:p-2"
                   data-testid="legend-filter"
                 >
                   <Filter className="size-3" aria-hidden="true" />
@@ -384,7 +384,7 @@ function ChartLegend({
       <div className="ml-auto flex items-center gap-2">
         {since && <span className="py-0.5 text-muted-foreground">{since}</span>}
         {overflow && (
-          <button type="button" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)} className="rounded px-1 py-0.5 font-medium text-primary hover:underline pointer-coarse:py-2">
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)} className="min-h-6 rounded px-1 py-0.5 font-medium text-primary hover:underline pointer-coarse:py-2">
             {expanded ? t("charts.legendLess") : t("charts.legendMore", { count: items.length - collapsedCount })}
           </button>
         )}

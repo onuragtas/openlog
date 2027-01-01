@@ -1514,7 +1514,7 @@ class LEn extends L {
   }
 
   @override
-  String get navRum => 'Browser';
+  String get navRum => 'Web (RUM)';
 
   @override
   String get rumEmpty => 'No browser application has reported in the window.';
@@ -6860,7 +6860,7 @@ class LEn extends L {
   String get securityTabSensors => 'Sensors';
 
   @override
-  String get securityTabOutbound => 'Outbound';
+  String get securityTabOutbound => 'Outbound connections';
 
   @override
   String get hostTabSecurity => 'Security';
@@ -7826,4 +7826,278 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String vulnWorkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things to do now',
+      one: '$count thing to do now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vulnWorkNone => 'Nothing to do now';
+
+  @override
+  String get vulnWorkNoneChecked =>
+      'Nothing to do on the hosts that were checked';
+
+  @override
+  String get vulnWorkUnknown => 'Nobody has looked yet';
+
+  @override
+  String vulnWorkNoneHint(String n) {
+    return '$n vulnerabilities are waiting for a fix.';
+  }
+
+  @override
+  String vulnWorkChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts checked',
+      one: '$count host checked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vulnWorkVulns(String n) {
+    return '$n CVE';
+  }
+
+  @override
+  String get vulnWorkWaiting => 'Not work for now';
+
+  @override
+  String get vulnWaitingNoFix => 'No fix yet';
+
+  @override
+  String get vulnWaitingSubscription => 'Subscription only';
+
+  @override
+  String get vulnWaitingOldKernels => 'Old kernels';
+
+  @override
+  String get vulnWaitingLow => 'Medium and low';
+
+  @override
+  String get vulnWaitingNoFixHint =>
+      'The distribution has published no fix. It becomes work here as soon as there is one.';
+
+  @override
+  String get vulnWaitingSubscriptionHint =>
+      'The fix exists and only subscribers get it, such as with Ubuntu Pro.';
+
+  @override
+  String get vulnWaitingOldKernelsHint =>
+      'Kernels that are installed and not running. Removing them frees disk space too.';
+
+  @override
+  String get vulnWaitingLowHint =>
+      'There is a fix, and none of the flaws is critical, high, exploited or open to the network. An ordinary update closes them.';
+
+  @override
+  String vulnActionUpdate(String package) {
+    return 'Update $package';
+  }
+
+  @override
+  String get vulnActionReboot => 'Reboot';
+
+  @override
+  String get vulnActionUpdateReboot => 'Update the kernel and reboot';
+
+  @override
+  String get vulnActionRemoveKernel => 'Remove old kernels';
+
+  @override
+  String vulnActionSubscription(String package, String subscription) {
+    return '$package: needs $subscription';
+  }
+
+  @override
+  String vulnActionNoFix(String package) {
+    return '$package: no fix, limit access to it';
+  }
+
+  @override
+  String vulnExplainUpdate(String to) {
+    return 'Installing $to closes everything listed here.';
+  }
+
+  @override
+  String vulnExplainReboot(String to, String from) {
+    return 'The fixed kernel $to is installed, and $from is still running. Only the reboot is missing.';
+  }
+
+  @override
+  String vulnExplainUpdateReboot(String from) {
+    return 'The running kernel $from has a fix that is not installed yet. It takes effect with the reboot.';
+  }
+
+  @override
+  String get vulnExplainRemoveKernel =>
+      'Only kernels that are not running have these flaws. Nobody can use them until the host boots one of them.';
+
+  @override
+  String vulnExplainSubscription(
+    String to,
+    String subscription,
+    String package,
+  ) {
+    return 'The fix $to is only for subscribers of $subscription. Until then, limit who can reach $package, or accept the risk.';
+  }
+
+  @override
+  String vulnExplainNoFix(String package) {
+    return 'The distribution has no fix for $package. Limit who can reach it, turn it off where nobody needs it, or accept the risk.';
+  }
+
+  @override
+  String get vulnWorkNeverRuns =>
+      'openlog only reads. Run the command on the host yourself.';
+
+  @override
+  String get vulnWorkCopy => 'Copy the command';
+
+  @override
+  String get vulnWorkGone => 'Nothing is open here any more.';
+
+  @override
+  String get vulnAllCves => 'Every CVE';
+
+  @override
+  String get vulnSearch => 'Package or CVE';
+
+  @override
+  String get navGroupInfrastructure => 'Infrastructure';
+
+  @override
+  String get navGroupApplications => 'Applications';
+
+  @override
+  String get navGroupExplore => 'Explore';
+
+  @override
+  String get navGroupChecks => 'Checks';
+
+  @override
+  String get navGroupSecurity => 'Security';
+
+  @override
+  String get navGroupManage => 'Administration';
+
+  @override
+  String get navAlertRules => 'Alert settings';
+
+  @override
+  String get navFindings => 'Findings';
+
+  @override
+  String navOpenIncidents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open incidents',
+      one: '1 open incident',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String incidentTitleAbove(String metric, String value, String limit) {
+    return '$metric $value (limit $limit)';
+  }
+
+  @override
+  String incidentTitleBelow(String metric, String value, String limit) {
+    return '$metric $value (at least $limit)';
+  }
+
+  @override
+  String get incidentMetricCpu => 'CPU';
+
+  @override
+  String get incidentMetricMemory => 'memory';
+
+  @override
+  String get incidentMetricDisk => 'disk';
+
+  @override
+  String get incidentMetricErrorRate => 'error rate';
+
+  @override
+  String get incidentMetricThroughput => 'throughput';
+
+  @override
+  String get incidentMetricErrors => 'errors';
+
+  @override
+  String get incidentMetricAvg => 'average duration';
+
+  @override
+  String get incidentMetricP95 => 'p95 duration';
+
+  @override
+  String get incidentMetricP99 => 'p99 duration';
+
+  @override
+  String incidentChart(String metric) {
+    return '$metric and its limit';
+  }
+
+  @override
+  String get incidentChartNone => 'No evaluations are kept for this time.';
+
+  @override
+  String get incidentOpenHost => 'Open the host';
+
+  @override
+  String get incidentLogsThen => 'Logs at that moment';
+
+  @override
+  String get incidentChangesThen => 'Changes before it';
+
+  @override
+  String get securityBulkUndo => 'Undo';
+
+  @override
+  String securityBulkUndone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count findings are as they were.',
+      one: '1 finding is as it was.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostFindings => 'Open findings';
+
+  @override
+  String get hostNoFindings => 'No open finding on this host.';
+
+  @override
+  String hostAllFindings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings',
+      one: '1 open finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostNoSensor =>
+      'The security sensor is not installed on this host.';
+
+  @override
+  String get hostNoSensorHint =>
+      'The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect. Install it with the command under Add data in the web console.';
 }

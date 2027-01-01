@@ -3495,6 +3495,7 @@ paths:
       parameters:
         - { name: severity, in: query, schema: { $ref: "#/components/schemas/VulnSeverity" } }
         - { name: host_id, in: query, schema: { type: string }, description: Only the findings of this host }
+        - { name: q, in: query, schema: { type: string }, description: "Part of the package, the advisory or the CVE. Older servers ignore it." }
         - { name: sort, in: query, schema: { type: string, enum: [priority, severity, advisory, score, epss, hosts], default: priority } }
         - { name: limit, in: query, description: "Default and maximum 1000", schema: { type: integer, minimum: 1, maximum: 1000 } }
         - { $ref: "#/components/parameters/ListDir" }
@@ -3520,6 +3521,70 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/vulnerabilities/work:
+    get:
+      tags: [vulnerabilities]
+      operationId: listVulnerabilityWork
+      description: >-
+        The open findings as work to do: a row is one package to update on some hosts, or one host whose kernel needs something. It lists
+        what has a fix and is exploited, open to the network, critical or high, and counts the rest in `waiting`. An older server answers 404.
+      parameters:
+        - { name: waiting, in: query, description: List one of the counted groups instead, schema: { $ref: "#/components/schemas/VulnWaiting" } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 500 } }
+        - { $ref: "#/components/parameters/ListOffset" }
+      responses:
+        "200":
+          description: The work, most urgent first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [work, total, has_more, waiting, coverage]
+                properties:
+                  work:
+                    type: array
+                    items: { $ref: "#/components/schemas/VulnWork" }
+                  total: { type: integer, description: Rows of this list on all pages }
+                  has_more: { type: boolean }
+                  waiting:
+                    type: object
+                    required: [no_fix, subscription, old_kernels, low]
+                    properties:
+                      no_fix: { $ref: "#/components/schemas/VulnWaitingCount" }
+                      subscription: { $ref: "#/components/schemas/VulnWaitingCount" }
+                      old_kernels: { $ref: "#/components/schemas/VulnWaitingCount" }
+                      low: { $ref: "#/components/schemas/VulnWaitingCount" }
+                  coverage: { $ref: "#/components/schemas/VulnCoverageSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/vulnerabilities/work/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: The id of a row }
+    get:
+      tags: [vulnerabilities]
+      operationId: getVulnerabilityWork
+      description: One row with its hosts (at most 500) and its vulnerabilities (the 100 to fix first). 404 once nothing is open.
+      responses:
+        "200":
+          description: The row
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [work, hosts, vulnerabilities]
+                properties:
+                  work: { $ref: "#/components/schemas/VulnWork" }
+                  hosts:
+                    type: array
+                    items: { $ref: "#/components/schemas/VulnWorkHost" }
+                  vulnerabilities:
+                    type: array
+                    items: { $ref: "#/components/schemas/VulnWorkVulnerability" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/vulnerabilities/catalog/status:
     get:
@@ -10882,6 +10947,10 @@ components:
         reason: { type: string, description: "Why it does not: disabled, no_data, failing or outdated; empty when active" }
         open: { type: integer }
         accepted: { type: integer }
+        sources:
+          type: array
+          items: { type: string }
+          description: The scanners its open findings are from, as the `source` filter of the findings takes them. Not sent for a rule or by older servers.
     LocalizedText:
       type: object
       required: [en, tr]
@@ -13869,6 +13938,79 @@ components:
         packages: { type: integer }
         truncated: { type: boolean, description: The list was longer than is taken }
         matched: { type: boolean, description: openlog compares this ecosystem with advisories }
+    VulnWaiting:
+      type: string
+      enum: [no_fix, subscription, old_kernels, low]
+      description: >-
+        Why something is not work for now: no fix is published, the fix is for subscribers only, only kernels that do not run have it, or
+        nothing in it is more than medium.
+    VulnWaitingCount:
+      type: object
+      required: [work, vulnerabilities]
+      properties:
+        work: { type: integer, description: Rows behind it }
+        vulnerabilities: { type: integer, format: int64, description: "Different vulnerabilities in them; of low, per package" }
+    VulnWork:
+      type: object
+      required: [id, action, reason, package, ecosystem, version_from, version_to, subscription, hosts, host_names, host_id, vulnerabilities,
+                 critical, high, exploited, running, exposed, first_seen, commands]
+      properties:
+        id: { type: string }
+        action:
+          type: string
+          enum: [update, reboot, update_reboot, remove_kernel, subscription, no_fix]
+          description: >-
+            reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that
+            do not run have the flaws. subscription and no_fix are listed as work only when the flaw is exploited.
+        reason:
+          type: string
+          enum: [exploited, exposed, critical, high, medium, low, none]
+          description: "Why it stands where it does: a known exploited flaw, a process that listens on the network, or the worst severity"
+        package: { type: string, description: "The source package, or kernel" }
+        ecosystem: { type: string }
+        version_from: { type: string, description: "The installed version, '' when the hosts differ. Of a kernel, the release that runs" }
+        version_to: { type: string, description: "The version that closes all of it, '' without one" }
+        subscription: { type: string }
+        hosts: { type: integer, format: int64 }
+        host_names: { type: array, items: { type: string }, description: The first 5 }
+        host_id: { type: string, description: "The host when it is only one, '' otherwise" }
+        vulnerabilities: { type: integer, format: int64 }
+        critical: { type: integer, format: int64 }
+        high: { type: integer, format: int64 }
+        exploited: { type: integer, format: int64 }
+        running: { $ref: "#/components/schemas/VulnAnswer" }
+        exposed: { $ref: "#/components/schemas/VulnAnswer" }
+        first_seen: { $ref: "#/components/schemas/Timestamp" }
+        commands: { type: array, items: { type: string }, description: Shell commands to copy. openlog never runs them. }
+    VulnWorkHost:
+      type: object
+      required: [host_id, host_name, version, fixed_in, vulnerabilities, running, exposed, evidence]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        version: { type: string }
+        fixed_in: { type: string, description: The version this host needs }
+        vulnerabilities: { type: integer, format: int64 }
+        running: { $ref: "#/components/schemas/VulnAnswer" }
+        exposed: { $ref: "#/components/schemas/VulnAnswer" }
+        evidence: { type: string }
+    VulnWorkVulnerability:
+      type: object
+      required: [vuln_id, cve, severity, score, summary, hosts]
+      properties:
+        vuln_id: { type: string }
+        cve: { type: string }
+        severity: { $ref: "#/components/schemas/VulnSeverity" }
+        score: { type: number }
+        summary: { type: string }
+        hosts: { type: integer, format: int64 }
+        exploited: { $ref: "#/components/schemas/VulnAnswer" }
+        exploited_since: { type: [string, "null"] }
+        ransomware: { type: boolean }
+        epss: { type: [number, "null"] }
+        epss_percentile: { type: [number, "null"] }
+        running: { $ref: "#/components/schemas/VulnAnswer" }
+        exposed: { $ref: "#/components/schemas/VulnAnswer" }
     VulnGroup:
       type: object
       required: [vuln_id, cve, severity, score, summary, hosts, packages, first_seen, last_seen]
@@ -17076,6 +17218,21 @@ components:
         channel_ids:
           type: array
           items: { type: string }
+        subject:
+          type: string
+          description: "What it happened on (a host, a service, a mount point of a host), '' for a rule over everything. Missing from older servers."
+        measure:
+          description: The value that was compared with the limit; null for a rule without one. Missing from older servers.
+          anyOf: [{ $ref: "#/components/schemas/AlertMeasure" }, { type: "null" }]
+
+    AlertMeasure:
+      type: object
+      required: [metric, aggregation, operator, unit]
+      properties:
+        metric: { type: string }
+        aggregation: { type: string, description: "'' for an APM metric, which has it in its name" }
+        operator: { type: string, enum: [gt, gte, lt, lte] }
+        unit: { type: string, enum: [percent, ms, ""], description: "percent: value, last_value and threshold are shares of one" }
 
     AlertIncidentEvent:
       type: object

@@ -1,3 +1,5 @@
+import i18next from "i18next";
+
 export type UnitKind = "percent" | "bytes" | "bytesPerSec" | "number" | "ms" | "s";
 
 const BYTE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
@@ -19,11 +21,21 @@ export function formatNumber(v: number, locale?: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: Math.abs(v) < 10 ? 2 : 1 }).format(v);
 }
 
+/**
+ * A 0..1 share as a percentage, written the way the language writes it: "94%" in English and "%94" in Turkish. A percent sign glued on
+ * by hand is right in one of them only. Without a locale it is the console's language.
+ */
+export function formatPercent(share: number | null | undefined, locale?: string, digits: number | { min?: number; max?: number } = 0): string {
+  if (share === null || share === undefined || !Number.isFinite(share)) return "–";
+  const { min, max } = typeof digits === "number" ? { min: undefined, max: digits } : digits;
+  return new Intl.NumberFormat(locale ?? i18next.resolvedLanguage, { style: "percent", maximumFractionDigits: max ?? 0, minimumFractionDigits: min ?? 0 }).format(share);
+}
+
 export function formatValue(v: number | null | undefined, kind: UnitKind, locale?: string): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "–";
   switch (kind) {
     case "percent":
-      return `${formatNumber(v * 100, locale)}%`;
+      return formatPercent(v, locale, Math.abs(v) < 0.1 ? 2 : 1);
     case "bytes":
       return formatBytes(v);
     case "bytesPerSec":

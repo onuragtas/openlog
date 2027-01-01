@@ -1,0 +1,383 @@
+{
+  "openlog.account-created": {
+    "title": "Hesap oluşturuldu",
+    "finding_en": "Account created: {user}",
+    "finding": "Hesap oluşturuldu: {user}",
+    "description": "Bir kullanıcı hesabı oluşturuldu. Paketlerin kendi servisleri için açtığı, giriş kabuğu olmayan hesaplar bildirilmez.",
+    "remediation": "Hesabı kimin, neden oluşturduğunu öğrenin. Kimse bilmiyorsa hesabı kilitleyin (usermod -L -e 1 AD) ve nasıl ortaya çıktığını araştırın.",
+    "false_positives": [
+      "Yeni bir çalışma arkadaşı ya da sunucuyu kuran bir yapılandırma aracı."
+    ]
+  },
+  "openlog.account-root-id": {
+    "title": "root kimliğine sahip ikinci hesap",
+    "finding_en": "Account with root's id: {user}",
+    "finding": "root kimliğine sahip hesap: {user}",
+    "description": "root dışında bir hesabın kullanıcı kimliği 0; bu, onu başka bir adla root yapar. Bunun iyi bir nedeni neredeyse hiç olmaz.",
+    "remediation": "Sunucuyu ele geçirilmiş sayın. Ağdan ayırın, loglarını saklayın ve hesabı silmeden önce kimin oluşturduğunu bulun.",
+    "false_positives": []
+  },
+  "openlog.sensor-events-lost": {
+    "title": "Güvenlik olayları kayboldu",
+    "finding_en": "Security events were lost",
+    "finding": "Güvenlik olayları kayboldu",
+    "description": "Güvenlik sensörü olaylarını iletemedi ve diskteki kuyruğu doldu ya da olaylar okuyabileceğinden hızlı geldi. Sunucuda olanların bir kısmı eksik.",
+    "remediation": "Bu bulgudan önceki zamana bakın: openlog bağlantısı kesilmiş ya da biri bir süreci gizlemek için çok sayıda süreç başlatmış olabilir.",
+    "false_positives": []
+  },
+  "openlog.host-exploited-package": {
+    "title": "Kurulu pakette saldırganların kullandığı bir açık var",
+    "finding_en": "Attackers use a vulnerability of {Detail}",
+    "finding": "Saldırganlar {Detail} paketinin bir açığını kullanıyor",
+    "description": "Bu sunucudaki bir paketin açığı, istismar edildiği bilinen açıkların CISA kataloğunda: yalnızca mümkün değil, biri bununla saldırmış. Kaç açık olursa olsun sunucu ve paket başına tek bulgu açılır. Çalışmadığı bilinen paketler dışarıda bırakılır.",
+    "remediation": "Paketi güncelleyin; kernel ise reboot edin. Düzeltilmiş sürüm, sunucunun güvenlik açıklarında yazar. Güncelleme yoksa paketi kullanan servisi kapatın ya da ağa kapatın ve riski bir tarihe kadar kabul edin. Bulgu, güncellemeden sonra kendiliğinden kapanır.",
+    "false_positives": [
+      "Açık, paketin bu sunucuda kullanılmayan bir bölümünde. Riski bir neden ve tarihle kabul edin."
+    ]
+  },
+  "openlog.host-identity-mismatch": {
+    "title": "Bu sunucu adına gelen veri kimlik denetimini geçemedi",
+    "finding_en": "Data in the name of this host failed the identity check ({Reason})",
+    "finding": "Bu sunucu adına gelen veri kimlik denetimini geçemedi ({Reason})",
+    "description": "Bu sunucunun adını taşıyan istekler imzasızdı ya da imzaları yanlıştı. Gözlem modunda kabul edildiler, zorunlu modda reddedildiler. Lisans anahtarınızı bilen herkes böyle veri gönderebilir.",
+    "remediation": "Kanıttaki adres, bu tür son isteğin geldiği yerdir. Sunucunun adresi değilse lisans anahtarını değiştirin ve sunucu kimliğini zorunlu moda alın.",
+    "false_positives": [
+      "Aynı sunucuda daha eski sürüm bir agent, yanlış bir saat, istekleri değiştiren bir proxy."
+    ]
+  },
+  "openlog.host-key-pending": {
+    "title": "Başka bir anahtar bu sunucu olduğunu söylüyor",
+    "finding_en": "Another key claims to be this host",
+    "finding": "Başka bir anahtar bu sunucu olduğunu söylüyor",
+    "description": "Biri, sunucuya ait olmayan bir anahtarla bu sunucu adına imza atıyor. Sunucu yeniden kurulmuş veya klonlanmış olabilir ya da lisans anahtarınızı bilen biri onun adına konuşmaya çalışıyordur.",
+    "remediation": "Sunucuda `openlog-infra-agent -identity` çalıştırın ve parmak izini karşılaştırın. Anahtarı Agent'lar sayfasında yalnızca ikisi aynıysa onaylayın; değilse reddedin ve lisans anahtarını değiştirin.",
+    "false_positives": []
+  },
+  "openlog.sensor-degraded": {
+    "title": "Güvenlik sensörü görmesi gerekenden azını görüyor",
+    "finding_en": "Security sensor sees less than it should ({Reason})",
+    "finding": "Güvenlik sensörü görmesi gerekenden azını görüyor ({Reason})",
+    "description": "Güvenlik sensörü çalışıyor ama her şeyi izlemiyor; çünkü sınırlarını aştı ya da kernel izin vermiyor.",
+    "remediation": "Nedeni kanıtta yazar. 5.8'den eski ya da BTF'siz bir kernel süreçleri ve bağlantıları bildiremez; dosyalar her kernel'de izlenir.",
+    "false_positives": []
+  },
+  "openlog.sensor-silent": {
+    "title": "Güvenlik sensöründen veri gelmiyor",
+    "finding_en": "Security sensor went silent",
+    "finding": "Güvenlik sensöründen veri gelmiyor",
+    "description": "Bir sunucunun güvenlik sensörü, openlog dinlerken dakikalardır hiçbir şey göndermedi. O sunucuda olanlar görülmüyor; root yetkisi alan bir saldırganın ilk işi sensörü durdurmaktır.",
+    "remediation": "Sunucunun açık olduğuna bakın, sonra `systemctl status openlog-security-agent` çalıştırın. Sensör yeniden veri gönderince bulgu kendiliğinden kapanır; o zaman arada olanlar için ne bildirdiğine bakın.",
+    "false_positives": [
+      "Bilerek kapatılan bir sunucu. Temelli gittiyse sensörünü sensörler sayfasından kaldırın."
+    ]
+  },
+  "openlog.host-silent": {
+    "title": "Sunucu veri göndermeyi bıraktı",
+    "finding_en": "Host stopped reporting",
+    "finding": "Sunucu veri göndermeyi bıraktı",
+    "description": "Gönderdiğini imzalayan bir sunucu, openlog dinlerken 15 dakikadır hiçbir şey göndermedi. Açık bulguları olduğu gibi kalır: düzeldiği bilinen bir şey yok.",
+    "remediation": "Sunucunun açık olduğunu ve infra agent'ının çalıştığını kontrol edin. Sunucu yeniden veri gönderince bulgu kendiliğinden kapanır.",
+    "false_positives": [
+      "Kapatılan bir sunucu. Temelli gittiyse anahtarını Agent'lar sayfasında (Sunucu kimliği) unutturun."
+    ]
+  },
+  "openlog.journal-reset": {
+    "title": "Journal istekle döndürüldü ya da değiştirildi",
+    "finding_en": "Journal rotated on request or replaced",
+    "finding": "Journal istekle döndürüldü ya da değiştirildi",
+    "description": "journald'dan dosyalarını döndürmesi istendi, ki bu onları boşaltmanın ilk adımıdır; ya da dosyasını bozuk bulup yenisine başladı. İkincisi elektrik kesintisinden sonra da olur.",
+    "remediation": "Zamanı, sunucudaki girişler ve sudo komutlarıyla karşılaştırın. Sunucu yeniden başlamadıysa ve journal'ı kimse bilerek döndürmediyse o sırada başka ne olduğuna bakın.",
+    "false_positives": [
+      "Elektriği kesilen bir sunucu ya da journal'ı döndüren bir bakım işi."
+    ]
+  },
+  "openlog.log-tampering": {
+    "title": "Sistem logu silindi ya da kapatıldı",
+    "finding_en": "System log cleared or turned off by {user}",
+    "finding": "Sistem logunu {user} sildi ya da kapattı",
+    "description": "Sistem logunu silen, boşaltan ya da durduran bir komut çalıştırıldı. openlog'a daha önce gönderilen kayıtlar etkilenmez; sonrasında sunucuda olanlar eksik olabilir.",
+    "remediation": "Kullanıcıya nedenini sorun. Açıklayamıyorsa sunucuyu ele geçirilmiş sayın: daha önce gönderilenler openlog'da durur, bu yüzden önceki saatlerin girişlerine ve komutlarına bakın.",
+    "false_positives": [
+      "Elle disk boşaltan biri. Bunun yerine journald.conf içinde SystemMaxUse ayarlayın."
+    ]
+  },
+  "openlog.password-changed": {
+    "title": "Parola değiştirildi",
+    "finding_en": "Password changed: {user}",
+    "finding": "Parola değiştirildi: {user}",
+    "description": "Bir hesabın parolası değiştirildi. İçeri giren biri, geri dönebileceğinden böyle emin olur.",
+    "remediation": "Hesabın sahibine parolayı kendisinin değiştirip değiştirmediğini sorun. Değiştirmediyse hesabı kilitleyin ve o sırada kimin giriş yapmış olduğuna bakın.",
+    "false_positives": [
+      "Kendi parolasını değiştiren bir kullanıcı."
+    ]
+  },
+  "openlog.privileged-group": {
+    "title": "Ayrıcalıklı gruba üye eklendi",
+    "finding_en": "{user} was added to the group {group}",
+    "finding": "{user}, {group} grubuna eklendi",
+    "description": "Bir kullanıcı, üyeleri root olabilen bir gruba eklendi (sudo, wheel, admin, root, docker, lxd, disk, shadow).",
+    "remediation": "Kullanıcıyı kimin, neden eklediğini öğrenin. Geri almak için: gpasswd -d KULLANICI GRUP.",
+    "false_positives": []
+  },
+  "openlog.sensor-cron": {
+    "title": "Zamanlanmış iş değişti",
+    "finding_en": "Scheduled job {Change}: {TargetFilename}",
+    "finding": "Zamanlanmış iş {Change}: {TargetFilename}",
+    "description": "Bir cron dosyası eklendi ya da değişti ve bu değişiklik bir paketten gelmiyor.",
+    "remediation": "İşi sunucuda okuyun. Neyi başlattığına ve kimin yazdığına bakın.",
+    "false_positives": [
+      "Kendi crontab'ını düzenleyen kullanıcılar ve yapılandırma yönetimi."
+    ]
+  },
+  "openlog.sensor-fileless": {
+    "title": "Dosyası olmayan program",
+    "finding_en": "Program without a file: {Image} as {User}",
+    "finding": "Dosyası olmayan program: {Image}, kullanıcı {User}",
+    "description": "Bir program bellekten ya da silinmiş bir dosyadan başlatıldı; böylece diskte bulunacak bir şey kalmıyor.",
+    "remediation": "Program çalıştığı sürece /proc/PID/exe üzerinden okunabilir. Önce oradan kaydedin, sonra onu neyin başlattığına bakın.",
+    "false_positives": [
+      "Container başlatmadan önce kendini belleğe kopyalayan container runtime'ları; yaygın olanlar dışarıda bırakılır."
+    ]
+  },
+  "openlog.sensor-outbound": {
+    "title": "İzin listesinde olmayan bağlantı",
+    "finding_en": "{Image} connected to {Destination}:{DestinationPort}",
+    "finding": "{Image}, {Destination}:{DestinationPort} adresine bağlandı",
+    "description": "Bir program, kendi ağınızın dışında ve giden bağlantı izin listesinin kapsamadığı bir adrese bağlandı. Yalnızca liste için uyarılar açıksa ve sunucu 7 gündür izleniyorsa bildirilir.",
+    "remediation": "Adresin ne olduğunu ve programın onunla neden konuştuğunu öğrenin. Doğruysa giden bağlantılar sayfasında izin verin.",
+    "false_positives": [
+      "Programın başka bir servis kullanan yeni sürümü. İzin listesine ekleyin."
+    ]
+  },
+  "openlog.sensor-pam": {
+    "title": "Giriş yapılandırması (PAM) değişti",
+    "finding_en": "Login configuration {Change}: {TargetFilename}",
+    "finding": "Giriş yapılandırması {Change}: {TargetFilename}",
+    "description": "Bir PAM dosyası değişti ve bu değişiklik bir paketten gelmiyor. Parolanın kabul edilip edilmeyeceğine PAM karar verir: oradaki tek bir satır herkesi içeri alabilir ya da her parolayı bir yere yazabilir.",
+    "remediation": "Dosyayı aynı sürümdeki başka bir sunucuyla karşılaştırın. pam_exec, pam_permit ve sistem dizini dışındaki modüllere bakın.",
+    "false_positives": [
+      "Bir giriş yöntemi açıldığında pam-auth-update ve authselect."
+    ]
+  },
+  "openlog.sensor-preload": {
+    "title": "Her programa yüklenen kütüphane",
+    "finding_en": "Library loading {Change}: {TargetFilename}",
+    "finding": "Kütüphane yükleme ayarı {Change}: {TargetFilename}",
+    "description": "/etc/ld.so.preload ya da dinamik bağlayıcının yapılandırması değişti. Burada adı geçen kütüphane, başlayan her programa yüklenir; rootkit'ler dosyaları ve süreçleri böyle gizler.",
+    "remediation": "Kimin değiştirdiğini öğrenene kadar sunucuyu ele geçirilmiş sayın. Sunucudaki araçlar size yanlış bilgi veriyor olabilir; diske dışarıdan bakın.",
+    "false_positives": [
+      "Birkaç izleme ve sandbox ürünü ld.so.preload'u bilerek kullanır."
+    ]
+  },
+  "openlog.sensor-privilege-gain": {
+    "title": "Süreç, yolu olmadan root oldu",
+    "finding_en": "Process became root: {Image}, started by {ParentImage}",
+    "finding": "Süreç root oldu: {Image}, başlatan {ParentImage}",
+    "description": "Bir program root olarak çalışıyor; oysa onu başlatan süreç root değildi ve ikisi de root'a geçmesine izin verilen programlardan değil. Kernel'deki ya da bir servisteki açığın istismarı böyle görünür.",
+    "remediation": "Sunucuyu ele geçirilmiş sayın. Kernel'i ve üst sürecin ait olduğu servisi güncelleyin.",
+    "false_positives": [
+      "Başkalarını root olarak başlatan, dosya yetkisi (cap_setuid) olan programlar."
+    ]
+  },
+  "openlog.sensor-reverse-shell": {
+    "title": "Ağa bağlı kabuk",
+    "finding_en": "Shell connected to the network: {Image} as {User}",
+    "finding": "Ağa bağlı kabuk: {Image}, kullanıcı {User}",
+    "description": "Girdisi ya da çıktısı bir ağ bağlantısı olan bir kabuk veya yorumlayıcı başlatıldı. Karşı tarafta biri yazıyor.",
+    "remediation": "Sunucuyu ele geçirilmiş sayın: logları saklayın, sunucuyu ağdan ayırın ve süreç bitmeden üst sürece ve kanıttaki bağlantılara bakın.",
+    "false_positives": [
+      "inetd'nin ya da bir systemd soketinin başlattığı, programı betik olan servisler."
+    ]
+  },
+  "openlog.sensor-setuid-file": {
+    "title": "Sahibinin yetkisiyle çalışan yeni program (setuid)",
+    "finding_en": "Setuid program {Change}: {TargetFilename} ({Mode}, {Owner})",
+    "finding": "Setuid program {Change}: {TargetFilename} ({Mode}, {Owner})",
+    "description": "Bir program setuid ya da setgid bitini aldı ve paketten böyle gelmiyor. Onu başlatan, sahibinin yetkilerini alır; bu biti taşıyan bir kabuk kopyası root'a dönüş yoludur.",
+    "remediation": "Bilerek kuran yoksa biti `chmod u-s,g-s` ile kaldırın, dosyayı inceleme için saklayın ve kimin oluşturduğunu bulun.",
+    "false_positives": [
+      "Paketsiz kurulan yazılım."
+    ]
+  },
+  "openlog.sensor-setuid-run": {
+    "title": "Bilinmeyen setuid program çalıştırıldı",
+    "finding_en": "Unknown setuid program was run: {Image}",
+    "finding": "Bilinmeyen setuid program çalıştırıldı: {Image}",
+    "description": "Biri, kim başlatırsa başlatsın root olarak çalışan bir program başlattı ve program bu sunucunun bildirdiği listede yok. Diske son bakıştan sonra ya da sensörün bakmadığı bir yerde oluşturulmuş.",
+    "remediation": "Programın nereden geldiğini bulun. Bilerek kuran yoksa sunucuyu ele geçirilmiş sayın.",
+    "false_positives": [
+      "Az önce paketsiz kurulan yazılım."
+    ]
+  },
+  "openlog.sensor-shell-connection": {
+    "title": "Kabuk internete bağlantı açtı",
+    "finding_en": "Shell connected to {Destination}:{DestinationPort} as {User}",
+    "finding": "Kabuk {Destination}:{DestinationPort} adresine bağlandı, kullanıcı {User}",
+    "description": "Başlattığı bir program değil, kabuğun kendisi, kendi ağınızın dışındaki bir adrese bağlandı. Kabuklar bunu yalnızca /dev/tcp ile yapar; neredeyse hiçbir betik kullanmaz, birçok saldırı kullanır.",
+    "remediation": "Süreci ve üst sürecini bulun. Böyle bir betik çalıştıran yoksa sunucuyu ele geçirilmiş sayın ve adresi engelleyin.",
+    "false_positives": [
+      "/dev/tcp ile port deneyen betikler."
+    ]
+  },
+  "openlog.sensor-ssh-key": {
+    "title": "Hesaba SSH anahtarı eklendi",
+    "finding_en": "SSH key changed for {User}: {TargetFilename}",
+    "finding": "{User} hesabının SSH anahtarı değişti: {TargetFilename}",
+    "description": "Bir authorized_keys dosyasına yeni bir anahtar eklendi ya da bir anahtarın seçenekleri değişti. O anahtara sahip olan parolasız giriş yapabilir ve parola değişse de anahtar çalışmaya devam eder.",
+    "remediation": "Parmak izini dağıttığınız anahtarlarla karşılaştırın. Kimsenin tanımadığı anahtarı kaldırın, sonra eklendiğinden beri yapılan girişlere bakın.",
+    "false_positives": [
+      "Yapılandırma yönetiminin ya da bir çalışma arkadaşının eklediği anahtarlar. Parmak izi, `ssh-keygen -l` komutunun yazdırdığıdır."
+    ]
+  },
+  "openlog.sensor-sshd-config": {
+    "title": "SSH sunucusu yapılandırması değişti",
+    "finding_en": "SSH server configuration {Change}: {TargetFilename}",
+    "finding": "SSH sunucusu yapılandırması {Change}: {TargetFilename}",
+    "description": "SSH sunucusunun yapılandırması değişti ve bu değişiklik bir paketten gelmiyor. Kimin, neyle giriş yapabileceğine ve anahtarların nereden okunacağına o karar verir.",
+    "remediation": "Sizin yazmadığınız PermitRootLogin, PasswordAuthentication, AuthorizedKeysFile, AuthorizedKeysCommand ve Match bloklarına bakın. Geçerli ayarları `sshd -T` yazdırır.",
+    "false_positives": [
+      "Yapılandırma yönetimi, ilk açılışta cloud-init."
+    ]
+  },
+  "openlog.sensor-sudoers": {
+    "title": "Sudo kuralları değişti",
+    "finding_en": "Sudo rules {Change}: {TargetFilename}",
+    "finding": "Sudo kuralları {Change}: {TargetFilename}",
+    "description": "Kimin neyi root olarak çalıştırabileceğini söyleyen dosyalar değişti ve bu değişiklik bir paketten gelmiyor.",
+    "remediation": "Dosyayı sunucuda okuyun; NOPASSWD'ye ve beklemediğiniz kullanıcılara bakın. visudo ile düzeltin.",
+    "false_positives": [
+      "Yapılandırma yönetimi."
+    ]
+  },
+  "openlog.sensor-suspicious-command": {
+    "title": "Şüpheli komut başlatıldı",
+    "finding_en": "Suspicious command by {User}: {Image}",
+    "finding": "Şüpheli komut, kullanıcı {User}: {Image}",
+    "description": "Bir program, saldırganların kullandığı türden bir komut satırıyla başlatıldı: kabuğa aktarılan bir indirme, ağa yönlendirilmiş bir kabuk ya da gizlenmiş bir içerik. sudo ve cron logunu okuyan openlog.suspicious-command'dan farklı olarak her süreci görür.",
+    "remediation": "Kanıttaki komuta ve üst sürece bakın. Bilerek çalıştırılmadıysa sunucuyu ele geçirilmiş sayın.",
+    "false_positives": [
+      "\"curl ... | sh\" biçiminde çalıştırılması istenen kurulum betikleri."
+    ]
+  },
+  "openlog.sensor-systemd-unit": {
+    "title": "Servis tanımı değişti",
+    "finding_en": "Service definition {Change}: {TargetFilename}",
+    "finding": "Servis tanımı {Change}: {TargetFilename}",
+    "description": "Bir systemd unit'i ya da bir parçası eklendi, değişti veya etkinleştirildi ve bu değişiklik bir paketten gelmiyor.",
+    "remediation": "`systemctl cat` ile okuyun. ExecStart'a ve kimin kurduğuna bakın.",
+    "false_positives": [
+      "Paketsiz, kendi kurduğunuz servisler."
+    ]
+  },
+  "openlog.sensor-temp-program": {
+    "title": "Geçici dizinden program başlatıldı",
+    "finding_en": "Program started from a temporary directory by {User}",
+    "finding": "{User}, geçici bir dizinden program başlattı",
+    "description": "Herkesin yazabildiği bir dizinden program başlatıldı. Yazılım oraya kurulmaz; kandırılan bir web uygulamasının kaydettiği şey ise oradadır.",
+    "remediation": "Programa ve onu başlatan sürece bakın. /tmp ve /dev/shm dizinlerini noexec ile bağlamak bunu engeller.",
+    "false_positives": [
+      "Kendini /tmp dizinine açan kurulum ve derleme araçları."
+    ]
+  },
+  "openlog.ssh-login-new-source": {
+    "title": "Yeni bir kaynaktan SSH girişi",
+    "finding_en": "SSH login from a new source: {user} from {src_ip}",
+    "finding": "Yeni bir kaynaktan SSH girişi: {user}, kaynak {src_ip}",
+    "description": "Biri, bu sunucunun daha önce görmediği bir adresten SSH ile giriş yaptı. İlk 7 günün adresleri öğrenilir ve bildirilmez. IPv6 kaynağı /64 ağıyla karşılaştırılır.",
+    "remediation": "Hesabın sahibine girişin kendisine ait olup olmadığını sorun. Değilse hesabı kilitleyin, anahtarlarını authorized_keys'ten kaldırın, oturumlarını kapatın ve ne yaptığına bakın. SSH'ı bilinen ağlarla sınırlayın.",
+    "false_positives": [
+      "Yeni bir ağdaki çalışma arkadaşı ya da yeni bir derleme makinesi."
+    ]
+  },
+  "openlog.ssh-password-login": {
+    "title": "Parolayla SSH girişi",
+    "finding_en": "SSH login with a password: {user}",
+    "finding": "Parolayla SSH girişi: {user}",
+    "description": "Biri SSH ile anahtar yerine parola kullanarak giriş yaptı. Parola kabul eden bir sunucuya tahminle girilebilir.",
+    "remediation": "Kullanıcıya bir anahtar verin, sonra sshd_config içinde \"PasswordAuthentication no\" ve \"KbdInteractiveAuthentication no\" yazıp sshd'yi yeniden yükleyin.",
+    "false_positives": [
+      "Parolayla girişin bilerek açık olduğu sunucular; örneğin PAM üzerinden ikinci faktörle."
+    ]
+  },
+  "openlog.ssh-success-after-failures": {
+    "title": "Art arda başarısızlıktan sonra parolayla SSH girişi",
+    "finding_en": "SSH password login after repeated failures: {user} from {src_ip}",
+    "finding": "Art arda başarısızlıktan sonra parolayla SSH girişi: {user}, kaynak {src_ip}",
+    "description": "Bir adres 30 dakika içinde en az 5 kez giriş yapamadı, sonra parolayla başardı: tahmin edilmiş ya da sızmış bir parola böyle görünür. Anahtarla giriş sayılmaz, çünkü anahtar tahmin edilemez.",
+    "remediation": "Sahibi girişi doğrulayana kadar hesabı ele geçirilmiş sayın: kilitleyin, oturumlarını kapatın, parolayı değiştirin ve ne yapıldığına bakın. Sonra parolayla girişi kapatın (PasswordAuthentication no) ve anahtar kullanın.",
+    "false_positives": [
+      "Kendi parolasını birkaç kez yanlış yazan biri."
+    ]
+  },
+  "openlog.sudo-new-user": {
+    "title": "Beklenmeyen sudo kullanımı",
+    "finding_en": "Unexpected use of sudo: {user} as {target}",
+    "finding": "Beklenmeyen sudo kullanımı: {user}, hedef {target}",
+    "description": "Bu sunucuda daha önce sudo kullanmamış bir kullanıcı sudo ile komut çalıştırdı. İlk 7 günün kullanıcıları öğrenilir.",
+    "remediation": "Kullanıcının bu yetkilere sahip olması gerektiğini doğrulayın. Gerekmiyorsa onu sudo ya da wheel grubundan ve /etc/sudoers.d dizininden çıkarın.",
+    "false_positives": [
+      "Yeni bir yönetici ya da hesabı değişen bir deploy aracı."
+    ]
+  },
+  "openlog.sudo-refused": {
+    "title": "sudo reddedildi",
+    "finding_en": "sudo was refused: {user}",
+    "finding": "sudo reddedildi: {user}",
+    "description": "Biri, yetkisi olmadan sudo kullanmaya çalıştı ya da parolasını birkaç kez yanlış girdi.",
+    "remediation": "Kullanıcıya ne yaptığını sorun. Yapan o değilse hesabı ya da onun adına çalışan bir program ele geçirilmiştir.",
+    "false_positives": [
+      "Yetkisi olmadığını bilmeyen bir kullanıcı."
+    ]
+  },
+  "openlog.suspicious-command": {
+    "title": "Şüpheli komut",
+    "finding_en": "Suspicious command by {user}",
+    "finding": "Şüpheli komut, kullanıcı {user}",
+    "description": "sudo ile ya da cron tarafından çalıştırılan bir komut, saldırganların kullandıklarına benziyor: kabuğa aktarılan bir indirme, ağa bağlı bir kabuk, gizlenmiş bir içerik ya da cron'un geçici bir dizinden başlattığı bir program.",
+    "remediation": "Kanıttaki komuta bakın. Bilerek çalıştırılmadıysa sunucuyu ele geçirilmiş sayın: logları saklayın, sunucuyu ağdan ayırın ve crontab'lara, çalışan süreçlere ve öncesindeki girişlere bakın.",
+    "false_positives": [
+      "\"curl ... | sh\" biçiminde çalıştırılması istenen kurulum betikleri."
+    ]
+  },
+  "openlog.signin-after-failures": {
+    "title": "Çok sayıda başarısız denemeden sonra openlog'a yeni bir yerden giriş",
+    "finding_en": "Sign-in to openlog from {Source} after many failures",
+    "finding": "Çok sayıda başarısız denemeden sonra openlog'a {Source} adresinden giriş",
+    "description": "Çok sayıda başarısız denemeden sonra biri bu openlog hesabına daha önce hiç girilmemiş bir yerden girdi: tahmin edilmiş ya da sızmış bir parola böyle görünür.",
+    "remediation": "Hesabın sahibine kendisi olup olmadığını sorun. Değilse parolayı değiştirin (diğer oturumları kapanır), hesabın oluşturduğu API anahtarlarını iptal edin, denetim kaydında ne yapıldığına bakın ve iki adımlı girişi açın.",
+    "false_positives": [
+      "Yeni bir cihazda ya da ağda kendi parolasını birkaç kez yanlış yazan biri."
+    ]
+  },
+  "openlog.signin-code-failures": {
+    "title": "Bir openlog hesabında doğru parola, yanlış ikinci adım",
+    "finding_en": "Right password and wrong second factor for an openlog account",
+    "finding": "Bir openlog hesabında doğru parola, yanlış ikinci adım",
+    "description": "Biri bu openlog hesabının parolasını biliyor, ikinci adımını bilmiyor. Onu dışarıda tutan tek şey ikinci adımdır.",
+    "remediation": "Hesabın sahibine kendisi olup olmadığını sorun. Değilse parolayı hemen değiştirin; aynı parolanın kullanıldığı diğer yerlerde de.",
+    "false_positives": [
+      "Saati yanlış olan bir telefon."
+    ]
+  },
+  "openlog.signin-failures": {
+    "title": "Bir openlog hesabına çok sayıda başarısız giriş",
+    "finding_en": "Many failed sign-ins to openlog for one account",
+    "finding": "Bir openlog hesabına çok sayıda başarısız giriş",
+    "description": "Biri bu openlog hesabı için parola deniyor. openlog bu denemeleri yavaşlatır; sahibinin daha önce giriş yaptığı yerler bundan etkilenmez.",
+    "remediation": "Hesabın sahibine kendisi olup olmadığını sorun. Değilse hesapta iki adımlı girişi açın, parolanın başka yerde kullanılmadığından emin olun; openlog internetten erişilebiliyorsa VPN ya da tek oturum açma (SSO) arkasına alın.",
+    "false_positives": [
+      "Hesabın sahibi ya da eski parolayı kullanan bir program."
+    ]
+  },
+  "openlog.signin-many-accounts": {
+    "title": "Tek adresten çok sayıda openlog hesabına başarısız giriş",
+    "finding_en": "Failed sign-ins for many openlog accounts from {Source}",
+    "finding": "{Source} adresinden çok sayıda openlog hesabına başarısız giriş",
+    "description": "Bir saat içinde tek adresten organizasyonun en az 5 hesabına başarısız giriş yapıldı: birkaç yaygın parolayı herkeste denemek böyle görünür.",
+    "remediation": "Adresi openlog'un önünde engelleyin ve organizasyonda iki adımlı girişi zorunlu yapın.",
+    "false_positives": [
+      "Herkesin tek adresten çıktığı bir ofis.",
+      "OPENLOG_API_TRUSTED_PROXIES içinde olmayan, bu yüzden herkesin adresi gibi görünen bir proxy."
+    ]
+  }
+}

@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../apm_format.dart';
 import '../detail.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
@@ -178,7 +179,7 @@ class _ContainerScreenState extends State<ContainerScreen> {
           children: [
             if (_c.memoryShare.length >= 2) ...[
               Text(
-                '${(_c.memoryShare.last * 100).toStringAsFixed(0)}%',
+                formatPercent(_c.memoryShare.last),
                 style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: 8),
@@ -301,9 +302,7 @@ class _ContainerScreenState extends State<ContainerScreen> {
       title: title,
       children: [
         Text(
-          percent
-              ? '${(values.last * 100).toStringAsFixed(0)}%'
-              : formatNumber(values.last),
+          percent ? formatPercent(values.last) : formatNumber(values.last),
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),

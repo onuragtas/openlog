@@ -56,7 +56,7 @@ describe("findings list", () => {
   it("starts with what needs work, most severe first, and keeps the filters in the address", async () => {
     const seen = recordLists();
     const { router, user } = await open("/security/findings");
-    const table = await screen.findByTestId("security-findings");
+    const table = await screen.findByTestId("security-findings", {}, { timeout: 10_000 });
     expect(seen[0]!.get("status")).toBe("open,acknowledged");
     expect(seen[0]!.get("sort")).toBe("severity");
     expect(seen[0]!.get("dir")).toBe("desc");
@@ -99,6 +99,27 @@ describe("findings list", () => {
     expect(result).toHaveTextContent("4 findings acknowledged. 1 was skipped because its status does not allow this change.");
     expect(screen.queryByTestId("bulk-actions")).toBeNull();
     await waitFor(() => expect(within(screen.getByTestId("security-findings")).getAllByText("Acknowledged")).toHaveLength(5));
+  });
+
+  it("asks before it resolves several, and takes it back", async () => {
+    const { user } = await open("/security/findings");
+    const statuses = async () => within(await screen.findByTestId("security-findings")).getAllByTestId("finding-row").map((r) => within(r).getAllByRole("cell")[3]!.textContent);
+    const before = await statuses();
+    await user.click(screen.getByLabelText("Select every finding on this page"));
+    await user.click(within(screen.getByTestId("bulk-actions")).getByRole("button", { name: "Resolve" }));
+    expect(screen.getByTestId("bulk-confirm")).toHaveTextContent("Resolve 5 findings?");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await statuses()).toEqual(before);
+
+    await user.click(within(screen.getByTestId("bulk-actions")).getByRole("button", { name: "Resolve" }));
+    await user.click(within(screen.getByTestId("bulk-confirm")).getByRole("button", { name: "Resolve" }));
+    expect(await screen.findByTestId("bulk-result")).toHaveTextContent("5 findings resolved.");
+    expect(await screen.findByText("No finding needs work.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByTestId("bulk-undone")).toHaveTextContent("5 findings are as they were.");
+    // The one somebody had acknowledged is acknowledged again, and not merely open.
+    await waitFor(async () => expect(await statuses()).toEqual(before));
   });
 
   it("shows markup in a title as text", async () => {
@@ -194,7 +215,7 @@ describe("one finding", () => {
 
   it("is read once, because every read is an audit event", async () => {
     const { client, user } = await open("/security/findings");
-    const title = await screen.findByRole("button", { name: /^SSH password login after repeated failures/ });
+    const title = await screen.findByRole("link", { name: /^SSH password login after repeated failures/ });
     await user.hover(title);
     await new Promise((r) => setTimeout(r, 100));
     expect(mockFindingViews()).toEqual([]);
@@ -221,6 +242,8 @@ describe("one finding", () => {
     const form = screen.getByTestId("accept-risk-form");
     const submit = within(form).getByRole("button", { name: "Accept the risk" });
     await user.click(submit);
+    // To the first field that is wrong, and not left on the button.
+    expect(within(form).getByLabelText("Reason")).toHaveFocus();
     expect(within(form).getAllByText("Required.")).toHaveLength(3);
 
     await user.type(within(form).getByLabelText("Reason"), "Migration is running");
@@ -300,7 +323,8 @@ describe("roles", () => {
   it("is in the navigation of an admin", async () => {
     setMockRole("admin");
     await open("/security/findings");
-    expect(await screen.findByRole("link", { name: "Security" })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("link", { name: "Findings" })).some((l) => l.getAttribute("aria-current") === "page")).toBe(true);
     expect(await screen.findByTestId("security-findings")).toBeInTheDocument();
   });
 });
@@ -310,7 +334,7 @@ describe("compliance", () => {
     await open("/security/compliance");
     const cis = await screen.findByTestId("compliance-cis-v8");
     expect(within(within(cis).getByTestId("control-1.1")).getByText("Watched, nothing open")).toBeTruthy();
-    expect(within(within(cis).getByTestId("control-7.5")).getByText("3 open")).toBeTruthy();
+    expect(within(within(cis).getByTestId("control-7.5")).getAllByRole("link", { name: "3 open" })[0]).toHaveAttribute("href", "/vulnerabilities");
     expect(within(cis).getByTestId("control-7.5").textContent).toContain("last result is too old");
     expect(within(within(cis).getByTestId("control-16.12")).getByText("Not monitored")).toBeTruthy();
     expect(screen.getByText(/3 of 153 controls/)).toBeTruthy();

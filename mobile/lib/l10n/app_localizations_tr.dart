@@ -37,7 +37,7 @@ class LTr extends L {
   String get infraSortLoad => 'Yük';
 
   @override
-  String get infraSortAgent => 'Ajan';
+  String get infraSortAgent => 'Agent';
 
   @override
   String get infraSortLastSeen => 'Son görülme';
@@ -52,7 +52,7 @@ class LTr extends L {
   String get infraSortCompose => 'Compose';
 
   @override
-  String get infraSortHost => 'Host';
+  String get infraSortHost => 'Sunucu';
 
   @override
   String get infraSortStatus => 'Durum';
@@ -103,7 +103,7 @@ class LTr extends L {
   String get infraSortEnvironment => 'Ortam';
 
   @override
-  String get infraSortContainers => 'Konteyner';
+  String get infraSortContainers => 'Container';
 
   @override
   String get infraSortType => 'Tür';
@@ -115,7 +115,7 @@ class LTr extends L {
   String get infraSortSamples => 'Örnek sayısı';
 
   @override
-  String get infraSortAdvisory => 'Duyuru';
+  String get infraSortAdvisory => 'Güvenlik duyurusu';
 
   @override
   String get infraSortSeverity => 'Önem';
@@ -124,7 +124,7 @@ class LTr extends L {
   String get infraSortScore => 'CVSS';
 
   @override
-  String get infraSortHosts => 'Host';
+  String get infraSortHosts => 'Sunucu';
 
   @override
   String get infraSortPackage => 'Paket';
@@ -311,7 +311,7 @@ class LTr extends L {
   }
 
   @override
-  String get vulnNoFindings => 'Bu duyurunun açık bulgusu yok.';
+  String get vulnNoFindings => 'Bu güvenlik duyurusunun açık bulgusu yok.';
 
   @override
   String vulnNoFix(int count) {
@@ -319,17 +319,17 @@ class LTr extends L {
       count,
       locale: localeName,
       other:
-          '$count host, duyurunun henüz düzeltmesi olmayan bir sürümü çalıştırıyor; yükseltmek bunu çözmez.',
+          '$count sunucu, güvenlik duyurusunun henüz düzeltmesi olmayan bir sürümü çalıştırıyor; yükseltmek bunu çözmez.',
     );
     return '$_temp0';
   }
 
   @override
-  String get vulnHostEmpty => 'Bu host\'ta açık paket yok.';
+  String get vulnHostEmpty => 'Bu sunucuda açık paket yok.';
 
   @override
   String get vulnHostEmptyHint =>
-      'En son envanter anlık görüntüsündeki her paket, sürümünün duyurularıyla karşılaştırıldı.';
+      'En son envanter snapshot\'ındaki her paket, sürümünün güvenlik duyurularıyla karşılaştırıldı.';
 
   @override
   String get hostTabMetrics => 'Metrikler';
@@ -364,7 +364,7 @@ class LTr extends L {
 
   @override
   String get hostInvNoSnapshot =>
-      'Bu sunucu henüz tam bir envanter anlık görüntüsü göndermedi.';
+      'Bu sunucu henüz tam bir envanter snapshot\'ı göndermedi.';
 
   @override
   String get hostInvEmpty => 'Envanter öğesi yok.';
@@ -405,13 +405,13 @@ class LTr extends L {
 
   @override
   String get costHostOversubscribed =>
-      'Konteynerlerinin toplamı sunucunun kullandığını aştı, bu yüzden payları küçültüldü.';
+      'Container\'larının toplamı sunucunun kullandığını aştı, bu yüzden payları küçültüldü.';
 
   @override
   String get costHostServices => 'Bu sunucudaki servisler';
 
   @override
-  String get costHostContainers => 'Bu sunucudaki konteynerler';
+  String get costHostContainers => 'Bu sunucudaki container\'lar';
 
   @override
   String costHostShare(int percent) {
@@ -469,7 +469,7 @@ class LTr extends L {
 
   @override
   String get containerServicesEmpty =>
-      'Bu aralıkta bu konteynerden bildirim yapan APM servisi yok.';
+      'Bu aralıkta bu container\'dan bildirim yapan APM servisi yok.';
 
   @override
   String get ruleTypeMetricThreshold => 'Metrik eşiği';
@@ -959,7 +959,7 @@ class LTr extends L {
   String get retry => 'Tekrar dene';
 
   @override
-  String get cancel => 'İptal';
+  String get cancel => 'Vazgeç';
 
   @override
   String errorUnexpected(String detail) {
@@ -994,7 +994,7 @@ class LTr extends L {
 
   @override
   String alertsCounts(int open, int acknowledged) {
-    return '$open açık, $acknowledged onaylanmış';
+    return '$open açık, $acknowledged üstlenilmiş';
   }
 
   @override
@@ -1145,7 +1145,7 @@ class LTr extends L {
   String get navHosts => 'Sunucular';
 
   @override
-  String get navContainers => 'Konteynerler';
+  String get navContainers => 'Container\'lar';
 
   @override
   String get navKubernetes => 'Kubernetes';
@@ -1175,7 +1175,7 @@ class LTr extends L {
   String get hostsEmpty => 'Bildirim yapan sunucu yok.';
 
   @override
-  String get containersEmpty => 'Bildirim yapan konteyner yok.';
+  String get containersEmpty => 'Bildirim yapan container yok.';
 
   @override
   String get podsEmpty => 'Pod bulunamadı.';
@@ -1411,7 +1411,7 @@ class LTr extends L {
   String get errorStatusUnknown => 'Bilinmeyen durum';
 
   @override
-  String get errorsNoTrace => 'Bu hata için iz saklanmamış.';
+  String get errorsNoTrace => 'Bu hata için trace saklanmamış.';
 
   @override
   String get errorsTruncated =>
@@ -1463,7 +1463,7 @@ class LTr extends L {
   String get queryTruncated => 'Yanıt sunucunun sınırıyla kısaldı.';
 
   @override
-  String get navTraces => 'İzler';
+  String get navTraces => 'Trace\'ler';
 
   @override
   String get tracesEmpty => 'Bu aralıkta izlenmiş istek yok.';
@@ -1511,7 +1511,7 @@ class LTr extends L {
   }
 
   @override
-  String get navRum => 'Tarayıcı';
+  String get navRum => 'Web (RUM)';
 
   @override
   String get rumEmpty => 'Bu aralıkta rapor eden tarayıcı uygulaması yok.';
@@ -1651,13 +1651,13 @@ class LTr extends L {
   String get invDiscoveredService => 'Keşfedilen servisler';
 
   @override
-  String get navFleet => 'Filo';
+  String get navFleet => 'Agent\'lar';
 
   @override
-  String get fleetEmpty => 'Rapor eden ajan yok.';
+  String get fleetEmpty => 'Rapor eden agent yok.';
 
   @override
-  String get fleetAgents => 'Ajan';
+  String get fleetAgents => 'Agent';
 
   @override
   String get fleetOutdated => 'Eski';
@@ -1674,7 +1674,7 @@ class LTr extends L {
   }
 
   @override
-  String get identityTitle => 'Host kimliği';
+  String get identityTitle => 'Sunucu kimliği';
 
   @override
   String get identityModeOff => 'Kapalı: imzalar denetlenmiyor.';
@@ -1685,15 +1685,15 @@ class LTr extends L {
 
   @override
   String get identityModeEnforce =>
-      'Zorunlu: anahtarı olan bir host\'un verisi kendi imzasını gerektiriyor.';
+      'Zorunlu: anahtarı olan bir sunucunun verisi kendi imzasını gerektiriyor.';
 
   @override
   String identityWaitingShort(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count host\'un anahtarı karar bekliyor',
-      one: '$count host\'un anahtarı karar bekliyor',
+      other: '$count sunucunun anahtarı karar bekliyor',
+      one: '$count sunucunun anahtarı karar bekliyor',
     );
     return '$_temp0';
   }
@@ -1715,11 +1715,11 @@ class LTr extends L {
 
   @override
   String get identityPasswordsSent =>
-      'Entegrasyon parolaları bu host\'a gönderiliyor.';
+      'Entegrasyon parolaları bu sunucuya gönderiliyor.';
 
   @override
   String get identityPasswordsWithheld =>
-      'Bir yönetici web konsolunda onaylayana kadar bu host\'a entegrasyon parolası gönderilmez.';
+      'Bir yönetici web konsolunda onaylayana kadar bu sunucuya entegrasyon parolası gönderilmez.';
 
   @override
   String get identityUnenrolled => 'Anahtarsız';
@@ -1728,13 +1728,13 @@ class LTr extends L {
   String get identityAll => 'Tümü';
 
   @override
-  String get identityEmpty => 'Eşleşen host yok.';
+  String get identityEmpty => 'Eşleşen sunucu yok.';
 
   @override
   String get identityEmptyPending => 'Karar bekleyen anahtar yok.';
 
   @override
-  String get identitySearch => 'Host adı ya da id\'si';
+  String get identitySearch => 'Sunucu adı ya da id\'si';
 
   @override
   String get identityVerdictOff => 'Denetlenmiyor';
@@ -1758,27 +1758,27 @@ class LTr extends L {
   String get identityVerdictWaiting => 'Henüz görülmedi';
 
   @override
-  String get identityExplainOff => 'Bu organizasyonda host kimliği kapalı.';
+  String get identityExplainOff => 'Bu organizasyonda sunucu kimliği kapalı.';
 
   @override
   String get identityExplainNone =>
-      'Bu host\'a bağlı anahtar yok. Agent\'ı eski ya da yapılandırmasında host.identity kapalı.';
+      'Bu sunucuya bağlı anahtar yok. Agent\'ı eski ya da yapılandırmasında host.identity kapalı.';
 
   @override
   String get identityExplainPending =>
-      'Bu host id\'si için başka bir anahtar imza atıyor: yeniden kurulmuş bir makine, bir klon ya da başka biri. Parmak izini karşılaştırıp kararı web konsolunda, Filo sayfasında ver.';
+      'Bu host id\'si için başka bir anahtar imza atıyor: yeniden kurulmuş bir makine, bir klon ya da başka biri. Parmak izini karşılaştırıp kararı web konsolunda, Agent\'lar sayfasında verin.';
 
   @override
   String get identityExplainRevoked =>
-      'Bu host\'un anahtarı iptal edildi. Başka bir anahtar onay ister.';
+      'Bu sunucunun anahtarı iptal edildi. Başka bir anahtar onay ister.';
 
   @override
   String get identityExplainFailing =>
-      'Son 24 saatte bu host\'u adlandıran bazı veriler denetimi geçemedi.';
+      'Son 24 saatte bu sunucuyu adlandıran bazı veriler denetimi geçemedi.';
 
   @override
   String get identityExplainVerified =>
-      'Bu host\'un agent\'ı verisini imzalıyor ve imzalar anahtarıyla eşleşiyor.';
+      'Bu sunucunun agent\'ı verisini imzalıyor ve imzalar anahtarıyla eşleşiyor.';
 
   @override
   String get identityExplainWaiting =>
@@ -1796,7 +1796,7 @@ class LTr extends L {
   String get identityNeverVerified => 'Hiç doğrulanmadı';
 
   @override
-  String get identityOtherKeys => 'Bu host için imza atan diğer anahtarlar';
+  String get identityOtherKeys => 'Bu sunucu için imza atan diğer anahtarlar';
 
   @override
   String get identityKeyPending => 'Bekliyor';
@@ -1822,7 +1822,7 @@ class LTr extends L {
   }
 
   @override
-  String get identityReasonUnsigned => 'İmzasız host verisi';
+  String get identityReasonUnsigned => 'İmzasız sunucu verisi';
 
   @override
   String get identityReasonKeyMismatch => 'Başka bir anahtarla imzalanmış';
@@ -1838,11 +1838,11 @@ class LTr extends L {
 
   @override
   String get identityReasonClockSkew =>
-      'Host\'un saati 5 dakikadan fazla sapmış';
+      'Sunucunun saati 5 dakikadan fazla sapmış';
 
   @override
   String get identityReasonPayloadMismatch =>
-      'Veri, imzadakinden başka bir host\'u adlandırıyor';
+      'Veri, imzadakinden başka bir sunucuyu adlandırıyor';
 
   @override
   String get fleetNoCatalog =>
@@ -1887,7 +1887,7 @@ class LTr extends L {
   String get navIntegrations => 'Entegrasyonlar';
 
   @override
-  String get integrationsEmpty => 'Ajanlar bir entegrasyon keşfetmedi.';
+  String get integrationsEmpty => 'Agent\'lar bir entegrasyon keşfetmedi.';
 
   @override
   String get integrationsSearch => 'Entegrasyon ara';
@@ -1911,7 +1911,7 @@ class LTr extends L {
 
   @override
   String get integConfigureOnWeb =>
-      'Yapılandırma webden yapılır; bu ekran ajanların bildirdiğini okur.';
+      'Yapılandırma webden yapılır; bu ekran agent\'ların bildirdiğini okur.';
 
   @override
   String get navProfiles => 'Profilleme';
@@ -1965,7 +1965,7 @@ class LTr extends L {
 
   @override
   String addDataAgent(String version, String channel) {
-    return 'Ajanlar $version sürümüne sabitli ($channel)';
+    return 'Agent\'lar $version sürümüne sabitli ($channel)';
   }
 
   @override
@@ -2000,7 +2000,7 @@ class LTr extends L {
 
   @override
   String get hostNoServices =>
-      'Ajan bu sunucu için henüz bir anlık görüntü bildirmedi.';
+      'Agent bu sunucu için henüz bir snapshot bildirmedi.';
 
   @override
   String hostServicesFailed(String detail) {
@@ -2008,7 +2008,7 @@ class LTr extends L {
   }
 
   @override
-  String get hostNothingFound => 'Ajan tanıdığı bir şey bulamadı.';
+  String get hostNothingFound => 'Agent tanıdığı bir şey bulamadı.';
 
   @override
   String get hostCpu => 'İşlemci';
@@ -2024,7 +2024,7 @@ class LTr extends L {
 
   @override
   String hostAgent(String version) {
-    return 'Ajan $version';
+    return 'Agent $version';
   }
 
   @override
@@ -2077,7 +2077,7 @@ class LTr extends L {
   String get containerReadWrite => 'okuma / yazma';
 
   @override
-  String get podContainers => 'Konteynerler';
+  String get podContainers => 'Container\'lar';
 
   @override
   String get podEvents => 'Olaylar';
@@ -2276,7 +2276,7 @@ class LTr extends L {
   String get logsScopedPod => 'Bu pod\'un logları';
 
   @override
-  String get logsScopedContainer => 'Bu konteynerin logları';
+  String get logsScopedContainer => 'Bu container\'ın logları';
 
   @override
   String get logsScopedAll =>
@@ -2327,7 +2327,7 @@ class LTr extends L {
   String get mutesNewName => 'Neden';
 
   @override
-  String get mutesNewNameHint => 'ör. checkout dağıtımı';
+  String get mutesNewNameHint => 'ör. checkout deploy\'u';
 
   @override
   String get mutesFor => 'süre';
@@ -2542,7 +2542,7 @@ class LTr extends L {
   String get templatesHosts => 'Sunucular';
 
   @override
-  String get templatesContainers => 'Konteynerler';
+  String get templatesContainers => 'Container\'lar';
 
   @override
   String get templatesApm => 'APM';
@@ -2752,7 +2752,7 @@ class LTr extends L {
   }
 
   @override
-  String get errorsLastTrace => 'Son izi aç';
+  String get errorsLastTrace => 'Son trace\'i aç';
 
   @override
   String get errorsResolve => 'Çözüldü';
@@ -2792,13 +2792,13 @@ class LTr extends L {
   String get errorsDeleteComment => 'Yorumu sil';
 
   @override
-  String get agentsTitle => 'Ajan sürümleri';
+  String get agentsTitle => 'Agent sürümleri';
 
   @override
-  String get agentsSearch => 'Servis, ajan ya da sürüm ara';
+  String get agentsSearch => 'Servis, agent ya da sürüm ara';
 
   @override
-  String get agentsEmpty => 'Bu süzgeçle ajan yok.';
+  String get agentsEmpty => 'Bu süzgeçle agent yok.';
 
   @override
   String get agentsOutdatedOnly => 'Yalnızca geride olanlar';
@@ -2833,13 +2833,13 @@ class LTr extends L {
   }
 
   @override
-  String get servicesAgents => 'Ajan sürümleri';
+  String get servicesAgents => 'Agent sürümleri';
 
   @override
   String get tracesFilters => 'Süzgeçler';
 
   @override
-  String get tracesTransaction => 'İşlem';
+  String get tracesTransaction => 'Transaction';
 
   @override
   String get tracesMinMs => 'En az ms';
@@ -2861,7 +2861,7 @@ class LTr extends L {
   String get tracesSearch => 'Ara';
 
   @override
-  String get serviceTabTraces => 'İzler';
+  String get serviceTabTraces => 'Trace\'ler';
 
   @override
   String get samplingTitle => 'Örnekleme';
@@ -2884,7 +2884,7 @@ class LTr extends L {
 
   @override
   String get samplingEnabledHint =>
-      'Kapalıyken her iz saklanır; ilke durur ama hiçbir şeyi elemez.';
+      'Kapalıyken her trace saklanır; ilke durur ama hiçbir şeyi elemez.';
 
   @override
   String get samplingBaseline => 'Taban oran';
@@ -2911,7 +2911,7 @@ class LTr extends L {
       'Sırayla denenir; ilk uyan kuralın oranı geçerli olur. Sıralamak için sürükleyin.';
 
   @override
-  String get samplingNoRules => 'Kural yok; her iz taban orana tabi.';
+  String get samplingNoRules => 'Kural yok; her trace taban orana tabi.';
 
   @override
   String get samplingAddRule => 'Kural ekle';
@@ -2962,10 +2962,10 @@ class LTr extends L {
       'Boş bırakılırsa anahtarın var olması yeter.';
 
   @override
-  String get samplingTypeError => 'hatalı izler';
+  String get samplingTypeError => 'hatalı trace\'ler';
 
   @override
-  String get samplingTypeLatency => 'yavaş izler';
+  String get samplingTypeLatency => 'yavaş trace\'ler';
 
   @override
   String get samplingTypeService => 'servise göre';
@@ -2988,7 +2988,7 @@ class LTr extends L {
 
   @override
   String samplingMatched(String percent) {
-    return 'son tahminde izlerin %$percent\'i uydu';
+    return 'son tahminde trace\'lerin %$percent\'i uydu';
   }
 
   @override
@@ -2999,12 +2999,12 @@ class LTr extends L {
 
   @override
   String samplingKeeps(String traces, String spans) {
-    return 'İzlerin %$traces\'i, span\'lerin %$spans\'i saklanırdı.';
+    return 'Trace\'lerin %$traces\'i, span\'lerin %$spans\'i saklanırdı.';
   }
 
   @override
   String samplingExamined(int count, int minutes) {
-    return 'Son $minutes dakikadaki $count iz incelendi.';
+    return 'Son $minutes dakikadaki $count trace incelendi.';
   }
 
   @override
@@ -3072,14 +3072,14 @@ class LTr extends L {
 
   @override
   String mapPathOf(String transaction, int count) {
-    return '$transaction işleminin $count izinden geçtiği bağımlılıklar işaretli.';
+    return '$transaction transaction\'ının $count trace\'inden geçtiği bağımlılıklar işaretli.';
   }
 
   @override
-  String get mapPathClear => 'İşlem işaretini kaldır';
+  String get mapPathClear => 'Transaction işaretini kaldır';
 
   @override
-  String get mapShowPath => 'Bu işlemin yolunu göster';
+  String get mapShowPath => 'Bu transaction\'ın yolunu göster';
 
   @override
   String get navTemplates => 'Şablonlar';
@@ -3088,13 +3088,13 @@ class LTr extends L {
   String get navIncidents => 'Olaylar';
 
   @override
-  String get serviceTabTransactions => 'İşlemler';
+  String get serviceTabTransactions => 'Transaction\'lar';
 
   @override
   String get serviceTabDatabases => 'Veritabanları';
 
   @override
-  String get transactionsEmpty => 'Bu aralıkta işlem yok.';
+  String get transactionsEmpty => 'Bu aralıkta transaction yok.';
 
   @override
   String get serviceDatabasesEmpty => 'Bu aralıkta veritabanı sorgusu yok.';
@@ -3120,7 +3120,7 @@ class LTr extends L {
   String get sortErrors => 'Hata';
 
   @override
-  String get deploymentsTitle => 'Dağıtımlar';
+  String get deploymentsTitle => 'Deploy\'lar';
 
   @override
   String get deploymentsEmpty => 'Bu aralıkta sürüm değişikliği yok.';
@@ -3138,7 +3138,7 @@ class LTr extends L {
 
   @override
   String deploymentsNewErrors(int count) {
-    return 'Bu dağıtımdan sonra ilk kez görülen $count hata grubu';
+    return 'Bu deploy\'dan sonra ilk kez görülen $count hata grubu';
   }
 
   @override
@@ -3148,16 +3148,17 @@ class LTr extends L {
   String get serviceApdexChart => 'Apdex';
 
   @override
-  String get serviceTopTransactions => 'Harcanan süreye göre en üst işlemler';
+  String get serviceTopTransactions =>
+      'Harcanan süreye göre en üst transaction\'lar';
 
   @override
-  String get serviceAllTransactions => 'Tüm işlemler';
+  String get serviceAllTransactions => 'Tüm transaction\'lar';
 
   @override
   String get serviceHosts => 'Sunucular';
 
   @override
-  String get serviceContainers => 'Konteynerler';
+  String get serviceContainers => 'Container\'lar';
 
   @override
   String get servicePods => 'Pod\'lar';
@@ -3187,7 +3188,7 @@ class LTr extends L {
 
   @override
   String get serviceUnknownHost =>
-      'Bunun ajan verisi yok; açılacak bir sayfası yok.';
+      'Bunun agent verisi yok; açılacak bir sayfası yok.';
 
   @override
   String get errorsLastMessage => 'Son mesaj';
@@ -3213,10 +3214,10 @@ class LTr extends L {
   String get errorsAffectedHosts => 'Sunucular';
 
   @override
-  String get errorsAffectedContainers => 'Konteynerler';
+  String get errorsAffectedContainers => 'Container\'lar';
 
   @override
-  String get errorsAffectedTransactions => 'İşlemler';
+  String get errorsAffectedTransactions => 'Transaction\'lar';
 
   @override
   String get errorsSamples => 'Örnek istekler';
@@ -3430,7 +3431,7 @@ class LTr extends L {
 
   @override
   String get licenseKeysRevokeBody =>
-      'Bu anahtarla veri gönderen ajanlar durur. Sunucu, yetki önbelleği dolana kadar kısa bir süre kabul etmeye devam edebilir.';
+      'Bu anahtarla veri gönderen agent\'lar durur. Sunucu, yetki önbelleği dolana kadar kısa bir süre kabul etmeye devam edebilir.';
 
   @override
   String get apiKeysEmpty => 'API anahtarı yok.';
@@ -3602,7 +3603,7 @@ class LTr extends L {
   String get usageUsers => 'Kullanıcılar';
 
   @override
-  String get usageContainers => 'Konteynerler';
+  String get usageContainers => 'Container\'lar';
 
   @override
   String get usageServices => 'Servisler';
@@ -3961,14 +3962,14 @@ class LTr extends L {
   }
 
   @override
-  String get metricExemplars => 'Örnek izler';
+  String get metricExemplars => 'Örnek trace\'ler';
 
   @override
-  String get metricExemplarsLoad => 'Bu metriğin arkasındaki izleri getir';
+  String get metricExemplarsLoad => 'Bu metriğin arkasındaki trace\'leri getir';
 
   @override
   String metricExemplarsFailed(String message) {
-    return 'Örnek izler alınamadı: $message';
+    return 'Örnek trace\'ler alınamadı: $message';
   }
 
   @override
@@ -4056,7 +4057,7 @@ class LTr extends L {
 
   @override
   String get savedViewAllSpans =>
-      'Bu görünüm tüm span\'leri istiyor; telefon her izin yalnızca kök span\'ini listeler.';
+      'Bu görünüm tüm span\'leri istiyor; telefon her trace\'in yalnızca kök span\'ini listeler.';
 
   @override
   String get viewsFull =>
@@ -4091,7 +4092,7 @@ class LTr extends L {
   String get wizardTypeHost => 'Sunucular';
 
   @override
-  String get wizardTypeContainer => 'Konteynerler';
+  String get wizardTypeContainer => 'Container\'lar';
 
   @override
   String get wizardMeasure => 'Göster';
@@ -4576,7 +4577,7 @@ class LTr extends L {
 
   @override
   String get dbAppHint =>
-      'Bu süreler uygulamaların ölçtüğü sürelerdir, ağı ve bağlantı beklemeyi de içerir. Bekleme nedenleri ve oturumlar sunucuya bağlantı ister: Sunuculardan sekmesine bak.';
+      'Bu süreler uygulamaların ölçtüğü sürelerdir, ağı ve bağlantı beklemeyi de içerir. Bekleme nedenleri ve oturumlar sunucuya bağlantı ister: Sunuculardan sekmesine bakın.';
 
   @override
   String get dbAppSearch => 'Statement ara';
@@ -4593,11 +4594,11 @@ class LTr extends L {
 
   @override
   String get dbAppNoPlan =>
-      'Yakalanmış plan yok. Planlar, açıklaması açık bir ajandan gelir; örneğin Go pgx paketindeki WithExplain.';
+      'Yakalanmış plan yok. Planlar, açıklaması açık bir agent\'tan gelir; örneğin Go pgx paketindeki WithExplain.';
 
   @override
   String get dbAppEmpty =>
-      'Bu aralıkta hiçbir uygulama veritabanı çağrısı göndermedi. APM ajanları bunları veritabanına bağlanmadan kendiliğinden raporlar.';
+      'Bu aralıkta hiçbir uygulama veritabanı çağrısı göndermedi. APM agent\'ları bunları veritabanına bağlanmadan kendiliğinden raporlar.';
 
   @override
   String get dbServerView => 'Sunucu görünümü';
@@ -4621,7 +4622,7 @@ class LTr extends L {
   String get apmSortLastSeen => 'Son görülme';
 
   @override
-  String get apmSortTransaction => 'İşlem';
+  String get apmSortTransaction => 'Transaction';
 
   @override
   String get apmSortStatement => 'Sorgu';
@@ -4681,7 +4682,7 @@ class LTr extends L {
   String get txRelatedLogs => 'İlgili loglar';
 
   @override
-  String get txTraces => 'Bu işlemin izleri';
+  String get txTraces => 'Bu transaction\'ın trace\'leri';
 
   @override
   String get txHistogram => 'Gecikme dağılımı';
@@ -4690,10 +4691,10 @@ class LTr extends L {
   String get txLatency => 'Gecikme';
 
   @override
-  String get txSlowest => 'En yavaş izler';
+  String get txSlowest => 'En yavaş trace\'ler';
 
   @override
-  String get txNoTraces => 'Bu aralıkta iz yok.';
+  String get txNoTraces => 'Bu aralıkta trace yok.';
 
   @override
   String get containersHost => 'Sunucu';
@@ -4729,7 +4730,7 @@ class LTr extends L {
 
   @override
   String containersShown(int shown, int total) {
-    return '$total konteynerin $shown tanesi';
+    return '$total container\'ın $shown tanesi';
   }
 
   @override
@@ -4742,20 +4743,22 @@ class LTr extends L {
   String get costsBucketServices => 'Servisler';
 
   @override
-  String get costsBucketServicesHelp => 'Bir APM servisine bağlı konteynerler.';
+  String get costsBucketServicesHelp =>
+      'Bir APM servisine bağlı container\'lar.';
 
   @override
   String get costsBucketUnallocated => 'Atanmamış';
 
   @override
-  String get costsBucketUnallocatedHelp => 'Servise bağlanmamış konteynerler.';
+  String get costsBucketUnallocatedHelp =>
+      'Servise bağlanmamış container\'lar.';
 
   @override
-  String get costsBucketUnattributed => 'Konteyner dışı';
+  String get costsBucketUnattributed => 'Container dışı';
 
   @override
   String get costsBucketUnattributedHelp =>
-      'Hiçbir konteynerin açıklamadığı sunucu kullanımı.';
+      'Hiçbir container\'ın açıklamadığı sunucu kullanımı.';
 
   @override
   String get costsBucketIdle => 'Boşta';
@@ -4778,7 +4781,7 @@ class LTr extends L {
 
   @override
   String costsContainers(int count) {
-    return '$count konteyner';
+    return '$count container';
   }
 
   @override
@@ -4893,10 +4896,10 @@ class LTr extends L {
   String get cloudNoRuns => 'Henüz yoklama yok.';
 
   @override
-  String get fleetRollout => 'Dağıtım';
+  String get fleetRollout => 'Rollout';
 
   @override
-  String get fleetNoRollout => 'Şu anda süren bir dağıtım yok.';
+  String get fleetNoRollout => 'Şu anda süren bir rollout yok.';
 
   @override
   String get fleetPause => 'Duraklat';
@@ -4925,10 +4928,10 @@ class LTr extends L {
   String get fleetConfirmRollback => 'Geri al';
 
   @override
-  String get fleetHistory => 'Önceki dağıtımlar';
+  String get fleetHistory => 'Önceki rollout\'lar';
 
   @override
-  String get fleetRolloutPatch => 'Yama dağıtımı';
+  String get fleetRolloutPatch => 'Yama rollout\'u';
 
   @override
   String fleetRolloutUpgrade(String version) {
@@ -4957,7 +4960,7 @@ class LTr extends L {
 
   @override
   String fleetWave(int wave, int total, int percent) {
-    return '$wave/$total. dalga · filonun %$percent\'i';
+    return '$wave/$total. dalga · agent\'ların %$percent\'i';
   }
 
   @override
@@ -5019,10 +5022,11 @@ class LTr extends L {
 
   @override
   String get fleetPolicyOnWeb =>
-      'Dalgalar, pencereler ve ajan sürümleri webde düzenlenir.';
+      'Dalgalar, pencereler ve agent sürümleri webde düzenlenir.';
 
   @override
-  String get fleetForbidden => 'Filoyu yönetmek için yönetici olmanız gerekir.';
+  String get fleetForbidden =>
+      'Agent\'ları yönetmek için yönetici olmanız gerekir.';
 
   @override
   String get integConfigure => 'Yapılandır';
@@ -5048,15 +5052,15 @@ class LTr extends L {
 
   @override
   String get integPasswordsIdentityOff =>
-      'Parolalı ayarlar bu host\'a gönderilmiyor: host kimliği kapalı. Bir yönetici web konsolundaki Filo sayfasında gözlem moduna alabilir.';
+      'Parolalı ayarlar bu sunucuya gönderilmiyor: sunucu kimliği kapalı. Bir yönetici web konsolundaki Agent\'lar sayfasında gözlem moduna alabilir.';
 
   @override
   String get integPasswordsNoKey =>
-      'Parolalı ayarlar bu host\'a gönderilmiyor: ajanı imza atmıyor. Ajanı güncelleyin ya da config.yaml içindeki host.identity: off satırını kaldırın.';
+      'Parolalı ayarlar bu sunucuya gönderilmiyor: agent\'ı imza atmıyor. Agent\'ı güncelleyin ya da config.yaml içindeki host.identity: off satırını kaldırın.';
 
   @override
   String get integPasswordsNotApproved =>
-      'Parolalı ayarlar bu host\'a henüz gönderilmiyor. Bir yönetici web konsolunda, host\'un Genel bakış sekmesinde onaylamalı.';
+      'Parolalı ayarlar bu sunucuya henüz gönderilmiyor. Bir yönetici web konsolunda, sunucunun Genel bakış sekmesinde onaylamalı.';
 
   @override
   String get integPasswordClear => 'Saklanan parolayı sil';
@@ -5069,14 +5073,14 @@ class LTr extends L {
 
   @override
   String get integApplySent =>
-      'Değişiklik gönderildi; ajan bir sonraki eşleşmede alacak.';
+      'Değişiklik gönderildi; agent bir sonraki eşleşmede alacak.';
 
   @override
-  String get integApplyAwaiting => 'Ajan ayarı aldı, sonucu bekleniyor.';
+  String get integApplyAwaiting => 'Agent ayarı aldı, sonucu bekleniyor.';
 
   @override
   String get integRemoteOff =>
-      'Bu ajanda uzaktan yapılandırma kapalı; buradan kaydedilen ayar uygulanmaz.';
+      'Bu agent\'ta uzaktan yapılandırma kapalı; buradan kaydedilen ayar uygulanmaz.';
 
   @override
   String integrationConflict(String message) {
@@ -5342,7 +5346,7 @@ class LTr extends L {
   String get rumReleaseNoVersions => 'Bu aralıkta oturum taşıyan sürüm yok.';
 
   @override
-  String get rumReleaseNoDeployments => 'Bu aralıkta dağıtım görülmedi.';
+  String get rumReleaseNoDeployments => 'Bu aralıkta deploy görülmedi.';
 
   @override
   String get rumReleaseNoCrashCapture => 'Bu sürüm çökmeleri raporlayamıyor.';
@@ -5477,7 +5481,7 @@ class LTr extends L {
 
   @override
   String get analyticsNoCountry =>
-      'Bu sunucu henüz ülke kaydetmiyor. OPENLOG_RUM_GEOIP_DB veya OPENLOG_RUM_GEO_HEADER ayarla: ürün analitiği kılavuzuna bak.';
+      'Bu sunucu henüz ülke kaydetmiyor. OPENLOG_RUM_GEOIP_DB veya OPENLOG_RUM_GEO_HEADER ayarlayın: ürün analitiği kılavuzuna bakın.';
 
   @override
   String get analyticsSourceReferrer => 'Yönlendiren';
@@ -5611,13 +5615,13 @@ class LTr extends L {
   String get rumEventResource => 'kaynak';
 
   @override
-  String get rumReleasesEmpty => 'Bu aralıkta sürüm ya da dağıtım yok.';
+  String get rumReleasesEmpty => 'Bu aralıkta sürüm ya da deploy yok.';
 
   @override
   String get rumReleaseVersions => 'Sürümler';
 
   @override
-  String get rumReleaseDeployments => 'Dağıtımlar';
+  String get rumReleaseDeployments => 'Deploy\'lar';
 
   @override
   String get rumReleaseCrashFree => 'Hatasız';
@@ -5642,7 +5646,7 @@ class LTr extends L {
 
   @override
   String get rumReleaseRetention =>
-      'Dağıtımlar 30 güne kadar geriye gider, oturumlar 7 günlük trace saklamasında durur: daha eski bir sürüm oturumsuz görünür.';
+      'Deploy\'lar 30 güne kadar geriye gider, oturumlar 7 günlük trace saklamasında durur: daha eski bir sürüm oturumsuz görünür.';
 
   @override
   String get rumFunnelSteps => 'Adımlar (sırayla, virgülle)';
@@ -5924,7 +5928,7 @@ class LTr extends L {
   String get updateStepRecreate => 'Yeniden oluşturma';
 
   @override
-  String get updateStepRollout => 'Dağıtım';
+  String get updateStepRollout => 'Rollout';
 
   @override
   String get updateStepHealth => 'Sağlık kontrolü';
@@ -6170,7 +6174,7 @@ class LTr extends L {
   String get ruleTypeInventoryChange => 'Envanter değişikliği';
 
   @override
-  String get invContainer => 'Konteynerler';
+  String get invContainer => 'Container\'lar';
 
   @override
   String get infraSortPriority => 'Öncelik';
@@ -6196,7 +6200,7 @@ class LTr extends L {
 
   @override
   String get changesEmptyHint =>
-      'Bir hostun geçmişi ilk snapshot\'ıyla başlar; yeni bir hostta bir şey değişene kadar burası boştur.';
+      'Bir sunucunun geçmişi ilk snapshot\'ıyla başlar; yeni bir sunucuda bir şey değişene kadar burası boştur.';
 
   @override
   String get changeAdded => 'Eklendi';
@@ -6208,7 +6212,7 @@ class LTr extends L {
   String get changeChanged => 'Değişti';
 
   @override
-  String get changeDeployment => 'Deployment';
+  String get changeDeployment => 'Deploy';
 
   @override
   String get changesSearch => 'Öğe içerir';
@@ -6249,7 +6253,7 @@ class LTr extends L {
 
   @override
   String get vulnPriorityHint =>
-      'İlk düzeltilmesi gereken en üsttedir: sahada istismar edilen (CISA KEV), sonra hostta çalışan, sonra hostun dışına açık port dinleyen, sonra önem derecesi. Eşitlikte 30 gün içinde istismar olasılığı olan EPSS belirler. “Bilinmiyor”, “hayır” demek değildir; ikisinin arasında sıralanır.';
+      'İlk düzeltilmesi gereken en üsttedir: sahada istismar edilen (CISA KEV), sonra sunucuda çalışan, sonra sunucunun dışına açık port dinleyen, sonra önem derecesi. Eşitlikte 30 gün içinde istismar olasılığı olan EPSS belirler. “Bilinmiyor”, “hayır” demek değildir; ikisinin arasında sıralanır.';
 
   @override
   String get vulnExploitedYes => 'İstismar ediliyor';
@@ -6823,7 +6827,7 @@ class LTr extends L {
   String get deliveryKindOpened => 'açılış';
 
   @override
-  String get deliveryKindAcknowledged => 'onaylandı';
+  String get deliveryKindAcknowledged => 'üstlenildi';
 
   @override
   String get deliveryKindResolved => 'çözülme';
@@ -6872,35 +6876,35 @@ class LTr extends L {
   String get securityRuleSignIn => 'openlog girişi';
 
   @override
-  String get securityRuleHost => 'host\'un kendisi';
+  String get securityRuleHost => 'sunucunun kendisi';
 
   @override
   String get sensorIntro =>
-      'Güvenlik sensörü çalışan host\'lar. Sensör, kimin ne yapabileceğini belirleyen dosyaları, başlatılan programları ve açtıkları bağlantıları izler.';
+      'Güvenlik sensörü çalışan sunucular. Sensör, kimin ne yapabileceğini belirleyen dosyaları, başlatılan programları ve açtıkları bağlantıları izler.';
 
   @override
-  String get sensorSearch => 'Host adı veya id';
+  String get sensorSearch => 'Sunucu adı veya id';
 
   @override
   String get sensorEmpty =>
-      'Henüz hiçbir host\'ta güvenlik sensörü çalışmıyor.';
+      'Henüz hiçbir sunucuda güvenlik sensörü çalışmıyor.';
 
   @override
   String get sensorEmptyHint =>
-      'Sensör, altyapı ajanının yanına kurulan isteğe bağlı bir ajandır. Önemli dosyalardaki değişiklikleri, host\'un başlattığı programları ve giden bağlantılarını bildirir; kurallar da şüpheli olanlardan bulgu açar.';
+      'Sensör, altyapı agent\'ının yanına kurulan isteğe bağlı bir agent\'tır. Önemli dosyalardaki değişiklikleri, sunucunun başlattığı programları ve giden bağlantılarını bildirir; kurallar da şüpheli olanlardan bulgu açar.';
 
   @override
   String get sensorDocs => 'Güvenlik sensörünü kur';
 
   @override
-  String get sensorEmptyFiltered => 'Aramaya uyan sensörlü host yok.';
+  String get sensorEmptyFiltered => 'Aramaya uyan sensörlü sunucu yok.';
 
   @override
   String sensorTotal(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count host',
+      other: '$count sunucu',
     );
     return '$_temp0';
   }
@@ -6909,7 +6913,7 @@ class LTr extends L {
   String get sensorStateOk => 'Çalışıyor';
 
   @override
-  String get sensorStateSilent => 'Ses yok';
+  String get sensorStateSilent => 'Veri gelmiyor';
 
   @override
   String get sensorStateDegraded => 'Kısıtlı';
@@ -6940,7 +6944,7 @@ class LTr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count olay host\'ta gönderilmeyi bekliyor',
+      other: '$count olay sunucuda gönderilmeyi bekliyor',
     );
     return '$_temp0';
   }
@@ -6950,7 +6954,7 @@ class LTr extends L {
 
   @override
   String get sensorRemoveHint =>
-      'Bilerek kaldırılan bir sensör içindir. Host\'un dosyaları ve bağlantıları hakkında bilinenler silinir, bulguları kalır. Yeniden veri gönderen sensör baştan başlar.';
+      'Bilerek kaldırılan bir sensör içindir. Sunucunun dosyaları ve bağlantıları hakkında bilinenler silinir, bulguları kalır. Yeniden veri gönderen sensör baştan başlar.';
 
   @override
   String get sensorRemoveConfirm => 'Sensörü kaldır';
@@ -6960,7 +6964,7 @@ class LTr extends L {
 
   @override
   String get sensorBaselineHint =>
-      'Yeniden kurulan bir host içindir. Sıradaki eksiksiz rapor, bulgu açılmadan yeni referans olur. Rapor 6 saat içinde veya sensör yeniden başlatıldığında gelir; o zamana kadarki değişiklikler bildirilmez.';
+      'Yeniden kurulan bir sunucu içindir. Sıradaki eksiksiz rapor, bulgu açılmadan yeni referans olur. Rapor 6 saat içinde veya sensör yeniden başlatıldığında gelir; o zamana kadarki değişiklikler bildirilmez.';
 
   @override
   String get sensorBaselineConfirm => 'Yeni referansı al';
@@ -7056,7 +7060,7 @@ class LTr extends L {
 
   @override
   String get sensorEventsHint =>
-      'Seçili zaman aralığında host\'un başlattığı programlar ve açtığı bağlantılar, en yenisi önce. 30 gün saklanır.';
+      'Seçili zaman aralığında sunucunun başlattığı programlar ve açtığı bağlantılar, en yenisi önce. 30 gün saklanır.';
 
   @override
   String get sensorEventSearch => 'Komut, program, kullanıcı veya adres';
@@ -7105,27 +7109,27 @@ class LTr extends L {
 
   @override
   String get outboundIntro =>
-      'Hangi programın nereye bağlanabileceği. Her host önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada önerilir ve kararı siz verirsiniz.';
+      'Hangi programın nereye bağlanabileceği. Her sunucu önce 7 gün izlenir; programlarının bağlandığı yerler sonra burada önerilir ve kararı siz verirsiniz.';
 
   @override
   String get outboundAlerts => 'İzin listesi dışındaki bağlantılarda alarm ver';
 
   @override
   String get outboundAlertsHint =>
-      'Açıkken, hiçbir kuralın izin vermediği bağlantı bulguya dönüşür. Hâlâ öğrenen host\'lar hariç tutulur.';
+      'Açıkken, hiçbir kuralın izin vermediği bağlantı bulguya dönüşür. Hâlâ öğrenen sunucular hariç tutulur.';
 
   @override
-  String get outboundLearning => 'Hâlâ öğrenen host';
+  String get outboundLearning => 'Hâlâ öğrenen sunucu';
 
   @override
-  String get outboundLearned => 'Öğrenmesi biten host (7 gün)';
+  String get outboundLearned => 'Öğrenmesi biten sunucu (7 gün)';
 
   @override
   String get outboundProposed => 'Önerilenler';
 
   @override
   String get outboundProposedHint =>
-      'Host\'lar öğrenirken görülen ve hiçbir kuralın kapsamadığı bağlantılar.';
+      'Sunucular öğrenirken görülen ve hiçbir kuralın kapsamadığı bağlantılar.';
 
   @override
   String get outboundNoProposals => 'Karar bekleyen bağlantı yok.';
@@ -7195,11 +7199,11 @@ class LTr extends L {
   String get outboundDeleteConfirm => 'Kuralı sil';
 
   @override
-  String get outboundAllHosts => 'Tüm host\'lar';
+  String get outboundAllHosts => 'Tüm sunucular';
 
   @override
   String outboundSeenOn(int count) {
-    return '$count host\'ta görüldü';
+    return '$count sunucuda görüldü';
   }
 
   @override
@@ -7221,7 +7225,7 @@ class LTr extends L {
   String get outboundPort => 'Port';
 
   @override
-  String get outboundHost => 'Host';
+  String get outboundHost => 'Sunucu';
 
   @override
   String get outboundDecision => 'Karar';
@@ -7244,11 +7248,11 @@ class LTr extends L {
 
   @override
   String get outboundHostHint =>
-      'Sensörlü bir host\'un adı veya id\'si. Boşsa tüm host\'lar.';
+      'Sensörlü bir sunucunun adı veya id\'si. Boşsa tüm sunucular.';
 
   @override
   String get outboundUnknownHost =>
-      'Bu ada veya id\'ye sahip sensörlü bir host yok ya da aynı adı birden fazla host kullanıyor.';
+      'Bu ada veya id\'ye sahip sensörlü bir sunucu yok ya da aynı adı birden fazla sunucu kullanıyor.';
 
   @override
   String get outboundAdd => 'Kuralı ekle';
@@ -7272,7 +7276,7 @@ class LTr extends L {
 
   @override
   String vulnCoverageSummary(int all, int not, int partial) {
-    return '$all hosttan $not tanesi kapsam dışı, $partial tanesi kısmen kontrol edildi';
+    return '$all sunucudan $not tanesi kapsam dışı, $partial tanesi kısmen kontrol edildi';
   }
 
   @override
@@ -7280,14 +7284,14 @@ class LTr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count host',
+      other: '$count sunucu',
     );
     return '$_temp0';
   }
 
   @override
   String get vulnReasonNotChecked =>
-      'Bu host henüz kontrol edilmedi. Bir sonraki eşleştirmede kontrol edilecek.';
+      'Bu sunucu henüz kontrol edilmedi. Bir sonraki eşleştirmede kontrol edilecek.';
 
   @override
   String get vulnReasonNoPackages =>
@@ -7295,7 +7299,7 @@ class LTr extends L {
 
   @override
   String get vulnReasonUnknownOs =>
-      'Host hangi işletim sistemini çalıştırdığını bildirmiyor.';
+      'Sunucu hangi işletim sistemini çalıştırdığını bildirmiyor.';
 
   @override
   String vulnReasonUnsupportedOs(String os) {
@@ -7304,17 +7308,17 @@ class LTr extends L {
 
   @override
   String vulnReasonNoAdvisories(String release) {
-    return '$release için saklanan duyuru yok. Besleme hiç okunmadı ya da bu sürümü içermiyor.';
+    return '$release için saklanan güvenlik duyurusu yok. Besleme hiç okunmadı ya da bu sürümü içermiyor.';
   }
 
   @override
   String vulnReasonIncompleteFeed(String release) {
-    return '$release beslemesinde dağıtımın duyurularının bir kısmı eksik, bu yüzden burada bazı açıklar görünmez.';
+    return '$release beslemesinde dağıtımın güvenlik duyurularının bir kısmı eksik, bu yüzden burada bazı açıklar görünmez.';
   }
 
   @override
   String get vulnReasonOldAgent =>
-      'Bu hosttaki agent, duyuruların adlandırdığı kaynak paketleri bildirmek için çok eski. Yalnızca adı kaynağıyla aynı olan paketler kontrol edilir; agent\'ı güncelleyin.';
+      'Bu sunucudaki agent, güvenlik duyurularının adlandırdığı kaynak paketleri bildirmek için çok eski. Yalnızca adı kaynağıyla aynı olan paketler kontrol edilir; agent\'ı güncelleyin.';
 
   @override
   String vulnFixSubscription(String name, String version) {
@@ -7332,7 +7336,7 @@ class LTr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count host düzeltmeyi yalnızca abonelikle alabilir.',
+      other: '$count sunucu düzeltmeyi yalnızca abonelikle alabilir.',
     );
     return '$_temp0';
   }
@@ -7394,7 +7398,7 @@ class LTr extends L {
   String get securityScannerPaused => 'Bekliyor';
 
   @override
-  String get securityScannerAway => 'Ses yok';
+  String get securityScannerAway => 'Veri gelmiyor';
 
   @override
   String securityScannerNotReady(String names) {
@@ -7468,7 +7472,7 @@ class LTr extends L {
 
   @override
   String get securityScannerSuppressedHint =>
-      'Host\'un logunda bu taramanın yol açtığı, bu yüzden bulgu olarak bildirilmeyen satırlar. Başarılı bir giriş her zaman bildirilir.';
+      'Sunucunun logunda bu taramanın yol açtığı, bu yüzden bulgu olarak bildirilmeyen satırlar. Başarılı bir giriş her zaman bildirilir.';
 
   @override
   String get securityScanOpenvas => 'Ağ servisleri (OpenVAS)';
@@ -7496,7 +7500,7 @@ class LTr extends L {
       'Viewer\'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez.';
 
   @override
-  String get roleScanner => 'Tarayıcı';
+  String get roleScanner => 'Zafiyet tarayıcı';
 
   @override
   String get roleScannerHint =>
@@ -7506,22 +7510,22 @@ class LTr extends L {
   String get changesUnusualFirst => 'Önce olağan dışı olanlar';
 
   @override
-  String get changeDuringDeployment => 'Deployment sırasında';
+  String get changeDuringDeployment => 'Deploy sırasında';
 
   @override
   String get changeDuringDeploymentHint =>
-      'Bir sürüm bunu genellikle değiştirir ve yakınında bir deployment vardı; bu yüzden diğerlerinden sonra sıralanır. Bu kanıt değildir: trace gönderebilen herkes bir deployment gösterebilir.';
+      'Bir sürüm bunu genellikle değiştirir ve yakınında bir deploy vardı; bu yüzden diğerlerinden sonra sıralanır. Bu kanıt değildir: trace gönderebilen herkes bir deployment gösterebilir.';
 
   @override
   String get securityDeploymentHint =>
-      'Bu bulgunun bildirdiği her değişiklik bir deployment\'ın yakınında oldu. Aynı önemdeki diğer bulgulardan sonra sıralanır; önemi, düzeltme hedefi ve bildirimleri aynıdır. Deployment, trace\'lerin söylediğidir, kanıt değildir.';
+      'Bu bulgunun bildirdiği her değişiklik bir deploy\'un yakınında oldu. Aynı önemdeki diğer bulgulardan sonra sıralanır; önemi, düzeltme hedefi ve bildirimleri aynıdır. Deployment, trace\'lerin söylediğidir, kanıt değildir.';
 
   @override
   String get timelineTitle => 'Bu bulgunun çevresi';
 
   @override
   String get timelineHint =>
-      'Aynı host, servis veya adres hakkında o sırada openlog\'un bildikleri. Açılması denetim kaydına yazılır.';
+      'Aynı sunucu, servis veya adres hakkında o sırada openlog\'un bildikleri. Açılması denetim kaydına yazılır.';
 
   @override
   String get timelineShow => 'Zaman çizelgesini göster';
@@ -7624,7 +7628,7 @@ class LTr extends L {
   String get timelineSourceChanges => 'Değişiklikler';
 
   @override
-  String get timelineSourceDeployments => 'Deployment\'lar';
+  String get timelineSourceDeployments => 'Deploy\'lar';
 
   @override
   String get timelineSourceHostEvents => 'Süreçler ve bağlantılar';
@@ -7636,7 +7640,7 @@ class LTr extends L {
   String get timelineRelationSubject => 'Aynı konu';
 
   @override
-  String get timelineRelationHost => 'Aynı host';
+  String get timelineRelationHost => 'Aynı sunucu';
 
   @override
   String get timelineRelationService => 'Aynı servis';
@@ -7679,7 +7683,7 @@ class LTr extends L {
   String get timelineTypeInventoryChange => 'Envanter değişikliği';
 
   @override
-  String get timelineTypeDeployment => 'Deployment';
+  String get timelineTypeDeployment => 'Deploy';
 
   @override
   String get timelineTypeProcess => 'Süreç başladı';
@@ -7799,9 +7803,252 @@ class LTr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count host',
-      one: '$count host',
+      other: '$count sunucu',
+      one: '$count sunucu',
     );
     return '$_temp0';
   }
+
+  @override
+  String vulnWorkCount(int count) {
+    return 'Şimdi yapılacak $count iş';
+  }
+
+  @override
+  String get vulnWorkNone => 'Şimdi yapılacak iş yok';
+
+  @override
+  String get vulnWorkNoneChecked =>
+      'Kontrol edilen sunucularda yapılacak iş yok';
+
+  @override
+  String get vulnWorkUnknown => 'Henüz kontrol eden olmadı';
+
+  @override
+  String vulnWorkNoneHint(String n) {
+    return '$n açığın düzeltmesi bekleniyor.';
+  }
+
+  @override
+  String vulnWorkChecked(int count) {
+    return '$count sunucu kontrol edildi';
+  }
+
+  @override
+  String vulnWorkVulns(String n) {
+    return '$n CVE';
+  }
+
+  @override
+  String get vulnWorkWaiting => 'Şimdilik iş değil';
+
+  @override
+  String get vulnWaitingNoFix => 'Düzeltmesi yok';
+
+  @override
+  String get vulnWaitingSubscription => 'Yalnızca abonelikle';
+
+  @override
+  String get vulnWaitingOldKernels => 'Eski kernel\'ler';
+
+  @override
+  String get vulnWaitingLow => 'Orta ve düşük';
+
+  @override
+  String get vulnWaitingNoFixHint =>
+      'Dağıtım henüz düzeltme yayınlamadı. Yayınladığı anda burada iş olur.';
+
+  @override
+  String get vulnWaitingSubscriptionHint =>
+      'Düzeltme var, ama yalnızca aboneler alabiliyor; örneğin Ubuntu Pro ile.';
+
+  @override
+  String get vulnWaitingOldKernelsHint =>
+      'Kurulu olan ama çalışmayan kernel\'ler. Kaldırmak diskte de yer açar.';
+
+  @override
+  String get vulnWaitingLowHint =>
+      'Düzeltmesi var; hiçbiri kritik, yüksek, istismar edilen ya da ağa açık değil. Olağan bir güncelleme bunları kapatır.';
+
+  @override
+  String vulnActionUpdate(String package) {
+    return '$package güncelle';
+  }
+
+  @override
+  String get vulnActionReboot => 'Reboot et';
+
+  @override
+  String get vulnActionUpdateReboot => 'Kernel\'i güncelle ve reboot et';
+
+  @override
+  String get vulnActionRemoveKernel => 'Eski kernel\'leri kaldır';
+
+  @override
+  String vulnActionSubscription(String package, String subscription) {
+    return '$package: $subscription gerekiyor';
+  }
+
+  @override
+  String vulnActionNoFix(String package) {
+    return '$package: düzeltmesi yok, erişimi kısıtla';
+  }
+
+  @override
+  String vulnExplainUpdate(String to) {
+    return '$to sürümünü kurmak buradaki açıkların hepsini kapatır.';
+  }
+
+  @override
+  String vulnExplainReboot(String to, String from) {
+    return 'Düzeltilmiş kernel $to kurulu, ama hâlâ $from çalışıyor. Eksik olan yalnızca reboot.';
+  }
+
+  @override
+  String vulnExplainUpdateReboot(String from) {
+    return 'Çalışan kernel $from için düzeltme var, ama henüz kurulu değil. Reboot ile devreye girer.';
+  }
+
+  @override
+  String get vulnExplainRemoveKernel =>
+      'Bu açıklar yalnızca çalışmayan kernel\'lerde var. Sunucu onlardan biriyle açılmadıkça kimse kullanamaz.';
+
+  @override
+  String vulnExplainSubscription(
+    String to,
+    String subscription,
+    String package,
+  ) {
+    return '$to düzeltmesi yalnızca $subscription abonelerine açık. O zamana kadar $package paketine erişimi kısıtlayın ya da riski kabul edin.';
+  }
+
+  @override
+  String vulnExplainNoFix(String package) {
+    return 'Dağıtımın $package için düzeltmesi yok. Erişimi kısıtlayın, gerekmeyen yerde kapatın ya da riski kabul edin.';
+  }
+
+  @override
+  String get vulnWorkNeverRuns =>
+      'openlog yalnızca okur. Komutu sunucuda siz çalıştırın.';
+
+  @override
+  String get vulnWorkCopy => 'Komutu kopyala';
+
+  @override
+  String get vulnWorkGone => 'Burada artık açık kalan bir şey yok.';
+
+  @override
+  String get vulnAllCves => 'Tüm CVE\'ler';
+
+  @override
+  String get vulnSearch => 'Paket veya CVE';
+
+  @override
+  String get navGroupInfrastructure => 'Altyapı';
+
+  @override
+  String get navGroupApplications => 'Uygulamalar';
+
+  @override
+  String get navGroupExplore => 'Keşfet';
+
+  @override
+  String get navGroupChecks => 'Kontroller';
+
+  @override
+  String get navGroupSecurity => 'Güvenlik';
+
+  @override
+  String get navGroupManage => 'Yönetim';
+
+  @override
+  String get navAlertRules => 'Alarm ayarları';
+
+  @override
+  String get navFindings => 'Bulgular';
+
+  @override
+  String navOpenIncidents(int count) {
+    return '$count açık olay';
+  }
+
+  @override
+  String incidentTitleAbove(String metric, String value, String limit) {
+    return '$metric $value (sınır $limit)';
+  }
+
+  @override
+  String incidentTitleBelow(String metric, String value, String limit) {
+    return '$metric $value (en az $limit olmalı)';
+  }
+
+  @override
+  String get incidentMetricCpu => 'CPU';
+
+  @override
+  String get incidentMetricMemory => 'bellek';
+
+  @override
+  String get incidentMetricDisk => 'disk';
+
+  @override
+  String get incidentMetricErrorRate => 'hata oranı';
+
+  @override
+  String get incidentMetricThroughput => 'istek hızı';
+
+  @override
+  String get incidentMetricErrors => 'hata sayısı';
+
+  @override
+  String get incidentMetricAvg => 'ortalama süre';
+
+  @override
+  String get incidentMetricP95 => 'p95 süre';
+
+  @override
+  String get incidentMetricP99 => 'p99 süre';
+
+  @override
+  String incidentChart(String metric) {
+    return '$metric ve sınırı';
+  }
+
+  @override
+  String get incidentChartNone => 'Bu zaman için saklanan değerlendirme yok.';
+
+  @override
+  String get incidentOpenHost => 'Sunucuyu aç';
+
+  @override
+  String get incidentLogsThen => 'O andaki loglar';
+
+  @override
+  String get incidentChangesThen => 'Öncesindeki değişiklikler';
+
+  @override
+  String get securityBulkUndo => 'Geri al';
+
+  @override
+  String securityBulkUndone(int count) {
+    return '$count bulgu eski hâline döndü.';
+  }
+
+  @override
+  String get hostFindings => 'Açık bulgular';
+
+  @override
+  String get hostNoFindings => 'Bu sunucuda açık bulgu yok.';
+
+  @override
+  String hostAllFindings(int count) {
+    return '$count açık bulgu';
+  }
+
+  @override
+  String get hostNoSensor => 'Bu sunucuda güvenlik sensörü kurulu değil.';
+
+  @override
+  String get hostNoSensorHint =>
+      'Yukarıdaki bulgular sistem logundan ve taramalardan gelir. Sensör ayrıca değişen SSH anahtarlarını, sudo kurallarını, servisleri ve cron işlerini, başlayan programları ve nereye bağlandıklarını görür. Web konsolundaki Veri ekle sayfasında yazan komutla kurulur.';
 }

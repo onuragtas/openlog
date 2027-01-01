@@ -3,6 +3,7 @@
 //
 // A missing value is a dash and never a zero: no measurement and a measured
 // nothing are different answers.
+import 'percent.dart';
 
 /// [value] with at most [digits] decimals and no trailing zeros, which is what
 /// the web's `maximumFractionDigits` does.
@@ -31,9 +32,9 @@ String formatApmRpm(double? v) {
 String formatApmRate(double? v) {
   if (v == null || !v.isFinite) return '–';
   final percent = v * 100;
-  if (percent == 0) return '0%';
-  if (percent < 1) return '${percent.toStringAsFixed(2)}%';
-  return '${_trimmed(percent, 1)}%';
+  if (percent == 0) return percentText('0');
+  if (percent < 1) return percentText(percent.toStringAsFixed(2));
+  return percentText(_trimmed(percent, 1));
 }
 
 String formatApmApdex(double? v) =>

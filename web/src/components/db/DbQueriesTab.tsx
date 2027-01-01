@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SortableHead, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber, formatValue } from "@/lib/format";
+import { formatNumber, formatPercent, formatValue } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import type { RangeSpec } from "@/lib/time";
 
@@ -80,7 +80,7 @@ export function DbQueriesTab({
                     {d.db_names.length > 0 && <span className="mt-1 block text-xs text-muted-foreground">{d.db_names.join(", ")}</span>}
                   </TableCell>
                   <TableCell label={t("db.columns.share")} className="min-w-28 text-right">
-                    <span className="tabular-nums">{formatNumber(d.time_share * 100, locale)} %</span>
+                    <span className="tabular-nums">{formatPercent(d.time_share, locale, 1)}</span>
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                       <span className="block h-full bg-primary" style={{ width: `${Math.min(d.time_share, 1) * 100}%` }} />
                     </span>

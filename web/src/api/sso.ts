@@ -295,7 +295,7 @@ export async function discoverSso(email: string): Promise<SsoDiscovery> {
 /** Starts an SSO sign-in; returns the identity provider URL (the binding cookie is set by the response). */
 export async function startSsoLogin(email: string, redirect?: string): Promise<string> {
   setSelectedOrg(null);
-  return unwrap(await api.POST("/api/v1/auth/sso/start", { body: { email, redirect: redirect ?? "/hosts" } })).redirect_url;
+  return unwrap(await api.POST("/api/v1/auth/sso/start", { body: { email, redirect: redirect ?? "/alerts/incidents" } })).redirect_url;
 }
 
 /** Known ?sso_error= codes of the login page (docs/contracts/api.md). */

@@ -1,6 +1,7 @@
 // Pure helpers for the APM screens (docs/contracts/apm.md): formatting, Apdex levels, chart series,
 // histogram shaping and stack trace frames. Rendering-independent and unit-tested.
 import type { ChartSeriesInput } from "@/lib/series";
+import { formatPercent } from "@/lib/format";
 
 export interface RedLike {
   requests: number;
@@ -45,7 +46,7 @@ export function formatRate(v: number | null | undefined, locale?: string): strin
   if (v === null || v === undefined || !Number.isFinite(v)) return "–";
   const pct = v * 100;
   const digits = pct === 0 ? 0 : pct < 1 ? 2 : 1;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: pct > 0 && pct < 1 ? 2 : 0 }).format(pct)}%`;
+  return formatPercent(v, locale, { min: pct > 0 && pct < 1 ? 2 : 0, max: digits });
 }
 
 export function formatApdex(v: number | null | undefined, locale?: string): string {

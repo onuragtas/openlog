@@ -97,7 +97,8 @@ function seed(): MockState {
   const incident = (i: Partial<AlertIncident> & Pick<AlertIncident, "id" | "rule_id" | "rule_name" | "state" | "summary" | "opened_at">): AlertIncident => ({
     rule_type: "metric_threshold", severity: "critical", series_key: "host.id=" + HOST_IDS.web, labels: { "host.id": HOST_IDS.web, "host.name": "web-1", team: "infra", "alert.severity": "critical", "alert.rule_name": i.rule_name },
     value: 0.94, last_value: 0.96, threshold: 0.9, flapping: false, muted: false, acknowledged_at: null, acknowledged_by_email: null, resolved_at: null,
-    resolved_by_email: null, resolve_reason: null, channel_ids: [CH.slack, CH.email, CH.webhook], ...i,
+    resolved_by_email: null, resolve_reason: null, channel_ids: [CH.slack, CH.email, CH.webhook],
+    subject: "web-1", measure: { metric: "system.cpu.utilization", aggregation: "avg", operator: "gt", unit: "percent" }, ...i,
   });
   const incidents: AlertIncident[] = [
     incident({ id: INC.cpu, rule_id: RULE.cpu, rule_name: "High CPU", state: "open", opened_at: ago(14 * min), summary: "system.cpu.utilization avg over 5m is 0.94 (> 0.9) on web-1" }),
@@ -107,11 +108,12 @@ function seed(): MockState {
       labels: { "host.id": HOST_IDS.db, "host.name": "db-1", "system.filesystem.mountpoint": "/var/lib/postgresql", "alert.severity": "warning" },
       summary: "system.filesystem.utilization max over 10m is 0.87 (> 0.85) on db-1", acknowledged_at: ago(2 * 3_600_000),
       acknowledged_by_email: "grace@example.com", channel_ids: [CH.slack], muted: true,
+      subject: "db-1 · /var/lib/postgresql", measure: { metric: "system.filesystem.utilization", aggregation: "max", operator: "gt", unit: "percent" },
     }),
     incident({
       id: INC.old, rule_id: RULE.cpu, rule_name: "High CPU", state: "resolved", opened_at: ago(26 * 3_600_000), resolved_at: ago(25 * 3_600_000),
       resolve_reason: "recovered", series_key: `host.id=${HOST_IDS.worker}`, labels: { "host.id": HOST_IDS.worker, "host.name": "worker-1" },
-      summary: "system.cpu.utilization avg over 5m is 0.92 (> 0.9) on worker-1", flapping: true,
+      summary: "system.cpu.utilization avg over 5m is 0.92 (> 0.9) on worker-1", flapping: true, subject: "worker-1",
     }),
   ];
   const ev = (id: number, at: number, kind: AlertIncidentEvent["kind"], message: string, details: Record<string, unknown> = {}, actor: string | null = null): AlertIncidentEvent => ({
@@ -580,13 +582,17 @@ export const alertHandlers = [
   http.get(`${API}/rules/:id/evaluations`, guarded("read", (info) => {
     const r = db.rules.find((x) => x.id === idOf(info));
     if (!r) return fail("not_found", "not found");
-    // A quiet hour of 1-minute evaluations for one series (alerting.md §3.6 shape).
-    const now = Math.floor(Date.now() / 60_000) * 60_000;
-    const at = (i: number) => now - (59 - i) * 60_000;
-    const evaluations = Array.from({ length: 60 }, (_, i) => ({ at: formatTs(at(i)), firing_series: 0, evaluations: 1, errors: 0, duration_ms: 6, max_duration_ms: 6 }));
-    const points = Array.from({ length: 60 }, (_, i) => [at(i), 0.3 + 0.1 * Math.sin(i / 6), "ok"] as [number, number, "ok"]);
-    return HttpResponse.json({ from: formatTs(now - 3_600_000), to: formatTs(now), step_seconds: 60, evaluations,
-      series: [{ series_key: "host.id=web-1", labels: { "host.name": "web-1" }, points }], truncated: false });
+    // One series around its incident (alerting.md §3.6 shape): quiet, and over the limit from the moment it opened.
+    const q = new URL(info.request.url).searchParams;
+    const now = Math.floor(Number(q.get("to") ?? Date.now()) / 60_000) * 60_000;
+    const n = Math.min(500, Math.max(60, Math.round((now - Number(q.get("from") ?? now - 3_600_000)) / 60_000)));
+    const inc = db.incidents.find((x) => x.rule_id === r.id && x.state !== "resolved");
+    const opened = inc ? Date.parse(inc.opened_at.replace(/(\.\d{3})\d+/, "$1")) : Infinity;
+    const at = (i: number) => now - (n - 1 - i) * 60_000;
+    const evaluations = Array.from({ length: n }, (_, i) => ({ at: formatTs(at(i)), firing_series: 0, evaluations: 1, errors: 0, duration_ms: 6, max_duration_ms: 6 }));
+    const points = Array.from({ length: n }, (_, i) => (at(i) >= opened - 300_000 ? [at(i), (inc!.value ?? 1) + 0.02 * Math.sin(i / 3), "firing"] : [at(i), 0.3 + 0.1 * Math.sin(i / 6), "ok"]) as [number, number, "ok" | "firing"]);
+    return HttpResponse.json({ from: formatTs(at(0)), to: formatTs(now), step_seconds: 60, evaluations,
+      series: [{ series_key: inc?.series_key ?? "host.id=web-1", labels: { "host.name": "web-1" }, points }], truncated: false });
   })),
   http.put(`${API}/rules/:id`, guarded("write", async (info, role) => {
     const i = db.rules.findIndex((x) => x.id === idOf(info));

@@ -1,6 +1,8 @@
 // What openlog watches of the controls of CIS Controls v8 and ISO/IEC 27001 Annex A (docs/contracts/security.md §11, D-164). It never says
 // "compliant": a control also asks for things no telemetry shows, and one that nothing watches says so.
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { securityComplianceQuery } from "@/api/security";
 import type { components } from "@/api/schema.gen";
@@ -13,12 +15,27 @@ import { translateOptional } from "@/i18n/dynamic";
 type Control = components["schemas"]["ComplianceControl"];
 type Localized = components["schemas"]["LocalizedText"];
 
+type Check = Control["checks"][number];
+
+/** "3 open", leading to the three. */
+function OpenLink({ check, children }: { check: Check; children: ReactNode }) {
+  const className = "underline underline-offset-2 hover:text-foreground";
+  if (check.id === "host_vulnerabilities") return <Link to="/vulnerabilities" className={className}>{children}</Link>;
+  if (check.id === "app_libraries") return <Link to="/vulnerabilities" search={{ of: "apps" }} className={className}>{children}</Link>;
+  // A rule by its id; a scan by its scanner, when it is only one.
+  const search = check.id.startsWith("rule:") ? { source: "rules", q: check.id.slice("rule:".length) } : check.sources?.length === 1 ? { source: check.sources[0] } : {};
+  return <Link to="/security/findings" search={search} className={className}>{children}</Link>;
+}
+
 function ControlStatus({ c }: { c: Control }) {
   const { t } = useTranslation();
+  // With several, each of them links to its own in the list of checks.
+  const open = c.checks.filter((x) => x.open > 0);
+  const only = open.length === 1 ? open[0] : undefined;
   return (
     <span className="inline-flex flex-wrap gap-1">
       {c.status === "open_findings" ? (
-        <Badge variant="warning">{t("security.compliance.open", { count: c.open })}</Badge>
+        <Badge variant="warning">{only ? <OpenLink check={only}>{t("security.compliance.open", { count: c.open })}</OpenLink> : t("security.compliance.open", { count: c.open })}</Badge>
       ) : c.status === "no_open_findings" ? (
         <Badge variant="success">{t("security.compliance.covered")}</Badge>
       ) : (
@@ -65,7 +82,7 @@ export function ComplianceView() {
                         <li key={x.id} className={x.active ? undefined : "text-muted-foreground"}>
                           {text(x.title)}
                           {!x.active && <> · {translateOptional(`security.compliance.reasons.${x.reason}`, x.reason)}</>}
-                          {x.open > 0 && <> · {t("security.compliance.open", { count: x.open })}</>}
+                          {x.open > 0 && <> · <OpenLink check={x}>{t("security.compliance.open", { count: x.open })}</OpenLink></>}
                         </li>
                       ))}
                     </ul>

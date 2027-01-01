@@ -71,7 +71,8 @@ test("settings: keys are shown once, members, sessions, organization switch", as
   // In an organization where the user is a viewer, key management is hidden.
   await page.getByLabel("Organization", { exact: true }).selectOption({ label: "Staging" });
   await expect(page).toHaveURL(/\/hosts/);
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Administration" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByText("Staging · your role: Viewer")).toBeVisible();
   await expect(page.getByRole("link", { name: "License keys" })).toHaveCount(0);
 });
@@ -83,7 +84,7 @@ test("invitation link signs the new member in", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("a long enough password");
   await page.getByLabel("Repeat password").fill("a long enough password");
   await page.getByRole("button", { name: "Accept invitation" }).click();
-  await expect(page).toHaveURL(/\/hosts/);
+  await expect(page).toHaveURL(/\/alerts\/incidents/);
 
   await page.goto("/invite#token=oli_wrong");
   await expect(page.getByRole("alert")).toContainText("invalid");

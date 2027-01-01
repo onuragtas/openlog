@@ -148,7 +148,7 @@ void main() {
     expect([for (final s in c.items) s.hostId], ['h1', 'h2']);
   });
 
-  test('a host without a sensor has no security page', () async {
+  test('a host without a sensor is not a failure of any other kind', () async {
     Object? answer = {
       'error': {'code': 'not_found', 'message': 'not found'},
     };
@@ -159,17 +159,17 @@ void main() {
     addTearDown(server.stop);
     final c = SecuritySensorController(client(server), 'h1');
     addTearDown(c.dispose);
-    expect(c.offered, isFalse, reason: 'nothing is known yet');
+    expect(c.missing, isFalse, reason: 'nothing is known yet');
 
     await c.refresh();
-    expect(c.offered, isFalse);
+    expect(c.missing, isTrue);
 
     // A server that is older than the sensor.
     answer = {
       'error': {'code': 'not_found', 'message': 'no such endpoint'},
     };
     await c.refresh();
-    expect((c.offered, c.notOffered), (false, true));
+    expect((c.missing, c.notOffered), (false, true));
 
     status = 500;
     answer = {
@@ -178,12 +178,14 @@ void main() {
     final failing = SecuritySensorController(client(server), 'h1');
     addTearDown(failing.dispose);
     await failing.refresh();
-    expect(failing.offered, isTrue, reason: 'a failure is no absent sensor');
+    expect(failing.missing, isFalse, reason: 'a failure is no absent sensor');
+    expect(failing.failure, isNotNull);
 
     status = 200;
     answer = sensorDetail('h1', 'web-1');
     await c.refresh();
-    expect(c.offered, isTrue);
+    expect(c.missing, isFalse);
+    expect(c.value, isNotNull);
   });
 
   test('the events of a host are about the chosen window', () async {

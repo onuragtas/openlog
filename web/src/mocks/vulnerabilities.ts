@@ -2,7 +2,7 @@
 // "Vulnerabilities"): three advisories over the mock fleet, one of them without a fix, plus the catalog
 // status that tells an empty list apart from a feed that never synced.
 import { http, HttpResponse, type HttpResponseResolver } from "msw";
-import type { ServicePackage, ServiceVuln, VulnFinding, VulnGroup } from "@/api/vulnerabilities";
+import type { ServicePackage, ServiceVuln, VulnFinding, VulnGroup, VulnWaiting, VulnWork } from "@/api/vulnerabilities";
 import { authenticate } from "./account";
 import { formatTs, HOST_IDS } from "./fixtures";
 import { pageOf } from "./list";
@@ -181,7 +181,54 @@ const PACKAGES: ServicePackage[] = [
   { ecosystem: "npm", name: "lodash", versions: ["4.17.15", "4.17.20"], loaded: "yes", hosts: 2, vulnerabilities: 1, severity: "high" },
 ];
 
+// The work to do (internal/api/vulnerability_work.go): every action once, and the groups that are only counted.
+const workRow = (w: Partial<VulnWork> & Pick<VulnWork, "id" | "action" | "reason" | "package">): VulnWork => ({
+  ecosystem: "Ubuntu:24.04", version_from: "", version_to: "", subscription: "", hosts: 1, host_names: ["web-1.shop.internal"], host_id: w.hosts ? "" : HOST_IDS.web, vulnerabilities: 1, critical: 0, high: 0,
+  exploited: 0, running: "unknown", exposed: "unknown", first_seen: formatTs(now - 6 * 86_400_000), commands: [], ...w,
+});
+const FLEET = ["db-1.shop.internal", "web-1.shop.internal", "worker-1.shop.internal"];
+const WORK: VulnWork[] = [
+  workRow({ id: "w-reboot", action: "reboot", reason: "exploited", package: "kernel", version_from: "6.8.0-45-generic", version_to: "6.8.0-51-generic", vulnerabilities: 312, critical: 4, high: 120, exploited: 1, running: "yes", commands: ["sudo reboot"] }),
+  workRow({ id: "w-ssh", action: "update", reason: "exposed", package: "openssh", version_from: "1:9.6p1-3ubuntu13.4", version_to: "1:9.6p1-3ubuntu13.8", hosts: 3, host_names: FLEET, vulnerabilities: 2, high: 1, running: "yes", exposed: "yes", commands: ["sudo apt-get update && sudo apt-get install --only-upgrade openssh-client openssh-server"] }),
+  workRow({ id: "w-ssl", action: "update", reason: "critical", package: "openssl", version_from: "3.0.13-0ubuntu3.1", version_to: "3.0.13-0ubuntu3.5", hosts: 3, host_names: FLEET, vulnerabilities: 11, critical: 1, high: 4, commands: ["sudo apt-get update && sudo apt-get install --only-upgrade libssl3t64 openssl"] }),
+  workRow({ id: "w-kernel", action: "update_reboot", reason: "high", package: "kernel", host_names: ["db-1.shop.internal"], host_id: HOST_IDS.db, version_from: "6.8.0-45-generic", version_to: "6.8.0-51.52", vulnerabilities: 290, high: 88, running: "yes", commands: ["sudo apt-get update && sudo apt-get upgrade --with-new-pkgs", "sudo reboot"] }),
+  workRow({ id: "w-curl", action: "update", reason: "high", package: "curl", version_from: "8.5.0-2ubuntu10.1", version_to: "8.5.0-2ubuntu10.6", hosts: 2, host_names: FLEET.slice(0, 2), vulnerabilities: 6, high: 1, commands: ["sudo apt-get update && sudo apt-get install --only-upgrade curl libcurl4t64"] }),
+];
+const WAITING: Record<VulnWaiting, { vulnerabilities: number; rows: VulnWork[] }> = {
+  no_fix: { vulnerabilities: 14_210, rows: [workRow({ id: "w-nofix", action: "no_fix", reason: "critical", package: "linux", hosts: 3, host_names: FLEET, vulnerabilities: 14_198, critical: 3, high: 900, running: "yes" }), workRow({ id: "w-nofix-2", action: "no_fix", reason: "medium", package: "ffmpeg", vulnerabilities: 12 })] },
+  subscription: { vulnerabilities: 1_120, rows: [workRow({ id: "w-pro", action: "subscription", reason: "high", package: "imagemagick", subscription: "Ubuntu Pro", version_to: "8:6.9.12.98+dfsg1-5.2ubuntu0.1~esm3", vulnerabilities: 1_120, high: 90 })] },
+  old_kernels: { vulnerabilities: 980, rows: [workRow({ id: "w-old", action: "remove_kernel", reason: "high", package: "kernel", host_names: ["worker-1.shop.internal"], host_id: HOST_IDS.worker, vulnerabilities: 980, high: 210, running: "no", exposed: "no", commands: ["sudo apt-get autoremove --purge"] })] },
+  low: { vulnerabilities: 330, rows: [workRow({ id: "w-low", action: "update", reason: "medium", package: "vim", version_from: "2:9.1.0016-1ubuntu7.1", version_to: "2:9.1.0016-1ubuntu7.8", hosts: 3, host_names: FLEET, vulnerabilities: 330, commands: ["sudo apt-get update && sudo apt-get install --only-upgrade vim vim-common"] })] },
+};
+const COVERAGE = {
+  covered: 3, partial: 1, not_covered: 2,
+  gaps: [
+    { status: "not_covered", reason: "unsupported_os", release: "", os_name: "Windows Server 2022", hosts: 2 },
+    { status: "partial", reason: "old_agent", release: "Debian:12", os_name: "Debian GNU/Linux 12 (bookworm)", hosts: 1 },
+  ],
+};
+
 export const vulnerabilityHandlers = [
+  http.get(`${API}/vulnerabilities/work`, authed(({ request }) => {
+    const p = new URL(request.url).searchParams;
+    const waiting = p.get("waiting") as VulnWaiting | null;
+    const rows = waiting ? WAITING[waiting].rows : WORK;
+    const offset = Number(p.get("offset") ?? 0);
+    const page = rows.slice(offset, offset + Number(p.get("limit") ?? 500));
+    return HttpResponse.json({ work: page, total: rows.length, has_more: offset + page.length < rows.length, coverage: COVERAGE,
+      waiting: Object.fromEntries(Object.entries(WAITING).map(([k, v]) => [k, { work: v.rows.length, vulnerabilities: v.vulnerabilities }])) });
+  })),
+  http.get(`${API}/vulnerabilities/work/:id`, authed(({ params }) => {
+    const w = [...WORK, ...Object.values(WAITING).flatMap((x) => x.rows)].find((x) => x.id === params.id);
+    if (!w) return HttpResponse.json({ error: { code: "not_found", message: "nothing is open here any more" } }, { status: 404 });
+    const evidence = w.package === "openssh" ? "/usr/sbin/sshd → 0.0.0.0:22/tcp" : w.package === "kernel" && w.running === "yes" ? `kernel ${w.version_from}` : "";
+    const ids: Record<string, string> = { "web-1.shop.internal": HOST_IDS.web, "db-1.shop.internal": HOST_IDS.db, "worker-1.shop.internal": HOST_IDS.worker };
+    return HttpResponse.json({ work: w,
+      hosts: w.host_names.map((n) => ({ host_id: ids[n], host_name: n, version: w.package === "kernel" ? "6.8.0-45.45" : w.version_from, fixed_in: w.version_to, vulnerabilities: w.vulnerabilities, running: w.running, exposed: w.exposed, evidence })),
+      vulnerabilities: Array.from({ length: Math.min(w.vulnerabilities, 100) }, (_, i) => ({
+        vuln_id: `UBUNTU-CVE-2026-${1000 + i}`, cve: `CVE-2026-${1000 + i}`, severity: i < w.critical ? "critical" : i < w.critical + w.high ? "high" : "medium", score: i < w.critical ? 9.8 : i < w.critical + w.high ? 7.5 : 5.3,
+        summary: `a flaw in ${w.package}`, hosts: w.hosts, exploited: i < w.exploited ? "yes" : "no", exploited_since: i < w.exploited ? "2026-11-03" : null, ransomware: false, epss: 0.01, epss_percentile: 0.5, running: w.running, exposed: w.exposed })) });
+  })),
   http.get(`${API}/service-vulnerabilities`, authed(({ request }) => {
     const url = new URL(request.url);
     const p = url.searchParams;
@@ -206,19 +253,15 @@ export const vulnerabilityHandlers = [
   http.get(`${API}/vulnerabilities`, authed(({ request }) => {
     const url = new URL(request.url);
     const severity = url.searchParams.get("severity") ?? undefined;
-    const list = pageOf(url, [...groups(severity)].sort((a, b) => b.hosts - a.hosts), {
+    const text = (url.searchParams.get("q") ?? "").toLowerCase();
+    const found = groups(severity).filter((g) => [g.vuln_id, g.cve, ...g.packages].some((x) => x.toLowerCase().includes(text)));
+    const list = pageOf(url, found.sort((a, b) => b.hosts - a.hosts), {
       priority, epss: (g) => g.epss, severity: (g) => SEVERITY_RANK[g.severity] ?? 4, advisory: (g) => g.vuln_id, score: (g) => g.score, hosts: (g) => g.hosts,
     }, { sort: "priority", asc: ["priority", "severity", "advisory"] });
     const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, none: 0 };
     for (const g of groups()) counts[g.severity] = (counts[g.severity] ?? 0) + 1;
     return HttpResponse.json({ vulnerabilities: list.rows, has_more: list.has_more, severity_counts: counts,
-      coverage: {
-        covered: 3, partial: 1, not_covered: 2,
-        gaps: [
-          { status: "not_covered", reason: "unsupported_os", release: "", os_name: "Windows Server 2022", hosts: 2 },
-          { status: "partial", reason: "old_agent", release: "Debian:12", os_name: "Debian GNU/Linux 12 (bookworm)", hosts: 1 },
-        ],
-      } });
+      coverage: COVERAGE });
   })),
   http.get(`${API}/vulnerabilities/catalog/status`, authed(() =>
     HttpResponse.json({

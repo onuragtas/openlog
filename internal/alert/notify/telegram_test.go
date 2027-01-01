@@ -58,11 +58,11 @@ func TestTelegramSendsPlainTextForEveryEvent(t *testing.T) {
 		event string
 		want  []string
 	}{
-		{EventOpened, []string{"🔴 FIRING: High CPU\n", "0.93 (> 0.9) on web-1", "Severity: critical", "Value: 0.93 (threshold 0.9)", "Labels: host.id=h1, host.name=web-1",
+		{EventOpened, []string{"🔴 [openlog] FIRING: High CPU\n", "0.93 (> 0.9) on web-1", "Severity: critical", "Value: 0.93 (threshold 0.9)", "Labels: host.id=h1, host.name=web-1",
 			"\nIncident: https://ol.example/alerts/incidents/inc-1"}},
-		{EventAcknowledged, []string{"👀 ACKNOWLEDGED: High CPU\n", "Acknowledged: " + at}},
-		{EventRenotify, []string{"🔁 STILL FIRING: High CPU\n"}},
-		{EventResolved, []string{"✅ RESOLVED: High CPU\n", "Resolved: " + at + " (recovered)"}},
+		{EventAcknowledged, []string{"👀 [openlog] ACKNOWLEDGED: High CPU\n", "Acknowledged: " + at}},
+		{EventRenotify, []string{"🔁 [openlog] STILL FIRING: High CPU\n"}},
+		{EventResolved, []string{"✅ [openlog] RESOLVED: High CPU\n", "Resolved: " + at + " (recovered)"}},
 		{EventTest, []string{"🧪 openlog test notification\n", "the channel works", "Organization: Default"}},
 	} {
 		ev := sampleEvent()

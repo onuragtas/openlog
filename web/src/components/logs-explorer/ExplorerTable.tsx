@@ -50,7 +50,7 @@ function TraceLink({ row }: { row: LogQueryRow }) {
       search={row.span_id ? { span: row.span_id } : {}}
       onClick={(e) => e.stopPropagation()}
       className="shrink-0 font-mono text-xs text-primary underline-offset-2 hover:underline pointer-coarse:py-1"
-      aria-label={row.span_id ? t("logs.viewSpan", { id: row.span_id }) : t("logs.viewTrace", { id: row.trace_id })}
+      aria-label={`${row.trace_id.slice(0, 8)}: ${row.span_id ? t("logs.viewSpan", { id: row.span_id }) : t("logs.viewTrace", { id: row.trace_id })}`}
     >
       {row.trace_id.slice(0, 8)}
     </Link>

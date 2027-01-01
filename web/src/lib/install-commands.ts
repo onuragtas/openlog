@@ -38,14 +38,16 @@ export const TARGET_IDS = [
   "integrations/rabbitmq",
   "integrations/elasticsearch",
   "integrations/prometheus",
+  "security/sensor",
+  "security/scanner",
 ] as const;
 export type TargetId = (typeof TARGET_IDS)[number];
 
-export const TARGET_GROUPS = ["infrastructure", "apm", "logs", "opentelemetry", "integrations"] as const;
+export const TARGET_GROUPS = ["infrastructure", "apm", "logs", "opentelemetry", "integrations", "security"] as const;
 export type TargetGroup = (typeof TARGET_GROUPS)[number];
 
 /** What the verification step waits for. */
-export type VerifyKind = "host" | "kubernetes" | "apm" | "otel" | "logs" | "integration" | "prometheus";
+export type VerifyKind = "host" | "kubernetes" | "apm" | "otel" | "logs" | "integration" | "prometheus" | "sensor" | "scanner";
 
 export type OptionKey =
   | "hostName"
@@ -132,6 +134,10 @@ export const INSTALL_TARGETS: readonly InstallTarget[] = [
     docs: blob("agents/infra/README.md#prometheus-and-openmetrics-endpoints"),
     requires: [...INFRA_HOSTS, "docker", "kubernetes"],
   },
+  // The sensor comes as a package, next to the infra agent, which the same command installs or keeps.
+  { id: "security/sensor", group: "security", verify: "sensor", options: ["channel", "dockerAccess"], docs: blob("docs/guide/security-sensor.md") },
+  // Runs next to openlog and not on the hosts.
+  { id: "security/scanner", group: "security", verify: "scanner", options: [], docs: blob("docs/operations/scanner.md") },
 ];
 
 export function findTarget(id: string | undefined): InstallTarget | undefined {
@@ -319,6 +325,10 @@ export type NoteKey =
   | "homebrewLogs"
   | "iisLogs"
   | "dockerGroup"
+  | "sensorPackages"
+  | "sensorBaseline"
+  | "scannerKey"
+  | "scannerConsent"
   | "dockerImageTag"
   | "helmChartSource"
   | "helmPodSecurity"
@@ -473,6 +483,26 @@ function linux(c: Ctx) {
   add(c, "verify", "sh", "systemctl status openlog-infra-agent --no-pager\njournalctl -u openlog-infra-agent -f");
   note(c, c.o.distro === "auto" ? "distroAuto" : "archAuto");
   if (c.o.dockerAccess) note(c, "dockerGroup");
+}
+
+/** The security sensor (Linux, deb and rpm): install.sh with one more flag. */
+function securitySensor(c: Ctx) {
+  const args = [`--license-key ${shQuote(c.key)}`, `--endpoint ${shQuote(c.http)}`];
+  if (c.o.channel === "beta") args.push("--channel beta");
+  if (!c.o.dockerAccess) args.push("--no-docker-access");
+  args.push("--with-security-agent");
+  add(c, "install", "sh", `curl -fsSL ${INSTALL_SH} | sudo sh -s --${CONT}${args.join(CONT)}`);
+  add(c, "verify", "sh", "sudo systemctl status openlog-security-agent --no-pager\nsudo openlog-security-agent -self-test");
+  note(c, "sensorPackages");
+  note(c, "sensorBaseline");
+}
+
+/** openlog-scanner: a container beside the openlog server, with an API key of its own role. */
+function securityScanner(c: Ctx) {
+  add(c, "dockerRun", "sh", "# In the directory of openlog's docker-compose.yml\necho \"OPENLOG_SCANNER_API_KEY=ola_...\" >> .env\ndocker compose --profile scanner up -d --build openlog-scanner");
+  add(c, "helmInstall", "sh", `helm upgrade openlog deploy/helm/openlog --reuse-values${CONT}--set scanner.enabled=true${CONT}--set scanner.apiKey=ola_...`);
+  note(c, "scannerKey");
+  note(c, "scannerConsent");
 }
 
 /** macOS: the same install.sh as Linux installs the launchd service org.openlog.infra-agent. */
@@ -1281,6 +1311,12 @@ export function buildInstallCommands(target: TargetId, options: InstallOptions, 
     case "linux":
       linux(c);
       break;
+    case "security/sensor":
+      securitySensor(c);
+      break;
+    case "security/scanner":
+      securityScanner(c);
+      break;
     case "macos":
       macos(c);
       break;
@@ -1335,7 +1371,7 @@ export function buildInstallCommands(target: TargetId, options: InstallOptions, 
     default:
       if (def.integration) integration(c, def.integration);
   }
-  const usesKey = def.verify !== "integration" && def.verify !== "prometheus" && target !== "logs/host" && target !== "logs/containers" && !(target === "apm/php");
+  const usesKey = def.verify !== "integration" && def.verify !== "prometheus" && def.verify !== "scanner" && target !== "logs/host" && target !== "logs/containers" && !(target === "apm/php");
   if (!c.hasKey && usesKey) c.notes.unshift("placeholderKey");
   return { blocks: c.blocks, notes: c.notes };
 }
@@ -1344,7 +1380,7 @@ export function buildInstallCommands(target: TargetId, options: InstallOptions, 
 export function targetNeedsKey(target: TargetId): boolean {
   const def = findTarget(target);
   if (!def) return false;
-  return def.verify !== "integration" && def.verify !== "prometheus" && target !== "logs/host" && target !== "logs/containers" && target !== "apm/php";
+  return def.verify !== "integration" && def.verify !== "prometheus" && def.verify !== "scanner" && target !== "logs/host" && target !== "logs/containers" && target !== "apm/php";
 }
 
 /** The service name the verification step looks for (PHP defaults to php-app when the ini setting is not used). */

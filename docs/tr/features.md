@@ -1,6 +1,11 @@
 # openlog neler yapar {#what-openlog-does}
 
-Ürünün ekran ekran turu: her menü ve her sekme, kenar çubuğundaki sırayla. Burada anlatılan her şey mevcut sürümde yapılmış ve yayınlanmış durumda.
+Ürünün ekran ekran turu: her menü ve her sekme.
+
+Konsol ve mobil uygulama **olaylarla** açılır; menü, henüz kimsenin üstlenmediği olayları sayar. Menünün geri kalanı yedi maddedir: Altyapı, Uygulamalar, Keşfet, Kontroller,
+Güvenlik, Panolar ve Yönetim. Bir grup açılınca ekranları görünür ve siz kapatana kadar açık kalır.
+
+Burada anlatılan her şey mevcut sürümde yapılmış ve yayınlanmış durumda.
 Bilerek dışarıda bırakılanlar sonda adıyla sayılıyor, çünkü yalnızca başarıları sıralayan bir özellik listesine bakarak plan yapamazsın.
 
 openlog **OTLP** konuşur, başka bir şey değil: ajanlar OpenTelemetry dağıtımlarıdır, yani gönderdiğin veri taşınabilir ve platformun seni kilitleyecek
@@ -16,7 +21,7 @@ openlog **OTLP** konuşur, başka bir şey değil: ajanlar OpenTelemetry dağıt
 ![Add data](../images/add-data.png)
 
 Başlangıç noktası: neyi izleyeceğini seç ve bu sunucunun adresi ile bir lisans anahtarı dolu gelen komutu kopyala. Altyapı (Linux, macOS, Windows,
-Docker, Kubernetes), APM (Go, Node.js, Python, Java, .NET, PHP) ve loglar (dosyalar ve journald, container'lar, tarayıcılar). Kartlar, bir adımın neye
+Docker, Kubernetes), APM (Go, Node.js, Python, Java, .NET, PHP) loglar (dosyalar ve journald, container'lar, tarayıcılar) ve güvenlik (sensör ve tarayıcı). Kartlar, bir adımın neye
 bağlı olduğunu sonradan keşfetmene bırakmadan söyler: PHP ajanının üstünde *Set up first: Linux host* yazar.
 
 ---
@@ -349,9 +354,13 @@ son çıktıyla. Ping URL'si crontab'da durduğu için doğası gereği herkese 
 
 ![Vulnerabilities](../images/vulnerabilities.png)
 
-Makinelerinin zaten bildirdiği paketler, yayınlanmış güvenlik bildirimleriyle eşleştirilir, önem derecesine göre sayılır; kataloğun eşitleme zamanı sayfada
-yazar. Sıra, ilk neyin düzeltileceğidir: sahada istismar edilen (CISA'nın KEV kataloğu), sonra çalışan, sonra ağa açık olan, sonra önem derecesi; eşitlikte
-EPSS belirler. openlog'un bilemediği yerde "bilinmiyor" yazar, "hayır" değil; kontrol edemediği makineleri de temiz diye değil, kapsam dışı diye gösterir.
+Sunucularınızın zaten bildirdiği paketler, yayınlanmış güvenlik duyurularıyla eşleştirilir ve yapılacak iş olarak listelenir: bir satır, bazı sunucularda güncellenecek tek bir
+paket ya da kernel'i güncelleme, reboot veya temizlik bekleyen tek bir sunucudur. Önce sahada istismar edilenler (CISA'nın KEV kataloğu), sonra çalışan ve ağa açık olanlar,
+sonra kritik ve yüksek olanlar gelir. Satırı açınca sunucular, CVE'ler, cevabın neye dayandığı ve kopyalanacak komut görünür; openlog komutu hiçbir zaman çalıştırmaz.
+
+Şimdi bir şey yapamayacağınız kayıtlar listenin altında, açılabilen bir sayıdır: henüz düzeltmesi olmayanlar, yalnızca abonelere açık düzeltmeler, çalışmayan eski
+kernel'ler, orta ve düşük önemdekiler. İstismar edilen bir açık, düzeltmesi olmasa da her zaman listelenir. openlog'un kontrol edemediği sunucular temiz diye değil, kapsam
+dışı diye gösterilir. **Tüm CVE'ler**, duyuru başına bir satırlık listedir; EPSS'i ve paket ya da CVE araması vardır.
 
 ![Güvenlik açığı ayrıntısı](../images/vulnerability-detail.png)
 
@@ -448,7 +457,7 @@ lisans anahtarı o zaman host'larından biri adına veri göndermeye yetmez. Gö
 
 Host'larının sistem logları üzerindeki kurallar yeni adreslerden girişi, tahmin edilen parolayı, beklenmeyen sudo'yu, yeni ayrıcalıklı hesabı, silinen logu ve
 şüpheli komutu bulur. Kendi tarayıcılarının sonuçları API ile SARIF ya da JSON olarak gelir. Her bulgunun önemi, düzeltme hedefi, sahibi ve geçmişi vardır;
-risk kabulünün her zaman bir bitiş tarihi olur. Ciddi olaylar alarm kanallarına anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
+risk kabulünün her zaman bir bitiş tarihi olur. Birden çok bulguyu çözmek önce sorar ve geri alınabilir. Ciddi olaylar alarm kanallarına anında, kalanı günde bir kez ulaşır. Yalnızca admin ve owner görür. Host'ların
 journal'ını ya da `auth.log`/`secure` dosyasını göndermesi gerekir; infra agent bunu `logs.journald.enabled` açıkken yapar. Bkz.
 [Güvenlik bulguları](/tr/contracts/security).
 
@@ -457,7 +466,9 @@ her seferinde tek hedef olarak ve yalnızca bir admin'in izin verdiklerini tarar
 [Güvenlik tarayıcısı](/tr/operations/scanner).
 
 **Uyum**, CIS Controls v8 ve ISO/IEC 27001:2022 Ek A'nın hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
-izlemediği maddede "İzlenmiyor" yazar.
+izlemediği maddede "İzlenmiyor" yazar. "3 açık" o üçüne götürür.
+
+Her sunucuda admin ve owner için bir **Güvenlik** sekmesi vardır: sensör olsun olmasın önce açık bulgular, sonra sensör ya da nasıl kurulacağı.
 
 Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, cron işi, servis ve setuid programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız
 izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içerik göndermez; susması da bulgudur.
@@ -466,13 +477,13 @@ izin listesinin dışındaki bağlantılar. Yalnız okur, hash gönderir, içeri
 
 ![Incident'lar](../images/alerts-incidents.png)
 
-Durum, önem derecesi, onları açan koşul ve ne kadar süredir açık olduklarıyla incident'lar. Incident başlığı değerlendirmenin *kendisidir*
-(`system.cpu.utilization avg over 5m is 0.94 (> 0.9) on web-1`), yani liste bir satır açmadan okunur.
+Durum, önem derecesi, onları açan koşul ve ne kadar süredir açık olduklarıyla incident'lar. Başlık neyin nerede olduğunu kendi dilinizde
+söyler: *web-1: CPU %94 (sınır %90)*; yani liste bir satır açmadan okunur.
 
 ![Incident](../images/alerts-incident.png)
 
-Tek bir incident: açıldığı andaki değer ve eşik, güncel değer, etiketler, not ekleyebileceğin bir zaman çizelgesi ve başarısız olup yeniden denenenler dahil
-kanal başına teslim denemeleri.
+Tek bir incident: önce **Üstlen**, sonra sınır çizgisiyle birlikte değerin grafiği ve sunucuya, o andaki loglara ve önceki bir günde sunucuda değişenlere giden bağlantılar. Altında
+onunla birlikte değişen metrikler, not ekleyebileceğiniz bir zaman çizelgesi ve başarısız olup yeniden denenenler dahil kanal başına teslim denemeleri var.
 
 ![Kurallar](../images/alerts-rules.png)
 
@@ -490,7 +501,7 @@ editörde açıp devam et.
 
 ![Kanallar](../images/alerts-channels.png)
 
-Slack, e-posta, imzalı webhook'lar, Microsoft Teams, **PagerDuty** (Events API v2), **Opsgenie** ve [**Telegram**](/tr/guide/telegram-alerts); her biri satırdan test edilebilir ve kanal kapalıyken
+Slack, e-posta, imzalı webhook'lar, Microsoft Teams, **PagerDuty** (Events API v2), **Opsgenie** ve [**Telegram**](/tr/guide/telegram-alerts); her biri satırdan, oluşturulurken ve kural formunun içinden test edilebilir ve kanal kapalıyken
 bildirim kaybolmasın diye bir outbox vardır.
 
 ![Yönlendirme](../images/alerts-routing.png)

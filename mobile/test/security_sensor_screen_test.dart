@@ -200,7 +200,7 @@ void main() {
         locale: 'tr',
       );
       expect(
-        find.text("Henüz hiçbir host'ta güvenlik sensörü çalışmıyor."),
+        find.text("Henüz hiçbir sunucuda güvenlik sensörü çalışmıyor."),
         findsOneWidget,
       );
       await tap(tester, 'sensor-docs');
@@ -445,15 +445,16 @@ void main() {
       expect(requests.last.url.queryParameters['subject_id'], 'h1');
     });
 
-    testWidgets('has no security entry without a sensor', (tester) async {
+    testWidgets('shows the findings of a host without a sensor', (
+      tester,
+    ) async {
       final (sections, requests) = sectionsAnswering(answering(sensor: false));
       await openHost(tester, sections, Role.admin);
-      expect(find.byKey(const Key('host-open-changes')), findsOneWidget);
-      expect(find.byKey(const Key('host-open-security')), findsNothing);
-      expect(
-        requests.where((r) => r.url.path.contains('/security/')),
-        hasLength(1),
-      );
+      await tap(tester, 'host-open-security');
+      expect(find.byKey(const Key('host-finding-a')), findsOneWidget);
+      expect(find.byKey(const Key('host-no-sensor')), findsOneWidget);
+      // There is nobody to have sent events.
+      expect(requests.where((r) => r.url.path.endsWith('/events')), isEmpty);
     });
 
     testWidgets('a member is not offered it, and nothing is asked', (

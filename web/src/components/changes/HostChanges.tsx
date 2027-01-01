@@ -73,7 +73,14 @@ function Details({ change }: { change: InventoryChange }) {
   );
 }
 
-export function HostChanges({ hostId }: { hostId: string }) {
+export interface HostChangesProps {
+  hostId: string;
+  /** A range from the address, such as an incident's link, instead of the last days. Unix ms. */
+  window?: { from: number; to: number };
+  onClearWindow?: () => void;
+}
+
+export function HostChanges({ hostId, window, onClearWindow }: HostChangesProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const id = useId();
@@ -81,8 +88,8 @@ export function HostChanges({ hostId }: { hostId: string }) {
   const list = useListState<ChangeSort>("time", "desc", 50, "HostChanges");
   const { toFirstPage } = list;
   // Other filters make another list.
-  useEffect(toFirstPage, [filters, toFirstPage]);
-  const q = useQuery(hostChangesQuery(hostId, filters, list.state));
+  useEffect(toFirstPage, [filters, window?.from, window?.to, toFirstPage]);
+  const q = useQuery(hostChangesQuery(hostId, { ...filters, window }, list.state));
   const set = (patch: Partial<ChangeFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const changes = q.data?.changes ?? [];
 
@@ -92,7 +99,14 @@ export function HostChanges({ hostId }: { hostId: string }) {
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor={`${id}-days`} className="text-xs">{t("changes.filters.range")}</Label>
-          <NativeSelect id={`${id}-days`} value={String(filters.days)} onChange={(e) => set({ days: Number(e.target.value) })}>
+          <NativeSelect id={`${id}-days`} value={window ? "" : String(filters.days)}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              set({ days: Number(e.target.value) });
+              onClearWindow?.();
+            }}
+          >
+            {window && <option value="">{t("changes.filters.window", { from: formatDateTime(window.from, locale), to: formatDateTime(window.to, locale) })}</option>}
             {CHANGE_DAYS.map((d) => (
               <option key={d} value={d}>
                 {t("changes.filters.days", { count: d })}

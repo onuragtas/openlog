@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../percent.dart';
 import '../session.dart';
 import '../usage.dart';
 import 'failure_text.dart';
@@ -155,7 +156,7 @@ class _Disk extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${disk.usedPercent.round()}%',
+                  percentText('${disk.usedPercent.round()}'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: severityTextColor(context, level),
                   ),

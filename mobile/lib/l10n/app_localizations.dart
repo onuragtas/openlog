@@ -2854,7 +2854,7 @@ abstract class L {
   /// No description provided for @navRum.
   ///
   /// In en, this message translates to:
-  /// **'Browser'**
+  /// **'Web (RUM)'**
   String get navRum;
 
   /// No description provided for @rumEmpty.
@@ -12202,7 +12202,7 @@ abstract class L {
   /// No description provided for @securityTabOutbound.
   ///
   /// In en, this message translates to:
-  /// **'Outbound'**
+  /// **'Outbound connections'**
   String get securityTabOutbound;
 
   /// No description provided for @hostTabSecurity.
@@ -13734,6 +13734,400 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} host} other{{count} hosts}}'**
   String librariesHosts(int count);
+
+  /// No description provided for @vulnWorkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} thing to do now} other{{count} things to do now}}'**
+  String vulnWorkCount(int count);
+
+  /// No description provided for @vulnWorkNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do now'**
+  String get vulnWorkNone;
+
+  /// No description provided for @vulnWorkNoneChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do on the hosts that were checked'**
+  String get vulnWorkNoneChecked;
+
+  /// No description provided for @vulnWorkUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has looked yet'**
+  String get vulnWorkUnknown;
+
+  /// No description provided for @vulnWorkNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} vulnerabilities are waiting for a fix.'**
+  String vulnWorkNoneHint(String n);
+
+  /// No description provided for @vulnWorkChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} host checked} other{{count} hosts checked}}'**
+  String vulnWorkChecked(int count);
+
+  /// No description provided for @vulnWorkVulns.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} CVE'**
+  String vulnWorkVulns(String n);
+
+  /// No description provided for @vulnWorkWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not work for now'**
+  String get vulnWorkWaiting;
+
+  /// No description provided for @vulnWaitingNoFix.
+  ///
+  /// In en, this message translates to:
+  /// **'No fix yet'**
+  String get vulnWaitingNoFix;
+
+  /// No description provided for @vulnWaitingSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription only'**
+  String get vulnWaitingSubscription;
+
+  /// No description provided for @vulnWaitingOldKernels.
+  ///
+  /// In en, this message translates to:
+  /// **'Old kernels'**
+  String get vulnWaitingOldKernels;
+
+  /// No description provided for @vulnWaitingLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium and low'**
+  String get vulnWaitingLow;
+
+  /// No description provided for @vulnWaitingNoFixHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The distribution has published no fix. It becomes work here as soon as there is one.'**
+  String get vulnWaitingNoFixHint;
+
+  /// No description provided for @vulnWaitingSubscriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The fix exists and only subscribers get it, such as with Ubuntu Pro.'**
+  String get vulnWaitingSubscriptionHint;
+
+  /// No description provided for @vulnWaitingOldKernelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kernels that are installed and not running. Removing them frees disk space too.'**
+  String get vulnWaitingOldKernelsHint;
+
+  /// No description provided for @vulnWaitingLowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a fix, and none of the flaws is critical, high, exploited or open to the network. An ordinary update closes them.'**
+  String get vulnWaitingLowHint;
+
+  /// No description provided for @vulnActionUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update {package}'**
+  String vulnActionUpdate(String package);
+
+  /// No description provided for @vulnActionReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot'**
+  String get vulnActionReboot;
+
+  /// No description provided for @vulnActionUpdateReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the kernel and reboot'**
+  String get vulnActionUpdateReboot;
+
+  /// No description provided for @vulnActionRemoveKernel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove old kernels'**
+  String get vulnActionRemoveKernel;
+
+  /// No description provided for @vulnActionSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'{package}: needs {subscription}'**
+  String vulnActionSubscription(String package, String subscription);
+
+  /// No description provided for @vulnActionNoFix.
+  ///
+  /// In en, this message translates to:
+  /// **'{package}: no fix, limit access to it'**
+  String vulnActionNoFix(String package);
+
+  /// No description provided for @vulnExplainUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing {to} closes everything listed here.'**
+  String vulnExplainUpdate(String to);
+
+  /// No description provided for @vulnExplainReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'The fixed kernel {to} is installed, and {from} is still running. Only the reboot is missing.'**
+  String vulnExplainReboot(String to, String from);
+
+  /// No description provided for @vulnExplainUpdateReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'The running kernel {from} has a fix that is not installed yet. It takes effect with the reboot.'**
+  String vulnExplainUpdateReboot(String from);
+
+  /// No description provided for @vulnExplainRemoveKernel.
+  ///
+  /// In en, this message translates to:
+  /// **'Only kernels that are not running have these flaws. Nobody can use them until the host boots one of them.'**
+  String get vulnExplainRemoveKernel;
+
+  /// No description provided for @vulnExplainSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'The fix {to} is only for subscribers of {subscription}. Until then, limit who can reach {package}, or accept the risk.'**
+  String vulnExplainSubscription(
+    String to,
+    String subscription,
+    String package,
+  );
+
+  /// No description provided for @vulnExplainNoFix.
+  ///
+  /// In en, this message translates to:
+  /// **'The distribution has no fix for {package}. Limit who can reach it, turn it off where nobody needs it, or accept the risk.'**
+  String vulnExplainNoFix(String package);
+
+  /// No description provided for @vulnWorkNeverRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog only reads. Run the command on the host yourself.'**
+  String get vulnWorkNeverRuns;
+
+  /// No description provided for @vulnWorkCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the command'**
+  String get vulnWorkCopy;
+
+  /// No description provided for @vulnWorkGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is open here any more.'**
+  String get vulnWorkGone;
+
+  /// No description provided for @vulnAllCves.
+  ///
+  /// In en, this message translates to:
+  /// **'Every CVE'**
+  String get vulnAllCves;
+
+  /// No description provided for @vulnSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Package or CVE'**
+  String get vulnSearch;
+
+  /// No description provided for @navGroupInfrastructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Infrastructure'**
+  String get navGroupInfrastructure;
+
+  /// No description provided for @navGroupApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get navGroupApplications;
+
+  /// No description provided for @navGroupExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get navGroupExplore;
+
+  /// No description provided for @navGroupChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks'**
+  String get navGroupChecks;
+
+  /// No description provided for @navGroupSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get navGroupSecurity;
+
+  /// No description provided for @navGroupManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get navGroupManage;
+
+  /// No description provided for @navAlertRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert settings'**
+  String get navAlertRules;
+
+  /// No description provided for @navFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get navFindings;
+
+  /// No description provided for @navOpenIncidents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open incident} other{{count} open incidents}}'**
+  String navOpenIncidents(int count);
+
+  /// No description provided for @incidentTitleAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'{metric} {value} (limit {limit})'**
+  String incidentTitleAbove(String metric, String value, String limit);
+
+  /// No description provided for @incidentTitleBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'{metric} {value} (at least {limit})'**
+  String incidentTitleBelow(String metric, String value, String limit);
+
+  /// No description provided for @incidentMetricCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU'**
+  String get incidentMetricCpu;
+
+  /// No description provided for @incidentMetricMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'memory'**
+  String get incidentMetricMemory;
+
+  /// No description provided for @incidentMetricDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'disk'**
+  String get incidentMetricDisk;
+
+  /// No description provided for @incidentMetricErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'error rate'**
+  String get incidentMetricErrorRate;
+
+  /// No description provided for @incidentMetricThroughput.
+  ///
+  /// In en, this message translates to:
+  /// **'throughput'**
+  String get incidentMetricThroughput;
+
+  /// No description provided for @incidentMetricErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'errors'**
+  String get incidentMetricErrors;
+
+  /// No description provided for @incidentMetricAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'average duration'**
+  String get incidentMetricAvg;
+
+  /// No description provided for @incidentMetricP95.
+  ///
+  /// In en, this message translates to:
+  /// **'p95 duration'**
+  String get incidentMetricP95;
+
+  /// No description provided for @incidentMetricP99.
+  ///
+  /// In en, this message translates to:
+  /// **'p99 duration'**
+  String get incidentMetricP99;
+
+  /// No description provided for @incidentChart.
+  ///
+  /// In en, this message translates to:
+  /// **'{metric} and its limit'**
+  String incidentChart(String metric);
+
+  /// No description provided for @incidentChartNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No evaluations are kept for this time.'**
+  String get incidentChartNone;
+
+  /// No description provided for @incidentOpenHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the host'**
+  String get incidentOpenHost;
+
+  /// No description provided for @incidentLogsThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs at that moment'**
+  String get incidentLogsThen;
+
+  /// No description provided for @incidentChangesThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes before it'**
+  String get incidentChangesThen;
+
+  /// No description provided for @securityBulkUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get securityBulkUndo;
+
+  /// No description provided for @securityBulkUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 finding is as it was.} other{{count} findings are as they were.}}'**
+  String securityBulkUndone(int count);
+
+  /// No description provided for @hostFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open findings'**
+  String get hostFindings;
+
+  /// No description provided for @hostNoFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'No open finding on this host.'**
+  String get hostNoFindings;
+
+  /// No description provided for @hostAllFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open finding} other{{count} open findings}}'**
+  String hostAllFindings(int count);
+
+  /// No description provided for @hostNoSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'The security sensor is not installed on this host.'**
+  String get hostNoSensor;
+
+  /// No description provided for @hostNoSensorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect. Install it with the command under Add data in the web console.'**
+  String get hostNoSensorHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

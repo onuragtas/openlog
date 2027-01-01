@@ -42,7 +42,7 @@ test("integrations: overview, Redis panel with alert preset, needs-configuration
   await shot(page, "integ-mock-overview");
 
   // Redis panel on web-1: curated charts and recommended alerts.
-  await page.getByRole("link", { name: "Open the Redis panel on web-1" }).click();
+  await page.getByRole("link", { name: "Open panel: Redis on web-1" }).click();
   await expect(page).toHaveURL(new RegExp(`/hosts/${WEB}/integrations/redis/`));
   await expect(page.getByRole("heading", { name: "Redis integration" })).toBeVisible();
   await expect(page.getByTestId("integration-chart")).toHaveCount(6);
@@ -79,7 +79,7 @@ test("integrations: overview, Redis panel with alert preset, needs-configuration
 
   // PostgreSQL panel: charts filtered by the instance plus the largest tables.
   await page.goto(`/integrations?q=postgres`);
-  await page.getByRole("link", { name: "Open the PostgreSQL panel on db-1" }).click();
+  await page.getByRole("link", { name: "Open panel: PostgreSQL on db-1" }).click();
   await expect(page.getByTestId("integration-chart")).toHaveCount(7);
   await expect(page.getByTestId("integration-top-tables")).toContainText("public.orders");
   // MariaDB partial collection warning.

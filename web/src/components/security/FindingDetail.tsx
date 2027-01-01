@@ -3,7 +3,7 @@
 // after a change whose answer is not the finding (api/security.ts securityFindingQuery).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Server } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { membersQuery } from "@/api/account";
 import {
@@ -29,6 +29,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { translateOptional } from "@/i18n/dynamic";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { allowedActions, deploymentText, subjectText } from "@/lib/security";
+import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
 import { FindingTimeline } from "./FindingTimeline";
 import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
@@ -113,7 +114,15 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
     void queryClient.invalidateQueries({ queryKey: securityFindingKey(f.id) });
     refreshLists();
   };
-  const setStatus = useMutation({ mutationFn: (status: "open" | "acknowledged" | "resolved") => setSecurityFindingStatus({ ids: [f.id], status }), onSuccess: reload });
+  const actions = useRef<HTMLDivElement>(null);
+  const setStatus = useMutation({
+    mutationFn: (status: "open" | "acknowledged" | "resolved") => setSecurityFindingStatus({ ids: [f.id], status }),
+    onSuccess: () => {
+      // The button that had the focus may be gone with the next answer, and a keyboard would start over at the top of the page.
+      actions.current?.focus();
+      reload();
+    },
+  });
   const assign = useMutation({ mutationFn: (userId: string) => assignSecurityFinding(f.id, userId), onSuccess: show });
   const addNote = useMutation({
     mutationFn: (text: string) => addSecurityFindingNote(f.id, text),
@@ -124,6 +133,8 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
   });
   const revoke = useMutation({ mutationFn: (exceptionId: string) => revokeSecurityException(exceptionId), onSuccess: reload });
 
+  // Only what a rule of openlog found: a scanner can call its rules what it likes.
+  const text = f.source === "rules" ? ruleText(f.rule_id, locale) : undefined;
   const can = allowedActions(f.status);
   const busy = setStatus.isPending || revoke.isPending;
   const knownAssignee = !f.assignee_user_id || (members.data ?? []).some((m) => m.user_id === f.assignee_user_id);
@@ -131,7 +142,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
   return (
     <div className="flex flex-col gap-4" data-testid="security-finding">
       <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{f.title}</h2>
+        <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{findingTitle(f, locale)}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <SecuritySeverityBadge severity={f.severity} />
           <FindingStatusBadge status={f.status} />
@@ -149,7 +160,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
       </div>
 
       <WriteGuard block>
-        <div role="group" aria-label={t("security.actions.label")} className="flex flex-wrap items-center gap-2">
+        <div ref={actions} tabIndex={-1} role="group" aria-label={t("security.actions.label")} className="flex outline-none flex-wrap items-center gap-2">
           {can.acknowledge && (
             <Button type="button" size="sm" disabled={busy} onClick={() => setStatus.mutate("acknowledged")}>
               {t("security.actions.acknowledge")}
@@ -225,7 +236,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
       )}
 
       <Section title={t("security.detail.about")}>
-        {f.description && <OutsideText>{f.description}</OutsideText>}
+        {f.description && <OutsideText>{text?.description ?? f.description}</OutsideText>}
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Fact label={t("security.columns.subject")}>
             {f.subject.type === "host" ? (
@@ -272,7 +283,7 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
 
       {f.remediation && (
         <Section title={t("security.detail.remediation")}>
-          <OutsideText>{f.remediation}</OutsideText>
+          <OutsideText>{text?.remediation ?? f.remediation}</OutsideText>
         </Section>
       )}
 

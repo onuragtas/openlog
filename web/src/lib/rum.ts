@@ -2,7 +2,7 @@
 // rating itself come from the server — they are constants of the Core Web Vitals programme, not settings —
 // so nothing here recomputes them; this only decides how they are shown.
 import type { RumVital, RumVitalName } from "@/api/rum";
-import { formatValue } from "@/lib/format";
+import { formatPercent, formatValue } from "@/lib/format";
 
 /** Display order: the three vitals the programme scores a page on first, then the two diagnostics. */
 export const VITALS: readonly RumVitalName[] = ["lcp", "inp", "cls", "fcp", "ttfb"];
@@ -45,7 +45,7 @@ export function formatMs(value: number | null | undefined, locale?: string): str
 }
 
 /** 0..1 → a percentage with no decimals; the three bands are always shares of the same total. */
-export const formatShare = (share: number) => `${Math.round(share * 100)}%`;
+export const formatShare = (share: number) => formatPercent(share);
 
 export function sortVitals(vitals: readonly RumVital[]): RumVital[] {
   return [...vitals].sort((a, b) => VITALS.indexOf(a.name) - VITALS.indexOf(b.name));

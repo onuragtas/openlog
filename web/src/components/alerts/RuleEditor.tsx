@@ -18,9 +18,11 @@ import { can } from "@/api/roles";
 import { slosQuery } from "@/api/slos";
 import { FormError } from "@/components/settings/common";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
+import { SecretReveal } from "@/components/settings/SecretReveal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   ANOMALY_SEASONS,
   canEditOwned,
@@ -45,6 +47,7 @@ import { OqlEditor } from "@/components/oql/OqlEditor";
 import { alertQueryIssues } from "@/lib/oql";
 import { usePermissions } from "@/lib/org-writable";
 import { ChannelTypeIcon } from "./badges";
+import { ChannelForm } from "./ChannelForm";
 import { describedBy, useIssue } from "./field-utils";
 import { DurationField, Field, Section } from "./fields";
 
@@ -98,6 +101,7 @@ export function RuleEditor({ rule, initial, onSaved, onCancel }: RuleEditorProps
   const meQuery = useMe();
   const me = meQuery.data;
   const perms = usePermissions();
+  const canManageChannels = perms.can("alerts.manage");
   const issue = useIssue();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<RuleDraft>(() => (rule ? draftFromRule(rule) : (initial ?? emptyDraft())));
@@ -110,6 +114,15 @@ export function RuleEditor({ rule, initial, onSaved, onCancel }: RuleEditorProps
   const errors = useMemo(() => validateDraft(draft), [draft]);
   const types = useQuery(alertRuleTypesQuery());
   const channels = useQuery(alertChannelsQuery());
+  const [addingChannel, setAddingChannel] = useState(false);
+  const [generatedSecret, setGeneratedSecret] = useState<string | null>(null);
+  // The form is done, and a secret that is shown only once still has to be copied.
+  const [channelSaved, setChannelSaved] = useState(false);
+  const closeChannel = () => {
+    setAddingChannel(false);
+    setChannelSaved(false);
+    setGeneratedSecret(null);
+  };
   const metricNames = useQuery({ ...alertMetricNamesQuery(), enabled: draft.type === "metric_threshold" || draft.signal === "metric" });
   // Budgets are not needed to pick an SLO, so the list is fetched without them (slo.md §4).
   const slos = useQuery({ ...slosQuery(false), enabled: draft.type === "slo_burn" });
@@ -865,7 +878,7 @@ export function RuleEditor({ rule, initial, onSaved, onCancel }: RuleEditorProps
             {channels.isError ? (
               <ErrorState error={channels.error} className="py-4" />
             ) : (channels.data?.channels ?? []).length === 0 ? (
-              <p className="text-sm text-muted-foreground">{channels.isPending ? t("common.loading") : t("alerts.editor.noChannels")}</p>
+              <p className="text-sm text-muted-foreground">{channels.isPending ? t("common.loading") : t(canManageChannels ? "alerts.editor.noChannelsYet" : "alerts.editor.noChannels")}</p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {channels.data!.channels.map((c) => (
@@ -881,6 +894,12 @@ export function RuleEditor({ rule, initial, onSaved, onCancel }: RuleEditorProps
                   </label>
                 ))}
               </div>
+            )}
+            {canManageChannels && (
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setAddingChannel(true)}>
+                <Plus aria-hidden="true" />
+                {t("alerts.editor.addChannel")}
+              </Button>
             )}
           </fieldset>
           <label className="flex items-center gap-2 text-sm">
@@ -913,6 +932,21 @@ export function RuleEditor({ rule, initial, onSaved, onCancel }: RuleEditorProps
         )}
         <FormError error={save.error} />
       </div>
+
+      {/* Beside the rule and not instead of it: what was filled in stays. */}
+      <Sheet open={addingChannel} onOpenChange={(open) => !open && closeChannel()}>
+        <SheetContent side="right" title={t("alerts.channels.new")} closeLabel={t("common.close")} className="w-[42rem] max-w-[100vw]">
+          <div className="flex flex-col gap-4 overflow-y-auto p-4">
+            {generatedSecret && <SecretReveal label={t("alerts.channels.generatedSecret")} secret={generatedSecret} onDone={() => (channelSaved ? closeChannel() : setGeneratedSecret(null))} />}
+            {!channelSaved && <ChannelForm
+              channel={null}
+              onSaved={(c) => setDraft((d) => (d.channel_ids.includes(c.id) ? d : { ...d, channel_ids: [...d.channel_ids, c.id] }))}
+              onGenerated={setGeneratedSecret}
+              onDone={() => (generatedSecret ? setChannelSaved(true) : closeChannel())}
+            />}
+          </div>
+        </SheetContent>
+      </Sheet>
     </form>
   );
 }

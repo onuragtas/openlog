@@ -28,7 +28,11 @@ class AlertsSection extends StatefulWidget {
     required this.sections,
     required this.active,
     required this.onTab,
+    this.ask,
   });
+
+  /// Where the drawer names the tab it wants open.
+  final ValueNotifier<int?>? ask;
 
   final SessionController session;
   final Sections sections;
@@ -55,10 +59,20 @@ class _AlertsSectionState extends State<AlertsSection>
       ..addListener(() {
         if (!_tabs.indexIsChanging) widget.onTab(_tabs.index);
       });
+    widget.ask?.addListener(_answer);
+  }
+
+  void _answer() {
+    final tab = widget.ask?.value;
+    if (tab == null) return;
+    // Asked once: the same tab can be asked for again after another was read.
+    widget.ask!.value = null;
+    if (tab != _tabs.index) _tabs.index = tab;
   }
 
   @override
   void dispose() {
+    widget.ask?.removeListener(_answer);
     _tabs.dispose();
     super.dispose();
   }

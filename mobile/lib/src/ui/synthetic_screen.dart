@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../synthetics.dart';
@@ -194,7 +195,8 @@ class _SyntheticScreenState extends State<SyntheticScreen> {
   }
 }
 
-String _pct(double? v) => v == null ? '—' : '${(v * 100).toStringAsFixed(1)}%';
+String _pct(double? v) =>
+    v == null ? '—' : percentText((v * 100).toStringAsFixed(1));
 
 String _ms(double? v) => v == null ? '—' : '${v.toStringAsFixed(0)} ms';
 

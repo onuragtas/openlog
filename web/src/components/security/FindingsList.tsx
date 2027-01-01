@@ -1,7 +1,7 @@
 // The findings of the organization, one page at a time: filters, counts and changing several at once (docs/contracts/security.md §3,
 // D-161). Router-free: the page passes the filters of the address and the callbacks.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Search, Undo2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { SECURITY_LISTS_KEY, securityFindingsQuery, setSecurityFindingStatus, type SecurityFindingSort } from "@/api/security";
@@ -15,7 +15,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/format";
+import { openInApp } from "@/lib/links";
 import { useListState } from "@/lib/list";
+import { findingTitle } from "@/lib/rule-text";
 import { FINDING_KINDS, findingsFilter, SECURITY_PAGE_SIZES, SECURITY_SEVERITIES, STATUS_FILTERS, subjectText, type FindingKind, type FindingsSearch, type StatusFilter } from "@/lib/security";
 import { DeploymentLabel, DueText, FindingStatusBadge, SecuritySeverityBadge, SourceNotice } from "./parts";
 
@@ -72,7 +74,7 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
   const selected = findings.filter((f) => picked.has(f.id)).map((f) => f.id);
   const allPicked = findings.length > 0 && selected.length === findings.length;
   const change = useMutation({
-    mutationFn: (v: { ids: string[]; status: "acknowledged" | "resolved" }) => setSecurityFindingStatus(v),
+    mutationFn: ({ ids, status }: { ids: string[]; status: "acknowledged" | "resolved"; acknowledged: string[] }) => setSecurityFindingStatus({ ids, status }),
     onSuccess: () => {
       setPicked(new Set());
       void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
@@ -80,6 +82,24 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
   });
   const changed = change.data?.length ?? 0;
   const skipped = change.isSuccess ? change.variables.ids.length - changed : 0;
+  const undo = useMutation({
+    mutationFn: async (v: { ids: string[]; acknowledged: string[] }) => {
+      await setSecurityFindingStatus({ ids: v.ids, status: "open" });
+      // What somebody had taken is theirs again.
+      if (v.acknowledged.length > 0) await setSecurityFindingStatus({ ids: v.acknowledged, status: "acknowledged" });
+    },
+    onSuccess: () => change.reset(),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY }),
+  });
+  // Resolving takes findings off the list, so it asks first, as the phone does. Another selection is another question.
+  const [asking, setAsking] = useState("");
+  const selectedKey = selected.join();
+  const confirming = asking !== "" && asking === selectedKey;
+  const apply = (status: "acknowledged" | "resolved") => {
+    undo.reset();
+    change.mutate({ ids: selected, status, acknowledged: findings.filter((f) => selected.includes(f.id) && f.status === "acknowledged").map((f) => f.id) });
+    setAsking("");
+  };
 
   const summary = q.data?.summary;
   const active = summary ? SECURITY_SEVERITIES.reduce((n, s) => n + (summary.by_severity[s] ?? 0), 0) : 0;
@@ -163,27 +183,56 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
 
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2" data-testid="bulk-actions">
-          <span className="text-sm">{t("security.bulk.selected", { count: selected.length })}</span>
-          <WriteGuard>
-            <Button type="button" size="sm" disabled={change.isPending} onClick={() => change.mutate({ ids: selected, status: "acknowledged" })}>
-              {t("security.actions.acknowledge")}
-            </Button>
-          </WriteGuard>
-          <WriteGuard>
-            <Button type="button" size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate({ ids: selected, status: "resolved" })}>
-              {t("security.actions.resolve")}
-            </Button>
-          </WriteGuard>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
-            {t("security.bulk.clear")}
-          </Button>
+          {confirming ? (
+            <div role="group" aria-label={t("security.bulk.confirmTitle", { count: selected.length })} className="flex flex-wrap items-center gap-2" data-testid="bulk-confirm">
+              <p className="text-sm">
+                <strong>{t("security.bulk.confirmTitle", { count: selected.length })}</strong> {t("security.bulk.confirmBody")}
+              </p>
+              <Button type="button" size="sm" variant="destructive" autoFocus disabled={change.isPending} onClick={() => apply("resolved")}>
+                {t("security.bulk.confirm")}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setAsking("")}>
+                {t("security.bulk.cancel")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <span className="text-sm">{t("security.bulk.selected", { count: selected.length })}</span>
+              <WriteGuard>
+                <Button type="button" size="sm" disabled={change.isPending} onClick={() => apply("acknowledged")}>
+                  {t("security.actions.acknowledge")}
+                </Button>
+              </WriteGuard>
+              <WriteGuard>
+                <Button type="button" size="sm" variant="outline" disabled={change.isPending} onClick={() => setAsking(selectedKey)}>
+                  {t("security.actions.resolve")}
+                </Button>
+              </WriteGuard>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
+                {t("security.bulk.clear")}
+              </Button>
+            </>
+          )}
         </div>
       )}
-      <FormError error={change.error} />
+      <FormError error={change.error ?? undo.error} />
       {change.isSuccess && (
-        <p role="status" className="text-sm" data-testid="bulk-result">
-          {t(change.variables.status === "acknowledged" ? "security.bulk.acknowledged" : "security.bulk.resolved", { count: changed })}
-          {skipped > 0 && ` ${t("security.bulk.skipped", { count: skipped })}`}
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-sm" data-testid="bulk-result">
+            {t(change.variables.status === "acknowledged" ? "security.bulk.acknowledged" : "security.bulk.resolved", { count: changed })}
+            {skipped > 0 && ` ${t("security.bulk.skipped", { count: skipped })}`}
+          </p>
+          {changed > 0 && (
+            <Button type="button" size="sm" variant="outline" disabled={undo.isPending} onClick={() => undo.mutate({ ids: change.data, acknowledged: change.variables.acknowledged.filter((x) => change.data.includes(x)) })}>
+              <Undo2 aria-hidden="true" />
+              {t("security.bulk.undo")}
+            </Button>
+          )}
+        </div>
+      )}
+      {undo.isSuccess && (
+        <p role="status" className="text-sm" data-testid="bulk-undone">
+          {t("security.bulk.undone", { count: undo.variables.ids.length })}
         </p>
       )}
 
@@ -219,11 +268,12 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
                 </TableHeader>
                 <TableBody>
                   {findings.map((f) => (
-                    <TableRow key={f.id} data-testid="finding-row" data-state={picked.has(f.id) ? "selected" : undefined}>
-                      <TableCell className="max-md:w-auto">
+                    <TableRow key={f.id} className="cursor-pointer" onClick={(e) => openInApp(e, () => onOpen(f.id))} data-testid="finding-row" data-state={picked.has(f.id) ? "selected" : undefined}>
+                      {/* Picking a row is not opening it. */}
+                      <TableCell className="max-md:w-auto" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
-                          aria-label={t("security.bulk.select", { title: f.title })}
+                          aria-label={t("security.bulk.select", { title: findingTitle(f, locale) })}
                           checked={picked.has(f.id)}
                           onChange={(e) => {
                             const next = new Set(picked);
@@ -234,9 +284,10 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
                         />
                       </TableCell>
                       <TableCell className="max-w-96 min-w-48 max-md:min-w-0 max-md:flex-1">
-                        <button type="button" className="line-clamp-2 text-left font-medium [overflow-wrap:anywhere] hover:underline" onClick={() => onOpen(f.id)}>
-                          {f.title}
-                        </button>
+                        {/* A real address, so it opens in a new tab and can be copied. */}
+                        <a href={`/security/findings/${encodeURIComponent(f.id)}`} className="line-clamp-2 font-medium [overflow-wrap:anywhere] hover:underline" onClick={(e) => openInApp(e, () => onOpen(f.id))}>
+                          {findingTitle(f, locale)}
+                        </a>
                         {f.item && <p className="truncate text-xs text-muted-foreground">{f.item}</p>}
                       </TableCell>
                       <TableCell className="max-md:w-auto">

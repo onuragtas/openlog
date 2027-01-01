@@ -2217,8 +2217,32 @@ portun sahibi bilinmiyorsa ya da portu başkası adına systemd tutuyorsa bilinm
 İki feed de public'tir ve advisory'lerle birlikte okunur. Bu yüzden `exploited: "no"`, "son sync'in kataloğunda yok" demektir; bunun ne zaman
 olduğunu aşağıdaki katalog durumunun `feeds` alanı söyler.
 
-### `GET /api/v1/vulnerabilities?severity=&host_id=&sort=&dir=&limit=&offset=` {#get-api-v1-vulnerabilities-severity-host-id-sort-dir-limit-offset}
-`sort`: `priority` (varsayılan, yukarıdaki sıra, sonra en çok host), `severity`, `advisory`, `score`, `epss`, `hosts`. `limit` varsayılan olarak 1000'dir ve orada durur. `severity_counts` sayfanın değil tüm listenindir ve yanıt `has_more` taşır (bkz. [Listeler](#lists)).
+### `GET /api/v1/vulnerabilities/work?waiting=&limit=&offset=` · `GET /api/v1/vulnerabilities/work/{id}` {#get-api-v1-vulnerabilities-work}
+Yapılacak iş olarak bulgular (D-167); iki konsol da bununla açılır. Kimse bir CVE'yi kapatmaz, paketi günceller ve tek güncelleme hepsini kapatır; bu yüzden
+bir satır **bazı host'larda güncellenecek tek bir pakettir**. Kernel ise **host başına tek satırdır**:
+
+| `action` | Ne zaman | `commands` |
+|---|---|---|
+| `update` | düzeltilmiş bir sürüm var | sürümün paket yöneticisi, kurulu paketlerin adlarıyla |
+| `reboot` | kurulu en yeni kernel'de host'un düzeltilebilir açıklarının hiçbiri yok, ama çalışan o değil | `sudo reboot` |
+| `update_reboot` | çalışan kernel'in kurulu olmayan bir düzeltmesi var | güncelleme ve ayrı satırda reboot |
+| `remove_kernel` | açıklar yalnızca çalışmayan kurulu kernel'lerde | |
+| `subscription`, `no_fix` | yalnızca içindeki bir açık istismar ediliyorsa listelenir: erişimi kısıtlayın ya da riski kabul edin | yok |
+
+Sıra `reason`'dır: `exploited`, sonra `exposed` (paketin bir süreci çalışıyor ve host'un dışına açık bir adres dinliyor), sonra `critical` ve `high`. Şimdilik
+iş olmayanlar `waiting` içinde sayılır ve `?waiting=` ile listelenir: `no_fix`, `subscription`, `old_kernels` ve `low` (düzeltmesi var, hiçbiri ortadan yüksek
+değil). **İstismar edilen bir açık hiçbir zaman bunların arasında olmaz.** `version_to`, düzeltilmiş sürümlerin o sürümün sıralamasına göre en yenisidir, çünkü hepsini o kapatır.
+
+openlog `commands`'ı hiçbir zaman çalıştırmaz; kopyalamak içindir. Paket adları host'lardan gelir, bu yüzden paket adına benzemeyen bir ad komuta
+girmez. RPM host'u tek bir kernel sürümü bildirir; eksik olan yalnızca reboot ise orada `update_reboot` yazar. openlog güncellendikten sonra
+`reboot` görünmesi için kernel'in bir kez yeniden eşleştirilmesi gerekir.
+
+`coverage` aşağıdakidir. İçinde kapsam dışı host varken boş bir `work`, "yapılacak iş yok" diye okunamaz. Bir id'nin satırı ayrıca `hosts` (en fazla 500;
+her biri kendisine gereken sürüm ve `evidence` ile) ve `vulnerabilities` (ilk 100) döner. İçinde açık kalan bir şey yoksa `404`. `limit` konsollarda 50,
+varsayılan ve en fazla 500'dür. Eski bir sunucu ikisine de `404` der; konsollar o zaman CVE listesini gösterir.
+
+### `GET /api/v1/vulnerabilities?severity=&host_id=&q=&sort=&dir=&limit=&offset=` {#get-api-v1-vulnerabilities-severity-host-id-sort-dir-limit-offset}
+`q` bir paketin, advisory'nin ya da CVE'nin parçasıdır. `sort`: `priority` (varsayılan, yukarıdaki sıra, sonra en çok host), `severity`, `advisory`, `score`, `epss`, `hosts`. `limit` varsayılan olarak 1000'dir ve orada durur. `severity_counts` sayfanın değil tüm listenindir ve yanıt `has_more` taşır (bkz. [Listeler](#lists)).
 
 Açık bulgular advisory'ye göre gruplanmış. Advisory, en kötü bulgusunun yerinde durur; `running` ve `exposed` herhangi bir host'ta öyleyse
 `yes`, yalnızca hepsinde öyleyse `no` olur, `running_hosts` ve `exposed_hosts` host'ları sayar. `severity_counts`, başlığın gösterdiği fleet özetidir.

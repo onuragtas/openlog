@@ -15,6 +15,7 @@ import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'country_names.dart';
 import 'list_controller.dart';
+import 'percent.dart';
 import 'session.dart';
 
 /// The periods the web offers, in days. It opens on 28.
@@ -47,7 +48,7 @@ String formatCount(double v, String locale) {
 }
 
 /// A share of a whole, such as a retention cell: whole percents.
-String formatShare(double share) => '${(share * 100).round()}%';
+String formatShare(double share) => formatPercent(share);
 
 /// How far a number moved in percent. One decimal, because a whole number
 /// would show a 0.4% move as nothing having happened.

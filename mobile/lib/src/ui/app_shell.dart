@@ -7,7 +7,6 @@ import '../auto_refresh.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../storage/prefs.dart';
-import 'app_libraries_screen.dart';
 import 'alerts_section.dart';
 import 'dashboards_screen.dart';
 import 'databases_section.dart';
@@ -32,7 +31,7 @@ import 'monitor_screens.dart';
 import 'rum_screen.dart';
 import 'security_section.dart';
 import 'traces_screen.dart';
-import 'vuln_catalog.dart';
+import 'vuln_work.dart';
 import 'sections_screen.dart';
 import 'services_screen.dart';
 import 'synthetic_screen.dart';
@@ -58,18 +57,18 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
-  /// Alerts, which is the last-but-one entry. The order of the list is the
-  /// web's; where the app opens is this app's own answer, and an on-call app
-  /// opens on what is firing.
-  ///
-  /// Counted from the end rather than written as a number: this was 11, then
-  /// 12, 13, 14 as sections were added in the middle, and each time it was one
-  /// more chance to open the app on the wrong screen.
-  int _tab = navItems.length - 2;
+  /// The app opens on what is firing, as the web does. Asked by name rather
+  /// than written as a number, which was wrong twice as sections were added.
+  int _tab = navIndex(NavId.alerts);
 
   /// Which tab of the alerts section is open, so the app bar's refresh
   /// button reloads that one rather than all six.
   int _alertsTab = 0;
+
+  final _openGroups = <int>{};
+
+  /// The tab the drawer asks the alerts section for.
+  final _askAlertsTab = ValueNotifier<int?>(null);
 
   /// The same for the security section.
   int _securityTab = 0;
@@ -107,6 +106,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer.stop();
+    _askAlertsTab.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _auto.removeListener(_retime);
     widget.sections.range.removeListener(_retime);
@@ -180,7 +180,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     s.slos.refresh,
     s.synthetics.refresh,
     s.jobs.refresh,
-    s.vulnerabilities.refresh,
+    () => refreshVulnWork(s),
     _securityRefresher(s),
     s.logs.refresh,
     s.traces.refresh,
@@ -251,12 +251,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ),
         ],
       ),
-      drawer: NavDrawer(
-        selected: _tab,
-        onSelect: (i) => setState(() => _tab = i),
-        onSignOut: session.signOut,
-        signOutEnabled: !session.busy,
-        role: session.me?.role,
+      // The count in the drawer is of the alerts list, which is only as fresh
+      // as its last load. Not on the section itself: a reload would take the
+      // pages away that somebody is reading.
+      onDrawerChanged: (open) {
+        if (open && navItems[_tab].id != NavId.alerts) s.alerts.refresh();
+      },
+      drawer: ListenableBuilder(
+        listenable: s.alerts,
+        builder: (context, _) => NavDrawer(
+          selected: _tab,
+          opened: _openGroups,
+          openIncidents: s.alerts.counts?.open ?? 0,
+          alertRules: navItems[_tab].id == NavId.alerts && _alertsTab > 0,
+          onAlertRules: () => setState(() {
+            _tab = navIndex(NavId.alerts);
+            _askAlertsTab.value = 1;
+          }),
+          onSelect: (i) => setState(() {
+            _tab = i;
+            if (navItems[i].id == NavId.alerts) _askAlertsTab.value = 0;
+          }),
+          onSignOut: session.signOut,
+          signOutEnabled: !session.busy,
+          role: session.me?.role,
+        ),
       ),
       // IndexedStack, not a switch: moving between sections must not reload
       // the list or lose where the person had scrolled to, which on an on-call
@@ -437,62 +456,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
     );
     add(
-      (active) => SectionBody(
-        session: session,
-        controller: s.vulnerabilities,
-        searchKey: 'vulnerabilities-search',
-        // The contract has no search here and the box did nothing. What
-        // narrows this list is the severity, on the web as here.
-        searchable: false,
-        active: active,
-        emptyTitle: (l) => l.vulnerabilitiesEmpty,
-        sort: ListenableBuilder(
-          listenable: s.vulnerabilities,
-          builder: (context, _) => ListSortBar(
-            controller: s.vulnerabilities,
-            columns: vulnerabilitySorts,
-            label: (c) => infraSortLabel(L.of(context), c),
-          ),
-        ),
-        footer: LoadMoreTile(controller: s.vulnerabilities),
-        // Above the findings: an empty list here means three different things
-        // and only the catalog says which.
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // The packages of hosts are this list; the libraries inside
-            // applications are another.
-            Builder(
-              builder: (context) => TextButton.icon(
-                key: const Key('open-app-vulnerabilities'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        AppVulnerabilitiesScreen(session: session, sections: s),
-                  ),
-                ),
-                icon: const Icon(Icons.widgets_outlined, size: 16),
-                label: Text(L.of(context).appVulnsTitle),
-              ),
-            ),
-            VulnSeverityFilter(controller: s.vulnerabilities),
-            VulnCatalogNote(controller: s.vulnerabilities),
-          ],
-        ),
-        card: (context, x) => vulnCard(
-          context,
-          x,
-          onOpen: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => VulnerabilityScreen(
-                session: session,
-                sections: s,
-                id: x.vulnId,
-              ),
-            ),
-          ),
-        ),
-      ),
+      (active) => VulnWorkBody(session: session, sections: s, active: active),
     );
     add(
       (active) => SecuritySection(
@@ -525,6 +489,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         session: session,
         sections: s,
         active: active,
+        ask: _askAlertsTab,
         onTab: (i) => setState(() => _alertsTab = i),
       ),
     );

@@ -11,6 +11,7 @@ import type { FlameNode } from "@/api/profiles";
 import { EmptyState } from "@/components/StateViews";
 import { Button } from "@/components/ui/button";
 import { formatValue } from "@/lib/profile-format";
+import { formatPercent } from "@/lib/format";
 
 const ROW_H = 20;
 
@@ -81,7 +82,7 @@ export function FlameGraph({ flame, unit }: { flame: FlameNode; unit: string }) 
         <div className="relative sm:min-w-[480px]" style={{ height: depth * ROW_H }} role="tree" aria-label={t("profiles.tabs.flame")}>
           {rows.map((row, i) => {
             const share = root.value ? (row.node.value / root.value) * 100 : 0;
-            const label = `${row.node.name} · ${formatValue(row.node.value, unit, i18n.language)} · ${share.toFixed(1)}%`;
+            const label = `${row.node.name} · ${formatValue(row.node.value, unit, i18n.language)} · ${formatPercent(share / 100, i18n.language, { min: 1, max: 1 })}`;
             return (
               <button
                 key={`${row.depth}-${row.left}-${row.node.name}-${i}`}

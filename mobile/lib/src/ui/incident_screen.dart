@@ -10,13 +10,21 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
+import '../incident_title.dart';
+import '../logs.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'delivery.dart';
 import 'detail_scaffold.dart';
+import 'host_changes_screen.dart';
+import 'host_screen.dart';
 import 'list_scaffold.dart';
+import 'logs_screen.dart';
 import 'service_screen.dart';
 import 'severity.dart';
+import 'sparkline.dart';
+import 'theme.dart';
 
 class IncidentScreen extends StatefulWidget {
   const IncidentScreen({
@@ -78,8 +86,9 @@ class _IncidentScreenState extends State<IncidentScreen> {
   List<Widget> _body(BuildContext context, L l, AlertIncidentDetail i) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final service = _c.serviceName;
     final labels = _c.labels;
+    final facts = IncidentFacts.detail(i);
+    final title = incidentTitle(l, facts);
 
     return [
       const SizedBox(height: 4),
@@ -93,9 +102,18 @@ class _IncidentScreenState extends State<IncidentScreen> {
           if (i.flapping) OutlineTag(label: l.alertsFlapping),
         ],
       ),
-      if (i.summary.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Text(i.summary, style: text.bodyLarge),
+      const SizedBox(height: 12),
+      Text(
+        title,
+        key: const Key('incident-title'),
+        style: text.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      if (i.summary.isNotEmpty && i.summary != title) ...[
+        const SizedBox(height: 4),
+        Text(
+          i.summary,
+          style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
       ],
 
       // The numbers first, because "is it still true" is the first question.
@@ -108,7 +126,7 @@ class _IncidentScreenState extends State<IncidentScreen> {
               Expanded(
                 child: Stat(
                   label: l.incidentValue,
-                  value: _number(i.lastValue ?? i.value!),
+                  value: incidentValue(facts, i.lastValue ?? i.value!),
                   color: severityTextColor(context, _levelOf(i.severity)),
                 ),
               ),
@@ -116,7 +134,7 @@ class _IncidentScreenState extends State<IncidentScreen> {
               Expanded(
                 child: Stat(
                   label: l.incidentThreshold,
-                  value: _number(i.threshold!),
+                  value: incidentValue(facts, i.threshold!),
                 ),
               ),
           ],
@@ -147,26 +165,11 @@ class _IncidentScreenState extends State<IncidentScreen> {
           ),
       ],
 
-      // The tap that makes this an investigation rather than a notification.
-      if (service != null) ...[
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          key: const Key('incident-open-service'),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ServiceScreen(
-                session: widget.session,
-                sections: widget.sections,
-                serviceName: service,
-              ),
-            ),
-          ),
-          icon: const Icon(Icons.arrow_forward),
-          label: Text(l.incidentOpenService(service)),
-        ),
-      ],
-
       if (i.state != AlertIncidentState.resolved) _actions(context, l, i),
+
+      // The taps that make this an investigation rather than a notification.
+      _links(context, l, i),
+      if (i.ruleId != null) _chart(context, l, i),
 
       if (labels.isNotEmpty)
         DetailSection(
@@ -193,23 +196,6 @@ class _IncidentScreenState extends State<IncidentScreen> {
             : [
                 for (final e in i.events.reversed)
                   _Event(event: e, key: Key('event-${e.id}')),
-              ],
-      ),
-
-      DetailSection(
-        title: l.incidentDeliveries,
-        children: i.deliveries.isEmpty
-            ? [
-                Text(
-                  l.incidentNoDeliveries,
-                  style: text.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ]
-            : [
-                for (final d in i.deliveries)
-                  DeliveryTile(delivery: d, key: Key('delivery-${d.id}')),
               ],
       ),
 
@@ -253,7 +239,129 @@ class _IncidentScreenState extends State<IncidentScreen> {
               _Correlation(correlation: c),
         ],
       ),
+
+      // Who was told matters after everything else.
+      DetailSection(
+        title: l.incidentDeliveries,
+        children: i.deliveries.isEmpty
+            ? [
+                Text(
+                  l.incidentNoDeliveries,
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ]
+            : [
+                for (final d in i.deliveries)
+                  DeliveryTile(delivery: d, key: Key('delivery-${d.id}')),
+              ],
+      ),
     ];
+  }
+
+  Widget _links(BuildContext context, L l, AlertIncidentDetail i) {
+    final host = _c.hostId;
+    final service = _c.serviceName;
+    if (host == null && service == null) return const SizedBox.shrink();
+    final now = DateTime.now().toUtc();
+    final hostName = i.labels['host.name'] ?? host ?? '';
+    void push(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    Widget link(String key, String label, Widget Function() screen) =>
+        OutlinedButton.icon(
+          key: Key(key),
+          onPressed: () => push(screen()),
+          icon: const Icon(Icons.arrow_forward, size: 18),
+          label: Text(label),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          if (host != null)
+            link(
+              'incident-open-host',
+              l.incidentOpenHost,
+              () => HostScreen(
+                session: widget.session,
+                sections: widget.sections,
+                hostId: host,
+                hostName: hostName,
+              ),
+            ),
+          if (service != null)
+            link(
+              'incident-open-service',
+              l.incidentOpenService(service),
+              () => ServiceScreen(
+                session: widget.session,
+                sections: widget.sections,
+                serviceName: service,
+              ),
+            ),
+          link(
+            'incident-logs',
+            l.incidentLogsThen,
+            () => LogsScreen(
+              session: widget.session,
+              sections: widget.sections,
+              logs: LogsController(
+                widget.sections.client,
+                hostId: host ?? '',
+                window: incidentLogsWindow(i.openedAt, now),
+              )..service = host == null ? service! : '',
+              title: l.incidentLogsThen,
+              scopeLabel: host == null ? service! : hostName,
+            ),
+          ),
+          if (host != null)
+            link(
+              'incident-changes',
+              l.incidentChangesThen,
+              () => HostChangesScreen(
+                session: widget.session,
+                sections: widget.sections,
+                hostId: host,
+                hostName: hostName,
+                window: incidentChangesWindow(i.openedAt, now),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Is it rising, did it pass, is it over: the values the rule compared, with
+  /// its limit.
+  Widget _chart(BuildContext context, L l, AlertIncidentDetail i) {
+    final values = _c.history;
+    if (values == null && !_c.historyLoading) return const SizedBox.shrink();
+    return DetailSection(
+      key: const Key('incident-chart'),
+      title: l.incidentChart(
+        incidentMetric(l, IncidentFacts.detail(i)) ?? i.ruleName,
+      ),
+      children: [
+        if (values == null)
+          const LinearProgressIndicator()
+        else if (values.length < 2)
+          Text(l.incidentChartNone)
+        else
+          SizedBox(
+            height: 96,
+            child: Sparkline(
+              values: values,
+              color: colorsOf(context).primary,
+              limit: i.threshold,
+              limitColor: severityTextColor(context, SeverityLevel.critical),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _actions(BuildContext context, L l, AlertIncidentDetail i) {
@@ -409,22 +517,6 @@ SeverityLevel _levelOf(AlertSeverity s) => switch (s) {
   AlertSeverity.unknown => SeverityLevel.unknown,
 };
 
-/// Enough digits to be useful and not enough to be noise: a threshold of 0.05
-/// and a value of 1234.5 both have to read correctly, and neither should carry
-/// zeroes it does not mean -- "0.1400" reads as a precision the rule never had.
-String _number(double v) {
-  final abs = v.abs();
-  final fixed = abs >= 100
-      ? v.toStringAsFixed(0)
-      : abs >= 1
-      ? v.toStringAsFixed(2)
-      : v.toStringAsFixed(4);
-  if (!fixed.contains('.')) return fixed;
-  return fixed
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
-
 /// One series that behaved differently, with both means so the score can
 /// be checked rather than taken on faith.
 class _Correlation extends StatelessWidget {
@@ -473,9 +565,9 @@ class _Correlation extends StatelessWidget {
             // Both means, because the score is a claim and these are the
             // evidence for it.
             l.correlationsMeans(
-              _number(correlation.baselineMean),
-              _number(correlation.windowMean),
-              _number(correlation.score),
+              incidentNumber(correlation.baselineMean),
+              incidentNumber(correlation.windowMean),
+              incidentNumber(correlation.score),
             ),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -504,5 +596,5 @@ String _signed(double ratio) {
   final shown = percent.abs() >= 10
       ? percent.toStringAsFixed(0)
       : percent.toStringAsFixed(1);
-  return percent > 0 ? '+$shown%' : '$shown%';
+  return percent > 0 ? '+${percentText(shown)}' : percentText(shown);
 }

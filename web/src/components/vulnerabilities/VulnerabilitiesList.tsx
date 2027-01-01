@@ -9,7 +9,9 @@ import { ListPager } from "@/components/ListPager";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { SortableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { openInApp } from "@/lib/links";
 import { useListState } from "@/lib/list";
 import { advisoryLabel, formatEpss, formatScore, packagesText, SEVERITIES, severityBadgeVariant, totalCount } from "@/lib/vulnerabilities";
 import { CoverageSummary } from "./Coverage";
@@ -18,17 +20,20 @@ import { FeedStatus, PriorityBadges, PriorityHint } from "./Priority";
 export interface VulnerabilitiesListProps {
   severity?: VulnSeverity;
   onSeverity?: (severity: VulnSeverity | undefined) => void;
+  /** part of the package, the advisory or the CVE */
+  q?: string;
+  onQ?: (q: string | undefined) => void;
   onOpen: (group: VulnGroup) => void;
 }
 
-export function VulnerabilitiesList({ severity, onSeverity, onOpen }: VulnerabilitiesListProps) {
+export function VulnerabilitiesList({ severity, onSeverity, q: text, onQ, onOpen }: VulnerabilitiesListProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const list = useListState<VulnSort>("priority", "asc", 50, "VulnerabilitiesList");
-  const q = useQuery(vulnerabilitiesQuery(severity, list.state));
+  const q = useQuery(vulnerabilitiesQuery(severity, list.state, text));
   const { toFirstPage } = list;
-  // Another severity is another list, so page three of this one means nothing there.
-  useEffect(toFirstPage, [severity, toFirstPage]);
+  // Another filter is another list, so page three of this one means nothing there.
+  useEffect(toFirstPage, [severity, text, toFirstPage]);
   // The catalog status is what tells "nothing is vulnerable" apart from "the feed never synced"; a server
   // that does not offer it (static auth mode) simply shows neither.
   const catalog = useQuery({ ...vulnerabilityCatalogQuery(), throwOnError: false });
@@ -57,12 +62,27 @@ export function VulnerabilitiesList({ severity, onSeverity, onOpen }: Vulnerabil
         </span>
       </div>
 
+      {onQ && (
+        <form
+          role="search"
+          className="flex max-w-md gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onQ(String(new FormData(e.currentTarget).get("q") ?? "").trim() || undefined);
+          }}
+        >
+          <Input key={text} name="q" type="search" defaultValue={text} aria-label={t("vulnerabilities.filters.search")} placeholder={t("vulnerabilities.filters.search")} />
+          <Button type="submit" variant="outline">{t("vulnerabilities.filters.searchButton")}</Button>
+        </form>
+      )}
       <CoverageSummary coverage={q.data.coverage} />
       <PriorityHint />
       <FeedStatus feeds={catalog.data?.feeds} />
 
       <div className="rounded-xl border bg-card">
-        {groups.length === 0 && list.state.offset === 0 ? (
+        {groups.length === 0 && list.state.offset === 0 && (text || severity) ? (
+          <EmptyState>{t("vulnerabilities.emptyFiltered")}</EmptyState>
+        ) : groups.length === 0 && list.state.offset === 0 ? (
           <EmptyState>
             <p>{synced ? t("vulnerabilities.empty") : t("vulnerabilities.emptyNoFeed")}</p>
             <p className="mt-1 text-xs">{synced ? (q.data.coverage && q.data.coverage.partial + q.data.coverage.not_covered > 0 ? t("vulnerabilities.coverage.emptyHint") : t("vulnerabilities.emptyHint")) : t("vulnerabilities.emptyNoFeedHint")}</p>
@@ -83,11 +103,12 @@ export function VulnerabilitiesList({ severity, onSeverity, onOpen }: Vulnerabil
               </TableHeader>
               <TableBody>
                 {groups.map((g) => (
-                  <TableRow key={g.vuln_id} className="cursor-pointer" data-testid="vulnerability-row" onClick={() => onOpen(g)}>
+                  <TableRow key={g.vuln_id} className="cursor-pointer" data-testid="vulnerability-row" onClick={(e) => openInApp(e, () => onOpen(g))}>
                     <TableCell className="max-w-96">
-                      <button type="button" className="block truncate text-left font-medium hover:underline" onClick={() => onOpen(g)}>
+                      {/* A real address, so it opens in a new tab and can be copied. */}
+                      <a href={`/vulnerabilities/${encodeURIComponent(g.vuln_id)}`} className="block truncate font-medium hover:underline" onClick={(e) => openInApp(e, () => onOpen(g))}>
                         {advisoryLabel(g)}
-                      </button>
+                      </a>
                       {g.summary && <p className="truncate text-xs text-muted-foreground">{g.summary}</p>}
                     </TableCell>
                     <TableCell className="whitespace-normal">

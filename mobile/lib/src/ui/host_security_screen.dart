@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../roles.dart';
+import '../rule_text.dart';
 import '../sections.dart';
+import '../security.dart';
 import '../security_sensor.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
@@ -43,6 +45,10 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
     widget.sections.client,
     widget.sensor.hostId,
   );
+  late final _findings = SecurityFindingsController(
+    widget.sections.client,
+    hostId: widget.sensor.hostId,
+  );
   final _search = TextEditingController();
 
   @override
@@ -51,21 +57,22 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
 
-  Future<void> _refresh() =>
-      Future.wait([widget.sensor.refresh(), _events.refresh()]);
+  Future<void> _refresh() async {
+    final findings = _findings.refresh();
+    await widget.sensor.refresh();
+    // A host without a sensor has no events to ask for.
+    await Future.wait([
+      findings,
+      if (!widget.sensor.missing) _events.refresh(),
+    ]);
+  }
 
   @override
   void dispose() {
     _events.dispose();
+    _findings.dispose();
     _search.dispose();
     super.dispose();
-  }
-
-  Future<bool> _remove() async {
-    final navigator = Navigator.of(context);
-    final done = await widget.sensor.forget();
-    if (done && mounted) navigator.pop();
-    return done;
   }
 
   @override
@@ -88,20 +95,116 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
         ],
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([widget.sensor, _events]),
-        builder: (context, _) => DetailBody<SecuritySensorDetail>(
-          controller: widget.sensor,
-          baseUrl: widget.session.baseUrl ?? '',
+        listenable: Listenable.merge([widget.sensor, _events, _findings]),
+        builder: (context, _) => RefreshIndicator(
           onRefresh: _refresh,
-          builder: (context, s) => [
-            ..._sensor(context, l, s),
-            _changed(context, l, s),
-            _eventList(context, l),
-          ],
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            children: [
+              _openFindings(context, l),
+              if (widget.sensor.missing)
+                _noSensor(context, l)
+              else if (widget.sensor.notOffered)
+                const NotOfferedNote()
+              else ...[
+                FailureBanner(
+                  failure: widget.sensor.failure,
+                  baseUrl: widget.session.baseUrl ?? '',
+                ),
+                if (widget.sensor.loadingFirst)
+                  const Center(child: CircularProgressIndicator()),
+                if (widget.sensor.value case final s?) ...[
+                  ..._sensor(context, l, s),
+                  _changed(context, l, s),
+                  _eventList(context, l),
+                ],
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  /// They come from the system log and from scans as well, so a host without a
+  /// sensor has them too, and its page must not look clean.
+  Widget _openFindings(BuildContext context, L l) {
+    final c = _findings;
+    return DetailSection(
+      key: const Key('host-findings'),
+      title: l.hostFindings,
+      children: [
+        FailureBanner(
+          failure: c.failure,
+          baseUrl: widget.session.baseUrl ?? '',
+        ),
+        if (c.loadingFirst)
+          const LinearProgressIndicator()
+        else if (c.notOffered)
+          const NotOfferedNote(padding: EdgeInsets.zero)
+        else if (c.loaded && c.items.isEmpty)
+          Text(l.hostNoFindings),
+        for (final f in c.items.take(5))
+          ListTile(
+            key: Key('host-finding-${f.id}'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(findingTitle(f.title, l.localeName, ruleId: f.ruleId)),
+            subtitle: Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                () {
+                  final (label, level) = securitySeverityLabel(
+                    l,
+                    f.severity.wire,
+                  );
+                  return Tag(label: label, level: level);
+                }(),
+                Text(relativeTimeOf(l, f.lastSeenAt), style: _muted(context)),
+              ],
+            ),
+            trailing: const Icon(Icons.chevron_right, size: 18),
+            onTap: () => openSecurityFinding(
+              context,
+              widget.session,
+              widget.sections,
+              f.id,
+              list: c,
+            ),
+          ),
+        if (c.items.isNotEmpty)
+          TextButton(
+            key: const Key('host-security-findings'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => HostFindingsScreen(
+                  session: widget.session,
+                  sections: widget.sections,
+                  hostId: widget.sensor.hostId,
+                  hostName: widget.hostName,
+                ),
+              ),
+            ),
+            child: Text(l.hostAllFindings(c.total)),
+          ),
+      ],
+    );
+  }
+
+  Widget _noSensor(BuildContext context, L l) => DetailSection(
+    key: const Key('host-no-sensor'),
+    title: l.sensorTitle,
+    children: [
+      Text(l.hostNoSensor),
+      const SizedBox(height: 6),
+      Text(l.hostNoSensorHint, style: _muted(context)),
+      TextButton(
+        onPressed: () => openInBrowser(sensorDocsUri(l.localeName)),
+        child: Text(l.sensorDocs),
+      ),
+    ],
+  );
 
   TextStyle? _muted(BuildContext context) => Theme.of(context)
       .textTheme
@@ -129,27 +232,13 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
             name: l.sensorVersion,
             value: s.version.isEmpty ? '–' : s.version,
           ),
-          TextButton(
-            key: const Key('host-security-findings'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => HostFindingsScreen(
-                  session: widget.session,
-                  sections: widget.sections,
-                  hostId: s.hostId,
-                  hostName: widget.hostName,
-                ),
-              ),
-            ),
-            child: Text(l.securityRuleOpen(s.openFindings)),
-          ),
           if (can(widget.session.me?.role, 'security.write'))
             SensorActions(
               hostId: s.hostId,
               onBaseline: widget.sensor.busy
                   ? null
                   : widget.sensor.resetBaseline,
-              onRemove: widget.sensor.busy ? null : _remove,
+              onRemove: widget.sensor.busy ? null : widget.sensor.forget,
             ),
         ],
       ),

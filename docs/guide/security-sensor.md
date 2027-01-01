@@ -40,7 +40,7 @@ Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our
 ## The first week
 
 - **Right away:** changes of SSH keys, sudo, PAM, cron, services and setuid programs, suspicious commands, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
-- **After 7 days:** under **Security → Outbound** you find what your programs connected to. Allow what is right. Shells, interpreters and tools like `curl` are listed apart, because they connect to whatever they are told to.
+- **After 7 days:** under **Security → Outbound connections** you find what your programs connected to. Allow what is right. Shells, interpreters and tools like `curl` are listed apart, because they connect to whatever they are told to.
 - **Then** switch on "Alert on connections outside the allowlist". From then on a new destination is a finding.
 
 Severe findings are sent to your alert channels at once, the rest in the daily digest ([how](../contracts/security.md)).

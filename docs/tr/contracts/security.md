@@ -129,7 +129,8 @@ okumak zorunda kalırdı.
 Bir organizasyonun 100 kendi kuralı olabilir. Öğrenilen ya da bir kez bildirilen değer bilinir kalır: oradan sonraki girişler açık bulguyu günceller, kapalı olanı
 yeniden açmaz. Kuralı açmak öğrenmeyi yeniden başlatır.
 
-**Yerleşik kurallar** (`internal/security/rules`); her birinin Debian, Ubuntu ve RHEL örnekleri vardır:
+**Yerleşik kurallar** (`internal/security/rules`); her birinin Debian, Ubuntu ve RHEL örnekleri vardır. Kurallar, bulgular ve bildirimler İngilizcedir; konsollar
+openlog'un kendi yazdığı metinleri kural id'siyle Türkçe de gösterir (`web/src/i18n/rules.tr.json`):
 
 | Kural | Önem |
 |---|---|
@@ -348,7 +349,8 @@ Kontrol izlemiyorsa `reason` alanı `disabled`, `no_data`, `failing` ya da `outd
 kapsandığını söylemez.
 
 Taramanın neyi kapsadığı, kapsamının önekinden (`host:`, `network:`, `domain:`, `url:`, `repository:`, `image:`), yoksa openlog'un tanıdığı tarayıcının adından anlaşılır. Kendi
-kurallarının ve yerleştirilemeyen taramaların bulguları hiçbir maddeye girmez; `unmapped_open` bunları sayar.
+kurallarının ve yerleştirilemeyen taramaların bulguları hiçbir maddeye girmez; `unmapped_open` bunları sayar. Taramalara ait bir kontrol, açık
+bulgularının `sources` listesini verir; konsollar açık olana bununla, bir kurala ise id'siyle bağlanır.
 
 Harita `internal/security/compliance.go` dosyasındadır. Yeni bir yerleşik kural oraya yerleştirilmezse bir test hata verir.
 

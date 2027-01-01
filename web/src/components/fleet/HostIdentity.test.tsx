@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "@/api/account";
 import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
 import { resetMockHostIdentity } from "@/mocks/host-identity";
-import { HostIdentityPanel } from "./HostIdentityPanel";
+import { HostIdentityMark, HostIdentityPanel } from "./HostIdentityPanel";
 import { HostIdentitySection } from "./HostIdentitySection";
 
 function show(ui: ReactNode) {
@@ -71,10 +71,22 @@ describe("host identity", { timeout: 20_000 }, () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("host page: verified, and a host without a key", async () => {
-    show(<HostIdentityPanel hostId="9f3c2a71d4b84e0f8a6b1c2d3e4f5a6b" canManage />);
-    expect(await screen.findByText("Verified")).toBeInTheDocument();
-    show(<HostIdentityPanel hostId="unknown" canManage />);
-    expect(await screen.findByText("Not verified")).toBeInTheDocument();
+  it("host page: a badge while all is well, and the card when somebody has to look", async () => {
+    const both = (id: string) => (
+      <>
+        <HostIdentityMark hostId={id} />
+        <HostIdentityPanel hostId={id} canManage />
+      </>
+    );
+    show(both("9f3c2a71d4b84e0f8a6b1c2d3e4f5a6b"));
+    expect(await screen.findByRole("link", { name: "Host identity: Verified" })).toBeInTheDocument();
+    expect(screen.queryByTestId("host-identity-panel")).toBeNull();
+    cleanup();
+    show(both("unknown"));
+    expect(await screen.findByRole("link", { name: "Host identity: Not verified" })).toBeInTheDocument();
+    cleanup();
+    show(both("h-reinstalled"));
+    expect(await screen.findByTestId("host-identity-panel")).toBeInTheDocument();
+    expect(screen.queryByTestId("host-identity-mark")).toBeNull();
   });
 });

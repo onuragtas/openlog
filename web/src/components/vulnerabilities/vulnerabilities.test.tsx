@@ -15,6 +15,7 @@ import { AppVulnerabilities } from "./AppVulnerabilities";
 import { HostVulnerabilities } from "./HostVulnerabilities";
 import { VulnerabilitiesList } from "./VulnerabilitiesList";
 import { VulnerabilityDetail } from "./VulnerabilityDetail";
+import { VulnerabilityWork } from "./VulnerabilityWork";
 
 function renderWithClient(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -23,6 +24,57 @@ function renderWithClient(ui: ReactElement) {
 
 afterEach(async () => {
   await i18n.changeLanguage("en");
+});
+
+const workProps = { onToggle: vi.fn(), onOpenHost: vi.fn(), onOpenVuln: vi.fn(), onAllVulns: vi.fn() };
+
+describe("Vulnerability work", () => {
+  it("lists what to do, with a command to copy, and counts the rest", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    const ui = (open?: string) => <VulnerabilityWork {...workProps} onToggle={onToggle} open={open} />;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrap = (el: ReactElement) => <QueryClientProvider client={client}>{el}</QueryClientProvider>;
+    const { rerender } = render(wrap(ui()));
+    const rows = await screen.findAllByTestId("work-row");
+    expect(rows[0]).toHaveTextContent(/Exploited.*Reboot.*web-1.*6\.8\.0-51-generic.*312 CVEs/);
+    expect(rows[3]).toHaveTextContent(/Update the kernel and reboot/);
+    expect(screen.getByTestId("work-count")).toHaveTextContent("5 things to do now");
+    // Hosts nobody could check stay in view, whatever else the list says.
+    expect(screen.getByTestId("vuln-coverage-summary")).toBeInTheDocument();
+
+    await user.click(within(rows[2]!).getByRole("button"));
+    expect(onToggle).toHaveBeenCalledWith("w-ssl");
+    rerender(wrap(ui("w-ssl")));
+    expect(await screen.findByTestId("work-command")).toHaveTextContent("apt-get install --only-upgrade libssl3t64 openssl");
+    await user.click(screen.getByRole("link", { name: "db-1.shop.internal" }));
+    expect(workProps.onOpenHost).toHaveBeenCalledWith(HOST_IDS.db);
+
+    await user.click(screen.getByRole("button", { name: /Old kernels\s*980/ }));
+    expect(await screen.findByText("Remove old kernels")).toBeInTheDocument();
+  });
+
+  it("does not say that nothing is to do when hosts were not checked or the feed was never read", async () => {
+    await login(MOCK_EMAIL, MOCK_PASSWORD);
+    const none = { work: 0, vulnerabilities: 0 };
+    const answer = (coverage: object) =>
+      http.get("*/api/v1/vulnerabilities/work", () => HttpResponse.json({ work: [], total: 0, has_more: false, waiting: { no_fix: { work: 3, vulnerabilities: 14210 }, subscription: none, old_kernels: none, low: none }, coverage: { covered: 0, partial: 0, not_covered: 0, gaps: [], ...coverage } }));
+    const count = async (coverage: object) => {
+      server.use(answer(coverage));
+      const view = renderWithClient(<VulnerabilityWork {...workProps} />);
+      const text = (await screen.findByTestId("work-count")).textContent;
+      view.unmount();
+      return text;
+    };
+    expect(await count({ covered: 4 })).toBe("Nothing to do now");
+    expect(await count({ covered: 4, not_covered: 1 })).toBe("Nothing to do on the hosts that were checked");
+    expect(await count({ not_covered: 2 })).toBe("Nobody has looked yet");
+    server.use(http.get("*/api/v1/vulnerabilities/catalog/status", () => HttpResponse.json({ vulnerabilities: 0, affected_ranges: 0, ecosystems: 0, last_synced_at: null, sources: [], feeds: [] })));
+    server.use(answer({ covered: 4 }));
+    renderWithClient(<VulnerabilityWork {...workProps} />);
+    await vi.waitFor(() => expect(screen.getByTestId("work-count")).toHaveTextContent("Nobody has looked yet"));
+  });
 });
 
 describe("Vulnerabilities", () => {
@@ -114,7 +166,7 @@ describe("Vulnerabilities", () => {
     renderWithClient(<VulnerabilitiesList onOpen={vi.fn()} />);
     const list = await screen.findByTestId("vulnerabilities-list");
     expect(within(list).getAllByText("Kritik").length).toBeGreaterThan(0);
-    expect(within(list).getByText("Duyuru")).toBeInTheDocument();
+    expect(within(list).getByText("Güvenlik duyurusu")).toBeInTheDocument();
   });
 });
 

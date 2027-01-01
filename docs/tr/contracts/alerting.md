@@ -637,7 +637,7 @@ Başarı = HTTP 200/202.
 [Telegram'da alarmlar](/tr/guide/telegram-alerts).
 ```json
 {"chat_id": -1001234567890, "message_thread_id": 42, "link_preview_options": {"is_disabled": true},
- "text": "🔴 FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
+ "text": "🔴 [openlog] FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
 ```
 - **Yapılandırma:** `config.telegram.chat_id` (string, zorunlu: sayısal kimlik, gruplarda ve kanallarda negatif, ya da `@channel`) ve
   `message_thread_id` (isteğe bağlı, grubun bir konusu). Secret `bot_token`'dır.
@@ -741,13 +741,21 @@ kuralları silindiğinde korunur (`rule_id` null olur). 400 günden eski çözü
 
 Incident label'ları = seri label'ları + kural `labels` + `alert.severity`, `alert.rule_name`.
 
+**Başlık (D-167).** `summary`, incident açılırken yazılan tek bir İngilizce cümledir ve bildirimler onu taşır. API konsollar için incident'ı ayrıca parçalarına ayırır; böylece
+her biri bunu okuyanın dilinde söyleyebilir ("web-1: CPU %94 (sınır %90)"): `subject` neyin üzerinde olduğudur ve serinin kendi label'larından gelir; `measure` ise
+`metric_threshold` ve `apm` kurallarında `{"metric", "aggregation", "operator", "unit"}`, diğerlerinde `null` olur. `unit` `percent` ise değerler birin payıdır. İkisi de
+incident okunurken türetilir, bu yüzden eski incident'larda da vardır.
+
+Incident sayfası, kuralın o seriye ait değerlendirme geçmişini (§3.6) eşikle birlikte, açılıştan bir saat öncesinden başlayarak gösterir. Bağlantıları zamanı taşır: açılıştan 15
+dakika öncesi ve sonrasının logları ile host'un önceki bir gündeki envanter değişiklikleri.
+
 ## 7. API rolleri {#_7-api-roles}
 
 | İşlem | viewer | member | admin, owner |
 |---|:-:|:-:|:-:|
 | Kuralları, kural türlerini, incident'ları, kanalları (maskeli), mute'ları, routing kurallarını, teslimat logunu okumak; kural önizleme | ✓ | ✓ | ✓ |
 | Kural oluşturmak; **kendi** kurallarını güncellemek, etkinleştirmek/devre dışı bırakmak, silmek | | ✓ | ✓ |
-| Incident'ları onaylamak, çözmek, not eklemek | | ✓ | ✓ |
+| Incident'ları üstlenmek, çözmek, not eklemek | | ✓ | ✓ |
 | Mute oluşturmak; **kendi** mute'larını güncellemek/silmek | | ✓ | ✓ |
 | Şablon render etmek (`/alerts/templates/{id}/render`), mute takvim önizlemesi | ✓ | ✓ | ✓ |
 | Herhangi bir kuralı veya mute'u güncellemek/silmek; kanal oluşturmak/güncellemek/silmek/test etmek; routing kuralı oluşturmak/güncellemek/silmek/sıralamak; tatil takvimi oluşturmak/güncellemek/silmek | | | ✓ |

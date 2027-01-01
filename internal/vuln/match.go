@@ -258,8 +258,16 @@ func (h Host) finding(source string, row AffectedRow, hs []hit, subscribed bool,
 		}
 	}
 	m.Exposure = worstExposure(exposures)
-	m.Version = trimEpoch(hs[0].version)
-	v := hs[0].verdict
+	// One source can have several kernels installed. The one that is running is what the finding is about.
+	about := hs[0]
+	if m.Exposure.Running == Yes {
+		if i := slices.IndexFunc(hs, func(x hit) bool { return h.facts.boots(x.pkg) }); i >= 0 {
+			about = hs[i]
+			m.FixInstalled = h.newerKernel(source, about, hs)
+		}
+	}
+	m.Version = trimEpoch(about.version)
+	v := about.verdict
 	switch {
 	case v.fixed != "":
 		m.FixState, m.FixedIn = FixAvailable, v.fixed
@@ -278,6 +286,22 @@ func (h Host) finding(source string, row AffectedRow, hs []hit, subscribed bool,
 		m.Severity = SeverityLow
 	}
 	return m
+}
+
+// newerKernel returns the release of the newest installed kernel that is newer than the running one and does not have the flaw,
+// "" when there is none. With one, the way out is a reboot and not another update.
+func (h Host) newerKernel(source string, running hit, hs []hit) string {
+	release, version := "", running.version
+	for _, p := range h.Packages {
+		m := kernelImage.FindStringSubmatch(p.Name)
+		if m == nil || slices.ContainsFunc(hs, func(x hit) bool { return x.pkg.Name == p.Name }) {
+			continue
+		}
+		if s, v := p.sourceOf(); s == source && Compare(SchemeDpkg, v, version) > 0 {
+			release, version = m[1], v
+		}
+	}
+	return release
 }
 
 // trimEpoch drops an epoch of zero, which nobody sees when they look at the installed version.

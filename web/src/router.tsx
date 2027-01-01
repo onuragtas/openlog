@@ -200,7 +200,8 @@ const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/hosts" });
+    // What is on fire comes first, as on the phone (D-167).
+    throw redirect({ to: "/alerts/incidents" });
   },
 });
 
@@ -765,8 +766,12 @@ const VULN_SEVERITIES = ["critical", "high", "medium", "low", "none"] as const;
 export interface VulnerabilitiesSearch {
   /** only the findings of this severity */
   severity?: (typeof VULN_SEVERITIES)[number];
-  /** Libraries of applications instead of the packages of hosts. */
-  of?: "apps";
+  /** Every CVE, or the libraries of applications, instead of the work to do. */
+  of?: "cves" | "apps";
+  /** part of a package or a CVE, in the list of CVEs */
+  q?: string;
+  /** the opened row of the work to do */
+  work?: string;
 }
 
 const vulnerabilitiesRoute = createRoute({
@@ -774,7 +779,10 @@ const vulnerabilitiesRoute = createRoute({
   path: "/vulnerabilities",
   validateSearch: (s: Record<string, unknown>): VulnerabilitiesSearch => ({
     severity: (VULN_SEVERITIES as readonly string[]).includes(String(s.severity)) ? (String(s.severity) as VulnerabilitiesSearch["severity"]) : undefined,
-    of: s.of === "apps" ? "apps" : undefined,
+    // A link with a severity is from before there was a list of work, and means the list of CVEs.
+    of: s.of === "apps" ? "apps" : s.of === "cves" || s.severity || s.q ? "cves" : undefined,
+    q: typeof s.q === "string" && s.q ? s.q : undefined,
+    work: typeof s.work === "string" && s.work ? s.work : undefined,
   }),
   component: VulnerabilitiesPage,
 });

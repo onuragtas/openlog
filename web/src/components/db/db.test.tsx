@@ -91,7 +91,7 @@ describe("database screens", () => {
     );
     renderRouted(() => <DbQueriesTab instance="db1" range={{ range: "1h" }} initialSort="avg" q="" onSearch={() => {}} onOpen={() => {}} />);
     const row = await screen.findByTestId("db-query");
-    expect(row).toHaveTextContent("75 %");
+    expect(row).toHaveTextContent("75%");
     expect(row).toHaveTextContent("2/s");
     expect(sort).toBe("avg");
   });

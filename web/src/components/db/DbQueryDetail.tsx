@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SortableHead, Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { dbSystemName, formatPlan, postgresPlanTree, type PlanNode } from "@/lib/db";
-import { formatDateTime, formatNumber, formatValue } from "@/lib/format";
+import { formatDateTime, formatNumber, formatPercent, formatValue } from "@/lib/format";
 import { useLocalList } from "@/lib/list";
 import type { RangeSpec } from "@/lib/time";
 
@@ -171,9 +171,9 @@ export function DbQueryDetail({ instance, fingerprint, range }: { instance: stri
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi label={t("db.columns.throughput")} value={t("db.perSecond", { value: formatNumber(query.throughput, locale) })} />
         <Kpi label={t("db.columns.avg")} value={query.avg_ms === null ? "–" : formatValue(query.avg_ms, "ms", locale)} />
-        <Kpi label={t("db.columns.share")} value={`${formatNumber(query.time_share * 100, locale)} %`} />
+        <Kpi label={t("db.columns.share")} value={formatPercent(query.time_share, locale, 1)} />
         <Kpi label={t("db.columns.rowsPerCall")} value={query.rows_per_call === null ? "–" : formatNumber(query.rows_per_call, locale)} />
-        <Kpi label={t("db.columns.cacheHit")} value={query.cache_hit_ratio === null ? "–" : `${formatNumber(query.cache_hit_ratio * 100, locale)} %`} />
+        <Kpi label={t("db.columns.cacheHit")} value={formatPercent(query.cache_hit_ratio, locale, 1)} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -246,7 +246,7 @@ export function DbQueryDetail({ instance, fingerprint, range }: { instance: stri
                         {w.type}
                         {w.event && <span className="ml-1 font-mono text-xs text-muted-foreground">{w.event}</span>}
                       </span>
-                      <span className="tabular-nums">{formatNumber(w.share * 100, locale)} %</span>
+                      <span className="tabular-nums">{formatPercent(w.share, locale, 1)}</span>
                     </span>
                     <span className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                       <span className="block h-full bg-primary" style={{ width: `${w.share * 100}%` }} />

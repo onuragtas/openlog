@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlog_mobile/src/api/client.dart';
 import 'package:openlog_mobile/src/api/schema.g.dart';
 import 'package:openlog_mobile/src/host_identity.dart';
+import 'package:openlog_mobile/src/ui/host_identity_screen.dart';
 
 import 'fake_server.dart';
 
@@ -55,6 +56,29 @@ Map<String, Object?> overview = {
 };
 
 void main() {
+  test('the host page shows the card only when somebody has to look', () {
+    bool card(String mode, Map<String, Object?>? h) =>
+        hostIdentityNeedsAttention(
+          HostIdentityMode.fromJson(mode, 'mode'),
+          h == null ? null : HostIdentityHost.fromJson(h),
+        );
+    expect(card('enforce', host()), isFalse);
+    expect(card('observe', null), isFalse);
+    expect(card('enforce', host({'status': 'revoked'})), isTrue);
+    expect(
+      card(
+        'observe',
+        host({
+          'other_keys': [key('pending')],
+        }),
+      ),
+      isTrue,
+    );
+    // Its passwords wait for somebody to approve it here.
+    expect(card('observe', host({'passwords_allowed': false})), isTrue);
+    expect(card('off', host({'passwords_allowed': false})), isFalse);
+  });
+
   group('the verdict', () {
     final cases = <(HostIdentityVerdict, String, Map<String, Object?>?)>[
       (

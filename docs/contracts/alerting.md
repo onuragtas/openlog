@@ -640,7 +640,7 @@ Success = HTTP 200/202.
 [Alerts on Telegram](/guide/telegram-alerts).
 ```json
 {"chat_id": -1001234567890, "message_thread_id": 42, "link_preview_options": {"is_disabled": true},
- "text": "🔴 FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
+ "text": "🔴 [openlog] FIRING: High CPU\nsystem.cpu.utilization avg over 1m is 0.93 (> 0.9) on web-1\n\nOrganization: Default\nSeverity: critical\n…"}
 ```
 - **Config:** `config.telegram.chat_id` (string, required: a numeric id, negative for groups and channels, or `@channel`) and
   `message_thread_id` (optional topic of a group). The secret is `bot_token`.
@@ -743,6 +743,14 @@ routing rules for 5 seconds; a failed load is logged and the rule's own channels
 their rule is deleted (`rule_id` becomes null). Resolved incidents older than 400 days are pruned.
 
 Incident labels = series labels + rule `labels` + `alert.severity`, `alert.rule_name`.
+
+**Title (D-167).** `summary` is one English sentence, written when the incident opens, and notifications carry it. For the consoles the API also takes the incident apart, so
+that each can say it in the reader's language ("web-1: CPU 94% (limit 90%)"): `subject` is what it happened on, from the series' own labels, and `measure` is
+`{"metric", "aggregation", "operator", "unit"}` for `metric_threshold` and `apm` rules, `null` for the others. With `unit` `percent` the values are shares of one. Both
+are derived when an incident is read, so older incidents have them too.
+
+The incident page shows the rule's own evaluation history (§3.6) of the series with the threshold, from an hour before the incident opened. Its links carry the time: the logs of
+15 minutes before and after, and the host's inventory changes of the day before.
 
 ## 7. API roles
 

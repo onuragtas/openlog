@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'l10n/app_localizations.dart';
 import 'src/api/client.dart';
 import 'src/account.dart';
+import 'src/percent.dart';
 import 'src/sections.dart';
 import 'src/session.dart';
 import 'src/storage/token_store.dart';
@@ -91,6 +92,10 @@ class _OpenlogAppState extends State<OpenlogApp> {
       // The web app's tokens, not a generated palette: see src/ui/theme.dart.
       theme: openlogTheme(Brightness.light),
       darkTheme: openlogTheme(Brightness.dark),
+      builder: (context, child) {
+        percentLanguage = Localizations.localeOf(context).languageCode;
+        return child!;
+      },
       home: ListenableBuilder(
         listenable: _session,
         builder: (context, _) {

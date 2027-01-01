@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../kubernetes.dart';
+import '../percent.dart';
 import '../sections.dart';
 import '../usage.dart' show formatBytes;
 import '../session.dart';
@@ -1222,7 +1223,7 @@ Widget nodeCard(
         label: l.k8sCpu,
         value: cpu == null
             ? formatCores(n.cpuUsage)
-            : '${formatCores(n.cpuUsage)} · ${(cpu * 100).round()}%',
+            : '${formatCores(n.cpuUsage)} · ${formatPercent(cpu)}',
         emphasis: cpu != null && cpu >= 0.9 ? colors.destructiveText : null,
       ),
       (
@@ -1232,7 +1233,7 @@ Widget nodeCard(
             : memory == null
             ? formatBytes(n.memoryWorkingSet!)
             : '${formatBytes(n.memoryWorkingSet!)} · '
-                  '${(memory * 100).round()}%',
+                  '${formatPercent(memory)}',
         emphasis: memory != null && memory >= 0.9
             ? colors.destructiveText
             : null,

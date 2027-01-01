@@ -78,6 +78,14 @@ export interface IncidentFilter {
   severity?: string;
 }
 
+/** How many incidents are open and taken by nobody, for the menu. The counters of the list are of all incidents, so one row is enough. */
+export const openIncidentsQuery = () =>
+  queryOptions({
+    queryKey: ["alerts", "open-count"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/alerts/incidents", { params: { query: { state: "open", limit: 1 } }, signal })).counts.open,
+    refetchInterval: 30_000,
+  });
+
 /**
  * Incidents page by cursor and never by offset: one opening while you read would move every offset by one, and this list changes all the
  * time. A refresh refetches every page loaded so far from the first, so what is on the screen stays current as a whole.
@@ -164,6 +172,16 @@ export const alertEvaluationsQuery = (id: string, hours: number) =>
       return unwrap(await api.GET("/api/v1/alerts/rules/{id}/evaluations", { params: { path: { id }, query }, signal })) as AlertRuleEvaluations;
     },
     refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+/** The same around one incident: from a fixed moment to the end, or to now while it is open. */
+export const incidentEvaluationsQuery = (ruleId: string, from: number, to: number | null) =>
+  queryOptions({
+    queryKey: ["alerts", "evaluations", ruleId, "incident", from, to],
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET("/api/v1/alerts/rules/{id}/evaluations", { params: { path: { id: ruleId }, query: { from: String(from), to: String(to ?? Date.now()) } }, signal })) as AlertRuleEvaluations,
+    refetchInterval: to === null ? 60_000 : false,
     placeholderData: keepPreviousData,
   });
 

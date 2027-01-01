@@ -53,7 +53,8 @@ to the group itself.
 ## 4. Add the channel
 
 Open **Alerts → Channels → New channel** on the web, choose **Telegram**, and enter the token, the chat ID and, if you want one, the topic
-ID. Save it and press **Send test**. The mobile console shows the channel and can test it; channels are created on the web.
+ID. **Save and send a test** keeps the form open until the result is there, so that a wrong ID can be corrected. **Add a channel** in the form of an alert rule does
+the same beside the rule, which then uses the channel. The mobile console shows the channel and can test it; channels are created on the web.
 
 The token is stored encrypted and never shown again. To change it, edit the channel and enter the new one.
 
@@ -63,7 +64,7 @@ The channel now receives nothing until something points at it: select it in an a
 ## What arrives
 
 One message when an incident opens, when it is acknowledged, when it is still firing after the rule's reminder interval, and when it is
-resolved. Each carries the summary, severity, value and labels, and a link to the incident when `OPENLOG_PUBLIC_URL` is set.
+resolved. Each starts with `[openlog]`, so it stands out in a chat that other systems write to as well. It carries the summary, severity, value and labels, and a link to the incident when `OPENLOG_PUBLIC_URL` is set.
 
 Messages are plain text, because host and log content can appear in them and must not be read as formatting. Telegram still turns
 addresses and `@names` into links by itself, so treat a link inside a summary or a label with the same care as the host it came from. A text longer

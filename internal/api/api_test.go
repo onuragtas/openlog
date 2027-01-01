@@ -177,7 +177,10 @@ func TestEveryEndpointIsTenantScoped(t *testing.T) {
 		// Vulnerabilities (vulnerabilities.go, schema 0100_host_vulns, D-142)
 		"/api/v1/vulnerabilities",
 		"/api/v1/vulnerabilities?severity=critical",
+		"/api/v1/vulnerabilities?q=openssl",
 		"/api/v1/vulnerabilities/CVE-2026-0001",
+		"/api/v1/vulnerabilities/work",
+		"/api/v1/vulnerabilities/work/" + workID{kind: "update", ecosystem: "Debian:12", pkg: "openssl"}.String(),
 		"/api/v1/hosts/h1/vulnerabilities",
 		// Inventory changes (changes.go, schema 0105_inventory_changes, D-159)
 		"/api/v1/hosts/h1/changes?category=package&kind=changed&explained=false&q=ssh&sort=key",

@@ -113,7 +113,7 @@ export function HostsPage() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {h.os_description}
-                        <div className="font-mono text-xs opacity-70">{h.arch}</div>
+                        <div className="font-mono text-xs">{h.arch}</div>
                       </TableCell>
                       <TableCell label={t("hosts.columns.cpu")}>
                         <UsageBar label={t("hosts.columns.cpu")} share={h.usage?.cpu} />

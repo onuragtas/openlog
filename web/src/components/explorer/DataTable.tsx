@@ -129,7 +129,7 @@ export function DataTable<R extends { id: string; timestamp: string }>({
       return (
         <button
           type="button"
-          className="rounded-sm text-left font-mono text-xs whitespace-nowrap hover:underline pointer-coarse:py-1"
+          className="min-h-6 rounded-sm text-left font-mono text-xs whitespace-nowrap hover:underline pointer-coarse:py-1"
           onClick={(e) => {
             e.stopPropagation();
             onOpen(row);
@@ -144,8 +144,9 @@ export function DataTable<R extends { id: string; timestamp: string }>({
 
   return (
     <div ref={measureRef} className="text-sm">
-      <div ref={scrollRef} role="table" aria-label={ariaLabel} aria-rowcount={rows.length + 1} className="overflow-auto overscroll-contain" style={{ maxHeight }} data-testid="explorer-scroll">
-        <div style={{ minWidth: cards ? undefined : minWidth }}>
+      {/* The button for more rows scrolls with the table and is not a part of it. */}
+      <div ref={scrollRef} className="overflow-auto overscroll-contain" style={{ maxHeight }} data-testid="explorer-scroll">
+        <div role="table" aria-label={ariaLabel} aria-rowcount={rows.length + 1} style={{ minWidth: cards ? undefined : minWidth }}>
           {!cards && (
             <div role="rowgroup" className="sticky top-0 z-10 border-b bg-card">
               <div role="row" aria-rowindex={1} className="grid" style={{ gridTemplateColumns: template }}>
@@ -278,7 +279,7 @@ export function CellMenu({ column, label, value, actions, isColumn }: { column: 
           type="button"
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "inline-flex shrink-0 items-center rounded p-0.5 text-muted-foreground opacity-0 group-hover/cell:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100 pointer-coarse:p-1.5 pointer-coarse:opacity-100",
+            "inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded p-0.5 text-muted-foreground opacity-0 group-hover/cell:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100 pointer-coarse:p-1.5 pointer-coarse:opacity-100",
             open && "opacity-100",
           )}
           aria-label={t("explorer.cell.menu", { key: label })}
@@ -330,7 +331,7 @@ function ColumnMenu({ name, canLeft, canRight, onMove, onRemove }: { name: strin
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className="ml-auto inline-flex shrink-0 items-center rounded p-0.5 hover:bg-accent hover:text-foreground pointer-coarse:p-2" aria-label={t("logsExplorer.columns.menu", { name })} draggable={false}>
+        <button type="button" className="ml-auto inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded p-0.5 hover:bg-accent hover:text-foreground pointer-coarse:p-2" aria-label={t("logsExplorer.columns.menu", { name })} draggable={false}>
           <MoreHorizontal className="size-3.5" aria-hidden="true" />
         </button>
       </Popover.Trigger>

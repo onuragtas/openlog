@@ -75,13 +75,14 @@ test("fleet: policy change starts a rollout that progresses; pause, resume, roll
   await page.getByRole("heading", { name: "Fleet", exact: true }).scrollIntoViewIfNeeded();
   await shot(page, "fleet-dark");
   await page.getByLabel("Language").selectOption("tr");
-  await expect(page.getByRole("heading", { name: "Filo", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Agent'lar", level: 1 })).toBeVisible();
   await shot(page, "fleet-tr", false);
 });
 
 test("fleet: viewers cannot change the policy", async ({ page }) => {
   await signIn(page, "/fleet");
   await page.getByLabel("Organization", { exact: true }).selectOption({ label: "Staging" });
+  await page.getByRole("button", { name: "Administration" }).click();
   await page.getByRole("link", { name: "Fleet" }).click();
   await expect(page.getByText("Only admins can change the update policy and rollouts.")).toBeVisible();
   await expect(page.getByLabel("Waves (%)")).toBeDisabled();

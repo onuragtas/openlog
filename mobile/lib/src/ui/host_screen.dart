@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
 import '../discovery.dart';
+import '../percent.dart';
 import '../roles.dart';
 import '../sections.dart';
 import '../security_sensor.dart';
@@ -56,10 +57,7 @@ class _HostScreenState extends State<HostScreen> {
     if (can(widget.session.me?.role, 'security.read')) {
       _sensor = SecuritySensorController(widget.sections.client, widget.hostId);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _c.refresh();
-      _sensor?.refresh();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _c.refresh());
   }
 
   @override
@@ -91,8 +89,12 @@ class _HostScreenState extends State<HostScreen> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final u = host.usage;
+    final identity = _c.identity;
+    final attention =
+        identity != null &&
+        hostIdentityNeedsAttention(identity.mode, identity.host);
 
-    String pct(double? v) => v == null ? '-' : '${(v * 100).round()}%';
+    String pct(double? v) => v == null ? '-' : formatPercent(v);
     Color? hot(double? v) => v != null && v >= 0.9
         ? severityTextColor(context, SeverityLevel.critical)
         : v != null && v >= 0.75
@@ -146,6 +148,11 @@ class _HostScreenState extends State<HostScreen> {
           Text(host.arch, style: muted),
           Text(l.hostAgent(host.agentVersion), style: muted),
           Text(relativeTimeOf(l, host.lastSeen), style: muted),
+          // All is well: a word is enough.
+          if (identity != null &&
+              !attention &&
+              identity.mode != HostIdentityMode.off)
+            HostIdentityMark(mode: identity.mode, host: identity.host),
         ],
       ),
 
@@ -173,7 +180,7 @@ class _HostScreenState extends State<HostScreen> {
           ],
         ),
 
-      if (_c.identity case final identity?)
+      if (identity != null && attention)
         DetailSection(
           key: const Key('host-identity'),
           title: l.identityTitle,
@@ -229,7 +236,9 @@ class _HostScreenState extends State<HostScreen> {
                 hostName: host.hostName,
               ),
             ),
-            if (_sensor case final sensor? when sensor.offered)
+            // With a sensor or without one: rules and scans find things on any
+            // host.
+            if (_sensor case final sensor?)
               (
                 'host-open-security',
                 l.hostTabSecurity,

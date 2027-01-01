@@ -123,14 +123,16 @@ export function HostIdentitySection({ canManage }: { canManage: boolean }) {
                 <details open={state === "pending"}>
                   <summary className="cursor-pointer">
                     <span className="inline-flex max-w-[95%] flex-wrap items-center gap-2 align-top">
-                      <Link to="/hosts/$hostId" params={{ hostId: h.host_id }} className="font-medium break-all hover:underline">
-                        {h.host_name || h.host_id}
-                      </Link>
+                      <span className="font-medium break-all">{h.host_name || h.host_id}</span>
                       <HostIdentityBadge verdict={hostIdentityVerdict(mode, h, now)} />
                       {h.host_name && <span className="font-mono text-[11px] break-all text-muted-foreground">{h.host_id}</span>}
                     </span>
                   </summary>
-                  <div className="mt-3">
+                  <div className="mt-3 flex flex-col gap-2">
+                    {/* Not in the summary: a link inside a control is one a keyboard cannot tell apart from it. */}
+                    <Link to="/hosts/$hostId" params={{ hostId: h.host_id }} className="w-fit text-xs text-primary hover:underline">
+                      {t("hosts.open", { name: h.host_name || h.host_id })}
+                    </Link>
                     <HostIdentityDetails host={h} canManage={canManage} />
                   </div>
                 </details>

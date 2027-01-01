@@ -36,7 +36,7 @@ O zamana kadar agent verisini disk buffer'ında tutar ve onaydan sonra gönderir
 openlog'da girdiğin entegrasyon parolaları yalnızca onayladığın host'lara gönderilir. Bu kuraldan sonra eklenen bir host, entegrasyonu
 ayarladığın yerde "Parolalı ayarlar bu host'a henüz gönderilmiyor" der.
 
-1. Host'u aç: **Genel bakış → Host kimliği → Anahtar ayrıntıları**.
+1. Sunucuyu açın: **Genel bakış → Sunucu kimliği → Anahtar ayrıntıları**. Kart, karar bekleyen bir şey varken görünür; yoksa durumu sunucu adının yanındaki rozet söyler.
 2. Makinede `sudo openlog-infra-agent -identity` çalıştır ve parmak izini karşılaştır.
 3. **Host'u onayla**'yı seç. Parolalar sonraki sync'lerden biriyle gider.
 

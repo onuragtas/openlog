@@ -66,6 +66,37 @@ String _keyStatus(L l, String status) => switch (status) {
   _ => status,
 };
 
+/// Whether somebody has to look: another key wants to be this host, its own was
+/// taken away, its data fails the check, or its passwords wait for an approval.
+bool hostIdentityNeedsAttention(
+  HostIdentityMode mode,
+  HostIdentityHost? host,
+) => switch (hostIdentityVerdict(mode, host, DateTime.now())) {
+  HostIdentityVerdict.pending ||
+  HostIdentityVerdict.revoked ||
+  HostIdentityVerdict.failing => true,
+  _ => mode != HostIdentityMode.off && host?.passwordsAllowed == false,
+};
+
+/// The verdict as one word, for a page where all is well.
+class HostIdentityMark extends StatelessWidget {
+  const HostIdentityMark({super.key, required this.mode, required this.host});
+
+  final HostIdentityMode mode;
+  final HostIdentityHost? host;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final verdict = hostIdentityVerdict(mode, host, DateTime.now());
+    return Tag(
+      key: const Key('host-identity-mark'),
+      label: '${l.identityTitle}: ${hostIdentityLabel(l, verdict)}',
+      level: _level(verdict),
+    );
+  }
+}
+
 /// One host's identity: the verdict in words, its key, the other keys that
 /// signed for it and the requests that failed a check.
 class HostIdentityView extends StatelessWidget {
