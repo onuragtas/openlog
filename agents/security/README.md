@@ -1,7 +1,7 @@
 # openlog-security-agent
 
-Optional security sensor for Linux hosts. It reports to openlog when files that decide who can get in change (SSH keys, `sshd`, PAM, sudo, cron, systemd, preloaded libraries, setuid programs), which programs are started and which connections they open. openlog
-compares with what it knew and opens findings.
+Optional security sensor for Linux hosts. It reports to openlog when files that decide who can get in change (SSH keys, `sshd`, PAM, sudo, cron, systemd, preloaded libraries, setuid programs), which programs are started and which connections they open, and what is unsafe about
+how the host is set up (databases without a password, SSH, sudo, backups, web shells...). openlog compares with what it knew and opens findings.
 
 - Reads and never writes, listens on nothing, takes no commands.
 - Sends hashes, owners, modes and key fingerprints, never contents. Command lines are masked on the host.
@@ -19,7 +19,9 @@ test/run.sh kernel                               # the eBPF programs in the Dock
 test/run.sh up                                   # a throwaway backend
 test/run.sh scenarios debian:bookworm-slim       # harmless attacks, and how long each took to become a finding
 test/run.sh upgrade debian:bookworm-slim         # an ordinary upgrade must raise nothing
+test/run.sh posture debian:bookworm-slim         # a wrong setting and a decoy become findings, and the setting closes when it is put right
 test/run.sh down
+test/checks.sh debian:12                         # the checks of the setup on a real installation: nothing at first, everything that is wrong, nothing again
 ```
 
 `test/run.sh` explains what a container cannot show.

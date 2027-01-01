@@ -1,0 +1,21 @@
+title: Service that keeps restarting
+id: openlog.posture-service-restarts
+status: stable
+description: >-
+  systemd starts this service again and again, or has given up on it. It is down most of the time, and its messages push others out of the log.
+level: medium
+tags: [attack.impact, attack.t1489]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: service_restarts}
+  condition: selection
+falsepositives:
+  - A service that is meant to end and be started again. Use a timer for it.
+openlog:
+  finding: 'Service keeps restarting: {Object}'
+  item: '{Object}'
+  remediation: >-
+    journalctl -u shows why it ends. Often a file is missing or something it needs does not run.
+  tests:
+    - {expect: match, event: {State: service_restarts, Object: 'shop.service'}}
+    - {expect: clean, event: {State: reboot_pending, Object: x}}

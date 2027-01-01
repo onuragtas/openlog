@@ -4,13 +4,13 @@
 başlatıldığını ve hangi bağlantıların açıldığını bildirir. Karşılaştıran, kuralları uygulayan ve [bulgu](security.md) açan openlog'dur. Kurulumu [rehberdedir](../guide/security-sensor.md).
 
 Bu dosya `openlog.security.*` olayları, `security_sensors`, `security_sensor_streams`, `security_file_*`, `security_outbound_*`,
-`ingest_liveness` (`0115_security_sensor.sql`) ve `security_events` (`0107_security_sensor.sql`) tabloları ile `/api/v1/security/sensors`, `/events` ve
+`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`) ve `security_events` (`0107_security_sensor.sql`) tabloları ile `/api/v1/security/sensors`, `/events` ve
 `/outbound` API'si için bağlayıcıdır. Agent ve backend olay tiplerini paylaşır: `libs/release/sensorevent` Go paketi.
 
 ## 1. Ne içindir, ne değildir {#_1-what-it-is-for-and-what-it-is-not}
 
 - **Yalnız okur.** Port dinlemez, komut almaz, hiçbir şeyi engellemez. openlog ona bir şey yaptıramaz.
-- **İçerik göndermez:** dosyanın hash'ini, sahibini ve iznini, SSH anahtarının parmak izini ve seçeneklerini gönderir. Komut satırları sunucuda, infra agent ile aynı kodla (`libs/release/mask`) maskelenir; bu kod sırrın biçimini arar,
+- **İçerik göndermez:** dosyanın hash'ini, sahibini ve iznini, SSH anahtarının parmak izini ve seçeneklerini, sunucunun ayarlarında neyin yanlış olduğunu (§10) gönderir. Komut satırları sunucuda, infra agent ile aynı kodla (`libs/release/mask`) maskelenir; bu kod sırrın biçimini arar,
   sıradan bir kelimeye benzeyeni bulamaz.
 - Dinlenen portlar, hesaplar ve paketler infra agent'tan gelir ([envanter değişiklikleri](api.md)), ikinci kez toplanmaz.
 - Yalnız Linux. Aynı sunucuda `openlog-infra-agent` gerekir; onun host id'sini, anahtarını, lisans anahtarını ve endpoint'ini kullanır.
@@ -26,7 +26,7 @@ Kendi kullanıcısı (`openlog-security`), kendi systemd birimi ve dört yetkisi
 | `CAP_BPF`, `CAP_PERFMON` | §5'teki iki programı yüklemek |
 
 Kendi state dizini dışında her şey salt okunur bağlanır; `/etc/shadow` okunamaz; systemd destekliyorsa (249 ve sonrası) port açması reddedilir. Ele geçirilmesi **zararsız değildir**: onu kontrol eden, sunucunun geri kalan her
-dosyasını okuyabilir. Başlattığı program (`rpm`) bu yetkilerin hiçbirini almaz.
+dosyasını okuyabilir. Başlattığı programlar (`rpm`, `systemctl show`) bu yetkilerin hiçbirini almaz.
 
 `PrivateTmp` bilerek kapalıdır: setuid'li shell kopyası sunucunun `/tmp` ve `/dev/shm` dizinlerine konur.
 
@@ -39,6 +39,8 @@ Olaylar `POST /v1/logs` ile giden OTLP log kayıtlarıdır; `event.name` `openlo
 | `status` | 60 saniyede bir ve sensörle ilgili bir şey değişince: sürüm, neyi izlediği, kaybolan olaylar, kuyruk, CPU ve bellek. Kuyruğu beklemez |
 | `files` | başlangıçta ve 6 saatte bir her kategorinin tam raporu; değişiklikler hemen |
 | `process`, `connection` | eşit olanların ilki hemen; sonraki 5 dakikadakiler `count` ile tek olay |
+| `posture` | §10'daki bir denetimin sonucu: değişince ve 6 saatte bir |
+| `decoy` | bir yem dosya açıldı (§10); dosya başına dakikada en çok bir |
 
 **Her istek** [host-identity.md](host-identity.md) §2'deki gibi host'un anahtarıyla **imzalanır**. Ingest bu olayları her modda yalnız kimliği kanıtlanmış host'tan alır: imzasızlar
 `403` ile reddedilir, neden `Openlog-Host-Identity-Refused` header'ındadır. Host kimliği `off` ise neden `identity_off` olur; sensör olaylarını saklar ve yeniden dener. Processor kanıtı bir kez daha kontrol eder ve böyle bir olayı asla log satırına çevirmez.
@@ -102,6 +104,7 @@ Kurallar `logsource.category` taşıyan [Sigma kurallarıdır](security.md#_4-ru
 | `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (herkese açık bir listedeki adres için `c2`, `hijacked`, `tor`; [security.md](/tr/contracts/security) §13) |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `many`), `Detail`, `Package`, `Owner`, `Mode`, `User` |
 | `host_state` | `State`, `Reason`, `Detail`; yalnız yerleşik kurallar |
+| `posture` | `Check`, `State`, `Object`, `Reason`; yalnız yerleşik kurallar (§10) |
 
 Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate` yoktur, 4 karakterlik metin şartı aranmaz, örnekler `event: {Image: /bin/sh, …}` biçimindedir.
 
@@ -140,7 +143,7 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 
 | Endpoint | Ne |
 |---|---|
-| `GET /security/sensors`, `GET /security/sensors/{host_id}` | sensörler; biri, dosyalarıyla |
+| `GET /security/sensors`, `GET /security/sensors/{host_id}` | sensörler; biri, dosyaları ve `checks` ile, §10'un sonuçları |
 | `DELETE /security/sensors/{host_id}` | bilerek kaldırılan sensörü unut; yoksa sonsuza dek susmuş görünür |
 | `POST /security/sensors/{host_id}/baseline` | sonraki tam rapor yeni durumdur; yeniden kurulan host için |
 | `GET /security/events?host_id=` | süreçler ve bağlantılar, 30 gün saklanır |
@@ -159,11 +162,13 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 |---|---|
 | `OPENLOG_ENDPOINT`, `OPENLOG_LICENSE_KEY` | `/etc/openlog-infra-agent/config.yaml` içindekiler (`OPENLOG_INFRA_CONFIG`) |
 | `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
+| `OPENLOG_SECURITY_CHECKS` §10'daki denetimler | `true` |
+| `OPENLOG_SECURITY_DECOYS` yem dosyalar (§10), virgülle ayrılmış mutlak yollar, en çok 50 | yok |
 | `OPENLOG_SECURITY_QUEUE_MB` | `64` |
 | `OPENLOG_SECURITY_CPU_PERCENT` | `2` |
 | `OPENLOG_STATE_DIR`, `OPENLOG_IDENTITY_DIR`, `OPENLOG_INFRA_RUNTIME_DIR`, `OPENLOG_LOG_LEVEL` | `/var/lib/openlog-security-agent`, `/var/lib/openlog-infra-agent/identity`, `/run/openlog-infra-agent`, `info` |
 
-`openlog-security-agent -self-test` hangi anahtarla imzaladığını ve bu kernel'in neye izin verdiğini söyler.
+`openlog-security-agent -self-test` hangi anahtarla imzaladığını ve bu kernel'in neye izin verdiğini söyler. `-checks` §10'daki denetimleri bir kez çalıştırıp neyin bildirileceğini yazar; hiçbir şey göndermez.
 
 ## 9. Ne test edildi, ne edilmedi {#_9-what-was-tested-and-what-was-not}
 
@@ -184,3 +189,93 @@ bulgularına bakar.
 
 **Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
 dosyalı büyük bir sunucu; `security_agent.mode: auto` ile ilk kurulum (güncelleme, systemd altında `agents/infra/test/update/component.sh` ile denenir). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.
+
+### §10'daki denetimler {#the-checks-of-§10}
+
+`agents/security/test/checks.sh` onları systemd ve Docker olan container'larda, paketteki servis gibi (kullanıcısı, yetkileri ve sandbox'ıyla) çalıştırır; `run.sh posture` gerçek bir backend'den geçirir. Son çalıştırma 2027-01-01 (arm64, kernel 7.2):
+
+| Test | Ubuntu 22.04 | Ubuntu 24.04 | Debian 12 |
+|---|---|---|---|
+| Dağıtımın OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB ve Docker paketleri, 7 resmi image | hiçbir şey bildirilmedi, her denetim çalıştı | aynı | aynı |
+| yanlış olan 23 şey | her biri bildirildi | her biri bildirildi | her biri bildirildi |
+| hepsi düzeltildi | geriye bir şey kalmadı | geriye bir şey kalmadı | geriye bir şey kalmadı |
+
+Rocky Linux 9'da paketlerle karşılaştırma iki yönde de, systemd olmadan denendi. **Gerçek bir kurulumda denenmeyenler:** kernel modülleri (yalnız birim testi), Elasticsearch, OpenSearch ve Memcached (cevapları birim testinde yazılıdır), Docker dışındaki runtime'lar, milyonlarca dosyalı bir sunucu ve işletim sistemi bitiş listesinin
+her sürümün gerçek host'uyla karşılaştırılması.
+
+## 10. Sunucunun ayarları (D-172) {#_10-how-the-host-is-set-up-d-172}
+
+§4 ve §5 ne olduğunu bildirir. Bu denetimler şu anda neyin güvensiz olduğunu bildirir. Yanlış olan şey bir **durum bulgusudur**: aynı denetimin sonraki sonucunda yoksa kendiliğinden kapanır ve diğerleri gibi kabul
+edilebilir.
+
+| Denetim | Bulgu | Önem |
+|---|---|---|
+| `databases` saatte bir | `openlog.posture-database-exposed`: başka makinelerin ulaşabildiği (Docker'ın yayınladığı portlar dahil) ve parola sormayan Redis, Valkey, MongoDB, PostgreSQL, MySQL, MariaDB, Elasticsearch, OpenSearch, ClickHouse ya da Memcached | kritik |
+| `ssh` saatte bir | `openlog.posture-ssh-root` PermitRootLogin yes · `-ssh-password` parola kabul ediliyor · `-ssh-partly` bunlardan biri bir `Match` bloğunda | yüksek, orta, düşük |
+| `sudo` saatte bir | `openlog.posture-sudo-nopasswd`: root olarak `NOPASSWD: ALL` ya da `!authenticate` | yüksek |
+| `secrets` saatte bir | `openlog.posture-secret-arguments`: 10 dakikadır çalışan bir programın argümanlarında parola ya da token var | yüksek |
+| `packages` 6 saatte bir | `openlog.posture-package-file`: sshd, sudo, PAM, libc, coreutils, procps, systemd… programı ya da kütüphanesi paketinin kurduğu değil · `-pam-unowned`: hiçbir paketin kurmadığı PAM modülü | kritik |
+| `kernel` saatte bir | `openlog.posture-kernel-module`: kernel'in dışından ve hiçbir paketten gelmeyen modül · `-kernel-hidden`: böyle birinin izi var, kendisi görünmüyor | yüksek |
+| `container_code` 6 saatte bir | `openlog.posture-container-code`: başladıktan sonra çalışan bir container'a yazılan kod | yüksek |
+| `webshells` 6 saatte bir | `openlog.posture-webshell`: web dizinlerinde webshell; `/tmp`, `/var/tmp`, `/dev/shm` içinde bunlar ve ters kabuklar; sunucuda ve container'larda, volume'lar dahil | kritik |
+| `backups` saatte bir | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: 7 günden uzun süredir veri tutan veritabanı var, yedeğe benzeyen bir şey yok | yüksek · orta |
+| `services` saatte bir | `openlog.posture-service-restarts`: son bakıştan beri systemd'nin 10 kez yeniden başlattığı ya da vazgeçtiği servis | orta |
+| `reboot` saatte bir | `openlog.posture-reboot`: kurulu bir güncelleme yeniden başlatmayı bekliyor. Eksik güncellemeler zafiyet listesindedir | düşük |
+| `decoys` anında | `openlog.posture-decoy-read`, bir olay · `-decoy-missing` | kritik, orta |
+
+İki bulgu daha envanterden gelir ve sensör istemez: `openlog.host-os-unsupported` (yüksek), güvenlik güncellemesi almayan sürüm; `openlog.host-os-extended` (orta), yalnız abonelikle alan sürüm. Tarihler
+`internal/security/eol.go` dosyasındadır, endoflife.date'ten alındı ve okundukları gün yazılıdır; openlog kimseye sormaz. Listede olmayan sürüm değerlendirilmez. Son 26 saatte envanter gönderen host'lar için saatte bir bakılır.
+
+Kritik olanlar hemen gönderilir ([security.md](security.md#_6-notifications)).
+
+### Nasıl doğru kalır {#how-it-stays-true}
+
+- **Çalışmayan denetim hiçbir şeyi kapatmaz**, susan sensör de. Bir sonuç yalnız her şeye bakıldıysa `complete` taşır. Yoksa `error` taşır; host sayfası bunu "Çalışmadı" diye gösterir. Cevap vermeyen tek bir veritabanı
+  önceki durumunu korur. Paket yöneticisi çalışırken `packages` bekler.
+- **Sonuçlar saklandıkları sırayla uygulanır.** Geç gelen ya da yeniden okunan eski bir sonuç bir şey değiştirmez.
+- **Farklı sürümler:** eski sunucu olayları saklar, bir şey yapmaz. Yeni sensörün, sunucunun tanımadığı denetimi ya da durumu yok sayılır. Eski sensörden sonuç gelmeyen sunucu, sonuç olmadığını gösterir.
+- **Sunucudan sır çıkmaz.** Sırrın yalnız programı ve seçeneğinin adı gönderilir; yapılandırma dosyasından hiçbir satır gönderilmez.
+- **İstisnalar** her bulgununkiyle aynıdır. Öğe, şeyin adını söyler; değişen bir yaş, sayı ya da adres taşımaz.
+
+### Sıradan bir kurulum ne bildirir {#what-an-ordinary-installation-reports}
+
+Hiçbir şey. Ubuntu 22.04, 24.04 ve Debian 12'nin; dağıtımın OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB ve Docker paketleri ve container'daki resmi image'larla temiz olduğu test edilir (§9). Denetim denetim nedenleri:
+
+| Denetim | Neden temiz |
+|---|---|
+| `databases` | Paketler `127.0.0.1`'de dinler. Resmi image'lar parola sorar ya da portları yayınlanmaz. Yalnız sunucunun ve container'larının ulaştığı veritabanı bulgu değil nottur |
+| `ssh` | Hiçbiri PermitRootLogin yazmaz; varsayılan yalnız anahtardır. **Parola, sshd'nin kendi varsayılanıyla kabul edilir.** Buna kimse karar vermediği için nottur; `yes` yazan yapılandırma bulgudur. Ubuntu kurulumu, parolayla giriş işaretlendiyse `yes` yazar |
+| `sudo` | `sudo` grubundakilere parolası sorulur. cloud-init'in açtığı hesabın (`90-cloud-init-users`) sorulacak parolası yoktur ve nottur |
+| `secrets` | Dağıtımın hiçbir servisi sırrı böyle almaz. Dosya, değişken ve anahtarlar değerden ayrılır |
+| `packages` | Eksik ya da başka yere alınmış (divert) dosyalar ve yapılandırma dosyaları bulgu değildir |
+| `kernel` | Yalnız imzasız ya da kernel'in parçası olmayan modüller sayılır; paketten gelen ya da DKMS'in paketten derlediği modül nottur |
+| `container_code` | Image'ın başlangıç betiğinin, container oluşturulduktan ya da başladıktan sonraki 5 dakikada yazdıkları sayılmaz. Cache'ler, derlenmiş şablonlar, geçici dizinler ve volume'lar da sayılmaz |
+| `webshells` | Kalıplar, istekten gelen bir komut ya da iki kez paketlenmiş kod ister |
+| `backups` | Dağıtımın kendi veritabanının kopyaları (`dpkg-db-backup`) dışarıda bırakılır. Yeni veritabanının 7 günü vardır. Elle alınmış yedeğin ritmi yoktur ve eskimez |
+| `services`, `reboot`, `decoys` | Yeniden başlayan, bekleyen ya da adı yazılan bir şey yoktur |
+
+### Sunucuda ne yapar {#what-it-does-on-the-host}
+
+- Dosyaları, `/proc` ve `/sys`'i okur; `systemctl show` ve RPM sistemlerinde `rpm -q` çalıştırır. Yeni yetki gerekmez.
+- **Redis, Valkey, Memcached, Elasticsearch, OpenSearch ve ClickHouse'a sorulur**, çünkü parola isteyip istemedikleri dışarıdan yapılandırmalarında görünmez: örneğin Redis kendi komut satırının üzerine yazar. Soru, kimlik bilgisi olmadan `PING`, `version`, `GET /` ya da `SELECT 1`'dir
+  ve yalnız başka makinelerin ulaşabildiği bir adreste sorulur. Diğerleri yapılandırmalarından değerlendirilir.
+- Container'ların yazılabilir katmanları `/proc` ve Docker'ın kendi dosyalarıyla bulunur. Docker soketine dokunulmaz.
+- Bütün denetimler tek thread'de art arda çalışır; bu thread, sensörün geri kalanının bıraktığı kadar, bir CPU'nun %0,1'i ile %0,3'ü arasını alır. En uzunu `packages`'tır: birkaç dakika ile yarım saat arası.
+
+### Yem dosyalar {#decoy-files}
+
+Yem, kimsenin açmak için nedeni olmayan, sızan birinin bakacağı yerde duran bir dosyadır: eski parolalar, bir anahtarın kopyası. Açılması kritik bulgudur. **Adlarını sunucuda**, `OPENLOG_SECURITY_DECOYS` içinde yazın ve dosyaları kendiniz oluşturun. Konsolda ayarı yoktur, çünkü
+sensör openlog'dan talimat almaz (§1); sunucudaki bir liste talimat olurdu.
+
+- Yemleri her dosyayı açan yedeklerin ve virüs tarayıcılarının dışında bırakın. Sensör hiçbirini açmaz.
+- Kernel dosyanın açıldığını söyler, kimin açtığını söylemez. Kanıt, önceki 10 saniyede başlatılan ve komut satırında dosyanın adı geçen programları gösterir. Bununla ve sunucunun süreçleriyle (§5) çoğu zaman anlaşılır.
+- Sensörün kendisinin okuduğu bir dizindeki dosya (örneğin `/etc/sudoers.d`) yem olamaz; denetim bunu söyler.
+
+### Neyi göremez {#what-it-cannot-see}
+
+- Güvenlik duvarını: her adreste dinleyen veritabanı, sunucunun önünde bir şey portu kapatsa da bildirilir.
+- Resmi image'ın boş parolayla kurmadığı bir MySQL ya da MariaDB'deki parolasız hesapları; bunun için hesap gerekirdi. Docker dışındaki bir runtime'ın yayınladığı portları.
+- Paket veritabanını, sensörü ya da sonuçlarını da değiştiren bir root kullanıcıyı.
+- Depolaması overlayfs olmayan container'ların yazdıklarını; o zaman denetim çalışmamıştır. Alpine'da `dpkg` de `rpm` de olmadığı için `packages` çalışmaz.
+- Başka bir makinenin ya da sağlayıcının aldığı yedeği ve bir yedeğin geri yüklenip yüklenemediğini.
+- Sıradan koda benzeyen bir webshell'i. Kalıplar bilerek azdır.

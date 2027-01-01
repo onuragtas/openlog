@@ -1,0 +1,22 @@
+title: Updates wait for a restart
+id: openlog.posture-reboot
+status: stable
+description: >-
+  An update of the kernel or of a central library is installed and not in use: the old one runs until the host is restarted, with the flaws that were
+  fixed.
+level: low
+tags: [attack.privilege_escalation, attack.t1068]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: reboot_pending}
+  condition: selection
+falsepositives:
+  - Hosts with live patches, which fix the running kernel.
+openlog:
+  finding: 'Updates wait for a restart'
+  item: '{Object}'
+  remediation: >-
+    Plan a restart.
+  tests:
+    - {expect: match, event: {State: reboot_pending, Object: 'host'}}
+    - {expect: clean, event: {State: service_restarts, Object: x}}

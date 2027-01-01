@@ -1,6 +1,6 @@
 # 12 — Güvenlik izleme
 
-Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165. Bulgu bağlamı, adres bilgisi, saldırı grubu ve Telegram düğmeleri: D-174.
+Durum: **uygulandı** (2027-01-01, D-157). Faz 1–7 uygulandı: D-158 (Telegram), D-159 (değişiklik geçmişi), D-160 (host kimliği), D-161 (bulgular), D-162 (tarayıcı), D-163 (sensör), D-164 (APM ekleri); zafiyet eşleme D-165. Bulgu bağlamı, adres bilgisi, saldırı grubu ve Telegram düğmeleri: D-174. Sunucu ayarlarının denetimi D-172.
 
 ## Amaç
 
@@ -133,6 +133,8 @@ Yeni, isteğe bağlı bileşen: `openlog-security-agent` (`agents/security`). Ay
 - Dış bağlantı izin listesi: 7 gün öğrenir, sonra taslak önerir. Kabuk, yorumlayıcı ve indirme araçları otomatik eklenmez.
 - Olay önce diske yazılır, sunucu onaylayınca silinir. Kuyruk taşarsa kaç olayın kaybolduğu bildirilir.
 - Kaynak sınırı: < %2 CPU, < 100 MB. Aşılırsa hacmi düşürür ve bunu bulgu olarak söyler.
+
+- Ayar denetimleri (D-172): parolasız veritabanı, SSH, sudo, sırlar, paket bütünlüğü, kernel modülü, container'a yazılan kod, webshell, yedek, yeniden başlayan servis, yem dosya. Durum bulgusudur, düzelince kapanır.
 
 **Kabul:** Debian/Ubuntu'da her yerleşik saldırı senaryosu 60 saniye içinde bulgu açar; ağ kesintisinde olay kaybolmaz.
 

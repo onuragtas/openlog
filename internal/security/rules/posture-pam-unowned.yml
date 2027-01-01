@@ -1,0 +1,22 @@
+title: Sign-in module no package installed
+id: openlog.posture-pam-unowned
+status: stable
+description: >-
+  A PAM module lies in the system's directory, and no package installed it. Such a module sees every password and can let anybody in.
+level: critical
+tags: [attack.persistence, attack.credential_access, attack.t1556.003]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: pam_module_unowned}
+  condition: selection
+falsepositives:
+  - Modules for a second factor or a directory service that were built from source.
+openlog:
+  finding: 'Sign-in module no package installed: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Find out who put it there and which file in /etc/pam.d names it. If nobody knows, treat the host as taken over and change the passwords that were
+    typed on it.
+  tests:
+    - {expect: match, event: {State: pam_module_unowned, Object: '/usr/lib/security/pam_x.so'}}
+    - {expect: clean, event: {State: package_file_modified, Object: x}}

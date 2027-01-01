@@ -209,7 +209,7 @@ func (s *Store) SaveRule(ctx context.Context, orgID, id, src string, create bool
 	if !create && r.ID != id {
 		return nil, invalid("id", "cannot change: findings are kept by rule id")
 	}
-	if r.Category == CategoryHostState || r.Category == CategorySignIn || r.Category == CategoryCheckState {
+	if r.Category == CategoryHostState || r.Category == CategorySignIn || r.Category == CategoryCheckState || r.Category == CategoryPosture {
 		return nil, invalid("logsource.category", "%s is evaluated by the built-in rules only", r.Category)
 	}
 	now := s.clock()

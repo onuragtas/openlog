@@ -8,6 +8,7 @@
 #   agents/security/test/run.sh outage IMAGE       attacks while openlog cannot be reached, the sensor killed in between; every one must arrive afterwards
 #   agents/security/test/run.sh load IMAGE [CPU]   200 programs a second for 8 minutes: what the sensor uses, and whether it says what it gave up
 #   agents/security/test/run.sh unit IMAGE PACKAGE the packaged service under systemd with its sandbox, in a container that runs systemd
+#   agents/security/test/run.sh posture IMAGE      a wrong setting and a decoy file that is opened become findings; put right, the setting's finding closes
 #   agents/security/test/run.sh down               remove everything this script started
 #
 # Needs Docker and Go. The containers are --privileged, because the sensor loads eBPF programs, and have a PID namespace of their own: the sensor in them reports
@@ -87,7 +88,8 @@ host() {
 start() {
 	docker exec -d "$1" sh -c 'mkdir -p /run/openlog-infra-agent; exec /work/openlog-infra-agent -config /etc/openlog-infra-agent/config.yaml >/var/log/infra.log 2>&1'
 	# The user and the capabilities of the systemd unit; without systemd the rest of its sandbox is not there.
-	docker exec -d -e "OPENLOG_SECURITY_CPU_PERCENT=${CPU:-}" "$1" sh /test/inside.sh sensor
+	docker exec -d -e "OPENLOG_SECURITY_CPU_PERCENT=${CPU:-}" -e "OPENLOG_SECURITY_DECOYS=${DECOYS:-}" \
+		-e "OPENLOG_SECURITY_CHECKS=${CHECKS:-}" "$1" sh /test/inside.sh sensor
 }
 
 host_id() { docker exec "$1" cat /run/openlog-infra-agent/host-id; }
@@ -223,6 +225,33 @@ outage() {
 	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
 }
 
+posture() {
+	build
+	local c id from
+	c=$(host "$1")
+	docker exec "$c" sh /test/inside.sh wrong_setup
+	DECOYS=/root/old-passwords.txt start "$c"
+	for _ in $(seq 60); do docker exec "$c" test -s /run/openlog-infra-agent/host-id && break; sleep 1; done
+	id=$(host_id "$c")
+	baseline "$id"
+	wait_sql 240 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.posture-sudo-nopasswd' AND status = 'open'" || die "the setting is no finding"
+	# Comparing the system's programs with their packages is the last one and takes minutes, because the checks get 0.3% of a CPU.
+	wait_sql 1500 "SELECT 1 FROM security_posture WHERE host_id = '$id' HAVING count(*) = 12" || die "not every check reported"
+	docker exec "$c" sh /test/inside.sh usage | sed -n 1p
+	sql "SELECT check_name, complete_at IS NOT NULL, error FROM security_posture WHERE host_id = '$id' ORDER BY 1"
+	from=$(date +%s)
+	docker exec "$c" cat /root/old-passwords.txt >/dev/null
+	wait_sql 60 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.posture-decoy-read' AND kind = 'event'" || die "the decoy was opened and nobody said so"
+	echo "ok    $(($(date +%s) - from))s  decoy opened -> openlog.posture-decoy-read"
+	sql "SELECT 'evidence: ' || (evidence->0->>'text') FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.posture-decoy-read'"
+	docker exec "$c" sh /test/inside.sh right_setup # the checks run again when the sensor starts
+	DECOYS=/root/old-passwords.txt start "$c"
+	wait_sql 240 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.posture-sudo-nopasswd' AND status = 'resolved' AND resolve_reason = 'fixed'" || die "the setting was put right and the finding is open"
+	echo "ok    the finding closed by itself"
+	findings "$id"
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+}
+
 load() {
 	local c id
 	ready "$1"
@@ -274,10 +303,11 @@ up) up ;;
 scenarios) scenarios "${2:?image}" ;;
 upgrade) upgrade "${2:?image}" ;;
 outage) outage "${2:?image}" ;;
+posture) posture "${2:?image}" ;;
 load) CPU=${3:-} load "${2:?image}" ;;
 unit) unit "${2:?image}" "${3:?package}" ;;
 findings) sql "SELECT subject_name, severity, rule_id, item, title, status FROM security_findings ORDER BY first_seen_at" ;;
 sql) sql "$2" ;;
 down) down ;;
-*) sed -n '2,18p' "$0"; exit 2 ;;
+*) sed -n '2,19p' "$0"; exit 2 ;;
 esac

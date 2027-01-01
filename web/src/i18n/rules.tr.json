@@ -111,6 +111,227 @@
       "Kendi parolasını değiştiren bir kullanıcı."
     ]
   },
+  "openlog.host-os-extended": {
+    "title": "Yalnız ücretli güncelleme alan işletim sistemi",
+    "finding_en": "Security updates only with a subscription: {Detail}",
+    "finding": "Güvenlik güncellemesi yalnız abonelikle: {Detail}",
+    "description": "Bu sürümün ücretsiz güvenlik güncellemeleri bitti. Devamı yalnız Ubuntu Pro, Debian ELTS ya da Red Hat ELS gibi bir abonelikle gelir. openlog bu sunucuda abonelik olup olmadığını bilmez.",
+    "remediation": "Daha yeni bir sürüme yükseltmeyi planlayın. Sunucuda abonelik varsa bulguyu o zamana kadar kabul edin.",
+    "false_positives": [
+      "Aboneliği olan sunucular."
+    ]
+  },
+  "openlog.host-os-unsupported": {
+    "title": "Güvenlik güncellemesi almayan işletim sistemi",
+    "finding_en": "Operating system without security updates: {Detail}",
+    "finding": "Güvenlik güncellemesi almayan işletim sistemi: {Detail}",
+    "description": "Bu sunucudaki sürüm artık güvenlik güncellemesi almıyor. Bundan sonra bulunan açıklar kapanmaz; açık listesi de olduğundan boş görünür, çünkü bu sürüm için kimse duyuru yazmaz.",
+    "remediation": "Desteklenen bir sürüme yükseltin ya da burada çalışanı yeni bir sunucuya taşıyın.",
+    "false_positives": []
+  },
+  "openlog.posture-backup-failed": {
+    "title": "Yedek alınamıyor",
+    "finding_en": "Backup fails: {Object}",
+    "finding": "Yedek alınamıyor: {Object}",
+    "description": "Bir yedek işinin son çalışması başarısız oldu, programı yerinde değil ya da en yeni yedek boş. Disk bozulsa ya da fidye yazılımı girse dönecek bir şey olmaz.",
+    "remediation": "İşin logunu okuyun, düzeltin ve bir kez elle çalıştırın. Sonra işe yaradığını görmek için bir yedeği başka bir yerde geri yükleyin.",
+    "false_positives": [
+      "Adı benzeyen ama yedek almayan bir iş."
+    ]
+  },
+  "openlog.posture-backup-missing": {
+    "title": "Yedeği olmayan veritabanı",
+    "finding_en": "No backup found for {Object}",
+    "finding": "{Object} için yedek bulunamadı",
+    "description": "Bu sunucudaki bir veritabanı bir haftadan uzun süredir veri tutuyor ve sunucuda yedeğe benzeyen bir şey yok: timer, cron işi, dizin. Başka bir makinenin aldığı yedek ya da sağlayıcının snapshot'ı buradan görünmez.",
+    "remediation": "Başka bir yere kopyalanan günlük bir yedek kurun. Yedek başka yerdeyse bulguyu kabul edin ve nerede olduğunu yazın.",
+    "false_positives": [
+      "Başka bir makinenin ya da hosting sağlayıcısının aldığı yedekler.",
+      "Test için bir veritabanı."
+    ]
+  },
+  "openlog.posture-backup-readable": {
+    "title": "Yedekleri herkes okuyabiliyor",
+    "finding_en": "Backups everybody can read: {Object}",
+    "finding": "Yedekleri herkes okuyabiliyor: {Object}",
+    "description": "Sunucudaki her kullanıcı bu dizindeki yedekleri okuyabiliyor; sızılan her program da. Bir veritabanı yedeği bütün verisini içerir.",
+    "remediation": "Dizine chmod 700 verin ve işte umask 077 kullanın.",
+    "false_positives": [
+      "Gizli bir şey içermeyen yedekler."
+    ]
+  },
+  "openlog.posture-backup-stale": {
+    "title": "Yedekler durdu",
+    "finding_en": "Backups stopped: {Object}",
+    "finding": "Yedekler durdu: {Object}",
+    "description": "Düzenli gelen yedekler artık gelmiyor ya da onları alan timer durmuş.",
+    "remediation": "İşin neden çalışmadığını bulun ve şimdi bir yedek alın.",
+    "false_positives": [
+      "Yedekleri başka yere taşınmış bir dizin. Artık gerekmeyeni silin."
+    ]
+  },
+  "openlog.posture-container-code": {
+    "title": "Çalışan container'a kod yazıldı",
+    "finding_en": "Code written into a running container: {Object}",
+    "finding": "Çalışan container'a kod yazıldı: {Object}",
+    "description": "Bir program ya da betik, başladıktan sonra çalışan bir container'ın içine yazılmış. Uygulamaya ait olan image'ındadır; bu yüzden çoğu zaman bir webshell ya da birinin getirdiği bir araçtır.",
+    "remediation": "Dosyayı okuyun ve kimin yazdığını bulun. Container'ı yeniden oluşturmak dosyayı siler; önce kopyasını alın. Sonra giriş yolunu arayın, yeni container'da da vardır.",
+    "false_positives": [
+      "Container'ın içinde bir şey onaran biri.",
+      "Kendine eklenti kuran uygulamalar; dizinleri volume olmalı."
+    ]
+  },
+  "openlog.posture-database-exposed": {
+    "title": "Veritabanı ağa parolasız açık",
+    "finding_en": "{Object} is open to the network without a password",
+    "finding": "{Object} ağa parolasız açık",
+    "description": "Bir veritabanı ya da cache başka makinelerden bağlantı kabul ediyor ve parola sormuyor. Adrese ulaşan herkes içindeki her şeyi okur, değiştirir ve siler. Docker'ın yayınladığı portlar da sayılır. Sunucunun önündeki güvenlik duvarına bakılmaz.",
+    "remediation": "127.0.0.1'e bağlayın ya da portu 127.0.0.1:PORT:PORT olarak yayınlayın, sonra parola koyun. Birinin girmiş olduğunu varsayın; tanımadığınız veri ve hesap arayın.",
+    "false_positives": [
+      "Sunucunun dışında, porta kimseyi ulaştırmayan bir güvenlik duvarı."
+    ]
+  },
+  "openlog.posture-decoy-missing": {
+    "title": "Yem dosya yok",
+    "finding_en": "Decoy file is gone: {Object}",
+    "finding": "Yem dosya yok: {Object}",
+    "description": "Yem olarak yazılan bir dosya yerinde değil, bu yüzden kimseyi uyaramaz. Silinmiş ya da hiç oluşturulmamış.",
+    "remediation": "Dosyayı yeniden oluşturun ya da OPENLOG_SECURITY_DECOYS'tan çıkarın. Önceden vardıysa kimin sildiğini bulun.",
+    "false_positives": []
+  },
+  "openlog.posture-decoy-read": {
+    "title": "Yem dosya açıldı",
+    "finding_en": "Decoy file was opened: {Object}",
+    "finding": "Yem dosya açıldı: {Object}",
+    "description": "Birisi, kimsenin açmak için nedeni olmayan bir dosyayı açtı. Böyle bir yerde parola arayan çoğu zaman bir saldırgandır. Kernel hangi program olduğunu söylemez; kanıt, hemen önce dosyanın adıyla başlatılan programları gösterir.",
+    "remediation": "O sırada kimin giriş yapmış olduğuna ve neyin çalıştığına bakın: sunucunun süreçleri ve bağlantıları, bu bulgunun zaman çizelgesi. Ne olduğunu bilene kadar sunucuyu ele geçirilmiş sayın.",
+    "false_positives": [
+      "Her dosyayı okuyan bir yedek ya da virüs tarayıcısı. Yemi onun dışında bırakın.",
+      "Dosyayı oluşturan kişi."
+    ]
+  },
+  "openlog.posture-kernel-hidden": {
+    "title": "Görünmeyen bir kernel modülünün izi",
+    "finding_en": "Trace of a kernel module that is not to be seen",
+    "finding": "Görünmeyen bir kernel modülünün izi",
+    "description": "Kernel, son açılıştan beri imzasız ya da yabancı bir modülün yüklendiğini hatırlıyor; yüklü modüllerin hiçbiri öyle değil. Ya kaldırıldı ya da gizleniyor.",
+    "remediation": "Birinin sürücü yükleyip kaldırıp kaldırmadığını sorun. Kimse yapmadıysa sunucuya dışarıdan bakın: başka bir sistemle açıp karşılaştırın. Sunucuyu yeniden başlatmak izi siler, önce bakın.",
+    "false_positives": [
+      "Sensör çalışmazken yüklenip kaldırılan bir modül."
+    ]
+  },
+  "openlog.posture-kernel-module": {
+    "title": "Dışarıdan gelen kernel modülü",
+    "finding_en": "Kernel module from outside: {Object}",
+    "finding": "Dışarıdan gelen kernel modülü: {Object}",
+    "description": "Kernel'in parçası olmayan ve hiçbir paketin kurmadığı bir kernel modülü yüklü. Kernel içindeki kod her programdan her şeyi gizleyebilir. Paketten gelen ya da DKMS'in paketten derlediği modüller bildirilmez.",
+    "remediation": "Hangi ürüne ait olduğunu bulun. modinfo dosyasını ve yazarını gösterir. Kimse tanımıyorsa sunucuyu ele geçirilmiş sayın.",
+    "false_positives": [
+      "Modülünü kendisi kuran sürücüler ve güvenlik ürünleri."
+    ]
+  },
+  "openlog.posture-package-file": {
+    "title": "Sistem programı paketinin kurduğu dosya değil",
+    "finding_en": "Not the file the package {Reason} installed: {Object}",
+    "finding": "{Reason} paketinin kurduğu dosya değil: {Object}",
+    "description": "Kimin gireceğine karar veren ya da neyin çalıştığını gösteren bir program veya kütüphane, paketinin kurduğundan farklı. Sızanlar geri gelebilmek ve görünmemek için sshd, sudo, PAM, ps ve ls'i değiştirir.",
+    "remediation": "Bu sunucunun kendi araçlarına güvenmeyin. Dosyanın kopyasını saklayın, aynı sürümdeki başka bir sunucununkiyle karşılaştırın ve ne zaman değiştiğini bulun. Paketi yeniden kurmak dosyayı geri getirir, sızanın bıraktığı başka hiçbir şeyi silmez.",
+    "false_positives": [
+      "Elle derlenip paketinkinin üzerine kopyalanan bir program."
+    ]
+  },
+  "openlog.posture-pam-unowned": {
+    "title": "Hiçbir paketin kurmadığı oturum açma modülü",
+    "finding_en": "Sign-in module no package installed: {Object}",
+    "finding": "Hiçbir paketin kurmadığı oturum açma modülü: {Object}",
+    "description": "Sistem dizininde bir PAM modülü var ve onu hiçbir paket kurmamış. Böyle bir modül her parolayı görür ve istediğini içeri alabilir.",
+    "remediation": "Oraya kimin koyduğunu ve /etc/pam.d içinde hangi dosyanın adını verdiğini bulun. Kimse bilmiyorsa sunucuyu ele geçirilmiş sayın ve üzerinde yazılmış parolaları değiştirin.",
+    "false_positives": [
+      "Kaynaktan derlenen ikinci adım ya da dizin servisi modülleri."
+    ]
+  },
+  "openlog.posture-reboot": {
+    "title": "Güncellemeler yeniden başlatmayı bekliyor",
+    "finding_en": "Updates wait for a restart",
+    "finding": "Güncellemeler yeniden başlatmayı bekliyor",
+    "description": "Kernel'in ya da temel bir kütüphanenin güncellemesi kurulu ama kullanımda değil: sunucu yeniden başlatılana kadar eskisi, kapatılmış açıklarıyla çalışır.",
+    "remediation": "Bir yeniden başlatma planlayın.",
+    "false_positives": [
+      "Çalışan kernel'i düzelten live patch kullanan sunucular."
+    ]
+  },
+  "openlog.posture-secret-arguments": {
+    "title": "Programın argümanlarında sır var",
+    "finding_en": "Secret in the arguments of {Object}: {Reason}",
+    "finding": "{Object} argümanlarında sır var: {Reason}",
+    "description": "Bir program argümanlarında parola ya da token ile başlatılmış. Sunucudaki her kullanıcı bunu süreç listesinde okuyabilir, izleme araçları da saklar. Bulgu programı ve seçeneği söyler, değeri asla.",
+    "remediation": "Sırrı yalnız programın okuyabildiği bir dosyayla ya da ortam değişkeniyle verin. Sonra sırrı değiştirin, çünkü görünür durumdaydı.",
+    "false_positives": [
+      "Adı böyle olan ama sır almayan bir seçenek."
+    ]
+  },
+  "openlog.posture-service-restarts": {
+    "title": "Sürekli yeniden başlayan servis",
+    "finding_en": "Service keeps restarting: {Object}",
+    "finding": "Servis sürekli yeniden başlıyor: {Object}",
+    "description": "systemd bu servisi tekrar tekrar başlatıyor ya da vazgeçmiş. Servis çoğu zaman kapalı, mesajları da diğerlerini logdan itiyor.",
+    "remediation": "Neden bittiğini journalctl -u gösterir. Çoğu zaman bir dosya eksiktir ya da ihtiyaç duyduğu bir şey çalışmıyordur.",
+    "false_positives": [
+      "Bitip yeniden başlaması istenen bir servis. Bunun için timer kullanın."
+    ]
+  },
+  "openlog.posture-ssh-partly": {
+    "title": "SSH bazı bağlantılara daha açık",
+    "finding_en": "SSH is more open for some connections: {Object}",
+    "finding": "SSH bazı bağlantılara daha açık: {Object}",
+    "description": "Bir Match bloğu, kendisine uyan bağlantılar için root'u ya da parolayı kabul ediyor; yapılandırmanın geri kalanı etmiyor. Çoğu zaman bilerek yapılır; kimin için olduğunu blok söyler.",
+    "remediation": "Bloğu okuyun; hâlâ gerekli ve olabildiğince dar olduğundan emin olun.",
+    "false_positives": [
+      "Kendi adresi olan yedek ve deploy sunucuları."
+    ]
+  },
+  "openlog.posture-ssh-password": {
+    "title": "SSH parola kabul ediyor",
+    "finding_en": "SSH accepts passwords",
+    "finding": "SSH parola kabul ediyor",
+    "description": "SSH sunucusunun yapılandırması girmek için parolanın yettiğini söylüyor. İnternetten gün boyu parola denenir; anahtar denenmez.",
+    "remediation": "Herkese anahtar verin, sonra PasswordAuthentication ve KbdInteractiveAuthentication'ı no yapın. sshd -T ile kontrol edin ve reload ederken bir oturumu açık tutun.",
+    "false_positives": [
+      "Yalnız VPN'den ulaşılan sunucular.",
+      "Parolayla giriş kutusu işaretlendiğinde bunu yazan Ubuntu kurulumu."
+    ]
+  },
+  "openlog.posture-ssh-root": {
+    "title": "root SSH ile girebiliyor",
+    "finding_en": "root may log in over SSH",
+    "finding": "root SSH ile girebiliyor",
+    "description": "SSH sunucusu root'un doğrudan girmesine izin veriyor (PermitRootLogin yes). Hesabın adını herkes bilir, log da hangi kişi olduğunu söylemez.",
+    "remediation": "PermitRootLogin'i no yapın; bir araç root'a anahtarla girmek zorundaysa prohibit-password yapın. sshd_config.d içindeki dosyalara da bakın, çünkü ilk değer geçerlidir. sshd -T ile kontrol edin ve reload ederken bir oturumu açık tutun.",
+    "false_positives": [
+      "Böyle kurulan bazı hosting sağlayıcı image'ları."
+    ]
+  },
+  "openlog.posture-sudo-nopasswd": {
+    "title": "sudo ile parolasız root",
+    "finding_en": "{Object} becomes root without a password",
+    "finding": "{Object} parolasız root oluyor",
+    "description": "sudo bu hesap ya da grup için her komutu parola sormadan root olarak çalıştırıyor. Çalınmış bir anahtarla ya da o hesapla çalışan bir programın açığıyla hesaba giren kişi root olur.",
+    "remediation": "ALL yerine hesabın ihtiyacı olan komutları yazın ya da NOPASSWD'yi kaldırın. visudo ile düzenleyin.",
+    "false_positives": [
+      "Her şeye ihtiyaç duyan yapılandırma yönetimi hesapları."
+    ]
+  },
+  "openlog.posture-webshell": {
+    "title": "Webshell",
+    "finding_en": "Web shell: {Object}",
+    "finding": "Webshell: {Object}",
+    "description": "Bir dosya web isteğiyle gelen komutları çalıştırıyor, çalıştırdığını gizliyor ya da bir bağlantı üzerinden kabuk açıyor. Bir web dizininde ya da herkesin yazabildiği bir dizinde duruyor.",
+    "remediation": "Biri burada komut çalıştırabiliyordu. Dosyanın ve erişim logunun kopyasını saklayın, uygulamayı ağdan ayırın ve silmeden önce dosyanın oraya nasıl geldiğini bulun.",
+    "false_positives": [
+      "Kodunu paketleyen ticari PHP eklentileri.",
+      "Bir güvenlik aracının ya da eğitimin dosyaları."
+    ]
+  },
   "openlog.privileged-group": {
     "title": "Ayrıcalıklı gruba üye eklendi",
     "finding_en": "{user} was added to the group {group}",
@@ -291,7 +512,7 @@
   },
   "openlog.ssh-password-login": {
     "title": "Parolayla SSH girişi",
-    "finding_en": "SSH login with a password: {user}",
+    "finding_en": "{user} logged in over SSH with a password",
     "finding": "Parolayla SSH girişi: {user}",
     "description": "Biri SSH ile anahtar yerine parola kullanarak giriş yaptı. Parola kabul eden bir sunucuya tahminle girilebilir.",
     "remediation": "Kullanıcıya bir anahtar verin, sonra sshd_config içinde \"PasswordAuthentication no\" ve \"KbdInteractiveAuthentication no\" yazıp sshd'yi yeniden yükleyin.",

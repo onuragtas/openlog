@@ -167,6 +167,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 		Addresses: securityAddresses(cfg, findingStore, db, log),
 		Sensor:    security.ClickHouseSensor{DB: db},
 		Vulns:     security.ClickHouseVulns{DB: db},
+		OS:        security.ClickHouseOS{DB: db},
 		Instance:  instance, RulesDisabled: !a.SecurityRules, Delay: a.EvaluationDelay, Log: log.With("job", "security"), Registerer: adm.Registry(),
 		Deployments: hostdeploy.Finder{DB: db}.SecurityDeployments})
 	go func() { defer wg.Done(); findings.Run(ctx) }()

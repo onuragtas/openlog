@@ -20,6 +20,7 @@ import { translateOptional } from "@/i18n/dynamic";
 import { formatNumber } from "@/lib/format";
 import { EVENT_KINDS, EVENT_LIMITS, remoteAddress, SENSOR_WATCHES } from "@/lib/security-sensor";
 import type { RangeSpec } from "@/lib/time";
+import { HostChecks } from "./HostChecks";
 import { HostFindings } from "./HostFindings";
 import { SecurityLoadError } from "./parts";
 import { SensorActions, SensorDocsLink, SensorNotes, SensorState } from "./SensorParts";
@@ -268,6 +269,7 @@ export function HostSecurity({ hostId, hostName, linux = true, range }: { hostId
       ) : (
         <>
           <Summary sensor={q.data} />
+          <HostChecks checks={q.data.checks} />
           <ChangedFiles files={q.data.changed_files} />
           <Events hostId={hostId} range={range} />
         </>

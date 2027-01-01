@@ -1,0 +1,22 @@
+title: Backup fails
+id: openlog.posture-backup-failed
+status: stable
+description: >-
+  The last run of a backup job failed, its program is not there, or the newest backup is empty. After a broken disk or ransomware there would be
+  nothing to go back to.
+level: high
+tags: [attack.impact, attack.t1490]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: backup_failed}
+  condition: selection
+falsepositives:
+  - A job with such a name that makes no backup.
+openlog:
+  finding: 'Backup fails: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Read the log of the job, repair it and run it once by hand. Then restore a backup somewhere else to see that it can be used.
+  tests:
+    - {expect: match, event: {State: backup_failed, Object: 'db-backup.timer'}}
+    - {expect: clean, event: {State: backup_stale, Object: x}}

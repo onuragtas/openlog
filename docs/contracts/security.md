@@ -162,7 +162,7 @@ need no log and no host, and are evaluated every minute. The subject is the acco
 | `openlog.signin-code-failures` right password and wrong second factor, 5 times in an hour | high |
 | `openlog.signin-many-accounts` failed sign-ins for 5 accounts of the organization from one address in an hour | medium |
 
-The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`) are in [security-sensor.md](security-sensor.md) §6, those about databases and custom checks (`openlog.database-*`, `openlog.check-*`) in [custom-checks.md](custom-checks.md) §5 and §6.
+The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`), and about how a host is set up (`openlog.posture-*`), are in [security-sensor.md](security-sensor.md) §6 and §10, those about databases and custom checks (`openlog.database-*`, `openlog.check-*`) in [custom-checks.md](custom-checks.md) §5 and §6.
 
 ## 5. Evaluation
 
@@ -192,7 +192,7 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **Severe ones:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, of custom checks and of database audits, when they open or reopen; and a milder event that makes an attack (§14)
+- **Severe ones:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, of custom checks and of database audits, and the critical ones of a host's setup (`openlog.posture-*`), when they open or reopen; and a milder event that makes an attack (§14)
   high or critical. At most 30 per organization and hour; the rest waits for the digest, and the last message says so.
 - **One message per host and minute.** A critical finding goes out at once. A high one waits up to a minute for others about the same host, and they come as one message; a critical one takes along what waits. Telegram, Slack, Teams
   and e-mail get them together. Webhooks, PagerDuty and Opsgenie get one message per finding, because their receivers keep count by finding. What is acknowledged or closed within that minute is not sent.

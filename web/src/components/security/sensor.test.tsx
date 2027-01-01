@@ -193,6 +193,25 @@ describe("outbound allowlist", () => {
 });
 
 describe("the host page", () => {
+  it("says which checks of its setup ran, and why one did not", async () => {
+    await open(`/hosts/${HOST_IDS.web}?tab=security`);
+    const checks = await screen.findByTestId("host-checks", {}, { timeout: 10_000 });
+    expect(within(checks).getByText("Databases without a password").closest("tr")).toHaveTextContent("2 open findings");
+    const ssh = within(checks).getByText("SSH server").closest("tr")!;
+    expect(ssh).toHaveTextContent("sshd lets passwords in <b>by default</b>");
+    expect(ssh).toHaveTextContent("Nothing found");
+    const packages = within(checks).getByText("System programs and sign-in modules").closest("tr")!;
+    expect(packages).toHaveTextContent("there is no dpkg or rpm on this host to compare with");
+    expect(packages).toHaveTextContent("Did not run");
+    expect(packages).not.toHaveTextContent("Nothing found");
+  });
+
+  it("leaves the checks out on a server that does not know them", async () => {
+    await open(`/hosts/${HOST_IDS.db}?tab=security`);
+    await screen.findByTestId("host-sensor", {}, { timeout: 10_000 });
+    expect(screen.queryByText("Setup checks")).toBeNull();
+  });
+
   it("shows the sensor, its files and events as text", async () => {
     const seen = record("get", "*/api/v1/security/events");
     const { user } = await open(`/hosts/${HOST_IDS.web}?tab=security&range=6h`);

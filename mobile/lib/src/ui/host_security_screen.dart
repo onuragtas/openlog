@@ -115,6 +115,7 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
                   const Center(child: CircularProgressIndicator()),
                 if (widget.sensor.value case final s?) ...[
                   ..._sensor(context, l, s),
+                  if (s.checks case final checks?) _checks(context, l, checks),
                   _changed(context, l, s),
                   _eventList(context, l),
                 ],
@@ -258,6 +259,64 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
         ],
       ),
     ];
+  }
+
+  /// Which checks of the host's setup ran: one that did not finds nothing
+  /// either. An older server sends none.
+  Widget _checks(
+    BuildContext context,
+    L l,
+    List<SecuritySensorDetailChecksItem> checks,
+  ) {
+    final muted = _muted(context);
+    return DetailSection(
+      key: const Key('host-checks'),
+      title: l.sensorChecks,
+      children: [
+        Text(
+          checks.isEmpty ? l.sensorChecksNone : l.sensorChecksHint,
+          style: muted,
+        ),
+        for (final c in checks)
+          Padding(
+            key: Key('host-check-${c.check}'),
+            padding: const EdgeInsets.only(top: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  sensorCheckLabel(l, c.check),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 2),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (c.openFindings > 0)
+                      Tag(
+                        label: l.sensorCheckFindings(c.openFindings),
+                        level: SeverityLevel.critical,
+                      ),
+                    if (c.error.isNotEmpty)
+                      Tag(
+                        label: l.sensorCheckNotRun,
+                        level: SeverityLevel.warning,
+                      )
+                    else if (c.openFindings == 0)
+                      Tag(label: l.sensorCheckFine, level: SeverityLevel.good),
+                    if (c.completedAt case final at?)
+                      Text(relativeTimeOf(l, at), style: muted),
+                  ],
+                ),
+                for (final n in [if (c.error.isNotEmpty) c.error, ...c.notes])
+                  Text(n, style: muted),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _changed(BuildContext context, L l, SecuritySensorDetail s) {

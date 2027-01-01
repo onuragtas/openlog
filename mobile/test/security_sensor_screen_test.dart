@@ -365,7 +365,10 @@ void main() {
   group('the page of a host', () {
     const path = '/home/<i>bob</i>/.ssh/authorized_keys';
     const command = 'curl https://example.com/<script>alert(1)</script>';
-    Answer answering({bool sensor = true}) =>
+    Answer answering({
+      bool sensor = true,
+      List<Map<String, Object?>>? checks,
+    }) =>
         (r) => switch (r.url.path) {
           '/api/v1/hosts/h1' => (
             200,
@@ -383,7 +386,13 @@ void main() {
           ),
           '/api/v1/security/sensors/h1' when sensor => (
             200,
-            sensorDetail('h1', 'web-1', findings: 2, path: path),
+            sensorDetail(
+              'h1',
+              'web-1',
+              findings: 2,
+              path: path,
+              checks: checks,
+            ),
           ),
           '/api/v1/security/events' => (
             200,
@@ -443,6 +452,51 @@ void main() {
       await tap(tester, 'host-security-findings');
       expect(find.text('Only findings on web-1'), findsOneWidget);
       expect(requests.last.url.queryParameters['subject_id'], 'h1');
+    });
+
+    testWidgets('says which checks of its setup ran', (tester) async {
+      Map<String, Object?> check(String name, {String error = '', int n = 0}) =>
+          {
+            'check': name,
+            'reported_at': '2027-01-01T10:00:00Z',
+            'completed_at': error.isEmpty ? '2027-01-01T10:00:00Z' : null,
+            'error': error,
+            'notes': ['seen <b>$name</b>'],
+            'open_findings': n,
+          };
+      final (sections, _) = sectionsAnswering(
+        answering(
+          checks: [
+            check('databases', n: 2),
+            check('ssh'),
+            check('packages', error: 'there is no dpkg or rpm'),
+          ],
+        ),
+      );
+      await openHost(tester, sections, Role.admin);
+      await tap(tester, 'host-open-security');
+      Finder inCheck(String name, String text) => find.descendant(
+        of: find.byKey(Key('host-check-$name')),
+        matching: find.text(text),
+      );
+      expect(
+        inCheck('databases', 'Databases without a password'),
+        findsOneWidget,
+      );
+      expect(inCheck('databases', '2 open findings'), findsOneWidget);
+      expect(inCheck('databases', 'Nothing found'), findsNothing);
+      expect(inCheck('ssh', 'Nothing found'), findsOneWidget);
+      expect(inCheck('ssh', 'seen <b>ssh</b>'), findsOneWidget);
+      expect(inCheck('packages', 'Did not run'), findsOneWidget);
+      expect(inCheck('packages', 'there is no dpkg or rpm'), findsOneWidget);
+      expect(inCheck('packages', 'Nothing found'), findsNothing);
+    });
+
+    testWidgets('leaves the checks out on an older server', (tester) async {
+      final (sections, _) = sectionsAnswering(answering());
+      await openHost(tester, sections, Role.admin);
+      await tap(tester, 'host-open-security');
+      expect(find.byKey(const Key('host-checks')), findsNothing);
     });
 
     testWidgets('shows the findings of a host without a sensor', (

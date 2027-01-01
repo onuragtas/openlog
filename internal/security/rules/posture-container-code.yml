@@ -1,0 +1,24 @@
+title: Code written into a running container
+id: openlog.posture-container-code
+status: stable
+description: >-
+  A program or script was written into a running container after it had started. What belongs to an application is in its image, so this is often a
+  web shell or a tool somebody brought along.
+level: high
+tags: [attack.persistence, attack.t1505.003]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: container_code}
+  condition: selection
+falsepositives:
+  - Somebody who repaired something inside the container.
+  - Applications that install plugins into themselves; their directory should be a volume.
+openlog:
+  finding: 'Code written into a running container: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Read the file and find out who wrote it. Keep a copy before you recreate the container, because that deletes it. Then look for the way in, which
+    the new container has as well.
+  tests:
+    - {expect: match, event: {State: container_code, Object: 'shop: /var/www/html/x.php'}}
+    - {expect: clean, event: {State: webshell, Object: x}}

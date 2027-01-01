@@ -130,6 +130,28 @@ var checkTitles = map[string]Text{
 	rulePrefix + "host-identity-mismatch":     {"Data that does not come from the host it names", "Adını taşıdığı sunucudan gelmeyen veri"},
 	rulePrefix + "host-exploited-package":     {"Package with a vulnerability that attackers use", "Saldırganların kullandığı açığı olan paket"},
 	rulePrefix + "host-key-pending":           {"New host key waits for approval", "Yeni sunucu anahtarı onay bekliyor"},
+	rulePrefix + "posture-database-exposed":   {"Database open to the network without a password", "Veritabanı ağa parolasız açık"},
+	rulePrefix + "posture-ssh-root":           {"root may log in over SSH", "root SSH ile girebiliyor"},
+	rulePrefix + "posture-ssh-password":       {"SSH accepts passwords", "SSH parola kabul ediyor"},
+	rulePrefix + "posture-ssh-partly":         {"SSH is more open for some connections", "SSH bazı bağlantılara daha açık"},
+	rulePrefix + "posture-sudo-nopasswd":      {"root without a password through sudo", "sudo ile parolasız root"},
+	rulePrefix + "posture-secret-arguments":   {"Secret in the arguments of a program", "Programın argümanlarında sır var"},
+	rulePrefix + "posture-package-file":       {"System program is not the one its package installed", "Sistem programı paketinin kurduğu dosya değil"},
+	rulePrefix + "posture-pam-unowned":        {"Sign-in module no package installed", "Hiçbir paketin kurmadığı oturum açma modülü"},
+	rulePrefix + "posture-kernel-module":      {"Kernel module from outside", "Dışarıdan gelen kernel modülü"},
+	rulePrefix + "posture-kernel-hidden":      {"Trace of a kernel module that is not to be seen", "Görünmeyen bir kernel modülünün izi"},
+	rulePrefix + "posture-container-code":     {"Code written into a running container", "Çalışan container'a kod yazıldı"},
+	rulePrefix + "posture-webshell":           {"Web shell", "Webshell"},
+	rulePrefix + "posture-backup-failed":      {"Backup fails", "Yedek alınamıyor"},
+	rulePrefix + "posture-backup-stale":       {"Backups stopped", "Yedekler durdu"},
+	rulePrefix + "posture-backup-readable":    {"Backups everybody can read", "Yedekleri herkes okuyabiliyor"},
+	rulePrefix + "posture-backup-missing":     {"Database without a backup", "Yedeği olmayan veritabanı"},
+	rulePrefix + "posture-service-restarts":   {"Service that keeps restarting", "Sürekli yeniden başlayan servis"},
+	rulePrefix + "posture-reboot":             {"Updates wait for a restart", "Güncellemeler yeniden başlatmayı bekliyor"},
+	rulePrefix + "posture-decoy-missing":      {"Decoy file is gone", "Yem dosya yok"},
+	rulePrefix + "posture-decoy-read":         {"Decoy file was opened", "Yem dosya açıldı"},
+	rulePrefix + "host-os-unsupported":        {"Operating system without security updates", "Güvenlik güncellemesi almayan işletim sistemi"},
+	rulePrefix + "host-os-extended":           {"Operating system with paid updates only", "Yalnız ücretli güncelleme alan işletim sistemi"},
 	rulePrefix + "signin-failures":            {"Many failed sign-ins to openlog", "openlog'a çok sayıda başarısız giriş"},
 	rulePrefix + "signin-after-failures":      {"Sign-in to openlog after many failures", "Çok sayıda başarısız denemeden sonra openlog'a giriş"},
 	rulePrefix + "signin-code-failures":       {"Wrong second factor for openlog", "openlog girişinde yanlış ikinci adım"},
@@ -169,17 +191,21 @@ var frameworks = []struct {
 		{"1.1", Text{"Know every server", "Her sunucuyu bil"}, []string{CheckInventory}},
 		{"2.1", Text{"Know the installed software", "Kurulu yazılımı bil"}, []string{CheckInventory}},
 		{"3.14", Text{"Log access to sensitive data", "Hassas veriye erişimi logla"}, rules("database-write", "database-decoy", "database-audit-off", "database-audit-setup")},
+		{"2.2", Text{"Only supported software runs", "Yalnız desteklenen yazılım çalışıyor"}, rules("host-os-unsupported", "host-os-extended")},
+		{"4.1", Text{"Servers are set up securely", "Sunucular güvenli kuruluyor"}, rules("posture-database-exposed", "posture-ssh-root", "posture-ssh-password", "posture-ssh-partly", "posture-sudo-nopasswd", "posture-secret-arguments", "posture-service-restarts")},
 		{"5.1", Text{"Know every account", "Her hesabı bil"}, rules("account-created")},
-		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-privilege-gain")},
-		{"6.4", Text{"Remote access needs more than a password", "Uzaktan erişim paroladan fazlasını ister"}, rules("ssh-password-login")},
+		{"5.4", Text{"Keep admin rights to few, separate accounts", "Yönetici yetkisini az ve ayrı hesapta tut"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-privilege-gain", "posture-sudo-nopasswd", "posture-ssh-root")},
+		{"6.4", Text{"Remote access needs more than a password", "Uzaktan erişim paroladan fazlasını ister"}, rules("ssh-password-login", "posture-ssh-password", "posture-ssh-partly")},
 		{"7.5", Text{"Scan internal systems for vulnerabilities", "İç sistemlerde açık tara"}, []string{CheckHostVulns, CheckScanNetwork, CheckScanImage}},
 		{"7.6", Text{"Scan what the internet can reach", "İnternetten erişilebileni tara"}, []string{CheckScanWeb}},
-		{"7.7", Text{"Fix the vulnerabilities that were found", "Bulunan açıkları kapat"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package")...)},
+		{"7.7", Text{"Fix the vulnerabilities that were found", "Bulunan açıkları kapat"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package", "posture-reboot", "host-os-unsupported", "host-os-extended")...)},
 		{"8.2", Text{"Logging is on and stays on", "Loglama açık ve açık kalıyor"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"8.9", Text{"Logs are kept in one place", "Loglar tek yerde toplanıyor"}, []string{CheckSystemLogs}},
 		{"8.11", Text{"Logs are reviewed", "Loglar inceleniyor"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-refused", "suspicious-command", "log-tampering")},
-		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file")},
+		{"11.2", Text{"Backups run by themselves", "Yedekler kendiliğinden alınıyor"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing")},
+		{"11.3", Text{"Backups are protected", "Yedekler korunuyor"}, rules("posture-backup-readable")},
+		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden", "posture-container-code", "posture-webshell", "posture-decoy-read", "posture-decoy-missing")},
 		{"16.4", Text{"Know the third-party code in applications", "Uygulamalardaki üçüncü taraf kodu bil"}, []string{CheckAppLibraries}},
 		{"16.5", Text{"Keep third-party code up to date", "Üçüncü taraf kodu güncel tut"}, []string{CheckAppLibraries}},
 		{"16.12", Text{"Check source code for flaws", "Kaynak kodda hata ara"}, []string{CheckScanCode}},
@@ -187,17 +213,18 @@ var frameworks = []struct {
 	{"iso-27001-2022", "ISO/IEC 27001:2022 Annex A", 93, []controlSpec{
 		{"A.5.9", Text{"Know the assets", "Varlıkları bil"}, []string{CheckInventory}},
 		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("account-created", "account-root-id", "host-key-pending", "host-identity-mismatch")},
-		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key")},
+		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("password-changed", "ssh-password-login", "sensor-ssh-key", "posture-secret-arguments", "posture-ssh-password")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
-		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain", "database-change")},
-		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-password-login", "signin-failures", "signin-after-failures", "signin-code-failures", "signin-many-accounts")},
-		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload")},
-		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package")...)},
-		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload")...)},
+		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain", "database-change", "posture-sudo-nopasswd", "posture-ssh-root")},
+		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-password-login", "signin-failures", "signin-after-failures", "signin-code-failures", "signin-many-accounts", "posture-ssh-password", "posture-ssh-partly", "posture-database-exposed")},
+		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "posture-webshell", "posture-container-code", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden")},
+		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-exploited-package", "posture-reboot", "host-os-unsupported", "host-os-extended")...)},
+		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload", "posture-database-exposed", "posture-ssh-root", "posture-ssh-partly", "posture-service-restarts")...)},
+		{"A.8.13", Text{"Make and check backups", "Yedek al ve kontrol et"}, rules("posture-backup-failed", "posture-backup-stale", "posture-backup-missing", "posture-backup-readable")},
 		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
 		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "sudo-new-user", "sudo-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
-			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup")},
+			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup", "posture-decoy-read", "posture-webshell", "posture-container-code")},
 		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, []string{CheckInventory}},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
 		{"A.8.29", Text{"Test security before a release", "Güvenliği yayından önce test et"}, []string{CheckScanCode}},
@@ -289,11 +316,13 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		return x.Stream == "builtin" && x.LastError == "" && x.LastRunAt != nil && now.Sub(*x.LastRunAt) < rulesFresh
 	})
 	// The rules of the sensor watch only where one reports, and only what it can see there; those of the host keys need a host that has one.
-	var files, processes, connections, sensor, keys bool
+	var files, processes, connections, sensor, keys, posture bool
 	if err := s.pool.QueryRow(ctx, `SELECT coalesce(bool_or((status->>'files')::boolean), false), coalesce(bool_or((status->>'processes')::boolean), false),
 			coalesce(bool_or((status->>'connections')::boolean), false), count(*) > 0,
-			EXISTS (SELECT 1 FROM host_identities i WHERE i.org_id = $1 AND i.status = 'active')
-		FROM security_sensors WHERE org_id = $1 AND last_contact_at > $2`, orgID, now.Add(-sensorSilentAfter)).Scan(&files, &processes, &connections, &sensor, &keys); err != nil {
+			EXISTS (SELECT 1 FROM host_identities i WHERE i.org_id = $1 AND i.status = 'active'),
+			EXISTS (SELECT 1 FROM security_posture p WHERE p.org_id = $1 AND p.complete_at > $3)
+		FROM security_sensors WHERE org_id = $1 AND last_contact_at > $2`, orgID, now.Add(-sensorSilentAfter), now.Add(-24*time.Hour)).
+		Scan(&files, &processes, &connections, &sensor, &keys, &posture); err != nil {
 		return nil, 0, err
 	}
 	// Database rules watch while a database watch is on, and what custom checks say about themselves while there is one.
@@ -316,6 +345,8 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			return checks
 		case category == CategoryFile:
 			return files
+		case category == CategoryPosture:
+			return sensor && posture
 		case category == CategoryProcess:
 			return processes
 		case category == CategoryConnection:

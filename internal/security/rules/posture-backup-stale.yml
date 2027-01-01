@@ -1,0 +1,21 @@
+title: Backups stopped
+id: openlog.posture-backup-stale
+status: stable
+description: >-
+  Backups came regularly and do not any more, or the timer that makes them is stopped.
+level: high
+tags: [attack.impact, attack.t1490]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: backup_stale}
+  condition: selection
+falsepositives:
+  - A directory of backups that were moved somewhere else. Delete what is no longer needed.
+openlog:
+  finding: 'Backups stopped: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Find out why the job does not run, and make a backup now.
+  tests:
+    - {expect: match, event: {State: backup_stale, Object: '/srv/backup'}}
+    - {expect: clean, event: {State: backup_failed, Object: x}}

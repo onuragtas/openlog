@@ -1,6 +1,6 @@
 # Sunucuları saldırılara karşı izlemek
 
-Güvenlik sensörü; birisi SSH anahtarı, sudo kuralı, servis ya da cron işi eklediğinde, ağa bağlı bir shell açıldığında ve bir program daha önce hiç gitmediği bir yere bağlandığında haber verir. Linux sunucularda infra agent'ın yanında çalışan, isteğe bağlı bir
+Güvenlik sensörü; birisi SSH anahtarı, sudo kuralı, servis ya da cron işi eklediğinde, ağa bağlı bir shell açıldığında ve bir program daha önce hiç gitmediği bir yere bağlandığında haber verir. Sunucunun şu anki hâlinde neyin güvensiz olduğunu da söyler: ağa parolasız açık bir veritabanı, SSH ile root girişi, duran yedekler. Linux sunucularda infra agent'ın yanında çalışan, isteğe bağlı bir
 programdır.
 
 ## Kurulum {#install-it}
@@ -30,7 +30,7 @@ Host bir dakika içinde openlog'da **Güvenlik → Sensörler** altında görün
 
 Bir kez kurarsınız. Bundan sonra infra agent onu kendisiyle birlikte günceller ve yeni sürümün getirdiği özellikler başka bir adım istemeden çalışır. `config.yaml` içinde `security_agent.mode: manual` bunu kapatır.
 
-**Güvendiğiniz bir sunucuya kurun.** O anda sunucuda ne varsa normal durum sayılır ve raporlanmaz.
+**Güvendiğiniz bir sunucuya kurun.** O anda sunucudaki dosyalar, servisler ve anahtarlar normal durum sayılır ve raporlanmaz. Sunucunun ayarları ise baştan itibaren raporlanır.
 
 ## Sunucuda ne yapar {#what-it-does-on-the-host}
 
@@ -44,6 +44,28 @@ Bütçesi bir CPU'nun %2'si ve 100 MB'tır; aşarsa bunu bildirir. Testlerimizde
 - **Hemen:** SSH anahtarı, sudo, PAM, cron, servis ve setuid program değişiklikleri, şüpheli komutlar ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
 - **7 gün sonra:** **Güvenlik → Dış bağlantılar** altında programlarınızın nerelere bağlandığını görürsünüz. Doğru olanlara izin verin. Shell'ler, yorumlayıcılar ve `curl` gibi araçlar ayrı listelenir, çünkü kendilerine ne söylenirse oraya bağlanırlar.
 - **Sonra** "izin listesi dışındaki bağlantılarda alarm ver" seçeneğini açın. Bundan sonra yeni bir hedef bulgudur.
+
+## Sunucunun ayarları {#how-the-host-is-set-up}
+
+Sensör başladıktan bir dakika sonra ve ardından saatte bir (çok okuması gerekenler 6 saatte bir) şunları denetler: parolasız veritabanları, SSH, `sudo`, program argümanlarındaki sırlar, değiştirilmiş sistem programları, kernel modülleri, container'lara yazılan kod, webshell'ler, yedekler,
+sürekli yeniden başlayan servisler ve yeniden başlatma bekleyen güncellemeler. Sıradan bir Ubuntu ya da Debian hiçbir şey bildirmez.
+
+- Yanlış olan şey, host'un **Güvenlik** sekmesinde bir bulgudur. Düzeltildikten sonraki denetimde kendiliğinden kapanır.
+- Aynı sekmedeki **Ayar denetimleri**, hangi denetimin çalıştığını ve çalışmayanın nedenini gösterir. Çalışmayan denetim her şey yolunda demek değildir.
+- Sunucuda, hiçbir şey göndermeden görmek için: `sudo openlog-security-agent -checks`.
+
+openlog, artık güvenlik güncellemesi almayan işletim sistemini de bildirir. Bunun için infra agent yeterlidir.
+
+## Yem dosyalar {#decoy-files}
+
+Sızan birinin bakacağı bir yere, içinde gerçek bir şey olmayan bir dosya koyun; örneğin `/root/old-passwords.txt`. Adını `/etc/openlog-security-agent/openlog-security-agent.env` dosyasına yazıp sensörü yeniden başlatın:
+
+```sh
+echo 'OPENLOG_SECURITY_DECOYS=/root/old-passwords.txt' | sudo tee -a /etc/openlog-security-agent/openlog-security-agent.env
+sudo systemctl restart openlog-security-agent
+```
+
+Birisi dosyayı açtığında bir dakika kadar içinde kritik bulgu alırsınız. Dosyayı yedeklerin ve virüs tarayıcılarının dışında bırakın, çünkü onlar da açar. Liste konsolda değil sunucudadır: sensör openlog'dan talimat almaz.
 
 Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([nasıl](../contracts/security.md)).
 

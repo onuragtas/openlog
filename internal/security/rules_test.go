@@ -174,3 +174,19 @@ func TestCondition(t *testing.T) {
 		}
 	}
 }
+
+// Titles go through Mask like everything that comes from a host. One that reads "password: {Object}" would hide the object.
+func TestTitlesSurviveMasking(t *testing.T) {
+	rules, err := builtinRules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range rules {
+		for _, tpl := range []string{b.rule.FindingTitle, b.rule.Item} {
+			title := placeholder.ReplaceAllString(tpl, "alice")
+			if got := Mask(title); got != title {
+				t.Errorf("%s: %q becomes %q", b.rule.ID, title, got)
+			}
+		}
+	}
+}

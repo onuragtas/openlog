@@ -1,0 +1,23 @@
+title: Trace of a kernel module that is not to be seen
+id: openlog.posture-kernel-hidden
+status: stable
+description: >-
+  The kernel remembers that an unsigned or foreign module was loaded since the last boot, and no loaded module is one. Either it was unloaded, or it
+  hides.
+level: high
+tags: [attack.defense_evasion, attack.t1014]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: kernel_taint_unexplained}
+  condition: selection
+falsepositives:
+  - A module that was loaded and removed while the sensor was not running.
+openlog:
+  finding: 'Trace of a kernel module that is not to be seen'
+  item: '{Object}'
+  remediation: >-
+    Ask whether somebody loaded and removed a driver. If nobody did, look at the host from outside: boot another system and compare. Restarting the
+    host clears the trace, so look first.
+  tests:
+    - {expect: match, event: {State: kernel_taint_unexplained, Object: 'kernel'}}
+    - {expect: clean, event: {State: kernel_module, Object: x}}

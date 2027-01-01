@@ -7387,6 +7387,9 @@ class LEn extends L {
   String get securityCheckOffConfirm => 'Switch off';
 
   @override
+  String get securityRulePosture => 'sensor, setup of the host';
+
+  @override
   String get securityRuleHost => 'the host itself';
 
   @override
@@ -7549,6 +7552,70 @@ class LEn extends L {
 
   @override
   String get sensorCategorySuid => 'setuid programs';
+
+  @override
+  String get sensorChecks => 'Setup checks';
+
+  @override
+  String get sensorChecksHint =>
+      'How this host is set up, checked every hour, and every 6 hours where much has to be read. What is wrong is a finding and closes by itself when it is fixed. A check that did not run closes nothing.';
+
+  @override
+  String get sensorChecksNone =>
+      'The sensor has sent no checks yet. They start a minute after the sensor; an older version of the sensor has none.';
+
+  @override
+  String get sensorCheckFine => 'Nothing found';
+
+  @override
+  String get sensorCheckNotRun => 'Did not run';
+
+  @override
+  String get sensorCheckDatabasesName => 'Databases without a password';
+
+  @override
+  String get sensorCheckSshName => 'SSH server';
+
+  @override
+  String get sensorCheckSudoName => 'sudo without a password';
+
+  @override
+  String get sensorCheckSecretsName => 'Secrets in program arguments';
+
+  @override
+  String get sensorCheckPackagesName => 'System programs and sign-in modules';
+
+  @override
+  String get sensorCheckKernelName => 'Kernel modules';
+
+  @override
+  String get sensorCheckContainerCodeName => 'Code added to containers';
+
+  @override
+  String get sensorCheckWebshellsName => 'Web shells';
+
+  @override
+  String get sensorCheckBackupsName => 'Backups';
+
+  @override
+  String get sensorCheckServicesName => 'Services that keep restarting';
+
+  @override
+  String get sensorCheckRebootName => 'Updates waiting for a restart';
+
+  @override
+  String get sensorCheckDecoysName => 'Decoy files';
+
+  @override
+  String sensorCheckFindings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open findings',
+      one: '$count open finding',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get sensorChanged => 'Recently changed files';

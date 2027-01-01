@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -26,12 +27,20 @@ func main() { os.Exit(run()) }
 func run() int {
 	showVersion := flag.Bool("version", false, "print version, commit and build date, then exit")
 	selfTest := flag.Bool("self-test", false, "check the configuration, the host key and what this kernel allows, then exit; 0 when files can be watched and sent")
+	checks := flag.Bool("checks", false, "look at how this host is set up, print what would be reported, then exit; nothing is sent")
 	flag.Parse()
 	if *showVersion {
 		fmt.Printf("openlog-security-agent %s (commit %s, built %s)\n", version.Current(), orUnknown(version.Commit), orUnknown(version.Date))
 		return 0
 	}
 	cfg, err := config.Load(os.Getenv)
+	if *checks { // needs neither a key nor an endpoint
+		if err := dropAmbient(); err != nil {
+			fmt.Fprintf(os.Stderr, "capabilities: %v\n", err)
+			return 1
+		}
+		return printChecks(cfg.Decoys)
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "configuration: %v\n", err)
 		return exitConfig
@@ -84,6 +93,16 @@ func test(cfg config.Config) int {
 		fmt.Printf("processes:   %t\nconnections: %t\n", cfg.Processes, cfg.Connections)
 	}
 	return code
+}
+
+func printChecks(decoys []string) int {
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(sensor.Check(context.Background(), decoys)); err != nil {
+		return 1
+	}
+	return 0
 }
 
 func orUnknown(s string) string {

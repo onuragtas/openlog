@@ -239,11 +239,13 @@ Map<String, Object?> sensorDetail(
   String name, {
   int findings = 0,
   String path = '/etc/ssh/sshd_config',
+  List<Map<String, Object?>>? checks,
 }) => {
   ...sensor(id, name, findings: findings),
   'categories': [
     {'category': 'sshd', 'files': 3, 'baseline_at': _t, 'last_at': _t},
   ],
+  'checks': ?checks,
   'changed_files': [
     {
       'category': 'sshd',

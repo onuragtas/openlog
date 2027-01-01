@@ -1,0 +1,22 @@
+title: root without a password through sudo
+id: openlog.posture-sudo-nopasswd
+status: stable
+description: >-
+  sudo runs every command as root for this account or group without asking for a password. Whoever gets into the account, by a stolen key or a flaw in
+  a program that runs under it, is root.
+level: high
+tags: [attack.privilege_escalation, attack.t1548.003]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: sudo_no_password}
+  condition: selection
+falsepositives:
+  - Accounts of configuration management, which need everything.
+openlog:
+  finding: '{Object} becomes root without a password'
+  item: '{Object}'
+  remediation: >-
+    Name the commands the account needs instead of ALL, or remove NOPASSWD. Edit with visudo.
+  tests:
+    - {expect: match, event: {State: sudo_no_password, Object: 'alice'}}
+    - {expect: clean, event: {State: ssh_password, Object: x}}

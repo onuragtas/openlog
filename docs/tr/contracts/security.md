@@ -162,7 +162,7 @@ log ya da host istemez ve dakikada bir değerlendirilirler. Konu hesaptır (`acc
 | `openlog.signin-code-failures` doğru parola ve yanlış ikinci adım, saatte 5 kez | high |
 | `openlog.signin-many-accounts` bir adresten bir saatte organizasyonun 5 hesabı için başarısız giriş | medium |
 
-Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır; veritabanları ve özel kontroller hakkındakiler (`openlog.database-*`, `openlog.check-*`) [custom-checks.md](custom-checks.md) §5 ve §6'dadır.
+Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) ve sunucunun ayarları hakkındakiler (`openlog.posture-*`) [security-sensor.md](security-sensor.md) §6 ve §10'dadır; veritabanları ve özel kontroller hakkındakiler (`openlog.database-*`, `openlog.check-*`) [custom-checks.md](custom-checks.md) §5 ve §6'dadır.
 
 ## 5. Değerlendirme {#_5-evaluation}
 
@@ -190,7 +190,7 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Ciddi olanlar:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, özel kontrol ve veritabanı denetimi durumları, açıldıklarında ya da yeniden açıldıklarında; ayrıca bir saldırıyı (§14) high ya da
+- **Ciddi olanlar:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, özel kontrol ve veritabanı denetimi durumları ile sunucu ayarlarının kritik bulguları (`openlog.posture-*`), açıldıklarında ya da yeniden açıldıklarında; ayrıca bir saldırıyı (§14) high ya da
   critical yapan daha hafif bir olay. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son mesaj bunu söyler.
 - **Host ve dakika başına tek mesaj.** Critical bulgu hemen gider. High bulgu, aynı host'un diğer bulgularını en çok bir dakika bekler ve hepsi tek mesajda gelir; critical bulgu bekleyenleri de yanına alır. Telegram, Slack, Teams ve e-posta
   bulguları birlikte alır. Webhook, PagerDuty ve Opsgenie bulgu başına bir mesaj alır, çünkü alıcıları bulgu bazında sayar. O dakika içinde üstlenilen ya da kapatılan bulgu gönderilmez.

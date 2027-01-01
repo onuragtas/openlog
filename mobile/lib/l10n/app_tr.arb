@@ -4063,6 +4063,7 @@
   "securityCheckOffTitle": "Bu kontrol kapatılsın mı?",
   "securityCheckOffBody": "Bir şey bulacağı zaman kimseye haber verilmez. Yalnız web'den yeniden açılabilir.",
   "securityCheckOffConfirm": "Kapat",
+  "securityRulePosture": "sensör, sunucunun ayarları",
   "securityRuleHost": "sunucunun kendisi",
   "sensorIntro": "Güvenlik sensörü çalışan sunucular. Sensör, kimin ne yapabileceğini belirleyen dosyaları, başlatılan programları ve açtıkları bağlantıları izler.",
   "sensorSearch": "Sunucu adı veya id",
@@ -4152,6 +4153,31 @@
   "sensorCategoryPreload": "Kütüphane ön yüklemesi",
   "sensorCategoryKeys": "SSH anahtarları",
   "sensorCategorySuid": "setuid programları",
+  "sensorChecks": "Ayar denetimleri",
+  "sensorChecksHint": "Bu sunucunun ayarları saatte bir, çok okuma gerektirenler 6 saatte bir denetlenir. Yanlış olan şey bulgu olur ve düzeltilince kendiliğinden kapanır. Çalışmayan denetim hiçbir şeyi kapatmaz.",
+  "sensorChecksNone": "Sensör henüz denetim göndermedi. Denetimler sensörden bir dakika sonra başlar; sensörün eski sürümlerinde yoktur.",
+  "sensorCheckFine": "Sorun bulunmadı",
+  "sensorCheckNotRun": "Çalışmadı",
+  "sensorCheckDatabasesName": "Parolasız veritabanları",
+  "sensorCheckSshName": "SSH sunucusu",
+  "sensorCheckSudoName": "Parolasız sudo",
+  "sensorCheckSecretsName": "Program argümanlarındaki sırlar",
+  "sensorCheckPackagesName": "Sistem programları ve oturum açma modülleri",
+  "sensorCheckKernelName": "Kernel modülleri",
+  "sensorCheckContainerCodeName": "Container'lara eklenen kod",
+  "sensorCheckWebshellsName": "Webshell'ler",
+  "sensorCheckBackupsName": "Yedekler",
+  "sensorCheckServicesName": "Sürekli yeniden başlayan servisler",
+  "sensorCheckRebootName": "Yeniden başlatma bekleyen güncellemeler",
+  "sensorCheckDecoysName": "Yem dosyalar",
+  "sensorCheckFindings": "{count, plural, other{{count} açık bulgu}}",
+  "@sensorCheckFindings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sensorChanged": "Son değişen dosyalar",
   "sensorChangedHint": "Referanstan sonraki değişiklikler; en fazla 20 dosya, en yenisi önce.",
   "sensorNoChanged": "Referanstan beri izlenen hiçbir dosya değişmedi.",

@@ -1,0 +1,23 @@
+title: Database open to the network without a password
+id: openlog.posture-database-exposed
+status: stable
+description: >-
+  A database or cache accepts connections from other machines and asks for no password. Whoever reaches the address reads, changes and deletes
+  everything in it. Ports that Docker publishes count. A firewall in front of the host is not looked at.
+level: critical
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: database_exposed}
+  condition: selection
+falsepositives:
+  - A firewall outside the host that lets nobody reach the port.
+openlog:
+  finding: '{Object} is open to the network without a password'
+  item: '{Object}'
+  remediation: >-
+    Bind it to 127.0.0.1 or publish the port as 127.0.0.1:PORT:PORT, then set a password. Assume that somebody has been in it, and look for data and
+    accounts you do not know.
+  tests:
+    - {expect: match, event: {State: database_exposed, Object: 'Redis in container cache'}}
+    - {expect: clean, event: {State: ssh_password, Object: x}}

@@ -4264,6 +4264,7 @@
   "securityCheckOffTitle": "Switch this check off?",
   "securityCheckOffBody": "Nobody is told any more when it would find something. It can only be switched on again on the web.",
   "securityCheckOffConfirm": "Switch off",
+  "securityRulePosture": "sensor, setup of the host",
   "securityRuleHost": "the host itself",
   "sensorIntro": "Hosts that run the security sensor. It watches the files that decide who may do what, the programs that are started and the connections they open.",
   "sensorSearch": "Host name or id",
@@ -4353,6 +4354,31 @@
   "sensorCategoryPreload": "Library preloading",
   "sensorCategoryKeys": "SSH keys",
   "sensorCategorySuid": "setuid programs",
+  "sensorChecks": "Setup checks",
+  "sensorChecksHint": "How this host is set up, checked every hour, and every 6 hours where much has to be read. What is wrong is a finding and closes by itself when it is fixed. A check that did not run closes nothing.",
+  "sensorChecksNone": "The sensor has sent no checks yet. They start a minute after the sensor; an older version of the sensor has none.",
+  "sensorCheckFine": "Nothing found",
+  "sensorCheckNotRun": "Did not run",
+  "sensorCheckDatabasesName": "Databases without a password",
+  "sensorCheckSshName": "SSH server",
+  "sensorCheckSudoName": "sudo without a password",
+  "sensorCheckSecretsName": "Secrets in program arguments",
+  "sensorCheckPackagesName": "System programs and sign-in modules",
+  "sensorCheckKernelName": "Kernel modules",
+  "sensorCheckContainerCodeName": "Code added to containers",
+  "sensorCheckWebshellsName": "Web shells",
+  "sensorCheckBackupsName": "Backups",
+  "sensorCheckServicesName": "Services that keep restarting",
+  "sensorCheckRebootName": "Updates waiting for a restart",
+  "sensorCheckDecoysName": "Decoy files",
+  "sensorCheckFindings": "{count, plural, one{{count} open finding} other{{count} open findings}}",
+  "@sensorCheckFindings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sensorChanged": "Recently changed files",
   "sensorChangedHint": "Changes since the baseline, at most 20, the latest first.",
   "sensorNoChanged": "No watched file has changed since the baseline.",

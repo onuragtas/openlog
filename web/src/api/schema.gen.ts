@@ -7463,7 +7463,7 @@ export interface components {
             references: string[];
             false_positives: string[];
             source: string;
-            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; host_state = about the host itself; sign_in = about the sign-in to openlog; database_activity = the log of a watched database; check_state = about custom checks themselves */
+            /** @description Empty = a rule over the log; process_creation, network_connection or file_event = over the events of the security sensor; posture = over its checks of how a host is set up; host_state = about the host itself; sign_in = about the sign-in to openlog; database_activity = the log of a watched database; check_state = about custom checks themselves */
             category?: string;
             /** @description Such as attack.t1098.004, a MITRE ATT&CK technique */
             tags?: string[];
@@ -8262,6 +8262,23 @@ export interface components {
                 pristine: boolean;
                 /** Format: date-time */
                 changed_at: string;
+            }[];
+            /** @description The checks of how the host is set up (security-sensor.md §10). Empty while the sensor has sent none. Missing from older servers */
+            checks?: {
+                /** @description databases, ssh, sudo, secrets, packages, kernel, container_code, webshells, backups, services, reboot or decoys */
+                check: string;
+                /** Format: date-time */
+                reported_at: string;
+                /**
+                 * Format: date-time
+                 * @description When it last ran to its end; null = never
+                 */
+                completed_at: string | null;
+                /** @description Why it did not run to its end this time; empty = it did */
+                error: string;
+                /** @description What was seen and is not reported. English */
+                notes: string[];
+                open_findings: number;
             }[];
         };
         SecurityEvent: {

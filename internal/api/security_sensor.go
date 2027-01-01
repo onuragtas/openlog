@@ -47,10 +47,22 @@ type sensorFileJSON struct {
 	ChangedAt string `json:"changed_at"`
 }
 
+// sensorCheckJSON is one check of how the host is set up.
+type sensorCheckJSON struct {
+	Check      string `json:"check"`
+	ReportedAt string `json:"reported_at"`
+	// CompletedAt is when it last ran to its end, null = never.
+	CompletedAt  *string  `json:"completed_at"`
+	Error        string   `json:"error"`
+	Notes        []string `json:"notes"`
+	OpenFindings int      `json:"open_findings"`
+}
+
 type sensorDetailJSON struct {
 	sensorJSON
 	Categories   []sensorCategoryJSON `json:"categories"`
 	ChangedFiles []sensorFileJSON     `json:"changed_files"`
+	Checks       []sensorCheckJSON    `json:"checks"`
 }
 
 func sensorResponse(x *security.Sensor) sensorJSON {
@@ -86,7 +98,15 @@ func (s *Server) getSensor(w http.ResponseWriter, r *http.Request, p *auth.Princ
 	if err != nil {
 		return err
 	}
-	out := sensorDetailJSON{sensorJSON: sensorResponse(x), Categories: []sensorCategoryJSON{}, ChangedFiles: []sensorFileJSON{}}
+	checks, err := s.security.Posture(r.Context(), p.OrgID, x.HostID)
+	if err != nil {
+		return err
+	}
+	out := sensorDetailJSON{sensorJSON: sensorResponse(x), Categories: []sensorCategoryJSON{}, ChangedFiles: []sensorFileJSON{}, Checks: []sensorCheckJSON{}}
+	for _, c := range checks {
+		out.Checks = append(out.Checks, sensorCheckJSON{Check: c.Check, ReportedAt: formatTime(c.ReportedAt), CompletedAt: optTime(c.CompleteAt), Error: c.Error,
+			Notes: c.Notes, OpenFindings: c.Open})
+	}
 	for _, c := range cats {
 		out.Categories = append(out.Categories, sensorCategoryJSON{Category: c.Category, Files: c.Files, BaselineAt: formatTime(c.BaselineAt), LastAt: formatTime(c.LastAt)})
 	}

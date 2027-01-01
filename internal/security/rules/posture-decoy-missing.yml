@@ -1,0 +1,19 @@
+title: Decoy file is gone
+id: openlog.posture-decoy-missing
+status: stable
+description: >-
+  A file that is named as a decoy is not there, so it cannot warn anybody. It was deleted, or never created.
+level: medium
+tags: [attack.defense_evasion, attack.t1070.004]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: decoy_missing}
+  condition: selection
+openlog:
+  finding: 'Decoy file is gone: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Create the file again, or take it out of OPENLOG_SECURITY_DECOYS. If it was there before, find out who deleted it.
+  tests:
+    - {expect: match, event: {State: decoy_missing, Object: '/root/old-passwords.txt'}}
+    - {expect: clean, event: {State: decoy_read, Object: x}}

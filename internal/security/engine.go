@@ -65,6 +65,8 @@ type EngineOptions struct {
 	Context ContextReader
 	// Addresses looks up public addresses; nil = nothing is looked up or downloaded.
 	Addresses *AddressBook
+	// OS reads the operating systems of the hosts; nil = one whose support has ended raises no finding.
+	OS OSReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
 	Deployments DeploymentFinder
 	Log         *slog.Logger
@@ -82,6 +84,7 @@ type Engine struct {
 	chunks map[string]time.Duration // stream key -> how much to read at once, smaller after a query that was too large
 
 	vulnsAt map[string]time.Time // organization -> when its packages were last looked at
+	osAt    map[string]time.Time // organization -> when its operating systems were
 
 	sensorSeen seenSet
 
@@ -107,7 +110,7 @@ func NewEngine(store *Store, logs LogReader, o EngineOptions) *Engine {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{},
+	e := &Engine{store: store, logs: logs, o: o, chunks: map[string]time.Duration{}, vulnsAt: map[string]time.Time{}, osAt: map[string]time.Time{},
 		cRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_rule_runs_total",
 			Help: "Evaluations of an organization's security rules by result."}, []string{"result"}),
 		cSensorRuns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_security_sensor_runs_total",

@@ -1,6 +1,6 @@
 # Watch hosts for intruders
 
-The security sensor tells you when somebody adds an SSH key, a sudo rule, a service or a cron job, when a shell is opened to the network, and when a program connects somewhere it never did before. It is an optional program next to the infra agent on
+The security sensor tells you when somebody adds an SSH key, a sudo rule, a service or a cron job, when a shell is opened to the network, and when a program connects somewhere it never did before. It also tells you what is unsafe about the host as it is: a database open to the network without a password, root login over SSH, backups that stopped. It is an optional program next to the infra agent on
 Linux hosts.
 
 ## Install it
@@ -30,7 +30,7 @@ In openlog, the host appears under **Security → Sensors** within a minute. Fin
 
 You install it once. From then on the infra agent updates it together with itself, and what a new version adds works without a further step. `security_agent.mode: manual` in `config.yaml` switches that off.
 
-**Install it on a host you trust.** What is on the host at that moment is taken as the normal state and not reported.
+**Install it on a host you trust.** The files, services and keys on the host at that moment are taken as the normal state and not reported. How the host is set up is reported from the start.
 
 ## What it does on the host
 
@@ -44,6 +44,28 @@ Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our
 - **Right away:** changes of SSH keys, sudo, PAM, cron, services and setuid programs, suspicious commands, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
 - **After 7 days:** under **Security → Outbound connections** you find what your programs connected to. Allow what is right. Shells, interpreters and tools like `curl` are listed apart, because they connect to whatever they are told to.
 - **Then** switch on "Alert on connections outside the allowlist". From then on a new destination is a finding.
+
+## How the host is set up
+
+A minute after it starts, and then every hour (what has to read much: every 6 hours), the sensor checks databases without a password, SSH, `sudo`, secrets in program arguments, replaced system programs, kernel modules, code written into containers, web shells, backups, services that keep
+restarting and updates that wait for a restart. An ordinary Ubuntu or Debian reports nothing.
+
+- What is wrong is a finding on the host's **Security** tab. It closes by itself after it was fixed, at the next check.
+- **Setup checks** on the same tab shows which checks ran, and why one did not. A check that did not run does not mean that all is well.
+- To see it on the host, without sending anything: `sudo openlog-security-agent -checks`.
+
+openlog also reports an operating system that gets no security updates any more. That needs only the infra agent.
+
+## Decoy files
+
+Put a file where somebody who broke in would look, such as `/root/old-passwords.txt`, with nothing real in it. Name it in `/etc/openlog-security-agent/openlog-security-agent.env` and restart the sensor:
+
+```sh
+echo 'OPENLOG_SECURITY_DECOYS=/root/old-passwords.txt' | sudo tee -a /etc/openlog-security-agent/openlog-security-agent.env
+sudo systemctl restart openlog-security-agent
+```
+
+When somebody opens it, you get a critical finding within about a minute. Leave the file out of your backups and virus scanners, because they open it too. The list is on the host and not in the console: the sensor takes no instructions from openlog.
 
 Severe findings are sent to your alert channels at once, the rest in the daily digest ([how](../contracts/security.md)).
 

@@ -123,6 +123,17 @@ func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Obser
 
 // syncStatesOf is syncStates for the findings of one source.
 func (s *Store) syncStatesOf(ctx context.Context, orgID, source, scope string, obs []Observation) (ObserveResult, error) {
+	return s.syncStatesIn(ctx, orgID, source, scope, nil, false, obs)
+}
+
+// syncHostStates is syncStates for some hosts only (syncStatesIn).
+func (s *Store) syncHostStates(ctx context.Context, orgID, scope string, hosts []string, partial bool, obs []Observation) (ObserveResult, error) {
+	return s.syncStatesIn(ctx, orgID, SourceRules, scope, hosts, partial, obs)
+}
+
+// syncStatesIn does the same for some hosts only, of which obs says everything; nil = all. Those that are open are then updated too, so that they say when they were
+// last seen. partial: obs is not everything, and nothing is resolved.
+func (s *Store) syncStatesIn(ctx context.Context, orgID, source, scope string, hosts []string, partial bool, obs []Observation) (ObserveResult, error) {
 	var res ObserveResult
 	groups, err := groupObservations(obs, s.clock())
 	if err != nil {
@@ -132,31 +143,38 @@ func (s *Store) syncStatesOf(ctx context.Context, orgID, source, scope string, o
 	for _, g := range groups {
 		holds[g.fp] = true
 	}
-	open := map[[32]byte]string{}
-	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
-		AND scope = $3 AND status <> 'resolved'`, orgID, source, scope)
+	open, said := map[[32]byte]string{}, map[[32]byte]string{}
+	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text, coalesce(evidence->-1->>'text', '') FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
+		AND scope = $3 AND status <> 'resolved' AND ($4::text[] IS NULL OR subject_type = 'host' AND subject_id = ANY($4))`, orgID, source, scope, hosts)
 	if err != nil {
 		return res, err
 	}
 	for rows.Next() {
 		var (
-			fp []byte
-			id string
+			fp       []byte
+			id, text string
 		)
-		if err := rows.Scan(&fp, &id); err != nil {
+		if err := rows.Scan(&fp, &id, &text); err != nil {
 			rows.Close()
 			return res, err
 		}
-		open[[32]byte(fp)] = id
+		open[[32]byte(fp)], said[[32]byte(fp)] = id, text
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return res, err
 	}
-	groups = slices.DeleteFunc(groups, func(g *group) bool { return open[g.fp] != "" })
+	if hosts == nil {
+		groups = slices.DeleteFunc(groups, func(g *group) bool { return open[g.fp] != "" })
+	}
+	for _, g := range groups { // the same words every hour are no evidence
+		if o := g.newest(); open[g.fp] != "" && len(o.Evidence) > 0 && o.Evidence[len(o.Evidence)-1].Text == said[g.fp] {
+			o.Evidence = nil
+		}
+	}
 	var gone []string
 	for fp, id := range open {
-		if !holds[fp] {
+		if !holds[fp] && !partial {
 			gone = append(gone, id)
 		}
 	}

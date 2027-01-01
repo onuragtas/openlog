@@ -7370,6 +7370,9 @@ class LTr extends L {
   String get securityCheckOffConfirm => 'Kapat';
 
   @override
+  String get securityRulePosture => 'sensör, sunucunun ayarları';
+
+  @override
   String get securityRuleHost => 'sunucunun kendisi';
 
   @override
@@ -7528,6 +7531,70 @@ class LTr extends L {
 
   @override
   String get sensorCategorySuid => 'setuid programları';
+
+  @override
+  String get sensorChecks => 'Ayar denetimleri';
+
+  @override
+  String get sensorChecksHint =>
+      'Bu sunucunun ayarları saatte bir, çok okuma gerektirenler 6 saatte bir denetlenir. Yanlış olan şey bulgu olur ve düzeltilince kendiliğinden kapanır. Çalışmayan denetim hiçbir şeyi kapatmaz.';
+
+  @override
+  String get sensorChecksNone =>
+      'Sensör henüz denetim göndermedi. Denetimler sensörden bir dakika sonra başlar; sensörün eski sürümlerinde yoktur.';
+
+  @override
+  String get sensorCheckFine => 'Sorun bulunmadı';
+
+  @override
+  String get sensorCheckNotRun => 'Çalışmadı';
+
+  @override
+  String get sensorCheckDatabasesName => 'Parolasız veritabanları';
+
+  @override
+  String get sensorCheckSshName => 'SSH sunucusu';
+
+  @override
+  String get sensorCheckSudoName => 'Parolasız sudo';
+
+  @override
+  String get sensorCheckSecretsName => 'Program argümanlarındaki sırlar';
+
+  @override
+  String get sensorCheckPackagesName =>
+      'Sistem programları ve oturum açma modülleri';
+
+  @override
+  String get sensorCheckKernelName => 'Kernel modülleri';
+
+  @override
+  String get sensorCheckContainerCodeName => 'Container\'lara eklenen kod';
+
+  @override
+  String get sensorCheckWebshellsName => 'Webshell\'ler';
+
+  @override
+  String get sensorCheckBackupsName => 'Yedekler';
+
+  @override
+  String get sensorCheckServicesName => 'Sürekli yeniden başlayan servisler';
+
+  @override
+  String get sensorCheckRebootName => 'Yeniden başlatma bekleyen güncellemeler';
+
+  @override
+  String get sensorCheckDecoysName => 'Yem dosyalar';
+
+  @override
+  String sensorCheckFindings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count açık bulgu',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get sensorChanged => 'Son değişen dosyalar';

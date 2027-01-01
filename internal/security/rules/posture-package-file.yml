@@ -1,0 +1,23 @@
+title: System program is not the one its package installed
+id: openlog.posture-package-file
+status: stable
+description: >-
+  A program or library that decides who gets in, or that shows what runs, differs from what its package installed. Intruders replace sshd, sudo, PAM,
+  ps and ls to come back and to stay unseen.
+level: critical
+tags: [attack.persistence, attack.defense_evasion, attack.t1554]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: package_file_modified}
+  condition: selection
+falsepositives:
+  - A program that was built by hand and copied over the one of the package.
+openlog:
+  finding: 'Not the file the package {Reason} installed: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Do not trust this host's own tools. Keep a copy of the file, compare it with that of another host of the same release, and find out when it
+    changed. Reinstalling the package puts the file back and removes nothing else an intruder left.
+  tests:
+    - {expect: match, event: {State: package_file_modified, Object: '/usr/sbin/sshd', Reason: openssh-server}}
+    - {expect: clean, event: {State: pam_module_unowned, Object: x}}

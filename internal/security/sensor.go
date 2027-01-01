@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -190,6 +191,9 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if vulns != nil {
 		vulns = fmt.Errorf("exploited packages: %w", vulns)
 	}
+	if err := run.operatingSystems(ctx); err != nil {
+		vulns = errors.Join(vulns, fmt.Errorf("operating systems: %w", err))
+	}
 	if e.o.Sensor == nil || !st.Sensors {
 		return vulns
 	}
@@ -339,6 +343,12 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 				e := newEvent(CategoryHostState, r, map[string]string{"State": StateEventsLost, "Detail": strconv.FormatInt(st.LostRecent, 10)})
 				obs = append(obs, s.match(&e, fmt.Sprintf("the sensor dropped %d events before they could be sent (%d since it was installed)", st.LostRecent, st.Lost))...)
 			}
+		case sensorevent.KindPosture:
+			if err := s.postureReport(ctx, r); err != nil {
+				return nil, err
+			}
+		case sensorevent.KindDecoy:
+			obs = append(obs, s.decoyObservations(r)...)
 		case sensorevent.KindProcess:
 			var p sensorevent.Process
 			if json.Unmarshal([]byte(r.Detail), &p) != nil {
