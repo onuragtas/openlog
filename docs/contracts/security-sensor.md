@@ -5,13 +5,13 @@ programs are started and which connections they open. openlog compares, applies 
 [the guide](../guide/security-sensor.md).
 
 This file is binding for the events `openlog.security.*`, the tables `security_sensors`, `security_sensor_streams`, `security_file_*`, `security_outbound_*`,
-`ingest_liveness` (`0115_security_sensor.sql`) and `security_events` (`0107_security_sensor.sql`), and the API below `/api/v1/security/sensors`, `/events` and
+`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`) and `security_events` (`0107_security_sensor.sql`), and the API below `/api/v1/security/sensors`, `/events` and
 `/outbound`. Agent and backend share the event types: Go package `libs/release/sensorevent`.
 
 ## 1. What it is for, and what it is not
 
 - It **only reads**. It listens on no port, takes no commands and blocks nothing. openlog cannot make it do anything.
-- It sends **no contents**: of a file the hash, owner and mode, of an SSH key the fingerprint and its options. Command lines are masked on the host by the
+- It sends **no contents**: of a file the hash, owner and mode, of an SSH key the fingerprint and its options, of the host's setup what is wrong with it (§10). Command lines are masked on the host by the
   same code as the infra agent's (`libs/release/mask`), which looks for the shape of a secret and cannot find one that looks like an ordinary word.
 - Listening ports, accounts and packages come from the infra agent ([inventory changes](api.md)) and are not collected twice.
 - Linux only. It needs `openlog-infra-agent` on the same host, whose host id, key, license key and endpoint it uses.
@@ -27,7 +27,7 @@ It has its own user (`openlog-security`) and systemd unit, and four capabilities
 | `CAP_BPF`, `CAP_PERFMON` | loading the two programs of §5 |
 
 Everything is mounted read-only but its own state directory; `/etc/shadow` is not readable; binding a port is refused where systemd can (249 or newer). It is
-**not** harmless to break into: who controls it can read every other file of the host. What it starts (`rpm`) gets none of its capabilities.
+**not** harmless to break into: who controls it can read every other file of the host. What it starts (`rpm`, `systemctl show`) gets none of its capabilities.
 
 `PrivateTmp` is off on purpose: the host's `/tmp` and `/dev/shm` are where a setuid copy of a shell is put.
 
@@ -40,6 +40,8 @@ Events are OTLP log records on `POST /v1/logs` with `event.name` `openlog.securi
 | `status` | every 60 seconds and when something about the sensor changes: version, what it watches, lost events, queue, CPU and memory. It goes past the queue |
 | `files` | complete reports of every category at the start and every 6 hours; changes at once |
 | `process`, `connection` | the first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
+| `posture` | the result of one check of §10: when it changed, and every 6 hours |
+| `decoy` | a decoy file was opened (§10); at most one a minute and file |
 
 **Every request is signed** with the host's key as [host-identity.md](host-identity.md) §2 describes. Ingest takes these events only from a proven host, in every mode: unsigned
 ones are refused with `403` and the reason in `Openlog-Host-Identity-Refused`. With host identities switched `off` the reason is `identity_off`; the sensor then keeps its
@@ -103,6 +105,7 @@ Rules are [Sigma rules](security.md#4-rules) with a `logsource.category`:
 | `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed` |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `many`), `Detail`, `Package`, `Owner`, `Mode`, `User` |
 | `host_state` | `State`, `Reason`, `Detail`; built-in rules only |
+| `posture` | `Check`, `State`, `Object`, `Reason`; built-in rules only (§10) |
 
 Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are not available, a text of 4 characters is not needed, and samples are written as `event: {Image: /bin/sh, …}`.
 
@@ -140,7 +143,7 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 
 | Endpoint | What |
 |---|---|
-| `GET /security/sensors`, `GET /security/sensors/{host_id}` | sensors; one of them with its files |
+| `GET /security/sensors`, `GET /security/sensors/{host_id}` | sensors; one of them with its files and `checks`, the results of §10 |
 | `DELETE /security/sensors/{host_id}` | forget a sensor that was uninstalled on purpose; otherwise it stays silent forever |
 | `POST /security/sensors/{host_id}/baseline` | the next complete report is the new state, for a host that was reinstalled |
 | `GET /security/events?host_id=` | processes and connections, kept for 30 days |
@@ -157,11 +160,13 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 |---|---|
 | `OPENLOG_ENDPOINT`, `OPENLOG_LICENSE_KEY` | those of `/etc/openlog-infra-agent/config.yaml` (`OPENLOG_INFRA_CONFIG`) |
 | `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
+| `OPENLOG_SECURITY_CHECKS` the checks of §10 | `true` |
+| `OPENLOG_SECURITY_DECOYS` decoy files (§10), absolute paths separated by commas, at most 50 | none |
 | `OPENLOG_SECURITY_QUEUE_MB` | `64` |
 | `OPENLOG_SECURITY_CPU_PERCENT` | `2` |
 | `OPENLOG_STATE_DIR`, `OPENLOG_IDENTITY_DIR`, `OPENLOG_INFRA_RUNTIME_DIR`, `OPENLOG_LOG_LEVEL` | `/var/lib/openlog-security-agent`, `/var/lib/openlog-infra-agent/identity`, `/run/openlog-infra-agent`, `info` |
 
-`openlog-security-agent -self-test` says which key it signs with and what this kernel allows.
+`openlog-security-agent -self-test` says which key it signs with and what this kernel allows. `-checks` runs the checks of §10 once and prints what would be reported; nothing is sent.
 
 ## 9. What was tested, and what was not
 
@@ -182,3 +187,80 @@ findings about files and processes.
 
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
 millions of files; the installation through `security_agent.mode: auto` on a real machine (its code is covered by unit tests). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.
+
+## 10. How the host is set up (D-172)
+
+§4 and §5 report what happens. These checks report what is unsafe as it is now. What is wrong is a **state finding**: it closes by itself when a later result of the same check no longer has it, and it can be accepted
+like any other.
+
+| Check | Finding | Severity |
+|---|---|---|
+| `databases` every hour | `openlog.posture-database-exposed`: Redis, Valkey, MongoDB, PostgreSQL, MySQL, MariaDB, Elasticsearch, OpenSearch, ClickHouse or Memcached that other machines can reach, ports published by Docker included, and that asks for no password | critical |
+| `ssh` every hour | `openlog.posture-ssh-root` PermitRootLogin yes · `-ssh-password` passwords are let in · `-ssh-partly` either of them in a `Match` block | high, medium, low |
+| `sudo` every hour | `openlog.posture-sudo-nopasswd`: `NOPASSWD: ALL` as root, or `!authenticate` | high |
+| `secrets` every hour | `openlog.posture-secret-arguments`: a program that has run for 10 minutes has a password or token in its arguments | high |
+| `packages` every 6 hours | `openlog.posture-package-file`: a program or library of sshd, sudo, PAM, libc, coreutils, procps, systemd… is not the one its package installed · `-pam-unowned`: a PAM module no package installed | critical |
+| `kernel` every hour | `openlog.posture-kernel-module`: a module from outside the kernel and no package · `-kernel-hidden`: the trace of one, and none to be seen | high |
+| `container_code` every 6 hours | `openlog.posture-container-code`: code written into a running container after it started | high |
+| `webshells` every 6 hours | `openlog.posture-webshell`: web shells in web directories, and those and reverse shells in `/tmp`, `/var/tmp`, `/dev/shm`; on the host and in containers, volumes included | critical |
+| `backups` every hour | `openlog.posture-backup-failed`, `-backup-stale`, `-backup-readable` · `-backup-missing`: a database with data for more than 7 days and nothing that looks like a backup | high · medium |
+| `services` every hour | `openlog.posture-service-restarts`: started again by systemd 10 times since the last look, or given up | medium |
+| `reboot` every hour | `openlog.posture-reboot`: an installed update waits for a restart. Updates that are missing are in the list of vulnerabilities | low |
+| `decoys` at once | `openlog.posture-decoy-read`, an event · `-decoy-missing` | critical, medium |
+
+Two more come from the inventory and need no sensor: `openlog.host-os-unsupported` (high), a release without security updates, and `openlog.host-os-extended` (medium), one that gets them only with a subscription. The dates are in
+`internal/security/eol.go`, from endoflife.date, with the day they were read; openlog asks nobody. A release that is not in the list is not judged. Checked every hour for hosts that sent an inventory within 26 hours.
+
+Critical ones are sent at once ([security.md](security.md#6-notifications)).
+
+### How it stays true
+
+- **A check that did not run closes nothing**, and neither does a silent sensor. A result has `complete` only when everything was looked at. Otherwise it has an `error`, which the host page shows as "Did not run". A single database that gives no answer keeps
+  the state it had. While a package manager runs, `packages` waits.
+- **Results are applied in the order they were stored.** An old one that arrives late, or is read again, changes nothing.
+- **Different versions:** an older server stores the events and makes nothing of them. A newer sensor's check or state that the server does not know is ignored. A server without results from an older sensor shows that there are none.
+- **No secret leaves the host.** Of a secret the program and the name of the option are sent, of a configuration file never a line.
+- **Exceptions** are those of every finding. An item names the thing and holds no age, count or address that changes.
+
+### What an ordinary installation reports
+
+Nothing. Ubuntu 22.04, 24.04 and Debian 12, with OpenSSH, sudo, cron, PostgreSQL, Redis, MariaDB and Docker from the distribution and official images in containers, are tested to be clean (§9). The reasons, check by check:
+
+| Check | Why it is clean |
+|---|---|
+| `databases` | The packages listen on `127.0.0.1`. The official images ask for a password, or their port is not published. A database only the host and its containers reach is a note and no finding |
+| `ssh` | Neither sets PermitRootLogin; the default is a key only. **Passwords are let in by sshd's own default.** Nobody decided that, so it is a note; a configuration that says `yes` is a finding. Ubuntu's installer writes `yes` when password login was ticked |
+| `sudo` | Members of `sudo` are asked for their password. The account cloud-init makes (`90-cloud-init-users`) has none to ask for, and is a note |
+| `secrets` | No service of the distribution gets a secret that way. Files, variables and switches are told apart from values |
+| `packages` | Files that are missing or diverted are no finding, and neither are configuration files |
+| `kernel` | Only modules that are unsigned or not part of the kernel count; those of a package, or built by DKMS from one, are a note |
+| `container_code` | What the start script of an image writes, in the 5 minutes after the container was created or started, does not count. Neither do caches, compiled templates, temporary directories and volumes |
+| `webshells` | The patterns need a command that comes from the request, or code packed twice |
+| `backups` | The distribution's copies of its own database (`dpkg-db-backup`) are left out. A new database has 7 days. A backup somebody made by hand has no rhythm and does not become stale |
+| `services`, `reboot`, `decoys` | Nothing restarts, waits or is named |
+
+### What it does on the host
+
+- It reads files, `/proc` and `/sys`, and runs `systemctl show` and, on RPM systems, `rpm -q`. No further capability is needed.
+- **Redis, Valkey, Memcached, Elasticsearch, OpenSearch and ClickHouse are asked**, because their configuration does not say from outside whether they want a password: Redis overwrites its own command line, for one. The question is `PING`, `version`, `GET /` or `SELECT 1`, without
+  credentials, and only on an address other machines can reach. The others are judged by their configuration.
+- The containers' writable layers are found through `/proc` and Docker's own files. The Docker socket is not touched.
+- All checks run one after the other on one thread, which gets between 0.1% and 0.5% of a CPU, as much as the rest of the sensor leaves.
+
+### Decoy files
+
+A decoy is a file nobody has a reason to open, where somebody who broke in would look: old passwords, a copy of a key. Opening it is a critical finding. **Name them on the host**, in `OPENLOG_SECURITY_DECOYS`, and create them yourself. There is no setting in the console, because the
+sensor takes no instructions from openlog (§1), and a list on the server would be one.
+
+- Leave decoys out of backups and virus scanners, which open every file. The sensor opens none of them.
+- The kernel says that a file was opened and not by whom. The evidence names programs started in the 10 seconds before whose command line has the name of the file. With that and the processes of the host (§5) it can usually be told.
+- A file below a directory the sensor reads itself, such as `/etc/sudoers.d`, cannot be a decoy; the check says so.
+
+### What it cannot see
+
+- A firewall: a database that listens on every address is reported, whether or not something in front of the host blocks the port.
+- Accounts without a password in a MySQL or MariaDB that was not set up by the official image with an empty one; that would need an account. Ports that a runtime other than Docker publishes.
+- A root user who also rewrites the package database, the sensor or its results.
+- What containers wrote when their storage is not overlayfs; the check then did not run. Alpine has neither `dpkg` nor `rpm`, so `packages` does not run there.
+- A backup made by another machine or by the provider, and whether a backup can be restored.
+- A web shell that looks like ordinary code. The patterns are few on purpose.

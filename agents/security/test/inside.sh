@@ -50,6 +50,15 @@ sensor)
 	exec setpriv --reuid $U --regid $U --clear-groups --inh-caps "-all,$caps" --ambient-caps "-all,$caps" --bounding-set "-all,$caps" --no-new-privs \
 		env GOMEMLIMIT=70MiB /work/openlog-security-agent >>/tmp/sensor.log 2>&1
 	;;
+wrong_setup)
+	echo 'alice ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/90-alice && chmod 440 /etc/sudoers.d/90-alice
+	echo 'nothing real' >/root/old-passwords.txt
+	;;
+right_setup)
+	pkill -x openlog-securit || true
+	pkill -x openlog-infra-a || true
+	rm /etc/sudoers.d/90-alice
+	;;
 stop_sensor) pkill -x openlog-securit ;;
 usage)
 	for p in $(pgrep -x openlog-securit); do

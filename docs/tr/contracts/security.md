@@ -157,7 +157,7 @@ log ya da host istemez ve dakikada bir değerlendirilirler. Konu hesaptır (`acc
 | `openlog.signin-code-failures` doğru parola ve yanlış ikinci adım, saatte 5 kez | high |
 | `openlog.signin-many-accounts` bir adresten bir saatte organizasyonun 5 hesabı için başarısız giriş | medium |
 
-Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) [security-sensor.md](security-sensor.md) §6'dadır.
+Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`openlog.sensor-*`, `openlog.host-*`) ve sunucunun ayarları hakkındakiler (`openlog.posture-*`) [security-sensor.md](security-sensor.md) §6 ve §10'dadır.
 
 ## 5. Değerlendirme {#_5-evaluation}
 
@@ -185,7 +185,7 @@ Kurallar açıldıkları andan itibaren geçerlidir, eski loglara uygulanmaz. Fa
 
 Bulgular [alerting.md](/tr/contracts/alerting) §5'teki alarm kanallarını, routing kurallarını, mute'ları ve outbox'ı kullanır; ikinci bir yol yoktur.
 
-- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending` ve `openlog.host-exploited-package` durumları, açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
+- **Anında:** critical ve high `event` bulguları ile `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package` ve sunucu ayarlarının kritik durumları (`openlog.posture-*`), açıldıklarında ya da yeniden açıldıklarında. Organizasyon ve saat başına en çok 30; kalanı özeti bekler ve son
   mesaj bunu söyler.
 - **Günlük özet:** açılan diğer her şey, `digest_timezone` diliminde `digest_hour` saatinde (varsayılan 08:00 UTC). Yalnızca yeni bir şey varsa gönderilir;
   PagerDuty ve Opsgenie'ye gitmez.

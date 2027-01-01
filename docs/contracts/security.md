@@ -157,7 +157,7 @@ need no log and no host, and are evaluated every minute. The subject is the acco
 | `openlog.signin-code-failures` right password and wrong second factor, 5 times in an hour | high |
 | `openlog.signin-many-accounts` failed sign-ins for 5 accounts of the organization from one address in an hour | medium |
 
-The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`) are in [security-sensor.md](security-sensor.md) §6.
+The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`), and about how a host is set up (`openlog.posture-*`), are in [security-sensor.md](security-sensor.md) §6 and §10.
 
 ## 5. Evaluation
 
@@ -187,7 +187,7 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending` and `openlog.host-exploited-package`, when they open or reopen. At most 30 per organization and hour; the rest waits for the
+- **At once:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package` and the critical ones of a host's setup (`openlog.posture-*`), when they open or reopen. At most 30 per organization and hour; the rest waits for the
   digest, and the last message says so.
 - **Daily digest:** everything else that opened, at `digest_hour` in `digest_timezone` (default 08:00 UTC). It is sent only when there is something
   new, and not to PagerDuty or Opsgenie.

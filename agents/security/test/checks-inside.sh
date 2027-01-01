@@ -12,6 +12,10 @@ boot)
 	apt-get install -y -qq --no-install-recommends systemd systemd-sysv dbus openssh-server sudo cron procps kmod python3-minimal gcc libc6-dev redis-server postgresql \
 		mariadb-server docker.io iptables logrotate unattended-upgrades >/var/log/setup.log 2>&1
 	rm -f /usr/sbin/policy-rc.d
+	useradd --system --no-create-home --shell /usr/sbin/nologin openlog-security
+	sed -e 's#^ExecStart=.*#ExecStart=/work/openlog-security-agent -checks#' -e 's/^Type=.*/Type=oneshot/' -e 's/^Restart=.*/Restart=no/' \
+		-e '/^ExecStart=/a StandardOutput=truncate:/var/lib/openlog-security-agent/last.json' /packaging/systemd/openlog-security-agent.service >/etc/systemd/system/checks.service
+	mkdir -p /var/lib/openlog-security-agent
 	# On some machines Docker would choose the driver of the file system below.
 	mkdir -p /etc/docker && echo '{"storage-driver": "overlay2"}' >/etc/docker/daemon.json
 	exec /lib/systemd/systemd
@@ -32,10 +36,10 @@ ordinary)
 	systemctl --failed --no-legend --plain || true
 	;;
 run)
-	/work/openlog-security-agent -checks >/root/last.json
+	systemctl start checks
 	python3 - <<-'PY'
 		import json
-		for p in json.load(open("/root/last.json")):
+		for p in json.load(open("/var/lib/openlog-security-agent/last.json")):
 		    if not p["complete"]:
 		        print("!", p["check"], p.get("error", ""))
 		    for i in p.get("items") or []:
@@ -43,8 +47,9 @@ run)
 	PY
 	;;
 notes)
-	/work/openlog-security-agent -checks | python3 -c 'import json, sys
-for p in json.load(sys.stdin):
+	systemctl start checks
+	python3 -c 'import json, sys
+for p in json.load(open("/var/lib/openlog-security-agent/last.json")):
     for n in p.get("notes") or []: print("note ", p["check"] + ":", n)'
 	;;
 wrong)

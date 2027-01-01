@@ -8,6 +8,8 @@
 # 2. Each thing that is wrong, one by one. Each has to be reported.
 # 3. All of it put right. Nothing may be left.
 #
+# The checks run as the packaged service does: its user, its capabilities and its sandbox.
+#
 # Takes about 15 minutes: a program has to run for 10 minutes before the secrets in its arguments count. The container shares the kernel of this machine, so kernel
 # modules are covered by unit tests only.
 set -euo pipefail
@@ -28,7 +30,7 @@ for i in $images; do docker image inspect "$i" >/dev/null 2>&1 || docker pull -q
 
 # An anonymous volume, because overlayfs cannot hold the writable layers of containers of its own. --rm removes it with the container.
 docker run -d --rm --name "$name" --hostname "$name" --privileged --cgroupns private --tmpfs /run --tmpfs /tmp -v /var/lib/docker -v /var/lib/containerd \
-	-v "$work:/work:ro" -v "$here:/test:ro" "$image" bash /test/checks-inside.sh boot >/dev/null
+	-v "$work:/work:ro" -v "$here:/test:ro" -v "$here/../packaging:/packaging:ro" "$image" bash /test/checks-inside.sh boot >/dev/null
 trap 'docker stop -t 2 "$name" >/dev/null' EXIT
 for _ in $(seq 300); do docker exec "$name" systemctl is-active -q multi-user.target >/dev/null 2>&1 && break; sleep 2; done
 
@@ -51,7 +53,7 @@ while read -r state object; do
 done < <(inside expected)
 echo "--- everything that was reported"
 echo "$got"
-if grep -q "do-not-print" <<<"$(docker exec "$name" cat /root/last.json)"; then echo "FAIL  a secret was printed"; failed=1; else echo "ok    no secret in the output"; fi
+if grep -q "do-not-print" <<<"$(docker exec "$name" cat /var/lib/openlog-security-agent/last.json)"; then echo "FAIL  a secret was printed"; failed=1; else echo "ok    no secret in the output"; fi
 
 inside right
 left=$(found)
