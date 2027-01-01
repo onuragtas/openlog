@@ -184,6 +184,8 @@ RELEASE_CHANNEL ?=
 RELEASE_COMPAT ?=
 # ghcr.io/onuragtas/openlog@sha256:… (set by CI after pushing the image).
 RELEASE_IMAGE ?=
+# The same for the scanner, which openlog-updater brings to the release together with openlog.
+RELEASE_SCANNER_IMAGE ?=
 # Extra build-index arguments, e.g. "--entry 0.3.0=https://…/v0.3.0/manifest.json".
 RELEASE_INDEX_ARGS ?=
 RELEASE_ARCHES ?= amd64 arm64
@@ -209,6 +211,7 @@ RELEASE_MANIFEST_ARGS = --version $(VERSION) --released-at $(DATE) \
 	$(if $(RELEASE_CHANNEL),--channel $(RELEASE_CHANNEL)) \
 	$(foreach c,$(RELEASE_COMPAT),--compat $(c)) \
 	$(if $(RELEASE_IMAGE),--image openlog=$(RELEASE_IMAGE)) \
+	$(if $(RELEASE_SCANNER_IMAGE),--image openlog-scanner=$(RELEASE_SCANNER_IMAGE)) \
 	--migrations postgres=migrations/postgres --migrations clickhouse=schema/clickhouse
 
 .PHONY: release-local release-tool release-testkeys release-check release-agent release-packages release-ebpf-profiler release-ebpf-packages \

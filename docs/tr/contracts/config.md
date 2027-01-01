@@ -435,14 +435,14 @@ düzgün kapanışta kendi satırını siler; `openlog-migrate` contract migrati
 `OPENLOG_UPDATER_MODE` (`off`, `notify` (varsayılan), `auto`), `OPENLOG_UPDATER_INTERVAL` (`1h`),
 `OPENLOG_UPDATER_REQUEST_POLL` (`10s`, `update_requests` içindeki arayüz güncelleme istekleri; yalnızca Compose),
 `OPENLOG_UPDATER_MAINTENANCE_WINDOW` (UTC, örneğin `sat,sun 02:00-05:00; mon-fri 03:00-04:00`; boş = her zaman),
-`OPENLOG_UPDATER_HEALTH_TIMEOUT` (`5m`), `OPENLOG_UPDATER_IMAGE_REPOSITORY` (mirror repository, digest korunur),
+`OPENLOG_UPDATER_HEALTH_TIMEOUT` (`5m`), `OPENLOG_UPDATER_IMAGE_REPOSITORY` (mirror repository, digest korunur; tarayıcınınki aynı adın `-scanner` eklenmiş hali),
 Compose: `OPENLOG_UPDATER_SERVICES` (`openlog`), `OPENLOG_UPDATER_HEALTH_URLS` (`http://openlog:9464/readyz`),
 `OPENLOG_UPDATER_POSTGRES_SERVICE` (`postgres`), `OPENLOG_UPDATER_PGDUMP_USER` / `_DATABASE` (`openlog`),
 `OPENLOG_UPDATER_BACKUP_DIR` (`/backups`), `OPENLOG_UPDATER_BACKUP_KEEP` (`5`), `OPENLOG_UPDATER_ENV_FILE`,
 `OPENLOG_UPDATER_COMPOSE_DIR` (env dosyasının dizini), `OPENLOG_UPDATER_COMPOSE_SYNC` (`auto` | `off`),
 `OPENLOG_UPDATER_SELF_UPDATE` (`auto`: güncellemeden sonra install-server.sh kurulumları updater container'ını
 kurulu image ile değiştirir; `on`: her Compose kurulumu; `off`: yalnızca bildirim; D-120),
-`OPENLOG_UPDATER_IMAGE_CLEANUP` (`true`: güncellemeden sonra önceki sürümden eski openlog image'larını siler),
+`OPENLOG_UPDATER_IMAGE_CLEANUP` (`true`: güncellemeden sonra önceki sürümden eski openlog ve tarayıcı image'larını siler),
 `OPENLOG_UPDATER_COMPOSE_PROJECT` (algılanır), `DOCKER_HOST` (`unix:///var/run/docker.sock`);
 Kubernetes: `OPENLOG_UPDATER_K8S_DEPLOYMENTS`, `OPENLOG_UPDATER_K8S_MIGRATE_TEMPLATE`, `OPENLOG_UPDATER_VERSION_URL`,
 `OPENLOG_UPDATER_ROLLOUT_TIMEOUT` (`15m`), `OPENLOG_UPDATER_MIGRATE_TIMEOUT` (`30m`), artı yukarıdaki sürüm değişkenleri

@@ -33,7 +33,7 @@ Plan and rationale: [../plan/09-releases-updates.md](../plan/09-releases-updates
      "url": "https://github.com/onuragtas/openlog/releases/download/v0.4.0/openlog-infra-agent_0.4.0_linux_amd64.tar.gz",
      "sha256": "…64 hex…", "size": 4123456}
   ],
-  "images": {"openlog": "ghcr.io/onuragtas/openlog@sha256:…"},
+  "images": {"openlog": "ghcr.io/onuragtas/openlog@sha256:…", "openlog-scanner": "ghcr.io/onuragtas/openlog-scanner@sha256:…"},
   "helm_chart": {"name": "openlog-0.4.0.tgz", "url": "…", "sha256": "…"},
   "helm_charts": {"openlog": {"name": "openlog-0.4.0.tgz", "url": "…", "sha256": "…"},
                   "openlog-agent": {"name": "openlog-agent-0.4.0.tgz", "url": "…", "sha256": "…"}},
@@ -58,6 +58,9 @@ Plan and rationale: [../plan/09-releases-updates.md](../plan/09-releases-updates
   optional (a release built without helm has neither). `helm_charts` was added without a `schema` change: manifests
   are decoded without rejecting unknown fields, so older binaries verify and use such manifests unchanged (the
   signature covers the raw bytes, including the new field).
+- `images`: container images by component, each with its digest. `openlog-updater` installs `openlog`, and `openlog-scanner` where a
+  scanner runs in the same Compose project. A manifest without `openlog-scanner` (older releases) leaves the scanner alone; consumers ignore
+  names they do not know.
 - Tarball layout: a single top-level directory `openlog-infra-agent_<v>_linux_<arch>/` containing `openlog-infra-agent`, `LICENSE`, `README.md`, `packaging/`.
 - `compatibility.min_upgrade_from`: agents/backends older than this must upgrade through an intermediate version.
 - `compatibility.rollback_floor`: the lowest version a rollback may target from this version.

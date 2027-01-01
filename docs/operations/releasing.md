@@ -165,10 +165,10 @@ Commit with `[skip release]` in the message so the preparation push is not relea
    `ghcr.io/onuragtas/openlog:<v>` (and `:latest` for stable), outputs the digest. In parallel,
    `php-agent-artifacts` builds the PHP agent artifacts and `java-agent-jar` the Java agent jar
    (see [Java agent jar](#java-agent-jar)); both are handed to `release` as workflow artifacts.
-   `extra-images` builds the renderer and scanner images, and `backend-archives` the web UI and the backend archives (apart from
+   `extra-images` builds the renderer and scanner images (the scanner's digest goes into the signed manifest), and `backend-archives` the web UI and the backend archives (apart from
    `release`, so that npm packages never run on the machine that holds the signing key).
 4. `release` – collects previous releases that have a `manifest.json` via the GitHub API,
-   `make release-local VERSION=<v> RELEASE_SKIP_BACKEND=1 RELEASE_IMAGE=ghcr.io/onuragtas/openlog@<digest> …`
+   `make release-local VERSION=<v> RELEASE_SKIP_BACKEND=1 RELEASE_IMAGE=ghcr.io/onuragtas/openlog@<digest> RELEASE_SCANNER_IMAGE=ghcr.io/onuragtas/openlog-scanner@<digest> …`
    (build → sign → `verify --check-artifacts` → index over all releases → sign → verify), installs
    the amd64 deb/rpm in containers, creates the GitHub release as a draft, uploads everything and
    publishes it (stable: marked *latest*; beta: pre-release). For a beta, `index.json(.sig)` is also
@@ -492,7 +492,7 @@ Notes:
   **Bad signature** (must be rejected): edit one byte of `manifest.json` after signing.
 - Useful variables: `RELEASE_ARCHES=amd64` (faster), `HELM=/path/to/helm` (without helm the charts are packaged in
   the pinned `HELM_IMAGE` container; they are skipped with a warning only when Docker is missing too), `NFPM=nfpm` (local nfpm instead of Docker), `RELEASE_CHANNEL`,
-  `RELEASE_COMPAT`, `RELEASE_IMAGE`, `RELEASE_INDEX_ARGS="--entry 0.8.0=https://…/manifest.json"`.
+  `RELEASE_COMPAT`, `RELEASE_IMAGE`, `RELEASE_SCANNER_IMAGE`, `RELEASE_INDEX_ARGS="--entry 0.8.0=https://…/manifest.json"`.
 - The backend tarballs embed the placeholder UI unless `make web` ran before.
 - Checks: `make package-test VERSION=0.9.0` (deb in debian:12, rpm in rockylinux/rockylinux:9, arch of the
   Docker host), `packaging/test/install.sh dist 0.9.0 0.10.0-beta.1` (install.sh in debian:12,

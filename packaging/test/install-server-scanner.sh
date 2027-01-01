@@ -9,7 +9,7 @@ set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 script=$repo/scripts/install-server.sh
-helpers=$(awk '/^(scanner_compose|scanner_image|join_scanner_network)\(\) \{/,/^}/' "$script")
+helpers=$(awk '/^(scanner_compose|scanner_image|image_repo|join_scanner_network)\(\) \{/,/^}/' "$script")
 [ -n "$helpers" ] || {
 	echo "helpers not found in $script" >&2
 	exit 1
@@ -28,6 +28,10 @@ expect "release image" "$(scanner_image ghcr.io/onuragtas/openlog:0.1.157 x)" "g
 expect "mirror with a port" "$(scanner_image registry.example.com:5000/apm/openlog:1.2.3 x)" "registry.example.com:5000/apm/openlog-scanner:1.2.3"
 expect "tag and digest" "$(scanner_image ghcr.io/onuragtas/openlog:0.1.157@sha256:ab x)" "ghcr.io/onuragtas/openlog-scanner:0.1.157"
 expect "digest only" "$(scanner_image registry.example.com:5000/openlog@sha256:ab 0.1.157)" "registry.example.com:5000/openlog-scanner:0.1.157"
+
+expect "repository of a tag" "$(image_repo registry.example.com:5000/openlog-scanner:1.2.3)" "registry.example.com:5000/openlog-scanner"
+expect "repository of a digest" "$(image_repo registry.example.com:5000/openlog-scanner@sha256:ab)" "registry.example.com:5000/openlog-scanner"
+expect "repository of a name" "$(image_repo openlog-scanner)" "openlog-scanner"
 
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT

@@ -29,8 +29,11 @@ Yeni bir kod oluşturmak, kullanılmamış olanı geçersiz kılar.
 **Başka bir makinede** çalışacaksa bunu konsolda seç; komuta `--api-url https://apm.resoft.org` eklenir. Orada Docker gerekir ve dosyalar `/opt/openlog-scanner`'a yazılır. Host'larına openlog'un makinesinden ulaşılamıyorsa bunu kullan.
 Tarayıcının openlog'a başka bir bağlantısı gerekmez. `https://` adresi ver: anahtarı ve GitHub token'ı ağdan geçer.
 
-**Komutu istediğin zaman yeniden çalıştır:** kurulu bir tarayıcı olduğu gibi kalır ve kod kullanılmaz. Bir güncellemeden sonra tarayıcıyı openlog'un sürümüne getirmek için kod yerine `--scanner` ile çalıştır;
-openlog'un kendi güncellemeleri onu kapsamaz. Başka bir makinede `--api-url`'i yine ekle.
+**Komutu istediğin zaman yeniden çalıştır:** kurulu bir tarayıcı olduğu gibi kalır ve kod kullanılmaz. Tarayıcıyı elle güncellemek için kod yerine `--scanner` ile çalıştır.
+
+**Güncellemeler.** openlog kendini güncellerken (`openlog-updater`) aynı Compose kurulumundaki tarayıcı da aynı sürüme getirilir. Çalışan openlog'dan eski kalmış bir tarayıcı, `OPENLOG_UPDATER_MODE` `auto` ise bir sonraki kontrolde, bakım penceresi içinde yetişir;
+`notify` ise bir sonraki güncellemeyi bekler. Süren tarama yarıda kesilir. Yeni tarayıcı başlamazsa eskisi geri gelir ve openlog'un güncellemesi yine geçerlidir. Durdurulmuş ya da kendi image'ını kullanan tarayıcıya ve OpenVAS container'larına dokunulmaz.
+Başka bir makinedeki tarayıcıyı hiçbir şey güncellemez: komutu orada `--scanner` ve `--api-url` ile çalıştır.
 
 ### Ayarlar {#settings}
 

@@ -159,6 +159,7 @@ func TestReleaseFlow(t *testing.T) {
 	out, code := runCmd(t, "build-manifest", "--version", "v0.4.0", "--dist", dist, "--base-url", base+"/",
 		"--released-at", "2026-10-01T12:00:00Z", "--compat", "min_upgrade_from=0.3.0",
 		"--image", "openlog=ghcr.io/onuragtas/openlog@sha256:"+strings.Repeat("a", 64),
+		"--image", "openlog-scanner=ghcr.io/onuragtas/openlog-scanner@sha256:"+strings.Repeat("b", 64),
 		"--migrations", "postgres="+mig)
 	if code != 0 {
 		t.Fatalf("build-manifest: %s", out)
@@ -196,6 +197,9 @@ func TestReleaseFlow(t *testing.T) {
 	if len(m.HelmCharts) != 2 || m.HelmCharts["openlog"] != *m.HelmChart ||
 		m.HelmCharts["openlog-agent"].URL != base+"/openlog-agent-0.4.0.tgz" {
 		t.Errorf("helm charts = %+v", m.HelmCharts)
+	}
+	if len(m.Images) != 2 || m.Images["openlog-scanner"] != "ghcr.io/onuragtas/openlog-scanner@sha256:"+strings.Repeat("b", 64) {
+		t.Errorf("images = %+v", m.Images)
 	}
 	if got := m.Migrations["postgres"]; got.Latest != 2 || len(got.ContractPending) != 1 || got.ContractPending[0] != 2 {
 		t.Errorf("migrations = %+v", got)

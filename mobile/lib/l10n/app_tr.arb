@@ -5633,7 +5633,7 @@
   "scannerInstallAgain": "Yeni kod oluştur",
   "scannerInstallNoCommand": "{url} adresi için komut üretilemiyor. Adımlar operasyon kılavuzunda.",
   "scannerInstallMaintain": "Tarayıcıyı güncelle ya da OpenVAS ekle",
-  "scannerInstallUpdate": "openlog güncellemeleri tarayıcıyı kapsamaz. Bu komut onu aynı makinedeki openlog'un sürümüne getirir:",
+  "scannerInstallUpdate": "openlog kendini güncellerken aynı makinedeki tarayıcıyı da günceller. Bu komut bunu elle yapar; başka bir makinede --api-url ile openlog'un adresini ekleyin:",
   "scannerInstallAddOpenvas": "Bu da ona OpenVAS ekler:",
   "scannerOptionsTitle": "Tarayıcı ne yapsın",
   "scannerOptionsDescription": "Organizasyonun bütün tarayıcıları için geçerlidir. Bir tarayıcının ortam değişkenleri bu sayfadan önce gelir.",

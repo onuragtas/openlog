@@ -5609,7 +5609,7 @@ export const en = {
         noCommand: "No command can be made for the address {{url}}. The operations guide has the steps.",
         connected: "{{name}} is connected. Now switch scanning on and add targets below.",
         maintain: "Update the scanner or add OpenVAS",
-        update: "openlog's updates do not include the scanner. This brings it to the version of openlog on the same machine:",
+        update: "When openlog updates itself, a scanner on the same machine is updated with it. This does it by hand; on another machine add --api-url and openlog's address:",
         addOpenvas: "And this adds OpenVAS to it:",
       },
       options: {

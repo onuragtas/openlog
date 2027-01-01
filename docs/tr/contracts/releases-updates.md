@@ -33,7 +33,7 @@ Plan ve gerekçe: [../plan/09-releases-updates.md](https://github.com/onuragtas/
      "url": "https://github.com/onuragtas/openlog/releases/download/v0.4.0/openlog-infra-agent_0.4.0_linux_amd64.tar.gz",
      "sha256": "…64 hex…", "size": 4123456}
   ],
-  "images": {"openlog": "ghcr.io/onuragtas/openlog@sha256:…"},
+  "images": {"openlog": "ghcr.io/onuragtas/openlog@sha256:…", "openlog-scanner": "ghcr.io/onuragtas/openlog-scanner@sha256:…"},
   "helm_chart": {"name": "openlog-0.4.0.tgz", "url": "…", "sha256": "…"},
   "helm_charts": {"openlog": {"name": "openlog-0.4.0.tgz", "url": "…", "sha256": "…"},
                   "openlog-agent": {"name": "openlog-agent-0.4.0.tgz", "url": "…", "sha256": "…"}},
@@ -56,6 +56,9 @@ Plan ve gerekçe: [../plan/09-releases-updates.md](https://github.com/onuragtas/
   `helm_chart` korunur ve `helm_charts`'tan eski tüketiciler için her zaman `helm_charts.openlog`'a eşittir. İkisi de
   isteğe bağlıdır (helm olmadan derlenen sürümde ikisi de olmaz). `helm_charts` `schema` değişikliği olmadan eklendi: manifest'ler bilinmeyen alanları
   reddetmeden decode edilir, yani eski binary'ler böyle manifest'leri değişiklik olmadan doğrular ve kullanır (imza yeni alan dahil ham byte'ları kapsar).
+- `images`: bileşen başına container image'ları, her biri digest'iyle. `openlog-updater` `openlog`'u, aynı Compose projesinde bir tarayıcı
+  çalışıyorsa `openlog-scanner`'ı da kurar. `openlog-scanner` içermeyen manifest (eski sürümler) tarayıcıya dokunmaz; tüketiciler
+  bilmedikleri adları yok sayar.
 - Tarball düzeni: `openlog-infra-agent`, `LICENSE`, `README.md`, `packaging/` içeren tek üst dizin `openlog-infra-agent_<v>_linux_<arch>/`.
 - `compatibility.min_upgrade_from`: bundan eski ajan/backend'ler bir ara sürümden geçerek yükselmelidir.
 - `compatibility.rollback_floor`: bu sürümden rollback'in hedefleyebileceği en düşük sürüm.

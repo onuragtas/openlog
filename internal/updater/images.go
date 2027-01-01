@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// removeOldImages removes the openlog images an update leaves behind: each is some 300 MB, and nothing else ever removes them. The
+// removeOldImages removes the images of openlog, or of its scanner, that an update leaves behind: each is some 300 MB, and nothing else ever removes them. The
 // running version and the one before it stay, so a manual step back needs no download.
 //
 // It only considers images of the repository that the new image came from, and of those only the ones that carry no other name, that no

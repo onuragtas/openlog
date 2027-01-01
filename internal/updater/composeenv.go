@@ -526,7 +526,7 @@ func mappingPairs(n *yaml.Node) ([][2]*yaml.Node, error) {
 // name, TLS/SASL of the bundled dependencies; internal/config/envcoverage_test.go notInCompose).
 func notFromDotenv(k string) bool {
 	switch k {
-	case "OPENLOG_IMAGE", "OPENLOG_UPDATER_IMAGE", "OPENLOG_RENDERER_IMAGE", "OPENLOG_CLICKHOUSE_DATABASE", "OPENLOG_MIGRATE_SKIP_KAFKA":
+	case "OPENLOG_IMAGE", "OPENLOG_UPDATER_IMAGE", "OPENLOG_RENDERER_IMAGE", "OPENLOG_SCANNER_IMAGE", "OPENLOG_CLICKHOUSE_DATABASE", "OPENLOG_MIGRATE_SKIP_KAFKA":
 		return true
 	}
 	for _, p := range []string{"OPENLOG_UPDATER_", "OPENLOG_KAFKA_TLS_", "OPENLOG_KAFKA_SASL_", "OPENLOG_CLICKHOUSE_TLS_", "OPENLOG_POSTGRES_TLS_"} {

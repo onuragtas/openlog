@@ -136,8 +136,8 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATER_COMPOSE_DIR` | `OPENLOG_UPDATER_ENV_FILE` dosyasının dizini (`/compose`) | updater içine mount edilmiş haliyle compose proje dizini |
 | `OPENLOG_UPDATER_COMPOSE_SYNC` | `auto` | `auto`: install-server.sh kurulumları kurulan her sürümün doğrulanmış compose dosyalarını alır ([aşağıda](#compose-files)); `off`: compose dosyaları asla değişmez |
 | `OPENLOG_UPDATER_SELF_UPDATE` | `auto` | başarılı bir güncellemeden sonra updater kendi container'ını kurulan image ile değiştirir ([aşağıda](#updater-self-update)): `auto` install-server.sh kurulumları (`.bundle-version`), `on` her Compose kurulumu, `off` asla (`updater_outdated*` bildirimi kalır) |
-| `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | güncellemeden sonra önceki sürümden eski openlog image'larını siler |
-| `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | manifest digest'ini bir mirror repository'den çeker |
+| `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | güncellemeden sonra önceki sürümden eski openlog ve tarayıcı image'larını siler |
+| `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | manifest digest'ini bir mirror repository'den çeker; tarayıcınınkini aynı adın `-scanner` eklenmiş halinden |
 | `OPENLOG_UPDATER_COMPOSE_PROJECT` | updater container'ından algılanır | |
 
 Her çalışmada: stack'in bildirdiği sürümü okur (`/readyz`), index'i doğrular, kanalda daha yeni olan, daha önce başarısız
@@ -149,9 +149,12 @@ olmamış, image'ı bulunan ve `min_upgrade_from` şartına uyan en yeni sürüm
 4. **migrate** — yeni image'dan tek seferlik bir container, çalışan `openlog` container'ının ağı ve (yenilenmiş, [aşağıda](#settings-from-env)) ortamıyla `openlog-migrate` çalıştırır. Yalnızca expand (ve uygun durumdaki contract) migration'lar çalışır, yani bu adım başarısız olsa da çalışan sürüm çalışmaya devam eder.
 5. **recreate** — her servis container'ı için: durdurulur (kendi stop timeout'u ile), `<name>-pre-update` olarak yeniden adlandırılır, aynı config, label, mount, port binding, restart policy, ağ ve alias'larla yeni bir container oluşturulur, image değiştirilir ve ortam `.env` ile compose dosyalarından yenilenir, sonra başlatılır. Adımın ayrıntısı yenilenen değişkenlerin adlarını listeler (değerlerini asla).
 6. **health** — her health URL'i `OPENLOG_UPDATER_HEALTH_TIMEOUT` dolmadan hedef sürümle 200 dönmelidir; restart policy'si olmadan kapanan bir container anında başarısız sayılır.
-7. **success** (yapılacak bir şey varsa `followers` adımı) — `openlog-reviewer` yeni image ile yeniden oluşturulur; başlamazsa eski container'ı geri gelir ve güncelleme geri alınmaz. Sonra (`cleanup` adımı) `-pre-update` container'ları silinir, hazırlanan compose bundle kurulur, `.env` içindeki `OPENLOG_IMAGE` yeniden yazılır, aynı repository'nin önceki sürümden eski, kullanılmayan ve başka adı olmayan image'ları silinir (her biri yaklaşık 300 MB; silinemeyen biri yalnızca adımda bir satırdır), sonra (`contract-migrate` adımı) eski container'ları bekleyen contract migration'lar için `openlog-migrate` yeniden çalıştırılır.
+7. **success** (yapılacak bir şey varsa `followers` adımı) — `openlog-reviewer` yeni image ile, çalışan `openlog-scanner` da aynı sürümün tarayıcı image'ıyla, imzalı manifest'teki digest üzerinden yeniden oluşturulur (`.env` içindeki `OPENLOG_SCANNER_IMAGE` de değişir); başlamayanın eski container'ı geri gelir ve güncelleme geri alınmaz. Kendi image'ını kullanan container'a dokunulmaz. Sonra (`cleanup` adımı) `-pre-update` container'ları silinir, hazırlanan compose bundle kurulur, `.env` içindeki `OPENLOG_IMAGE` yeniden yazılır, aynı repository'nin önceki sürümden eski, kullanılmayan ve başka adı olmayan image'ları silinir (her biri yaklaşık 300 MB; silinemeyen biri yalnızca adımda bir satırdır), sonra (`contract-migrate` adımı) eski container'ları bekleyen contract migration'lar için `openlog-migrate` yeniden çalıştırılır.
 8. **4. adımdan sonra hata** — yeni container'lar silinir, öncekiler adlarına geri döndürülüp başlatılır, önceki sürümü bildirene kadar beklenir: durum `rolled_back` (veya `rollback_failed`). Hazırlanan compose bundle silinir; compose dosyalarına hiç dokunulmamıştır. Sürüm `failed_versions` içine yazılır ve tekrar denenmez; daha yeni bir sürüm denenir.
 9. **self-update** (yalnızca başarıdan sonra, sonuç ve arayüz isteği kaydedildikten sonra; hata veya rollback'ten sonra asla) — kurulan sürümden eski bir updater kendi container'ını o sürümün image'ı ile değiştirir ([Updater'ın kendini güncellemesi](#updater-self-update)). Burada bir hata, güncellemenin sonucunu değiştirmez.
+
+openlog güncel ama tarayıcı daha eskiyse (sürümü kuran updater tarayıcıyı bilmiyordu ya da image'ı çekilemedi), `auto` modunda bakım penceresi içindeki bir sonraki kontrol yalnızca tarayıcıyı günceller (audit `updater.scanner_updated`).
+Başlamayan bir image, yeni bir sürüm çıkana ya da updater yeniden başlayana kadar tekrar denenmez.
 
 Durum `/backups/updater-status.json` dosyasında ve PostgreSQL'de tutulur (`GET /api/v1/version` içinde `updater` olarak
 görünür); olaylar audit log'a gider (`updater.update_started`, `…_succeeded`, `…_rolled_back`, `…_failed`, `…_available`,
@@ -337,7 +340,7 @@ image'lar veya kimlik doğrulamasız erişilebilen bir mirror).
 install-server.sh kurulumlarının compose dosyaları ve, 0.1.26'dan beri `OPENLOG_UPDATER_SELF_UPDATE` ile, `openlog-updater`
 container'ının kendisi ([Updater'ın kendini güncellemesi](#updater-self-update)).
 
-**Otomatik güncellenmeyenler:** `bootstrap`, `loadgen`, `openlog-renderer`, `openlog-scanner`, üçüncü parti image'lar (Kafka, ClickHouse,
+**Otomatik güncellenmeyenler:** `bootstrap`, `loadgen`, `openlog-renderer`, başka bir makinedeki `openlog-scanner`, üçüncü parti image'lar (Kafka, ClickHouse,
 PostgreSQL), `OPENLOG_UPDATER_SELF_UPDATE=off` iken updater container'ı (veya install-server.sh kurulumları dışında `auto`:
 `updater_outdated` bildirimi) ve 0.1.26'dan eski updater container'ları (install-server.sh'ı veya
 `docker compose --profile updater up -d openlog-updater` komutunu bir kez çalıştır).
