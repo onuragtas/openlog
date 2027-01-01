@@ -176,6 +176,11 @@ func (e *Engine) RunOnce(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	watches, err := e.store.claimDatabaseStreams(ctx, e.o.Instance, streamsAtOnce)
+	if err != nil {
+		return 0, err
+	}
+	due = append(due, watches...)
 	var wg sync.WaitGroup
 	for _, st := range due {
 		wg.Add(1)
@@ -201,6 +206,14 @@ type stream struct {
 }
 
 func (st *stream) key() string { return st.OrgID + "/" + st.Name }
+
+// streamTable is where the positions of a stream are kept.
+func streamTable(name string) string {
+	if name == StreamDatabase {
+		return "security_database_streams"
+	}
+	return "security_rule_streams"
+}
 
 func (e *Engine) runStream(ctx context.Context, st stream) {
 	next := st
@@ -228,20 +241,34 @@ func (e *Engine) runStream(ctx context.Context, st stream) {
 
 // evaluate advances next as far as it got; what is in next is true even when an error follows.
 func (e *Engine) evaluate(ctx context.Context, st stream, next *stream) (string, error) {
-	rules, msg, err := e.store.activeRules(ctx, st.OrgID, st.Name)
+	var (
+		rules []*Rule
+		msg   string
+		watch *watchRun
+		err   error
+	)
+	if st.Name == StreamDatabase {
+		var checks []Check
+		if checks, err = e.store.activeWatches(ctx, st.OrgID); err == nil && len(checks) > 0 {
+			watch = newWatchRun(checks)
+			rules, err = e.store.databaseRules(ctx, st.OrgID)
+		}
+	} else {
+		rules, msg, err = e.store.activeRules(ctx, st.OrgID, st.Name)
+		rules = logRules(rules)
+	}
 	if err != nil {
 		return "", err
 	}
-	rules = logRules(rules)
 	now := e.o.Now().UTC()
 	end := now.Add(-e.o.Delay).Truncate(time.Microsecond) // what PostgreSQL keeps of the cursor
-	if st.Cursor.IsZero() || len(rules) == 0 {
+	if st.Cursor.IsZero() || len(rules) == 0 && watch == nil {
 		// Rules apply from the moment they are switched on, not to what was logged before.
 		next.Cursor, next.Behind = later(end, st.Cursor), false
 		next.StartedAt = later(end, st.StartedAt)
 		return msg, nil
 	}
-	ev := &evaluation{e: e, st: &st, rules: rules}
+	ev := &evaluation{e: e, st: &st, rules: rules, watch: watch}
 	if err := ev.prepare(ctx, st.Cursor); err != nil {
 		return msg, err
 	}
@@ -376,6 +403,8 @@ type evaluation struct {
 	span     time.Duration // the longest correlation
 	// activated is when each learning rule was switched on for this organization.
 	activated map[string]time.Time
+	// watch is set for the stream of the database watches, whose lines are read by database_watch.go.
+	watch *watchRun
 }
 
 func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
@@ -389,6 +418,9 @@ func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
 			learning = append(learning, r.ID)
 		}
 	}
+	if ev.watch != nil {
+		ev.keywords = ev.watch.keywords()
+	}
 	slices.Sort(ev.keywords)
 	ev.keywords = slices.Compact(ev.keywords)
 	var err error
@@ -400,8 +432,11 @@ func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
 func (ev *evaluation) scan(ctx context.Context, from, to time.Time, maxPages int) (time.Time, error) {
 	var pos Position
 	for page := 0; page < maxPages || maxPages == 0; page++ {
-		recs, after, err := ev.e.logs.Page(ctx, ev.st.TenantID, PageQuery{Keywords: ev.keywords, SystemFilesOnly: ev.st.Name == StreamBuiltin,
-			From: from, To: to, After: pos, Limit: pageSize})
+		q := PageQuery{Keywords: ev.keywords, SystemFilesOnly: ev.st.Name == StreamBuiltin, From: from, To: to, After: pos, Limit: pageSize}
+		if ev.watch != nil {
+			q.HostIDs, q.Containers = ev.watch.hosts, ev.watch.container
+		}
+		recs, after, err := ev.e.logs.Page(ctx, ev.st.TenantID, q)
 		if err != nil {
 			return from, err
 		}
@@ -435,6 +470,12 @@ type hit struct {
 
 // apply evaluates one page and stores what it found.
 func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
+	if ev.watch != nil {
+		if err := ev.observe(ctx, ev.watch.hits(recs, ev.rules)); err != nil {
+			return err
+		}
+		return ev.e.store.saveWatchLines(ctx, ev.st.OrgID, ev.watch)
+	}
 	var hits []hit
 	for i := range recs {
 		e := ParseEvent(recs[i])
@@ -469,6 +510,14 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 		o.HostVerified = h.event.Verified // recorded with the line itself
 		obs = append(obs, o)
 	}
+	if err := ev.observe(ctx, obs); err != nil {
+		return err
+	}
+	// After the findings: a crash in between repeats them, which changes nothing. The other way round it would lose them.
+	return ev.e.store.saveBaselines(ctx, ev.st.OrgID, learned.updates)
+}
+
+func (ev *evaluation) observe(ctx context.Context, obs []Observation) error {
 	for start := 0; start < len(obs); start += MaxFindingsPerWrite {
 		res, err := ev.e.store.Observe(ctx, ev.st.OrgID, obs[start:min(start+MaxFindingsPerWrite, len(obs))])
 		if err != nil {
@@ -477,8 +526,7 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 		ev.e.cFindings.WithLabelValues("opened").Add(float64(res.Opened))
 		ev.e.cFindings.WithLabelValues("reopened").Add(float64(res.Reopened))
 	}
-	// After the findings: a crash in between repeats them, which changes nothing. The other way round it would lose them.
-	return ev.e.store.saveBaselines(ctx, ev.st.OrgID, learned.updates)
+	return nil
 }
 
 func (h *hit) observation() Observation {
@@ -753,11 +801,25 @@ func (s *Store) claimStreams(ctx context.Context, instance string, n int) ([]str
 		ON CONFLICT DO NOTHING`, s.clock()); err != nil {
 		return nil, err
 	}
+	return s.claim(ctx, "security_rule_streams", instance, n)
+}
+
+// claimDatabaseStreams is claimStreams for the organizations that watch a database.
+func (s *Store) claimDatabaseStreams(ctx context.Context, instance string, n int) ([]stream, error) {
+	if _, err := s.pool.Exec(ctx, `INSERT INTO security_database_streams (org_id, stream, started_at, next_run_at)
+		SELECT o.id, 'database', $1, $1 FROM organizations o WHERE o.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM security_database_streams x WHERE x.org_id = o.id)
+			AND EXISTS (SELECT 1 FROM security_checks c WHERE c.org_id = o.id AND c.type = 'database_watch') ON CONFLICT DO NOTHING`, s.clock()); err != nil {
+		return nil, err
+	}
+	return s.claim(ctx, "security_database_streams", instance, n)
+}
+
+func (s *Store) claim(ctx context.Context, table, instance string, n int) ([]stream, error) {
 	// The lease is measured with the database's clock: two pods whose clocks differ must not both hold it.
-	rows, err := s.pool.Query(ctx, `WITH due AS (SELECT x.org_id, x.stream FROM security_rule_streams x
+	rows, err := s.pool.Query(ctx, `WITH due AS (SELECT x.org_id, x.stream FROM `+table+` x
 			JOIN organizations o ON o.id = x.org_id AND o.deleted_at IS NULL
 			WHERE x.next_run_at <= $4 AND x.lease_until < now() ORDER BY x.next_run_at LIMIT $2 FOR UPDATE OF x SKIP LOCKED)
-		UPDATE security_rule_streams s SET owner = $1, lease_until = now() + make_interval(secs => $3)
+		UPDATE `+table+` s SET owner = $1, lease_until = now() + make_interval(secs => $3)
 		FROM due, organizations o WHERE s.org_id = due.org_id AND s.stream = due.stream AND o.id = s.org_id
 		RETURNING s.org_id::text, o.tenant_id, s.stream, s.cursor_at, s.behind, s.started_at, s.last_recent_sweep_at, s.last_full_sweep_at`,
 		instance, n, streamLease.Seconds(), s.clock())
@@ -786,7 +848,7 @@ func (s *Store) claimStreams(ctx context.Context, instance string, n int) ([]str
 // finishStream records how far a run got and gives the lease back, unless another instance has taken it over.
 func (s *Store) finishStream(ctx context.Context, instance string, st *stream, wait time.Duration, msg string) error {
 	now := s.clock()
-	tag, err := s.pool.Exec(ctx, `UPDATE security_rule_streams SET owner = '', lease_until = 'epoch', next_run_at = $4, cursor_at = $5, behind = $6,
+	tag, err := s.pool.Exec(ctx, `UPDATE `+streamTable(st.Name)+` SET owner = '', lease_until = 'epoch', next_run_at = $4, cursor_at = $5, behind = $6,
 		last_run_at = $7, last_recent_sweep_at = $8, last_full_sweep_at = $9, last_error = $10, started_at = $11
 		WHERE org_id = $1 AND stream = $2 AND owner = $3 AND lease_until > now()`,
 		st.OrgID, st.Name, instance, now.Add(wait), nullTime(st.Cursor), st.Behind, now, nullTime(st.LastRecentSweep), nullTime(st.LastFull), msg, st.StartedAt)
@@ -957,5 +1019,5 @@ func (s *Store) Prune(ctx context.Context) error {
 			return err
 		}
 	}
-	return nil
+	return s.pruneChecks(ctx, now)
 }

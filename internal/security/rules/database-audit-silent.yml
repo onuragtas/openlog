@@ -1,0 +1,21 @@
+title: Database log went silent
+id: openlog.database-audit-silent
+status: stable
+description: >-
+  No line of the log of a watched database has arrived for longer than the watch allows. Either nothing happens there, or the log no longer reaches openlog, and then the watch sees nothing.
+level: high
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: check_state}
+detection:
+  selection: {State: audit_silent}
+  condition: selection
+falsepositives:
+  - A database that really is unused for that long. Allow more time in the watch.
+openlog:
+  finding: 'The log of database {Name} went silent'
+  item: '{Check}'
+  remediation: >-
+    Check that the database writes its log, that the infra agent of the host runs and that it still collects this file or the journal. The finding closes with the next line.
+  tests:
+    - {expect: match, event: {State: audit_silent, Name: shop}}
+    - {expect: clean, event: {State: audit_off, Name: shop}}

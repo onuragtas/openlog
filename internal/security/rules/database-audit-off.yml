@@ -1,0 +1,21 @@
+title: Database audit is off
+id: openlog.database-audit-off
+status: stable
+description: >-
+  The audit log of a database, or a part of it that a watch relies on, is switched off. What the watch does not report may have happened.
+level: critical
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: check_state}
+detection:
+  selection: {State: audit_off}
+  condition: selection
+falsepositives:
+  - The audit is being set up, or a restart of the database is still due.
+openlog:
+  finding: 'Database audit is off for {Name}: {Reason}'
+  item: '{Check}: {Reason} {Detail}'
+  remediation: >-
+    Compare the settings of the database with the guide and put back what is missing. Find out who switched it off and when; that time is not covered. The finding closes by itself when the audit is complete.
+  tests:
+    - {expect: match, event: {State: audit_off, Name: shop}}
+    - {expect: clean, event: {State: audit_setup, Name: shop}}

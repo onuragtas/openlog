@@ -2,6 +2,7 @@ package security
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,9 +27,13 @@ type PageQuery struct {
 	Keywords []string
 	// SystemFilesOnly leaves out every file but those syslog writes.
 	SystemFilesOnly bool
-	From, To        time.Time
-	After           Position
-	Limit           int
+	// HostIDs reads the logs of these hosts only; nil = of all.
+	HostIDs []string
+	// Containers also reads what containers print.
+	Containers bool
+	From, To   time.Time
+	After      Position
+	Limit      int
 }
 
 // Position is a place in the order of Page; the zero value is the start.
@@ -47,19 +52,27 @@ const maxBodyRead = 8192
 // ClickHouseLogs reads the logs table through the tenant-scoped query layer.
 type ClickHouseLogs struct{ DB *query.DB }
 
-var recordAttributes = []string{attrLogSource, attrLogPath, attrIdentifier, attrUnit, attrCommand, attrPID}
+var recordAttributes = []string{attrLogSource, attrLogPath, attrIdentifier, attrUnit, attrCommand, attrPID, attrContainer}
 
-func selectRecords(sc *query.Scope, extra ...string) *query.Select {
+func selectRecords(sc *query.Scope, sources []string, extra ...string) *query.Select {
 	q := sc.From(query.Logs)
 	cols := []string{"toUnixTimestamp64Nano(timestamp) AS ts", "host_id AS hid", "host_name AS hname", "substringUTF8(body, 1, " + strconv.Itoa(maxBodyRead) + ") AS b",
 		"host_verified AS hv"}
 	for i, a := range recordAttributes {
 		name := "attr" + strconv.Itoa(i)
-		cols = append(cols, "attributes[{"+name+":String}] AS a"+strconv.Itoa(i))
+		from := "attributes"
+		if a == attrContainer {
+			if !slices.Contains(sources, logSourceContainer) {
+				cols = append(cols, "'' AS a"+strconv.Itoa(i)) // another column to read, for nothing
+				continue
+			}
+			from = "resource_attributes"
+		}
+		cols = append(cols, from+"[{"+name+":String}] AS a"+strconv.Itoa(i))
 		q.Param(name, a)
 	}
 	q.Columns(append(cols, extra...)...)
-	q.Where("host_id != ''").Where("attributes[{attr0:String}] IN {sources:Array(String)}").Param("sources", systemLogSources)
+	q.Where("host_id != ''").Where("attributes[{attr0:String}] IN {sources:Array(String)}").Param("sources", sources)
 	return q
 }
 
@@ -92,12 +105,19 @@ func (l ClickHouseLogs) Page(ctx context.Context, tenantID string, p PageQuery) 
 		return nil, p.After, err
 	}
 	// The hash orders records of one host with the same time; equal in all of it means equal for the rules too.
-	q := selectRecords(sc, "cityHash64(body, attributes[{attr0:String}], attributes[{attr2:String}], attributes[{attr5:String}]) AS h")
+	sources := systemLogSources
+	if p.Containers {
+		sources = append(slices.Clone(sources), logSourceContainer)
+	}
+	q := selectRecords(sc, sources, "cityHash64(body, attributes[{attr0:String}], attributes[{attr2:String}], attributes[{attr5:String}]) AS h")
 	whereTime(q, p.From, p.To)
 	whereKeywords(q, p.Keywords)
 	if p.SystemFilesOnly {
 		q.Where("(attributes[{attr0:String}] = 'journald' OR match(attributes[{attr1:String}], {files:String}))").
 			Param("files", "/"+strings.TrimPrefix(systemLogFile.String(), "^"))
+	}
+	if p.HostIDs != nil {
+		q.Where("host_id IN {host_ids:Array(String)}").Param("host_ids", p.HostIDs)
 	}
 	if !p.After.At.IsZero() {
 		q.Where("(toUnixTimestamp64Nano(timestamp), host_id, h) > ({after_ts:Int64}, {after_host:String}, {after_hash:UInt64})").
@@ -167,7 +187,7 @@ func (l ClickHouseLogs) Preceding(ctx context.Context, tenantID, hostID string, 
 	if err != nil {
 		return nil, err
 	}
-	q := selectRecords(sc)
+	q := selectRecords(sc, systemLogSources)
 	whereTime(q, from, to.Add(time.Nanosecond))
 	whereKeywords(q, keywords)
 	q.Where("host_id = {host:String}").Param("host", hostID)

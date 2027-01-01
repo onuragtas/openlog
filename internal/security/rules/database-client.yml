@@ -1,0 +1,23 @@
+title: Unexpected database client
+id: openlog.database-client
+status: stable
+description: An account signed in to the database from a client the watch does not expect. Stolen database passwords are used from somewhere else.
+level: critical
+tags: [attack.initial_access, attack.t1078]
+logsource: {product: linux, category: database_activity}
+detection:
+  selection: {Operation: connect, Allowed: 'false'}
+  decoy: {Decoy: role}
+  condition: selection and not decoy
+falsepositives:
+  - A new server of the application, a backup or a monitoring account. Add the account and client to the watch.
+openlog:
+  finding: 'Unexpected database client {Role} from {Client}'
+  item: '{Watch}: {Role}@{Client}'
+  remediation: >-
+    Find out which program or person connected. If nobody knows, change the password of the account, allow it only from the addresses it needs, and look for what
+    the session did.
+  tests:
+    - {expect: match, event: {Operation: connect, Allowed: 'false', Role: shop_app, Client: 203.0.113.7, Watch: shop}}
+    - {expect: clean, event: {Operation: connect, Allowed: 'true', Role: shop_app, Client: 192.0.2.10, Watch: shop}}
+    - {expect: clean, event: {Operation: connect, Allowed: 'false', Decoy: role, Role: reporting_old, Client: 203.0.113.7, Watch: shop}}

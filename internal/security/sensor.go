@@ -182,6 +182,9 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if err := run.signIns(ctx); err != nil {
 		return fmt.Errorf("sign-ins: %w", err)
 	}
+	if err := run.checkStates(ctx); err != nil {
+		return fmt.Errorf("custom checks: %w", err)
+	}
 	// Reported at the end, so that it does not hold up the sensors' events.
 	vulns := run.exploitedPackages(ctx)
 	if vulns != nil {

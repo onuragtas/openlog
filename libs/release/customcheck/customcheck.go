@@ -35,7 +35,7 @@ const (
 	MaxQueryBytes   = 16 << 10
 	MaxColumns      = 8
 	MaxRows         = 1000
-	SampleRows      = 9 // evidence of a finding has ten places, and one says how many rows there were
+	SampleRows      = 7 // the evidence of a finding keeps the eight newest samples, and one of them says how many rows there were
 	EventRows       = 100
 	MaxValueRunes   = 200
 	MinInterval     = time.Minute

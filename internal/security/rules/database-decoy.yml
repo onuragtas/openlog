@@ -1,0 +1,27 @@
+title: Database decoy touched
+id: openlog.database-decoy
+status: stable
+description: >-
+  Somebody used an account or a table that exists only as bait. No program knows them, so whoever touches them found them while looking around: in an old
+  configuration file, or in the list of tables.
+level: critical
+tags: [attack.discovery, attack.credential_access, attack.t1552.001]
+logsource: {product: linux, category: database_activity}
+detection:
+  selection:
+    Decoy: [role, table]
+    Allowed: 'false'
+  condition: selection
+falsepositives:
+  - A backup that reads every table. Name its account and client as an expected reader of the decoy table.
+openlog:
+  finding: 'Decoy touched by {Role} from {Client}: {Object}'
+  item: '{Watch}: {Role}@{Client} {Object}'
+  remediation: >-
+    Treat the client as taken over. Look at what else it did at that time, in the database and on its host. For a decoy account, go to the place where you left its
+    password: somebody has read it there.
+  tests:
+    - {expect: match, event: {Operation: refused, Decoy: role, Allowed: 'false', Role: reporting_old, Client: 203.0.113.7, Object: reporting_old, Watch: shop}}
+    - {expect: match, event: {Operation: read, Decoy: table, Allowed: 'false', Role: shop_app, Client: 192.0.2.10, Object: public.bank_accounts_old, Watch: shop}}
+    - {expect: clean, event: {Operation: read, Decoy: table, Allowed: 'true', Role: backup, Client: local, Object: public.bank_accounts_old, Watch: shop}}
+    - {expect: clean, event: {Operation: write, Decoy: '', Allowed: 'false', Role: shop_app, Client: 192.0.2.10, Object: public.payout, Watch: shop}}

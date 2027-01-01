@@ -29,6 +29,7 @@ type hostState struct {
 	host, name, reason, detail, text string
 	at                               time.Time
 	key                              string
+	check                            map[string]string // the fields of a check state; nil = the host's own
 }
 
 func (s *sensorRun) hostStates(ctx context.Context) error {
@@ -88,6 +89,10 @@ func (s *sensorRun) hostStates(ctx context.Context) error {
 }
 
 func (h *hostState) event(state string) Event {
+	if h.check != nil {
+		h.check["State"] = state
+		return Event{At: h.at, HostID: h.host, HostName: h.name, Category: CategoryCheckState, Fields: h.check}
+	}
 	return Event{At: h.at, HostID: h.host, HostName: h.name, Category: CategoryHostState,
 		Fields: map[string]string{"State": state, "Reason": h.reason, "Detail": h.detail}}
 }
@@ -99,7 +104,7 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 		e := now[i].event(state)
 		for _, o := range s.match(&e, now[i].text) {
 			o.Kind, o.Scope, o.HostVerified, o.ObservedAt = KindState, "host-state:"+state, nil, s.now
-			o.Urgent = state == StateSensorSilent || state == StateKeyPending || state == StatePackageExploited
+			o.Urgent = state == StateSensorSilent || state == StateKeyPending || state == StatePackageExploited || now[i].check != nil
 			obs = append(obs, o)
 		}
 	}

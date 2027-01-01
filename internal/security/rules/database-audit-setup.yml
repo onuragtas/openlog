@@ -1,0 +1,21 @@
+title: Database watch is not complete
+id: openlog.database-audit-setup
+status: stable
+description: >-
+  A watch names a table or a decoy that is not as it should be: it does not exist, a decoy opens something, or the log of the database holds values.
+level: medium
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: check_state}
+detection:
+  selection: {State: audit_setup}
+  condition: selection
+falsepositives:
+  - A table that was renamed.
+openlog:
+  finding: 'Database watch {Name} is not complete: {Reason}'
+  item: '{Check}: {Reason} {Detail}'
+  remediation: >-
+    Correct the name in the watch, or the object in the database. The finding closes by itself.
+  tests:
+    - {expect: match, event: {State: audit_setup, Name: shop}}
+    - {expect: clean, event: {State: audit_off, Name: shop}}

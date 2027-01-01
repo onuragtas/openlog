@@ -1,0 +1,21 @@
+title: Custom check went silent
+id: openlog.check-silent
+status: stable
+description: >-
+  A custom check that is switched on has sent no result for longer than two of its intervals. Nobody knows whether what it looks for has happened.
+level: high
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {product: linux, category: check_state}
+detection:
+  selection: {State: check_silent}
+  condition: selection
+falsepositives:
+  - A host that was shut down on purpose. Switch the check off, or give it another host.
+openlog:
+  finding: 'Custom check went silent: {Name}'
+  item: '{Check}'
+  remediation: >-
+    Check that the infra agent of the host runs, that custom_checks is in its configuration and that the host is proven and approved in openlog. The finding closes with the next result.
+  tests:
+    - {expect: match, event: {State: check_silent, Name: shop}}
+    - {expect: clean, event: {State: check_failed, Name: shop}}
