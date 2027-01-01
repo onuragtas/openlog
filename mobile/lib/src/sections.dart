@@ -39,6 +39,7 @@ import 'analytics.dart';
 import 'rum.dart';
 import 'sampling.dart';
 import 'security.dart';
+import 'security_checks.dart';
 import 'security_sensor.dart';
 import 'saved_views.dart';
 import 'status.dart';
@@ -411,6 +412,9 @@ class Sections {
   late final SecurityScansController securityScans = SecurityScansController(
     client,
   );
+  late final SecurityChecksController securityChecks = SecurityChecksController(
+    client,
+  );
   late final SecurityScannerController securityScanner =
       SecurityScannerController(client);
 
@@ -706,6 +710,7 @@ class Sections {
     securityCompliance,
     securitySensors,
     securityOutbound,
+    securityChecks,
     logs,
     logPatterns,
     logVolume,

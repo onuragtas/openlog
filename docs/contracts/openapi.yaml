@@ -11249,6 +11249,13 @@ components:
         remote_port: { type: integer }
         container: { type: boolean }
         count: { type: integer, format: int64, description: How many equal events this one stands for }
+    SecurityCheckText:
+      type: object
+      required: [en, tr]
+      properties:
+        en: { type: string }
+        tr: { type: string }
+
     SecurityCheckColumn:
       type: object
       required: [name]
@@ -11311,6 +11318,7 @@ components:
       properties:
         status: { type: string, description: 'waiting (no result yet), silent (none for longer than two intervals), ok, violated or error' }
         error: { type: string, description: 'Code of a run that failed, such as sqlstate_42P01, mysql_1146, timeout or not_allowed' }
+        error_text: { oneOf: [ { $ref: "#/components/schemas/SecurityCheckText" }, { type: "null" } ], description: What the code means }
         last_run_at: { type: [string, "null"], format: date-time }
         last_success_at: { type: [string, "null"], format: date-time }
         duration_ms: { type: integer }
@@ -11318,7 +11326,7 @@ components:
         truncated: { type: boolean, description: There are more rows than were read }
         value: { type: [number, "null"] }
         rows: { type: array, items: { type: object, required: [values], properties: { values: { type: array, items: { type: string } } } }, description: 'Samples, in the order of the columns' }
-        problems: { type: array, items: { type: object, required: [code], properties: { code: { type: string }, subject: { type: string } } }, description: What is wrong with the audit log of a watched database }
+        problems: { type: array, items: { type: object, required: [code], properties: { code: { type: string }, subject: { type: string }, text: { oneOf: [ { $ref: "#/components/schemas/SecurityCheckText" }, { type: "null" } ] } } }, description: What is wrong with the audit log of a watched database }
         last_line_at: { type: [string, "null"], format: date-time, description: When the log of a watched database last said something }
 
     SecurityCheck:
@@ -11398,8 +11406,8 @@ components:
       required: [id, name, description, severity, kind, columns, operator, threshold, interval_seconds, sql]
       properties:
         id: { type: string }
-        name: { type: object, required: [en, tr], properties: { en: { type: string }, tr: { type: string } } }
-        description: { type: object, required: [en, tr], properties: { en: { type: string }, tr: { type: string } } }
+        name: { $ref: "#/components/schemas/SecurityCheckText" }
+        description: { $ref: "#/components/schemas/SecurityCheckText" }
         severity: { type: string }
         kind: { type: string }
         columns: { type: array, items: { $ref: "#/components/schemas/SecurityCheckColumn" } }

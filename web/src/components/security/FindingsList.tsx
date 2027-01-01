@@ -165,7 +165,7 @@ export function FindingsList({ search, onSearch, onOpen }: FindingsListProps) {
             <option value="">{t("common.all")}</option>
             {sources.map((s) => (
               <option key={s} value={s}>
-                {s === "rules" ? t("security.findings.sourceRules") : s}
+                {s === "rules" ? t("security.findings.sourceRules") : s === "openlog-checks" ? t("security.tabs.checks") : s}
               </option>
             ))}
           </NativeSelect>

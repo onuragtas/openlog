@@ -3,6 +3,7 @@ package security
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -32,26 +33,74 @@ const (
 	unreadableFor = time.Hour
 )
 
-// problemText explains a code of an inspection, and says whether it means that the watch may see nothing.
+// problemText explains a code of an inspection in the languages of the consoles, and says whether it means that the watch may see
+// nothing.
 var problemText = map[string]struct {
-	off  bool
-	text string
+	off bool
+	Text
 }{
-	customcheck.ProblemAuditMissing:        {true, "the audit extension (pgaudit, server_audit) is not loaded"},
-	customcheck.ProblemAuditOff:            {true, "the audit log is switched off"},
-	customcheck.ProblemAuditClasses:        {true, "the audit log leaves out schema and privilege changes, or the access to tables"},
-	customcheck.ProblemAuditRole:           {true, "pgaudit.role is empty or names a role that does not exist, so no table is audited"},
-	customcheck.ProblemAuditOverride:       {true, "a role or database has an audit setting of its own, which can hide what it does"},
-	customcheck.ProblemConnections:         {true, "connections are not logged"},
-	customcheck.ProblemLinePrefix:          {true, "the log lines do not say which role did it, on which database and from where (log_line_prefix)"},
-	customcheck.ProblemTableNotAudited:     {true, "writes to this table are not audited: the audit role lacks INSERT, UPDATE or DELETE on it"},
-	customcheck.ProblemDecoyNotAudited:     {true, "the decoy table is not audited: the audit role lacks a right on it"},
-	customcheck.ProblemTableMissing:        {false, "this table does not exist"},
-	customcheck.ProblemDecoyRoleMissing:    {false, "the decoy account does not exist"},
-	customcheck.ProblemDecoyRoleNoLogin:    {false, "the decoy account may not sign in, so an attempt looks like any other error"},
-	customcheck.ProblemDecoyRolePrivileged: {false, "the decoy account has a right, a membership or an administrator's attribute: its password opens something"},
-	customcheck.ProblemDecoyTableMissing:   {false, "the decoy table does not exist"},
-	customcheck.ProblemValuesInLog:         {false, "the audit log holds statements, and with them values"},
+	customcheck.ProblemAuditMissing:        {true, Text{"the audit extension (pgaudit, server_audit) is not loaded", "denetim eklentisi (pgaudit, server_audit) yüklü değil"}},
+	customcheck.ProblemAuditOff:            {true, Text{"the audit log is switched off", "denetim logu kapalı"}},
+	customcheck.ProblemAuditClasses:        {true, Text{"the audit log leaves out schema and privilege changes, or the access to tables", "denetim logunda şema ve yetki değişiklikleri ya da tablolara erişim yok"}},
+	customcheck.ProblemAuditRole:           {true, Text{"pgaudit.role is empty or names a role that does not exist, so no table is audited", "pgaudit.role boş ya da olmayan bir rolün adı; hiçbir tablo denetlenmiyor"}},
+	customcheck.ProblemAuditOverride:       {true, Text{"a role or database has an audit setting of its own, which can hide what it does", "bir rolün ya da veritabanının kendi denetim ayarı var; yaptıklarını gizleyebilir"}},
+	customcheck.ProblemConnections:         {true, Text{"connections are not logged", "bağlantılar loglanmıyor"}},
+	customcheck.ProblemLinePrefix:          {true, Text{"the log lines do not say which role did it, on which database and from where (log_line_prefix)", "log satırları hangi rolün, hangi veritabanında, nereden yaptığını söylemiyor (log_line_prefix)"}},
+	customcheck.ProblemTableNotAudited:     {true, Text{"writes to this table are not audited: the audit role lacks INSERT, UPDATE or DELETE on it", "bu tabloya yazma denetlenmiyor: denetim rolünün INSERT, UPDATE ya da DELETE izni yok"}},
+	customcheck.ProblemDecoyNotAudited:     {true, Text{"the decoy table is not audited: the audit role lacks a right on it", "yem tablo denetlenmiyor: denetim rolünün bu tabloda bir izni eksik"}},
+	customcheck.ProblemTableMissing:        {false, Text{"this table does not exist", "bu tablo yok"}},
+	customcheck.ProblemDecoyRoleMissing:    {false, Text{"the decoy account does not exist", "yem hesap yok"}},
+	customcheck.ProblemDecoyRoleNoLogin:    {false, Text{"the decoy account may not sign in; give it LOGIN, so that it looks real", "yem hesap giriş yapamıyor; gerçek görünmesi için LOGIN verin"}},
+	customcheck.ProblemDecoyRolePrivileged: {false, Text{"the decoy account has a right, a membership or an administrator's attribute: its password opens something", "yem hesabın bir yetkisi, üyeliği ya da yönetici özelliği var: parolası bir yeri açıyor"}},
+	customcheck.ProblemDecoyTableMissing:   {false, Text{"the decoy table does not exist", "yem tablo yok"}},
+	customcheck.ProblemValuesInLog:         {false, Text{"the audit log holds statements, and with them values", "denetim logunda sorgu metinleri, dolayısıyla değerler var"}},
+}
+
+// checkErrors explains the codes of a run that failed, for both consoles. Those of a database that are not here are shown as they are.
+var checkErrors = map[string]Text{
+	"not_allowed":             {"The host does not let queries from openlog run on this database (sql_from_openlog).", "Sunucu, openlog'dan gelen sorguların bu veritabanında çalışmasına izin vermiyor (sql_from_openlog)."},
+	"unknown_database":        {"The host has no database with this name in custom_checks.databases.", "Sunucunun custom_checks.databases ayarında bu adda bir veritabanı yok."},
+	"timeout":                 {"The query took longer than its time limit.", "Sorgu süre sınırını aştı."},
+	"connection":              {"The host cannot reach the database.", "Sunucu veritabanına ulaşamıyor."},
+	"password_unavailable":    {"The host cannot read the password of the database account.", "Sunucu, veritabanı hesabının parolasını okuyamıyor."},
+	"superuser_refused":       {"The database account is an administrator. Give the checks an account that can only read.", "Veritabanı hesabı yönetici. Kontrollere yalnız okuyabilen bir hesap verin."},
+	"privileged_role_refused": {"The database account may read the server's files or end sessions of others. Give the checks an account that can only read.", "Veritabanı hesabı sunucunun dosyalarını okuyabiliyor ya da başkalarının oturumunu kapatabiliyor. Kontrollere yalnız okuyabilen bir hesap verin."},
+	"not_one_row":             {"A number check needs exactly one row.", "Sayı kontrolü tam bir satır ister."},
+	"no_value":                {"The number is NULL. Use coalesce(…, 0) if that means zero.", "Sayı NULL. Sıfır demekse coalesce(…, 0) kullanın."},
+	"not_a_number":            {"The first column is not a number.", "İlk kolon sayı değil."},
+	"invalid_definition":      {"The agent of the host is older and does not understand this check.", "Sunucudaki agent daha eski, bu kontrolü anlamıyor."},
+	"sqlstate_42501":          {"The database account may not read one of these tables or columns.", "Veritabanı hesabının bu tablolardan ya da kolonlardan birini okuma yetkisi yok."},
+	"sqlstate_42P01":          {"One of the tables does not exist.", "Tablolardan biri yok."},
+	"sqlstate_42703":          {"One of the columns does not exist.", "Kolonlardan biri yok."},
+	"sqlstate_42601":          {"The query is not one valid SELECT.", "Sorgu tek ve geçerli bir SELECT değil."},
+	"sqlstate_25006":          {"The query tried to write. Checks can only read.", "Sorgu yazmaya çalıştı. Kontroller yalnız okuyabilir."},
+	"sqlstate_57014":          {"The query took longer than its time limit.", "Sorgu süre sınırını aştı."},
+	"sqlstate_28P01":          {"The database refused the account or its password.", "Veritabanı hesabı ya da parolayı reddetti."},
+	"mysql_1045":              {"The database refused the account or its password.", "Veritabanı hesabı ya da parolayı reddetti."},
+	"mysql_1142":              {"The database account may not read one of these tables.", "Veritabanı hesabının bu tablolardan birini okuma yetkisi yok."},
+	"mysql_1143":              {"The database account may not read one of these columns.", "Veritabanı hesabının bu kolonlardan birini okuma yetkisi yok."},
+	"mysql_1146":              {"One of the tables does not exist.", "Tablolardan biri yok."},
+	"mysql_1054":              {"One of the columns does not exist.", "Kolonlardan biri yok."},
+	"mysql_1064":              {"The query is not one valid SELECT.", "Sorgu tek ve geçerli bir SELECT değil."},
+	"mysql_1792":              {"The query tried to write. Checks can only read.", "Sorgu yazmaya çalıştı. Kontroller yalnız okuyabilir."},
+	"mysql_1969":              {"The query took longer than its time limit.", "Sorgu süre sınırını aştı."},
+	"mysql_3024":              {"The query took longer than its time limit.", "Sorgu süre sınırını aştı."},
+}
+
+// CheckErrorText explains why a check did not run; nil = the code says all there is.
+func CheckErrorText(code string) *Text {
+	if t, ok := checkErrors[code]; ok {
+		return &t
+	}
+	return nil
+}
+
+// ProblemText explains what is wrong with the audit log of a database.
+func ProblemText(code string) *Text {
+	if t, ok := problemText[code]; ok {
+		return &t.Text
+	}
+	return nil
 }
 
 // problemLines is a problem only the log itself shows.
@@ -81,13 +130,13 @@ func (s *sensorRun) checkStates(ctx context.Context) error {
 		}
 		if r := c.State; r != nil && c.reports() {
 			if r.Status == customcheck.StatusError && (r.Failures >= failuresBefore || c.interval() >= seldom) {
-				failed = append(failed, state(c, r.StartedAt, r.Error, "", fmt.Sprintf("the last %d runs ended with %s", r.Failures, r.Error)))
+				failed = append(failed, state(c, r.StartedAt, r.Error, "", strings.TrimSpace(fmt.Sprintf("%s, %d runs in a row. %s", r.Error, r.Failures, checkErrors[r.Error].EN))))
 			} else if r.Status != customcheck.StatusError && r.Result.Truncated && c.Definition.Query != nil && c.Definition.Query.Kind == customcheck.KindEvents {
 				failed = append(failed, state(c, r.StartedAt, "too_many_rows", "", fmt.Sprintf("more than %d new rows in one run; those that were left out are not reported", customcheck.EventRows)))
 			}
 			for _, p := range r.Result.Problems {
 				known, ok := problemText[p.Code]
-				text := orDefault(known.text, p.Code)
+				text := orDefault(known.EN, p.Code)
 				if p.Subject != "" {
 					text = p.Subject + ": " + text
 				}

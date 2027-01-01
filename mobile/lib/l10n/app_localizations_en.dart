@@ -6888,6 +6888,102 @@ class LEn extends L {
   String get securityRuleSignIn => 'sign-in to openlog';
 
   @override
+  String get securityTabChecks => 'Custom checks';
+
+  @override
+  String get securityRuleDatabase => 'the log of a watched database';
+
+  @override
+  String get securityRuleChecks => 'custom checks themselves';
+
+  @override
+  String get securityChecksHint =>
+      'Rules of your own about your own data. They are written and tried on the web; here you can switch one off.';
+
+  @override
+  String get securityChecksEmpty => 'There is no custom check yet.';
+
+  @override
+  String get securityCheckOk => 'Clean';
+
+  @override
+  String get securityCheckViolated => 'Found something';
+
+  @override
+  String get securityCheckError => 'Does not run';
+
+  @override
+  String get securityCheckSilent => 'Silent';
+
+  @override
+  String get securityCheckWaiting => 'No result yet';
+
+  @override
+  String get securityCheckWatch => 'Database watch';
+
+  @override
+  String get securityCheckOnHost => 'Defined on the host';
+
+  @override
+  String securityCheckRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows',
+      one: '$count row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityCheckMoreRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'more than $count rows',
+      one: 'more than $count row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityCheckLastRun(String at) {
+    return 'Last run: $at';
+  }
+
+  @override
+  String securityCheckLastLine(String at) {
+    return 'Last line of the database\'s log: $at';
+  }
+
+  @override
+  String get securityCheckHistory => 'Results';
+
+  @override
+  String get securityCheckNoHistory => 'It has not run yet.';
+
+  @override
+  String securityCheckRuns(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count runs',
+      one: '$count run',
+    );
+    return '$_temp0, $from – $to';
+  }
+
+  @override
+  String get securityCheckOffTitle => 'Switch this check off?';
+
+  @override
+  String get securityCheckOffBody =>
+      'Nobody is told any more when it would find something. It can only be switched on again on the web.';
+
+  @override
+  String get securityCheckOffConfirm => 'Switch off';
+
+  @override
   String get securityRuleHost => 'the host itself';
 
   @override

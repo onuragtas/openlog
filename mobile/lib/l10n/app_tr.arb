@@ -3891,6 +3891,69 @@
   "securityRuleConnections": "sensör, bağlantılar",
   "securityRuleFiles": "sensör, dosyalar",
   "securityRuleSignIn": "openlog girişi",
+  "securityTabChecks": "Özel kontroller",
+  "securityRuleDatabase": "izlenen veritabanının logu",
+  "securityRuleChecks": "özel kontrollerin kendisi",
+  "securityChecksHint": "Kendi veriniz hakkında kendi kurallarınız. Web'de yazılır ve denenir; buradan birini kapatabilirsiniz.",
+  "securityChecksEmpty": "Henüz özel kontrol yok.",
+  "securityCheckOk": "Temiz",
+  "securityCheckViolated": "Bir şey buldu",
+  "securityCheckError": "Çalışmıyor",
+  "securityCheckSilent": "Sustu",
+  "securityCheckWaiting": "Henüz sonuç yok",
+  "securityCheckWatch": "Veritabanı izlemesi",
+  "securityCheckOnHost": "Sunucuda tanımlı",
+  "securityCheckRows": "{count, plural, one{{count} satır} other{{count} satır}}",
+  "@securityCheckRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityCheckMoreRows": "{count, plural, one{{count} satırdan fazla} other{{count} satırdan fazla}}",
+  "@securityCheckMoreRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityCheckLastRun": "Son çalışma: {at}",
+  "@securityCheckLastRun": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "securityCheckLastLine": "Veritabanı logunun son satırı: {at}",
+  "@securityCheckLastLine": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "securityCheckHistory": "Sonuçlar",
+  "securityCheckNoHistory": "Henüz çalışmadı.",
+  "securityCheckRuns": "{count, plural, one{{count} çalışma} other{{count} çalışma}}, {from} – {to}",
+  "@securityCheckRuns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "securityCheckOffTitle": "Bu kontrol kapatılsın mı?",
+  "securityCheckOffBody": "Bir şey bulacağı zaman kimseye haber verilmez. Yalnız web'den yeniden açılabilir.",
+  "securityCheckOffConfirm": "Kapat",
   "securityRuleHost": "sunucunun kendisi",
   "sensorIntro": "Güvenlik sensörü çalışan sunucular. Sensör, kimin ne yapabileceğini belirleyen dosyaları, başlatılan programları ve açtıkları bağlantıları izler.",
   "sensorSearch": "Sunucu adı veya id",

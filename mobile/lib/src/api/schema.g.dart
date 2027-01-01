@@ -14046,6 +14046,212 @@ class SecurityOutboundProposalsItem {
   final DateTime lastSeenAt;
 }
 
+/// `SecurityCheckDetail` of the openlog API contract.
+class SecurityCheckDetail {
+  const SecurityCheckDetail({
+    required this.id,
+    required this.type,
+    required this.origin,
+    required this.enabled,
+    required this.version,
+    required this.definition,
+    required this.hostName,
+    required this.state,
+    required this.openFindings,
+    required this.createdByEmail,
+    required this.updatedByEmail,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.versions,
+    required this.runs,
+  });
+
+  factory SecurityCheckDetail.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckDetail',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckDetail(
+      id: _req(m, 'id', path, _str),
+      type: _req(m, 'type', path, _str),
+      origin: _req(m, 'origin', path, _str),
+      enabled: _req(m, 'enabled', path, _bool),
+      version: _req(m, 'version', path, _int),
+      definition: _req(
+        m,
+        'definition',
+        path,
+        (v, p) => SecurityCheckDefinition.fromJson(v, p),
+      ),
+      hostName: _req(m, 'host_name', path, _str),
+      state: _req(
+        m,
+        'state',
+        path,
+        (v, p) => SecurityCheckState.fromJson(v, p),
+      ),
+      openFindings: _req(m, 'open_findings', path, _int),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      updatedByEmail: _req(m, 'updated_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      updatedAt: _req(m, 'updated_at', path, _time),
+      versions: _req(
+        m,
+        'versions',
+        path,
+        (v, p) => _list<SecurityCheckDetailVersionsItem>(
+          v,
+          p,
+          (v, p) => SecurityCheckDetailVersionsItem.fromJson(v, p),
+        ),
+      ),
+      runs: _req(
+        m,
+        'runs',
+        path,
+        (v, p) => _list<SecurityCheckDetailRunsItem>(
+          v,
+          p,
+          (v, p) => SecurityCheckDetailRunsItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'type': type,
+    'origin': origin,
+    'enabled': enabled,
+    'version': version,
+    'definition': definition.toJson(),
+    'host_name': hostName,
+    'state': state.toJson(),
+    'open_findings': openFindings,
+    'created_by_email': createdByEmail,
+    'updated_by_email': updatedByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+    'versions': [for (final e in versions) e.toJson()],
+    'runs': [for (final e in runs) e.toJson()],
+  };
+
+  final String id;
+  final String type;
+  final String origin;
+  final bool enabled;
+  final int version;
+  final SecurityCheckDefinition definition;
+  final String hostName;
+  final SecurityCheckState state;
+  final int openFindings;
+  final String createdByEmail;
+  final String updatedByEmail;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final List<SecurityCheckDetailVersionsItem> versions;
+  final List<SecurityCheckDetailRunsItem> runs;
+}
+
+/// `SecurityCheckDetailVersionsItem` of the openlog API contract.
+class SecurityCheckDetailVersionsItem {
+  const SecurityCheckDetailVersionsItem({
+    required this.version,
+    required this.definition,
+    this.restoredFrom,
+    required this.createdByEmail,
+    required this.createdAt,
+  });
+
+  factory SecurityCheckDetailVersionsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckDetailVersionsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckDetailVersionsItem(
+      version: _req(m, 'version', path, _int),
+      definition: _req(
+        m,
+        'definition',
+        path,
+        (v, p) => SecurityCheckDefinition.fromJson(v, p),
+      ),
+      restoredFrom: _opt(m, 'restored_from', path, _int),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'definition': definition.toJson(),
+    'restored_from': ?restoredFrom,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+  };
+
+  final int version;
+  final SecurityCheckDefinition definition;
+  final int? restoredFrom;
+  final String createdByEmail;
+  final DateTime createdAt;
+}
+
+/// `SecurityCheckDetailRunsItem` of the openlog API contract.
+class SecurityCheckDetailRunsItem {
+  const SecurityCheckDetailRunsItem({
+    required this.version,
+    required this.status,
+    required this.error,
+    required this.rowCount,
+    this.value,
+    required this.runs,
+    required this.firstAt,
+    required this.lastAt,
+    required this.durationMs,
+  });
+
+  factory SecurityCheckDetailRunsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckDetailRunsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckDetailRunsItem(
+      version: _req(m, 'version', path, _int),
+      status: _req(m, 'status', path, _str),
+      error: _req(m, 'error', path, _str),
+      rowCount: _req(m, 'row_count', path, _int),
+      value: _opt(m, 'value', path, _num),
+      runs: _req(m, 'runs', path, _int),
+      firstAt: _req(m, 'first_at', path, _time),
+      lastAt: _req(m, 'last_at', path, _time),
+      durationMs: _req(m, 'duration_ms', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'status': status,
+    'error': error,
+    'row_count': rowCount,
+    'value': ?value,
+    'runs': runs,
+    'first_at': firstAt.toUtc().toIso8601String(),
+    'last_at': lastAt.toUtc().toIso8601String(),
+    'duration_ms': durationMs,
+  };
+
+  final int version;
+  final String status;
+  final String error;
+  final int rowCount;
+  final double? value;
+  final int runs;
+  final DateTime firstAt;
+  final DateTime lastAt;
+  final int durationMs;
+}
+
 /// `User` of the openlog API contract.
 class User {
   const User({
@@ -21582,6 +21788,205 @@ class ComplianceFramework {
   final List<ComplianceControl> controls;
 }
 
+/// Has either query or watch.
+class SecurityCheckDefinition {
+  const SecurityCheckDefinition({
+    required this.name,
+    this.description,
+    this.severity,
+    this.remediation,
+    required this.hostId,
+    this.query,
+    this.watch,
+  });
+
+  factory SecurityCheckDefinition.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckDefinition',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckDefinition(
+      name: _req(m, 'name', path, _str),
+      description: _opt(m, 'description', path, _str),
+      severity: _opt(m, 'severity', path, _str),
+      remediation: _opt(m, 'remediation', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      query: _opt(
+        m,
+        'query',
+        path,
+        (v, p) => SecurityCheckQuery.fromJson(v, p),
+      ),
+      watch: _opt(
+        m,
+        'watch',
+        path,
+        (v, p) => SecurityCheckWatch.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': ?description,
+    'severity': ?severity,
+    'remediation': ?remediation,
+    'host_id': hostId,
+    if (query != null) 'query': query!.toJson(),
+    if (watch != null) 'watch': watch!.toJson(),
+  };
+
+  final String name;
+  final String? description;
+  final String? severity;
+  final String? remediation;
+  final String hostId;
+  final SecurityCheckQuery? query;
+  final SecurityCheckWatch? watch;
+}
+
+/// `SecurityCheckState` of the openlog API contract.
+class SecurityCheckState {
+  const SecurityCheckState({
+    required this.status,
+    required this.error,
+    this.errorText,
+    this.lastRunAt,
+    this.lastSuccessAt,
+    required this.durationMs,
+    required this.rowCount,
+    required this.truncated,
+    this.value,
+    required this.rows,
+    required this.problems,
+    this.lastLineAt,
+  });
+
+  factory SecurityCheckState.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckState',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckState(
+      status: _req(m, 'status', path, _str),
+      error: _req(m, 'error', path, _str),
+      errorText: _opt(
+        m,
+        'error_text',
+        path,
+        (v, p) => SecurityCheckText.fromJson(v, p),
+      ),
+      lastRunAt: _opt(m, 'last_run_at', path, _time),
+      lastSuccessAt: _opt(m, 'last_success_at', path, _time),
+      durationMs: _req(m, 'duration_ms', path, _int),
+      rowCount: _req(m, 'row_count', path, _int),
+      truncated: _req(m, 'truncated', path, _bool),
+      value: _opt(m, 'value', path, _num),
+      rows: _req(
+        m,
+        'rows',
+        path,
+        (v, p) => _list<SecurityCheckStateRowsItem>(
+          v,
+          p,
+          (v, p) => SecurityCheckStateRowsItem.fromJson(v, p),
+        ),
+      ),
+      problems: _req(
+        m,
+        'problems',
+        path,
+        (v, p) => _list<SecurityCheckStateProblemsItem>(
+          v,
+          p,
+          (v, p) => SecurityCheckStateProblemsItem.fromJson(v, p),
+        ),
+      ),
+      lastLineAt: _opt(m, 'last_line_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'status': status,
+    'error': error,
+    if (errorText != null) 'error_text': errorText!.toJson(),
+    if (lastRunAt != null) 'last_run_at': lastRunAt!.toUtc().toIso8601String(),
+    if (lastSuccessAt != null)
+      'last_success_at': lastSuccessAt!.toUtc().toIso8601String(),
+    'duration_ms': durationMs,
+    'row_count': rowCount,
+    'truncated': truncated,
+    'value': ?value,
+    'rows': [for (final e in rows) e.toJson()],
+    'problems': [for (final e in problems) e.toJson()],
+    if (lastLineAt != null)
+      'last_line_at': lastLineAt!.toUtc().toIso8601String(),
+  };
+
+  final String status;
+  final String error;
+  final SecurityCheckText? errorText;
+  final DateTime? lastRunAt;
+  final DateTime? lastSuccessAt;
+  final int durationMs;
+  final int rowCount;
+  final bool truncated;
+  final double? value;
+  final List<SecurityCheckStateRowsItem> rows;
+  final List<SecurityCheckStateProblemsItem> problems;
+  final DateTime? lastLineAt;
+}
+
+/// `SecurityCheckStateRowsItem` of the openlog API contract.
+class SecurityCheckStateRowsItem {
+  const SecurityCheckStateRowsItem({required this.values});
+
+  factory SecurityCheckStateRowsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckStateRowsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckStateRowsItem(
+      values: _req(m, 'values', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'values': values};
+
+  final List<String> values;
+}
+
+/// `SecurityCheckStateProblemsItem` of the openlog API contract.
+class SecurityCheckStateProblemsItem {
+  const SecurityCheckStateProblemsItem({
+    required this.code,
+    this.subject,
+    this.text,
+  });
+
+  factory SecurityCheckStateProblemsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckStateProblemsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckStateProblemsItem(
+      code: _req(m, 'code', path, _str),
+      subject: _opt(m, 'subject', path, _str),
+      text: _opt(m, 'text', path, (v, p) => SecurityCheckText.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'code': code,
+    'subject': ?subject,
+    if (text != null) 'text': text!.toJson(),
+  };
+
+  final String code;
+  final String? subject;
+  final SecurityCheckText? text;
+}
+
 /// 0 or absent = unlimited (retention_days absent = table default)
 class PlanLimits {
   const PlanLimits({
@@ -22686,6 +23091,186 @@ class ComplianceControl {
   final List<ComplianceCheck> checks;
 }
 
+/// `SecurityCheckQuery` of the openlog API contract.
+class SecurityCheckQuery {
+  const SecurityCheckQuery({
+    required this.kind,
+    required this.database,
+    required this.sql,
+    required this.columns,
+    this.allowedRows,
+    this.operator,
+    this.threshold,
+    this.intervalSeconds,
+    this.timeoutSeconds,
+  });
+
+  factory SecurityCheckQuery.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckQuery',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckQuery(
+      kind: _req(m, 'kind', path, _str),
+      database: _req(m, 'database', path, _str),
+      sql: _req(m, 'sql', path, _str),
+      columns: _req(
+        m,
+        'columns',
+        path,
+        (v, p) => _list<SecurityCheckColumn>(
+          v,
+          p,
+          (v, p) => SecurityCheckColumn.fromJson(v, p),
+        ),
+      ),
+      allowedRows: _opt(m, 'allowed_rows', path, _int),
+      operator: _opt(m, 'operator', path, _str),
+      threshold: _opt(m, 'threshold', path, _num),
+      intervalSeconds: _opt(m, 'interval_seconds', path, _int),
+      timeoutSeconds: _opt(m, 'timeout_seconds', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'database': database,
+    'sql': sql,
+    'columns': [for (final e in columns) e.toJson()],
+    'allowed_rows': ?allowedRows,
+    'operator': ?operator,
+    'threshold': ?threshold,
+    'interval_seconds': ?intervalSeconds,
+    'timeout_seconds': ?timeoutSeconds,
+  };
+
+  final String kind;
+  final String database;
+  final String sql;
+  final List<SecurityCheckColumn> columns;
+  final int? allowedRows;
+  final String? operator;
+  final double? threshold;
+  final int? intervalSeconds;
+  final int? timeoutSeconds;
+}
+
+/// `SecurityCheckWatch` of the openlog API contract.
+class SecurityCheckWatch {
+  const SecurityCheckWatch({
+    required this.engine,
+    required this.database,
+    this.container,
+    this.inspect,
+    this.tables,
+    this.writers,
+    this.clients,
+    this.decoyRoles,
+    this.decoyTables,
+    this.quietMinutes,
+  });
+
+  factory SecurityCheckWatch.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckWatch',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckWatch(
+      engine: _req(m, 'engine', path, _str),
+      database: _req(m, 'database', path, _str),
+      container: _opt(m, 'container', path, _str),
+      inspect: _opt(m, 'inspect', path, _str),
+      tables: _opt(m, 'tables', path, (v, p) => _list<String>(v, p, _str)),
+      writers: _opt(m, 'writers', path, (v, p) => _list<String>(v, p, _str)),
+      clients: _opt(m, 'clients', path, (v, p) => _list<String>(v, p, _str)),
+      decoyRoles: _opt(
+        m,
+        'decoy_roles',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      decoyTables: _opt(
+        m,
+        'decoy_tables',
+        path,
+        (v, p) => _list<SecurityCheckWatchDecoyTablesItem>(
+          v,
+          p,
+          (v, p) => SecurityCheckWatchDecoyTablesItem.fromJson(v, p),
+        ),
+      ),
+      quietMinutes: _opt(m, 'quiet_minutes', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'engine': engine,
+    'database': database,
+    'container': ?container,
+    'inspect': ?inspect,
+    'tables': ?tables,
+    'writers': ?writers,
+    'clients': ?clients,
+    'decoy_roles': ?decoyRoles,
+    if (decoyTables != null)
+      'decoy_tables': [for (final e in decoyTables!) e.toJson()],
+    'quiet_minutes': ?quietMinutes,
+  };
+
+  final String engine;
+  final String database;
+  final String? container;
+  final String? inspect;
+  final List<String>? tables;
+  final List<String>? writers;
+  final List<String>? clients;
+  final List<String>? decoyRoles;
+  final List<SecurityCheckWatchDecoyTablesItem>? decoyTables;
+  final int? quietMinutes;
+}
+
+/// `SecurityCheckWatchDecoyTablesItem` of the openlog API contract.
+class SecurityCheckWatchDecoyTablesItem {
+  const SecurityCheckWatchDecoyTablesItem({required this.name, this.readers});
+
+  factory SecurityCheckWatchDecoyTablesItem.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckWatchDecoyTablesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckWatchDecoyTablesItem(
+      name: _req(m, 'name', path, _str),
+      readers: _opt(m, 'readers', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'name': name, 'readers': ?readers};
+
+  final String name;
+  final List<String>? readers;
+}
+
+/// `SecurityCheckText` of the openlog API contract.
+class SecurityCheckText {
+  const SecurityCheckText({required this.en, required this.tr});
+
+  factory SecurityCheckText.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckText',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckText(
+      en: _req(m, 'en', path, _str),
+      tr: _req(m, 'tr', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'en': en, 'tr': tr};
+
+  final String en;
+  final String tr;
+}
+
 /// `PlanQueryLimits` of the openlog API contract.
 class PlanQueryLimits {
   const PlanQueryLimits({
@@ -22855,6 +23440,27 @@ class ComplianceCheck {
   final int open;
   final int accepted;
   final List<String>? sources;
+}
+
+/// `SecurityCheckColumn` of the openlog API contract.
+class SecurityCheckColumn {
+  const SecurityCheckColumn({required this.name, this.mask});
+
+  factory SecurityCheckColumn.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckColumn',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckColumn(
+      name: _req(m, 'name', path, _str),
+      mask: _opt(m, 'mask', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'name': name, 'mask': ?mask};
+
+  final String name;
+  final String? mask;
 }
 
 /// `DeviceSession` of the openlog API contract.
@@ -26216,6 +26822,36 @@ class SecurityEventPage {
 
   final List<SecurityEvent> events;
   final bool hasMore;
+}
+
+/// `SecurityCheckPage` of the openlog API contract.
+class SecurityCheckPage {
+  const SecurityCheckPage({required this.checks, required this.canManage});
+
+  factory SecurityCheckPage.fromJson(
+    Object? json, [
+    String path = 'SecurityCheckPage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheckPage(
+      checks: _req(
+        m,
+        'checks',
+        path,
+        (v, p) =>
+            _list<SecurityCheck>(v, p, (v, p) => SecurityCheck.fromJson(v, p)),
+      ),
+      canManage: _req(m, 'can_manage', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'checks': [for (final e in checks) e.toJson()],
+    'can_manage': canManage,
+  };
+
+  final List<SecurityCheck> checks;
+  final bool canManage;
 }
 
 /// `AlertChannel` of the openlog API contract.
@@ -30837,6 +31473,87 @@ class SecurityEvent {
   final int remotePort;
   final bool container;
   final int count;
+}
+
+/// `SecurityCheck` of the openlog API contract.
+class SecurityCheck {
+  const SecurityCheck({
+    required this.id,
+    required this.type,
+    required this.origin,
+    required this.enabled,
+    required this.version,
+    required this.definition,
+    required this.hostName,
+    required this.state,
+    required this.openFindings,
+    required this.createdByEmail,
+    required this.updatedByEmail,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory SecurityCheck.fromJson(
+    Object? json, [
+    String path = 'SecurityCheck',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCheck(
+      id: _req(m, 'id', path, _str),
+      type: _req(m, 'type', path, _str),
+      origin: _req(m, 'origin', path, _str),
+      enabled: _req(m, 'enabled', path, _bool),
+      version: _req(m, 'version', path, _int),
+      definition: _req(
+        m,
+        'definition',
+        path,
+        (v, p) => SecurityCheckDefinition.fromJson(v, p),
+      ),
+      hostName: _req(m, 'host_name', path, _str),
+      state: _req(
+        m,
+        'state',
+        path,
+        (v, p) => SecurityCheckState.fromJson(v, p),
+      ),
+      openFindings: _req(m, 'open_findings', path, _int),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      updatedByEmail: _req(m, 'updated_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      updatedAt: _req(m, 'updated_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'type': type,
+    'origin': origin,
+    'enabled': enabled,
+    'version': version,
+    'definition': definition.toJson(),
+    'host_name': hostName,
+    'state': state.toJson(),
+    'open_findings': openFindings,
+    'created_by_email': createdByEmail,
+    'updated_by_email': updatedByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final String type;
+  final String origin;
+  final bool enabled;
+  final int version;
+  final SecurityCheckDefinition definition;
+  final String hostName;
+  final SecurityCheckState state;
+  final int openFindings;
+  final String createdByEmail;
+  final String updatedByEmail;
+  final DateTime createdAt;
+  final DateTime updatedAt;
 }
 
 /// Non-secret settings, one section per channel type. email: to (required), smtp (optional override); pagerduty: pagerduty; opsgenie: opsgenie; telegram: telegram (required) (alerting.md §5.3).

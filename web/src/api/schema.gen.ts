@@ -7412,6 +7412,10 @@ export interface components {
              */
             count: number;
         };
+        SecurityCheckText: {
+            en: string;
+            tr: string;
+        };
         SecurityCheckColumn: {
             name: string;
             /** @description empty, partial (the last four characters) or hash; applied on the host */
@@ -7477,6 +7481,8 @@ export interface components {
             status: string;
             /** @description Code of a run that failed, such as sqlstate_42P01, mysql_1146, timeout or not_allowed */
             error: string;
+            /** @description What the code means */
+            error_text?: components["schemas"]["SecurityCheckText"] | null;
             /** Format: date-time */
             last_run_at: string | null;
             /** Format: date-time */
@@ -7494,6 +7500,7 @@ export interface components {
             problems: {
                 code: string;
                 subject?: string;
+                text?: components["schemas"]["SecurityCheckText"] | null;
             }[];
             /**
              * Format: date-time
@@ -7563,14 +7570,8 @@ export interface components {
         };
         SecurityCheckTemplate: {
             id: string;
-            name: {
-                en: string;
-                tr: string;
-            };
-            description: {
-                en: string;
-                tr: string;
-            };
+            name: components["schemas"]["SecurityCheckText"];
+            description: components["schemas"]["SecurityCheckText"];
             severity: string;
             kind: string;
             columns: components["schemas"]["SecurityCheckColumn"][];

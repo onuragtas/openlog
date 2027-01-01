@@ -3992,6 +3992,69 @@
   "securityRuleConnections": "sensor, connections",
   "securityRuleFiles": "sensor, files",
   "securityRuleSignIn": "sign-in to openlog",
+  "securityTabChecks": "Custom checks",
+  "securityRuleDatabase": "the log of a watched database",
+  "securityRuleChecks": "custom checks themselves",
+  "securityChecksHint": "Rules of your own about your own data. They are written and tried on the web; here you can switch one off.",
+  "securityChecksEmpty": "There is no custom check yet.",
+  "securityCheckOk": "Clean",
+  "securityCheckViolated": "Found something",
+  "securityCheckError": "Does not run",
+  "securityCheckSilent": "Silent",
+  "securityCheckWaiting": "No result yet",
+  "securityCheckWatch": "Database watch",
+  "securityCheckOnHost": "Defined on the host",
+  "securityCheckRows": "{count, plural, one{{count} row} other{{count} rows}}",
+  "@securityCheckRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityCheckMoreRows": "{count, plural, one{more than {count} row} other{more than {count} rows}}",
+  "@securityCheckMoreRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityCheckLastRun": "Last run: {at}",
+  "@securityCheckLastRun": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "securityCheckLastLine": "Last line of the database's log: {at}",
+  "@securityCheckLastLine": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "securityCheckHistory": "Results",
+  "securityCheckNoHistory": "It has not run yet.",
+  "securityCheckRuns": "{count, plural, one{{count} run} other{{count} runs}}, {from} – {to}",
+  "@securityCheckRuns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "securityCheckOffTitle": "Switch this check off?",
+  "securityCheckOffBody": "Nobody is told any more when it would find something. It can only be switched on again on the web.",
+  "securityCheckOffConfirm": "Switch off",
   "securityRuleHost": "the host itself",
   "sensorIntro": "Hosts that run the security sensor. It watches the files that decide who may do what, the programs that are started and the connections they open.",
   "sensorSearch": "Host name or id",

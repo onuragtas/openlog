@@ -43,6 +43,7 @@ String securityKindLabel(L l, String kind) => switch (kind) {
 String securitySourceLabel(L l, String source) => switch (source) {
   'rules' => l.securitySourceRules,
   'openlog' => l.securitySourceOpenlog,
+  'openlog-checks' => l.securityTabChecks,
   _ => source,
 };
 
@@ -63,6 +64,8 @@ String securityRuleCategoryLabel(L l, String category) => switch (category) {
   'file_event' => l.securityRuleFiles,
   'host_state' => l.securityRuleHost,
   'sign_in' => l.securityRuleSignIn,
+  'database_activity' => l.securityRuleDatabase,
+  'check_state' => l.securityRuleChecks,
   _ => category,
 };
 

@@ -12247,6 +12247,138 @@ abstract class L {
   /// **'sign-in to openlog'**
   String get securityRuleSignIn;
 
+  /// No description provided for @securityTabChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom checks'**
+  String get securityTabChecks;
+
+  /// No description provided for @securityRuleDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'the log of a watched database'**
+  String get securityRuleDatabase;
+
+  /// No description provided for @securityRuleChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'custom checks themselves'**
+  String get securityRuleChecks;
+
+  /// No description provided for @securityChecksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules of your own about your own data. They are written and tried on the web; here you can switch one off.'**
+  String get securityChecksHint;
+
+  /// No description provided for @securityChecksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no custom check yet.'**
+  String get securityChecksEmpty;
+
+  /// No description provided for @securityCheckOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean'**
+  String get securityCheckOk;
+
+  /// No description provided for @securityCheckViolated.
+  ///
+  /// In en, this message translates to:
+  /// **'Found something'**
+  String get securityCheckViolated;
+
+  /// No description provided for @securityCheckError.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not run'**
+  String get securityCheckError;
+
+  /// No description provided for @securityCheckSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get securityCheckSilent;
+
+  /// No description provided for @securityCheckWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'No result yet'**
+  String get securityCheckWaiting;
+
+  /// No description provided for @securityCheckWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Database watch'**
+  String get securityCheckWatch;
+
+  /// No description provided for @securityCheckOnHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Defined on the host'**
+  String get securityCheckOnHost;
+
+  /// No description provided for @securityCheckRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} row} other{{count} rows}}'**
+  String securityCheckRows(int count);
+
+  /// No description provided for @securityCheckMoreRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{more than {count} row} other{more than {count} rows}}'**
+  String securityCheckMoreRows(int count);
+
+  /// No description provided for @securityCheckLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last run: {at}'**
+  String securityCheckLastRun(String at);
+
+  /// No description provided for @securityCheckLastLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Last line of the database\'s log: {at}'**
+  String securityCheckLastLine(String at);
+
+  /// No description provided for @securityCheckHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get securityCheckHistory;
+
+  /// No description provided for @securityCheckNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'It has not run yet.'**
+  String get securityCheckNoHistory;
+
+  /// No description provided for @securityCheckRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} run} other{{count} runs}}, {from} – {to}'**
+  String securityCheckRuns(int count, String from, String to);
+
+  /// No description provided for @securityCheckOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch this check off?'**
+  String get securityCheckOffTitle;
+
+  /// No description provided for @securityCheckOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is told any more when it would find something. It can only be switched on again on the web.'**
+  String get securityCheckOffBody;
+
+  /// No description provided for @securityCheckOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off'**
+  String get securityCheckOffConfirm;
+
   /// No description provided for @securityRuleHost.
   ///
   /// In en, this message translates to:

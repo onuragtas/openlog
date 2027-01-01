@@ -34,18 +34,26 @@ type checkResultRowJSON struct {
 	Values []string `json:"values"`
 }
 
+type checkProblemJSON struct {
+	Code    string         `json:"code"`
+	Subject string         `json:"subject"`
+	Text    *security.Text `json:"text"`
+}
+
 type checkStateJSON struct {
 	// Status is waiting (no result yet), silent, ok, violated or error.
-	Status        string                `json:"status"`
-	Error         string                `json:"error"`
-	LastRunAt     *string               `json:"last_run_at"`
-	LastSuccessAt *string               `json:"last_success_at"`
-	DurationMs    int64                 `json:"duration_ms"`
-	RowCount      int                   `json:"row_count"`
-	Truncated     bool                  `json:"truncated"`
-	Value         *float64              `json:"value"`
-	Rows          []checkResultRowJSON  `json:"rows"`
-	Problems      []customcheck.Problem `json:"problems"`
+	Status string `json:"status"`
+	Error  string `json:"error"`
+	// ErrorText explains the error in both languages, null for a code that openlog does not know.
+	ErrorText     *security.Text       `json:"error_text"`
+	LastRunAt     *string              `json:"last_run_at"`
+	LastSuccessAt *string              `json:"last_success_at"`
+	DurationMs    int64                `json:"duration_ms"`
+	RowCount      int                  `json:"row_count"`
+	Truncated     bool                 `json:"truncated"`
+	Value         *float64             `json:"value"`
+	Rows          []checkResultRowJSON `json:"rows"`
+	Problems      []checkProblemJSON   `json:"problems"`
 	// LastLineAt is when the log of a watched database last said something.
 	LastLineAt *string `json:"last_line_at"`
 }
@@ -93,14 +101,14 @@ type checkDetailJSON struct {
 }
 
 func resultState(r *customcheck.Result) checkStateJSON {
-	out := checkStateJSON{Status: r.Status, Error: r.Error, DurationMs: r.Millis, RowCount: r.RowCount, Truncated: r.Truncated, Value: r.Value,
-		Rows: []checkResultRowJSON{}, Problems: r.Problems}
+	out := checkStateJSON{Status: r.Status, Error: r.Error, ErrorText: security.CheckErrorText(r.Error), DurationMs: r.Millis, RowCount: r.RowCount, Truncated: r.Truncated, Value: r.Value,
+		Rows: []checkResultRowJSON{}, Problems: []checkProblemJSON{}}
 	if !r.StartedAt.IsZero() {
 		at := formatTime(r.StartedAt)
 		out.LastRunAt = &at
 	}
-	if out.Problems == nil {
-		out.Problems = []customcheck.Problem{}
+	for _, p := range r.Problems {
+		out.Problems = append(out.Problems, checkProblemJSON{Code: p.Code, Subject: p.Subject, Text: security.ProblemText(p.Code)})
 	}
 	for _, row := range r.Rows {
 		v := row.Values
@@ -115,7 +123,7 @@ func resultState(r *customcheck.Result) checkStateJSON {
 func checkResponse(c *security.Check) checkJSON {
 	out := checkJSON{ID: c.ID, Type: c.Type, Origin: c.Origin, Enabled: c.Enabled, Version: c.Version, Definition: c.Definition, HostName: c.HostName,
 		OpenFindings: c.Findings, CreatedByEmail: c.CreatedByEmail, UpdatedByEmail: c.UpdatedByEmail, CreatedAt: formatTime(c.CreatedAt), UpdatedAt: formatTime(c.UpdatedAt),
-		State: checkStateJSON{Status: "waiting", Rows: []checkResultRowJSON{}, Problems: []customcheck.Problem{}}}
+		State: checkStateJSON{Status: "waiting", Rows: []checkResultRowJSON{}, Problems: []checkProblemJSON{}}}
 	if st := c.State; st != nil {
 		if st.StartedAt.Year() > 1970 { // a watch whose log arrives and whose audit nobody looked at has no run
 			out.State = resultState(&st.Result)

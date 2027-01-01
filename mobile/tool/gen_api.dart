@@ -132,6 +132,7 @@ const schemaTargets = <String>[
   'SecurityCompliance', // which controls something watches
   'SecuritySensorDetail', // the security sensor of one host and its files
   'SecurityOutbound', // where programs may connect to, and what is proposed
+  'SecurityCheckDetail', // one custom check with its results and versions
 ];
 
 /// Schema names that would collide with something Flutter already owns.
@@ -245,6 +246,7 @@ const responseTargets = <String>[
   'get /api/v1/security/scanner/jobs/{id}/suppressed 200 SecurityScanSuppressedPage',
   'get /api/v1/security/sensors 200 SecuritySensorPage',
   'get /api/v1/security/events 200 SecurityEventPage',
+  'get /api/v1/security/checks 200 SecurityCheckPage',
 ];
 
 void main(List<String> args) {
