@@ -1,6 +1,7 @@
 package aireview
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -69,10 +70,18 @@ func Review(ctx context.Context, o Options, key string, c *Case) security.Review
 	return *res
 }
 
+// newEnvelope makes the markers of a review.
+func newEnvelope() (envelope, error) {
+	var b [6]byte
+	_, err := rand.Read(b[:])
+	return envelope{"data-" + hex.EncodeToString(b[:])}, err
+}
+
 type review struct {
 	c        *Case
 	client   anthropic.Client
 	started  time.Time
+	soft     time.Duration // when no further question is answered; 0 = softTime
 	env      envelope
 	steps    []security.ReviewStep
 	sent     int // bytes of answers
@@ -114,11 +123,10 @@ func (r *review) params(messages []anthropic.BetaMessageParam) anthropic.BetaMes
 }
 
 func (r *review) run(ctx context.Context) (*security.ReviewResult, error) {
-	var b [6]byte
-	if _, err := rand.Read(b[:]); err != nil {
+	var err error
+	if r.env, err = newEnvelope(); err != nil {
 		return nil, err
 	}
-	r.env = envelope{"data-" + hex.EncodeToString(b[:])}
 	first, err := r.first()
 	if err != nil {
 		return nil, err
@@ -215,7 +223,7 @@ func lastText(m *anthropic.BetaMessage) string {
 
 // full reports that no further question is answered.
 func (r *review) full(turn int) bool {
-	return len(r.steps) > maxChecks || r.sent >= maxResults || turn >= maxTurns-2 || r.usage.InputTokens+r.usage.OutputTokens > softTokens || time.Since(r.started) > softTime
+	return len(r.steps) > maxChecks || r.sent >= maxResults || turn >= maxTurns-2 || r.usage.InputTokens+r.usage.OutputTokens > softTokens || time.Since(r.started) > cmp.Or(r.soft, softTime)
 }
 
 const answerNow = "No further checks are possible in this review. Give the answer now, from what you have."

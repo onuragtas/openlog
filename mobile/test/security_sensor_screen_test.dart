@@ -656,16 +656,9 @@ void main() {
     });
     await show(
       tester,
-      Scaffold(
-        body: ListView(
-          children: [
-            SecurityInboundSection(
-              controller: sections.securityInbound,
-              baseUrl: '',
-              mayWrite: true,
-            ),
-          ],
-        ),
+      InboundSettingsScreen(
+        session: sessionOf(Role.admin),
+        controller: sections.securityInbound,
       ),
     );
     expect(find.textContaining('web-1 · /usr/sbin/nginx:443'), findsOneWidget);

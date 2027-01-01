@@ -84,6 +84,7 @@ type outboundSeen struct {
 	HostID, Program, Destination string
 	Port                         int
 	Tool                         string
+	Count                        int64
 	At                           time.Time
 }
 
@@ -106,10 +107,12 @@ func (s *Store) saveSensorEvents(ctx context.Context, orgID string, statuses map
 		port                int
 	}
 	merged := map[key]*[2]time.Time{}
+	times, counts := map[key][]time.Time{}, map[key][]int64{}
 	tools := map[key]string{}
 	var keys []key
 	for _, c := range conns {
 		k := key{c.HostID, c.Program, c.Destination, c.Port}
+		times[k], counts[k] = append(times[k], c.At), append(counts[k], max(1, c.Count))
 		if t := merged[k]; t == nil {
 			merged[k], tools[k] = &[2]time.Time{c.At, c.At}, c.Tool
 			keys = append(keys, k)
@@ -124,10 +127,11 @@ func (s *Store) saveSensorEvents(ctx context.Context, orgID string, statuses map
 		return strings.Compare(a.host+"\x00"+a.program+"\x00"+a.dest, b.host+"\x00"+b.program+"\x00"+b.dest)
 	})
 	for _, k := range keys {
-		b.Queue(`INSERT INTO security_outbound_seen AS x (org_id, host_id, program, destination, port, tool, first_seen, last_seen)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (org_id, host_id, program, destination, port) DO UPDATE SET
-			first_seen = least(x.first_seen, EXCLUDED.first_seen), last_seen = greatest(x.last_seen, EXCLUDED.last_seen)`,
-			orgID, k.host, k.program, k.dest, k.port, tools[k], merged[k][0], merged[k][1])
+		b.Queue(`INSERT INTO security_outbound_seen AS x (org_id, host_id, program, destination, port, tool, first_seen, last_seen, occurrences)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (SELECT sum(n) FROM unnest($10::bigint[]) n)) ON CONFLICT (org_id, host_id, program, destination, port) DO UPDATE SET
+			first_seen = least(x.first_seen, EXCLUDED.first_seen), last_seen = greatest(x.last_seen, EXCLUDED.last_seen),
+			occurrences = x.occurrences + (SELECT coalesce(sum(e.n), 0) FROM unnest($9::timestamptz[], $10::bigint[]) e(at, n) WHERE e.at > x.last_seen)`,
+			orgID, k.host, k.program, k.dest, k.port, tools[k], merged[k][0], merged[k][1], times[k], counts[k])
 	}
 	if b.Len() == 0 {
 		return nil
@@ -290,7 +294,7 @@ const sensorCols = `SELECT x.host_id, coalesce(nullif(x.host_name, ''), h.host_n
 	(SELECT count(*) FROM security_findings f WHERE f.org_id = x.org_id AND f.subject_type = 'host' AND f.subject_id = x.host_id AND ` + statusExpr + ` IN ('open', 'acknowledged'))
 	FROM security_sensors x` + hostNameJoin
 
-func (s *Store) scanSensor(row pgx.CollectableRow) (Sensor, error) {
+func (s *Store) scanSensor(row pgx.CollectableRow, ends learningEnds) (Sensor, error) {
 	var (
 		x        Sensor
 		raw      []byte
@@ -303,7 +307,8 @@ func (s *Store) scanSensor(row pgx.CollectableRow) (Sensor, error) {
 		return x, err
 	}
 	if learning != nil {
-		x.LearningUntil = ptr(learning.Add(OutboundLearning))
+		until, _ := ends.until(RuleOutbound, x.HostID, *learning, OutboundLearning)
+		x.LearningUntil = &until
 	}
 	x.State = SensorOK
 	switch {
@@ -322,21 +327,29 @@ func (s *Store) Sensors(ctx context.Context, orgID, search string, limit, offset
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM security_sensors x`+where, orgID, search).Scan(&total); err != nil {
 		return nil, 0, err
 	}
+	ends, err := s.learningEnds(ctx, orgID)
+	if err != nil {
+		return nil, 0, err
+	}
 	rows, err := s.pool.Query(ctx, sensorCols+where+` ORDER BY lower(x.host_name), x.host_id LIMIT $3 OFFSET $4`, orgID, search, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
-	out, err := pgx.CollectRows(rows, s.scanSensor)
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Sensor, error) { return s.scanSensor(row, ends) })
 	return out, total, err
 }
 
 // Sensor returns the sensor of one host, what is known of its files, and the files that changed last.
 func (s *Store) Sensor(ctx context.Context, orgID, host string) (*Sensor, []SensorCategory, []SensorFile, error) {
+	ends, err := s.learningEnds(ctx, orgID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	rows, err := s.pool.Query(ctx, sensorCols+` WHERE x.org_id = $1 AND x.host_id = $2`, orgID, host)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	x, err := pgx.CollectExactlyOneRow(rows, s.scanSensor)
+	x, err := pgx.CollectExactlyOneRow(rows, func(row pgx.CollectableRow) (Sensor, error) { return s.scanSensor(row, ends) })
 	if err != nil {
 		return nil, nil, nil, mapErr(err)
 	}
@@ -458,6 +471,7 @@ type outboundPolicy struct {
 	alerts   bool
 	rules    map[string][]OutboundRule // by program
 	learning map[string]time.Time      // host -> end of its learning
+	ends     learningEnds
 }
 
 // allowed is "true" or "false", or "" when nobody asked: alerts are off, the host is still learning, or the address is not outside.
@@ -467,15 +481,23 @@ func (p *outboundPolicy) allowed(host, program, scope, addr string, port int, no
 		return ""
 	}
 	ip, _ := netip.ParseAddr(addr)
-	return yes(slices.ContainsFunc(p.rules[program], func(r OutboundRule) bool {
-		return r.Decision == OutboundAllow && r.covers(host, program, scope, ip.Unmap().WithZone(""), port)
-	}))
+	return yes(p.allows(host, program, scope, ip.Unmap().WithZone(""), port))
+}
+
+// allows reports whether a rule of the allowlist covers a connection.
+func (p *outboundPolicy) allows(host, program, scope string, ip netip.Addr, port int) bool {
+	return slices.ContainsFunc(p.rules[program], func(r OutboundRule) bool {
+		return r.Decision == OutboundAllow && r.covers(host, program, scope, ip, port)
+	})
 }
 
 func (s *Store) outboundPolicy(ctx context.Context, orgID string) (*outboundPolicy, error) {
 	p := &outboundPolicy{rules: map[string][]OutboundRule{}, learning: map[string]time.Time{}}
 	var err error
 	if p.alerts, err = s.outboundAlerts(ctx, orgID); err != nil {
+		return nil, err
+	}
+	if p.ends, err = s.learningEnds(ctx, orgID); err != nil {
 		return nil, err
 	}
 	rows, err := s.pool.Query(ctx, `SELECT host_id, learning_since FROM security_sensors WHERE org_id = $1 AND learning_since IS NOT NULL`, orgID)
@@ -491,7 +513,7 @@ func (s *Store) outboundPolicy(ctx context.Context, orgID string) (*outboundPoli
 			rows.Close()
 			return nil, err
 		}
-		p.learning[host] = since.Add(OutboundLearning)
+		p.learning[host], _ = p.ends.until(RuleOutbound, host, since, OutboundLearning)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -607,15 +629,7 @@ func proposeOutbound(seen []outboundObservation, policy *outboundPolicy) []Outbo
 	dests := map[key]map[string]bool{}
 	var open []outboundObservation
 	for _, x := range seen {
-		scope, ip := ScopeInternal, netip.Addr{}
-		if x.Destination != ScopeInternal {
-			scope = ScopeExternal
-			if p, err := netip.ParsePrefix(x.Destination); err == nil {
-				ip = p.Addr()
-			} else {
-				ip, _ = netip.ParseAddr(x.Destination)
-			}
-		}
+		scope, ip := seenDestination(x.Destination)
 		if slices.ContainsFunc(policy.rules[x.Program], func(r OutboundRule) bool { return r.covers(x.host, x.Program, scope, ip, x.Port) }) {
 			continue
 		}

@@ -48,11 +48,14 @@ type builtin struct {
 
 // RuleView is a rule as the API shows it.
 type RuleView struct {
-	Rule           *Rule // nil when a stored rule no longer compiles
-	ID             string
-	Source         string // YAML
-	Builtin        bool
-	Enabled        bool
+	Rule    *Rule // nil when a stored rule no longer compiles
+	ID      string
+	Source  string // YAML
+	Builtin bool
+	Enabled bool
+	// StrictSince is set in strict mode; StrictSeverity "" = the rule's own.
+	StrictSince    *time.Time
+	StrictSeverity string
 	Error          string
 	UpdatedByEmail string
 	UpdatedAt      *time.Time
@@ -64,10 +67,12 @@ type storedRule struct {
 	id, src, email string
 	enabled        bool
 	updatedAt      time.Time
+	strictSince    *time.Time
+	strictSeverity string
 }
 
 func (s *Store) storedRules(ctx context.Context, orgID string) (map[string]storedRule, error) {
-	rows, err := s.pool.Query(ctx, `SELECT r.rule_id, r.source_yaml, r.enabled, coalesce(u.email, ''), r.updated_at FROM security_rules r
+	rows, err := s.pool.Query(ctx, `SELECT r.rule_id, r.source_yaml, r.enabled, coalesce(u.email, ''), r.updated_at, r.strict_since, r.strict_severity FROM security_rules r
 		LEFT JOIN users u ON u.id = r.updated_by WHERE r.org_id = $1`, orgID)
 	if err != nil {
 		return nil, err
@@ -76,7 +81,7 @@ func (s *Store) storedRules(ctx context.Context, orgID string) (map[string]store
 	out := map[string]storedRule{}
 	for rows.Next() {
 		var r storedRule
-		if err := rows.Scan(&r.id, &r.src, &r.enabled, &r.email, &r.updatedAt); err != nil {
+		if err := rows.Scan(&r.id, &r.src, &r.enabled, &r.email, &r.updatedAt, &r.strictSince, &r.strictSeverity); err != nil {
 			return nil, err
 		}
 		out[r.id] = r
@@ -120,6 +125,7 @@ func (s *Store) ListRules(ctx context.Context, orgID string) ([]RuleView, error)
 		v := RuleView{Rule: b.rule, ID: b.rule.ID, Source: b.src, Builtin: true, Enabled: true, Findings: counts[b.rule.ID]}
 		if st, ok := stored[v.ID]; ok {
 			v.Enabled, v.UpdatedByEmail, v.UpdatedAt = st.enabled, st.email, &st.updatedAt
+			v.StrictSince, v.StrictSeverity = st.strictSince, st.strictSeverity
 		}
 		out = append(out, v)
 	}
@@ -212,6 +218,9 @@ func (s *Store) SaveRule(ctx context.Context, orgID, id, src string, create bool
 	if slices.Contains(builtinCategories, r.Category) {
 		return nil, invalid("logsource.category", "%s is evaluated by the built-in rules only", r.Category)
 	}
+	if r.Expected != nil {
+		return nil, invalid("openlog.expected", "is for the built-in rules only")
+	}
 	now := s.clock()
 	err = s.inTx(ctx, func(tx pgx.Tx) error {
 		action := "security.rule.update"
@@ -303,6 +312,7 @@ func (s *Store) DeleteRule(ctx context.Context, orgID, id string, a Actor) error
 		b := &pgx.Batch{}
 		b.Queue(`DELETE FROM security_learning WHERE org_id = $1 AND rule_id = $2`, orgID, id)
 		b.Queue(`DELETE FROM security_baselines WHERE org_id = $1 AND rule_id = $2`, orgID, id)
+		b.Queue(`DELETE FROM security_learned_items WHERE org_id = $1 AND rule_id = $2`, orgID, id)
 		audit(b, orgID, a, "security.rule.delete", "security_rule", id, nil)
 		return tx.SendBatch(ctx, b).Close()
 	})

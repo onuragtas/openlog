@@ -1634,6 +1634,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/rules/{id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Switches the strict mode of a rule with an expected_kind (security.md §4.1). In strict mode everything that is not expected is reported, one finding a day for the same thing. Admin or higher; audit event security.rule.strict. */
+        put: operations["setSecurityRuleMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which rules learn, on which hosts and until when, and which report from the start (security.md §4.1). Admin or higher. */
+        get: operations["getSecurityLearning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learning/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ends the learning now. What was seen until now is known, everything else is new. It counts for hosts that have begun to learn; one that appears later still learns. Admin or higher; audit event security.learning.end. */
+        post: operations["endSecurityLearning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What a rule has learned or reported once, last seen first. Admin or higher. */
+        get: operations["listSecurityLearned"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/learned/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Removes learned entries. The next time one is seen it is reported, also while its host still learns; a connection is reported when alerts for the outbound allowlist are on, its host has learned and no rule allows it. Admin or higher; audit event security.learned.remove. */
+        post: operations["removeSecurityLearned"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Logins and uses of sudo that an administrator expects, newest first. Admin or higher. */
+        get: operations["listSecurityExpected"];
+        put?: never;
+        /** @description Adds an expected login or use of sudo. What it covers is not reported and teaches nothing. An entry about the same replaces reason and end of the one before. Open findings it covers are closed, and so is finding_id. Admin or higher; audit event security.expected.add. */
+        post: operations["addSecurityExpected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/expected/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds expected logins from lines of user, network and host, separated by commas, semicolons, tabs or spaces. * or nothing = any, # begins a comment, a host is named by its id or name. With an error in any line nothing is stored. Admin or higher. */
+        post: operations["importSecurityExpected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/expected/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Ends an expected entry; what it covered is reported the next time. Admin or higher; audit event security.expected.remove. */
+        delete: operations["endSecurityExpected"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/settings": {
         parameters: {
             query?: never;
@@ -1660,7 +1801,7 @@ export interface paths {
         };
         /** @description Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404. */
         get: operations["getSecurityReviewSettings"];
-        /** @description Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
+        /** @description Signed-in admins only, on a device after a step-up. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text; each provider has a text of its own. Audit events security.review.settings.update and security.review.consent. */
         put: operations["updateSecurityReviewSettings"];
         post?: never;
         delete?: never;
@@ -1678,8 +1819,99 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
+        /** @description Signed-in admins only, on a device after a step-up. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. With the provider own the reviewer makes the test in a few seconds: the answer says pending, and own.reviewers[].test of the settings how it ended. 429 within ten seconds of the last one. */
         post: operations["testSecurityReviewSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Says that the reviewer is there and gives it the next review when its state is ready. What it gets is recorded first (security-review.md §11). 404: the installation has no reviewer. */
+        post: operations["pollSecurityReviewer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. How a test ended. */
+        post: operations["finishSecurityReviewerTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/jobs/{id}/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Keeps the review for a minute. 409: it is over, stop. */
+        post: operations["keepSecurityReviewerJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/jobs/{id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. One question of the tool. The answer is masked, marked as data and recorded like one of a review with an API key. */
+        post: operations["askSecurityReviewerJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/reviewer/jobs/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. The answer of the tool, which is checked (security-review.md §3), or the code of why there is none. */
+        post: operations["finishSecurityReviewerJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1765,7 +1997,7 @@ export interface paths {
         /** @description Facts that people wrote down for reviews, newest first. An older server answers 404. */
         get: operations["listSecurityReviewNotes"];
         put?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.create. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.create. */
         post: operations["createSecurityReviewNote"];
         delete?: never;
         options?: never;
@@ -1781,10 +2013,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.update. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.update. */
         put: operations["updateSecurityReviewNote"];
         post?: never;
-        /** @description Signed-in admins only. Audit event security.review.note.delete. */
+        /** @description Signed-in admins only, on a device after a step-up. Audit event security.review.note.delete. */
         delete: operations["deleteSecurityReviewNote"];
         options?: never;
         head?: never;
@@ -2190,7 +2422,7 @@ export interface paths {
         /** @description Addresses blocked at the organization's firewalls (blocking.md). A block that has ended and is still at a firewall is among the active ones. Admin or higher. */
         get: operations["listSecurityBlocks"];
         put?: never;
-        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create. */
+        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin only. In a browser with the password and the code of two-factor sign-in, and an account without a password needs a sign-in of the last 10 minutes; on a device after a step-up, which stands for both. Audit event security.block.create. */
         post: operations["createSecurityBlock"];
         delete?: never;
         options?: never;
@@ -2207,7 +2439,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only. */
+        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins only, on a device after a step-up. */
         post: operations["checkSecurityBlock"];
         delete?: never;
         options?: never;
@@ -2244,7 +2476,7 @@ export interface paths {
         /** @description Where addresses can be blocked, and the addresses that never are. Admin or higher. */
         get: operations["listSecurityFirewalls"];
         put?: never;
-        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create. */
+        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins only, on a device after a step-up. Audit event security.firewall.create. */
         post: operations["createSecurityFirewall"];
         delete?: never;
         options?: never;
@@ -2260,7 +2492,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update. */
+        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins only, on a device after a step-up. Audit event security.block.protected.update. */
         put: operations["setSecurityProtectedAddresses"];
         post?: never;
         delete?: never;
@@ -2279,10 +2511,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update. */
+        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.update. */
         put: operations["updateSecurityFirewall"];
         post?: never;
-        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete. */
+        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.delete. */
         delete: operations["deleteSecurityFirewall"];
         options?: never;
         head?: never;
@@ -2300,7 +2532,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only. */
+        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins only, on a device after a step-up. */
         post: operations["checkSecurityFirewall"];
         delete?: never;
         options?: never;
@@ -2319,9 +2551,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create. */
+        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.create. */
         post: operations["createSecurityFirewallToken"];
-        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke. */
+        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.revoke. */
         delete: operations["revokeSecurityFirewallToken"];
         options?: never;
         head?: never;
@@ -2357,7 +2589,7 @@ export interface paths {
         /** @description Custom checks: queries that hosts run on databases of the organization, and watches over database logs, with their newest result (custom-checks.md). Admin or higher. Missing from older servers. */
         get: operations["listSecurityChecks"];
         put?: never;
-        /** @description Creates a check, switched on. Signed-in admins only. Audit event security.check.create. */
+        /** @description Creates a check, switched on. Signed-in admins only, on a device after a step-up. Audit event security.check.create. */
         post: operations["createSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2408,7 +2640,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only. Audit event security.check.test, with the query. */
+        /** @description Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only, on a device after a step-up. Audit event security.check.test, with the query. */
         post: operations["testSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2446,10 +2678,10 @@ export interface paths {
         };
         /** @description A check with its versions and the history of its results. Admin or higher. */
         get: operations["getSecurityCheck"];
-        /** @description Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only. Audit event security.check.update. */
+        /** @description Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only, on a device after a step-up. Audit event security.check.update. */
         put: operations["updateSecurityCheck"];
         post?: never;
-        /** @description Deletes the check, its versions and its history; its findings stay. Signed-in admins only. Audit event security.check.delete. */
+        /** @description Deletes the check, its versions and its history; its findings stay. Signed-in admins only, on a device after a step-up. Audit event security.check.delete. */
         delete: operations["deleteSecurityCheck"];
         options?: never;
         head?: never;
@@ -2466,7 +2698,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin. Audit events security.check.enable, .disable. */
+        /** @description Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin, on a device after a step-up. Audit events security.check.enable, .disable. */
         put: operations["setSecurityCheckEnabled"];
         post?: never;
         delete?: never;
@@ -2486,7 +2718,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Makes an old version the newest one. Signed-in admins only. Audit event security.check.restore. */
+        /** @description Makes an old version the newest one. Signed-in admins only, on a device after a step-up. Audit event security.check.restore. */
         post: operations["restoreSecurityCheck"];
         delete?: never;
         options?: never;
@@ -2683,7 +2915,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only. Audit event security.scanner.options.update. */
+        /** @description Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only, on a device after a step-up. Audit event security.scanner.options.update. */
         put: operations["updateSecurityScannerOptions"];
         post?: never;
         delete?: never;
@@ -2701,7 +2933,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only. Audit event security.scanner.code.create. */
+        /** @description Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.create. */
         post: operations["createSecurityScannerCode"];
         delete?: never;
         options?: never;
@@ -2721,7 +2953,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Makes an unused code worthless. Signed-in admins only. Audit event security.scanner.code.delete. */
+        /** @description Makes an unused code worthless. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.delete. */
         delete: operations["deleteSecurityScannerCode"];
         options?: never;
         head?: never;
@@ -2740,7 +2972,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only. Audit events security.scanner.remove, api_key.revoke. */
+        /** @description Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only, on a device after a step-up. Audit events security.scanner.remove, api_key.revoke. */
         delete: operations["removeSecurityScanner"];
         options?: never;
         head?: never;
@@ -2916,7 +3148,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only. Admin or higher. */
+        /** @description A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and replaces an earlier one. Signed-in people only, on a device after a step-up. Admin or higher. */
         post: operations["createSecurityTelegramCode"];
         delete?: never;
         options?: never;
@@ -4297,7 +4529,8 @@ export interface paths {
          *     membership role, **except** that every operation marked user-only is refused whatever that role is:
          *     members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
          *     own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-         *     access. It needs no `X-CSRF-Token`.
+         *     access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
+         *     `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
          *
          *     Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
          *     than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -4322,6 +4555,33 @@ export interface paths {
         /** @description Second step of a device sign-in with two-factor sign-in on. Answers like device. Older servers have no such step. */
         post: operations["loginDeviceCode"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/device/elevation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove again who holds this device (step-up, D-181)
+         * @description Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
+         *     `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
+         *     prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
+         *     endpoint and refuse those operations to every device.
+         *
+         *     `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
+         *     without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
+         */
+        post: operations["elevateDevice"];
+        /** @description Ends the elevation of this device session now. Doing it again changes nothing. Audit event device.elevation_end. */
+        delete: operations["endDeviceElevation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6808,7 +7068,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Organizations of the installation (superadmin) */
+        /** Organizations of the installation (superadmin; on a device after a step-up) */
         get: operations["listOperatorOrgs"];
         put?: never;
         post?: never;
@@ -6887,7 +7147,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Let the organization scan although the installation is open to others (audit org.scanner.allow) */
+        /** Let the organization scan although the installation is open to others (superadmin, on a device after a step-up; audit org.scanner.allow) */
         post: operations["allowOrgScanner"];
         delete?: never;
         options?: never;
@@ -6908,6 +7168,44 @@ export interface paths {
         put?: never;
         /** End that (audit org.scanner.deny) */
         post: operations["denyOrgScanner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/orgs/{org}/allow-reviewer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let the organization use the installation's openlog-reviewer, which works with the operator's own account (superadmin, on a device after a step-up; audit org.reviewer.allow) */
+        post: operations["allowOrgReviewer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/orgs/{org}/deny-reviewer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End that (superadmin, on a device after a step-up; audit org.reviewer.deny) */
+        post: operations["denyOrgReviewer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7610,6 +7908,8 @@ export interface components {
             };
             /** @description What is known about the addresses in the finding now (security.md §13). Missing from older servers */
             addresses?: components["schemas"]["SecurityAddress"][];
+            /** @description The entry "this is expected" would add, from the newest sample; null = not something that can be expected. Missing from older servers */
+            expectable?: components["schemas"]["SecurityExpectable"] | null;
         };
         SecurityHistoryEntry: {
             /** Format: date-time */
@@ -7832,6 +8132,12 @@ export interface components {
             enabled: boolean;
             /** @description 0 = the rule does not learn */
             learn_days: number;
+            /** @description ssh_login or sudo: expected entries of this kind apply to the rule, and it has a strict mode; empty = neither. Missing from older servers */
+            expected_kind?: string;
+            /** @description Everything that is not expected is reported, without learning. Missing from older servers */
+            strict?: boolean;
+            /** @description Severity in strict mode; empty = the rule's own. Missing from older servers */
+            strict_severity?: string;
             references: string[];
             false_positives: string[];
             source: string;
@@ -8038,6 +8344,11 @@ export interface components {
             digest_hour: number;
             /** @description Time zone of the digest and of the times in every security message */
             digest_timezone: string;
+            /**
+             * @description The mildest severity of an event that is sent at once, high until it is changed; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
+             * @enum {string}
+             */
+            notify_severity?: "critical" | "high" | "medium" | "low";
         };
         /**
          * @description Empty until the review is done
@@ -8082,6 +8393,53 @@ export interface components {
             secrets_configured: boolean;
             /** @description The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) */
             gateway: boolean;
+            /** @description Who makes the reviews: api (openlog with the organization's Anthropic API key) or own (openlog-reviewer of the installation, security-review.md §11). Missing from older servers */
+            provider?: string;
+            own?: components["schemas"]["SecurityOwnReviewer"];
+        };
+        /** @description The reviewer of the installation as this organization sees it. Missing from older servers */
+        SecurityOwnReviewer: {
+            /** @description False: the installation has none, because OPENLOG_REVIEWER_TOKEN is empty */
+            set_up: boolean;
+            /** @description This organization may choose it: it is the only one of an installation that is not open to others, or the operator allowed it */
+            available: boolean;
+            /** @description Why it cannot be asked now: no_reviewer, or the state of the reviewer; empty = it can */
+            problem: string;
+            /** @description The one seen last first; empty while available is false */
+            reviewers: components["schemas"]["SecurityReviewer"][];
+            /** @description The version of the text for an own reviewer that somebody agreed to; 0 = nobody did */
+            consent_version: number;
+            required_consent_version: number;
+            consent_email: string;
+            /** Format: date-time */
+            consent_at: string | null;
+        };
+        SecurityReviewer: {
+            /** @description Its name; the id of the container or the name of the pod unless OPENLOG_REVIEWER_INSTANCE says otherwise */
+            instance: string;
+            version: string;
+            /** @description claude-code or command */
+            tool: string;
+            /** @description Empty = not installed */
+            tool_version: string;
+            /** @description ready, idle (nobody chose it), not_installed, installing, install_failed, signed_out, tool_failed or busy_machine (it waits until the machine has less to do) */
+            state: string;
+            connected: boolean;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** Format: date-time */
+            last_job_at: string | null;
+            test: {
+                /** Format: date-time */
+                requested_at: string;
+                /** Format: date-time */
+                finished_at: string | null;
+                ok: boolean;
+                /** @description A state or a SecurityReview.error_code */
+                error_code: string;
+                model: string;
+                milliseconds: number;
+            } | null;
         };
         SecurityReviewSettingsInput: {
             enabled: boolean;
@@ -8096,9 +8454,13 @@ export interface components {
             api_key?: string;
             /** @description The version of the text that the person agrees to with this request */
             consent_version?: number;
+            /** @description api or own; missing = unchanged */
+            provider?: string;
         };
         SecurityReviewTest: {
             ok: boolean;
+            /** @description A reviewer makes the test; the settings say how it ended. Missing from older servers */
+            pending?: boolean;
             model: string;
             milliseconds: number;
             /** @description See SecurityReview.error_code */
@@ -8239,6 +8601,8 @@ export interface components {
         SecurityReviewList: {
             /** @description A review can be asked for */
             active: boolean;
+            /** @description With an own reviewer: why nobody would take a review now, as SecurityOwnReviewer.problem. Missing from older servers */
+            problem?: string;
             used_today: number;
             daily_limit: number;
             /** @description Newest first */
@@ -9230,6 +9594,132 @@ export interface components {
             /** @description Only in the list of builds */
             artifacts?: number;
         };
+        /** @description What an expected entry compares. Empty = any */
+        SecurityExpectable: {
+            /** @enum {string} */
+            kind: "ssh_login" | "sudo";
+            host_id?: string;
+            readonly host_name?: string;
+            /** @description Required for sudo; an SSH login needs a user or a network */
+            user?: string;
+            /** @description ssh_login: an address or a network such as 192.0.2.0/24 */
+            network?: string;
+            /** @description sudo: who the command runs as */
+            target_user?: string;
+            /** @description sudo: the whole command line with the full path; * is any text, as in /usr/bin/apt-get * */
+            command?: string;
+        };
+        SecurityExpectedEntry: components["schemas"]["SecurityExpectable"] & {
+            id: string;
+            host_id: string;
+            host_name: string;
+            user: string;
+            network: string;
+            target_user: string;
+            command: string;
+            reason: string;
+            /** @enum {string} */
+            origin: "manual" | "finding" | "import";
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a person ended it
+             */
+            ended_at: string | null;
+            /**
+             * Format: date-time
+             * @description When it last covered something
+             */
+            last_used_at: string | null;
+        };
+        SecurityLearnedEntry: {
+            /** @description Names the entry for /security/learned/remove */
+            id: string;
+            rule_id: string;
+            host_id: string;
+            host_name: string;
+            /** @description What the rule compares */
+            value: string;
+            /** @description SSH logins and sudo; empty = an older version learned it without the user */
+            user: string;
+            /** @description SSH logins: the address, or the /64 of an IPv6 one */
+            source: string;
+            /** @description sudo: who the command ran as */
+            target_user: string;
+            /** @description Connections */
+            program: string;
+            destination: string;
+            port: number;
+            tool: string;
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            /**
+             * Format: int64
+             * @description How often at least; 0 = not counted, because an older version saw it
+             */
+            occurrences: number;
+            /** @description It raised a finding when it was new and is known since */
+            reported: boolean;
+            /** @description An expected entry, or for a connection the allowlist, covers it */
+            expected: boolean;
+        };
+        SecurityLearningHost: {
+            host_id: string;
+            host_name: string;
+            rules: {
+                rule_id: string;
+                /** Format: date-time */
+                since: string;
+                /** Format: date-time */
+                until: string;
+                learning: boolean;
+                /** @description A person ended it before its time */
+                ended_early: boolean;
+            }[];
+        };
+        SecurityLearning: {
+            /** @description The switched-on rules that learn */
+            rules: {
+                rule_id: string;
+                title: string;
+                /** @description In strict mode the one chosen for it */
+                severity: string;
+                days: number;
+                expected_kind: string;
+                /** @description It reports everything that is not expected, learning or not */
+                strict: boolean;
+                /** @description false = it reports nothing whatever it sees: alerts for the outbound allowlist are off */
+                reports: boolean;
+                hosts_learning: number;
+                hosts_learned: number;
+                /**
+                 * Format: date-time
+                 * @description When the first host that learns is done
+                 */
+                next_until: string | null;
+                /**
+                 * Format: date-time
+                 * @description When the last one is
+                 */
+                last_until: string | null;
+            }[];
+            hosts: components["schemas"]["SecurityLearningHost"][];
+            /** @description The switched-on rules that report from the start, most severe first */
+            immediate: {
+                rule_id: string;
+                title: string;
+                severity: string;
+                category: string;
+            }[];
+            /** @description Hosts whose agent reported within a day and that send no system log. No rule over the log sees anything there */
+            hosts_without_log: components["schemas"]["SecurityLearningHost"][];
+        };
         SecurityOutboundRuleInput: {
             /** @description Empty = every host */
             host_id?: string;
@@ -9806,8 +10296,11 @@ export interface components {
             note?: string;
         };
         OperatorMe: {
+            /** @description False for a device session */
             operator: boolean;
             saas_mode: boolean;
+            /** @description The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers. */
+            scanner_permission?: boolean;
         };
         OperatorReason: {
             /** @description Written to the organization's audit log */
@@ -9853,6 +10346,8 @@ export interface components {
              */
             last_ingest_at: string | null;
             open_flags: number;
+            /** @description The organization may use openlog-scanner although the installation is open to others. Missing from older servers. */
+            scanner_allowed?: boolean;
         };
         OperatorOrgList: {
             organizations: components["schemas"]["OperatorOrg"][];
@@ -9914,6 +10409,8 @@ export interface components {
             support_access_granted_at: string | null;
             /** @description The organization may use openlog-scanner although the installation is open to others. Missing from older servers */
             scanner_allowed?: boolean;
+            /** @description The organization may use the installation's openlog-reviewer. Missing from older servers */
+            reviewer_allowed?: boolean;
         };
         SupportSession: {
             id: string;
@@ -10016,7 +10513,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong";
+                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong" | "step_up_required" | "wrong_password";
                 message: string;
                 /** @description Present (true) on storage_unavailable; the same request is expected to succeed later. */
                 retryable?: boolean;
@@ -11761,10 +12258,10 @@ export interface components {
         VulnWork: {
             id: string;
             /**
-             * @description reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that do not run have the flaws. subscription and no_fix are listed as work only when the flaw is exploited.
+             * @description reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that do not run have the flaws. remove: the distribution builds the newer version of the source without these packages, so no update will come. A value a client does not know is to be shown by its package and commands. subscription and no_fix are listed as work only when the flaw is exploited.
              * @enum {string}
              */
-            action: "update" | "reboot" | "update_reboot" | "remove_kernel" | "subscription" | "no_fix";
+            action: "update" | "remove" | "reboot" | "update_reboot" | "remove_kernel" | "subscription" | "no_fix";
             /**
              * @description Why it stands where it does: a known exploited flaw, a process that listens on the network, or the worst severity
              * @enum {string}
@@ -11797,6 +12294,30 @@ export interface components {
             first_seen: components["schemas"]["Timestamp"];
             /** @description Shell commands to copy. openlog never runs them. */
             commands: string[];
+            /** @description The installed packages the commands are about, at most 40. Missing from older servers. */
+            packages?: string[];
+            /** @description Of remove: the version of the source that is built without them, '' otherwise. Missing from older servers. */
+            dropped_in?: string;
+            /** @description Why the commands may change nothing, and what to do then. Missing from older servers. */
+            notes?: components["schemas"]["VulnWorkNote"][];
+        };
+        /**
+         * @description Why an update changes nothing. held: the package is on hold. not_offered: the host's repositories did not have the fix when it last read their lists. others_fixed: another package of the source has the fix on the host, so this one is either no longer built or was left out. dropped: the distribution no longer builds it. check and kept_back are only in notes, and general advice. '' when nothing is known to be in the way.
+         * @enum {string}
+         */
+        VulnBlocked: "held" | "not_offered" | "others_fixed" | "dropped" | "check" | "kept_back" | "";
+        VulnWorkNote: {
+            reason: components["schemas"]["VulnBlocked"];
+            packages: string[];
+            /**
+             * Format: int64
+             * @description Hosts it was seen on, 0 for general advice
+             */
+            hosts: number;
+            /** @description Of not_offered: the newest version the repositories have, '' when it is the installed one or differs between hosts */
+            version: string;
+            /** @description Shell commands to copy */
+            commands: string[];
         };
         VulnWorkHost: {
             host_id: string;
@@ -11809,6 +12330,8 @@ export interface components {
             running: components["schemas"]["VulnAnswer"];
             exposed: components["schemas"]["VulnAnswer"];
             evidence: string;
+            /** @description Missing from older servers */
+            blocked?: components["schemas"]["VulnBlocked"];
         };
         VulnWorkVulnerability: {
             vuln_id: string;
@@ -11881,7 +12404,7 @@ export interface components {
             packages?: string[];
             /** @description The version the host has installed */
             version: string;
-            /** @description The version that resolves it and that this host can install, '' without one */
+            /** @description The version that resolves it, as published for this host's release, '' without one. blocked says when the host cannot just install it */
             fixed_in: string;
             /**
              * @description Why fixed_in is or isn't set. subscription: the fix is for subscribers only (subscription, subscription_fix). wont_fix: the distribution says it will not fix it. none: none is published, and whether one will come is not known.
@@ -11892,6 +12415,10 @@ export interface components {
             subscription?: string;
             /** @description The version subscribers get, '' otherwise */
             subscription_fix?: string;
+            /** @description Missing from older servers */
+            blocked?: components["schemas"]["VulnBlocked"];
+            /** @description With blocked: the newest version the host's repositories have, '' when that is not newer than the installed one. Missing from older servers. */
+            offered?: string;
             summary: string;
             first_seen: components["schemas"]["Timestamp"];
             last_seen: components["schemas"]["Timestamp"];
@@ -13580,7 +14107,7 @@ export interface components {
             finished_at?: string;
             backup_file?: string;
             steps?: {
-                /** @description backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, cleanup, contract-migrate, self-update (Compose, D-120) */
+                /** @description backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, followers, cleanup, contract-migrate, self-update (Compose, D-120) */
                 name: string;
                 /** @enum {string} */
                 status: "running" | "ok" | "failed";
@@ -13681,6 +14208,12 @@ export interface components {
             /** @description The six digits of the authenticator app or a recovery code */
             code: string;
         };
+        StepUp: {
+            /** @description The account has a password to confirm with. Without one the person uses the web console. */
+            available: boolean;
+            /** @description Until when this device session may do the operations that need a step-up in this organization; null = not now. */
+            elevated_until: components["schemas"]["Timestamp"] | null;
+        };
         Me: {
             /** @enum {string} */
             auth: "session" | "api_key" | "license_key" | "device";
@@ -13703,6 +14236,8 @@ export interface components {
                 available: boolean;
                 recovery_codes_left: number;
             } | null;
+            /** @description Only in the answer to a device session. Missing from older servers, which refuse a device what would need it. */
+            step_up?: components["schemas"]["StepUp"];
             /** @description Send as X-CSRF-Token on mutating cookie-authenticated requests. Null for API keys and for device sessions, which authenticate with a bearer token and need none. */
             csrf_token: string | null;
         };
@@ -19207,6 +19742,301 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setSecurityRuleMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    strict: boolean;
+                    /**
+                     * @description Severity in strict mode; empty = the rule's own
+                     * @enum {string}
+                     */
+                    severity?: "" | "critical" | "high" | "medium" | "low" | "info";
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityLearning: {
+        parameters: {
+            query?: {
+                /** @description Only this host */
+                host_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description State of the learning */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityLearning"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    endSecurityLearning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Empty = every rule */
+                    rule_id?: string;
+                    /** @description Empty = every host */
+                    host_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityLearned: {
+        parameters: {
+            query: {
+                rule_id: string;
+                host_id?: string;
+                /** @description Substring of user, address, program or host, ignoring case */
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Learned entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityLearnedEntry"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    removeSecurityLearned: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description How many there were */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        removed: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityExpected: {
+        parameters: {
+            query?: {
+                kind?: "ssh_login" | "sudo";
+                state?: "active" | "ended";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expected entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityExpectedEntry"][];
+                        total: number;
+                        has_more: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    addSecurityExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityExpectable"] & {
+                    reason: string;
+                    /** @description RFC 3339; empty = no end */
+                    expires_at?: string;
+                    /** @description The finding a person marked as expected */
+                    finding_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityExpectedEntry"][];
+                        closed_findings: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    importSecurityExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    text: string;
+                    /** @description Required to store */
+                    reason?: string;
+                    /** @description RFC 3339; empty = no end */
+                    expires_at?: string;
+                    /**
+                     * @description Only says what the lines mean
+                     * @default false
+                     */
+                    dry_run?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description What was understood, and whether it was stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["SecurityExpectable"][];
+                        errors: {
+                            line: number;
+                            message: string;
+                        }[];
+                        saved: boolean;
+                        closed_findings: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    endSecurityExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getSecuritySettings: {
         parameters: {
             query?: never;
@@ -19305,7 +20135,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            /** @description OPENLOG_SECRETS_KEY is not set, so the key cannot be stored */
+            /** @description OPENLOG_SECRETS_KEY is not set, so the key cannot be stored; or the reviewer of the installation is not set up, or its operator has not allowed it for this organization */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19337,7 +20167,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            /** @description No usable key is stored */
+            /** @description No usable key is stored, or no reviewer is connected */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19346,6 +20176,187 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    pollSecurityReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    version?: string;
+                    tool?: string;
+                    tool_version?: string;
+                    /** @description See SecurityReviewer.state */
+                    state?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Work */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Some organization chose it. Until then it installs and starts nothing */
+                        wanted: boolean;
+                        test: boolean;
+                        /** @description id, kind (finding, question), language, system, prompt, answer_schema, questions (name, description, input_schema), deadline_at */
+                        job: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    finishSecurityReviewerTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    error_code?: string;
+                    model?: string;
+                    milliseconds?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    keepSecurityReviewerJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    askSecurityReviewerJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    name?: string;
+                    input?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The answer as it was recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        text: string;
+                        failed: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    finishSecurityReviewerJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instance: string;
+                    answer?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description signed_out, tool_limit, tool_failed, timeout, invalid_answer, refused or reviewer_gone. Nothing that the tool printed comes along */
+                    error_code?: string;
+                    model?: string;
+                    /** @description requests, input_tokens, cached_tokens, output_tokens as the tool says */
+                    usage?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -20748,7 +21759,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         checks: components["schemas"]["SecurityCheck"][];
-                        /** @description This caller may write checks; it takes a signed-in browser session */
+                        /** @description This caller may write checks; a device session after a step-up */
                         can_manage: boolean;
                     };
                 };
@@ -24713,6 +25724,61 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["Unavailable"];
+        };
+    };
+    elevateDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    password: string;
+                    /** @description The six digits of the authenticator app or a recovery code. Each works once. */
+                    code?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Elevated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUp"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    endDeviceElevation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     signup: {
@@ -30204,6 +31270,64 @@ export interface operations {
         };
     };
     denyOrgScanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorReason"];
+            };
+        };
+        responses: {
+            /** @description Lifecycle state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgLifecycle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    allowOrgReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorReason"];
+            };
+        };
+        responses: {
+            /** @description Lifecycle state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgLifecycle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    denyOrgReviewer: {
         parameters: {
             query?: never;
             header?: never;

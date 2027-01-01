@@ -35,11 +35,12 @@ type signIn struct {
 	factors   map[string]auth.TwoFactor
 	recovery  map[string]map[string]bool // code hash -> used
 	pending   []*pending
+	elevated  map[string]auth.Elevation // by session
 }
 
 func newSignIn() signIn {
 	return signIn{throttles: map[string]auth.ThrottleState{}, origins: map[string]map[string]time.Time{}, factors: map[string]auth.TwoFactor{},
-		recovery: map[string]map[string]bool{}}
+		recovery: map[string]map[string]bool{}, elevated: map[string]auth.Elevation{}}
 }
 
 // SignInFailures returns how many failed sign-ins of a user are recorded, and how many sign-ins after them are marked.
@@ -357,4 +358,37 @@ func (s *Store) FinishPendingSignIn(_ context.Context, id string, _ time.Time) e
 		}
 	}
 	return auth.ErrNotFound
+}
+
+func (s *Store) SetElevation(_ context.Context, e auth.Elevation) error {
+	defer s.mu.Unlock()
+	if err := s.lock(); err != nil {
+		return err
+	}
+	if x, ok := s.sessions[e.SessionID]; !ok || x.Kind != auth.SessionDevice || x.RevokedAt != nil {
+		return auth.ErrNotFound
+	}
+	s.signIn.elevated[e.SessionID] = e
+	return nil
+}
+
+func (s *Store) GetElevation(_ context.Context, sessionID, orgID string, now time.Time) (auth.Elevation, error) {
+	defer s.mu.Unlock()
+	if err := s.lock(); err != nil {
+		return auth.Elevation{}, err
+	}
+	e, ok := s.signIn.elevated[sessionID]
+	if !ok || e.OrgID != orgID || !now.Before(e.ExpiresAt) {
+		return auth.Elevation{}, auth.ErrNotFound
+	}
+	return e, nil
+}
+
+func (s *Store) DeleteElevation(_ context.Context, sessionID string) error {
+	defer s.mu.Unlock()
+	if err := s.lock(); err != nil {
+		return err
+	}
+	delete(s.signIn.elevated, sessionID)
+	return nil
 }

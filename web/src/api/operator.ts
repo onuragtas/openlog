@@ -71,7 +71,7 @@ export const orgSaaSStateQuery = () =>
     meta: { autoRefresh: false },
   });
 
-export type OperatorAction = "suspend" | "unsuspend" | "reset-quota-notifications" | "force-logout" | "resend-verification" | "allow-scanner" | "deny-scanner";
+export type OperatorAction = "suspend" | "unsuspend" | "reset-quota-notifications" | "force-logout" | "resend-verification" | "allow-scanner" | "deny-scanner" | "allow-reviewer" | "deny-reviewer";
 
 export async function runOperatorAction(org: string, action: OperatorAction, reason: string): Promise<unknown> {
   const init = { params: { path: { org } }, body: { reason } };
@@ -90,6 +90,10 @@ export async function runOperatorAction(org: string, action: OperatorAction, rea
       return unwrap(await api.POST("/api/v1/operator/orgs/{org}/allow-scanner", init));
     case "deny-scanner":
       return unwrap(await api.POST("/api/v1/operator/orgs/{org}/deny-scanner", init));
+    case "allow-reviewer":
+      return unwrap(await api.POST("/api/v1/operator/orgs/{org}/allow-reviewer", init));
+    case "deny-reviewer":
+      return unwrap(await api.POST("/api/v1/operator/orgs/{org}/deny-reviewer", init));
   }
 }
 

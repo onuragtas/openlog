@@ -172,11 +172,14 @@ const (
 	// ActManageScanner is choosing what openlog-scanner looks at, when, and agreeing to it (scanner.md §2). Signed-in people only: a
 	// target is a machine that programs will be run against.
 	ActManageScanner Action = "security.scanner.manage"
+	// ActSetUpScanner is connecting and removing scanners and the settings they take from the console (scanner.md §9). It is apart from
+	// ActManageScanner because a phone may do it after a step-up and may still not choose what is scanned.
+	ActSetUpScanner Action = "security.scanner.setup"
 	// ActManageReviews is switching reviews with AI on, agreeing to what they send, and the key that pays for them
 	// (security-review.md §2). Signed-in people only, like the scanner.
 	ActManageReviews Action = "security.review.manage"
-	// ActBlockAddress is approving a block at the firewall and setting up firewalls (docs/contracts/blocking.md §3, D-178). Somebody at a
-	// browser only: whoever holds a key or a phone could otherwise shut people out. Ending a block is ActWriteSecurity.
+	// ActBlockAddress is approving a block at the firewall and setting up firewalls (docs/contracts/blocking.md §3, D-178). Never a key, and
+	// a phone only after a step-up: whoever holds one could otherwise shut people out. Ending a block is ActWriteSecurity.
 	ActBlockAddress Action = "security.block"
 	// ActLinkTelegram is linking the caller's own Telegram account, which can then acknowledge findings (alerting.md §5.3). A key has none.
 	ActLinkTelegram Action = "security.telegram.link"
@@ -186,6 +189,10 @@ const (
 	// ActRunScans is what openlog-scanner itself does. No person and no other key can, not even an admin's: taking a scan opens the time in
 	// which its connections are not reported.
 	ActRunScans Action = "security.scanner.run"
+
+	// ActOperateScannerPermission is allowing an organization to use the scanner (operator.go, D-171) or the installation's reviewer (D-184). Who is an operator is not a role; the
+	// handler looks that up. This only says what kind of caller may.
+	ActOperateScannerPermission Action = "operator.scanner_permission"
 
 	// ActManageOwnAccount is everything a principal does to its own account rather than to an
 	// organization: sign out, change the password or language, list and revoke sessions, export
@@ -210,6 +217,10 @@ type Permission struct {
 	ScannerOnly bool
 	// SecurityReader also admits an API key with RoleSecurityReader. Without it such a key gets what a viewer key gets.
 	SecurityReader bool
+	// StepUp lets a device session do a UserOnly operation after the person has proved themselves again on it (elevation.go, D-181). Off
+	// unless it is set here: a new UserOnly action stays with the browser until somebody decides otherwise and writes the reason into
+	// docs/contracts/api.md "Step-up on a device".
+	StepUp bool
 }
 
 // matrix is the permission matrix (docs/contracts/api.md "Roles"). It is the only
@@ -255,10 +266,11 @@ var matrix = map[Action]Permission{
 	ActIngestReports:  {Min: RoleAdmin, FindingsWriter: true},
 	ActIngestBuilds:   {Min: RoleAdmin, BuildWriter: true},
 	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
-	ActManageReviews:  {Min: RoleAdmin, UserOnly: true},
-	ActBlockAddress:   {Min: RoleAdmin, UserOnly: true},
-	ActLinkTelegram:   {Min: RoleAdmin, UserOnly: true},
-	ActManageChecks:   {Min: RoleAdmin, UserOnly: true},
+	ActSetUpScanner:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActManageReviews:  {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActBlockAddress:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActLinkTelegram:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActManageChecks:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.
@@ -281,6 +293,8 @@ var matrix = map[Action]Permission{
 	ActDeleteOrganization:  {Min: RoleOwner, UserOnly: true},
 	ActReadOrgExports:      {Min: RoleOwner, UserOnly: true},
 	ActManageOwnAccount:    {UserOnly: true},
+
+	ActOperateScannerPermission: {UserOnly: true, StepUp: true},
 }
 
 // Can reports whether role r may perform a, by role rank alone. Unknown actions
@@ -296,19 +310,25 @@ func (r Role) Can(a Action) bool {
 // (directly or through Authorize), so a principal's kind and role are compared
 // in exactly one place.
 //
-// Errors: ErrUnauthenticated (no principal), ErrPermissionDenied.
+// Errors: ErrUnauthenticated (no principal), ErrPermissionDenied, ErrStepUpRequired (a device session that could do this after the person
+// proves themselves again; the role is checked before, so nobody is asked for a password in vain).
 func Allow(p *Principal, perm Permission) error {
 	if p == nil {
 		return unauthenticated("missing credentials")
 	}
+	var granted error // the answer once the role allows it
 	if perm.UserOnly && p.Kind != KindSession {
-		if p.Kind == KindDevice {
+		switch {
+		case p.Kind != KindDevice:
+			return denied("this operation requires a signed-in user; API keys cannot perform it")
+		case !perm.StepUp:
 			return denied("this operation requires a signed-in browser session; a device session cannot perform it")
+		case !p.Elevated():
+			granted = errStepUpRequired
 		}
-		return denied("this operation requires a signed-in user; API keys cannot perform it")
 	}
 	if perm.Min == "" {
-		return nil
+		return granted
 	}
 	if !p.HasOrg() {
 		return denied("you are not a member of any organization")
@@ -334,7 +354,7 @@ func Allow(p *Principal, perm Permission) error {
 		}
 		return denied("your role (" + string(p.Role) + ") does not allow this operation")
 	}
-	return nil
+	return granted
 }
 
 // Authorize reports whether p may perform a, using the permission matrix.

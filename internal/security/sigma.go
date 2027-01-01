@@ -40,6 +40,7 @@ type Rule struct {
 	FindingTitle   string // template
 	Item           string // template
 	Learn          *Learn
+	Expected       *ExpectedRule
 	Correlate      *Correlate
 	Builtin        bool
 	// Category is set for a rule over the events of the security sensor instead of the log (sensor_rules.go).
@@ -56,6 +57,12 @@ type Rule struct {
 type Learn struct {
 	Value string // template
 	Days  int
+}
+
+// ExpectedRule says that entries of security_expected apply to a rule (expected.go), and that it has a strict mode. Built-in rules only.
+type ExpectedRule struct {
+	Kind         string // ExpectSSH or ExpectSudo
+	FindingTitle string // template in strict mode, where "new" would be wrong
 }
 
 // Correlate makes a rule report only when enough other events came before.
@@ -103,6 +110,10 @@ type openlogYAML struct {
 		Value string `yaml:"value"`
 		Days  int    `yaml:"days"`
 	} `yaml:"learn"`
+	Expected *struct {
+		Kind    string `yaml:"kind"`
+		Finding string `yaml:"finding"`
+	} `yaml:"expected"`
 	Correlate *struct {
 		Selection string   `yaml:"selection"`
 		Extract   []string `yaml:"extract"`
@@ -249,6 +260,15 @@ func (r *Rule) compileExtras(y *openlogYAML, c *compiler, correlated string) err
 			return err
 		}
 		r.Learn = &Learn{Value: l.Value, Days: l.Days}
+	}
+	if x := y.Expected; x != nil {
+		if r.Learn == nil || (x.Kind != ExpectSSH && x.Kind != ExpectSudo) {
+			return invalid("openlog.expected.kind", "must be %s or %s, on a rule that learns", ExpectSSH, ExpectSudo)
+		}
+		if err := r.checkTemplate("openlog.expected.finding", x.Finding); err != nil {
+			return err
+		}
+		r.Expected = &ExpectedRule{Kind: x.Kind, FindingTitle: orDefault(x.Finding, r.Title)}
 	}
 	if y.Correlate == nil {
 		return nil

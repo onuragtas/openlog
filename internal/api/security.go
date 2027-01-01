@@ -77,12 +77,14 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
 	s.hostWatchRoutes(mux, route) // security_host.go (D-186)
+	s.learningRoutes(route)       // security_learning.go (D-183)
 	s.checkRoutes(route)          // security_checks.go (D-175)
 	s.machineRoutes(route)        // machines.go (D-179)
 	s.scannerRoutes(mux, route)   // scanner.go
 	s.dmarcRoutes(route)          // security_dmarc.go (D-176)
 	s.originRoutes(route)         // security_origin.go (D-176)
 	s.reviewRoutes(route)         // security_review.go
+	s.reviewerRoutes(mux)         // security_reviewer.go: the side of openlog-reviewer (D-184)
 	s.blockRoutes(mux, route)     // blocks.go
 	s.attackRoutes(route)         // security_attacks.go
 }
@@ -107,7 +109,8 @@ func securityError(err error) error {
 }
 
 func (s *Server) securityActor(r *http.Request, p *auth.Principal) security.Actor {
-	return security.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName}
+	return security.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName,
+		Device: p.DeviceName, Elevated: p.Elevated()}
 }
 
 // ---- response shapes ----
@@ -200,6 +203,8 @@ type findingDetailJSON struct {
 	// Context is what was known when it opened, Addresses what is known about the addresses in it now.
 	Context   map[string]string `json:"context"`
 	Addresses []addressJSON     `json:"addresses"`
+	// Expectable is the entry "this is expected" would add; null = the finding is about something that cannot be expected.
+	Expectable *expectableJSON `json:"expectable"`
 }
 
 func exceptionResponse(e *security.Exception) *securityExceptionJSON {
@@ -231,7 +236,8 @@ func findingDetailResponse(f *security.Finding) findingDetailJSON {
 	out := findingDetailJSON{findingJSON: findingResponse(f), Description: f.Description, Remediation: f.Remediation, References: f.References,
 		Scope: f.Scope, HostVerified: f.HostVerified, ReopenCount: f.ReopenCount, AcknowledgedAt: optTime(f.AcknowledgedAt),
 		AcknowledgedByEmail: f.AcknowledgedBy, ResolvedAt: optTime(f.ResolvedAt), ResolvedByEmail: f.ResolvedByEmail, ResolveReason: f.ResolveReason,
-		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}, Context: f.Context, Addresses: []addressJSON{}, Blockable: f.BlockableAddresses()}
+		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}, Context: f.Context, Addresses: []addressJSON{}, Blockable: f.BlockableAddresses(),
+		Expectable: expectableResponse(f)}
 	for _, e := range f.Evidence {
 		attrs := e.Attributes
 		if attrs == nil {
@@ -448,10 +454,14 @@ type securityRuleJSON struct {
 	Severity    string `json:"severity"`
 	Builtin     bool   `json:"builtin"`
 	// Category is empty for a rule over the log, else the kind of sensor events it reads. Tags name ATT&CK techniques.
-	Category       string   `json:"category"`
-	Tags           []string `json:"tags"`
-	Enabled        bool     `json:"enabled"`
-	LearnDays      int      `json:"learn_days"`
+	Category  string   `json:"category"`
+	Tags      []string `json:"tags"`
+	Enabled   bool     `json:"enabled"`
+	LearnDays int      `json:"learn_days"`
+	// ExpectedKind is set for a rule with expected entries and a strict mode (security_learning.go).
+	ExpectedKind   string   `json:"expected_kind"`
+	Strict         bool     `json:"strict"`
+	StrictSeverity string   `json:"strict_severity"`
 	References     []string `json:"references"`
 	FalsePositives []string `json:"false_positives"`
 	Source         string   `json:"source"`
@@ -464,13 +474,17 @@ type securityRuleJSON struct {
 
 func ruleResponse(v *security.RuleView) securityRuleJSON {
 	out := securityRuleJSON{ID: v.ID, Title: v.ID, Builtin: v.Builtin, Enabled: v.Enabled, Source: v.Source, OpenFindings: v.Findings, Error: v.Error,
-		UpdatedByEmail: v.UpdatedByEmail, UpdatedAt: optTime(v.UpdatedAt), References: []string{}, FalsePositives: []string{}, Tags: []string{}}
+		UpdatedByEmail: v.UpdatedByEmail, UpdatedAt: optTime(v.UpdatedAt), References: []string{}, FalsePositives: []string{}, Tags: []string{},
+		Strict: v.StrictSince != nil, StrictSeverity: v.StrictSeverity}
 	if r := v.Rule; r != nil {
 		out.Category, out.Tags = r.Category, append(out.Tags, r.Tags...)
 		out.Title, out.Description, out.Severity = r.Title, r.Description, r.Severity
 		out.References, out.FalsePositives = append(out.References, r.References...), append(out.FalsePositives, r.FalsePositives...)
 		if r.Learn != nil {
 			out.LearnDays = r.Learn.Days
+		}
+		if r.Expected != nil {
+			out.ExpectedKind = r.Expected.Kind
 		}
 	}
 	return out
@@ -569,10 +583,13 @@ type securitySettingsJSON struct {
 	DigestEnabled  bool           `json:"digest_enabled"`
 	DigestHour     int            `json:"digest_hour"`
 	DigestTimezone string         `json:"digest_timezone"`
+	// NotifySeverity is the mildest severity sent at once. A request without it keeps the stored one.
+	NotifySeverity string `json:"notify_severity"`
 }
 
 func securitySettingsResponse(x *security.Settings) securitySettingsJSON {
-	return securitySettingsJSON{FixDays: x.FixDays, ChannelIDs: x.ChannelIDs, DigestEnabled: x.DigestEnabled, DigestHour: x.DigestHour, DigestTimezone: x.DigestTimezone}
+	return securitySettingsJSON{FixDays: x.FixDays, ChannelIDs: x.ChannelIDs, DigestEnabled: x.DigestEnabled, DigestHour: x.DigestHour, DigestTimezone: x.DigestTimezone,
+		NotifySeverity: x.NotifySeverity}
 }
 
 func (s *Server) getSecuritySettings(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
@@ -590,7 +607,7 @@ func (s *Server) updateSecuritySettings(w http.ResponseWriter, r *http.Request, 
 		return err
 	}
 	x, err := s.security.UpdateSettings(r.Context(), p.OrgID, security.Settings{FixDays: in.FixDays, ChannelIDs: in.ChannelIDs,
-		DigestEnabled: in.DigestEnabled, DigestHour: in.DigestHour, DigestTimezone: in.DigestTimezone}, s.securityActor(r, p))
+		DigestEnabled: in.DigestEnabled, DigestHour: in.DigestHour, DigestTimezone: in.DigestTimezone, NotifySeverity: in.NotifySeverity}, s.securityActor(r, p))
 	if err != nil {
 		return err
 	}

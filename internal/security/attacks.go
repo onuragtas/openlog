@@ -111,7 +111,7 @@ func (s *Store) correlate(ctx context.Context, tx pgx.Tx, orgID string, opened [
 			return err
 		}
 		if severityRank(severity) < severityRank(before[id]) && severityRank(severity) <= severityRank(SeverityHigh) {
-			members[len(members)-1].raisedAttack = true
+			members[len(members)-1].raisedAttack = severity
 		}
 	}
 	return nil

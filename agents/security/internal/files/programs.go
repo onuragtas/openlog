@@ -24,7 +24,7 @@ var programDirs = []string{"/usr/bin", "/usr/sbin", "/bin", "/sbin", "/usr/local
 
 const (
 	// hashShare is the part of a CPU that hashing gets, and hashRest the longest pause between two pieces.
-	hashShare = 0.01
+	hashShare = 0.005
 	hashRest  = time.Second
 	// busyFor: after this the answer of a package manager that is still running is taken as it is. Whoever has root can keep one running.
 	busyFor = 3 * time.Minute

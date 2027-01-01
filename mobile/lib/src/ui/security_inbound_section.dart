@@ -5,9 +5,42 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../roles.dart';
 import '../security_sensor.dart';
+import '../session.dart';
 import 'detail_scaffold.dart';
 import 'failure_text.dart';
+
+class InboundSettingsScreen extends StatelessWidget {
+  const InboundSettingsScreen({
+    super.key,
+    required this.session,
+    required this.controller,
+  });
+
+  final SessionController session;
+  final SecurityInboundController controller;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(L.of(context).inboundTitle)),
+    body: ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        children: [
+          if (controller.loadingFirst) const LinearProgressIndicator(),
+          if (controller.notOffered) const NotOfferedNote(),
+          SecurityInboundSection(
+            controller: controller,
+            baseUrl: session.baseUrl ?? '',
+            mayWrite: can(session.me?.role, 'security.write'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class SecurityInboundSection extends StatefulWidget {
   const SecurityInboundSection({
@@ -88,7 +121,7 @@ class _SecurityInboundSectionState extends State<SecurityInboundSection>
     final idle = widget.mayWrite && !_c.busy;
     return DetailSection(
       key: const Key('inbound'),
-      title: l.inboundTitle,
+      title: l.inboundExpected,
       children: [
         Text(l.inboundHint, style: muted),
         FailureBanner(failure: _c.failure, baseUrl: widget.baseUrl),

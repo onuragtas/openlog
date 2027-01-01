@@ -9,6 +9,7 @@ import '../roles.dart';
 import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
+import '../security_learning.dart';
 import '../security_origin.dart';
 import '../security_sensor.dart';
 import '../session.dart';
@@ -17,6 +18,7 @@ import 'failure_text.dart';
 import 'list_scaffold.dart';
 import 'range_picker.dart';
 import 'security_labels.dart';
+import 'security_learning_body.dart';
 import 'security_origin_body.dart';
 import 'security_section.dart';
 import 'security_sensors_body.dart';
@@ -57,6 +59,10 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
     hostId: widget.sensor.hostId,
     limit: 200,
   );
+  late final _learning = SecurityLearningController(
+    widget.sections.client,
+    hostId: widget.sensor.hostId,
+  );
   final _search = TextEditingController();
 
   @override
@@ -68,11 +74,13 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
   Future<void> _refresh() async {
     final findings = _findings.refresh();
     final programs = _programs.refresh();
+    final learning = _learning.refresh();
     await widget.sensor.refresh();
     // A host without a sensor has no events to ask for.
     await Future.wait([
       findings,
       programs,
+      learning,
       if (!widget.sensor.missing) _events.refresh(),
     ]);
   }
@@ -82,6 +90,7 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
     _events.dispose();
     _findings.dispose();
     _programs.dispose();
+    _learning.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -111,6 +120,7 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
           _events,
           _findings,
           _programs,
+          _learning,
         ]),
         builder: (context, _) => RefreshIndicator(
           onRefresh: _refresh,
@@ -118,6 +128,7 @@ class _HostSecurityScreenState extends State<HostSecurityScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
             children: [
               _openFindings(context, l),
+              HostLearning(controller: _learning, session: widget.session),
               if (widget.sensor.missing)
                 _noSensor(context, l)
               else if (widget.sensor.notOffered)

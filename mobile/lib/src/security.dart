@@ -81,6 +81,10 @@ Uri? referenceUri(String reference) {
 /// What a refused change says; the message of the server when it is one this
 /// app has no words for.
 SessionFailure securityFailureOf(ApiException e) => switch (e.status) {
+  403 when e.code == 'step_up_cancelled' => const SessionFailure(
+    'stepUpCancelled',
+    '',
+  ),
   403 => const SessionFailure('sectionForbidden', ''),
   404 => const SessionFailure('detailGone', ''),
   409 => const SessionFailure('securityConflict', ''),
@@ -351,6 +355,13 @@ class SecurityFindingController
     stale = false;
     return v;
   }
+
+  /// Reads it again after something else changed it.
+  Future<bool> reload() => _act(() async {
+    value = await _client.securityFinding(id);
+    stale = false;
+    return true;
+  });
 
   Future<bool> setStatus(String status) => _act(() async {
     final answer = await _client.setSecurityFindingStatus([id], status);

@@ -63,9 +63,9 @@ Resolved findings are deleted after 400 days.
 |---|---|---|
 | `security.read` | findings, exceptions, rules, scans, settings | admin, owner, and API keys with the role `security_reader` |
 | `security.write` | acknowledge, resolve, reopen, assign, note, accept, rules, settings | admin, owner |
-| `security.review.manage` | settings, key and notes of reviews with AI ([security-review.md](security-review.md)); asking for a review is `security.write` | admin, owner, signed in |
-| `security.block` | approve blocking an address at the firewall, set up firewalls ([blocking.md](blocking.md)) | admin, owner, in a browser only |
-| `security.checks.manage` | writing custom checks and trying their queries ([custom-checks.md](custom-checks.md) §7) | admin, owner, in a browser session |
+| `security.review.manage` | settings, key and notes of reviews with AI ([security-review.md](security-review.md)); asking for a review is `security.write` | admin, owner, signed in; on a device after a step-up |
+| `security.block` | approve blocking an address at the firewall, set up firewalls ([blocking.md](blocking.md)) | admin, owner; on a device after a [step-up](api.md#step-up-on-a-device) |
+| `security.checks.manage` | writing custom checks and trying their queries ([custom-checks.md](custom-checks.md) §7) | admin, owner; on a device after a step-up |
 | `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer`; the role `scanner` for the scan it holds |
 | `security.reports.ingest` | `POST /security/dmarc/reports` ([dmarc.md](dmarc.md)) | admin, owner, and API keys with the role `findings_writer` |
 | `security.builds.ingest` | `POST /security/builds` ([program-origin.md](program-origin.md)) | admin, owner, and API keys with the role `build_writer` |
@@ -81,7 +81,7 @@ Findings say where an organization is weak, so members and viewers do not see th
 findings, such as [`openlog-mcp`](../operations/mcp.md): an attacker chooses part of the text of a finding, and the key of a tool that reads it should not be able to close one. Creating one needs an admin or owner.
 
 Audit log: `security.finding.view` (every read of the details), `security.finding.timeline` (§9), `security.finding.evidence` (what the sensor wrote down, [security-sensor.md](security-sensor.md) §11), `.acknowledge`, `.reopen`, `.resolve`, `.assign`, `.note`,
-`security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.delete`, `security.settings.update`,
+`security.exception.create`, `.revoke`, `security.rule.create`, `.update`, `.enable`, `.disable`, `.strict`, `.delete`, `security.learning.end`, `security.learned.remove`, `security.expected.add`, `.remove` (§4.1), `security.settings.update`,
 `security.results.ingest`. Those of custom checks are in [custom-checks.md](custom-checks.md) §7.
 
 ## 4. Rules
@@ -130,23 +130,24 @@ The block `openlog` holds what Sigma has no word for:
 | `extract` | RE2 patterns with named groups on the message. With any given, one of them has to match. `src_ip` also gives `src_net`: the address itself, or the /64 of an IPv6 address, and `src_listed`: `c2`, `hijacked` or `tor` when it is on a public list (§13), else empty. A sample says so with `listed` |
 | `finding`, `item` | title and item, with `{field}`. `{pid}` and `{message}` are refused: every event would be a new finding |
 | `learn` | `{value, days}`: report only values not seen on that host before. Learning takes `days` (default 7) from the later of: the host's system log first appeared, the rule was switched on |
+| `expected` | `{kind, finding}`, built-in rules only: expected entries of this kind apply, and the rule has a strict mode with its own title (§4.1) |
 | `correlate` | `{selection, extract, same, count, within}`: report only when at least `count` events of `selection` with equal `same` fields came before on the same host, at most 1 h earlier |
 | `tests` | samples that must `match` or stay `clean`. A rule whose samples come out differently cannot be saved |
 
 An organization can have 100 rules of its own. A learned or once reported value stays known: later logins from it update an open finding and do not
-reopen a closed one. Switching a rule on starts its learning again.
+reopen a closed one. Switching a rule on starts its learning again. What a person can see and change of it is in §4.1.
 
 **Built-in rules** (`internal/security/rules`), each with samples of Debian, Ubuntu and RHEL. Rules, findings and notifications are English; the consoles show what
 openlog wrote itself in Turkish too, by the id of the rule (`web/src/i18n/rules.tr.json`):
 
 | Rule | Severity |
 |---|---|
-| `openlog.ssh-login-new-source` SSH login from an address new to the host | high |
+| `openlog.ssh-login-new-source` SSH login from an address new to the host; in strict mode every one that is not expected | high |
 | `openlog.ssh-success-after-failures` password login after 5 failures from the same address in 30 min | critical |
 | `openlog.ssh-password-login` SSH login with a password | medium |
 | `openlog.ssh-login-listed` SSH login from an address on a list of malware control servers or criminal networks (§13) | critical |
 | `openlog.ssh-login-tor` SSH login through Tor; one finding per account | high |
-| `openlog.sudo-new-user` first use of sudo by a user | medium |
+| `openlog.sudo-new-user` first use of sudo by a user; in strict mode every one that is not expected | medium |
 | `openlog.sudo-refused` sudo refused, or 3 wrong passwords | high |
 | `openlog.account-created` account with a login shell created | high |
 | `openlog.account-root-id` second account with user id 0 | critical |
@@ -169,6 +170,38 @@ need no log and no host, and are evaluated every minute. The subject is the acco
 The rules over the events of the security sensor and about the hosts themselves (`openlog.sensor-*`, `openlog.host-*`), and about how a host is set up (`openlog.posture-*`), are in [security-sensor.md](security-sensor.md) §6 and §10, those about databases and custom checks (`openlog.database-*`, `openlog.check-*`) in [custom-checks.md](custom-checks.md) §5 and §6, those about DMARC reports
 (`openlog.dmarc-*`, `logsource: {product: openlog, category: dmarc}`) in [dmarc.md](dmarc.md) §3, and those about the origin of programs (`openlog.program-*`, `openlog.image-unknown-origin`, category `program_origin`) in
 [program-origin.md](program-origin.md) §5. These categories are for built-in rules only.
+
+### 4.1 Learning, expected entries and strict mode
+
+A rule that learns says nothing about what is new until it is done, and whoever is already inside by then counts as normal. Both consoles therefore say which rules learn, per host until when,
+which rules report from the start, and which hosts with an agent send no system log at all, so that no rule over the log sees anything there (`GET /security/learning`). The daily digest and the test message of a channel that
+findings go to say it too.
+
+**What was learned** (`GET /security/learned`): for SSH logins the user with the source, for sudo the user with the target user, for the outbound allowlist the connections of [security-sensor.md](security-sensor.md) §6, each
+per host with first and last time and a count. SSH is still compared by source: a second user from a known address is not new, and is listed. The count is a lower bound: a line that arrives after a later one of the same entry is not
+counted. What a version before this one learned has no user and no count.
+
+- **Removing** an entry makes the next occurrence new, also while the host still learns. A source stays known while another user stands behind it. A removed connection is reported only when alerts are on, the host has learned and no rule allows it.
+- **Ending the learning** (`POST /security/learning/end`) for everything, one rule, one host or both counts for what had begun to learn before that moment. A host that appears later still learns for its own 7 days. Every end is
+  kept, and an event is judged by the time it happened: a log from before the end that arrives after it is learned, not reported.
+
+**Expected entries** (`security_expected`) say what is normal without learning it:
+
+| `kind` | Compares | Needs |
+|---|---|---|
+| `ssh_login` | user, address or network, host | a user or a network |
+| `sudo` | user, target user, command, host | a user |
+
+An empty field is any. `command` is the whole command line with its full path, in which `*` is any text; it is not a regular expression. A bare name is refused, because it would also cover a program of that name in a directory
+anybody can write to. A line of sudo that contains `USER=` or `COMMAND=` twice is only covered by an entry without target user and command: the directory and the arguments are chosen by the user.
+
+What an entry covers is not reported by the rule and teaches nothing. Every other rule still sees it: a login with a password, from a listed address or after failures is reported as before. An entry has a reason and can have an end;
+unlike an exception it needs none. After its end, or when a person removes it, the next occurrence is new, whatever was learned before. Adding one closes the open findings it covers completely, and the one it was added from ("This is expected").
+`POST /security/expected/import` reads lines of user, network and host; with an error in one line nothing is stored. An organization can have 2000.
+
+**Strict mode** (`PUT /security/rules/{id}/mode`), off by default, for `openlog.ssh-login-new-source` and `openlog.sudo-new-user`: from that moment everything that is not expected is reported, learned or not, with a severity of its own if
+one is chosen. There is one finding per user, source or target user, host and day (UTC); further occurrences of the day are added to it, and do not open it again when somebody closed it. The day is part of the `item`, the one exception to
+§1: a login of tomorrow is another event, not the same problem. Learning goes on in the background, so that switching strict mode off does not start from nothing.
 
 ## 5. Evaluation
 
@@ -198,12 +231,12 @@ Rules apply from the moment they are switched on, not to older logs. A query tha
 
 Findings use the alert channels, routing rules, mutes and outbox of [alerting.md](alerting.md) §5; there is no second path.
 
-- **Severe ones:** `event` findings that are critical or high, and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, `openlog.program-changed`, of custom checks and of database audits, and the critical ones of a host's setup (`openlog.posture-*`), when they open or reopen; and a milder event that makes an attack (§14)
+- **Severe ones:** `event` findings that are critical or high (`notify_severity` in the settings: critical only, high, medium or low and above), and the states `openlog.sensor-silent`, `openlog.host-key-pending`, `openlog.host-exploited-package`, `openlog.program-changed`, of custom checks and of database audits, and the critical ones of a host's setup (`openlog.posture-*`), when they open or reopen; and a milder event that makes an attack (§14)
   high or critical. At most 30 per organization and hour; the rest waits for the digest, and the last message says so.
 - **One message per host and minute.** A critical finding goes out at once. A high one waits up to a minute for others about the same host, and they come as one message; a critical one takes along what waits. Telegram, Slack, Teams
   and e-mail get them together. Webhooks, PagerDuty and Opsgenie get one message per finding, because their receivers keep count by finding. What is acknowledged or closed within that minute is not sent.
 - **Daily digest:** everything else that opened, at `digest_hour` in `digest_timezone` (default 08:00 UTC). It is sent only when there is something
-  new, and not to PagerDuty or Opsgenie.
+  new, and not to PagerDuty or Opsgenie. While rules learn it says which ones and until when (§4.1).
 - An open finding is never repeated.
 
 **Vulnerable packages.** Most vulnerabilities of installed packages raise no finding: a host has hundreds, and the list of vulnerabilities is the place to
@@ -289,13 +322,15 @@ with `Server.SetHostEvents`; the timeline (§9) shows them, and says `unavailabl
 | `security_settings`, `security_rules` | settings; own rules and switched-off built-in ones |
 | `security_runs`, `security_scan_scopes` | runs (90 days) and the latest one per scanner and scope |
 | `security_rule_streams`, `security_scan_buckets`, `security_learning`, `security_baselines` | state of the evaluation (§5); a learned value is forgotten after 180 days without use |
+| `security_learned_items`, `security_learning_ends` | who stands behind a learned value (180 days without use), and where a person ended the learning (60 days) (§4.1) |
+| `security_expected` | expected entries; an ended one is kept for 190 days, because what it covered is new after it (§4.1) |
 | `security_notices` | severe findings that wait to be sent (§6) |
 | `security_address_lists`, `security_address_list_entries` | the public lists of bad addresses, for the whole installation (§13) |
 | `security_address_info` | reverse DNS and network of public addresses, for the whole installation (asked again after 7 days, deleted after 30) |
 | `security_address_settings`, `security_address_reports` | what an organization chose, with its encrypted AbuseIPDB key, and the answers to it (30 days) |
 | `security_attacks`, `security_attack_findings` | attacks and their findings (§14) |
 
-Findings, attacks, exceptions, rules and linked Telegram accounts are part of the organization's data export. Nothing is written to ClickHouse.
+Findings, attacks, exceptions, rules, learned and expected entries and linked Telegram accounts are part of the organization's data export. Nothing is written to ClickHouse.
 
 ## 9. Timeline of a finding
 

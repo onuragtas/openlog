@@ -1,11 +1,11 @@
-// Security, as one section with eleven tabs: the findings, the risks somebody
+// Security, as one section with thirteen tabs: the findings, the risks somebody
 // accepted, the security sensors, the outbound allowlist, where programs come
 // from, who sends e-mail, the rules, the scans, the controls of CIS and
-// ISO 27001, the addresses blocked at the firewall and the organization's own
-// checks.
+// ISO 27001, the addresses blocked at the firewall, the organization's own
+// checks, what the rules have learned, and what is set up once.
 //
-// Writing rules and settings stays on the web. What is here is the daily part:
-// seeing what was found, taking it, closing it.
+// Writing log rules, choosing what is scanned and the finding settings stay on
+// the web.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -27,10 +27,12 @@ import 'security_attacks_screen.dart';
 import 'security_checks_body.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
+import 'security_learning_body.dart';
 import 'security_origin_body.dart';
 import 'security_outbound_body.dart';
 import 'security_review_section.dart';
 import 'security_sensors_body.dart';
+import 'security_settings_body.dart';
 import 'severity.dart';
 import 'vuln_work.dart';
 
@@ -61,7 +63,7 @@ class _SecuritySectionState extends State<SecuritySection>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 11, vsync: this)
+    _tabs = TabController(length: 13, vsync: this)
       ..addListener(() {
         if (_tabs.indexIsChanging) return;
         // Each tab is told whether it is the one on view, and loads then.
@@ -125,6 +127,14 @@ class _SecuritySectionState extends State<SecuritySection>
               key: const Key('security-tab-checks'),
               text: l.securityTabChecks,
             ),
+            Tab(
+              key: const Key('security-tab-learning'),
+              text: l.securityTabLearning,
+            ),
+            Tab(
+              key: const Key('security-tab-settings'),
+              text: l.securityTabSettings,
+            ),
           ],
         ),
         Expanded(
@@ -177,6 +187,16 @@ class _SecuritySectionState extends State<SecuritySection>
                 session: session,
                 sections: sections,
                 active: on(10),
+              ),
+              SecurityLearningBody(
+                session: session,
+                sections: sections,
+                active: on(11),
+              ),
+              SecuritySettingsBody(
+                session: session,
+                sections: sections,
+                active: on(12),
               ),
             ],
           ),
@@ -494,7 +514,18 @@ class _FindingsBodyState extends SecurityTabState<_FindingsBody> {
               search: c.notOffered ? null : _controls(l, c),
               header: c.notOffered || c.summary == null
                   ? null
-                  : _Summary(controller: c),
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // The list of a host or a rule is a part.
+                        if (widget.controller == null)
+                          LearningNotice(
+                            controller: widget.sections.securityLearning,
+                            nothingFound: c.items.isEmpty,
+                          ),
+                        _Summary(controller: c),
+                      ],
+                    ),
               itemBuilder: (context, i) {
                 final f = c.items[i];
                 return _FindingCard(
@@ -1141,8 +1172,12 @@ class _RulesBody extends SecurityTabBody {
 class _RulesBodyState extends SecurityTabState<_RulesBody> {
   @override
   void loadIfNeeded() {
-    final c = widget.sections.securityRules;
-    if (!c.loaded && !c.loadingFirst) c.refresh();
+    for (final c in <DetailController<Object?>>[
+      widget.sections.securityRules,
+      widget.sections.securityLearning,
+    ]) {
+      if (!c.loaded && !c.loadingFirst) c.refresh();
+    }
   }
 
   @override
@@ -1153,7 +1188,7 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, widget.sections.securityLearning]),
       builder: (context, _) => DetailBody<SecurityRuleList>(
         controller: c,
         baseUrl: widget.session.baseUrl ?? '',
@@ -1233,6 +1268,14 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
                 for (final id in attackTechniques(r.tags)) Tag(label: id),
               ],
             ),
+            for (final x
+                in widget.sections.securityLearning.value?.rules ??
+                    const <SecurityLearningRulesItem>[])
+              if (x.ruleId == r.id)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: RuleLearning(rule: x),
+                ),
             if ((r.category ?? '').isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),

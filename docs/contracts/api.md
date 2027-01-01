@@ -24,7 +24,7 @@ than a page. `offset` stops at 100000, since ClickHouse reads and discards every
 |---|---|---|---|
 | Session | cookie `openlog_session` from `POST /auth/login` | the user's role in the selected organization | `HttpOnly`, `SameSite=Strict`, `Path=/api`, `Secure` (unless `OPENLOG_COOKIE_SECURE=false`). Server-side in PostgreSQL; ends after `OPENLOG_SESSION_TTL` or `OPENLOG_SESSION_IDLE_TIMEOUT` of inactivity, on logout, on revocation, or when the password changes (other sessions) |
 | API key | `Authorization: Bearer ola_…` | the key's own role in its organization: `viewer` (the default), `member` or `admin` (D-133) | Everything the role allows in [Roles](#roles) below: telemetry, organization configuration, alerting, dashboards, saved views. Identity and credentials (members, invitations, license keys, API keys), the machines of the installation (fleet, backend updates) and anything about a user's own account answer `403` whatever the role. Revocation is immediate |
-| Device session | `Authorization: Bearer olm_…` from `POST /auth/device` | the signed-in person and their role, like a cookie session | For the mobile console ([11-mobile-console.md](../plan/11-mobile-console.md) §3.2). Same user, same role, same revocation — it is listed in `GET /sessions` with `kind: device` and revoked there — but every user-only operation answers `403` whatever the role: members, invitations, license/API/browser keys, source maps, fleet, backend updates, query limits, disk space and own-account management. `POST /auth/logout` is allowed, because signing out only removes access. Needs no `X-CSRF-Token`. Ends after `OPENLOG_DEVICE_SESSION_TTL` or `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` of inactivity, both longer than the browser's: a phone is opened when an alert arrives, which is after a long quiet stretch |
+| Device session | `Authorization: Bearer olm_…` from `POST /auth/device` | the signed-in person and their role, like a cookie session | For the mobile console ([11-mobile-console.md](../plan/11-mobile-console.md) §3.2). Same user, same role, same revocation — it is listed in `GET /sessions` with `kind: device` and revoked there — but every user-only operation answers `403` whatever the role: members, invitations, license/API/browser keys, source maps, fleet, backend updates, query limits, disk space and own-account management. Some of them open for ten minutes after the person proves themselves again ([Step-up on a device](#step-up-on-a-device)). `POST /auth/logout` is allowed, because signing out only removes access. Needs no `X-CSRF-Token`. Ends after `OPENLOG_DEVICE_SESSION_TTL` or `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` of inactivity, both longer than the browser's: a phone is opened when an alert arrives, which is after a long quiet stretch |
 
 Ingest license keys (`olk_…`) are **not** API credentials, and API keys are not ingest credentials.
 
@@ -157,6 +157,7 @@ verified or e-mail is not configured, `429` after 5 e-mails per hour, `503` when
  "csrf_token": "…",
  "two_factor": {"enabled": true, "available": true, "recovery_codes_left": 10}}
 ```
+A device session also gets `step_up` ([Step-up on a device](#step-up-on-a-device)).
 For API keys: `"auth": "api_key"`, `user`/`csrf_token` `null`, `organizations: []`, `api_key: {"id", "name", "role"}`
 (the key that authenticated the request) and `role` = that key's role — `viewer`, `member` or `admin` (D-133).
 `api_key` is `null` for sessions.
@@ -193,6 +194,53 @@ not asked for a code, and accounts without a password cannot set it up. API keys
 
 A code works once: its time step is stored, and only later ones are accepted. The secret is encrypted with `OPENLOG_SECRETS_KEY`, recovery codes are stored as hashes. Without the key, or with another one, a code of the app
 gets `503` and a recovery code still works. Audit, in every organization of the account: `user.two_factor_enable`, `user.two_factor_disable`, `user.recovery_codes_renew`, `user.recovery_code_use`, `member.two_factor_reset`; `org.two_factor_requirement`.
+
+## Step-up on a device
+
+A device session lives for months, and whoever holds the phone or its token is the person as far as the server can tell. So a device session is refused what would do harm in the wrong hands: shutting people out, replacing
+a key, running SQL on a host's database, switching protection off. For the operations below, and no others, the person can prove themselves again on the device and do them for ten minutes (D-181).
+
+- `POST /api/v1/auth/device/elevation` `{"password", "code"?}` → `200 {"available": true, "elevated_until": "…"}`. `code` is needed with two-factor sign-in on. Only for device sessions: browsers and API keys get `403`.
+- `DELETE /api/v1/auth/device/elevation` → `204`: ends it now.
+- **Me** has `"step_up": {"available": bool, "elevated_until": "…" | null}` for a device session. Older servers leave it out and refuse these operations to every device.
+
+Without it such an operation answers `403 step_up_required`, and the app asks and sends the request again. Who may not do it anyway is refused as always (`403 permission_denied`) and is asked for nothing.
+
+| Answer | When |
+|---|---|
+| `403 wrong_password` | the password is wrong. The session itself goes on |
+| `403 two_factor_code_required`, `403 two_factor_code_wrong` | the code is missing, wrong or used |
+| `403 permission_denied` | the organization requires two-factor sign-in, and the account has none |
+| `409 failed_precondition` | the account has no password |
+| `429` | too many wrong passwords (`OPENLOG_LOGIN_MAX_FAILURES` in `OPENLOG_LOGIN_WINDOW`) or codes (5). Passwords are counted per device session, so that guessing on a stolen phone does not keep its owner from changing the password in a browser |
+
+**What it is bound to.** One device session and one organization; proving oneself for another organization ends the first. It is kept on the server (`device_elevations`, [postgres.md](postgres.md)), and using it does not
+prolong it. It ends by itself after ten minutes, and at once by signing out, revoking the device, and any change of the password or the second factor.
+
+**What it opens.** `Permission.StepUp` in `internal/auth/roles.go`, next to the definition of the action. It is off for a new action, and a test holds the list.
+
+| Action | With a step-up | Why |
+|---|---|---|
+| `security.block` | yes | An attack is often answered from a phone. Every block is limited in time, listed and ended by any admin, and the addresses of the organization are refused ([blocking.md](blocking.md)). Here the step-up stands for the password that a browser sends with every block |
+| `security.checks.manage` | yes | Only `SELECT`, in a read-only transaction, on a database whose host allowed it ([custom-checks.md](custom-checks.md)); every test is in the audit log with its query |
+| `security.review.manage` | yes | The key goes in and never comes out. What is sent needs the same consent, with the whole text on the screen ([security-review.md](security-review.md)) |
+| `security.scanner.setup` | yes | A code works once, for 30 minutes, and gives a key that can only take scans. What is scanned is not decided here |
+| `security.telegram.link` | yes | Links only the caller's own account, which can then acknowledge findings |
+| `operator.scanner_permission` | yes | Letting an organization use the scanner or the installation's reviewer. Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
+| `security.scanner.manage` | no | Agreeing to scans and choosing targets: programs are run against a machine. It is done once, at a desk |
+| members, invitations, two-factor reset | no | They decide who gets in, and outlive the ten minutes |
+| license, browser and API keys, source maps | no | They make credentials that outlive the ten minutes |
+| fleet, host identity, backend updates | no | They decide which code runs on machines and which key speaks for one |
+| query limits, disk space, support access, organization deletion, organization exports | no | An owner's decisions about the whole organization; an export takes all of its data out |
+| the own account: password, two-factor sign-in, sessions, exports | no | They would let a thief take the account over, and sign the owner out |
+
+API keys never get any of this, whatever their role.
+
+**Accounts that only use single sign-on** have no device session, because the app signs in with a password. An account whose password was removed afterwards keeps its session and cannot be elevated: its proof is at the identity
+provider, which only a browser reaches. Counting a sign-in of the last ten minutes, as a browser does, would prove nothing here, because a device session is not made by single sign-on. The app says so and points to the web console.
+
+**Audit log.** `device.elevate`, `device.elevation_failed` (`details.reason`: `password` or `two_factor_code`) and `device.elevation_end`. Every change to security settings, findings and the operator's scanner permission that comes from a device names it
+(`details.device_name`), with `details.elevated: true` while it was elevated.
 
 ## Organization and members
 
@@ -2169,8 +2217,13 @@ request and response shapes in `openapi.yaml`.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | assign, note, accept the risk |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
-| `GET /security/settings` · `PUT` | fix targets, channels, digest |
+| `PUT /security/rules/{id}/mode` | strict mode of a rule and its severity ([security.md](security.md) §4.1) |
+| `GET /security/learning` · `POST …/end` | which rules learn, per host until when, and which report from the start; end it for a rule, a host or everything |
+| `GET /security/learned` · `POST …/remove` | what a rule (`rule_id`) has learned: `host_id`, `q`, `limit`, `offset`; remove entries |
+| `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | expected logins and uses of sudo |
+| `GET /security/settings` · `PUT` | fix targets, channels, digest, the severity that is sent at once |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | reviews with AI: settings, consent and key (goes in, never comes out); a test without data of the organization ([security-review.md](security-review.md)) |
+| `POST /security/reviewer/poll` · `…/test` · `…/jobs/{id}/heartbeat` · `…/ask` · `…/finish` | `openlog-reviewer` only, with `OPENLOG_REVIEWER_TOKEN` ([security-review.md](security-review.md) §11) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | reviews of a finding; ask for one (`202`); one with what was sent |
 | `GET /security/questions` · `GET …/{id}` | questions from Telegram and their answers; one with what was sent |
 | `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | facts that reviews are given |
@@ -2232,7 +2285,7 @@ same, and one that names no flaw, such as a new time zone database, always. A pa
 PostgreSQL, Docker) is compared with the distribution's fixes, and not with what the distribution says it has not fixed in its own build.
 
 #### Whether there is a fix
-`fix_state` says why `fixed_in` is or is not set. `fixed_in` is only ever a version that this host's repositories can offer.
+`fix_state` says why `fixed_in` is or is not set. `fixed_in` is a version published for the host's release that needs no subscription the host lacks.
 
 | `fix_state` | Meaning |
 |---|---|
@@ -2240,6 +2293,21 @@ PostgreSQL, Docker) is compared with the distribution's fixes, and not with what
 | `subscription` | the fix is for subscribers only: `subscription` is `Ubuntu Pro` (ESM) or `SUSE LTSS`, `subscription_fix` the version. A host with an ESM package installed has Ubuntu Pro, and gets `available` |
 | `wont_fix` | Debian calls it `unimportant` (then the severity is `low`) or the release has reached its end of life |
 | `none` | no fix is published. Ubuntu also decides not to fix some flaws, but the feed does not carry that, so it is not claimed here |
+
+#### When an update changes nothing
+A published fix is not always one that the host can install: "install the fixed version" then does nothing, however often it is run (D-182). `blocked` says why, and
+`offered` is the newest version the host's repositories have.
+
+| `blocked` | Meaning | How openlog knows |
+|---|---|---|
+| `dropped` | the distribution builds the newer source without this package, as Ubuntu 24.04 did with `libglapi-mesa` when mesa went from 24.2.8 to 25.2.8. The old one stays until it is removed | the package lists of the host: the distribution's own repositories have packages of the newer source for the same architecture, and not this one |
+| `held` | `apt-mark hold`. `apt-get install` asks before it changes the package, and `apt-get upgrade` skips it | dpkg's status |
+| `not_offered` | the repositories did not have the fix when the host last read their lists: the security repository is missing, the mirror is behind, or the lists are old | the package lists |
+| `others_fixed` | another package of the source has the fix on this host. Either this one is no longer built, or the last update left it out, and only the repositories can tell which | the installed packages. Used where the agent does not report the package lists |
+
+The infra agent reads apt's package lists (`/var/lib/apt/lists`) in the background, only when they changed and at most once an hour. It runs nothing and asks no repository. Lists that
+apt keeps compressed, as in Docker's images, are not read, and neither are those of dnf, zypper and apk. Pins (`/etc/apt/preferences`) are not evaluated. An
+older agent and an older server leave all of this out, and nothing else changes.
 
 #### Coverage
 An empty list is good news only for a host that could be checked. Every match run says how far that was, and both consoles show it.
@@ -2293,6 +2361,7 @@ them, so a row is **one package to update on some hosts**. The kernel is **one r
 | `action` | When | `commands` |
 |---|---|---|
 | `update` | there is a fixed version | the package manager of the release, with the installed packages by name |
+| `remove` | every affected package is one that the distribution no longer builds (`dropped`). `packages` names them, `dropped_in` is the version that is built without them, and `version_to` is empty | a simulation that shows what would go, and the removal |
 | `reboot` | the newest installed kernel has none of the host's fixable flaws and is not the one running | `sudo reboot` |
 | `update_reboot` | the running kernel has a fix that is not installed | the update, and the reboot on its own line |
 | `remove_kernel` | only installed kernels that do not run have the flaws | |
@@ -2306,8 +2375,19 @@ openlog never runs `commands`; they are for copying. Package names come from the
 reports one kernel version only, so a reboot that is missing there reads `update_reboot`, and the kernel has to be matched once after an upgrade of openlog
 before `reboot` appears anywhere.
 
+**Removing** takes along what depends on the package, so the first command only lists it (`apt-get -s remove`), and a person stops when something they need is there.
+`sudo apt-get autoremove` also removes such a package when it was installed for another one and nothing needs it any more.
+
+`notes` say why an update may change nothing and what to do then, each with its own `commands`. Those of a `blocked` reason carry the `packages` and the number of
+`hosts` it was seen on; a package that is `dropped` is left out of the update's command. Without one of `not_offered` and `others_fixed` there is one piece of general
+advice with `hosts: 0`: `check` shows what the repositories have, and `kept_back` explains what apt means when it leaves the kernel out. Ubuntu hands updates out step by
+step (phasing); that holds back `apt-get upgrade`, and not the command of `update`, which names the packages.
+
+An app shows an `action` it does not know by the package and the commands, and leaves out a note with a `reason` it does not know. Apps older than `remove` call it
+an update, above the right commands.
+
 `coverage` is the one below. Nobody may read an empty `work` as "nothing to do" while it counts hosts that are not covered. The row of an id also answers its
-`hosts` (at most 500, each with the version it needs and the `evidence`) and its `vulnerabilities` (the first 100). `404` once nothing in it is open. `limit`
+`hosts` (at most 500, each with the version it needs, what `blocked` it and the `evidence`) and its `vulnerabilities` (the first 100). `404` once nothing in it is open. `limit`
 50 in the consoles, default and maximum 500. An older server answers `404` to both, and the consoles then show the list of CVEs.
 
 ### `GET /api/v1/vulnerabilities?severity=&host_id=&q=&sort=&dir=&limit=&offset=`
@@ -2968,7 +3048,8 @@ Every operator action needs a `reason` (3–1000 characters) and writes an audit
 enforcement (suspension, limits, trials, flags) additionally needs `OPENLOG_SAAS_MODE=true`.
 
 ### `GET /api/v1/operator/me`
-Any session. `{"operator": bool, "saas_mode": bool}` (the UI shows the console only for operators).
+Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). A device session has no operator console (`operator: false`). `scanner_permission`: it may list organizations
+and allow them the scanner, after a [step-up](#step-up-on-a-device).
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=`
 `q`: name, tenant id, organization id or member e-mail substring. `plan`: effective plan id. `state`: `active`,
@@ -2976,7 +3057,7 @@ Any session. `{"operator": bool, "saas_mode": bool}` (the UI shows the console o
 `limit` 1–200 (50). Response `{"organizations": [OperatorOrg], "total", "saas_mode"}` with `id`, `tenant_id`, `name`,
 `created_at`, `plan_id`, `plan_assigned`, `state`, `suspended_at`, `suspend_reason`, `trial_plan_id`, `trial_ends_at`,
 `support_access_until`, `members`, `active_hosts` and `ingest_bytes` / `quota_level` (latest quota evaluation of the
-current period), `last_ingest_at` (latest license key use), `open_flags`.
+current period), `last_ingest_at` (latest license key use), `open_flags`, `scanner_allowed`.
 
 ### `GET /api/v1/operator/orgs/{org}`
 `{"organization": OperatorOrg + {"member_list": [{user_id,email,name,role,joined_at,last_login_at,email_verified,disabled}] (≤ 500),
@@ -2994,6 +3075,7 @@ All `POST` with `{"reason"}` (trial: see below):
 | `/operator/orgs/{org}/suspend` | Suspend (idempotent). Ingest `403 org_suspended`; members' mutating API requests `403 org_suspended` except sign-in/out, profile, sessions, support access and data export/deletion; queries keep working | `org.suspend` |
 | `/operator/orgs/{org}/unsuspend` | Lift the suspension; `409` when not suspended | `org.unsuspend` |
 | `/operator/orgs/{org}/allow-scanner`, `…/deny-scanner` | The organization may use openlog-scanner although the installation is open to others, or no longer ([scanner.md](scanner.md)) | `org.scanner.allow`, `org.scanner.deny` |
+| `/operator/orgs/{org}/allow-reviewer`, `…/deny-reviewer` | The organization may use the installation's openlog-reviewer, which works with the operator's own account, or no longer ([security-review.md](security-review.md) §11) | `org.reviewer.allow`, `org.reviewer.deny` |
 | `/operator/orgs/{org}/trial` | Body `{"plan_id"?, "days"? (1–365) \| "ends_at"?, "reason"}`. Without a running trial: assigns `plan_id` and starts its trial (`days`/`ends_at`, default the plan's `trial_days`). With one: moves its end (`days` are added to the current end) | `plan.update`, `trial.start` / `trial.extend` |
 | `/operator/orgs/{org}/reset-quota-notifications` | Deletes the current period's `usage_notifications` so threshold e-mails can be sent again; `{"deleted","period"}` | `quota.notifications_reset` |
 | `/operator/orgs/{org}/force-logout` | Revokes every active session of the members (all their organizations), not the operator's; `{"sessions_revoked"}` | `org.force_logout` |

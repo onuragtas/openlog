@@ -101,7 +101,7 @@ any 443 mail-1
 
 Sensör kritik bir şey, örneğin ağa bağlı bir kabuk gördüğünde, neyin çalıştığını, kimin bağlı olduğunu, kimin giriş yaptığını ve geçici ve web dizinlerinde hangi dosyaların değiştiğini hemen yazar. Bulgunun sayfasında, **O anda sunucu** başlığı altında 30 gün durur.
 
-Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([nasıl](../contracts/security.md)).
+Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([nasıl](../contracts/security.md)). Öğrenilenlere **Güvenlik → Öğrenme** altında bakabilir ve öğrenmeyi daha erken bitirebilirsiniz ([nasıl](expected-logins.md)).
 
 ## Bilerek bir şey değiştirdiğinizde {#when-something-changes-on-purpose}
 

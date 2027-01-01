@@ -123,7 +123,7 @@ func TestExportJobEndToEnd(t *testing.T) {
 		chConn = conn
 		for i := 0; i < 25; i++ {
 			for _, tid := range []string{tenantID, "other-" + s} {
-				if err := conn.Exec(ctx, "INSERT INTO openlog.logs_local (tenant_id, timestamp, body) VALUES (?, ?, ?)", tid, time.Now().UTC().Add(-time.Duration(i)*time.Minute), "line "+tid); err != nil {
+				if err := conn.Exec(ctx, "INSERT INTO openlog.logs_local (tenant_id, timestamp, body) VALUES (?, ?, ?)", tid, to.Add(-time.Second-time.Duration(i)*time.Minute), "line "+tid); err != nil {
 					t.Fatal(err)
 				}
 			}

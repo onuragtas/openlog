@@ -62,7 +62,7 @@ function Question({ question: x }: { question: SecurityQuestion }) {
       ))}
       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
         {x.asked_by_email || t("security.exceptions.deletedOwner")} · <DateTimeText value={x.asked_at} />
-        {x.channel && ` · ${x.channel}`} · {x.model}
+        {x.channel && ` · ${x.channel}`} {x.model && `· ${x.model}`}
         {x.requests > 0 && ` · ${t("security.review.tokens", { input: formatNumber(x.input_tokens, locale), cached: formatNumber(x.cached_tokens, locale), output: formatNumber(x.output_tokens, locale) })}`}
       </p>
       {!reviewIsRunning(x) && (

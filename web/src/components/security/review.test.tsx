@@ -11,7 +11,7 @@ import type { SecurityReviewNoteInput, SecurityReviewSettingsInput } from "@/api
 import { ThemeProvider } from "@/lib/theme";
 import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
 import { MOCK_FINDING_IDS, mockFindingViews, resetMockSecurity } from "@/mocks/security";
-import { askMockQuestions, enableMockReviews, mockSentReads, resetMockReviews } from "@/mocks/security-review";
+import { askMockQuestions, enableMockReviews, mockSentReads, resetMockReviews, setMockReviewer } from "@/mocks/security-review";
 import { server } from "@/mocks/server";
 import { routeTree } from "@/router";
 
@@ -68,7 +68,7 @@ describe("review settings", () => {
     await user.click(within(form).getByLabelText(/I understand this/));
     await user.click(save);
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toEqual({ enabled: true, automatic: false, model: "claude-opus-5-6", language: "en", daily_limit: 20, questions: true, api_key: "sk-ant-api03-0123456789abcdef", consent_version: 2 });
+    expect(sent[0]).toEqual({ enabled: true, automatic: false, model: "claude-opus-5-6", language: "en", daily_limit: 20, questions: true, provider: "api", api_key: "sk-ant-api03-0123456789abcdef", consent_version: 2 });
     const stored = await screen.findByTestId("review-key-stored");
     expect(stored).toHaveTextContent(`Entered by ${MOCK_EMAIL}`);
     expect(screen.queryByTestId("review-consent")).toBeNull();
@@ -92,6 +92,68 @@ describe("review settings", () => {
     const { user } = await open("/security/settings");
     await user.click(await screen.findByRole("button", { name: "Test the connection" }, { timeout: 10_000 }));
     expect(await screen.findByTestId("review-test")).toHaveTextContent("Anthropic does not accept the API key. Enter a valid one in Security > Settings. invalid x-api-key");
+  });
+
+  it("lets a person choose the reviewer of the installation, with a text of its own and no key", async () => {
+    setMockReviewer("idle");
+    const sent = record<SecurityReviewSettingsInput>("put", "review-settings");
+    const { user } = await open("/security/settings");
+    const form = await screen.findByTestId("review-settings", {}, { timeout: 10_000 });
+    await user.click(within(form).getByLabelText("Allow reviews with AI"));
+    await user.click(within(form).getByLabelText(/I understand this/));
+    await user.click(within(form).getByLabelText(/A reviewer on your own machine/));
+    // What was agreed to was the other text, and there is no place for a key or a credential.
+    expect(within(form).getByLabelText(/I understand this/)).not.toBeChecked();
+    expect(screen.queryByLabelText("Anthropic API key")).toBeNull();
+    expect(form.querySelector("input[type=password]")).toBeNull();
+    expect(screen.getByTestId("review-consent")).toHaveTextContent("It is for your own use, and you have to follow the terms of the tool's provider.");
+    expect(within(form).getByRole("link", { name: /terms of Claude Code/ })).toHaveAttribute("href", "https://code.claude.com/docs/en/legal-and-compliance");
+    expect(within(form).getByText(/It does nothing until you save this choice/)).toBeInTheDocument();
+    await user.click(within(form).getByLabelText(/I understand this/));
+    await user.click(within(form).getByRole("button", { name: "Save review settings" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({ enabled: true, automatic: false, model: "claude-opus-5-6", language: "en", daily_limit: 20, questions: false, provider: "own", consent_version: 1 });
+    expect(await screen.findByText(/Agreed by/)).toBeInTheDocument();
+  });
+
+  it("says what is missing at the reviewer, with the command, and tests it", async () => {
+    enableMockReviews({ provider: "own" });
+    setMockReviewer("signed_out", {}, { consent_version: 1 });
+    const { user } = await open("/security/settings");
+    const own = await screen.findByTestId("own-reviewer", {}, { timeout: 10_000 });
+    expect(own).toHaveTextContent("Nobody is signed in");
+    expect(own).toHaveTextContent("2.1.352");
+    expect(screen.getByTestId("reviewer-sign-in")).toHaveTextContent("sudo docker exec -it 4c910fa7e020 openlog-reviewer sign-in");
+    setMockReviewer("ready", {}, { consent_version: 1 }); // the page sees it by itself
+    await waitFor(() => expect(screen.getByTestId("own-reviewer")).toHaveTextContent("Signed inyes"), { timeout: 10_000 });
+    expect(screen.queryByTestId("reviewer-sign-in")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Test the reviewer" }));
+    expect(await screen.findByTestId("reviewer-test")).toHaveTextContent("claude-opus-5-6 answered in 2.4 seconds");
+  }, 30_000);
+
+  it("says how to get a reviewer", async () => {
+    setMockReviewer("idle", {}, { set_up: false, available: false, reviewers: [] });
+    const { user } = await open("/security/settings");
+    await user.click(await screen.findByLabelText(/A reviewer on your own machine/, {}, { timeout: 10_000 }));
+    expect(screen.getByTestId("own-reviewer")).toHaveTextContent("install-server.sh | sudo sh");
+    await user.click(screen.getByLabelText("Allow reviews with AI"));
+    await user.click(screen.getByLabelText(/I understand this/));
+    expect(screen.getByRole("button", { name: "Save review settings" })).toBeDisabled();
+  });
+
+  it("names the operator where there are several organizations", async () => {
+    setMockReviewer("idle", {}, { available: false, reviewers: [] });
+    const { user } = await open("/security/settings");
+    await user.click(await screen.findByLabelText(/A reviewer on your own machine/, {}, { timeout: 10_000 }));
+    expect(screen.getByTestId("own-reviewer")).toHaveTextContent("the operator allows it for each organization");
+  });
+
+  it("is as before on an older server", async () => {
+    enableMockReviews({ provider: undefined, own: undefined });
+    await open("/security/settings");
+    await screen.findByTestId("review-settings", {}, { timeout: 10_000 });
+    expect(screen.queryByTestId("review-provider")).toBeNull();
+    expect(screen.getByLabelText("Anthropic API key")).toBeInTheDocument();
   });
 
   it("keeps notes that a person writes", async () => {
@@ -179,6 +241,13 @@ describe("review of a finding", () => {
     await waitFor(() => expect(notes).toEqual([{ scope: "address", scope_value: "198.51.100.7", text: "198.51.100.7 is the office.", suggested: true }]));
     await waitFor(() => expect(screen.queryByTestId("review-suggested")).toBeNull());
   }, 30_000);
+
+  it("says at once that no reviewer is there", async () => {
+    enableMockReviews({ provider: "own" });
+    await open(FINDING);
+    expect(await screen.findByTestId("review-problem", {}, { timeout: 10_000 })).toHaveTextContent("A review cannot be asked for now. No reviewer is connected.");
+    expect(screen.getByRole("button", { name: "Review with AI" })).toBeDisabled();
+  });
 
   it("stops at the limit", async () => {
     enableMockReviews({ used_today: 20 });

@@ -4,12 +4,13 @@ Claude can look at a security finding and say whether it is an attack, why, and 
 closes, accepts or changes one.
 
 This file is binding for the tables `security_review*` (`migrations/postgres/0133_security_reviews.sql`), the package `internal/security/aireview`,
-`migrations/postgres/0134_security_questions.sql`, `internal/security/review*.go`, `internal/telegrambot/review.go`, and the API under `/api/v1/security/review-settings`, `/review-notes`, `/questions` and `/findings/{id}/reviews`
+`migrations/postgres/0134_security_questions.sql`, `0155_security_own_reviewer.sql`, `internal/security/review*.go`, `internal/reviewer`, `cmd/openlog-reviewer`, `internal/telegrambot/review.go`, and the API under `/api/v1/security/review-settings`, `/review-notes`, `/questions` and `/findings/{id}/reviews`
 ([openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/contracts/openapi.yaml)). How to use it is in
 [operations/security-review.md](../operations/security-review.md).
 
 **How far it was tested:** against a stand-in of the Messages API that follows its documented format (`internal/security/aireview/aitest`), with real PostgreSQL
-and ClickHouse behind it. No request was sent to Anthropic when this was built, so how well a model judges is not known from here (§8).
+and ClickHouse behind it. No request was sent to Anthropic when this was built, so how well a model judges is not known from here (§8). The own reviewer (§11) was tested with a stand-in of Claude Code that speaks its documented
+format (`internal/reviewer/reviewertest`, `test/reviewer/run.sh`), and the flags and the download with the unmodified Claude Code 2.1.352 in a container without a network and without an account, against a stand-in of the Messages API.
 
 ## 1. One review
 
@@ -24,7 +25,7 @@ spend tokens nobody asked for. Switching reviews off ends those that wait at onc
 
 ## 2. Settings, key and consent
 
-Settings belong to the organization and are off by default. Changing them needs an admin or owner who is signed in (`security.review.manage`); an API key cannot.
+Settings belong to the organization and are off by default. `provider` says who makes the reviews: `api`, which this section is about, or `own` (§11). Changing them needs an admin or owner who is signed in (`security.review.manage`), on a device after a [step-up](api.md#step-up-on-a-device); an API key cannot.
 
 - **The key is the organization's own.** It is encrypted with `OPENLOG_SECRETS_KEY` and bound to the organization, so a copied row does not decrypt. It is in no answer of the API, no
   log, no audit event and no data export. Admin API keys (`sk-ant-admin…`) are refused. There is no key for the whole installation, and the library is told to ignore
@@ -147,3 +148,67 @@ runs already and reviews that were switched off are said at once.
 - Everybody in the chat reads the answer, whatever their role in openlog. The consent text says so.
 
 The bot's own texts are English like its buttons; answers, and why there is none, are in the language of the settings.
+
+## 11. A reviewer of your own (D-184)
+
+With `provider: own`, `openlog-reviewer` makes the reviews: a container of the installation that starts a tool its operator signed in to, such as Claude Code. Everything in this contract holds for it unless this section says otherwise.
+
+**The rule that comes before the others.** openlog never sees, asks for, stores or passes on a credential of the tool, and offers no sign-in for it. Anthropic does not allow products to do that with claude.ai accounts. So: no endpoint, setting, variable or
+log has a place for one; the reviewer starts Claude Code unmodified and learns from `claude auth status` only the exit code; what the tool prints stays in the container's log, with everything that looks like a key removed, and openlog gets a code such as
+`signed_out`. A change that needs the credential is not a change to this feature.
+
+**Who may use it.** The reviewer belongs to the installation and works with one person's account. An organization can choose it when the operator allowed it (`org_saas_state.reviewer_allowed`; `POST /operator/orgs/{org}/allow-reviewer`), or when it is the only
+organization of an installation without sign-up; choosing it then records the permission, so that it stays when others come. Every review checks the permission again. The consent has a text and a version of its own (`OwnReviewConsentVersion`); agreeing to one provider says nothing about the other.
+
+**Identity.** `OPENLOG_REVIEWER_TOKEN` is made by install-server.sh and given to both containers. It opens the endpoints under `/security/reviewer/` and nothing else, and no session or API key opens those. Empty = there is no reviewer, and the console says how to get one.
+
+**One review.**
+
+1. The reviewer asks every 5 seconds whether there is work (every 20 while no organization wants it) and says in which state it is. Only a `ready` one gets work, one review at a time.
+2. It gets the texts of §3 and §4, the form of the answer and the questions of §5 with their descriptions. Step 0 is recorded before it leaves.
+3. It starts the tool. Each question of the tool goes to openlog, which answers it, masks, marks and records it like one of a review with a key. What has to be remembered between two questions is in the row (`session`), because any api pod may get the next one.
+4. The answer goes through the checks of §3.
+
+A person is told at once when nobody could work: a request is refused with `409` while no reviewer is connected (not heard of for 90 seconds) or its tool is not ready, in the console and in Telegram. An automatic review waits, and ends as `no_reviewer` after 10 minutes without one. A running review
+holds a lease of a minute (`reviewer_gone`); 15 minutes end it, and after 11 no further question is answered.
+
+**How the tool is started** (`internal/reviewer/claude.go`): `claude -p` with `--tools ""`, `--permission-mode dontAsk`, `--permission-prompts none`, `--restricted`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, and the questions as its only MCP server,
+which are the only tools in `--allowedTools`. The text goes through standard input. The environment is made from nothing; `CLAUDE_CODE_DISABLE_ATTACHMENTS` keeps an `@/path` in a log line from becoming the content of that file. The MCP server that Claude Code starts is only a bridge to a socket of the reviewer, so the token is never in reach of the tool.
+Output is limited to 2 MB. The process has the lowest priority, its group ends with the review, and Landlock limits its TCP connections to port 443 where the kernel can (Linux 6.7).
+
+**Installing Claude Code** (`install.go`). It is not in any image of openlog, because it may not be redistributed. Nothing is fetched before an organization wants the reviewer or a person runs `sign-in` or `update`. The signature of the release list is checked with the key whose fingerprint is in Anthropic's documentation and in the code, the version in the list has to be
+the one that was asked for, and the program needs the SHA-256 of the list.
+
+**What it costs the server.** Measured with Claude Code 2.1.352 and a stand-in of the API, on arm64: idle 2 to 4 MB of private memory (10 to 12 MB resident); during a review about 40 MB, and 340 MB together with the pages of the program in the cache, which the kernel takes back when it needs them: the same review ran with a limit of 256 MB. A real conversation is longer; the limit is 768 MB.
+
+**What a stolen token can do.** Whoever has `OPENLOG_REVIEWER_TOKEN` and reaches the API can pretend to be a reviewer: get the findings that are to be reviewed in the organizations that chose it, ask the questions of those reviews (log lines, command lines, logins of any host of that organization, masked, with the limits of §5), and give false verdicts.
+It cannot start a review, read anything outside one, or change a finding. Every question is recorded. To end it, set a new value in `.env` and start both containers again.
+
+**Prompt injection.** A log line can talk a model into a wrong verdict. It cannot make the tool run, read or send anything, because it has nothing to do that with but the questions of this review; what it was told stays visible (§4), a harmless verdict from data that holds instructions becomes `unclear`, and no verdict changes a finding. What remains is a wrong opinion, and text of the
+data in a request to the provider of the tool, which is where it goes anyway.
+
+**Updates.** `openlog-updater` recreates the container with openlog's image (step `followers`); when it does not start, the old one comes back and openlog's update still counts. An image of your own is left alone.
+
+## 12. The protocol for any command
+
+`OPENLOG_REVIEWER_TOOL=command` starts `OPENLOG_REVIEWER_COMMAND`, a JSON list without a shell, for each review. Both sides write one JSON object per line. The reviewer begins:
+
+```json
+{"type":"review","version":1,"id":"…","kind":"finding","language":"en","system":"…","prompt":"…","answer_schema":{},"questions":[{"name":"timeline","description":"…","input_schema":{}}],"deadline_at":"2027-01-05T14:25:00Z"}
+```
+
+The command asks as often as it wants, one question or several, and gets a reply for each:
+
+```json
+{"type":"question","id":"1","name":"timeline","input":{"minutes_before":5}}
+{"type":"reply","id":"1","text":"Check 1:\n…","failed":false}
+```
+
+It ends with its answer, which has the form of `answer_schema`. `model` and `usage` are optional and only shown:
+
+```json
+{"type":"answer","answer":{"reasons":[],"summary":"…","verdict":"unclear","confidence":0,"todo":[],"suggested_note":null},"model":"my-model","usage":{"requests":3,"input_tokens":41250,"cached_tokens":0,"output_tokens":2100}}
+```
+
+`system` holds the rules and `prompt` the data; a model should get them as such. Another line, more than 2 MB, or an end without an answer fails the review. Standard error goes to the log of the container. The command gets `HOME` in the volume, `PATH`, `LANG`, `TMPDIR`, a directory of its own, and no other
+variable: a setting of yours belongs into a file or a script around it.

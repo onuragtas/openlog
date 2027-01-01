@@ -394,13 +394,13 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			}
 			tool := sensorevent.Tool(c.Program)
 			if scope != ScopeLoopback && c.Program != "" && len(c.Program) <= 512 {
-				conns = append(conns, outboundSeen{HostID: r.HostID, Program: c.Program, Destination: dest, Port: int(c.RemotePort), Tool: tool, At: r.At})
+				conns = append(conns, outboundSeen{HostID: r.HostID, Program: c.Program, Destination: dest, Port: int(c.RemotePort), Tool: tool, Count: int64(c.Count), At: r.At})
 			}
 			port := strconv.Itoa(int(c.RemotePort))
 			fields := map[string]string{"Image": c.Program, "User": c.User, "DestinationIp": c.RemoteIP, "DestinationPort": port,
 				"DestinationScope": scope, "Destination": dest, "Tool": tool, "Container": yes(c.Container),
 				"Listed":  listed(c.RemoteIP),
-				"Allowed": s.outbound.allowed(r.HostID, c.Program, scope, c.RemoteIP, int(c.RemotePort), s.now)}
+				"Allowed": s.outbound.allowed(r.HostID, c.Program, scope, c.RemoteIP, int(c.RemotePort), r.At)}
 			e := newEvent(CategoryConnection, r, fields)
 			e.context = connectionContext(&c)
 			obs = append(obs, s.match(&e, fmt.Sprintf("%s connected to %s", c.Program, netJoin(c.RemoteIP, port)))...)

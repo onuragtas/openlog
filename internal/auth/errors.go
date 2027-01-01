@@ -23,6 +23,10 @@ const (
 	CodeTwoFactorCodeRequired Code = "two_factor_code_required"
 	// CodeTwoFactorCodeWrong: the code is not (or no longer) right; the sign-in goes on with another one (HTTP 401).
 	CodeTwoFactorCodeWrong Code = "two_factor_code_wrong"
+	// CodeStepUpRequired: a device session has to prove again who holds it before it may do this (HTTP 403, elevation.go).
+	CodeStepUpRequired Code = "step_up_required"
+	// CodeWrongPassword: the password given to prove that again is not right (HTTP 403: the session goes on).
+	CodeWrongPassword Code = "wrong_password"
 )
 
 // Error is an auth error with a code and a message that is safe to show to
@@ -60,6 +64,8 @@ var (
 	ErrTwoFactorRequired     = &Error{Code: CodeTwoFactorRequired}
 	ErrTwoFactorCodeRequired = &Error{Code: CodeTwoFactorCodeRequired}
 	ErrTwoFactorCodeWrong    = &Error{Code: CodeTwoFactorCodeWrong}
+	ErrStepUpRequired        = &Error{Code: CodeStepUpRequired}
+	ErrWrongPassword         = &Error{Code: CodeWrongPassword}
 )
 
 func newError(code Code, format string, args ...any) *Error {

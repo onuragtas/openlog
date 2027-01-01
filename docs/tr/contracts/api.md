@@ -22,7 +22,7 @@ Bir sayfaya sığmayacak kadar büyüyebilen listeler `sort`, `dir` (`asc` veya 
 |---|---|---|---|
 | Oturum | `POST /auth/login`'den gelen `openlog_session` cookie'si | kullanıcının seçili organizasyondaki rolü | `HttpOnly`, `SameSite=Strict`, `Path=/api`, `Secure` (`OPENLOG_COOKIE_SECURE=false` değilse). Sunucu tarafında PostgreSQL'de durur; `OPENLOG_SESSION_TTL` dolunca veya `OPENLOG_SESSION_IDLE_TIMEOUT` kadar hareketsizlikten sonra, çıkışta, iptalde veya parola değişince (diğer oturumlar) biter |
 | API anahtarı | `Authorization: Bearer ola_…` | anahtarın organizasyonundaki kendi rolü: `viewer` (varsayılan), `member` veya `admin` (D-133) | Aşağıdaki [Roller](#roles) bölümünde rolün izin verdiği her şey: telemetri, organizasyon yapılandırması, alerting, dashboard'lar, kayıtlı görünümler. Kimlik ve kimlik bilgileri (üyeler, davetler, lisans anahtarları, API anahtarları), kurulumun makineleri (fleet, backend güncellemeleri) ve kullanıcının kendi hesabıyla ilgili her şey, rol ne olursa olsun `403` döner. İptal anında geçerli olur |
-| Cihaz oturumu | `POST /auth/device`'tan gelen `Authorization: Bearer olm_…` | cookie oturumu gibi giriş yapmış kişi ve rolü | Mobil konsol için ([11-mobile-console.md](https://github.com/onuragtas/openlog/blob/master/docs/plan/11-mobile-console.md) §3.2). Aynı kullanıcı, aynı rol, aynı iptal: `GET /sessions` içinde `kind: device` ile listelenir ve orada iptal edilir. Ama yalnızca kullanıcıya özel her işlem, rol ne olursa olsun `403` döner: üyeler, davetler, lisans/API/tarayıcı anahtarları, source map'ler, fleet, backend güncellemeleri, sorgu limitleri, disk alanı ve kendi hesabını yönetme. `POST /auth/logout` serbesttir, çünkü çıkış yapmak yalnızca erişimi kaldırır. `X-CSRF-Token` gerekmez. `OPENLOG_DEVICE_SESSION_TTL` dolunca veya `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` kadar hareketsizlikten sonra biter; ikisi de tarayıcınınkinden uzundur, çünkü telefon bir alert geldiğinde açılır, bu da genelde uzun bir sessizlikten sonra olur |
+| Cihaz oturumu | `POST /auth/device`'tan gelen `Authorization: Bearer olm_…` | cookie oturumu gibi giriş yapmış kişi ve rolü | Mobil konsol için ([11-mobile-console.md](https://github.com/onuragtas/openlog/blob/master/docs/plan/11-mobile-console.md) §3.2). Aynı kullanıcı, aynı rol, aynı iptal: `GET /sessions` içinde `kind: device` ile listelenir ve orada iptal edilir. Ama yalnızca kullanıcıya özel her işlem, rol ne olursa olsun `403` döner: üyeler, davetler, lisans/API/tarayıcı anahtarları, source map'ler, fleet, backend güncellemeleri, sorgu limitleri, disk alanı ve kendi hesabını yönetme. Bazıları, kişi kendini yeniden doğruladıktan sonra on dakika açılır ([Cihazda yeniden doğrulama](#step-up-on-a-device)). `POST /auth/logout` serbesttir, çünkü çıkış yapmak yalnızca erişimi kaldırır. `X-CSRF-Token` gerekmez. `OPENLOG_DEVICE_SESSION_TTL` dolunca veya `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` kadar hareketsizlikten sonra biter; ikisi de tarayıcınınkinden uzundur, çünkü telefon bir alert geldiğinde açılır, bu da genelde uzun bir sessizlikten sonra olur |
 
 Ingest lisans anahtarları (`olk_…`) API kimlik bilgisi **değildir**, API anahtarları da ingest kimlik bilgisi değildir.
 
@@ -153,6 +153,7 @@ doğrulanmışsa veya e-posta yapılandırılmamışsa `409`, saatte 5 e-postada
  "csrf_token": "…",
  "two_factor": {"enabled": true, "available": true, "recovery_codes_left": 10}}
 ```
+Cihaz oturumu ayrıca `step_up` alır ([Cihazda yeniden doğrulama](#step-up-on-a-device)).
 API anahtarlarında: `"auth": "api_key"`, `user`/`csrf_token` `null`, `organizations: []`, `api_key: {"id", "name", "role"}`
 (isteğin kimliğini doğrulayan anahtar) ve `role` = o anahtarın rolü: `viewer`, `member` veya `admin` (D-133).
 Oturumlarda `api_key` `null`'dır.
@@ -189,6 +190,53 @@ kod istenmez, parolası olmayan hesaplar kuramaz. Var olan API anahtarları ve o
 
 Bir kod bir kez çalışır: zaman adımı saklanır ve yalnızca daha sonrakiler kabul edilir. Gizli anahtar `OPENLOG_SECRETS_KEY` ile şifrelenir, kurtarma kodları hash olarak saklanır. Anahtar yoksa ya da başkaysa uygulamanın kodu
 `503` alır, kurtarma kodu yine çalışır. Audit, hesabın her organizasyonunda: `user.two_factor_enable`, `user.two_factor_disable`, `user.recovery_codes_renew`, `user.recovery_code_use`, `member.two_factor_reset`; `org.two_factor_requirement`.
+
+## Cihazda yeniden doğrulama {#step-up-on-a-device}
+
+Cihaz oturumu aylarca yaşar ve sunucunun gözünde telefonu ya da token'ını elinde tutan, o kişidir. Bu yüzden yanlış ellerde zarar verecek işler cihaz oturumuna reddedilir: birilerini dışarıda bırakmak, anahtar değiştirmek,
+bir sunucunun veritabanında SQL çalıştırmak, korumayı kapatmak. Yalnız aşağıdaki işlemler için kişi cihazda kendini yeniden doğrulayabilir ve onları on dakika boyunca yapabilir (D-181).
+
+- `POST /api/v1/auth/device/elevation` `{"password", "code"?}` → `200 {"available": true, "elevated_until": "…"}`. İki adımlı giriş açıksa `code` gerekir. Yalnız cihaz oturumları içindir: tarayıcılar ve API anahtarları `403` alır.
+- `DELETE /api/v1/auth/device/elevation` → `204`: şimdi bitirir.
+- **Me**, cihaz oturumunda `"step_up": {"available": bool, "elevated_until": "…" | null}` taşır. Eski sunucular bunu göndermez ve bu işlemleri her cihaza reddeder.
+
+Yetki yükseltilmemişse böyle bir işlem `403 step_up_required` döner; uygulama sorar ve isteği yeniden gönderir. Zaten yetkisi olmayan her zamanki gibi reddedilir (`403 permission_denied`) ve ona hiçbir şey sorulmaz.
+
+| Yanıt | Ne zaman |
+|---|---|
+| `403 wrong_password` | parola yanlış. Oturumun kendisi sürer |
+| `403 two_factor_code_required`, `403 two_factor_code_wrong` | kod eksik, yanlış ya da kullanılmış |
+| `403 permission_denied` | organizasyon iki adımlı giriş istiyor ve hesapta yok |
+| `409 failed_precondition` | hesabın parolası yok |
+| `429` | çok fazla yanlış parola (`OPENLOG_LOGIN_WINDOW` içinde `OPENLOG_LOGIN_MAX_FAILURES`) ya da kod (5). Parolalar cihaz oturumu başına sayılır; böylece çalıntı telefonda tahmin yürütmek, sahibinin parolasını tarayıcıda değiştirmesini engellemez |
+
+**Neye bağlıdır.** Tek bir cihaz oturumuna ve tek bir organizasyona; başka bir organizasyon için doğrulamak ilkini bitirir. Sunucuda tutulur (`device_elevations`, [postgres.md](/tr/contracts/postgres)) ve kullanmak süresini
+uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca, cihaz iptal edilince ve parola ya da ikinci adım değişince hemen biter.
+
+**Neyi açar.** `internal/auth/roles.go` içinde, eylemin tanımının yanındaki `Permission.StepUp`. Yeni bir eylemde kapalıdır ve listeyi bir test tutar.
+
+| Eylem | Yeniden doğrulamayla | Neden |
+|---|---|---|
+| `security.block` | evet | Saldırıya çoğu zaman telefondan yanıt verilir. Her engel sürelidir, listelenir, her admin kaldırabilir ve organizasyonun kendi adresleri reddedilir ([blocking.md](/tr/contracts/blocking)). Burada doğrulama, tarayıcının her engelle gönderdiği parolanın yerini tutar |
+| `security.checks.manage` | evet | Yalnız `SELECT`, salt okunur transaction'da, host'un izin verdiği veritabanında ([custom-checks.md](/tr/contracts/custom-checks)); her deneme sorgusuyla denetim kaydındadır |
+| `security.review.manage` | evet | Anahtar girer, bir daha çıkmaz. Gönderilenler aynı onayı ister ve metnin tamamı ekrandadır ([security-review.md](/tr/contracts/security-review)) |
+| `security.scanner.setup` | evet | Kod bir kez ve 30 dakika çalışır, yalnızca tarama alabilen bir anahtar verir. Neyin taranacağına burada karar verilmez |
+| `security.telegram.link` | evet | Yalnız kişinin kendi hesabını bağlar; o hesap da bulgu üstlenebilir |
+| `operator.scanner_permission` | evet | Bir organizasyonun scanner'ı ya da kurulumun inceleyicisini kullanmasına izin vermek. Yalnız operatörler, organizasyonun denetim kaydına yazılan bir gerekçeyle. Organizasyonu bulmak için organizasyon listesini de kapsar |
+| `security.scanner.manage` | hayır | Taramaya onay vermek ve hedef seçmek: bir makineye karşı program çalıştırılır. Bir kez, masa başında yapılır |
+| üyeler, davetler, iki adımlı girişi sıfırlama | hayır | Kimin gireceğine karar verirler ve on dakikadan uzun yaşarlar |
+| lisans, tarayıcı ve API anahtarları, source map'ler | hayır | On dakikadan uzun yaşayan kimlik bilgileri üretirler |
+| fleet, sunucu kimliği, backend güncellemeleri | hayır | Makinelerde hangi kodun çalışacağına ve hangi anahtarın bir makine adına konuşacağına karar verirler |
+| sorgu limitleri, disk alanı, destek erişimi, organizasyon silme, organizasyon dışa aktarımları | hayır | Owner'ın bütün organizasyon hakkındaki kararlarıdır; dışa aktarım bütün veriyi dışarı çıkarır |
+| kendi hesabı: parola, iki adımlı giriş, oturumlar, dışa aktarımlar | hayır | Hırsızın hesabı ele geçirmesine ve sahibini çıkarmasına yol açardı |
+
+API anahtarları, rolü ne olursa olsun, bunların hiçbirini alamaz.
+
+**Yalnız tek oturum açma kullanan hesapların** cihaz oturumu yoktur, çünkü uygulama parolayla giriş yapar. Parolası sonradan kaldırılan hesap oturumunu korur ama yetkisi yükseltilemez: kanıtı, yalnız tarayıcının ulaştığı kimlik
+sağlayıcıdadır. Tarayıcıdaki gibi son on dakikadaki girişi saymak burada bir şey kanıtlamazdı, çünkü cihaz oturumunu tek oturum açma üretmez. Uygulama bunu söyler ve web konsoluna yönlendirir.
+
+**Denetim kaydı.** `device.elevate`, `device.elevation_failed` (`details.reason`: `password` ya da `two_factor_code`) ve `device.elevation_end`. Cihazdan gelen ve güvenlik ayarlarını, bulguları ya da operatörün tarama iznini değiştiren her olay cihazın adını taşır
+(`details.device_name`); yetki yükseltilmişken `details.elevated: true` da yazılır.
 
 ## Organizasyon ve üyeler {#organization-and-members}
 
@@ -2127,8 +2175,13 @@ biçimleri `openapi.yaml` içindedir.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | atama, not, riski kabul |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
-| `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
+| `PUT /security/rules/{id}/mode` | bir kuralın katı kipi ve önem derecesi ([security.md](/tr/contracts/security) §4.1) |
+| `GET /security/learning` · `POST …/end` | hangi kurallar host başına ne zamana kadar öğreniyor, hangileri baştan beri bildiriyor; bir kural, bir host ya da her şey için bitirme |
+| `GET /security/learned` · `POST …/remove` | bir kuralın (`rule_id`) öğrendikleri: `host_id`, `q`, `limit`, `offset`; kayıt kaldırma |
+| `GET /security/expected?kind=&state=active\|ended` · `POST` · `DELETE …/{id}` · `POST …/import` | beklenen girişler ve sudo kullanımları |
+| `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet, hemen gönderilen önem derecesi |
 | `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
+| `POST /security/reviewer/poll` · `…/test` · `…/jobs/{id}/heartbeat` · `…/ask` · `…/finish` | yalnızca `openlog-reviewer`, `OPENLOG_REVIEWER_TOKEN` ile ([security-review.md](/tr/contracts/security-review) §11) |
 | `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | bulgunun incelemeleri; inceleme iste (`202`); gönderilen veriyle birlikte bir inceleme |
 | `GET /security/questions` · `GET …/{id}` | Telegram'dan gelen sorular ve cevapları; gönderilen veriyle birlikte bir soru |
 | `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | incelemelere verilen gerçekler |
@@ -2185,7 +2238,7 @@ veritabanı gibi bir açık adlandırmıyorsa da her zaman atılır. Yazılımı
 düzeltmeleriyle karşılaştırılır, dağıtımın kendi derlemesinde düzeltmediğini söyledikleriyle değil.
 
 #### Düzeltme var mı {#whether-there-is-a-fix}
-`fix_state`, `fixed_in`'in neden dolu ya da boş olduğunu söyler. `fixed_in` yalnızca bu host'un depolarının sunabildiği bir sürümdür.
+`fix_state`, `fixed_in`'in neden dolu ya da boş olduğunu söyler. `fixed_in`, host'un sürümü için yayınlanmış ve host'ta olmayan bir abonelik istemeyen sürümdür.
 
 | `fix_state` | Anlamı |
 |---|---|
@@ -2193,6 +2246,21 @@ düzeltmeleriyle karşılaştırılır, dağıtımın kendi derlemesinde düzelt
 | `subscription` | düzeltme yalnızca aboneler içindir: `subscription` `Ubuntu Pro` (ESM) ya da `SUSE LTSS`, `subscription_fix` ise sürümdür. Kurulu bir ESM paketi olan host'ta Ubuntu Pro vardır ve `available` alır |
 | `wont_fix` | Debian buna `unimportant` diyor (o zaman severity `low` olur) ya da sürümün ömrü dolmuş |
 | `none` | yayınlanmış düzeltme yok. Ubuntu da bazı açıkları düzeltmemeye karar verir, ama feed bunu taşımadığı için burada iddia edilmez |
+
+#### Güncelleme hiçbir şeyi değiştirmediğinde {#when-an-update-changes-nothing}
+Yayınlanmış her düzeltme host'a kurulamaz: o zaman "düzeltilmiş sürümü kur" kaç kez çalıştırılırsa çalıştırılsın bir şey yapmaz (D-182). Nedenini `blocked` söyler;
+`offered`, host'un depolarındaki en yeni sürümdür.
+
+| `blocked` | Anlamı | openlog nereden biliyor |
+|---|---|---|
+| `dropped` | dağıtım yeni kaynağı bu paket olmadan derliyor. Ubuntu 24.04'te mesa 24.2.8'den 25.2.8'e geçince `libglapi-mesa`'ya olan budur. Eskisi, kaldırılana kadar kalır | host'un paket listeleri: dağıtımın kendi depolarında yeni kaynağın aynı mimarideki paketleri var, bu paket yok |
+| `held` | `apt-mark hold`. `apt-get install` paketi değiştirmeden önce sorar, `apt-get upgrade` atlar | dpkg'nin durumu |
+| `not_offered` | host listeleri son okuduğunda depolarda düzeltme yoktu: güvenlik deposu tanımlı değil, mirror geride ya da listeler eski | paket listeleri |
+| `others_fixed` | kaynağın bu host'taki başka bir paketinde düzeltme var. Ya bu paket artık derlenmiyor ya da son güncelleme onu atladı; hangisi olduğunu yalnızca depolar söyler | kurulu paketler. Agent'ın paket listelerini bildirmediği yerde kullanılır |
+
+Infra agent apt'nin paket listelerini (`/var/lib/apt/lists`) arka planda, yalnızca değiştiklerinde ve en çok saatte bir okur. Hiçbir şey çalıştırmaz, hiçbir depoya sormaz. apt'nin
+sıkıştırılmış tuttuğu listeler (Docker image'larında olduğu gibi) ile dnf, zypper ve apk'nınkiler okunmaz. Pin'ler (`/etc/apt/preferences`) değerlendirilmez. Eski bir
+agent ya da eski bir sunucu bunların hepsini dışarıda bırakır; başka bir şey değişmez.
 
 #### Kapsam {#coverage}
 Boş liste yalnızca kontrol edilebilen bir host için iyi haberdir. Her eşleştirme bunun ne kadar olduğunu söyler ve iki konsol da gösterir.
@@ -2245,6 +2313,7 @@ bir satır **bazı host'larda güncellenecek tek bir pakettir**. Kernel ise **ho
 | `action` | Ne zaman | `commands` |
 |---|---|---|
 | `update` | düzeltilmiş bir sürüm var | sürümün paket yöneticisi, kurulu paketlerin adlarıyla |
+| `remove` | etkilenen paketlerin hepsi dağıtımın artık derlemediği paketler (`dropped`). `packages` onları, `dropped_in` onlarsız derlenen sürümü söyler; `version_to` boştur | nelerin gideceğini gösteren bir simülasyon ve kaldırma |
 | `reboot` | kurulu en yeni kernel'de host'un düzeltilebilir açıklarının hiçbiri yok, ama çalışan o değil | `sudo reboot` |
 | `update_reboot` | çalışan kernel'in kurulu olmayan bir düzeltmesi var | güncelleme ve ayrı satırda reboot |
 | `remove_kernel` | açıklar yalnızca çalışmayan kurulu kernel'lerde | |
@@ -2258,8 +2327,19 @@ openlog `commands`'ı hiçbir zaman çalıştırmaz; kopyalamak içindir. Paket 
 girmez. RPM host'u tek bir kernel sürümü bildirir; eksik olan yalnızca reboot ise orada `update_reboot` yazar. openlog güncellendikten sonra
 `reboot` görünmesi için kernel'in bir kez yeniden eşleştirilmesi gerekir.
 
+**Kaldırmak**, pakete bağımlı olanları da götürür; bu yüzden ilk komut yalnızca listeler (`apt-get -s remove`) ve listede ihtiyaç duyulan bir şey varsa durulur.
+Böyle bir paket başka bir paket için kurulmuşsa ve artık kimse ona ihtiyaç duymuyorsa `sudo apt-get autoremove` da onu kaldırır.
+
+`notes`, bir güncellemenin neden hiçbir şeyi değiştirmeyebileceğini ve o zaman ne yapılacağını söyler; her birinin kendi `commands`'ı vardır. `blocked` nedeni taşıyanlar
+`packages`'ı ve görüldüğü `hosts` sayısını da verir; `dropped` olan paket güncelleme komutuna girmez. `not_offered` ve `others_fixed` yoksa `hosts: 0` olan tek bir genel
+öneri bulunur: `check` depolarda ne olduğunu gösterir, `kept_back` apt'nin kernel'i dışarıda bırakırken ne demek istediğini açıklar. Ubuntu güncellemeleri kademeli
+dağıtır (phasing); bu, `apt-get upgrade`'i tutar, paketleri adıyla veren `update` komutunu tutmaz.
+
+Bir uygulama tanımadığı `action`'ı paket ve komutlarla gösterir, `reason`'ını tanımadığı notu göstermez. `remove`'dan eski uygulamalar doğru komutların üstünde buna
+güncelleme der.
+
 `coverage` aşağıdakidir. İçinde kapsam dışı host varken boş bir `work`, "yapılacak iş yok" diye okunamaz. Bir id'nin satırı ayrıca `hosts` (en fazla 500;
-her biri kendisine gereken sürüm ve `evidence` ile) ve `vulnerabilities` (ilk 100) döner. İçinde açık kalan bir şey yoksa `404`. `limit` konsollarda 50,
+her biri kendisine gereken sürüm, `blocked` ve `evidence` ile) ve `vulnerabilities` (ilk 100) döner. İçinde açık kalan bir şey yoksa `404`. `limit` konsollarda 50,
 varsayılan ve en fazla 500'dür. Eski bir sunucu ikisine de `404` der; konsollar o zaman CVE listesini gösterir.
 
 ### `GET /api/v1/vulnerabilities?severity=&host_id=&q=&sort=&dir=&limit=&offset=` {#get-api-v1-vulnerabilities-severity-host-id-sort-dir-limit-offset}
@@ -2909,7 +2989,8 @@ yazar. `{org}`, organizasyon id'si veya tenant id'sidir. `OPENLOG_AUTH_MODE=post
 zorunlu kılma (askıya alma, limitler, denemeler, işaretler) ayrıca `OPENLOG_SAAS_MODE=true` ister.
 
 ### `GET /api/v1/operator/me` {#get-api-v1-operator-me}
-Her oturum. `{"operator": bool, "saas_mode": bool}` (arayüz konsolu yalnızca operatörlere gösterir).
+Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihaz oturumunun operatör konsolu yoktur (`operator: false`). `scanner_permission`: [yeniden doğrulamadan](#step-up-on-a-device)
+sonra organizasyonları listeleyebilir ve onlara tarama izni verebilir.
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=` {#get-api-v1-operator-orgs-q-plan-state-sort-dir-limit-offset}
 `q`: ad, tenant id, organizasyon id veya üye e-postası alt dizesi. `plan`: geçerli plan id. `state`: `active`,
@@ -2917,7 +2998,7 @@ Her oturum. `{"operator": bool, "saas_mode": bool}` (arayüz konsolu yalnızca o
 `limit` 1–200 (50). Yanıt `{"organizations": [OperatorOrg], "total", "saas_mode"}`; `id`, `tenant_id`, `name`,
 `created_at`, `plan_id`, `plan_assigned`, `state`, `suspended_at`, `suspend_reason`, `trial_plan_id`, `trial_ends_at`,
 `support_access_until`, `members`, `active_hosts` ve `ingest_bytes` / `quota_level` (mevcut dönemin son kota değerlendirmesi),
-`last_ingest_at` (son lisans anahtarı kullanımı), `open_flags` ile.
+`last_ingest_at` (son lisans anahtarı kullanımı), `open_flags`, `scanner_allowed` ile.
 
 ### `GET /api/v1/operator/orgs/{org}` {#get-api-v1-operator-orgs-org}
 `{"organization": OperatorOrg + {"member_list": [{user_id,email,name,role,joined_at,last_login_at,email_verified,disabled}] (≤ 500),
@@ -2935,6 +3016,7 @@ Hepsi `{"reason"}` ile `POST` (deneme: aşağıya bak):
 | `/operator/orgs/{org}/suspend` | Askıya alır (idempotent). Ingest `403 org_suspended`; üyelerin değişiklik yapan API istekleri, giriş/çıkış, profil, oturumlar, destek erişimi ve veri dışa aktarma/silme dışında `403 org_suspended`; sorgular çalışmaya devam eder | `org.suspend` |
 | `/operator/orgs/{org}/unsuspend` | Askıyı kaldırır; askıda değilse `409` | `org.unsuspend` |
 | `/operator/orgs/{org}/allow-scanner`, `…/deny-scanner` | Kurulum başkalarına açık olsa da organizasyon openlog-scanner kullanabilir ya da artık kullanamaz ([scanner.md](/tr/contracts/scanner)) | `org.scanner.allow`, `org.scanner.deny` |
+| `/operator/orgs/{org}/allow-reviewer`, `…/deny-reviewer` | Organizasyon, operatörün kendi hesabıyla çalışan openlog-reviewer'ı kullanabilir ya da artık kullanamaz ([security-review.md](/tr/contracts/security-review) §11) | `org.reviewer.allow`, `org.reviewer.deny` |
 | `/operator/orgs/{org}/trial` | Gövde `{"plan_id"?, "days"? (1–365) \| "ends_at"?, "reason"}`. Devam eden deneme yoksa: `plan_id` atar ve denemesini başlatır (`days`/`ends_at`, varsayılan planın `trial_days` değeri). Varsa: bitişini taşır (`days` mevcut bitişe eklenir) | `plan.update`, `trial.start` / `trial.extend` |
 | `/operator/orgs/{org}/reset-quota-notifications` | Eşik e-postaları yeniden gönderilebilsin diye mevcut dönemin `usage_notifications` kayıtlarını siler; `{"deleted","period"}` | `quota.notifications_reset` |
 | `/operator/orgs/{org}/force-logout` | Üyelerin her aktif oturumunu (tüm organizasyonlarında) iptal eder, operatörünkini değil; `{"sessions_revoked"}` | `org.force_logout` |

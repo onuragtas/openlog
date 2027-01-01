@@ -1,16 +1,17 @@
 // Addresses blocked at the firewall: who blocked them, why, until when, and
-// whether the firewall did it. Ending a block works from here; approving one
-// does not, because the server wants a browser session and the password.
+// whether the firewall did it. Approving one is in block_form_screen.dart.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../rule_text.dart';
 import '../security.dart';
+import 'block_form_screen.dart';
 import 'list_scaffold.dart';
 import 'security_labels.dart';
 import 'security_section.dart';
 import 'severity.dart';
+import 'step_up_sheet.dart';
 
 /// What a block is doing at one firewall. A list that the firewall fetches is
 /// only as fresh as its last fetch, and the words say so.
@@ -61,6 +62,21 @@ class _SecurityBlocksBodyState extends SecurityTabState<SecurityBlocksBody> {
     if (c.ended == ended) return;
     c.ended = ended;
     c.refresh();
+  }
+
+  /// A new block, or another approval for [b], which is there already.
+  Future<void> _block([SecurityBlock? b]) async {
+    final done = await blockAddress(
+      context,
+      widget.session,
+      widget.sections.client,
+      address: b?.address ?? '',
+      reason: b?.reason ?? '',
+      findingId: b?.findingId ?? '',
+      firewallIds: [for (final t in b?.firewalls ?? const []) t.firewallId],
+      renew: b != null,
+    );
+    if (done && mounted) await widget.sections.securityBlocks.refresh();
   }
 
   Future<void> _unblock(SecurityBlock b) async {
@@ -117,6 +133,13 @@ class _SecurityBlocksBodyState extends SecurityTabState<SecurityBlocksBody> {
                       ),
                     ],
                   ),
+                  if (canStepUp(widget.session))
+                    TextButton.icon(
+                      key: const Key('security-block-new'),
+                      onPressed: _block,
+                      icon: const Icon(Icons.block_outlined, size: 18),
+                      label: Text(l.blockingBlockAddress),
+                    ),
                 ],
               ),
         itemBuilder: (context, i) => _card(context, l, c, c.items[i]),
@@ -206,6 +229,12 @@ class _SecurityBlocksBodyState extends SecurityTabState<SecurityBlocksBody> {
                       b.findingId,
                     ),
                     child: Text(l.securityOpenFinding),
+                  ),
+                if (endedAt == null && canStepUp(widget.session))
+                  TextButton(
+                    key: Key('block-renew-${b.id}'),
+                    onPressed: c.ending != null ? null : () => _block(b),
+                    child: Text(l.blockingRenew),
                   ),
                 if (endedAt == null)
                   TextButton(

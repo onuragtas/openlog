@@ -10651,6 +10651,12 @@ abstract class L {
   /// **'Cleanup'**
   String get updateStepCleanup;
 
+  /// No description provided for @updateStepFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Helpers'**
+  String get updateStepFollowers;
+
   /// No description provided for @updateStepContractMigrate.
   ///
   /// In en, this message translates to:
@@ -11338,7 +11344,7 @@ abstract class L {
   /// No description provided for @securityBlocksHint.
   ///
   /// In en, this message translates to:
-  /// **'Addresses blocked at your firewall. Here you can end a block; approving one needs the web console and your password.'**
+  /// **'Addresses blocked at your firewall. Blocking one and renewing a block ask for your password.'**
   String get securityBlocksHint;
 
   /// No description provided for @securityBlocksActive.
@@ -11398,7 +11404,7 @@ abstract class L {
   /// No description provided for @securityUnblockBody.
   ///
   /// In en, this message translates to:
-  /// **'The firewall lets the address through again. Blocking it again needs the web console.'**
+  /// **'The firewall lets the address through again.'**
   String get securityUnblockBody;
 
   /// No description provided for @securityBlockExpired.
@@ -12214,7 +12220,7 @@ abstract class L {
   /// No description provided for @reviewHint.
   ///
   /// In en, this message translates to:
-  /// **'Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.'**
+  /// **'An AI looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.'**
   String get reviewHint;
 
   /// No description provided for @reviewOff.
@@ -12352,7 +12358,7 @@ abstract class L {
   /// No description provided for @reviewWarningHarmlessUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Claude called this harmless without looking it up, so the verdict is unclear.'**
+  /// **'The AI called this harmless without looking it up, so the verdict is unclear.'**
   String get reviewWarningHarmlessUnsupported;
 
   /// No description provided for @reviewWarningInstructionsInData.
@@ -12370,7 +12376,7 @@ abstract class L {
   /// No description provided for @reviewWarningLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'Claude wanted to check more than one review may.'**
+  /// **'The AI wanted to check more than one review may.'**
   String get reviewWarningLimitReached;
 
   /// No description provided for @reviewErrorSwitchedOff.
@@ -12469,6 +12475,102 @@ abstract class L {
   /// **'openlog could not prepare the review. Its log says why.'**
   String get reviewErrorInternal;
 
+  /// No description provided for @reviewErrorNoReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviewer is connected.'**
+  String get reviewErrorNoReviewer;
+
+  /// No description provided for @reviewErrorReviewerGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The reviewer stopped while it worked. Ask again.'**
+  String get reviewErrorReviewerGone;
+
+  /// No description provided for @reviewErrorReviewerBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The server was too busy for an hour, so the reviewer did not start.'**
+  String get reviewErrorReviewerBusy;
+
+  /// No description provided for @reviewErrorSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is signed in to the tool of the reviewer. Security > Settings has the command.'**
+  String get reviewErrorSignedOut;
+
+  /// No description provided for @reviewErrorToolLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool of the reviewer has reached its usage limit, or its provider has a problem. Try again later.'**
+  String get reviewErrorToolLimit;
+
+  /// No description provided for @reviewErrorToolFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool of the reviewer failed. The log of openlog-reviewer on the server says why.'**
+  String get reviewErrorToolFailed;
+
+  /// No description provided for @reviewerStateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get reviewerStateReady;
+
+  /// No description provided for @reviewerStateIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be chosen'**
+  String get reviewerStateIdle;
+
+  /// No description provided for @reviewerStateBusyMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits until the server has less to do'**
+  String get reviewerStateBusyMachine;
+
+  /// No description provided for @reviewerStateNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code is not installed yet'**
+  String get reviewerStateNotInstalled;
+
+  /// No description provided for @reviewerStateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code is being installed'**
+  String get reviewerStateInstalling;
+
+  /// No description provided for @reviewerStateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code could not be installed. The log of openlog-reviewer on the server says why; it tries again every ten minutes.'**
+  String get reviewerStateInstallFailed;
+
+  /// No description provided for @reviewerStateSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is signed in'**
+  String get reviewerStateSignedOut;
+
+  /// No description provided for @reviewerStateToolFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool does not start'**
+  String get reviewerStateToolFailed;
+
+  /// No description provided for @reviewNoReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'A review cannot be asked for now.'**
+  String get reviewNoReviewer;
+
+  /// No description provided for @reviewStateOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'On, with a reviewer on the server of openlog'**
+  String get reviewStateOwn;
+
   /// No description provided for @reviewToolFinding.
   ///
   /// In en, this message translates to:
@@ -12556,7 +12658,7 @@ abstract class L {
   /// No description provided for @reviewStated.
   ///
   /// In en, this message translates to:
-  /// **'Claude had said: {verdict}, {percent}%.'**
+  /// **'The AI had said: {verdict}, {percent}%.'**
   String reviewStated(String verdict, int percent);
 
   /// No description provided for @reviewOlder.
@@ -12616,7 +12718,7 @@ abstract class L {
   /// No description provided for @reviewStateWeb.
   ///
   /// In en, this message translates to:
-  /// **'Reviews and their notes are set up on the web.'**
+  /// **'Reviews and their notes are set up under Settings.'**
   String get reviewStateWeb;
 
   /// No description provided for @reviewStateQuestions.
@@ -12640,7 +12742,7 @@ abstract class L {
   /// No description provided for @questionsHint.
   ///
   /// In en, this message translates to:
-  /// **'What people asked Claude with /ask, and what it answered. Kept for 90 days.'**
+  /// **'What people asked the AI with /ask, and what it answered. Kept for 90 days.'**
   String get questionsHint;
 
   /// No description provided for @questionsEmpty.
@@ -12985,12 +13087,6 @@ abstract class L {
   /// **'custom checks themselves'**
   String get securityRuleChecks;
 
-  /// No description provided for @securityChecksHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Rules of your own about your own data. They are written and tried on the web; here you can switch one off.'**
-  String get securityChecksHint;
-
   /// No description provided for @securityChecksEmpty.
   ///
   /// In en, this message translates to:
@@ -13090,7 +13186,7 @@ abstract class L {
   /// No description provided for @securityCheckOffBody.
   ///
   /// In en, this message translates to:
-  /// **'Nobody is told any more when it would find something. It can only be switched on again on the web.'**
+  /// **'Nobody is told any more when it would find something.'**
   String get securityCheckOffBody;
 
   /// No description provided for @securityCheckOffConfirm.
@@ -14554,7 +14650,7 @@ abstract class L {
   /// No description provided for @dmarcUploadHint.
   ///
   /// In en, this message translates to:
-  /// **'Report files can be uploaded on the web.'**
+  /// **'XML, gzip, zip or a saved e-mail, up to 16 MB.'**
   String get dmarcUploadHint;
 
   /// No description provided for @originStepHint.
@@ -14857,6 +14953,384 @@ abstract class L {
   /// **'Add rule'**
   String get outboundAdd;
 
+  /// No description provided for @securityTabLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get securityTabLearning;
+
+  /// No description provided for @learningIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Some rules report what is new. They first learn what is normal on a host and stay silent about it meanwhile.'**
+  String get learningIntro;
+
+  /// No description provided for @learningNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule is still learning what is normal and reports nothing new yet, until {until}: {rules}.} other{{count} rules are still learning what is normal and report nothing new yet, until {until}: {rules}.}}'**
+  String learningNotice(int count, String until, String rules);
+
+  /// No description provided for @learningImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule reports from the start} other{{count} rules report from the start}}'**
+  String learningImmediate(int count);
+
+  /// No description provided for @learningWithoutLog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host with an agent sends no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in its agent.} other{{count} hosts with an agent send no system log. Nobody can see logins or sudo there; switch on logs.journald or logs.files in their agents.}}'**
+  String learningWithoutLog(int count);
+
+  /// No description provided for @learningOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See what is learned'**
+  String get learningOpen;
+
+  /// No description provided for @learningHostWithoutLog.
+  ///
+  /// In en, this message translates to:
+  /// **'This host sends no system log, so logins and sudo are neither learned nor reported. Switch on logs.journald or logs.files in its agent.'**
+  String get learningHostWithoutLog;
+
+  /// No description provided for @learningUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {time}'**
+  String learningUntil(String time);
+
+  /// No description provided for @learningSince.
+  ///
+  /// In en, this message translates to:
+  /// **'done since {time}'**
+  String learningSince(String time);
+
+  /// No description provided for @learningEndedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'ended by a person on {time}'**
+  String learningEndedAt(String time);
+
+  /// No description provided for @learningOnHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{on 1 host} other{on {count} hosts}}'**
+  String learningOnHosts(int count);
+
+  /// No description provided for @learningStateStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict'**
+  String get learningStateStrict;
+
+  /// No description provided for @learningStateSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports nothing'**
+  String get learningStateSilent;
+
+  /// No description provided for @learningStateLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get learningStateLearning;
+
+  /// No description provided for @learningStateLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get learningStateLearned;
+
+  /// No description provided for @learningStateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get learningStateWaiting;
+
+  /// No description provided for @learningStrictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports everything that is not expected.'**
+  String get learningStrictHint;
+
+  /// No description provided for @learningSilentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts for the allowlist are off.'**
+  String get learningSilentHint;
+
+  /// No description provided for @learningLearnedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports what is new on every host.'**
+  String get learningLearnedHint;
+
+  /// No description provided for @learningWaitingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No host has sent what this rule reads yet.'**
+  String get learningWaitingHint;
+
+  /// No description provided for @learningEndRule.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning now'**
+  String get learningEndRule;
+
+  /// No description provided for @learningEndAll.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning for all rules'**
+  String get learningEndAll;
+
+  /// No description provided for @learningEndHost.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning here'**
+  String get learningEndHost;
+
+  /// No description provided for @learningEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End learning?'**
+  String get learningEndTitle;
+
+  /// No description provided for @learningEndBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What was seen until now counts as normal, also what somebody did who was already inside. Everything new is reported from now on. Look at what was learned first.'**
+  String get learningEndBody;
+
+  /// No description provided for @learningEndConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Report everything new'**
+  String get learningEndConfirm;
+
+  /// No description provided for @learningStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode'**
+  String get learningStrict;
+
+  /// No description provided for @learningHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host is learning} other{{count} hosts are learning}}'**
+  String learningHosts(int count);
+
+  /// No description provided for @learningLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'What was learned'**
+  String get learningLearned;
+
+  /// No description provided for @learningLearnedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What the rule knows and does not report. Remove what does not belong here: it is reported the next time it is seen.'**
+  String get learningLearnedIntro;
+
+  /// No description provided for @learningNoLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been learned here yet.'**
+  String get learningNoLearned;
+
+  /// No description provided for @learningSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'User, address, program or host'**
+  String get learningSearch;
+
+  /// No description provided for @learningUnknownUser.
+  ///
+  /// In en, this message translates to:
+  /// **'user not recorded'**
+  String get learningUnknownUser;
+
+  /// No description provided for @learningWasReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported when it was new'**
+  String get learningWasReported;
+
+  /// No description provided for @learningIsExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get learningIsExpected;
+
+  /// No description provided for @learningSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} to {last}'**
+  String learningSeen(String first, String last);
+
+  /// No description provided for @learningTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String learningTimes(int count);
+
+  /// No description provided for @learningRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get learningRemove;
+
+  /// No description provided for @learningRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report it again?'**
+  String get learningRemoveTitle;
+
+  /// No description provided for @learningRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The next time it is seen, it is reported.'**
+  String get learningRemoveBody;
+
+  /// No description provided for @expectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you expect'**
+  String get expectedTitle;
+
+  /// No description provided for @expectedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These are never reported as new or unexpected. Every other rule still looks at them.'**
+  String get expectedIntro;
+
+  /// No description provided for @expectedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries.'**
+  String get expectedEmpty;
+
+  /// No description provided for @expectedActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In force'**
+  String get expectedActive;
+
+  /// No description provided for @expectedEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get expectedEnded;
+
+  /// No description provided for @expectedNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No end'**
+  String get expectedNoEnd;
+
+  /// No description provided for @expectedAddLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a login'**
+  String get expectedAddLogin;
+
+  /// No description provided for @expectedAddSudo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a use of sudo'**
+  String get expectedAddSudo;
+
+  /// No description provided for @expectedThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This is expected'**
+  String get expectedThis;
+
+  /// No description provided for @expectedMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as expected'**
+  String get expectedMark;
+
+  /// No description provided for @expectedFormIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how far this goes. What you enter is no longer reported, and open findings it covers are closed.'**
+  String get expectedFormIntro;
+
+  /// No description provided for @expectedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get expectedUser;
+
+  /// No description provided for @expectedNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Address or network'**
+  String get expectedNetwork;
+
+  /// No description provided for @expectedNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as 192.0.2.7 or 192.0.2.0/24. Empty means any.'**
+  String get expectedNetworkHint;
+
+  /// No description provided for @expectedAnyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means any.'**
+  String get expectedAnyHint;
+
+  /// No description provided for @expectedTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs as'**
+  String get expectedTarget;
+
+  /// No description provided for @expectedCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get expectedCommand;
+
+  /// No description provided for @expectedCommandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole command with its path, such as /usr/bin/apt-get *. * is any text. Empty means every command.'**
+  String get expectedCommandHint;
+
+  /// No description provided for @expectedWider.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {network}'**
+  String expectedWider(String network);
+
+  /// No description provided for @expectedEveryCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Every command'**
+  String get expectedEveryCommand;
+
+  /// No description provided for @expectedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get expectedHost;
+
+  /// No description provided for @expectedAllHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'All hosts'**
+  String get expectedAllHosts;
+
+  /// No description provided for @expectedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get expectedUntil;
+
   /// No description provided for @vulnCovered.
   ///
   /// In en, this message translates to:
@@ -14980,7 +15454,7 @@ abstract class L {
   /// No description provided for @securityScannerNone.
   ///
   /// In en, this message translates to:
-  /// **'No scanner yet. Set one up in the web console.'**
+  /// **'No scanner yet. Set one up under Settings.'**
   String get securityScannerNone;
 
   /// No description provided for @securityScannerStarting.
@@ -14998,7 +15472,7 @@ abstract class L {
   /// No description provided for @securityScannerRevokedHint.
   ///
   /// In en, this message translates to:
-  /// **'It can no longer ask for work. Remove it in the web console.'**
+  /// **'It can no longer ask for work. Remove it under Settings.'**
   String get securityScannerRevokedHint;
 
   /// No description provided for @securityScannerPending.
@@ -15022,7 +15496,7 @@ abstract class L {
   /// No description provided for @securityScannerTokenUnreadable.
   ///
   /// In en, this message translates to:
-  /// **'openlog can no longer read the stored GitHub token. Enter it again in the web console.'**
+  /// **'openlog can no longer read the stored GitHub token. Enter it again under Settings.'**
   String get securityScannerTokenUnreadable;
 
   /// No description provided for @securityScannerEnvironment.
@@ -16217,6 +16691,113 @@ abstract class L {
   /// **'The distribution has no fix for {package}. Limit who can reach it, turn it off where nobody needs it, or accept the risk.'**
   String vulnExplainNoFix(String package);
 
+  /// No description provided for @vulnActionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {packages}'**
+  String vulnActionRemove(String packages);
+
+  /// No description provided for @vulnExplainRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'The distribution builds {package} {to} without {packages}, so the installed {from} never gets an update. The first command only shows what would go. Stop when something you need is in its list, otherwise run the second.'**
+  String vulnExplainRemove(
+    String package,
+    String to,
+    String packages,
+    String from,
+  );
+
+  /// No description provided for @vulnNoteHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: on hold. apt asks before it changes a held package, and an ordinary upgrade skips it. Find out why somebody put it on hold before you say yes.'**
+  String vulnNoteHeld(String packages);
+
+  /// No description provided for @vulnNoteNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: the repositories did not have the fix when the host last read them. If the command finds nothing either, the security repository is missing there or its mirror is behind.'**
+  String vulnNoteNotOffered(String packages);
+
+  /// No description provided for @vulnNoteNotOfferedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: the repositories had only {version} when the host last read them. If the command finds nothing newer, the security repository is missing there or its mirror is behind.'**
+  String vulnNoteNotOfferedVersion(String packages, String version);
+
+  /// No description provided for @vulnNoteOthersFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: other packages of {package} already have the fix. Either the last update left this one out, and the command above brings it, or the distribution no longer builds it. Run the first command below: when it shows no newer version, remove the package. The second only shows what would go. Stop when something you need is in its list.'**
+  String vulnNoteOthersFixed(String packages, String package);
+
+  /// No description provided for @vulnNoteDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages}: the distribution no longer builds it, so the command above leaves it out. The first command below only shows what would go. Stop when something you need is in its list, otherwise run the second.'**
+  String vulnNoteDropped(String packages);
+
+  /// No description provided for @vulnNoteCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'If nothing is upgraded, this shows what the host\'s repositories have. No newer version: the fix has not reached them, or the distribution no longer builds the package. A newer one: the package is on hold or pinned.'**
+  String get vulnNoteCheck;
+
+  /// No description provided for @vulnNoteKeptBack.
+  ///
+  /// In en, this message translates to:
+  /// **'If apt leaves the kernel out: “kept back” mostly means a package on hold, and this lists those. “Deferred due to phasing” means that Ubuntu hands the update out step by step, and it comes by itself within days.'**
+  String get vulnNoteKeptBack;
+
+  /// No description provided for @vulnBlockedHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get vulnBlockedHeld;
+
+  /// No description provided for @vulnBlockedNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the host\'s repositories'**
+  String get vulnBlockedNotOffered;
+
+  /// No description provided for @vulnBlockedNotOfferedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The host\'s repositories only have {version}'**
+  String vulnBlockedNotOfferedVersion(String version);
+
+  /// No description provided for @vulnBlockedOthersFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Other packages of it have the fix'**
+  String get vulnBlockedOthersFixed;
+
+  /// No description provided for @vulnBlockedDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer built by the distribution: remove it'**
+  String get vulnBlockedDropped;
+
+  /// No description provided for @vulnActionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'{package}: see the commands'**
+  String vulnActionOther(String package);
+
+  /// No description provided for @vulnExplainOther.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app does not know this kind of work yet. The commands come from the server; read what they do before you run them.'**
+  String get vulnExplainOther;
+
+  /// No description provided for @vulnNoteHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{On {count} host} other{On {count} hosts}}'**
+  String vulnNoteHosts(int count);
+
   /// No description provided for @vulnWorkNeverRuns.
   ///
   /// In en, this message translates to:
@@ -16762,6 +17343,2232 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open the host'**
   String get machineOpenHost;
+
+  /// No description provided for @blockingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block an address'**
+  String get blockingTitle;
+
+  /// No description provided for @blockingBlockAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Block address'**
+  String get blockingBlockAddress;
+
+  /// No description provided for @blockingBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get blockingBlock;
+
+  /// No description provided for @blockingRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get blockingRenew;
+
+  /// No description provided for @blockingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A block takes effect at your firewall, never on a host. It ends by itself.'**
+  String get blockingIntro;
+
+  /// No description provided for @blockingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get blockingAddress;
+
+  /// No description provided for @blockingDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get blockingDuration;
+
+  /// No description provided for @blockingWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Firewalls'**
+  String get blockingWhere;
+
+  /// No description provided for @blockingKindsFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched list'**
+  String get blockingKindsFeed;
+
+  /// No description provided for @blockingKindsPfsense.
+  ///
+  /// In en, this message translates to:
+  /// **'pfSense'**
+  String get blockingKindsPfsense;
+
+  /// No description provided for @blockingKindsCloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare'**
+  String get blockingKindsCloudflare;
+
+  /// No description provided for @blockingFeedWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'A fetched list: the block starts, and ends, when the firewall fetches the list the next time.'**
+  String get blockingFeedWaits;
+
+  /// No description provided for @blockingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor code'**
+  String get blockingCode;
+
+  /// No description provided for @blockingNoFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'No firewall is set up, so nothing can be blocked.'**
+  String get blockingNoFirewall;
+
+  /// No description provided for @blockingSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set one up'**
+  String get blockingSetUp;
+
+  /// No description provided for @blockingRefusedInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an IP address.'**
+  String get blockingRefusedInvalid;
+
+  /// No description provided for @blockingRefusedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a single address can be blocked, not a range or a list.'**
+  String get blockingRefusedRange;
+
+  /// No description provided for @blockingRefusedPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a private address. A block is for addresses on the internet.'**
+  String get blockingRefusedPrivate;
+
+  /// No description provided for @blockingRefusedReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is reserved for special use.'**
+  String get blockingRefusedReserved;
+
+  /// No description provided for @blockingRefusedProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'This address belongs to a proxy that many visitors share. Blocking it would shut out all of them.'**
+  String get blockingRefusedProxy;
+
+  /// No description provided for @blockingRefusedDns.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a public DNS server. Blocking it breaks name resolution.'**
+  String get blockingRefusedDns;
+
+  /// No description provided for @blockingRefusedOwnHost.
+  ///
+  /// In en, this message translates to:
+  /// **'This address belongs to one of your hosts.'**
+  String get blockingRefusedOwnHost;
+
+  /// No description provided for @blockingRefusedOwnDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'One of your domains points to this address.'**
+  String get blockingRefusedOwnDomain;
+
+  /// No description provided for @blockingRefusedOpenlog.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an address of openlog itself.'**
+  String get blockingRefusedOpenlog;
+
+  /// No description provided for @blockingRefusedScanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the address of your scanner.'**
+  String get blockingRefusedScanner;
+
+  /// No description provided for @blockingRefusedFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the address of the firewall itself.'**
+  String get blockingRefusedFirewall;
+
+  /// No description provided for @blockingRefusedYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'You are connected from this address and would lock yourself out.'**
+  String get blockingRefusedYourself;
+
+  /// No description provided for @blockingRefusedProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is in your list of protected addresses.'**
+  String get blockingRefusedProtected;
+
+  /// No description provided for @blockingHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} hour} other{{count} hours}}'**
+  String blockingHours(int count);
+
+  /// No description provided for @blockingDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day} other{{count} days}}'**
+  String blockingDays(int count);
+
+  /// No description provided for @firewallsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Firewalls'**
+  String get firewallsTitle;
+
+  /// No description provided for @firewallsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you can block an address from a finding. openlog blocks nothing by itself and changes only the one list you name here.'**
+  String get firewallsDescription;
+
+  /// No description provided for @firewallsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Blocking is off.'**
+  String get firewallsNone;
+
+  /// No description provided for @firewallsAddKindFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a list to fetch'**
+  String get firewallsAddKindFeed;
+
+  /// No description provided for @firewallsAddKindPfsense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add pfSense'**
+  String get firewallsAddKindPfsense;
+
+  /// No description provided for @firewallsAddKindCloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Cloudflare'**
+  String get firewallsAddKindCloudflare;
+
+  /// No description provided for @firewallsAboutFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog offers the blocked addresses at a secret address, one per line, and your firewall fetches them. openlog gets no access to the firewall. Works with pfBlockerNG, OPNsense, nftables scripts and others.'**
+  String get firewallsAboutFeed;
+
+  /// No description provided for @firewallsAboutPfsense.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog changes the addresses of one alias through the REST API package (version 2). Create the alias and its block rule on pfSense first.'**
+  String get firewallsAboutPfsense;
+
+  /// No description provided for @firewallsAboutCloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'For sites behind Cloudflare, where your own firewall does not see the real address of a visitor. openlog changes one IP list of your account. Create the list and the rule that uses it first.'**
+  String get firewallsAboutCloudflare;
+
+  /// No description provided for @firewallsGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the guide first, so that you do not lock yourself out.'**
+  String get firewallsGuide;
+
+  /// No description provided for @firewallsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get firewallsName;
+
+  /// No description provided for @firewallsUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of pfSense'**
+  String get firewallsUrl;
+
+  /// No description provided for @firewallsAlias.
+  ///
+  /// In en, this message translates to:
+  /// **'Alias'**
+  String get firewallsAlias;
+
+  /// No description provided for @firewallsAliasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type Host(s). Entries made by hand stay.'**
+  String get firewallsAliasHint;
+
+  /// No description provided for @firewallsCa.
+  ///
+  /// In en, this message translates to:
+  /// **'CA certificate (optional)'**
+  String get firewallsCa;
+
+  /// No description provided for @firewallsCaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PEM. Needed when the firewall has a certificate of its own.'**
+  String get firewallsCaHint;
+
+  /// No description provided for @firewallsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get firewallsKey;
+
+  /// No description provided for @firewallsToken.
+  ///
+  /// In en, this message translates to:
+  /// **'API token'**
+  String get firewallsToken;
+
+  /// No description provided for @firewallsKeyHintPfsense.
+  ///
+  /// In en, this message translates to:
+  /// **'Of a user that may only read and change aliases and apply.'**
+  String get firewallsKeyHintPfsense;
+
+  /// No description provided for @firewallsKeyHintCloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission: Account Filter Lists, Edit. Nothing else.'**
+  String get firewallsKeyHintCloudflare;
+
+  /// No description provided for @firewallsKeyStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored. Leave empty to keep it.'**
+  String get firewallsKeyStored;
+
+  /// No description provided for @firewallsKeyUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored key cannot be read any more (OPENLOG_SECRETS_KEY was changed). Enter it again.'**
+  String get firewallsKeyUnreadable;
+
+  /// No description provided for @firewallsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account ID'**
+  String get firewallsAccount;
+
+  /// No description provided for @firewallsList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get firewallsList;
+
+  /// No description provided for @firewallsListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An IP list. Entries made by hand stay.'**
+  String get firewallsListHint;
+
+  /// No description provided for @firewallsFetchMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched every (minutes)'**
+  String get firewallsFetchMinutes;
+
+  /// No description provided for @firewallsFetchMinutesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As set at the firewall. openlog warns when it takes longer.'**
+  String get firewallsFetchMinutesHint;
+
+  /// No description provided for @firewallsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get firewallsEnabled;
+
+  /// No description provided for @firewallsEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching it off takes its blocked addresses out.'**
+  String get firewallsEnabledHint;
+
+  /// No description provided for @firewallsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get firewallsSave;
+
+  /// No description provided for @firewallsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get firewallsEdit;
+
+  /// No description provided for @firewallsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get firewallsOff;
+
+  /// No description provided for @firewallsFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be updated'**
+  String get firewallsFailing;
+
+  /// No description provided for @firewallsLastFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Last fetched by {address}'**
+  String firewallsLastFetch(String address);
+
+  /// No description provided for @firewallsNeverFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Never fetched yet.'**
+  String get firewallsNeverFetched;
+
+  /// No description provided for @firewallsNextFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'A block starts and ends at the next fetch.'**
+  String get firewallsNextFetch;
+
+  /// No description provided for @firewallsNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'The list has no address, so no firewall can fetch it.'**
+  String get firewallsNoAddress;
+
+  /// No description provided for @firewallsLastOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Last up to date'**
+  String get firewallsLastOk;
+
+  /// No description provided for @firewallsCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} blocked, {removing} being unblocked'**
+  String firewallsCounts(String active, String removing);
+
+  /// No description provided for @firewallsNewAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'New address'**
+  String get firewallsNewAddress;
+
+  /// No description provided for @firewallsConfirmNewAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace: the old one stops working'**
+  String get firewallsConfirmNewAddress;
+
+  /// No description provided for @firewallsRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke address'**
+  String get firewallsRevoke;
+
+  /// No description provided for @firewallsConfirmRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke: the firewall may keep its last list'**
+  String get firewallsConfirmRevoke;
+
+  /// No description provided for @firewallsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get firewallsCheck;
+
+  /// No description provided for @firewallsCheckOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The firewall answers and the list is there.'**
+  String get firewallsCheckOk;
+
+  /// No description provided for @firewallsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get firewallsRemove;
+
+  /// No description provided for @firewallsConfirmRemoveInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove, and leave addresses blocked there'**
+  String get firewallsConfirmRemoveInUse;
+
+  /// No description provided for @firewallsLeftBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was removed. Take these addresses out at the firewall yourself:'**
+  String firewallsLeftBehind(String name);
+
+  /// No description provided for @firewallsFeedOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this address to your firewall. It is shown only now, and whoever has it can read the list.'**
+  String get firewallsFeedOnce;
+
+  /// No description provided for @firewallsFeedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ?family=4 or ?family=6 for one kind of address, and ?empty=placeholder if your firewall ignores an empty file.'**
+  String get firewallsFeedOptions;
+
+  /// No description provided for @firewallsProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected addresses'**
+  String get firewallsProtected;
+
+  /// No description provided for @firewallsProtectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Never blocked, whoever asks: your offices, VPN, monitoring and partners. Addresses of your hosts, domains, openlog, the firewalls and of big proxies are protected anyway.'**
+  String get firewallsProtectedHint;
+
+  /// No description provided for @firewallsProtectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses and ranges, one per line'**
+  String get firewallsProtectedLabel;
+
+  /// No description provided for @telegramTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram buttons'**
+  String get telegramTitle;
+
+  /// No description provided for @telegramHint.
+  ///
+  /// In en, this message translates to:
+  /// **'People who link their Telegram account can acknowledge findings from the chat, and ask with /status and /findings. openlog never does anything on a host from there.'**
+  String get telegramHint;
+
+  /// No description provided for @telegramNoChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'No Telegram channel has buttons. Switch them on in the channel first.'**
+  String get telegramNoChannels;
+
+  /// No description provided for @telegramListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the bot'**
+  String get telegramListening;
+
+  /// No description provided for @telegramNotListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reading the bot'**
+  String get telegramNotListening;
+
+  /// No description provided for @telegramYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get telegramYou;
+
+  /// No description provided for @telegramNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'May not change findings'**
+  String get telegramNotAllowed;
+
+  /// No description provided for @telegramUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get telegramUnlink;
+
+  /// No description provided for @telegramConfirmUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink this account'**
+  String get telegramConfirmUnlink;
+
+  /// No description provided for @telegramChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get telegramChannel;
+
+  /// No description provided for @telegramLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my Telegram account'**
+  String get telegramLink;
+
+  /// No description provided for @telegramLinkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Link another account of mine'**
+  String get telegramLinkAgain;
+
+  /// No description provided for @telegramSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this to {bot}, in a private chat or in the channel\'s chat:'**
+  String telegramSend(String bot);
+
+  /// No description provided for @telegramTheBot.
+  ///
+  /// In en, this message translates to:
+  /// **'the bot'**
+  String get telegramTheBot;
+
+  /// No description provided for @telegramUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'It works once, until'**
+  String get telegramUntil;
+
+  /// No description provided for @telegramLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Telegram account is linked.'**
+  String get telegramLinked;
+
+  /// No description provided for @telegramIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} message or button press was ignored: wrong chat, or nobody who is linked.} other{{count} messages or button presses were ignored: wrong chat, or nobody who is linked.}}'**
+  String telegramIgnored(int count);
+
+  /// No description provided for @addressSettingsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get addressSettingsSave;
+
+  /// No description provided for @addressSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses in findings'**
+  String get addressSettingsTitle;
+
+  /// No description provided for @addressSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog says whose a public address is. Only the address is sent, never a private one, and never anything about your hosts.'**
+  String get addressSettingsHint;
+
+  /// No description provided for @addressSettingsLookups.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up public addresses in the DNS: their name, network and country'**
+  String get addressSettingsLookups;
+
+  /// No description provided for @addressSettingsNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Lookups are switched off for this server (OPENLOG_SECURITY_ADDRESS_LOOKUPS).'**
+  String get addressSettingsNotAllowed;
+
+  /// No description provided for @addressSettingsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'AbuseIPDB key (optional)'**
+  String get addressSettingsKey;
+
+  /// No description provided for @addressSettingsKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With a key, openlog also asks AbuseIPDB for reports about the address, at most 800 times a day.'**
+  String get addressSettingsKeyHint;
+
+  /// No description provided for @addressSettingsKeyStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored. Enter a new one to replace it'**
+  String get addressSettingsKeyStored;
+
+  /// No description provided for @addressSettingsKeyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the stored key'**
+  String get addressSettingsKeyRemove;
+
+  /// No description provided for @addressSettingsKeySetBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by {email}'**
+  String addressSettingsKeySetBy(String email);
+
+  /// No description provided for @addressSettingsKeyUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored key cannot be read, because OPENLOG_SECRETS_KEY has changed. Enter it again.'**
+  String get addressSettingsKeyUnreadable;
+
+  /// No description provided for @addressSettingsNoSecretsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'A key can only be stored encrypted. Set OPENLOG_SECRETS_KEY on the server first.'**
+  String get addressSettingsNoSecretsKey;
+
+  /// No description provided for @addressSettingsLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists of bad addresses'**
+  String get addressSettingsLists;
+
+  /// No description provided for @addressSettingsListsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server downloads these lists and compares addresses itself. A login from a listed address, or a connection to one, is a finding.'**
+  String get addressSettingsListsHint;
+
+  /// No description provided for @addressSettingsListOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get addressSettingsListOff;
+
+  /// No description provided for @addressSettingsNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'not downloaded yet'**
+  String get addressSettingsNotSynced;
+
+  /// No description provided for @addressSettingsListError.
+  ///
+  /// In en, this message translates to:
+  /// **'The last download failed, the stored list stays in use: {error}'**
+  String addressSettingsListError(String error);
+
+  /// No description provided for @addressSettingsUsedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} request today} other{{count} requests today}}'**
+  String addressSettingsUsedToday(int count);
+
+  /// No description provided for @addressSettingsEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{n} entry} other{{n} entries}}'**
+  String addressSettingsEntries(int count, String n);
+
+  /// No description provided for @reviewSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with AI'**
+  String get reviewSettingsTitle;
+
+  /// No description provided for @reviewSettingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude by Anthropic can look at a finding and say whether it is an attack, why, and what to do. It uses the API key of your organization, and nothing is sent while this is off.'**
+  String get reviewSettingsDescription;
+
+  /// No description provided for @reviewSettingsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow reviews with AI'**
+  String get reviewSettingsEnabled;
+
+  /// No description provided for @reviewSettingsAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Review critical and high events by themselves'**
+  String get reviewSettingsAutomatic;
+
+  /// No description provided for @reviewSettingsAutomaticHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.'**
+  String get reviewSettingsAutomaticHint;
+
+  /// No description provided for @reviewSettingsQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer questions from Telegram'**
+  String get reviewSettingsQuestions;
+
+  /// No description provided for @reviewSettingsQuestionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'People who linked their Telegram account can ask in the chat of a channel with buttons: /ask who logged in to web-1 last night? One question at a time. Questions count towards the limit below.'**
+  String get reviewSettingsQuestionsHint;
+
+  /// No description provided for @reviewSettingsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic API key'**
+  String get reviewSettingsKey;
+
+  /// No description provided for @reviewSettingsKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An ordinary API key from the Claude Console. It is stored encrypted and never shown again.'**
+  String get reviewSettingsKeyHint;
+
+  /// No description provided for @reviewSettingsKeyStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored. Enter a new one to replace it'**
+  String get reviewSettingsKeyStored;
+
+  /// No description provided for @reviewSettingsKeySetBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by {email},'**
+  String reviewSettingsKeySetBy(String email);
+
+  /// No description provided for @reviewSettingsKeyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the key and switch reviews off'**
+  String get reviewSettingsKeyRemove;
+
+  /// No description provided for @reviewSettingsKeyUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored key cannot be read, because OPENLOG_SECRETS_KEY has changed. Enter it again.'**
+  String get reviewSettingsKeyUnreadable;
+
+  /// No description provided for @reviewSettingsNoSecretsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The key can only be stored encrypted. Set OPENLOG_SECRETS_KEY on the server first.'**
+  String get reviewSettingsNoSecretsKey;
+
+  /// No description provided for @reviewSettingsModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get reviewSettingsModel;
+
+  /// No description provided for @reviewSettingsModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Opus 5.6 keeps requests for 30 days at Anthropic. An account with zero data retention uses Claude Opus 5.5.'**
+  String get reviewSettingsModelHint;
+
+  /// No description provided for @reviewSettingsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews and questions in 24 hours, at most'**
+  String get reviewSettingsLimit;
+
+  /// No description provided for @reviewSettingsLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} used in the last 24 hours. One review can read a few hundred thousand tokens.'**
+  String reviewSettingsLimitHint(int count);
+
+  /// No description provided for @reviewSettingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language of the answers'**
+  String get reviewSettingsLanguage;
+
+  /// No description provided for @reviewSettingsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save review settings'**
+  String get reviewSettingsSave;
+
+  /// No description provided for @reviewSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get reviewSettingsSaved;
+
+  /// No description provided for @reviewSettingsTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the connection'**
+  String get reviewSettingsTest;
+
+  /// No description provided for @reviewSettingsTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The test sends one short sentence with the stored key and nothing about your organization.'**
+  String get reviewSettingsTestHint;
+
+  /// No description provided for @reviewSettingsTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'It works: {model} answered in {seconds} seconds.'**
+  String reviewSettingsTestOk(String model, String seconds);
+
+  /// No description provided for @reviewConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is sent to Anthropic'**
+  String get reviewConsentTitle;
+
+  /// No description provided for @reviewConsentWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'For each review: the finding with its evidence, and what Claude asks for around it: log lines, command lines, user names, addresses, connections and changes of the host, where an address appears on other hosts, earlier decisions and your notes.'**
+  String get reviewConsentWhat;
+
+  /// No description provided for @reviewConsentQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'When questions from Telegram are switched on: what people ask, the answers before it, and the same kinds of data about any host and finding of the organization. The answer is written into the chat, where everybody in it can read it.'**
+  String get reviewConsentQuestions;
+
+  /// No description provided for @reviewConsentMasking.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords, tokens, keys, card numbers, bank accounts and e-mail addresses are masked first. A secret that looks like an ordinary word cannot be recognised.'**
+  String get reviewConsentMasking;
+
+  /// No description provided for @reviewConsentWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to api.anthropic.com and is handled under your own agreement with Anthropic, including how long it is kept.'**
+  String get reviewConsentWhere;
+
+  /// No description provided for @reviewConsentCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Anthropic account pays for it. The limit below bounds the number of reviews, not their price.'**
+  String get reviewConsentCost;
+
+  /// No description provided for @reviewConsentOpinion.
+  ///
+  /// In en, this message translates to:
+  /// **'The verdict is an opinion and can be wrong. It never closes, accepts or changes a finding.'**
+  String get reviewConsentOpinion;
+
+  /// No description provided for @reviewConsentGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'The operator of this openlog sends the requests through an address of their own.'**
+  String get reviewConsentGateway;
+
+  /// No description provided for @reviewConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand this and may send this data to Anthropic for my organization.'**
+  String get reviewConsentAgree;
+
+  /// No description provided for @reviewConsentGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed by {email},'**
+  String reviewConsentGiven(String email);
+
+  /// No description provided for @reviewNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for reviews'**
+  String get reviewNotesTitle;
+
+  /// No description provided for @reviewNotesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Facts that a review is given as known, such as \"the rsync at 03:00 is the backup job\". Claude can suggest one, but only a person adds it.'**
+  String get reviewNotesDescription;
+
+  /// No description provided for @reviewNotesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No note yet.'**
+  String get reviewNotesEmpty;
+
+  /// No description provided for @reviewNotesAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get reviewNotesAdd;
+
+  /// No description provided for @reviewNotesEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get reviewNotesEdit;
+
+  /// No description provided for @reviewNotesDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get reviewNotesDelete;
+
+  /// No description provided for @reviewNotesConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the note'**
+  String get reviewNotesConfirmDelete;
+
+  /// No description provided for @reviewNotesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save note'**
+  String get reviewNotesSave;
+
+  /// No description provided for @reviewNotesText.
+  ///
+  /// In en, this message translates to:
+  /// **'Fact'**
+  String get reviewNotesText;
+
+  /// No description provided for @reviewNotesTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One or two sentences. Do not write passwords: the note is sent to Anthropic.'**
+  String get reviewNotesTextHint;
+
+  /// No description provided for @reviewNotesScope.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get reviewNotesScope;
+
+  /// No description provided for @reviewNotesScopesOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get reviewNotesScopesOrganization;
+
+  /// No description provided for @reviewNotesScopesHost.
+  ///
+  /// In en, this message translates to:
+  /// **'A host'**
+  String get reviewNotesScopesHost;
+
+  /// No description provided for @reviewNotesScopesRule.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule'**
+  String get reviewNotesScopesRule;
+
+  /// No description provided for @reviewNotesScopesAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'An address'**
+  String get reviewNotesScopesAddress;
+
+  /// No description provided for @reviewNotesValuesHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host id'**
+  String get reviewNotesValuesHost;
+
+  /// No description provided for @reviewNotesValuesRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule id'**
+  String get reviewNotesValuesRule;
+
+  /// No description provided for @reviewNotesValuesAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address or network'**
+  String get reviewNotesValuesAddress;
+
+  /// No description provided for @reviewNotesSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested by a review'**
+  String get reviewNotesSuggested;
+
+  /// No description provided for @scannerInstallStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a scanner'**
+  String get scannerInstallStart;
+
+  /// No description provided for @scannerInstallAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up another scanner'**
+  String get scannerInstallAnother;
+
+  /// No description provided for @scannerInstallPending.
+  ///
+  /// In en, this message translates to:
+  /// **'A code of {email} is waiting for its scanner. It was shown once; a new one replaces it. Valid until'**
+  String scannerInstallPending(String email);
+
+  /// No description provided for @scannerInstallDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the code'**
+  String get scannerInstallDrop;
+
+  /// No description provided for @scannerInstallWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should it run?'**
+  String get scannerInstallWhere;
+
+  /// No description provided for @scannerInstallHere.
+  ///
+  /// In en, this message translates to:
+  /// **'On the machine that runs openlog.'**
+  String get scannerInstallHere;
+
+  /// No description provided for @scannerInstallHereHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For an installation made with install-server.sh.'**
+  String get scannerInstallHereHint;
+
+  /// No description provided for @scannerInstallElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'On another machine with Docker.'**
+  String get scannerInstallElsewhere;
+
+  /// No description provided for @scannerInstallElsewhereHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose this when openlog\'s machine cannot reach your hosts, or to keep the load away from it.'**
+  String get scannerInstallElsewhereHint;
+
+  /// No description provided for @scannerInstallOpenvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Also scan network services with OpenVAS.'**
+  String get scannerInstallOpenvas;
+
+  /// No description provided for @scannerInstallOpenvasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Greenbone\'s engine runs beside the scanner; about 5 GB are downloaded.'**
+  String get scannerInstallOpenvasHint;
+
+  /// No description provided for @scannerInstallMemoryHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan at least 16 GB of memory and an SSD when openlog runs on the same machine. The command checks the memory first and changes nothing when it is too little.'**
+  String get scannerInstallMemoryHere;
+
+  /// No description provided for @scannerInstallMemoryElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan at least 8 GB of memory. The command checks it first and changes nothing when it is too little.'**
+  String get scannerInstallMemoryElsewhere;
+
+  /// No description provided for @scannerInstallPlainHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'{url} is not HTTPS. The scanner\'s key and the GitHub token would cross the network unencrypted.'**
+  String scannerInstallPlainHttp(String url);
+
+  /// No description provided for @scannerInstallRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this on the machine, as root. It changes nothing but the scanner and can be run again.'**
+  String get scannerInstallRun;
+
+  /// No description provided for @scannerInstallOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'The code works once, until'**
+  String get scannerInstallOnce;
+
+  /// No description provided for @scannerInstallDir.
+  ///
+  /// In en, this message translates to:
+  /// **'If openlog is not in /opt/openlog-server, add --dir and its directory.'**
+  String get scannerInstallDir;
+
+  /// No description provided for @scannerInstallWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the scanner…'**
+  String get scannerInstallWaiting;
+
+  /// No description provided for @scannerInstallGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This code can no longer be used: it expired, or another one replaced it.'**
+  String get scannerInstallGone;
+
+  /// No description provided for @scannerInstallAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new code'**
+  String get scannerInstallAgain;
+
+  /// No description provided for @scannerInstallNoCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'No command can be made for the address {url}. The operations guide has the steps.'**
+  String scannerInstallNoCommand(String url);
+
+  /// No description provided for @scannerInstallMaintain.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the scanner or add OpenVAS'**
+  String get scannerInstallMaintain;
+
+  /// No description provided for @scannerInstallUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog\'s updates do not include the scanner. This brings it to the version of openlog on the same machine:'**
+  String get scannerInstallUpdate;
+
+  /// No description provided for @scannerInstallAddOpenvas.
+  ///
+  /// In en, this message translates to:
+  /// **'And this adds OpenVAS to it:'**
+  String get scannerInstallAddOpenvas;
+
+  /// No description provided for @scannerOptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the scanner does'**
+  String get scannerOptionsTitle;
+
+  /// No description provided for @scannerOptionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'For all scanners of the organization. What a scanner\'s environment sets wins over this page.'**
+  String get scannerOptionsDescription;
+
+  /// No description provided for @scannerOptionsNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'No scanner has this engine; the command above adds it.'**
+  String get scannerOptionsNoEngine;
+
+  /// No description provided for @scannerOptionsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests per second (Nuclei, networks)'**
+  String get scannerOptionsRate;
+
+  /// No description provided for @scannerOptionsRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 500. Fewer are gentler to your servers and take longer.'**
+  String get scannerOptionsRateHint;
+
+  /// No description provided for @scannerOptionsCt.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate log search'**
+  String get scannerOptionsCt;
+
+  /// No description provided for @scannerOptionsCtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It learns the names of your domains.'**
+  String get scannerOptionsCtHint;
+
+  /// No description provided for @scannerOptionsCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for certificates of the domains'**
+  String get scannerOptionsCertificates;
+
+  /// No description provided for @scannerOptionsToken.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub token'**
+  String get scannerOptionsToken;
+
+  /// No description provided for @scannerOptionsTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-grained and read-only. Stored encrypted, given only to scanners that were set up here, and not shown again.'**
+  String get scannerOptionsTokenHint;
+
+  /// No description provided for @scannerOptionsTokenStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored. Enter another to replace it'**
+  String get scannerOptionsTokenStored;
+
+  /// No description provided for @scannerOptionsTokenSetBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored by {email},'**
+  String scannerOptionsTokenSetBy(String email);
+
+  /// No description provided for @scannerOptionsTokenRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the stored token'**
+  String get scannerOptionsTokenRemove;
+
+  /// No description provided for @scannerOptionsTokenUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog can no longer read the stored token because OPENLOG_SECRETS_KEY changed. Enter it again.'**
+  String get scannerOptionsTokenUnreadable;
+
+  /// No description provided for @scannerOptionsTokenMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored token is for {url} only. Enter the token for the new address, or remove it.'**
+  String scannerOptionsTokenMoved(String url);
+
+  /// No description provided for @scannerOptionsNoSecretsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Set OPENLOG_SECRETS_KEY to store a token.'**
+  String get scannerOptionsNoSecretsKey;
+
+  /// No description provided for @scannerOptionsGithubUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub API'**
+  String get scannerOptionsGithubUrl;
+
+  /// No description provided for @scannerOptionsGithubUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it for a GitHub Enterprise Server: https://<host>/api/v3'**
+  String get scannerOptionsGithubUrlHint;
+
+  /// No description provided for @scannerOptionsEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has this from its environment.'**
+  String scannerOptionsEnvironment(String name);
+
+  /// No description provided for @scannerOptionsEnvironmentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has this from its environment: {value}'**
+  String scannerOptionsEnvironmentValue(String name, String value);
+
+  /// No description provided for @scannerOptionsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get scannerOptionsSave;
+
+  /// No description provided for @scannerOptionsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Scanners take it over within a minute.'**
+  String get scannerOptionsSaved;
+
+  /// No description provided for @scannerStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanner'**
+  String get scannerStatusTitle;
+
+  /// No description provided for @scannerStatusDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog-scanner is a container of its own that asks openlog for work. It is off until you set it up; openlog itself starts nothing.'**
+  String get scannerStatusDescription;
+
+  /// No description provided for @scannerStatusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No scanner yet.'**
+  String get scannerStatusNone;
+
+  /// No description provided for @scannerStatusRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Key revoked'**
+  String get scannerStatusRevoked;
+
+  /// No description provided for @scannerStatusRevokedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It can no longer ask for work. Remove it, and set it up again with a new code if you need it.'**
+  String get scannerStatusRevokedHint;
+
+  /// No description provided for @scannerStatusOwnKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses an API key that somebody created, so it does not get the GitHub token below.'**
+  String get scannerStatusOwnKey;
+
+  /// No description provided for @scannerStatusRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get scannerStatusRemove;
+
+  /// No description provided for @checksIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules of your own about your own data: a query that a host runs on its database, or a watch over who uses a database. openlog never changes a database. What a query may read is decided in the configuration of the host and by the rights of its database account.'**
+  String get checksIntro;
+
+  /// No description provided for @checksGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'How to set it up'**
+  String get checksGuide;
+
+  /// No description provided for @checksNewQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'New query'**
+  String get checksNewQuery;
+
+  /// No description provided for @checksNewWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'New database watch'**
+  String get checksNewWatch;
+
+  /// No description provided for @checksEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template, such as a balance that does not match its transactions. First let a host offer a database: custom_checks in the configuration of the infra agent.'**
+  String get checksEmptyHint;
+
+  /// No description provided for @checksSqlOnHost.
+  ///
+  /// In en, this message translates to:
+  /// **'The query is in a file on the host and is not sent to openlog.'**
+  String get checksSqlOnHost;
+
+  /// No description provided for @checksVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions'**
+  String get checksVersions;
+
+  /// No description provided for @checksVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {n}'**
+  String checksVersion(String n);
+
+  /// No description provided for @checksRestoredFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'restored from version {n}'**
+  String checksRestoredFrom(String n);
+
+  /// No description provided for @checksRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get checksRestore;
+
+  /// No description provided for @checksConfirmRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this the newest version'**
+  String get checksConfirmRestore;
+
+  /// No description provided for @checksKindsRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows that should not exist'**
+  String get checksKindsRows;
+
+  /// No description provided for @checksKindsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A number against a limit'**
+  String get checksKindsNumber;
+
+  /// No description provided for @checksKindsEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'New events'**
+  String get checksKindsEvents;
+
+  /// No description provided for @checksKindHintsRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Every row the query returns is a problem. The finding closes when the query returns nothing again.'**
+  String get checksKindHintsRows;
+
+  /// No description provided for @checksKindHintsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'The query returns one row, and its first column is compared with the limit. The finding closes when the number is fine again.'**
+  String get checksKindHintsNumber;
+
+  /// No description provided for @checksKindHintsEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Every row is something that happened and is reported once. Limit the query to new rows with {since}, such as created_at > \'{since}\' (UTC).'**
+  String checksKindHintsEvents(String since);
+
+  /// No description provided for @checksColumnHintsRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these columns leave the host, as evidence. Without any, only the number of rows does.'**
+  String get checksColumnHintsRows;
+
+  /// No description provided for @checksColumnHintsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'The first column is the number. Only these columns leave the host.'**
+  String get checksColumnHintsNumber;
+
+  /// No description provided for @checksColumnHintsEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'The first column identifies the row, such as its id. Only these columns leave the host.'**
+  String get checksColumnHintsEvents;
+
+  /// No description provided for @checksMasksNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get checksMasksNone;
+
+  /// No description provided for @checksMasksPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Last four characters'**
+  String get checksMasksPartial;
+
+  /// No description provided for @checksMasksHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Hash'**
+  String get checksMasksHash;
+
+  /// No description provided for @checksTestRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Test now'**
+  String get checksTestRun;
+
+  /// No description provided for @checksTestRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'The host is running it…'**
+  String get checksTestRunning;
+
+  /// No description provided for @checksTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Result of the test'**
+  String get checksTestTitle;
+
+  /// No description provided for @checksTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No finding is opened. Who tested which query is in the audit log.'**
+  String get checksTestHint;
+
+  /// No description provided for @checksTestExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The host did not answer. Is its infra agent running?'**
+  String get checksTestExpired;
+
+  /// No description provided for @checksFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get checksFormName;
+
+  /// No description provided for @checksFormNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It becomes the title of the findings.'**
+  String get checksFormNameHint;
+
+  /// No description provided for @checksFormId.
+  ///
+  /// In en, this message translates to:
+  /// **'Id'**
+  String get checksFormId;
+
+  /// No description provided for @checksFormIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be changed later.'**
+  String get checksFormIdHint;
+
+  /// No description provided for @checksFormTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template'**
+  String get checksFormTemplate;
+
+  /// No description provided for @checksFormTemplateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The tables are those of an invented shop. Put in your own.'**
+  String get checksFormTemplateHint;
+
+  /// No description provided for @checksFormNoTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'No template'**
+  String get checksFormNoTemplate;
+
+  /// No description provided for @checksFormDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get checksFormDatabase;
+
+  /// No description provided for @checksFormDatabaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The databases that hosts offer in their own configuration.'**
+  String get checksFormDatabaseHint;
+
+  /// No description provided for @checksFormNoHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'No host offers a database yet. Add custom_checks to the configuration of an infra agent, and approve the host in openlog.'**
+  String get checksFormNoHosts;
+
+  /// No description provided for @checksFormNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (the host does not allow queries from openlog)'**
+  String checksFormNotAllowed(String name);
+
+  /// No description provided for @checksFormKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get checksFormKind;
+
+  /// No description provided for @checksFormSql.
+  ///
+  /// In en, this message translates to:
+  /// **'Query'**
+  String get checksFormSql;
+
+  /// No description provided for @checksFormSqlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One SELECT. It runs in a read-only transaction with a time limit, as the account the host chose.'**
+  String get checksFormSqlHint;
+
+  /// No description provided for @checksFormColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns'**
+  String get checksFormColumns;
+
+  /// No description provided for @checksFormColumnName.
+  ///
+  /// In en, this message translates to:
+  /// **'Column {n}'**
+  String checksFormColumnName(String n);
+
+  /// No description provided for @checksFormRemoveColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove column {n}'**
+  String checksFormRemoveColumn(String n);
+
+  /// No description provided for @checksFormAddColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a column'**
+  String get checksFormAddColumn;
+
+  /// No description provided for @checksFormAllowedRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted rows'**
+  String get checksFormAllowedRows;
+
+  /// No description provided for @checksFormAllowedRowsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Known rows that are no problem.'**
+  String get checksFormAllowedRowsHint;
+
+  /// No description provided for @checksFormOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison'**
+  String get checksFormOperator;
+
+  /// No description provided for @checksFormThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Report when the number is'**
+  String get checksFormThreshold;
+
+  /// No description provided for @checksFormInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Every (minutes)'**
+  String get checksFormInterval;
+
+  /// No description provided for @checksFormTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Time limit (seconds)'**
+  String get checksFormTimeout;
+
+  /// No description provided for @checksFormRemediationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown with the finding.'**
+  String get checksFormRemediationHint;
+
+  /// No description provided for @checksFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get checksFormCreate;
+
+  /// No description provided for @checksFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get checksFormSave;
+
+  /// No description provided for @checksWatchIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads the audit log of the database, which has to reach openlog. Writes to sensitive tables by anybody else, changes of the schema or of rights, unexpected clients and any touch of a decoy are reported at once. The guide has the settings to copy.'**
+  String get checksWatchIntro;
+
+  /// No description provided for @checksWatchHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get checksWatchHost;
+
+  /// No description provided for @checksWatchEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get checksWatchEngine;
+
+  /// No description provided for @checksWatchDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the database'**
+  String get checksWatchDatabase;
+
+  /// No description provided for @checksWatchDatabaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As its log writes it.'**
+  String get checksWatchDatabaseHint;
+
+  /// No description provided for @checksWatchContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Container'**
+  String get checksWatchContainer;
+
+  /// No description provided for @checksWatchContainerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when the database logs to the output of a container.'**
+  String get checksWatchContainerHint;
+
+  /// No description provided for @checksWatchInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the audit settings'**
+  String get checksWatchInspect;
+
+  /// No description provided for @checksWatchInspectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent checks every five minutes that the audit is still on, through this entry of custom_checks.'**
+  String get checksWatchInspectHint;
+
+  /// No description provided for @checksWatchNoInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get checksWatchNoInspect;
+
+  /// No description provided for @checksWatchQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Report silence after (minutes)'**
+  String get checksWatchQuiet;
+
+  /// No description provided for @checksWatchQuietHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 = never.'**
+  String get checksWatchQuietHint;
+
+  /// No description provided for @checksWatchTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive tables'**
+  String get checksWatchTables;
+
+  /// No description provided for @checksWatchTablesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, with or without the schema.'**
+  String get checksWatchTablesHint;
+
+  /// No description provided for @checksWatchWriters.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may write'**
+  String get checksWatchWriters;
+
+  /// No description provided for @checksWatchWritersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'role@client, one per line. They may also change the schema. The client is an address, a network, local or *.'**
+  String get checksWatchWritersHint;
+
+  /// No description provided for @checksWatchClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may only connect'**
+  String get checksWatchClients;
+
+  /// No description provided for @checksWatchClientsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'role@client, such as backups and the account of the checks.'**
+  String get checksWatchClientsHint;
+
+  /// No description provided for @checksWatchDecoyRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy accounts'**
+  String get checksWatchDecoyRoles;
+
+  /// No description provided for @checksWatchDecoyRolesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts that exist only as bait and have no rights.'**
+  String get checksWatchDecoyRolesHint;
+
+  /// No description provided for @checksWatchDecoyTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy tables'**
+  String get checksWatchDecoyTables;
+
+  /// No description provided for @checksWatchDecoyTablesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A table per line, followed by who is expected to read it.'**
+  String get checksWatchDecoyTablesHint;
+
+  /// No description provided for @operatorActionsAllowScanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow scanning'**
+  String get operatorActionsAllowScanner;
+
+  /// No description provided for @operatorActionsAllowScannerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The organization\'s admins can then install a scanner and choose what it scans. Allow it only to organizations you trust: run a scanner in your network only for your own.'**
+  String get operatorActionsAllowScannerHint;
+
+  /// No description provided for @operatorActionsDenyScanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop allowing scanning'**
+  String get operatorActionsDenyScanner;
+
+  /// No description provided for @stepUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that it is you'**
+  String get stepUpTitle;
+
+  /// No description provided for @stepUpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This change needs your password again. After that it works for 10 minutes, on this device and in this organization only.'**
+  String get stepUpBody;
+
+  /// No description provided for @stepUpCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From your authenticator app, or a recovery code. A code works once.'**
+  String get stepUpCodeHint;
+
+  /// No description provided for @stepUpConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get stepUpConfirm;
+
+  /// No description provided for @stepUpWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not your password.'**
+  String get stepUpWrongPassword;
+
+  /// No description provided for @stepUpNeedsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has two-factor sign-in. Enter a code as well.'**
+  String get stepUpNeedsCode;
+
+  /// No description provided for @stepUpTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong tries. Wait a while, or use the web console.'**
+  String get stepUpTooMany;
+
+  /// No description provided for @stepUpCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed, so nothing was changed.'**
+  String get stepUpCancelled;
+
+  /// No description provided for @stepUpOlderServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not let the app make these changes yet. Update openlog, or use the web console.'**
+  String get stepUpOlderServer;
+
+  /// No description provided for @stepUpNoPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has no password, because you sign in with single sign-on. The app cannot confirm that it is you, so make these changes in the web console.'**
+  String get stepUpNoPassword;
+
+  /// No description provided for @stepUpActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive changes are open on this device until {time}.'**
+  String stepUpActive(String time);
+
+  /// No description provided for @stepUpEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Close them now'**
+  String get stepUpEnd;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @setupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get setupSaved;
+
+  /// No description provided for @securityRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get securityRequired;
+
+  /// No description provided for @securityTabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get securityTabSettings;
+
+  /// No description provided for @securitySettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is set up once. Most changes ask for your password.'**
+  String get securitySettingsHint;
+
+  /// No description provided for @firewallsRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String firewallsRemoveTitle(String name);
+
+  /// No description provided for @firewallsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog can no longer block addresses there.'**
+  String get firewallsRemoveBody;
+
+  /// No description provided for @firewallsUnprotectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'These can then be blocked. Save?'**
+  String get firewallsUnprotectTitle;
+
+  /// No description provided for @reviewSettingsKeyRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No finding is reviewed any more, and the key has to be entered again to go on.'**
+  String get reviewSettingsKeyRemoveBody;
+
+  /// No description provided for @scannerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning is not switched on for this organization. This installation is open to others, so its operator allows it per organization: Operator, the organization, Allow scanning.'**
+  String get scannerUnavailable;
+
+  /// No description provided for @scannerConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is connected. Now switch scanning on and add targets in the web console.'**
+  String scannerConnected(String name);
+
+  /// No description provided for @scannerLoopback.
+  ///
+  /// In en, this message translates to:
+  /// **'The app uses {url}, which another machine cannot reach. Connect the app to the address that it can, and create the code there.'**
+  String scannerLoopback(String url);
+
+  /// No description provided for @scannerStatusRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String scannerStatusRemoveTitle(String name);
+
+  /// No description provided for @scannerStatusRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its key is revoked, and a scan it is running ends. To use it again, set it up with a new code.'**
+  String get scannerStatusRemoveBody;
+
+  /// No description provided for @scannerOptionsTokenRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub is no longer scanned until a token is entered again.'**
+  String get scannerOptionsTokenRemoveBody;
+
+  /// No description provided for @addressSettingsKeyRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AbuseIPDB is no longer asked until a key is entered again.'**
+  String get addressSettingsKeyRemoveBody;
+
+  /// No description provided for @telegramOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the chat'**
+  String get telegramOpen;
+
+  /// No description provided for @checksDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this check?'**
+  String get checksDeleteTitle;
+
+  /// No description provided for @checksDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its versions and results are deleted. Its findings stay.'**
+  String get checksDeleteBody;
+
+  /// No description provided for @checksSwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on'**
+  String get checksSwitchOn;
+
+  /// No description provided for @checksColumnLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves the host as'**
+  String get checksColumnLeaves;
+
+  /// No description provided for @dmarcUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a report'**
+  String get dmarcUpload;
+
+  /// No description provided for @dmarcFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than 16 MB.'**
+  String get dmarcFileTooLarge;
+
+  /// No description provided for @scannerPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may scan'**
+  String get scannerPermissionTitle;
+
+  /// No description provided for @scannerPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For the operator: which organizations of this installation may use the scanner.'**
+  String get scannerPermissionHint;
+
+  /// No description provided for @scannerPermissionSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search organizations'**
+  String get scannerPermissionSearch;
+
+  /// No description provided for @scannerPermissionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No organization matches.'**
+  String get scannerPermissionEmpty;
+
+  /// No description provided for @scannerPermissionAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'May scan'**
+  String get scannerPermissionAllowed;
+
+  /// No description provided for @scannerPermissionReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 3 characters. The organization sees it in its audit log.'**
+  String get scannerPermissionReasonHint;
+
+  /// No description provided for @telegramSharedBot.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.'**
+  String get telegramSharedBot;
+
+  /// No description provided for @telegramOwnBotCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'In Telegram, write /newbot to @BotFather and copy the token it gives you.'**
+  String get telegramOwnBotCreate;
+
+  /// No description provided for @telegramOwnBotAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the new bot to the group that gets the notifications. In a private chat, write /start to it.'**
+  String get telegramOwnBotAdd;
+
+  /// No description provided for @telegramOwnBotToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the channel, replace the token with the one of the new bot, then link your account here.'**
+  String get telegramOwnBotToken;
+
+  /// No description provided for @expectedImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import logins'**
+  String get expectedImport;
+
+  /// No description provided for @expectedImportTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than 256 KB.'**
+  String get expectedImportTooLarge;
+
+  /// No description provided for @expectedImportLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines of user, network and host'**
+  String get expectedImportLines;
+
+  /// No description provided for @expectedImportLinesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas, semicolons, tabs or spaces. * is any. A host is named by its name or id. # begins a comment.'**
+  String get expectedImportLinesHint;
+
+  /// No description provided for @expectedImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Or choose a file'**
+  String get expectedImportFile;
+
+  /// No description provided for @expectedImportCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the lines'**
+  String get expectedImportCheck;
+
+  /// No description provided for @expectedImportSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save them'**
+  String get expectedImportSave;
+
+  /// No description provided for @expectedImportLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {line}'**
+  String expectedImportLine(String line);
+
+  /// No description provided for @expectedImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no line to import.'**
+  String get expectedImportEmpty;
+
+  /// No description provided for @expectedImportErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} line cannot be used. Nothing was saved.} other{{count} lines cannot be used. Nothing was saved.}}'**
+  String expectedImportErrors(int count);
+
+  /// No description provided for @expectedImportPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} entry will be saved:} other{{count} entries will be saved:}}'**
+  String expectedImportPreview(int count);
+
+  /// No description provided for @notifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent at once'**
+  String get notifyTitle;
+
+  /// No description provided for @notifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How severe an event has to be to be sent within a minute. What is milder waits for the daily digest. A state, such as a setting a scan found, waits for the digest unless it has just become dangerous.'**
+  String get notifyHint;
+
+  /// No description provided for @notifyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Send at once'**
+  String get notifyFrom;
+
+  /// No description provided for @notifyCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical only'**
+  String get notifyCritical;
+
+  /// No description provided for @notifyHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical and high'**
+  String get notifyHigh;
+
+  /// No description provided for @notifyMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical, high and medium'**
+  String get notifyMedium;
+
+  /// No description provided for @notifyLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything except info'**
+  String get notifyLow;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

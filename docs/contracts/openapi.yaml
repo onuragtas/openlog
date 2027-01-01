@@ -2774,6 +2774,232 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/security/rules/{id}/mode:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: setSecurityRuleMode
+      description: >-
+        Switches the strict mode of a rule with an expected_kind (security.md §4.1). In strict mode everything that is not expected is reported, one finding a day for the
+        same thing. Admin or higher; audit event security.rule.strict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [strict]
+              properties:
+                strict: { type: boolean }
+                severity: { type: string, enum: ["", critical, high, medium, low, info], description: Severity in strict mode; empty = the rule's own }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/learning:
+    get:
+      tags: [security]
+      operationId: getSecurityLearning
+      description: Which rules learn, on which hosts and until when, and which report from the start (security.md §4.1). Admin or higher.
+      parameters:
+        - { name: host_id, in: query, schema: { type: string }, description: Only this host }
+      responses:
+        "200":
+          description: State of the learning
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityLearning" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/learning/end:
+    post:
+      tags: [security]
+      operationId: endSecurityLearning
+      description: >-
+        Ends the learning now. What was seen until now is known, everything else is new. It counts for hosts that have begun to learn; one that appears later still learns.
+        Admin or higher; audit event security.learning.end.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rule_id: { type: string, description: Empty = every rule }
+                host_id: { type: string, description: Empty = every host }
+      responses:
+        "204": { description: Ended }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/learned:
+    get:
+      tags: [security]
+      operationId: listSecurityLearned
+      description: What a rule has learned or reported once, last seen first. Admin or higher.
+      parameters:
+        - { name: rule_id, in: query, required: true, schema: { type: string } }
+        - { name: host_id, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Substring of user, address, program or host, ignoring case" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Learned entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, total, has_more]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityLearnedEntry" } }
+                  total: { type: integer }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/learned/remove:
+    post:
+      tags: [security]
+      operationId: removeSecurityLearned
+      description: >-
+        Removes learned entries. The next time one is seen it is reported, also while its host still learns; a connection is reported when alerts for the outbound allowlist
+        are on, its host has learned and no rule allows it. Admin or higher; audit event security.learned.remove.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ids], properties: { ids: { type: array, minItems: 1, maxItems: 200, items: { type: string } } } }
+      responses:
+        "200":
+          description: How many there were
+          content:
+            application/json:
+              schema: { type: object, required: [removed], properties: { removed: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/expected:
+    get:
+      tags: [security]
+      operationId: listSecurityExpected
+      description: Logins and uses of sudo that an administrator expects, newest first. Admin or higher.
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [ssh_login, sudo] } }
+        - { name: state, in: query, schema: { type: string, enum: [active, ended], default: active } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Expected entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, total, has_more]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityExpectedEntry" } }
+                  total: { type: integer }
+                  has_more: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: addSecurityExpected
+      description: >-
+        Adds an expected login or use of sudo. What it covers is not reported and teaches nothing. An entry about the same replaces reason and end of the one before. Open
+        findings it covers are closed, and so is finding_id. Admin or higher; audit event security.expected.add.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/SecurityExpectable" }
+                - type: object
+                  required: [reason]
+                  properties:
+                    reason: { type: string, maxLength: 1000 }
+                    expires_at: { type: string, description: RFC 3339; empty = no end }
+                    finding_id: { type: string, description: The finding a person marked as expected }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, closed_findings]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityExpectedEntry" } }
+                  closed_findings: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/expected/import:
+    post:
+      tags: [security]
+      operationId: importSecurityExpected
+      description: >-
+        Adds expected logins from lines of user, network and host, separated by commas, semicolons, tabs or spaces. * or nothing = any, # begins a comment, a host is named
+        by its id or name. With an error in any line nothing is stored. Admin or higher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 262144 }
+                reason: { type: string, maxLength: 1000, description: Required to store }
+                expires_at: { type: string, description: RFC 3339; empty = no end }
+                dry_run: { type: boolean, default: false, description: Only says what the lines mean }
+      responses:
+        "200":
+          description: What was understood, and whether it was stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, errors, saved, closed_findings]
+                properties:
+                  entries: { type: array, items: { $ref: "#/components/schemas/SecurityExpectable" } }
+                  errors:
+                    type: array
+                    items: { type: object, required: [line, message], properties: { line: { type: integer }, message: { type: string } } }
+                  saved: { type: boolean }
+                  closed_findings: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/expected/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [security]
+      operationId: endSecurityExpected
+      description: Ends an expected entry; what it covered is reported the next time. Admin or higher; audit event security.expected.remove.
+      responses:
+        "204": { description: Ended }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/settings:
     get:
       tags: [security]
@@ -2823,7 +3049,7 @@ paths:
     put:
       tags: [security]
       operationId: updateSecurityReviewSettings
-      description: "Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent."
+      description: "Signed-in admins only, on a device after a step-up. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text; each provider has a text of its own. Audit events security.review.settings.update and security.review.consent."
       requestBody:
         required: true
         content:
@@ -2838,13 +3064,13 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "OPENLOG_SECRETS_KEY is not set, so the key cannot be stored", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "OPENLOG_SECRETS_KEY is not set, so the key cannot be stored; or the reviewer of the installation is not set up, or its operator has not allowed it for this organization", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/v1/security/review-settings/test:
     post:
       tags: [security]
       operationId: testSecurityReviewSettings
-      description: "Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one."
+      description: "Signed-in admins only, on a device after a step-up. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. With the provider own the reviewer makes the test in a few seconds: the answer says pending, and own.reviewers[].test of the settings how it ended. 429 within ten seconds of the last one."
       responses:
         "200":
           description: What the test found
@@ -2854,7 +3080,153 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: No usable key is stored, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "No usable key is stored, or no reviewer is connected", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/poll:
+    post:
+      tags: [security]
+      operationId: pollSecurityReviewer
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Says that the reviewer is there and gives it the next review when its state is ready. What it gets is recorded first (security-review.md §11). 404: the installation has no reviewer."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                version: { type: string }
+                tool: { type: string }
+                tool_version: { type: string }
+                state: { type: string, description: See SecurityReviewer.state }
+      responses:
+        "200":
+          description: Work
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [wanted, test, job]
+                properties:
+                  wanted: { type: boolean, description: "Some organization chose it. Until then it installs and starts nothing" }
+                  test: { type: boolean }
+                  job: { type: [object, "null"], additionalProperties: true, description: "id, kind (finding, question), language, system, prompt, answer_schema, questions (name, description, input_schema), deadline_at" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/test:
+    post:
+      tags: [security]
+      operationId: finishSecurityReviewerTest
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. How a test ended."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                error_code: { type: string }
+                model: { type: string }
+                milliseconds: { type: integer }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/jobs/{id}/heartbeat:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: keepSecurityReviewerJob
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. Keeps the review for a minute. 409: it is over, stop."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/jobs/{id}/ask:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: askSecurityReviewerJob
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. One question of the tool. The answer is masked, marked as data and recorded like one of a review with an API key."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                name: { type: string }
+                input: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: The answer as it was recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [text, failed]
+                properties:
+                  text: { type: string }
+                  failed: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/reviewer/jobs/{id}/finish:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: finishSecurityReviewerJob
+      security: []
+      description: "openlog-reviewer only, with OPENLOG_REVIEWER_TOKEN as the bearer token; no session and no API key can. The answer of the tool, which is checked (security-review.md §3), or the code of why there is none."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instance]
+              properties:
+                instance: { type: string }
+                answer: { type: object, additionalProperties: true }
+                error_code: { type: string, description: "signed_out, tool_limit, tool_failed, timeout, invalid_answer, refused or reviewer_gone. Nothing that the tool printed comes along" }
+                model: { type: string }
+                usage: { type: object, additionalProperties: true, description: "requests, input_tokens, cached_tokens, output_tokens as the tool says" }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/security/findings/{id}/reviews:
@@ -2965,7 +3337,7 @@ paths:
     post:
       tags: [security]
       operationId: createSecurityReviewNote
-      description: Signed-in admins only. Audit event security.review.note.create.
+      description: Signed-in admins only, on a device after a step-up. Audit event security.review.note.create.
       requestBody:
         required: true
         content:
@@ -2985,7 +3357,7 @@ paths:
     put:
       tags: [security]
       operationId: updateSecurityReviewNote
-      description: Signed-in admins only. Audit event security.review.note.update.
+      description: Signed-in admins only, on a device after a step-up. Audit event security.review.note.update.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -3006,7 +3378,7 @@ paths:
     delete:
       tags: [security]
       operationId: deleteSecurityReviewNote
-      description: Signed-in admins only. Audit event security.review.note.delete.
+      description: Signed-in admins only, on a device after a step-up. Audit event security.review.note.delete.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -3561,8 +3933,8 @@ paths:
       tags: [security]
       operationId: createSecurityBlock
       description: >-
-        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the
-        code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create.
+        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin only. In a browser with the password and the
+        code of two-factor sign-in, and an account without a password needs a sign-in of the last 10 minutes; on a device after a step-up, which stands for both. Audit event security.block.create.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockInput" } } }
@@ -3586,7 +3958,7 @@ paths:
     post:
       tags: [security]
       operationId: checkSecurityBlock
-      description: Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only.
+      description: Says whether an address may be blocked. Changes nothing. Signed-in admins only, on a device after a step-up.
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, required: [address], properties: { address: { type: string } } } } }
@@ -3630,7 +4002,7 @@ paths:
     post:
       tags: [security]
       operationId: createSecurityFirewall
-      description: Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create.
+      description: Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins only, on a device after a step-up. Audit event security.firewall.create.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
@@ -3649,7 +4021,7 @@ paths:
     put:
       tags: [security]
       operationId: setSecurityProtectedAddresses
-      description: Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update.
+      description: Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins only, on a device after a step-up. Audit event security.block.protected.update.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityProtectedAddresses" } } }
@@ -3667,7 +4039,7 @@ paths:
     put:
       tags: [security]
       operationId: updateSecurityFirewall
-      description: Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update.
+      description: Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.update.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
@@ -3686,7 +4058,7 @@ paths:
     delete:
       tags: [security]
       operationId: deleteSecurityFirewall
-      description: Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete.
+      description: Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins only, on a device after a step-up. Audit event security.firewall.delete.
       parameters:
         - { name: force, in: query, schema: { type: boolean, default: false } }
       responses:
@@ -3707,7 +4079,7 @@ paths:
     post:
       tags: [security]
       operationId: checkSecurityFirewall
-      description: Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only.
+      description: Connects to the firewall and reads the list, without changing anything. Signed-in admins only, on a device after a step-up.
       responses:
         "200":
           description: Result
@@ -3723,7 +4095,7 @@ paths:
     post:
       tags: [security]
       operationId: createSecurityFirewallToken
-      description: Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create.
+      description: Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.create.
       responses:
         "201":
           description: Firewall with feed_url
@@ -3736,7 +4108,7 @@ paths:
     delete:
       tags: [security]
       operationId: revokeSecurityFirewallToken
-      description: Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke.
+      description: Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins only, on a device after a step-up. Audit event security.firewall.token.revoke.
       responses:
         "200":
           description: Firewall
@@ -3776,7 +4148,7 @@ paths:
           description: Checks
           content:
             application/json:
-              schema: { type: object, required: [checks, can_manage], properties: { checks: { type: array, items: { $ref: "#/components/schemas/SecurityCheck" } }, can_manage: { type: boolean, description: This caller may write checks; it takes a signed-in browser session } } }
+              schema: { type: object, required: [checks, can_manage], properties: { checks: { type: array, items: { $ref: "#/components/schemas/SecurityCheck" } }, can_manage: { type: boolean, description: This caller may write checks; a device session after a step-up } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3784,7 +4156,7 @@ paths:
       tags: [security]
       operationId: createSecurityCheck
       description: >-
-        Creates a check, switched on. Signed-in admins only. Audit event security.check.create.
+        Creates a check, switched on. Signed-in admins only, on a device after a step-up. Audit event security.check.create.
       requestBody:
         required: true
         content:
@@ -3837,7 +4209,7 @@ paths:
       tags: [security]
       operationId: testSecurityCheck
       description: >-
-        Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only. Audit event security.check.test, with the query.
+        Asks a host to run a query once. No finding is opened; the answer comes within seconds and is read with getSecurityCheckTest. Signed-in admins only, on a device after a step-up. Audit event security.check.test, with the query.
       requestBody:
         required: true
         content:
@@ -3894,7 +4266,7 @@ paths:
       tags: [security]
       operationId: updateSecurityCheck
       description: >-
-        Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only. Audit event security.check.update.
+        Stores a new version. A check that is defined on its host cannot be changed here. Signed-in admins only, on a device after a step-up. Audit event security.check.update.
       requestBody:
         required: true
         content:
@@ -3915,7 +4287,7 @@ paths:
       tags: [security]
       operationId: deleteSecurityCheck
       description: >-
-        Deletes the check, its versions and its history; its findings stay. Signed-in admins only. Audit event security.check.delete.
+        Deletes the check, its versions and its history; its findings stay. Signed-in admins only, on a device after a step-up. Audit event security.check.delete.
       responses:
         "204": { description: Deleted }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -3930,7 +4302,7 @@ paths:
       tags: [security]
       operationId: setSecurityCheckEnabled
       description: >-
-        Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin. Audit events security.check.enable, .disable.
+        Switches a check on or off. Off takes security.write, from a phone or an API key too; on takes a signed-in admin, on a device after a step-up. Audit events security.check.enable, .disable.
       requestBody:
         required: true
         content:
@@ -3950,7 +4322,7 @@ paths:
       tags: [security]
       operationId: restoreSecurityCheck
       description: >-
-        Makes an old version the newest one. Signed-in admins only. Audit event security.check.restore.
+        Makes an old version the newest one. Signed-in admins only, on a device after a step-up. Audit event security.check.restore.
       requestBody:
         required: true
         content:
@@ -4185,7 +4557,7 @@ paths:
       operationId: updateSecurityScannerOptions
       description: >-
         Full replacement of what scanners take from the console; a scanner's environment wins (scanner.md §2). Without github_token the stored token stays, and an empty one
-        removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only. Audit event security.scanner.options.update.
+        removes it. A stored token is for one address: when github_api_url changes it has to be sent again. Signed-in admins only, on a device after a step-up. Audit event security.scanner.options.update.
       requestBody:
         required: true
         content:
@@ -4208,7 +4580,7 @@ paths:
       operationId: createSecurityScannerCode
       description: >-
         Creates the code a new scanner exchanges for its API key (scanner.md §9). It works once and for 30 minutes, is in this answer only, and takes the place of an unused one.
-        Signed-in admins only. Audit event security.scanner.code.create.
+        Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.create.
       responses:
         "201":
           description: Code
@@ -4226,7 +4598,7 @@ paths:
     delete:
       tags: [security]
       operationId: deleteSecurityScannerCode
-      description: Makes an unused code worthless. Signed-in admins only. Audit event security.scanner.code.delete.
+      description: Makes an unused code worthless. Signed-in admins only, on a device after a step-up. Audit event security.scanner.code.delete.
       responses:
         "204": { description: Deleted }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -4242,7 +4614,7 @@ paths:
       tags: [security]
       operationId: removeSecurityScanner
       description: >-
-        Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only. Audit events
+        Removes a scanner and revokes its API key, which ends a scan it is running. Every scanner with the same key goes. Signed-in admins only, on a device after a step-up. Audit events
         security.scanner.remove, api_key.revoke.
       responses:
         "200":
@@ -4475,7 +4847,7 @@ paths:
       operationId: createSecurityTelegramCode
       description: >-
         A code for the caller to send to the bot of a channel, which links the Telegram account it comes from to them. It works once, within 10 minutes, and
-        replaces an earlier one. Signed-in people only. Admin or higher.
+        replaces an earlier one. Signed-in people only, on a device after a step-up. Admin or higher.
       requestBody:
         required: true
         content:
@@ -6801,7 +7173,8 @@ paths:
         membership role, **except** that every operation marked user-only is refused whatever that role is:
         members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
         own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-        access. It needs no `X-CSRF-Token`.
+        access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
+        `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
 
         Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
         than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -6877,6 +7250,50 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         "503": { $ref: "#/components/responses/Unavailable" }
+
+  /api/v1/auth/device/elevation:
+    post:
+      tags: [auth]
+      operationId: elevateDevice
+      summary: Prove again who holds this device (step-up, D-181)
+      description: |
+        Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
+        `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
+        prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
+        endpoint and refuse those operations to every device.
+
+        `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
+        without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password }
+                code: { type: string, description: The six digits of the authenticator app or a recovery code. Each works once. }
+      responses:
+        "200":
+          description: Elevated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StepUp" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      tags: [auth]
+      operationId: endDeviceElevation
+      description: Ends the elevation of this device session now. Doing it again changes nothing. Audit event device.elevation_end.
+      responses:
+        "204": { description: Ended }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /api/v1/auth/signup:
     post:
@@ -10700,7 +11117,7 @@ paths:
     get:
       tags: [operator]
       operationId: listOperatorOrgs
-      summary: Organizations of the installation (superadmin)
+      summary: Organizations of the installation (superadmin; on a device after a step-up)
       parameters:
         - { name: q, in: query, description: Name, tenant id, organization id or member e-mail substring, schema: { type: string } }
         - { name: plan, in: query, description: Effective plan id, schema: { type: string } }
@@ -10787,7 +11204,7 @@ paths:
     post:
       tags: [operator]
       operationId: allowOrgScanner
-      summary: Let the organization scan although the installation is open to others (audit org.scanner.allow)
+      summary: Let the organization scan although the installation is open to others (superadmin, on a device after a step-up; audit org.scanner.allow)
       requestBody:
         required: true
         content:
@@ -10810,6 +11227,50 @@ paths:
       tags: [operator]
       operationId: denyOrgScanner
       summary: End that (audit org.scanner.deny)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorReason" }
+      responses:
+        "200":
+          description: Lifecycle state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgLifecycle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/operator/orgs/{org}/allow-reviewer:
+    parameters:
+      - { name: org, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [operator]
+      operationId: allowOrgReviewer
+      summary: Let the organization use the installation's openlog-reviewer, which works with the operator's own account (superadmin, on a device after a step-up; audit org.reviewer.allow)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorReason" }
+      responses:
+        "200":
+          description: Lifecycle state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgLifecycle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/operator/orgs/{org}/deny-reviewer:
+    parameters:
+      - { name: org, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [operator]
+      operationId: denyOrgReviewer
+      summary: End that (superadmin, on a device after a step-up; audit org.reviewer.deny)
       requestBody:
         required: true
         content:
@@ -11823,6 +12284,11 @@ components:
               type: array
               description: What is known about the addresses in the finding now (security.md §13). Missing from older servers
               items: { $ref: "#/components/schemas/SecurityAddress" }
+            expectable:
+              description: The entry "this is expected" would add, from the newest sample; null = not something that can be expected. Missing from older servers
+              oneOf:
+                - { $ref: "#/components/schemas/SecurityExpectable" }
+                - { type: "null" }
     SecurityHistoryEntry:
       type: object
       required: [at, kind, actor_email, actor_api_key_name, note, details]
@@ -12020,6 +12486,9 @@ components:
         builtin: { type: boolean }
         enabled: { type: boolean }
         learn_days: { type: integer, description: "0 = the rule does not learn" }
+        expected_kind: { type: string, description: "ssh_login or sudo: expected entries of this kind apply to the rule, and it has a strict mode; empty = neither. Missing from older servers" }
+        strict: { type: boolean, description: "Everything that is not expected is reported, without learning. Missing from older servers" }
+        strict_severity: { type: string, description: "Severity in strict mode; empty = the rule's own. Missing from older servers" }
         references: { type: array, items: { type: string } }
         false_positives: { type: array, items: { type: string } }
         source: { type: string }
@@ -12225,6 +12694,10 @@ components:
         digest_enabled: { type: boolean }
         digest_hour: { type: integer, minimum: 0, maximum: 23 }
         digest_timezone: { type: string, description: Time zone of the digest and of the times in every security message }
+        notify_severity:
+          type: string
+          enum: [critical, high, medium, low]
+          description: The mildest severity of an event that is sent at once, high until it is changed; milder ones wait for the digest. Missing from older servers; a request without it keeps the stored one
     SecurityReviewVerdict: { type: string, enum: ["", attack, suspicious, likely_authorized, false_positive, unclear], description: Empty until the review is done }
     SecurityReviewNoteScope: { type: string, enum: [organization, host, rule, address] }
     SecurityReviewModel:
@@ -12256,6 +12729,43 @@ components:
         models: { type: array, items: { $ref: "#/components/schemas/SecurityReviewModel" }, description: The default first }
         secrets_configured: { type: boolean, description: OPENLOG_SECRETS_KEY is set }
         gateway: { type: boolean, description: The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) }
+        provider: { type: string, description: "Who makes the reviews: api (openlog with the organization's Anthropic API key) or own (openlog-reviewer of the installation, security-review.md §11). Missing from older servers" }
+        own: { $ref: "#/components/schemas/SecurityOwnReviewer" }
+    SecurityOwnReviewer:
+      type: object
+      description: The reviewer of the installation as this organization sees it. Missing from older servers
+      required: [set_up, available, problem, reviewers, consent_version, required_consent_version, consent_email, consent_at]
+      properties:
+        set_up: { type: boolean, description: "False: the installation has none, because OPENLOG_REVIEWER_TOKEN is empty" }
+        available: { type: boolean, description: "This organization may choose it: it is the only one of an installation that is not open to others, or the operator allowed it" }
+        problem: { type: string, description: "Why it cannot be asked now: no_reviewer, or the state of the reviewer; empty = it can" }
+        reviewers: { type: array, items: { $ref: "#/components/schemas/SecurityReviewer" }, description: The one seen last first; empty while available is false }
+        consent_version: { type: integer, description: The version of the text for an own reviewer that somebody agreed to; 0 = nobody did }
+        required_consent_version: { type: integer }
+        consent_email: { type: string }
+        consent_at: { type: [string, "null"], format: date-time }
+    SecurityReviewer:
+      type: object
+      required: [instance, version, tool, tool_version, state, connected, last_seen_at, last_job_at, test]
+      properties:
+        instance: { type: string, description: "Its name; the id of the container or the name of the pod unless OPENLOG_REVIEWER_INSTANCE says otherwise" }
+        version: { type: string }
+        tool: { type: string, description: claude-code or command }
+        tool_version: { type: string, description: Empty = not installed }
+        state: { type: string, description: "ready, idle (nobody chose it), not_installed, installing, install_failed, signed_out, tool_failed or busy_machine (it waits until the machine has less to do)" }
+        connected: { type: boolean }
+        last_seen_at: { type: string, format: date-time }
+        last_job_at: { type: [string, "null"], format: date-time }
+        test:
+          type: [object, "null"]
+          required: [requested_at, finished_at, ok, error_code, model, milliseconds]
+          properties:
+            requested_at: { type: string, format: date-time }
+            finished_at: { type: [string, "null"], format: date-time }
+            ok: { type: boolean }
+            error_code: { type: string, description: A state or a SecurityReview.error_code }
+            model: { type: string }
+            milliseconds: { type: integer }
     SecurityReviewSettingsInput:
       type: object
       required: [enabled, automatic, model, language, daily_limit]
@@ -12268,11 +12778,13 @@ components:
         daily_limit: { type: integer, minimum: 1, maximum: 500 }
         api_key: { type: string, description: Write-only. Missing = unchanged, empty = removed }
         consent_version: { type: integer, description: The version of the text that the person agrees to with this request }
+        provider: { type: string, description: "api or own; missing = unchanged" }
     SecurityReviewTest:
       type: object
       required: [ok, model, milliseconds, error_code, error]
       properties:
         ok: { type: boolean }
+        pending: { type: boolean, description: A reviewer makes the test; the settings say how it ended. Missing from older servers }
         model: { type: string }
         milliseconds: { type: integer }
         error_code: { type: string, description: See SecurityReview.error_code }
@@ -12390,6 +12902,7 @@ components:
       required: [active, used_today, daily_limit, reviews, notes]
       properties:
         active: { type: boolean, description: A review can be asked for }
+        problem: { type: string, description: "With an own reviewer: why nobody would take a review now, as SecurityOwnReviewer.problem. Missing from older servers" }
         used_today: { type: integer }
         daily_limit: { type: integer }
         reviews: { type: array, items: { $ref: "#/components/schemas/SecurityReview" }, description: Newest first }
@@ -13291,6 +13804,114 @@ components:
         note: { type: string }
         sent_by: { type: string }
         artifacts: { type: integer, description: "Only in the list of builds" }
+    SecurityExpectable:
+      type: object
+      required: [kind]
+      description: What an expected entry compares. Empty = any
+      properties:
+        kind: { type: string, enum: [ssh_login, sudo] }
+        host_id: { type: string, maxLength: 256 }
+        host_name: { type: string, readOnly: true }
+        user: { type: string, maxLength: 256, description: "Required for sudo; an SSH login needs a user or a network" }
+        network: { type: string, description: "ssh_login: an address or a network such as 192.0.2.0/24" }
+        target_user: { type: string, maxLength: 256, description: "sudo: who the command runs as" }
+        command: { type: string, maxLength: 1024, description: "sudo: the whole command line with the full path; * is any text, as in /usr/bin/apt-get *" }
+    SecurityExpectedEntry:
+      allOf:
+        - { $ref: "#/components/schemas/SecurityExpectable" }
+        - type: object
+          required: [id, host_id, host_name, user, network, target_user, command, reason, origin, created_by_email, created_at, expires_at, ended_at, last_used_at]
+          properties:
+            id: { type: string }
+            host_id: { type: string }
+            host_name: { type: string }
+            user: { type: string }
+            network: { type: string }
+            target_user: { type: string }
+            command: { type: string }
+            reason: { type: string }
+            origin: { type: string, enum: [manual, finding, import] }
+            created_by_email: { type: string }
+            created_at: { type: string, format: date-time }
+            expires_at: { type: [string, "null"], format: date-time }
+            ended_at: { type: [string, "null"], format: date-time, description: When a person ended it }
+            last_used_at: { type: [string, "null"], format: date-time, description: When it last covered something }
+    SecurityLearnedEntry:
+      type: object
+      required: [id, rule_id, host_id, host_name, value, user, source, target_user, program, destination, port, tool, first_seen_at, last_seen_at, occurrences, reported, expected]
+      properties:
+        id: { type: string, description: Names the entry for /security/learned/remove }
+        rule_id: { type: string }
+        host_id: { type: string }
+        host_name: { type: string }
+        value: { type: string, description: What the rule compares }
+        user: { type: string, description: "SSH logins and sudo; empty = an older version learned it without the user" }
+        source: { type: string, description: "SSH logins: the address, or the /64 of an IPv6 one" }
+        target_user: { type: string, description: "sudo: who the command ran as" }
+        program: { type: string, description: Connections }
+        destination: { type: string }
+        port: { type: integer }
+        tool: { type: string }
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        occurrences: { type: integer, format: int64, description: "How often at least; 0 = not counted, because an older version saw it" }
+        reported: { type: boolean, description: It raised a finding when it was new and is known since }
+        expected: { type: boolean, description: "An expected entry, or for a connection the allowlist, covers it" }
+    SecurityLearningHost:
+      type: object
+      required: [host_id, host_name, rules]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        rules:
+          type: array
+          items:
+            type: object
+            required: [rule_id, since, until, learning, ended_early]
+            properties:
+              rule_id: { type: string }
+              since: { type: string, format: date-time }
+              until: { type: string, format: date-time }
+              learning: { type: boolean }
+              ended_early: { type: boolean, description: A person ended it before its time }
+    SecurityLearning:
+      type: object
+      required: [rules, hosts, immediate, hosts_without_log]
+      properties:
+        rules:
+          type: array
+          description: The switched-on rules that learn
+          items:
+            type: object
+            required: [rule_id, title, severity, days, expected_kind, strict, reports, hosts_learning, hosts_learned, next_until, last_until]
+            properties:
+              rule_id: { type: string }
+              title: { type: string }
+              severity: { type: string, description: In strict mode the one chosen for it }
+              days: { type: integer }
+              expected_kind: { type: string }
+              strict: { type: boolean, description: "It reports everything that is not expected, learning or not" }
+              reports: { type: boolean, description: "false = it reports nothing whatever it sees: alerts for the outbound allowlist are off" }
+              hosts_learning: { type: integer }
+              hosts_learned: { type: integer }
+              next_until: { type: [string, "null"], format: date-time, description: When the first host that learns is done }
+              last_until: { type: [string, "null"], format: date-time, description: When the last one is }
+        hosts: { type: array, maxItems: 2000, items: { $ref: "#/components/schemas/SecurityLearningHost" } }
+        immediate:
+          type: array
+          description: The switched-on rules that report from the start, most severe first
+          items:
+            type: object
+            required: [rule_id, title, severity, category]
+            properties:
+              rule_id: { type: string }
+              title: { type: string }
+              severity: { type: string }
+              category: { type: string }
+        hosts_without_log:
+          type: array
+          description: Hosts whose agent reported within a day and that send no system log. No rule over the log sees anything there
+          items: { $ref: "#/components/schemas/SecurityLearningHost" }
     SecurityOutboundRuleInput:
       type: object
       required: [program, destination, port, decision]
@@ -13950,8 +14571,9 @@ components:
       type: object
       required: [operator, saas_mode]
       properties:
-        operator: { type: boolean }
+        operator: { type: boolean, description: False for a device session, which has no operator console }
         saas_mode: { type: boolean }
+        scanner_permission: { type: boolean, description: "The caller may list organizations and allow them the scanner; a device session after a step-up. Missing from older servers." }
 
     OperatorReason:
       type: object
@@ -13991,6 +14613,7 @@ components:
         quota_level: { type: string, enum: [ok, warning, exceeded] }
         last_ingest_at: { type: string, format: date-time, nullable: true, description: Latest license key use }
         open_flags: { type: integer }
+        scanner_allowed: { type: boolean, description: The organization may use openlog-scanner although the installation is open to others. Missing from older servers. }
 
     OperatorOrgList:
       type: object
@@ -14054,6 +14677,7 @@ components:
         support_access_until: { type: string, format: date-time, nullable: true }
         support_access_granted_at: { type: string, format: date-time, nullable: true }
         scanner_allowed: { type: boolean, description: The organization may use openlog-scanner although the installation is open to others. Missing from older servers }
+        reviewer_allowed: { type: boolean, description: The organization may use the installation's openlog-reviewer. Missing from older servers }
 
     SupportSession:
       type: object
@@ -14181,7 +14805,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong]
+              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong, step_up_required, wrong_password]
             message: { type: string }
             retryable:
               type: boolean
@@ -16202,10 +16826,11 @@ components:
         id: { type: string }
         action:
           type: string
-          enum: [update, reboot, update_reboot, remove_kernel, subscription, no_fix]
+          enum: [update, remove, reboot, update_reboot, remove_kernel, subscription, no_fix]
           description: >-
             reboot: the fixed kernel is installed and not running. update_reboot: it is not installed yet. remove_kernel: only kernels that
-            do not run have the flaws. subscription and no_fix are listed as work only when the flaw is exploited.
+            do not run have the flaws. remove: the distribution builds the newer version of the source without these packages, so no update
+            will come. A value a client does not know is to be shown by its package and commands. subscription and no_fix are listed as work only when the flaw is exploited.
         reason:
           type: string
           enum: [exploited, exposed, critical, high, medium, low, none]
@@ -16226,6 +16851,29 @@ components:
         exposed: { $ref: "#/components/schemas/VulnAnswer" }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         commands: { type: array, items: { type: string }, description: Shell commands to copy. openlog never runs them. }
+        packages: { type: array, items: { type: string }, description: "The installed packages the commands are about, at most 40. Missing from older servers." }
+        dropped_in: { type: string, description: "Of remove: the version of the source that is built without them, '' otherwise. Missing from older servers." }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/VulnWorkNote" }
+          description: Why the commands may change nothing, and what to do then. Missing from older servers.
+    VulnBlocked:
+      type: string
+      enum: [held, not_offered, others_fixed, dropped, check, kept_back, ""]
+      description: >-
+        Why an update changes nothing. held: the package is on hold. not_offered: the host's repositories did not have the fix when it last
+        read their lists. others_fixed: another package of the source has the fix on the host, so this one is either no longer built or was
+        left out. dropped: the distribution no longer builds it. check and kept_back are only in notes, and general advice. '' when nothing
+        is known to be in the way.
+    VulnWorkNote:
+      type: object
+      required: [reason, packages, hosts, version, commands]
+      properties:
+        reason: { $ref: "#/components/schemas/VulnBlocked" }
+        packages: { type: array, items: { type: string } }
+        hosts: { type: integer, format: int64, description: "Hosts it was seen on, 0 for general advice" }
+        version: { type: string, description: "Of not_offered: the newest version the repositories have, '' when it is the installed one or differs between hosts" }
+        commands: { type: array, items: { type: string }, description: Shell commands to copy }
     VulnWorkHost:
       type: object
       required: [host_id, host_name, version, fixed_in, vulnerabilities, running, exposed, evidence]
@@ -16238,6 +16886,7 @@ components:
         running: { $ref: "#/components/schemas/VulnAnswer" }
         exposed: { $ref: "#/components/schemas/VulnAnswer" }
         evidence: { type: string }
+        blocked: { $ref: "#/components/schemas/VulnBlocked", description: Missing from older servers }
     VulnWorkVulnerability:
       type: object
       required: [vuln_id, cve, severity, score, summary, hosts]
@@ -16295,7 +16944,7 @@ components:
         package: { type: string, description: "The source package, which is what the advisory names and one upgrade replaces" }
         packages: { type: array, items: { type: string }, description: The installed packages built from it that are affected. Older servers do not send it. }
         version: { type: string, description: The version the host has installed }
-        fixed_in: { type: string, description: "The version that resolves it and that this host can install, '' without one" }
+        fixed_in: { type: string, description: "The version that resolves it, as published for this host's release, '' without one. blocked says when the host cannot just install it" }
         fix_state:
           type: string
           enum: ["available", "subscription", "wont_fix", "none", ""]
@@ -16304,6 +16953,8 @@ components:
             the distribution says it will not fix it. none: none is published, and whether one will come is not known.
         subscription: { type: string, description: "What the fix needs (Ubuntu Pro, SUSE LTSS), '' otherwise" }
         subscription_fix: { type: string, description: "The version subscribers get, '' otherwise" }
+        blocked: { $ref: "#/components/schemas/VulnBlocked", description: Missing from older servers }
+        offered: { type: string, description: "With blocked: the newest version the host's repositories have, '' when that is not newer than the installed one. Missing from older servers." }
         summary: { type: string }
         first_seen: { $ref: "#/components/schemas/Timestamp" }
         last_seen: { $ref: "#/components/schemas/Timestamp" }
@@ -18242,7 +18893,7 @@ components:
             type: object
             required: [name, status, started_at]
             properties:
-              name: { type: string, description: "backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, cleanup, contract-migrate, self-update (Compose, D-120)" }
+              name: { type: string, description: "backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, followers, cleanup, contract-migrate, self-update (Compose, D-120)" }
               status: { type: string, enum: [running, ok, failed] }
               detail: { type: string }
               started_at: { type: string, format: date-time }
@@ -18358,6 +19009,17 @@ components:
         password: { type: string }
         code: { type: string, description: The six digits of the authenticator app or a recovery code }
 
+    StepUp:
+      type: object
+      required: [available, elevated_until]
+      properties:
+        available: { type: boolean, description: The account has a password to confirm with. Without one the person uses the web console. }
+        elevated_until:
+          description: Until when this device session may do the operations that need a step-up in this organization; null = not now.
+          oneOf:
+            - { $ref: "#/components/schemas/Timestamp" }
+            - { type: "null" }
+
     Me:
       type: object
       required: [auth, user, api_key, organization, role, organizations, csrf_token]
@@ -18399,6 +19061,9 @@ components:
                 available: { type: boolean, description: It can be set up. The server has OPENLOG_SECRETS_KEY and the account a password. }
                 recovery_codes_left: { type: integer }
             - { type: "null" }
+        step_up:
+          description: Only in the answer to a device session. Missing from older servers, which refuse a device what would need it.
+          $ref: "#/components/schemas/StepUp"
         csrf_token:
           type: [string, "null"]
           description: Send as X-CSRF-Token on mutating cookie-authenticated requests. Null for API keys and for device sessions, which authenticate with a bearer token and need none.

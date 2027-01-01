@@ -100,7 +100,7 @@ The first line is a network of the proxy. The second expects everybody on port 2
 
 When the sensor sees something critical, such as a shell connected to the network, it writes down at once what runs, who is connected, who signed in and which files changed in temporary and web directories. You find it on the page of the finding, under **The host at that moment**, for 30 days.
 
-Severe findings are sent to your alert channels at once, the rest in the daily digest ([how](../contracts/security.md)).
+Severe findings are sent to your alert channels at once, the rest in the daily digest ([how](../contracts/security.md)). You can look at what was learned and end the learning earlier under **Security → Learning** ([how](expected-logins.md)).
 
 ## When something changes on purpose
 

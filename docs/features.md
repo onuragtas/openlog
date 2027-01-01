@@ -389,6 +389,10 @@ The packages your hosts already report, matched against published advisories, as
 whose kernel needs an update, a reboot or a clean-up. First comes what is exploited in the wild (CISA's KEV catalog), then what runs and is open to the network, then
 critical and high. Open a row for the hosts, the CVEs, what the answer rests on and a command to copy; openlog never runs it.
 
+Sometimes the update does nothing, and the row says why where it can tell. A package that the distribution **no longer builds** never gets a fix, so the work is to
+remove it: the first command only shows what would go with it. A package can also be on hold, or the host's repositories may not have the fix yet. This takes the infra agent's
+reading of apt's package lists on Debian and Ubuntu; elsewhere the row has a command that shows what the repositories offer.
+
 What you can't act on now is a number below the list that you can open: no fix yet, a fix for subscribers only, old kernels that do not run, and medium or low. An
 exploited flaw is always listed, even without a fix. Hosts openlog cannot check are listed as not covered rather than as clean. **Every CVE** is the list with one row
 per advisory, with EPSS and a search by package or CVE.
@@ -499,7 +503,7 @@ A stolen license key is then not enough to report for one of your hosts. It star
 
 Rules over the system logs of your hosts find logins from new addresses, guessed passwords, unexpected sudo, new privileged accounts, cleared logs and
 suspicious commands. Results of your own scanners come in over the API, as SARIF or JSON. Every finding has a severity, a fix target, an owner and a history;
-accepting a risk always has an end date. Resolving several at once asks first and can be undone. Severe events reach your alert channels within a minute, critical ones at once, the rest once a day. Admins and owners only. The hosts must send
+accepting a risk always has an end date. Resolving several at once asks first and can be undone. Severe events reach your alert channels within a minute, critical ones at once, the rest once a day; you choose what counts as severe. Admins and owners only. The hosts must send
 their journal or `auth.log`/`secure`, which the infra agent does when `logs.journald.enabled` is on. See [Security findings](contracts/security.md).
 
 A finding says what openlog knew when it opened: the command, what started it, the container or service, the user and where they logged in from. For a public address it adds the name, network and country, whether it is one of your hosts, and whether it is
@@ -510,11 +514,14 @@ on a public list of bad addresses. Findings that share an address, a file, or a 
 schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. It is set up with one command from the console and gets its own API key that nobody sees. See
 [Security scanner](operations/scanner.md).
 
-**Review with AI** asks Claude to look at a finding: what happened before and after it on the host, whether the address was seen elsewhere, what was decided earlier. You get a verdict, the reasons with the check
-behind each, and what to do. It is off by default, uses your own Anthropic API key, only reads, and never changes a finding. In Telegram a button asks for a review, and `/ask` answers questions such as "who logged in to web-1 last night?". See [Review findings with AI](operations/security-review.md).
+**Review with AI** asks an AI to look at a finding: what happened before and after it on the host, whether the address was seen elsewhere, what was decided earlier. You get a verdict, the reasons with the check
+behind each, and what to do. It is off by default, only reads, and never changes a finding. It uses your own Anthropic API key, or a reviewer next to openlog that starts a tool you signed in to yourself. In Telegram a button asks for a review, and `/ask` answers questions such as "who logged in to web-1 last night?". See [Review findings with AI](operations/security-review.md).
 
 **Block address** on a finding blocks the address at your firewall for an hour up to 7 days: through a list the firewall fetches, pfSense or Cloudflare. A person approves each block with their password; openlog never blocks by itself and never acts on a host. Your own
 addresses, big proxies and what you protect are refused. Off until you set up a firewall. See [Block an address at the firewall](operations/blocking.md).
+
+**Learning and expected logins:** three rules learn for 7 days what is normal on a host. The console says so, shows what they learned, and lets you end it. Mark logins and uses of `sudo` as expected, one by one or from a list, and in strict mode everything else is reported. See
+[Who logs in, and what you expect](guide/expected-logins.md).
 
 **Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
 nothing watches says "Not monitored". "3 open" leads to the three.

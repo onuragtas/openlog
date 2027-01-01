@@ -389,6 +389,11 @@ func (e *Engine) sweep(ctx context.Context, ev *evaluation, st, next *stream, no
 	case now.Sub(st.LastRecentSweep) < recentSweep:
 		return nil
 	}
+	if st.Name == StreamBuiltin {
+		if err := e.noteHosts(ctx, st, now); err != nil {
+			e.o.Log.Warn("cannot note since when hosts send their log", "org_id", st.OrgID, "err", err) // late logs must not wait for it
+		}
+	}
 	// Only whole steps that the live scan has passed, and nothing from before the rules were switched on.
 	to := next.Cursor.Add(-scanOverlap).Truncate(bucketStep)
 	from := later(now.Add(-horizon), st.StartedAt).Truncate(bucketStep)
@@ -442,6 +447,8 @@ type evaluation struct {
 	span     time.Duration // the longest correlation
 	// activated is when each learning rule was switched on for this organization.
 	activated map[string]time.Time
+	// knows is what is expected, which rules are strict and where a person ended the learning (learning.go).
+	knows *knowledge
 	// watch is set for the stream of the database watches, whose lines are read by database_watch.go.
 	watch *watchRun
 }
@@ -463,7 +470,10 @@ func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
 	slices.Sort(ev.keywords)
 	ev.keywords = slices.Compact(ev.keywords)
 	var err error
-	ev.activated, err = ev.e.store.learningSince(ctx, ev.st.OrgID, learning, activation)
+	if ev.activated, err = ev.e.store.learningSince(ctx, ev.st.OrgID, learning, activation); err != nil || len(learning) == 0 {
+		return err
+	}
+	ev.knows, err = ev.e.store.knowledge(ctx, ev.st.OrgID)
 	return err
 }
 
@@ -505,6 +515,8 @@ type hit struct {
 	rule   *Rule
 	event  *Event
 	fields map[string]string
+	// lapsed is when the last entry that expected this had ended; zero = there was none.
+	lapsed time.Time
 }
 
 // apply evaluates one page and stores what it found.
@@ -525,7 +537,7 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 		e.listed = listed
 		for _, r := range ev.rules {
 			if fields, ok := r.Match(&e); ok {
-				hits = append(hits, hit{r, &e, fields})
+				hits = append(hits, hit{rule: r, event: &e, fields: fields})
 			}
 		}
 	}
@@ -539,13 +551,25 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 	if hits, err = ev.correlate(ctx, hits, guard); err != nil || len(hits) == 0 {
 		return err
 	}
+	hits, used := ev.unexpected(hits)
+	if err := ev.e.store.saveExpectedUse(ctx, used); err != nil {
+		return err
+	}
 	learned, err := ev.learn(ctx, hits)
 	if err != nil {
 		return err
 	}
 	obs := make([]Observation, 0, len(hits))
 	for _, h := range hits {
-		if h.rule.Learn != nil && !learned.isNew(h) && !learned.reported(h) {
+		if strict := ev.strict(h); strict != nil {
+			o := h.observation()
+			h.makeStrict(&o, strict)
+			o.NoReopen = !learned.isNew(h)
+			o.HostVerified = h.event.Verified
+			obs = append(obs, o)
+			continue
+		}
+		if h.rule.Learn != nil && !learned.isNew(h) && (!learned.reported(h) || learned.beforeRemoval(h)) {
 			continue
 		}
 		o := h.observation()
@@ -558,7 +582,38 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 		return err
 	}
 	// After the findings: a crash in between repeats them, which changes nothing. The other way round it would lose them.
-	return ev.e.store.saveBaselines(ctx, ev.st.OrgID, learned.updates)
+	return ev.e.store.saveBaselines(ctx, ev.st.OrgID, learned.updates, learned.itemUpdates)
+}
+
+// unexpected leaves out what an administrator expects, and says when each entry was last used.
+func (ev *evaluation) unexpected(hits []hit) ([]hit, map[string]time.Time) {
+	out, used := make([]hit, 0, len(hits)), map[string]time.Time{}
+	for _, h := range hits {
+		if h.rule.Expected != nil {
+			id, lapsed := ev.knows.expected.find(h.fact(), h.event.At)
+			if id != "" {
+				used[id] = later(used[id], h.event.At)
+				continue
+			}
+			h.lapsed = lapsed
+		}
+		out = append(out, h)
+	}
+	return out, used
+}
+
+func (ev *evaluation) strict(h hit) *strictMode {
+	if h.rule.Expected == nil {
+		return nil
+	}
+	return ev.knows.strictFor(h.rule, h.event.At)
+}
+
+// makeStrict turns what the rule would say about a new value into what it says in strict mode: one finding a day for the same thing.
+func (h *hit) makeStrict(o *Observation, m *strictMode) {
+	o.Title = fill(h.rule.Expected.FindingTitle, h.fields)
+	o.Item = Clean(o.Item, 900) + " on " + h.event.At.UTC().Format(time.DateOnly)
+	o.Severity = orDefault(m.severity, o.Severity)
 }
 
 func (ev *evaluation) observe(ctx context.Context, obs []Observation) error {
@@ -723,6 +778,17 @@ type baselineKey struct{ rule, host, value string }
 type baseline struct {
 	first, last time.Time
 	reported    bool
+	forgotten   *time.Time // a person removed it (learning.go)
+}
+
+// seen is b after it was seen once more.
+func (b baseline) seen(known bool, at time.Time, reported bool) baseline {
+	if !known || at.Before(b.first) {
+		b.first = at
+	}
+	b.last = later(b.last, at)
+	b.reported = b.reported || reported
+	return b
 }
 
 // learnResult says what the learning rules know after a page.
@@ -730,11 +796,24 @@ type learnResult struct {
 	fresh   map[*Event]map[string]bool // hits whose value is new, by rule
 	known   map[baselineKey]baseline
 	updates map[baselineKey]baseline
+	// items are who stands behind the values.
+	items, itemUpdates map[itemKey]learnedItem
 }
 
 func (l *learnResult) isNew(h hit) bool { return l.fresh[h.event][h.rule.ID] }
 func (l *learnResult) reported(h hit) bool {
 	return l.known[h.baselineKey()].reported
+}
+
+// beforeRemoval reports whether the hit is from before a person removed its value. Logs are read more than once, and what was known then does not
+// belong to the finding about what came after.
+func (l *learnResult) beforeRemoval(h hit) bool {
+	for _, at := range []*time.Time{l.known[h.baselineKey()].forgotten, l.items[h.itemKey()].forgotten} {
+		if at != nil && h.event.At.Before(*at) {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *hit) baselineKey() baselineKey {
@@ -743,15 +822,17 @@ func (h *hit) baselineKey() baselineKey {
 
 // learn decides for every hit of a learning rule whether its value is known, still being learned or new.
 func (ev *evaluation) learn(ctx context.Context, hits []hit) (*learnResult, error) {
-	res := &learnResult{fresh: map[*Event]map[string]bool{}, known: map[baselineKey]baseline{}, updates: map[baselineKey]baseline{}}
+	res := &learnResult{fresh: map[*Event]map[string]bool{}, known: map[baselineKey]baseline{}, updates: map[baselineKey]baseline{},
+		itemUpdates: map[itemKey]learnedItem{}}
 	var (
 		hosts []string
 		keys  []baselineKey
+		items []itemKey
 	)
 	for i := range hits {
 		if hits[i].rule.Learn != nil {
 			hosts = append(hosts, hits[i].event.HostID)
-			keys = append(keys, hits[i].baselineKey())
+			keys, items = append(keys, hits[i].baselineKey()), append(items, hits[i].itemKey())
 		}
 	}
 	if len(keys) == 0 {
@@ -766,6 +847,9 @@ func (ev *evaluation) learn(ctx context.Context, hits []hit) (*learnResult, erro
 	if res.known, err = ev.e.store.baselines(ctx, ev.st.OrgID, keys); err != nil {
 		return nil, err
 	}
+	if res.items, err = ev.e.store.learnedItems(ctx, ev.st.OrgID, items); err != nil {
+		return nil, err
+	}
 	bound, err := ev.e.store.boundHosts(ctx, ev.st.OrgID, hosts)
 	if err != nil {
 		return nil, err
@@ -778,28 +862,41 @@ func (ev *evaluation) learn(ctx context.Context, hits []hit) (*learnResult, erro
 	}
 	slices.SortStableFunc(ordered, func(a, b hit) int { return a.event.At.Compare(b.event.At) })
 	for _, h := range ordered {
-		k := h.baselineKey()
-		b, ok := res.known[k]
-		if !ok {
-			learnedAt := later(since[h.event.HostID], ev.activated[h.rule.ID]).Add(time.Duration(h.rule.Learn.Days) * 24 * time.Hour)
-			b = baseline{first: h.event.At, last: h.event.At, reported: !h.event.At.Before(learnedAt)}
-			if b.reported {
+		at := h.event.At
+		ik := h.itemKey()
+		k := ik.baselineKey
+		b, hasValue := res.known[k]
+		x, hasItem := res.items[ik]
+		// Known is what was seen with this item, or with this value by somebody else, unless a person removed it or it was expected until it no
+		// longer was: then the next one is new, also while the host learns.
+		removed := hasValue && b.forgottenAt(at) || hasItem && x.forgottenAt(at)
+		itemKnown := hasItem && !x.forgottenAt(at) && !x.last.Before(h.lapsed)
+		valueKnown := hasValue && !removed && h.lapsed.IsZero()
+		fresh := !itemKnown && !valueKnown
+		report := false
+		if fresh {
+			until, _ := ev.knows.ends.until(h.rule.ID, h.event.HostID, later(since[h.event.HostID], ev.activated[h.rule.ID]), time.Duration(h.rule.Learn.Days)*24*time.Hour)
+			if report = removed || !h.lapsed.IsZero() || !at.Before(until) || ev.strict(h) != nil; report {
 				if res.fresh[h.event] == nil {
 					res.fresh[h.event] = map[string]bool{}
 				}
 				res.fresh[h.event][h.rule.ID] = true
 			}
 		}
-		if !ok && bound[h.event.HostID] && h.event.Verified != nil && !*h.event.Verified {
+		unproven := bound[h.event.HostID] && h.event.Verified != nil && !*h.event.Verified
+		if fresh && unproven {
 			// This host signs what it sends, and this line is not signed: it is reported, but it teaches nothing. Otherwise whoever
 			// has the license key could make an address familiar first and log in from it later.
 			continue
 		}
-		if h.event.At.Before(b.first) {
-			b.first = h.event.At
-		}
-		b.last = later(b.last, h.event.At)
+		b = b.seen(hasValue, at, report)
 		res.known[k], res.updates[k] = b, b
+		if !hasItem && unproven {
+			continue
+		}
+		x.baseline = x.baseline.seen(hasItem, at, report)
+		x.user, x.source, x.target, x.times = h.fields["user"], h.fields["src_net"], h.fields["target"], append(x.times, at)
+		res.items[ik], res.itemUpdates[ik] = x, x
 	}
 	return res, nil
 }
@@ -1000,7 +1097,7 @@ func splitKeys(keys []baselineKey) (rules, hosts, values []string) {
 
 func (s *Store) baselines(ctx context.Context, orgID string, keys []baselineKey) (map[baselineKey]baseline, error) {
 	rules, hosts, values := splitKeys(keys)
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT b.rule_id, b.host_id, b.value, b.first_seen, b.last_seen, b.reported
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT b.rule_id, b.host_id, b.value, b.first_seen, b.last_seen, b.reported, b.forgotten_at
 		FROM unnest($2::text[], $3::text[], $4::text[]) k(rule_id, host_id, value) JOIN security_baselines b
 		ON b.org_id = $1 AND b.rule_id = k.rule_id AND b.host_id = k.host_id AND b.value = k.value`, orgID, rules, hosts, values)
 	if err != nil {
@@ -1013,7 +1110,7 @@ func (s *Store) baselines(ctx context.Context, orgID string, keys []baselineKey)
 			k baselineKey
 			b baseline
 		)
-		if err := rows.Scan(&k.rule, &k.host, &k.value, &b.first, &b.last, &b.reported); err != nil {
+		if err := rows.Scan(&k.rule, &k.host, &k.value, &b.first, &b.last, &b.reported, &b.forgotten); err != nil {
 			return nil, err
 		}
 		out[k] = b
@@ -1021,7 +1118,7 @@ func (s *Store) baselines(ctx context.Context, orgID string, keys []baselineKey)
 	return out, rows.Err()
 }
 
-func (s *Store) saveBaselines(ctx context.Context, orgID string, all map[baselineKey]baseline) error {
+func (s *Store) saveBaselines(ctx context.Context, orgID string, all map[baselineKey]baseline, items map[itemKey]learnedItem) error {
 	if len(all) == 0 {
 		return nil
 	}
@@ -1038,8 +1135,10 @@ func (s *Store) saveBaselines(ctx context.Context, orgID string, all map[baselin
 			v := all[k]
 			b.Queue(`INSERT INTO security_baselines (org_id, rule_id, host_id, value, first_seen, last_seen, reported) VALUES ($1, $2, $3, $4, $5, $6, $7)
 				ON CONFLICT (org_id, rule_id, host_id, value) DO UPDATE SET first_seen = least(security_baselines.first_seen, EXCLUDED.first_seen),
-				last_seen = greatest(security_baselines.last_seen, EXCLUDED.last_seen)`, orgID, k.rule, k.host, k.value, v.first, v.last, v.reported)
+				last_seen = greatest(security_baselines.last_seen, EXCLUDED.last_seen), reported = security_baselines.reported OR EXCLUDED.reported`,
+				orgID, k.rule, k.host, k.value, v.first, v.last, v.reported)
 		}
+		queueItems(b, orgID, items)
 		return tx.SendBatch(ctx, b).Close()
 	})
 }
@@ -1058,6 +1157,9 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_review_steps WHERE at < $1`, reviewStepsKept},
 		{`DELETE FROM security_questions WHERE asked_at < $1 AND status IN ('done', 'failed')`, reviewStepsKept},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
+		{`DELETE FROM security_learned_items WHERE last_seen < $1`, 180 * 24 * time.Hour},
+		{`DELETE FROM security_learning_ends WHERE ended_at < $1`, endsKept},
+		{`DELETE FROM security_expected WHERE least(ended_at, expires_at) < $1`, expectedKeep},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
 		{`DELETE FROM network_machines WHERE last_seen_at < $1`, machineKeep},
 		{`DELETE FROM network_observers WHERE last_at < $1`, machineKeep},

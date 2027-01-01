@@ -139,6 +139,7 @@ function seed(): MockSecurity {
       }),
       finding({
         id: MOCK_FINDING_IDS.sudo, title: "Unexpected use of sudo: alice as postgres", severity: "medium", status: "acknowledged", rule_id: "openlog.sudo-new-user", item: "alice as postgres",
+        expectable: { kind: "sudo", host_id: HOST_IDS.db, host_name: "db-1.shop.internal", user: "alice", network: "", target_user: "postgres", command: "/usr/bin/psql -c 'select 1'" },
         subject: { type: "host", id: HOST_IDS.db, name: "db-1.shop.internal" }, host_verified: false, due_at: formatTs(now + 20 * DAY), acknowledged_at: ago(HOUR), acknowledged_by_email: "grace@example.com",
         attack_id: MOCK_ATTACK_ID,
         deployments: [{ service: "checkout", namespace: "shop", environment: "production", version: "1.5.0", previous_version: "1.4.0", at: ago(2 * HOUR) }],
@@ -233,13 +234,22 @@ function seed(): MockSecurity {
       { scanner: "image-scan", scope: "registry:shop", last_status: "failed", last_started_at: ago(30 * HOUR), last_finished_at: ago(30 * HOUR - 60_000), last_complete_at: ago(54 * HOUR), next_due_at: null, overdue: true },
       { scanner: "config-scan", scope: "hosts", last_status: "complete", last_started_at: ago(3 * HOUR), last_finished_at: ago(3 * HOUR - 60_000), last_complete_at: ago(3 * HOUR), next_due_at: formatTs(now + 23 * HOUR), overdue: false },
     ],
-    settings: { fix_days: { critical: 1, high: 7, medium: 30, low: 90 }, channel_ids: [], digest_enabled: true, digest_hour: 8, digest_timezone: "UTC" },
+    settings: { fix_days: { critical: 1, high: 7, medium: 30, low: 90 }, channel_ids: [], digest_enabled: true, digest_hour: 8, digest_timezone: "UTC", notify_severity: "high" },
     views: [],
     seq: 100,
   };
 }
 
 let db = seed();
+
+/** Closes a finding as "this is expected" does. */
+export function mockExpectFinding(id: string, reason: string): boolean {
+  const f = db.findings.find((x) => x.id === id);
+  if (!f || f.status === "resolved") return false;
+  Object.assign(f, { status: "resolved", resolved_at: formatTs(Date.now()), resolve_reason: "manual" });
+  record(f, "resolved", `Expected: ${reason}`, { reason: "manual" });
+  return true;
+}
 
 /** One control in every status; the real lists are longer (internal/security/compliance.go). */
 function mockCompliance(): components["schemas"]["SecurityCompliance"] {
@@ -636,7 +646,7 @@ export const securityHandlers = [
     } catch {
       return fail("invalid_argument", "digest_timezone: unknown IANA time zone");
     }
-    db.settings = b;
+    db.settings = { ...b, notify_severity: b.notify_severity ?? db.settings.notify_severity };
     return HttpResponse.json(db.settings);
   })),
 ];

@@ -16,18 +16,19 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/onuragtas/openlog/internal/confine"
 	"github.com/onuragtas/openlog/internal/logging"
 	"github.com/onuragtas/openlog/internal/scanner"
 	"github.com/onuragtas/openlog/internal/version"
 )
 
 func main() {
-	if err := scanner.Protect(); err != nil { // before anything else: the health check has the key in its environment too
+	if err := confine.Protect(); err != nil { // before anything else: the health check has the key in its environment too
 		fmt.Fprintf(os.Stderr, "openlog-scanner: cannot hide its memory from the programs it starts: %v\n", err)
 		os.Exit(1)
 	}
 	if len(os.Args) > 2 && os.Args[1] == scanner.SandboxArg { // the scanner starting one of its programs
-		fmt.Fprintln(os.Stderr, scanner.ExecSandboxed(os.Args[2:]))
+		fmt.Fprintln(os.Stderr, confine.Exec(os.Args[2:]))
 		os.Exit(126)
 	}
 	enroll := flag.Bool("enroll", false, "exchange the one-time code on standard input for a key and exit")
@@ -60,7 +61,7 @@ func main() {
 		return
 	}
 	log := logging.New(cfg.LogLevel, "openlog-scanner")
-	if err := scanner.CanHide(); err != nil && cfg.APIKey == "" {
+	if err := confine.CanHide(); err != nil && cfg.APIKey == "" {
 		log.Warn("the programs the scanner starts could read its key file: the kernel does not keep them from it", "err", err)
 	}
 	log.Info("scanner started", "version", version.String(), "api", cfg.APIURL, "instance", cfg.Instance)

@@ -146,7 +146,20 @@ const schemaTargets = <String>[
   'SecurityInbound', // who is expected to connect from the internet, and who did
   'SecurityInboundSettings',
   'SecurityHostEvidence', // a host at a critical moment, as its sensor saw it
+  'SecurityLearning', // which rules learn, on which hosts and until when
   'SecurityCheckDetail', // one custom check with its results and versions
+  'SecurityCheckHost', // what a check can be written for, and from
+  'SecurityCheckTemplate',
+  'SecurityCheckTest',
+  'SecurityFirewallList', // where addresses can be blocked
+  'SecurityBlockCheck',
+  'SecurityReviewTest',
+  'SecurityAddressSettings', // whose the addresses in findings are
+  'SecurityTelegram', // who may press the buttons in Telegram
+  'SecurityTelegramCode',
+  'SecuritySettings', // how severe an event has to be to be sent at once
+  'OperatorMe', // who may let an organization use the scanner
+  'OperatorOrgList',
 ];
 
 /// Schema names that would collide with something Flutter already owns.
@@ -254,7 +267,10 @@ const responseTargets = <String>[
   'get /api/v1/db/lookup 200 DbLookupPage',
   'get /api/v1/apm/db-queries/plans 200 ApmDbQueryPlanPage',
   'post /api/v1/security/findings/status 200 SecurityStatusChange',
+  'post /api/v1/security/expected/import 200 SecurityExpectedImport',
   'get /api/v1/security/exceptions 200 SecurityExceptionPage',
+  'get /api/v1/security/learned 200 SecurityLearnedPage',
+  'get /api/v1/security/expected 200 SecurityExpectedPage',
   'get /api/v1/security/scans 200 SecurityScanPage',
   'get /api/v1/security/scanner/targets 200 SecurityScanTargetPage',
   'get /api/v1/security/scanner/jobs/{id}/suppressed 200 SecurityScanSuppressedPage',

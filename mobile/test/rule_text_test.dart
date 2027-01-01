@@ -22,6 +22,13 @@ void main() {
       'Yeni bir kaynaktan SSH girişi: ada, kaynak 192.0.2.7',
     );
     expect(
+      tr(
+        'openlog.ssh-login-new-source',
+        'SSH login that is not expected: ada from 192.0.2.7',
+      ),
+      'Beklenmeyen SSH girişi: ada, kaynak 192.0.2.7',
+    );
+    expect(
       tr('openlog.sensor-cron', 'Scheduled job modified: /etc/cron.d/x'),
       'Zamanlanmış iş değişti: /etc/cron.d/x',
     );

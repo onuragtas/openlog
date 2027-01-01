@@ -11,7 +11,7 @@
 // rather than the upstream one — which is what makes "1.2.3-4ubuntu0.3 is patched" answerable at all.
 //
 // Layout: vuln.go (model), version.go (per-ecosystem comparison), releases.go (what a release is called), osv.go (the feed format),
-// archive.go and feed.go (the sync), match.go (inventory × catalog), exploit.go (the KEV and EPSS feeds), exposure.go (does the package run and can the
+// archive.go and feed.go (the sync), match.go (inventory × catalog), blocked.go (can the host install the fix), exploit.go (the KEV and EPSS feeds), exposure.go (does the package run and can the
 // network reach it), pgstore.go (the catalog), matcher.go (the leader task).
 package vuln
 
@@ -181,7 +181,11 @@ type Match struct {
 	SubscriptionFix string
 	// FixInstalled is the release of a newer kernel without the flaw that is installed and not running ("" without one).
 	FixInstalled string
-	Summary      string
+	// Blocked is why an update leaves some of Packages as they are (blocked.go), nil when nothing is known to be in the way, and
+	// Offered the newest version the host's repositories have.
+	Blocked map[string]string
+	Offered string
+	Summary string
 	// DetectedAt is the moment the matcher concluded it.
 	DetectedAt time.Time
 	// What decides how soon to fix it (exploit.go, exposure.go).

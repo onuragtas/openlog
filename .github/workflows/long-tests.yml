@@ -65,6 +65,31 @@ jobs:
             agents/security/go.sum
       - run: ./agents/infra/test/update/component.sh
 
+  infra-aptlists:
+    name: infra agent against apt (Ubuntu 24.04, Debian 12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: agents/infra/go.mod
+          cache-dependency-path: agents/infra/go.sum
+      - run: ./agents/infra/test/aptlists/run.sh
+
+  reviewer-e2e:
+    name: openlog-reviewer in the Compose stack (stand-in for Claude Code)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the compose file of the previous release
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - run: ./test/reviewer/run.sh
+
   web-playwright:
     name: web Playwright (MSW mock mode)
     runs-on: ubuntu-24.04
@@ -195,7 +220,7 @@ jobs:
 
   report:
     name: report
-    needs: [go-integration, web-playwright, sensor-update, updater-acceptance, mixed-version, install-server-test, tls-e2e, tiered-e2e, sso-e2e]
+    needs: [go-integration, web-playwright, sensor-update, infra-aptlists, reviewer-e2e, updater-acceptance, mixed-version, install-server-test, tls-e2e, tiered-e2e, sso-e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

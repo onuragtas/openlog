@@ -390,7 +390,7 @@ func (m *Matcher) hosts(ctx context.Context) ([]Host, error) {
 		h.HostName = names[h.TenantID+"\x00"+h.HostID]
 		var os osItem
 		_ = json.Unmarshal([]byte(data), &os)
-		h.OSID, h.OSVersion, h.OSName, h.facts.kernel = os.ID, os.VersionID, os.PrettyName, os.Kernel
+		h.OSID, h.OSVersion, h.OSName, h.facts.kernel, h.packageLists = os.ID, os.VersionID, os.PrettyName, os.Kernel, os.PackageLists
 		if h.OSName == "" {
 			h.OSName = strings.TrimSpace(os.Name + " " + os.VersionID)
 		}
@@ -407,6 +407,8 @@ type osItem struct {
 	VersionID  string `json:"version_id"`
 	PrettyName string `json:"pretty_name"`
 	Kernel     string `json:"kernel_release"`
+	// PackageLists is missing from an agent older than D-182, and from a host whose lists could not be read.
+	PackageLists bool `json:"package_lists"`
 }
 
 // HostReleases returns the distinct releases of the hosts, which is what the catalog has to have.
@@ -572,7 +574,7 @@ func (m *Matcher) resolveGone(ctx context.Context, hosts []Host, now time.Time) 
 func (m *Matcher) openFindings(ctx context.Context, hosts []Host) (map[string]Finding, error) {
 	at, params := hostParams(hosts)
 	rows, err := m.conn.Query(ch.Context(ctx, ch.WithParameters(params)), fmt.Sprintf(`SELECT tenant_id, host_id, host_name, vuln_id, cve, severity,
-		score, ecosystem, package, packages, version, fixed_in, fix_state, subscription, subscription_fix, fix_installed, summary, first_seen, last_seen,
+		score, ecosystem, package, packages, version, fixed_in, fix_state, subscription, subscription_fix, fix_installed, fix_blocked, offered, summary, first_seen, last_seen,
 		exploited, exploited_since, ransomware, epss, epss_percentile, running, exposed, evidence
 		FROM %s.host_vulnerabilities FINAL
 		WHERE resolved_at = toDateTime(0) AND %s`, m.o.Database, hostWhere))
@@ -586,10 +588,13 @@ func (m *Matcher) openFindings(ctx context.Context, hosts []Host) (map[string]Fi
 		var score, epss, percentile float32
 		x, e := &f.Exploitation, &f.Exposure
 		if err := rows.Scan(&f.TenantID, &f.HostID, &f.HostName, &f.VulnID, &f.CVE, &f.Severity, &score,
-			&f.Ecosystem, &f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &f.FixInstalled, &f.Summary,
+			&f.Ecosystem, &f.Package, &f.Packages, &f.Version, &f.FixedIn, &f.FixState, &f.Subscription, &f.SubscriptionFix, &f.FixInstalled, &f.Blocked, &f.Offered, &f.Summary,
 			&f.FirstSeen, &f.LastSeen,
 			&x.Exploited, &x.Since, &x.Ransomware, &epss, &percentile, &e.Running, &e.Exposed, &e.Evidence); err != nil {
 			return nil, err
+		}
+		if len(f.Blocked) == 0 {
+			f.Blocked = nil // as the matcher leaves it, or every run would write the row again
 		}
 		f.Score, x.EPSS, x.Percentile = float64(score), float64(epss), float64(percentile)
 		if _, ok := at[f.TenantID+"\x00"+f.HostID]; !ok {

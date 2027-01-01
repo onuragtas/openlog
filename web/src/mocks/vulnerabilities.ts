@@ -192,7 +192,12 @@ const WORK: VulnWork[] = [
   workRow({ id: "w-ssh", action: "update", reason: "exposed", package: "openssh", version_from: "1:9.6p1-3ubuntu13.4", version_to: "1:9.6p1-3ubuntu13.8", hosts: 3, host_names: FLEET, vulnerabilities: 2, high: 1, running: "yes", exposed: "yes", commands: ["sudo apt-get update && sudo apt-get install --only-upgrade openssh-client openssh-server"] }),
   workRow({ id: "w-ssl", action: "update", reason: "critical", package: "openssl", version_from: "3.0.13-0ubuntu3.1", version_to: "3.0.13-0ubuntu3.5", hosts: 3, host_names: FLEET, vulnerabilities: 11, critical: 1, high: 4, commands: ["sudo apt-get update && sudo apt-get install --only-upgrade libssl3t64 openssl"] }),
   workRow({ id: "w-kernel", action: "update_reboot", reason: "high", package: "kernel", host_names: ["db-1.shop.internal"], host_id: HOST_IDS.db, version_from: "6.8.0-45-generic", version_to: "6.8.0-51.52", vulnerabilities: 290, high: 88, running: "yes", commands: ["sudo apt-get update && sudo apt-get upgrade --with-new-pkgs", "sudo reboot"] }),
-  workRow({ id: "w-curl", action: "update", reason: "high", package: "curl", version_from: "8.5.0-2ubuntu10.1", version_to: "8.5.0-2ubuntu10.6", hosts: 2, host_names: FLEET.slice(0, 2), vulnerabilities: 6, high: 1, commands: ["sudo apt-get update && sudo apt-get install --only-upgrade curl libcurl4t64"] }),
+  workRow({ id: "w-mesa", action: "remove", reason: "high", package: "mesa", packages: ["libglapi-mesa"], dropped_in: "25.2.8-0ubuntu0.24.04.4", version_from: "24.2.8-1ubuntu1~24.04.1", vulnerabilities: 3, high: 2, commands: ["apt-get -s remove libglapi-mesa", "sudo apt-get remove libglapi-mesa"] }),
+  workRow({ id: "w-curl", action: "update", reason: "high", package: "curl", packages: ["curl", "libcurl4t64"],
+    notes: [
+      { reason: "held", packages: ["curl"], hosts: 1, version: "", commands: [] },
+      { reason: "check", packages: [], hosts: 0, version: "", commands: ["apt-cache policy curl libcurl4t64"] },
+    ], version_from: "8.5.0-2ubuntu10.1", version_to: "8.5.0-2ubuntu10.6", hosts: 2, host_names: FLEET.slice(0, 2), vulnerabilities: 6, high: 1, commands: ["sudo apt-get update && sudo apt-get install --only-upgrade curl libcurl4t64"] }),
 ];
 const WAITING: Record<VulnWaiting, { vulnerabilities: number; rows: VulnWork[] }> = {
   no_fix: { vulnerabilities: 14_210, rows: [workRow({ id: "w-nofix", action: "no_fix", reason: "critical", package: "linux", hosts: 3, host_names: FLEET, vulnerabilities: 14_198, critical: 3, high: 900, running: "yes" }), workRow({ id: "w-nofix-2", action: "no_fix", reason: "medium", package: "ffmpeg", vulnerabilities: 12 })] },

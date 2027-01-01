@@ -30,6 +30,7 @@ import 'metrics_screen.dart';
 import 'monitor_screens.dart';
 import 'rum_screen.dart';
 import 'security_section.dart';
+import 'step_up_sheet.dart';
 import 'traces_screen.dart';
 import 'vuln_work.dart';
 import 'sections_screen.dart';
@@ -96,6 +97,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   widget.sections.securityOutbound.selected.isNotEmpty)),
     );
     WidgetsBinding.instance.addObserver(this);
+    // What needs the person to prove themselves again asks here, whatever page
+    // is open above this one.
+    widget.sections.client.onStepUp = () async =>
+        mounted && await askStepUp(context, widget.session);
     _auto.addListener(_retime);
     widget.sections.range.addListener(_retime);
     // What this device chose last time. The window is deliberately not
@@ -106,6 +111,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer.stop();
+    widget.sections.client.onStepUp = null;
     _askAlertsTab.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _auto.removeListener(_retime);
@@ -166,6 +172,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         8 => s.securityCompliance.refresh,
         9 => s.securityBlocks.refresh,
         10 => s.securityChecks.refresh,
+        11 => s.securityLearning.refresh,
+        // Pages of their own, and no list to reload.
+        12 => () async {},
         _ => s.securityFindings.refresh,
       };
 
