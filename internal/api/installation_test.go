@@ -30,6 +30,7 @@ type fakeInstallation struct {
 	pinged  []string
 	pingErr error
 	orgID   string
+	shared  bool
 }
 
 func (f *fakeInstallation) Get(context.Context) (serversettings.Stored, error) { return f.stored, nil }
@@ -73,7 +74,8 @@ func newInstallationEnv(t *testing.T, cfg auth.Config, env config.Server, key bo
 	f := &fakeInstallation{states: map[string]any{}}
 	e.versions.info.Updater = json.RawMessage(`{"engine":"compose","mode":"auto","state":"up_to_date","schedule":{"interval":"1h0m0s","interval_fixed":false,"window_fixed":true},"maintenance_window":{"spec":"sun 02:00-03:00"}}`)
 	e.server.SetInstallation(InstallationDeps{Env: env, Keys: kr, Store: f, Notices: f, Backups: e.queue, State: f.state,
-		Ping: func(_ context.Context, u string) error { f.pinged = append(f.pinged, u); return f.pingErr }})
+		Ping:   func(_ context.Context, u string) error { f.pinged = append(f.pinged, u); return f.pingErr },
+		Shared: func(context.Context) (bool, error) { return f.shared, nil }})
 	e.h = e.server.srv.Handler
 	return e, f
 }
@@ -190,6 +192,32 @@ func TestInstallationAccess(t *testing.T) {
 	if !s.installationReadable(&auth.Principal{Kind: auth.KindDevice, OrgID: "o", TenantID: "t", Role: auth.RoleAdmin}) || s.installationReadable(&auth.Principal{Kind: auth.KindDevice, OrgID: "o", TenantID: "t", Role: auth.RoleMember}) ||
 		s.installationReadable(&auth.Principal{Kind: auth.KindAPIKey, OrgID: "o", TenantID: "t", Role: auth.RoleAdmin}) {
 		t.Error("a device of an admin reads, a member's and an API key do not")
+	}
+}
+
+// A backup holds the data of every organization, so on a server with more than one the admin of one does not decide where it goes.
+func TestInstallationOfSeveralOrganizations(t *testing.T) {
+	const path = "/api/v1/installation/settings"
+	e, f := newInstallationEnv(t, auth.Config{}, config.Server{}, true)
+	owner := e.login(t, "owner@example.com", ownerPassword)
+	body := map[string]any{"backup": map[string]any{"keep_days": 3}}
+	if rec := owner.do(http.MethodPatch, path, body); rec.Code != http.StatusOK {
+		t.Fatalf("one organization: %d %s", rec.Code, rec.Body)
+	}
+	f.shared = true
+	for _, c := range [][2]string{{http.MethodGet, path}, {http.MethodPatch, path}, {http.MethodPost, "/api/v1/installation/heartbeat/test"},
+		{http.MethodPost, "/api/v1/installation/backup/run"}} {
+		if rec := owner.do(c[0], c[1], body); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "more than one organization") {
+			t.Errorf("owner: %s %s = %d %s", c[0], c[1], rec.Code, rec.Body)
+		}
+	}
+	e.server.SetUsage(UsageDeps{Superadmin: func(m string) bool { return m == "owner@example.com" }})
+	owner.h = e.server.srv.Handler
+	if rec := owner.do(http.MethodPatch, path, body); rec.Code != http.StatusOK {
+		t.Errorf("superadmin: %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[installationJSON](t, owner.do(http.MethodGet, path, nil)); !got.CanManage {
+		t.Error("a superadmin cannot manage")
 	}
 }
 

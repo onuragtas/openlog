@@ -62,7 +62,11 @@ func startServerSettings(cfg config.Config, pool *pgxpool.Pool, svc *auth.Servic
 			_, found, err := postgres.GetSystemState(ctx, pool, key, dst)
 			return found, err
 		},
-		Ping: heartbeat.Ping, Backups: updatereq.PGQueue{Pool: pool}})
+		Ping: heartbeat.Ping, Backups: updatereq.PGQueue{Pool: pool},
+		Shared: func(ctx context.Context) (shared bool, err error) {
+			err = pool.QueryRow(ctx, `SELECT count(*) > 1 FROM (SELECT 1 FROM organizations WHERE deleted_at IS NULL LIMIT 2) o`).Scan(&shared)
+			return shared, err
+		}})
 	w := &serverWatch{env: cfg.Server, keys: kr, store: store, pool: pool, adm: adm, notices: notifier, ping: heartbeat.Ping,
 		log: log.With("job", "server-health")}
 	w.register(adm.Registry())

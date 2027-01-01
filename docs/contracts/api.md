@@ -681,6 +681,9 @@ organization, which is then the one that is told), `backup.{enabled, at, keep_da
 `secret_access_key` again), `updater.{interval, maintenance_window}`. `400` for an invalid value; `409 failed_precondition` when the environment sets the
 value, `OPENLOG_SECRETS_KEY` is missing, or no updater reads the setting. Audit `installation_settings.update`.
 
+Access follows "Update now" above, with one addition: on a server with more than one organization only superadmins may read or change these settings, also when
+sign-up is not enabled. A backup holds the data of every organization, so the admin of one does not decide where it goes.
+
 ### `POST /api/v1/installation/heartbeat/test`
 Requests the address once: `{"ok", "error", "problem"}`; `problem` says why the regular requests are held back. `409` without an address. Audit
 `installation.heartbeat_tested`.

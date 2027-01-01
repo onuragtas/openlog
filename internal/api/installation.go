@@ -29,7 +29,8 @@ import (
 //	POST  /api/v1/installation/backup/run       ask openlog-updater for a backup now
 //
 // They follow the rule of "Update now" (updateAllowed), because they decide about the same server: an admin of an installation without
-// sign-up, else a superadmin. Writing takes a browser session; a device may read, so the mobile console can show the state.
+// sign-up, else a superadmin. Here more than one organization takes a superadmin too: a backup holds the data of all of them, and who
+// decides where it goes must not be the admin of one. Writing takes a browser session; a device may read, so the mobile console can show the state.
 
 // InstallationStore persists the settings (serversettings.PGStore).
 type InstallationStore interface {
@@ -60,6 +61,8 @@ type InstallationDeps struct {
 	// State reads a system_state document into dst.
 	State func(ctx context.Context, key string, dst any) (found bool, err error)
 	Ping  func(ctx context.Context, url string) error
+	// Shared reports whether the installation has more than one organization.
+	Shared func(ctx context.Context) (bool, error)
 }
 
 // SetInstallation enables the installation endpoints. Must be called before Run.
@@ -80,11 +83,29 @@ func (s *Server) installationRoutes(mux *http.ServeMux) {
 				return
 			}
 			superadmin, ae := s.updateAllowed(p)
-			if ae != nil && (write || !s.installationReadable(p)) {
+			readable := ae == nil || s.installationReadable(p)
+			if !superadmin && readable {
+				shared, err := s.installation.Shared(r.Context())
+				if err != nil {
+					s.writeUpdateError(rec, pattern, err)
+					return
+				}
+				if shared {
+					if readable = s.operatorDevice(p); !readable {
+						ae = errInstallationShared
+					}
+					superadmin = ae == nil // a device stays refused for writing
+				}
+			}
+			if ae != nil && (write || !readable) {
 				writeError(rec, ae)
 				return
 			}
-			if err := h(rec, r, p, superadmin); err != nil {
+			flag := superadmin
+			if !write {
+				flag = ae == nil // what the console offers to change
+			}
+			if err := h(rec, r, p, flag); err != nil {
 				s.writeUpdateError(rec, pattern, err)
 			}
 		}))
@@ -95,14 +116,22 @@ func (s *Server) installationRoutes(mux *http.ServeMux) {
 	route("POST /api/v1/installation/backup/run", true, s.runBackup)
 }
 
+var errInstallationShared = &apiError{http.StatusForbidden, "permission_denied",
+	"this server has more than one organization, so its settings are for superadmins (OPENLOG_SUPERADMIN_EMAILS, verified e-mail)"}
+
+// operatorDevice reports whether p is a superadmin, signed in on a device or in a browser.
+func (s *Server) operatorDevice(p *auth.Principal) bool {
+	u := s.usage
+	return p.IsUser() && u != nil && u.Superadmin != nil && p.EmailVerified && u.Superadmin(p.Email)
+}
+
 // installationReadable lets a person read from a device what the same person may change in a browser.
 func (s *Server) installationReadable(p *auth.Principal) bool {
 	if !p.IsUser() {
 		return false // the settings say where the backups are; no key needs that
 	}
 	if s.accounts.Config().SignupEnabled {
-		u := s.usage
-		return u != nil && u.Superadmin != nil && p.EmailVerified && u.Superadmin(p.Email)
+		return s.operatorDevice(p)
 	}
 	return allowed(p, auth.ActReadInstallation)
 }
@@ -188,14 +217,13 @@ type installationJSON struct {
 	Updater *installationUpdaterJSON `json:"updater"`
 }
 
-func (s *Server) installationResponse(ctx context.Context, p *auth.Principal) (*installationJSON, error) {
+func (s *Server) installationResponse(ctx context.Context, p *auth.Principal, canManage bool) (*installationJSON, error) {
 	d := s.installation
 	st, err := d.Store.Get(ctx)
 	if err != nil {
 		return nil, err
 	}
-	_, denied := s.updateAllowed(p)
-	out := &installationJSON{CanManage: denied == nil, SecretsAvailable: d.Keys.Configured()}
+	out := &installationJSON{CanManage: canManage, SecretsAvailable: d.Keys.Configured()}
 
 	allowed := s.accounts.Config().SignupEnabled
 	out.Signup = installationSignupJSON{Open: allowed && !st.SignupClosed, Allowed: allowed}
@@ -300,8 +328,8 @@ func (s *Server) installationUpdater(ctx context.Context, st serversettings.Stor
 	return out
 }
 
-func (s *Server) getInstallation(w http.ResponseWriter, r *http.Request, p *auth.Principal, _ bool) error {
-	resp, err := s.installationResponse(r.Context(), p)
+func (s *Server) getInstallation(w http.ResponseWriter, r *http.Request, p *auth.Principal, canManage bool) error {
+	resp, err := s.installationResponse(r.Context(), p, canManage)
 	if err != nil {
 		return err
 	}
@@ -360,7 +388,7 @@ func (s *Server) patchInstallation(w http.ResponseWriter, r *http.Request, p *au
 	case err != nil:
 		return err
 	}
-	return s.getInstallation(w, r, p, superadmin)
+	return s.getInstallation(w, r, p, true)
 }
 
 // applyInstallationPatch changes st and returns what the audit entry says. Secrets appear in it as "changed" only.

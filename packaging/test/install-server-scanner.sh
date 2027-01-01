@@ -9,7 +9,7 @@ set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 script=$repo/scripts/install-server.sh
-helpers=$(awk '/^(scanner_compose|scanner_image)\(\) \{/,/^}/' "$script")
+helpers=$(awk '/^(scanner_compose|scanner_image|join_scanner_network)\(\) \{/,/^}/' "$script")
 [ -n "$helpers" ] || {
 	echo "helpers not found in $script" >&2
 	exit 1
@@ -40,6 +40,39 @@ if grep -qE 'build:|ports:|docker\.sock|privileged' "$out"; then
 fi
 if docker compose version >/dev/null 2>&1; then
 	docker compose -p check --env-file /dev/null -f "$out" --profile scanner --profile openvas config --quiet || fail=1
+fi
+
+# An openlog that was started before the scanner's network existed is connected to it, once, under the name the scanner uses.
+if docker info >/dev/null 2>&1; then
+	project=openlog-scannertest-$$
+	tmp=$(mktemp -d)
+	net_service() { printf '  %s:\n    image: busybox:1.36\n    command: ["sleep", "300"]\n' "$1"; }
+	{ echo "services:"; net_service openlog; } >"$tmp/old.yml"
+	{
+		cat "$tmp/old.yml"
+		printf '    networks: [default, scanner]\n'
+		net_service openlog-scanner
+		printf '    entrypoint: ["true"]\n    profiles: [scanner]\n    networks: [scanner]\nnetworks:\n  scanner: {}\n'
+	} >"$tmp/new.yml"
+	# shellcheck disable=SC2329 # called by join_scanner_network
+	dc() { docker compose -p "$project" -f "$tmp/new.yml" "$@"; }
+	# shellcheck disable=SC2329
+	log() { :; }
+	# shellcheck disable=SC2329
+	die() {
+		echo "FAIL $*" >&2
+		exit 1
+	}
+	trap 'rm -f "$out"; dc --profile scanner down -t 0 >/dev/null 2>&1; rm -rf "$tmp"' EXIT
+	docker compose -p "$project" -f "$tmp/old.yml" up -d >/dev/null 2>&1
+	before=$(docker ps -q --filter "label=com.docker.compose.project=$project")
+	join_scanner_network
+	join_scanner_network # again: nothing to do
+	expect "same container" "$(docker ps -q --filter "label=com.docker.compose.project=$project")" "$before"
+	if ! docker run --rm --network "${project}_scanner" busybox:1.36 nslookup openlog >/dev/null 2>&1; then
+		echo "FAIL the scanner's network does not know openlog" >&2
+		fail=1
+	fi
 fi
 
 [ "$fail" = 0 ] && echo "OK: install-server.sh scanner helpers"

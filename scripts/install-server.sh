@@ -497,6 +497,19 @@ pull_feed() {
 	log "Greenbone no longer offers the version of $3 that openlog was tested with; using the newest ($2 in $env_file)"
 }
 
+# join_scanner_network lets the scanner reach an openlog whose container is older than the scanner's network: updates change the image of a
+# container and not its networks. Connecting it does not restart it, and a container that is made anew keeps the network.
+join_scanner_network() {
+	c=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=openlog" | head -n 1)
+	[ -n "$c" ] || return 0 # another machine: openlog is reached by its address
+	net=${project}_scanner
+	docker inspect --format '{{range $n, $_ := .NetworkSettings.Networks}}{{println $n}}{{end}}' "$c" | grep -qxF "$net" && return 0
+	# Compose makes the network when a container needs it for the first time.
+	dc --profile scanner run --rm -T --no-deps openlog-scanner -version </dev/null >/dev/null 2>&1 || true
+	docker network connect --alias openlog "$net" "$c" || die "cannot connect openlog to the network of the scanner ($net)"
+	log "connected openlog to the network of the scanner"
+}
+
 # start_scanner sets up and starts the scanner in $dir. Compose commands read nothing from standard input, which may be this script.
 start_scanner() {
 	image=$(env_get OPENLOG_SCANNER_IMAGE)
@@ -518,6 +531,7 @@ start_scanner() {
 	fi
 	log "getting $image"
 	dc --profile scanner pull --quiet openlog-scanner </dev/null || docker image inspect "$image" >/dev/null 2>&1 || die "cannot get $image"
+	join_scanner_network
 	if [ -n "$scanner_code" ]; then
 		# Through standard input: in the environment of a container the code would stay visible.
 		printf '%s\n' "$scanner_code" | dc --profile scanner run --rm -T --no-deps openlog-scanner -enroll >&2 ||

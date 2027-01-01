@@ -660,6 +660,9 @@ ve `OPENLOG_SIGNUP_ENABLED=true` ister), `notices.channel_ids` (o anki organizas
 `updater.{interval, maintenance_window}`. Geçersiz değer `400`; değeri ortam belirliyorsa, `OPENLOG_SECRETS_KEY` yoksa ya da ayarı okuyan bir updater yoksa
 `409 failed_precondition`. Denetim kaydı `installation_settings.update`.
 
+Erişim yukarıdaki "Şimdi güncelle" gibidir, bir ekle: birden çok organizasyonu olan bir sunucuda, kayıt kapalı olsa da bu ayarları yalnızca superadmin'ler okur ve
+değiştirir. Yedek bütün organizasyonların verisini taşır; nereye gideceğine birinin admin'i karar vermez.
+
 ### `POST /api/v1/installation/heartbeat/test` {#post-api-v1-installation-heartbeat-test}
 Adrese bir kez istek atar: `{"ok", "error", "problem"}`; `problem`, düzenli isteklerin neden atılmadığını söyler. Adres yoksa `409`. Denetim kaydı
 `installation.heartbeat_tested`.
