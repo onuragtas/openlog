@@ -64,6 +64,17 @@ func (s *sensorRun) decoyObservations(r *SensorRow) []Observation {
 	return s.match(&e, text)
 }
 
+// noticeObservations are about something that happened and that the sensor judged itself: a guarded file was read, a log got smaller, a module was loaded. States this version
+// does not know match no rule.
+func (s *sensorRun) noticeObservations(r *SensorRow) []Observation {
+	var n sensorevent.Notice
+	if json.Unmarshal([]byte(r.Detail), &n) != nil || n.State == "" {
+		return nil
+	}
+	e := newEvent(CategoryPosture, r, map[string]string{"Check": n.Check, "State": n.State, "Object": n.Object, "Reason": n.Reason})
+	return s.match(&e, Clean(Mask(orDefault(n.Detail, n.Object)), 1000))
+}
+
 func (s *Store) postureIsNew(ctx context.Context, orgID string, r *SensorRow, check string) (bool, error) {
 	var stored, reported time.Time
 	err := s.pool.QueryRow(ctx, `SELECT seen_at, reported_at FROM security_posture WHERE org_id = $1 AND host_id = $2 AND check_name = $3`, orgID, r.HostID, check).
@@ -84,11 +95,16 @@ func (s *Store) savePosture(ctx context.Context, orgID string, r *SensorRow, p *
 	if err != nil {
 		return err
 	}
-	_, err = s.pool.Exec(ctx, `INSERT INTO security_posture (org_id, host_id, check_name, seen_at, reported_at, complete_at, error, notes)
-		VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN $5::timestamptz END, $7, $8)
+	controls, err := json.Marshal(cleanControls(p.Controls))
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `INSERT INTO security_posture (org_id, host_id, check_name, seen_at, reported_at, complete_at, error, notes, controls)
+		VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN $5::timestamptz END, $7, $8, $9)
 		ON CONFLICT (org_id, host_id, check_name) DO UPDATE SET seen_at = EXCLUDED.seen_at, reported_at = EXCLUDED.reported_at,
-			complete_at = coalesce(EXCLUDED.complete_at, security_posture.complete_at), error = EXCLUDED.error, notes = EXCLUDED.notes`,
-		orgID, r.HostID, p.Check, r.InsertedAt, r.At, p.Complete, Clean(Mask(p.Error), 1000), string(raw))
+			complete_at = coalesce(EXCLUDED.complete_at, security_posture.complete_at), error = EXCLUDED.error, notes = EXCLUDED.notes,
+			controls = CASE WHEN $6 THEN EXCLUDED.controls ELSE security_posture.controls END`,
+		orgID, r.HostID, p.Check, r.InsertedAt, r.At, p.Complete, Clean(Mask(p.Error), 1000), string(raw), string(controls))
 	return err
 }
 
@@ -101,11 +117,13 @@ type PostureCheck struct {
 	Error      string // why it did not run this time
 	Notes      []string
 	Open       int // open and acknowledged findings
+	// Controls are the settings of the check hardening, in the order they are shown (hardening.go).
+	Controls []sensorevent.HardeningControl
 }
 
 // Posture returns the checks of a host, in the order they are shown.
 func (s *Store) Posture(ctx context.Context, orgID, host string) ([]PostureCheck, error) {
-	rows, err := s.pool.Query(ctx, `SELECT p.check_name, p.reported_at, p.complete_at, p.error, p.notes, (SELECT count(*) FROM security_findings f
+	rows, err := s.pool.Query(ctx, `SELECT p.check_name, p.reported_at, p.complete_at, p.error, p.notes, p.controls, (SELECT count(*) FROM security_findings f
 			WHERE f.org_id = p.org_id AND f.subject_type = 'host' AND f.subject_id = p.host_id AND f.source = '`+SourceRules+`' AND f.scope = '`+postureScope+`' || p.check_name
 			AND `+statusExpr+` IN ('open', 'acknowledged'))
 		FROM security_posture p WHERE p.org_id = $1 AND p.host_id = $2`, orgID, host)
@@ -116,11 +134,12 @@ func (s *Store) Posture(ctx context.Context, orgID, host string) ([]PostureCheck
 		var (
 			c   PostureCheck
 			raw []byte
+			set []byte
 		)
-		if err := row.Scan(&c.Check, &c.ReportedAt, &c.CompleteAt, &c.Error, &raw, &c.Open); err != nil {
+		if err := row.Scan(&c.Check, &c.ReportedAt, &c.CompleteAt, &c.Error, &raw, &set, &c.Open); err != nil {
 			return c, err
 		}
-		return c, json.Unmarshal(raw, &c.Notes)
+		return c, errors.Join(json.Unmarshal(raw, &c.Notes), json.Unmarshal(set, &c.Controls))
 	})
 	slices.SortFunc(out, func(a, b PostureCheck) int {
 		return slices.Index(sensorevent.Checks, a.Check) - slices.Index(sensorevent.Checks, b.Check)

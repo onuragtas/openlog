@@ -1,0 +1,22 @@
+title: Backups stay on the host
+id: openlog.posture-backup-local
+status: stable
+description: >-
+  The host makes backups, and nothing in the jobs copies them to another machine. A broken disk, a deleted server or somebody who encrypts it takes
+  the backups too.
+level: medium
+tags: [attack.impact, attack.t1490]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: backup_local_only}
+  condition: selection
+falsepositives:
+  - Another machine or the provider fetches the backups. That is not seen from the host; accept the finding.
+openlog:
+  finding: 'Backups never leave the host'
+  item: 'backups'
+  remediation: >-
+    Copy them to another place with a key that can write there and not delete, for example with restic, rclone or borg.
+  tests:
+    - {expect: match, event: {State: backup_local_only, Object: 'host'}}
+    - {expect: clean, event: {State: backup_stale, Object: x}}

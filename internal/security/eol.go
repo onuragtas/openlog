@@ -17,6 +17,8 @@ const (
 	osEvery = time.Hour
 	// osRecent: an inventory is complete every hour. A host that sent none for longer is not judged, and its finding stays.
 	osRecent = 26 * time.Hour
+	// osNotice is how long before the end of the free updates a host is named: a move to another release takes time.
+	osNotice = 90
 )
 
 // osSupport is when the free security updates of a release end, and when those that are paid for do ("" = there are none).
@@ -72,16 +74,22 @@ func supportOf(id, version string) (osSupport, string, bool) {
 	return osSupport{}, "", false
 }
 
-// osState judges a release on a day: "" while it gets free updates.
+// osState judges a release on a day: "" while it gets free updates for longer than osNotice days.
 func osState(id, version, name string, now time.Time) (state, release, text string) {
 	s, v, ok := supportOf(id, version)
 	today := now.UTC().Format(time.DateOnly)
-	if !ok || today <= s.free {
+	if !ok || now.UTC().AddDate(0, 0, osNotice).Format(time.DateOnly) < s.free {
 		return "", "", ""
 	}
 	release = strings.ToLower(id) + " " + v
 	name = orDefault(name, release)
 	switch {
+	case today <= s.free:
+		text = fmt.Sprintf("the free security updates of %s end on %s", name, s.free)
+		if s.paid != "" {
+			text += fmt.Sprintf("; until %s there are some for a subscription", s.paid)
+		}
+		return StateOSEnding, release, text
 	case s.paid == "":
 		return StateOSUnsupported, release, fmt.Sprintf("%s gets no security updates since %s", name, s.free)
 	case today > s.paid:

@@ -1,0 +1,22 @@
+title: Database open to the network
+id: openlog.posture-database-reachable
+status: stable
+description: >-
+  A database accepts connections from other machines. It asks for a password, so whoever reaches the address can try some, and a hole in the database
+  is open to them. A database that serves other hosts has to be reachable; then accept the finding, and let a firewall name those hosts.
+level: low
+tags: [attack.initial_access, attack.credential_access, attack.t1110]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: database_reachable}
+  condition: selection
+falsepositives:
+  - A database server that other hosts use, behind a firewall.
+openlog:
+  finding: '{Object} can be reached from the network'
+  item: '{Object}'
+  remediation: >-
+    If only this host uses it, bind it to 127.0.0.1 or publish the port as 127.0.0.1:PORT:PORT. Otherwise let a firewall allow the hosts that need it.
+  tests:
+    - {expect: match, event: {State: database_reachable, Object: 'PostgreSQL'}}
+    - {expect: clean, event: {State: database_exposed, Object: x}}

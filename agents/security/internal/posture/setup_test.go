@@ -156,7 +156,9 @@ func TestHardening(t *testing.T) {
 	p := f.want(sensorevent.CheckHardening) // what is only advice is no finding
 	state := map[string]bool{}
 	for _, c := range p.Controls {
-		state[c.ID] = c.OK
+		if state[c.ID] = c.OK; !slices.Contains(sensorevent.HardeningControls, c.ID) {
+			t.Errorf("openlog has no words for %s", c.ID)
+		}
 	}
 	for id, want := range map[string]bool{"aslr": true, "kernel_addresses": false, "firewall": false, "automatic_updates": true, "perm_shadow": true, "ssh_empty_password": true, "time": true} {
 		if got, ok := state[id]; !ok || got != want {

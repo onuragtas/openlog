@@ -1,0 +1,22 @@
+title: Library pushed into a running program
+id: openlog.posture-preload-env
+status: stable
+description: >-
+  A program runs with LD_PRELOAD and a library that no package installed and that is not part of its image. The library sees and changes everything
+  the program does. Memory allocators and the helpers of test tools are left out.
+level: high
+tags: [attack.persistence, attack.defense_evasion, attack.t1574.006]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: preload_env}
+  condition: selection
+falsepositives:
+  - Monitoring agents that attach themselves this way.
+openlog:
+  finding: '{Object} runs with {Reason} loaded into it'
+  item: '{Object}: {Reason}'
+  remediation: >-
+    Find out who set the variable: the unit, the start script or the environment of whoever started the program.
+  tests:
+    - {expect: match, event: {State: preload_env, Object: server, Reason: /opt/x/hook.so}}
+    - {expect: clean, event: {State: preload_file, Object: x}}

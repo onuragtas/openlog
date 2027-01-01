@@ -1,0 +1,23 @@
+title: Container that leads to the host
+id: openlog.posture-container-escape
+status: stable
+description: >-
+  Whoever breaks into the program in this container has the whole host: the container is privileged, has the socket of Docker, can write to a
+  directory the host lives from, or has a capability that amounts to the same. The reason is in the finding.
+level: high
+tags: [attack.privilege_escalation, attack.t1611]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: container_escape}
+  condition: selection
+falsepositives:
+  - Tools that manage the host from a container, such as Portainer, Traefik or a CI runner. Accept those you know.
+openlog:
+  finding: 'Container {Object} leads to the host: {Reason}'
+  item: '{Object}: {Reason}'
+  remediation: >-
+    Take the right away if the program does not need it. Tools that manage Docker do; keep those off the network, and put a proxy before the socket
+    that lets only reading requests through.
+  tests:
+    - {expect: match, event: {State: container_escape, Object: 'shop', Reason: privileged}}
+    - {expect: clean, event: {State: container_wide, Object: 'shop', Reason: network}}

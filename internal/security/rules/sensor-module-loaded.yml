@@ -1,0 +1,22 @@
+title: Kernel module loaded from outside
+id: openlog.sensor-module-loaded
+status: stable
+description: >-
+  A kernel module was loaded that is not signed or not part of the kernel, and no package installed it. The kernel reports it the moment it is loaded,
+  also when the module hides itself or is removed right after.
+level: high
+tags: [attack.persistence, attack.defense_evasion, attack.t1547.006, attack.t1014]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: module_loaded}
+  condition: selection
+falsepositives:
+  - Drivers and security products that install their module themselves.
+openlog:
+  finding: 'Kernel module from outside was loaded: {Object}'
+  item: '{Object}'
+  remediation: >-
+    Find out who loaded it; the program and the user are in the evidence. If nobody knows the module, treat the host as taken over.
+  tests:
+    - {expect: match, event: {State: module_loaded, Object: 'rootkit'}}
+    - {expect: clean, event: {State: kernel_module, Object: x}}

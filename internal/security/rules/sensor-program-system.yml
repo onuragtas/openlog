@@ -1,0 +1,27 @@
+title: Program without a package in a system directory
+id: openlog.sensor-program-system
+status: stable
+description: >-
+  A program appeared in a directory where only the package manager puts programs, and no package owns it. A back door in such a place looks like a
+  part of the system.
+level: high
+tags: [attack.persistence, attack.defense_evasion, attack.t1036.005, attack.t1554]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: programs
+    Change: added
+    TargetFilename|startswith: ['/usr/bin/', '/usr/sbin/', '/bin/', '/sbin/']
+  condition: selection
+falsepositives:
+  - Installers that copy their program to /usr/bin, such as those of some vendors.
+openlog:
+  finding: 'Program without a package: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: >-
+    Ask who put it there. Look at its owner, its time and its hash, which is in the evidence, and at what runs it. What is meant to stay belongs in
+    /usr/local/bin or in a package.
+  tests:
+    - {expect: match, event: {FileCategory: programs, Change: added, TargetFilename: /usr/bin/kworkerd}}
+    - {expect: clean, event: {FileCategory: programs, Change: added, TargetFilename: /usr/local/bin/tool}}
+    - {expect: clean, event: {FileCategory: programs, Change: baseline, TargetFilename: '(programs)'}}

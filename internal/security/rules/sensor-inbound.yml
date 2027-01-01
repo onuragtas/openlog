@@ -1,0 +1,24 @@
+title: Direct connection from the internet
+id: openlog.sensor-inbound
+status: stable
+description: >-
+  Addresses connected to a program of this host that are not among those you expect, such as the ones of the proxy or CDN in front of it. Who knows
+  the host's own address goes around everything the proxy checks. Reported only after the alerts are switched on under Security, Settings.
+level: medium
+tags: [attack.initial_access, attack.t1190]
+logsource: {product: linux, category: inbound_connection}
+detection:
+  selection:
+    Port|re: '^[0-9]+$'
+  condition: selection
+falsepositives:
+  - A service that is meant to be public, and is not among the expected ones yet.
+openlog:
+  finding: '{Image} is reached directly on port {Port}'
+  item: '{Image} port {Port}'
+  remediation: >-
+    Let the firewall of the host or the provider allow only the addresses of the proxy. If the service is meant to be public, add an entry for its
+    port to the expected addresses.
+  tests:
+    - {expect: match, event: {Image: /usr/sbin/nginx, Port: '443', Container: 'false'}}
+    - {expect: clean, event: {Image: /usr/sbin/nginx, Port: '', Container: 'false'}}

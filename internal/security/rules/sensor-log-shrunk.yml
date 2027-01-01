@@ -1,0 +1,22 @@
+title: Log made shorter
+id: openlog.sensor-log-shrunk
+status: stable
+description: >-
+  A record of logins, a system log or the history of root's shell lost content, and no rotation of logs moved it away: there is no file next to it
+  that has the rest. That is how somebody removes the traces of a visit.
+level: high
+tags: [attack.defense_evasion, attack.t1070.002, attack.t1070.003]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: log_shrunk}
+  condition: selection
+falsepositives:
+  - An administrator who empties a log because the disk is full.
+openlog:
+  finding: '{Object} was {Reason}'
+  item: '{Object} {Reason}'
+  remediation: >-
+    Look at the logs in openlog, which has the lines from before, and at who was signed in at that time.
+  tests:
+    - {expect: match, event: {State: log_shrunk, Object: /var/log/auth.log, Reason: emptied}}
+    - {expect: clean, event: {State: guarded_read, Object: x}}

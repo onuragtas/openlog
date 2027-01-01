@@ -144,3 +144,6 @@ type Decoy struct {
 	Programs []string `json:"programs,omitempty"`
 	Count    uint32   `json:"count"`
 }
+
+// HardeningControls are the ids of the settings CheckHardening compares. The server has words for each (internal/security/hardening.go).
+var HardeningControls = []string{"firewall", "automatic_updates", "mandatory_access", "perm_shadow", "perm_gshadow", "perm_passwd", "perm_group", "perm_sudoers", "perm_sshd", "perm_cron", "ssh_empty_password", "ssh_host_based", "ssh_user_environment", "ssh_forwarding", "aslr", "ptrace", "bpf", "protected_links", "suid_dump", "kernel_addresses", "kernel_log", "source_route", "redirects", "syn_cookies", "time", "logs_kept", "docker_privileges", "docker_network", "docker_users"}

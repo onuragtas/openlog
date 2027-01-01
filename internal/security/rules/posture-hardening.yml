@@ -1,0 +1,23 @@
+title: Protection of the system weakened
+id: openlog.posture-hardening
+status: stable
+description: >-
+  Settings are switched off that every distribution comes with: random addresses in memory, the rights of /etc/shadow and other files, or what sshd
+  refuses by itself. Somebody changed them. The evidence names them. Advice that an ordinary installation does not follow either is in the score of
+  the host and no finding.
+level: medium
+tags: [attack.defense_evasion, attack.privilege_escalation, attack.t1562]
+logsource: {product: linux, category: posture}
+detection:
+  selection: {State: hardening}
+  condition: selection
+falsepositives:
+  - A setting somebody needs for debugging.
+openlog:
+  finding: 'Protection of the system is weakened'
+  item: 'hardening'
+  remediation: >-
+    Open the security page of the host: it lists the settings and how to put each right.
+  tests:
+    - {expect: match, event: {State: hardening, Object: 'host'}}
+    - {expect: clean, event: {State: ssh_password, Object: x}}

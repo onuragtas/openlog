@@ -200,6 +200,9 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 	if run.outbound, err = e.store.outboundPolicy(ctx, st.OrgID); err != nil {
 		return err
 	}
+	if run.inbound, err = e.store.inboundPolicy(ctx, st.OrgID); err != nil {
+		return err
+	}
 	from := st.Cursor.Add(-sensorOverlap)
 	switch {
 	case st.Cursor.IsZero():
@@ -238,6 +241,7 @@ type sensorRun struct {
 	rules    []*Rule
 	now      time.Time
 	outbound *outboundPolicy
+	inbound  *inboundPolicy
 	setuid   map[string]map[string]bool // host -> known setuid programs; nil = the host has not reported them
 	waitFrom time.Time
 }
@@ -349,6 +353,10 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			}
 		case sensorevent.KindDecoy:
 			obs = append(obs, s.decoyObservations(r)...)
+		case sensorevent.KindNotice:
+			obs = append(obs, s.noticeObservations(r)...)
+		case sensorevent.KindInbound:
+			obs = append(obs, s.inboundObservations(r)...)
 		case sensorevent.KindPrograms: // origin.go; each in turn, because the next version is judged by what ran before
 			if err := s.programs(ctx, r); err != nil {
 				return nil, err
@@ -487,9 +495,12 @@ func (s *sensorRun) fileReport(ctx context.Context, r *SensorRow, rep *sensoreve
 			Detail: fmt.Sprintf("%d files changed at once, more than are reported one by one", len(changes))}}
 		changes = changes[:maxChangesPerReport]
 	}
+	if known == nil && rep.Complete {
+		many = programBaseline(rep)
+	}
 	var obs []Observation
 	for _, c := range append(slices.Clone(changes), many...) {
-		e := newEvent(CategoryFile, r, c.fields(rep.Category), c.Path, c.Change, c.Detail)
+		e := newEvent(CategoryFile, r, c.fields(rep.Category), c.Path, c.Change, c.Detail, c.Account)
 		e.context = c.context()
 		obs = append(obs, s.match(&e, c.text())...)
 	}

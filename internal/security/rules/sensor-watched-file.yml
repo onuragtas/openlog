@@ -1,0 +1,24 @@
+title: Watched file changed
+id: openlog.sensor-watched-file
+status: stable
+description: >-
+  A file changed that the configuration of the sensor on this host names (OPENLOG_SECURITY_WATCH), because nobody should change it unnoticed.
+level: high
+tags: [attack.persistence, attack.impact, attack.t1565.001]
+logsource: {product: linux, category: file_event}
+detection:
+  selection:
+    FileCategory: watched
+    Change: [added, modified, removed, many]
+  condition: selection
+falsepositives:
+  - A release that replaces the file. Leave files out that change with every release.
+openlog:
+  finding: 'Watched file {Change}: {TargetFilename}'
+  item: '{TargetFilename}'
+  remediation: >-
+    Ask who changed it. If it was meant to change, close the finding.
+  tests:
+    - {expect: match, event: {FileCategory: watched, Change: modified, TargetFilename: /etc/hosts, Detail: content}}
+    - {expect: match, event: {FileCategory: watched, Change: removed, TargetFilename: /srv/app/config.yml}}
+    - {expect: clean, event: {FileCategory: cron, Change: modified, TargetFilename: /etc/crontab, Detail: content}}
