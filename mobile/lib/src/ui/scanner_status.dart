@@ -18,6 +18,7 @@ String scanLabel(L l, SecurityScanName scan) => switch (scan) {
   SecurityScanName.domain => l.securityScanDomain,
   SecurityScanName.trivy => l.securityScanTrivy,
   SecurityScanName.github => l.securityScanGithub,
+  SecurityScanName.discovery => l.securityScanDiscovery,
   SecurityScanName.unknown => '?',
 };
 

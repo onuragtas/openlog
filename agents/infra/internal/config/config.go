@@ -279,6 +279,9 @@ type Collectors struct {
 // InventoryConfig toggles inventory collection.
 type InventoryConfig struct {
 	Enabled bool `yaml:"enabled"`
+	// Neighbors reports the other machines this host's kernel already knows: private addresses in its neighbour table and at the other
+	// end of its open connections (Linux, D-179). Nothing is sent to find them.
+	Neighbors bool `yaml:"neighbors"`
 }
 
 // DiscoveryConfig configures the discovery rule engine.
@@ -314,7 +317,7 @@ func DefaultFor(goos string) *Config {
 			CPU: true, Memory: true, Load: true, Filesystem: true,
 			Disk: true, Network: true, Uptime: true, Processes: true, Sensors: true,
 		},
-		Inventory: InventoryConfig{Enabled: true},
+		Inventory: InventoryConfig{Enabled: true, Neighbors: true},
 		Discovery: DiscoveryConfig{Enabled: true, RulesDir: DefaultRulesDir},
 		Buffer:    BufferConfig{Dir: DefaultBufferDir, MaxBytes: 256 << 20},
 		Export:    ExportConfig{Timeout: Duration(15 * time.Second), MaxRequestBytes: 4 << 20},

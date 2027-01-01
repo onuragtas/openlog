@@ -66,7 +66,7 @@ func NewRunner(cfg Config, log *slog.Logger) *Runner {
 }
 
 // scanOrder is the order engines are listed in.
-var scanOrder = []string{"openvas", "nuclei", "trivy", "github", "domain"}
+var scanOrder = []string{"openvas", "nuclei", "trivy", "github", "domain", "discovery"}
 
 func (r *Runner) claim(ctx context.Context) Claim {
 	c := Claim{Instance: r.instance, Version: version.String(), Engines: []security.ScannerEngine{}, Environment: r.cfg.Environment}
@@ -218,7 +218,14 @@ func (r *Runner) run(ctx context.Context, j *Job) {
 		cancel()
 		sendCtx, cancel = context.WithTimeout(context.WithoutCancel(ctx), r.stopFor)
 	}
-	serr := r.client.Send(sendCtx, j, status, problem, findings)
+	var serr error
+	if len(j.machines) > 0 {
+		if serr = r.client.SendMachines(sendCtx, j); serr != nil {
+			// Ended all the same, so that openlog does not wait for a scan that is over.
+			status, problem = security.RunFailed, "the machines that were found could not be sent: "+serr.Error()
+		}
+	}
+	serr = r.client.Send(sendCtx, j, status, problem, findings)
 	cancel()
 	endBeat()
 	wg.Wait()

@@ -53,6 +53,7 @@ fingerprint changes (package database mtime, systemd unit directories, listening
 | `process` | `/proc/<pid>/{stat,exe,cmdline,status,cgroup}`, grouped by executable; `command` = argv0 basename (e.g. `redis-server` for `/usr/bin/redis-check-rdb`) |
 | `user` | `/etc/passwd` (name, uid, gid, home, shell) |
 | `network_interface` | `/sys/class/net` + interface addresses |
+| `network_neighbor` | other machines the kernel already knows: the neighbour table (netlink, or `/proc/net/arp`), established connections in `/proc/net/{tcp,tcp6}` and the default gateway. Private addresses only, nothing is sent to find them; `inventory.neighbors: false` turns it off ([contract](../../docs/contracts/discovery.md)) |
 | `mount` | `mountinfo` |
 | `container` | Docker Engine API `GET /containers/json?all=1` over `containers.docker_socket` (id, name, image, image id, state, health, created, started/finished, restart count, exit code, labels with values ≤ 256 bytes, ports); containerd/CRI-O containers through the CRI `runtime.v1` API (`ListContainers`, `ContainerStatus`) on `containers.cri_sockets` (`runtime` `containerd`/`cri-o`, Kubernetes pod/namespace/container labels, restart count annotation, log path), merged with Docker's |
 | `discovered_service` | discovery engine (below); includes `command` and the rule's `log_paths` |

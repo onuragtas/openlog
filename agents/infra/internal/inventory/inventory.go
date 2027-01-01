@@ -72,6 +72,7 @@ type Data struct {
 	Services   []SystemService
 	Interfaces []NetworkInterface
 	Mounts     []Mount
+	Neighbors  []NetworkNeighbor // Linux only
 }
 
 // Collector gathers the inventory from a host file system.
@@ -87,6 +88,8 @@ type Collector struct {
 	// SystemdBus is the path of the D-Bus system bus socket used to add unit runtime state
 	// (active state, restarts, memory/CPU); "" or an unreachable bus keeps file data only.
 	SystemdBus string
+	// Neighbors adds the other machines this host's kernel knows (neighbors.go).
+	Neighbors bool
 }
 
 func (c *Collector) fs(name string) *hostfs.FS {
@@ -143,6 +146,12 @@ func (c *Collector) Collect() *Data {
 		d.Interfaces, err = collectInterfaces(fs, c.InterfaceAddrs)
 		return
 	})
+	if c.Neighbors {
+		c.timed(CategoryNetworkNeighbor, func(fs *hostfs.FS) error {
+			d.Neighbors = collectNeighbors(fs, d.Interfaces, kernelNeighbors, time.Now())
+			return nil
+		})
+	}
 	c.timed(CategoryMount, func(fs *hostfs.FS) (err error) { d.Mounts, err = collectMounts(fs); return })
 	if c.Containers != nil {
 		c.timed(CategoryContainer, func(*hostfs.FS) (err error) { d.Containers, err = c.Containers(); return })
@@ -186,6 +195,9 @@ func (d *Data) Items() []Item {
 	}
 	for _, n := range d.Interfaces {
 		add(CategoryNetworkInterface, n.Name, n)
+	}
+	for _, n := range d.Neighbors {
+		add(CategoryNetworkNeighbor, n.Address, n)
 	}
 	for _, m := range d.Mounts {
 		add(CategoryMount, m.MountPoint, m)

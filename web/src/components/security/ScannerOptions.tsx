@@ -10,7 +10,7 @@ import { DateTimeText, FormError } from "@/components/settings/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const SCANS = ["openvas", "nuclei", "trivy", "domain", "github"] as const;
+const SCANS = ["openvas", "nuclei", "trivy", "domain", "github", "discovery"] as const;
 
 type Scanners = NonNullable<SecurityScanner["scanners"]>;
 

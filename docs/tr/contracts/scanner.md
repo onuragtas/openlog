@@ -1,6 +1,6 @@
 # Sözleşme: Güvenlik tarayıcısı (D-162, D-170) {#contract-security-scanner-d-162-d-170}
 
-`openlog-scanner`; host'lara, alan adlarına, container image'larına ve GitHub hesaplarına bakan, bulduğunu openlog'a
+`openlog-scanner`; host'lara, alan adlarına, container image'larına, GitHub hesaplarına ve özel ağlara bakan, bulduğunu openlog'a
 [güvenlik bulgusu](/tr/contracts/security) olarak gönderen isteğe bağlı bir container'dır. Neyin, ne zaman ve ne kadar süreyle taranacağına openlog karar verir; tarayıcı sırası gelen taramayı ister.
 
 Bu dosya; `security_scan_*` ve `security_scanners` tabloları (`migrations/postgres/0114_security_scanner.sql`, `0126`, `0127`), `internal/scanner` ve `internal/scantarget` paketleri,
@@ -48,7 +48,7 @@ ve biri yeniden onaylayana kadar tarama durur.
 | Ayar | Varsayılan | Anlamı |
 |---|---|---|
 | `disabled_scans` | yok | verilmeyen taramalar. Motoru çalışırken OpenVAS da böyle kapatılır |
-| `nuclei_rate` | 30 | Nuclei'nin saniyedeki isteği |
+| `nuclei_rate` | 30 | Nuclei'nin saniyedeki isteği ve ağ keşfinin saniyedeki bağlantısı |
 | `ct_url` | `https://crt.sh` | sertifika logu araması, yalnızca `https`; `off` = yok |
 | `github_api_url` | `https://api.github.com` | yalnızca `https` |
 | `github_token` | yok | yalnızca yazılır |
@@ -72,6 +72,7 @@ Yalnızca bir admin'in eklediği taranır, en çok 100 hedef. Her biri eklenirke
 | `domain` | `nuclei`, `domain` | kanıt bulunduysa ve adın çözüldüğü her adres genel (public) ise |
 | `image` | `trivy` | tam bir referanssa; registry'si genel ya da özel olabilir |
 | `github` | `github` | bir hesap ya da repo; neyin görülebileceği token'a bağlıdır |
+| `network` | `discovery` | en çok /22 büyüklüğünde, organizasyonun bir host'unun son 24 saatte içinde bir adres bildirdiği özel IPv4 ağı ([discovery.md](/tr/contracts/discovery) §3) |
 
 - **Adresler izin listesidir** (`internal/scantarget`). Host'un adresi `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` ya da `fc00::/7` içindedir; alan adınınki genel unicast'tir. Her zaman reddedilenler:
   aralıklar, loopback, link-local, multicast, bulut metadata servisleri (`fd00:ec2::254` gibi izinli aralıkların içindekiler de), paylaşılan aralıklar ve dokümantasyon aralıkları,
@@ -133,6 +134,7 @@ Bu yüzden bir testin adını ya da önemini değiştiren besleme güncellemesi 
 | Trivy | image'daki paketlerin bilinen açıkları; registry'den oturum açmadan okunur | kritik olmadıkça düzeltmesi henüz olmayanlar |
 | GitHub | branch koruması ve ruleset'ler, workflow yetkileri, izinli action'lar, deploy key'ler, webhook'lar, dışarıdan katılımcılar, son değişikliği birleştirilmiş bir pull request'ten gelmeyen workflow'lar, imzasız sürümler; organizasyonda ayrıca iki adımlı doğrulama ve temel yetki | fork'lar ve arşivlenmiş repolar |
 | Alan adı | SPF, DMARC, DKIM ve genel sertifika kayıtlarındaki geçerli sertifikaları verenler | ne yaygın ne de verilmiş DKIM selector'ları: listelenemezler |
+| Keşif | özel bir ağda kimler olduğu: adres başına birkaç TCP bağlantısı, SSH karşılaması, sertifika ve sayfa başlığı. Sonucu bulgu değil, [agent'ı olmayan makinelerdir](/tr/contracts/discovery) | açık arayan her şey; agent'ı olan adresler |
 
 **Tespit kalitesi** bir testin ne kadar emin olduğudur: açığı kullanan test 100, sürüm numarasından tahmin eden 30. Dağıtımlar açıkları sürüm numarasını değiştirmeden kapatır; bu yüzden tahminlerin
 çoğu yanlıştır ve 70 bunları gizler.

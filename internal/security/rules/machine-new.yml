@@ -1,0 +1,24 @@
+title: New machine on the network
+id: openlog.machine-new
+status: stable
+description: >-
+  A machine without an agent has turned up on a network that openlog has known for at least a week. It can be a new server that nobody has added yet, or
+  a device that does not belong there. It is only reported when that is switched on, on the page of the machines without an agent.
+level: medium
+tags: [attack.initial_access, attack.t1200]
+logsource: {product: linux, category: host_state}
+detection:
+  selection: {State: machine_new}
+  condition: selection
+falsepositives:
+  - A phone or a laptop on the same network, which shows another hardware address every time. Report new machines only where such devices are on a network of their own.
+  - A machine that was there before and that no host had talked to.
+openlog:
+  finding: 'New machine on the network: {Detail}'
+  item: '{Detail}'
+  remediation: >-
+    Find out what it is: the page of the machines without an agent shows its open ports, who saw it and since when. Install the agent, or say there that it
+    is not yours, that it cannot have an agent, or until when to ignore it. The finding closes by itself after either.
+  tests:
+    - {expect: match, event: {State: machine_new, Detail: 192.168.10.44}}
+    - {expect: clean, event: {State: host_silent}}

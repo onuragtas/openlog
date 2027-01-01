@@ -8840,4 +8840,213 @@ class LEn extends L {
   @override
   String get hostNoSensorHint =>
       'The findings above come from the system log and from scans. The sensor also sees changed SSH keys, sudo rules, services and cron jobs, the programs that start, and where they connect. Install it with the command under Add data in the web console.';
+
+  @override
+  String get invNetworkNeighbor => 'Network neighbours';
+
+  @override
+  String get securityScanDiscovery => 'Who is on a network';
+
+  @override
+  String get machinesTitle => 'Machines without an agent';
+
+  @override
+  String get machinesIntro =>
+      'Your hosts already know these machines: they are in a neighbour table or at the other end of a connection. An entry closes by itself when its agent reports.';
+
+  @override
+  String machinesReporting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts reported their neighbours in the last 24 hours.',
+      one: '$count host reported its neighbours in the last 24 hours.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get machinesSearch => 'Address, name or hardware address';
+
+  @override
+  String get machinesEmpty => 'Every machine your hosts know has an agent.';
+
+  @override
+  String get machinesEmptyFiltered => 'No machine matches.';
+
+  @override
+  String get machinesNobodyLooks =>
+      'No host reports its neighbours yet. It needs an up-to-date infra agent on Linux.';
+
+  @override
+  String get machinesAlertNew => 'Report new machines as findings';
+
+  @override
+  String get machinesAlertNewHint =>
+      'Medium severity. What turns up in the first 7 days is not reported.';
+
+  @override
+  String machinesLearning(String time) {
+    return 'Learning until $time';
+  }
+
+  @override
+  String machinesWithoutSensor(int count, int total) {
+    return '$count of $total Linux hosts have no security sensor';
+  }
+
+  @override
+  String get machineStateAll => 'All';
+
+  @override
+  String get machineStateNew => 'New';
+
+  @override
+  String get machineStateInstall => 'Install an agent';
+
+  @override
+  String get machineStateCannotInstall => 'Cannot have one';
+
+  @override
+  String get machineStateNotOurs => 'Not ours';
+
+  @override
+  String get machineStateIgnored => 'Ignored';
+
+  @override
+  String get machineStateClosed => 'Has an agent now';
+
+  @override
+  String get machineDecideCannotInstall => 'Cannot have an agent';
+
+  @override
+  String get machineDecideIgnore => 'Ignore until a date';
+
+  @override
+  String get machineDecideNew => 'Take the decision back';
+
+  @override
+  String machineDecide(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'What happens with $count machines?',
+      one: 'What happens with $count machine?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get machineChooseDate => 'Choose a date';
+
+  @override
+  String get machineReason => 'Note (optional)';
+
+  @override
+  String get machineReasonRequired => 'Why it cannot have one';
+
+  @override
+  String get machineApply => 'Apply';
+
+  @override
+  String get machineSystemNetworkDevice => 'Network device';
+
+  @override
+  String get machineSystemPrinter => 'Printer';
+
+  @override
+  String machineGuessPossible(String system) {
+    return 'Possibly $system';
+  }
+
+  @override
+  String get machineGuessUnknown => 'Kind of system not known';
+
+  @override
+  String machineReasonSsh(String detail) {
+    return 'SSH says: $detail';
+  }
+
+  @override
+  String machineReasonTitle(String detail) {
+    return 'Its page is called: $detail';
+  }
+
+  @override
+  String machineReasonPorts(String detail) {
+    return 'Open ports: $detail';
+  }
+
+  @override
+  String get machineReasonGateway => 'A host sends its traffic through it';
+
+  @override
+  String machinePageTitle(String title) {
+    return 'Page title: $title';
+  }
+
+  @override
+  String machineCertificate(String names) {
+    return 'Certificate for $names';
+  }
+
+  @override
+  String machineAlsoAt(String addresses) {
+    return 'Also seen at $addresses';
+  }
+
+  @override
+  String get machineRandomMac => 'made up, as phones and containers do';
+
+  @override
+  String machineSeenBy(String who) {
+    return 'Seen by $who';
+  }
+
+  @override
+  String machineScannerIn(String network) {
+    return 'the scanner in $network';
+  }
+
+  @override
+  String machineMore(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get machineViaNeighbor => 'on its network';
+
+  @override
+  String get machineViaConnection => 'connected';
+
+  @override
+  String get machineViaProbe => 'scan';
+
+  @override
+  String get machineSortAddress => 'Address';
+
+  @override
+  String get machineSortName => 'Name';
+
+  @override
+  String get machineSortFirstSeen => 'First seen';
+
+  @override
+  String get machineSortLastSeen => 'Last seen';
+
+  @override
+  String machineIgnoredUntil(String time) {
+    return 'Ignored until $time';
+  }
+
+  @override
+  String get machineInstallCommand =>
+      'Show the install command in the web console';
+
+  @override
+  String get machineNoAgent =>
+      'There is no openlog agent for this kind of system.';
+
+  @override
+  String get machineOpenHost => 'Open the host';
 }

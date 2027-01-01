@@ -74,6 +74,7 @@ func (s *Server) scannerRoutes(mux *http.ServeMux, route func(pattern string, ac
 	// The scanner itself.
 	route("POST /api/v1/security/scanner/claim", auth.ActRunScans, only(s.claimScan))
 	route("POST /api/v1/security/scanner/jobs/{id}/heartbeat", auth.ActRunScans, only(s.scanHeartbeat))
+	route("POST /api/v1/security/scanner/jobs/{id}/machines", auth.ActRunScans, only(s.scanMachines)) // machines.go
 }
 
 // ---- response shapes ----
@@ -290,8 +291,16 @@ func (s *Server) addScanTarget(w http.ResponseWriter, r *http.Request, p *auth.P
 		t.Ref, _, err = scantarget.Image(in.Ref)
 	case scantarget.KindGitHub:
 		t.Ref, err = scantarget.GitHub(in.Ref)
+	case scantarget.KindNetwork:
+		var network netip.Prefix
+		if network, err = scantarget.Network(in.Ref); err == nil {
+			t.Ref = network.String()
+			if _, err = s.networkHosts(r.Context(), p, network); err != nil && !errors.Is(err, errNetworkHosts) { // machines.go
+				return err
+			}
+		}
 	default:
-		return badRequest("kind must be host, domain, image or github")
+		return badRequest("kind must be host, domain, image, github or network")
 	}
 	if err != nil {
 		return badRequest("%s: %v", in.Kind, err)
@@ -526,7 +535,11 @@ func (s *Server) scanCandidates(w http.ResponseWriter, r *http.Request, p *auth.
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"hosts": hosts, "images": images})
+	networks, err := s.candidateNetworks(r.Context(), p) // machines.go
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hosts": hosts, "images": images, "networks": networks})
 	return nil
 }
 
@@ -649,7 +662,7 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		if t == nil {
 			return idle(reason)
 		}
-		addresses, refusal, err := s.checkScanTarget(ctx, p, t, s.securityActor(r, p))
+		addresses, exclude, refusal, err := s.checkScanTarget(ctx, p, t, s.securityActor(r, p))
 		if err != nil {
 			return err
 		}
@@ -673,52 +686,65 @@ func (s *Server) claimScan(w http.ResponseWriter, r *http.Request, p *auth.Princ
 		s.accounts.Audit(ctx, p, s.accounts.Meta(r), "security.scanner.job.start", "security_scan_job", j.ID, map[string]any{"scan": j.Scan, "scope": j.Scope, "addresses": j.Addresses})
 		writeJSON(w, http.StatusOK, map[string]any{"reason": "", "config_revision": options.RevisionName(), "job": map[string]any{"id": j.ID, "scan": j.Scan, "kind": j.Kind, "ref": j.Ref, "name": j.Name,
 			"scanner": security.ScannerName(j.Scan), "scope": j.Scope, "addresses": j.Addresses, "options": t.Options, "min_qod": x.MinQoD,
-			"started_at": formatTime(j.StartedAt), "deadline_at": formatTime(j.DeadlineAt)}})
+			"started_at": formatTime(j.StartedAt), "deadline_at": formatTime(j.DeadlineAt), "exclude": exclude}})
 		return nil
 	}
 	return idle(security.ScanIdleNothing)
 }
 
-// checkScanTarget checks a target the way it was checked when it was added, now, and returns the addresses the scanner may connect to.
+// checkScanTarget checks a target the way it was checked when it was added, now, and returns the addresses the scanner may connect to,
+// and those of a network that it leaves alone.
 // A refusal is a reason for people; an error is a failure of openlog itself.
-func (s *Server) checkScanTarget(ctx context.Context, p *auth.Principal, t *security.ScanTarget, actor security.Actor) (addresses []string, refusal string, err error) {
+func (s *Server) checkScanTarget(ctx context.Context, p *auth.Principal, t *security.ScanTarget, actor security.Actor) (addresses, exclude []string, refusal string, err error) {
 	switch t.Kind {
 	case scantarget.KindHost:
 		a, err := scantarget.HostAddr(t.Address)
 		if err != nil {
-			return nil, err.Error(), nil
+			return nil, nil, err.Error(), nil
 		}
 		sc, err := s.scannerScope(p)
 		if err != nil {
-			return nil, "", err
+			return nil, nil, "", err
 		}
 		if _, err := s.hostHasAddress(ctx, sc, t.Ref, a); errors.Is(err, errHostAddress) {
-			return nil, err.Error(), nil
+			return nil, nil, err.Error(), nil
 		} else if err != nil {
-			return nil, "", err
+			return nil, nil, "", err
 		}
-		return []string{a.String()}, "", nil
+		return []string{a.String()}, nil, "", nil
 	case scantarget.KindDomain:
 		method, err := s.scanner.prover.Prove(ctx, t.Ref, t.VerifyToken)
 		if errors.Is(err, scantarget.ErrNoProof) {
 			err = errors.Join(err, s.security.SetScanVerification(ctx, p.OrgID, t.ID, "", err.Error(), actor))
 		}
 		if err != nil {
-			return nil, "the domain could not be proven again: " + err.Error(), nil
+			return nil, nil, "the domain could not be proven again: " + err.Error(), nil
 		}
 		if err := s.security.SetScanVerification(ctx, p.OrgID, t.ID, method, "", actor); err != nil {
-			return nil, "", err
+			return nil, nil, "", err
 		}
 		list, err := s.scanner.prover.Resolve(ctx, t.Ref)
 		if err != nil {
-			return nil, err.Error(), nil
+			return nil, nil, err.Error(), nil
 		}
 		for _, a := range list {
 			addresses = append(addresses, a.String())
 		}
-		return addresses, "", nil
+		return addresses, nil, "", nil
+	case scantarget.KindNetwork:
+		network, err := scantarget.Network(t.Ref)
+		if err != nil {
+			return nil, nil, err.Error(), nil
+		}
+		hosts, err := s.networkHosts(ctx, p, network)
+		if errors.Is(err, errNetworkHosts) {
+			return nil, nil, err.Error(), nil
+		} else if err != nil {
+			return nil, nil, "", err
+		}
+		return []string{network.String()}, security.KnownAddresses(hosts, network, s.now()), "", nil
 	}
-	return nil, "", nil // an image and a GitHub account have no address of the organization's; the scanner checks the registry's
+	return nil, nil, "", nil // an image and a GitHub account have no address of the organization's; the scanner checks the registry's
 }
 
 func (s *Server) scanHeartbeat(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {

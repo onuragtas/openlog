@@ -127,6 +127,7 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-silent` | T1562.001 | yüksek, hemen gönderilir |
 | `openlog.sensor-degraded`, `openlog.sensor-events-lost` | T1562.001, T1562.006 | orta |
 | `openlog.host-silent`, `openlog.host-identity-mismatch`, `openlog.host-key-pending` | T1562.001, T1565.002, T1036 | orta, orta, yüksek (hemen gönderilir) |
+| `openlog.machine-new` bilinen bir ağda agent'ı olmayan makine; açılana kadar kapalı ([discovery.md](/tr/contracts/discovery) §5) | T1200 | orta |
 
 Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bulgu ve kaç tane olduğunu söyleyen bir bulgu açılır.
 

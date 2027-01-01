@@ -2182,6 +2182,165 @@ enum IntegrationName {
   }
 }
 
+/// MachinePortsItemVia of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum MachinePortsItemVia {
+  connection('connection'),
+  probe('probe'),
+  unknown('');
+
+  const MachinePortsItemVia(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static MachinePortsItemVia fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// MachineSeenByItemVia of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum MachineSeenByItemVia {
+  neighbor('neighbor'),
+  connection('connection'),
+  probe('probe'),
+  unknown('');
+
+  const MachineSeenByItemVia(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static MachineSeenByItemVia fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// MachineGuessSystem of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum MachineGuessSystem {
+  linux('linux'),
+  freebsd('freebsd'),
+  windows('windows'),
+  networkDevice('network_device'),
+  printer('printer'),
+  unknown('');
+
+  const MachineGuessSystem(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static MachineGuessSystem fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// MachineGuessCertainty of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum MachineGuessCertainty {
+  likely('likely'),
+  possible('possible'),
+  unknown('');
+
+  const MachineGuessCertainty(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static MachineGuessCertainty fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// MachineGuessReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum MachineGuessReason {
+  sshBanner('ssh_banner'),
+  httpTitle('http_title'),
+  ports('ports'),
+  gateway('gateway'),
+  unknown('');
+
+  const MachineGuessReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static MachineGuessReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// MachineState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum MachineState {
+  newValue('new'),
+  install('install'),
+  cannotInstall('cannot_install'),
+  notOurs('not_ours'),
+  ignored('ignored'),
+  unknown('');
+
+  const MachineState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static MachineState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// DbPlanFormat of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -3596,6 +3755,7 @@ enum SecurityScanName {
   domain('domain'),
   trivy('trivy'),
   github('github'),
+  discovery('discovery'),
   unknown('');
 
   const SecurityScanName(this.wire);
@@ -3623,6 +3783,7 @@ enum SecurityScanKind {
   domain('domain'),
   image('image'),
   github('github'),
+  network('network'),
   unknown('');
 
   const SecurityScanKind(this.wire);
@@ -6626,6 +6787,120 @@ class FleetRollout {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? endedAt;
+}
+
+/// `MachineList` of the openlog API contract.
+class MachineList {
+  const MachineList({
+    required this.machines,
+    required this.total,
+    required this.hasMore,
+    required this.byState,
+    required this.closed,
+    required this.discovery,
+  });
+
+  factory MachineList.fromJson(Object? json, [String path = 'MachineList']) {
+    final m = _obj(json, path);
+    return MachineList(
+      machines: _req(
+        m,
+        'machines',
+        path,
+        (v, p) => _list<Machine>(v, p, (v, p) => Machine.fromJson(v, p)),
+      ),
+      total: _req(m, 'total', path, _int),
+      hasMore: _req(m, 'has_more', path, _bool),
+      byState: _req(m, 'by_state', path, (v, p) => _map<int>(v, p, _int)),
+      closed: _req(m, 'closed', path, _int),
+      discovery: _req(
+        m,
+        'discovery',
+        path,
+        (v, p) => DiscoveryStatus.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'machines': [for (final e in machines) e.toJson()],
+    'total': total,
+    'has_more': hasMore,
+    'by_state': {for (final e in byState.entries) e.key: e.value},
+    'closed': closed,
+    'discovery': discovery.toJson(),
+  };
+
+  final List<Machine> machines;
+  final int total;
+  final bool hasMore;
+  final Map<String, int> byState;
+  final int closed;
+  final DiscoveryStatus discovery;
+}
+
+/// `HostsWithoutSensor` of the openlog API contract.
+class HostsWithoutSensor {
+  const HostsWithoutSensor({required this.hosts, required this.linuxHosts});
+
+  factory HostsWithoutSensor.fromJson(
+    Object? json, [
+    String path = 'HostsWithoutSensor',
+  ]) {
+    final m = _obj(json, path);
+    return HostsWithoutSensor(
+      hosts: _req(
+        m,
+        'hosts',
+        path,
+        (v, p) => _list<HostsWithoutSensorHostsItem>(
+          v,
+          p,
+          (v, p) => HostsWithoutSensorHostsItem.fromJson(v, p),
+        ),
+      ),
+      linuxHosts: _req(m, 'linux_hosts', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'hosts': [for (final e in hosts) e.toJson()],
+    'linux_hosts': linuxHosts,
+  };
+
+  final List<HostsWithoutSensorHostsItem> hosts;
+  final int linuxHosts;
+}
+
+/// `HostsWithoutSensorHostsItem` of the openlog API contract.
+class HostsWithoutSensorHostsItem {
+  const HostsWithoutSensorHostsItem({
+    required this.hostId,
+    required this.hostName,
+    required this.lastSeenAt,
+  });
+
+  factory HostsWithoutSensorHostsItem.fromJson(
+    Object? json, [
+    String path = 'HostsWithoutSensorHostsItem',
+  ]) {
+    final m = _obj(json, path);
+    return HostsWithoutSensorHostsItem(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+  };
+
+  final String hostId;
+  final String hostName;
+  final DateTime lastSeenAt;
 }
 
 /// `DbActivity` of the openlog API contract.
@@ -16465,6 +16740,307 @@ class FleetRolloutCounters {
   final int succeeded;
   final int failed;
   final int rolledBack;
+}
+
+/// `Machine` of the openlog API contract.
+class Machine {
+  const Machine({
+    required this.id,
+    required this.address,
+    required this.addresses,
+    required this.mac,
+    required this.vendor,
+    required this.name,
+    required this.gateway,
+    required this.ports,
+    required this.seenBy,
+    required this.evidence,
+    this.guess,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    this.probedAt,
+    required this.state,
+    required this.reason,
+    this.until,
+    required this.decidedByEmail,
+    this.decidedAt,
+    required this.hostId,
+    this.closedAt,
+  });
+
+  factory Machine.fromJson(Object? json, [String path = 'Machine']) {
+    final m = _obj(json, path);
+    return Machine(
+      id: _req(m, 'id', path, _str),
+      address: _req(m, 'address', path, _str),
+      addresses: _req(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      mac: _req(m, 'mac', path, _str),
+      vendor: _req(m, 'vendor', path, _str),
+      name: _req(m, 'name', path, _str),
+      gateway: _req(m, 'gateway', path, _bool),
+      ports: _req(
+        m,
+        'ports',
+        path,
+        (v, p) => _list<MachinePortsItem>(
+          v,
+          p,
+          (v, p) => MachinePortsItem.fromJson(v, p),
+        ),
+      ),
+      seenBy: _req(
+        m,
+        'seen_by',
+        path,
+        (v, p) => _list<MachineSeenByItem>(
+          v,
+          p,
+          (v, p) => MachineSeenByItem.fromJson(v, p),
+        ),
+      ),
+      evidence: _req(
+        m,
+        'evidence',
+        path,
+        (v, p) => MachineEvidence.fromJson(v, p),
+      ),
+      guess: _opt(m, 'guess', path, (v, p) => MachineGuess.fromJson(v, p)),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      probedAt: _opt(m, 'probed_at', path, _time),
+      state: _req(m, 'state', path, MachineState.fromJson),
+      reason: _req(m, 'reason', path, _str),
+      until: _opt(m, 'until', path, _time),
+      decidedByEmail: _req(m, 'decided_by_email', path, _str),
+      decidedAt: _opt(m, 'decided_at', path, _time),
+      hostId: _req(m, 'host_id', path, _str),
+      closedAt: _opt(m, 'closed_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'address': address,
+    'addresses': addresses,
+    'mac': mac,
+    'vendor': vendor,
+    'name': name,
+    'gateway': gateway,
+    'ports': [for (final e in ports) e.toJson()],
+    'seen_by': [for (final e in seenBy) e.toJson()],
+    'evidence': evidence.toJson(),
+    if (guess != null) 'guess': guess!.toJson(),
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    if (probedAt != null) 'probed_at': probedAt!.toUtc().toIso8601String(),
+    'state': state.wire,
+    'reason': reason,
+    if (until != null) 'until': until!.toUtc().toIso8601String(),
+    'decided_by_email': decidedByEmail,
+    if (decidedAt != null) 'decided_at': decidedAt!.toUtc().toIso8601String(),
+    'host_id': hostId,
+    if (closedAt != null) 'closed_at': closedAt!.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final String address;
+  final List<String> addresses;
+  final String mac;
+  final String vendor;
+  final String name;
+  final bool gateway;
+  final List<MachinePortsItem> ports;
+  final List<MachineSeenByItem> seenBy;
+  final MachineEvidence evidence;
+  final MachineGuess? guess;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final DateTime? probedAt;
+  final MachineState state;
+  final String reason;
+  final DateTime? until;
+  final String decidedByEmail;
+  final DateTime? decidedAt;
+  final String hostId;
+  final DateTime? closedAt;
+}
+
+/// `MachinePortsItem` of the openlog API contract.
+class MachinePortsItem {
+  const MachinePortsItem({
+    required this.port,
+    required this.via,
+    required this.lastSeenAt,
+  });
+
+  factory MachinePortsItem.fromJson(
+    Object? json, [
+    String path = 'MachinePortsItem',
+  ]) {
+    final m = _obj(json, path);
+    return MachinePortsItem(
+      port: _req(m, 'port', path, _int),
+      via: _req(m, 'via', path, MachinePortsItemVia.fromJson),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'port': port,
+    'via': via.wire,
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+  };
+
+  final int port;
+  final MachinePortsItemVia via;
+  final DateTime lastSeenAt;
+}
+
+/// `MachineSeenByItem` of the openlog API contract.
+class MachineSeenByItem {
+  const MachineSeenByItem({
+    required this.hostId,
+    required this.hostName,
+    required this.network,
+    required this.via,
+    required this.interface,
+    required this.lastSeenAt,
+  });
+
+  factory MachineSeenByItem.fromJson(
+    Object? json, [
+    String path = 'MachineSeenByItem',
+  ]) {
+    final m = _obj(json, path);
+    return MachineSeenByItem(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      network: _req(m, 'network', path, _str),
+      via: _req(m, 'via', path, MachineSeenByItemVia.fromJson),
+      interface: _req(m, 'interface', path, _str),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'network': network,
+    'via': via.wire,
+    'interface': interface,
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+  };
+
+  final String hostId;
+  final String hostName;
+  final String network;
+  final MachineSeenByItemVia via;
+  final String interface;
+  final DateTime lastSeenAt;
+}
+
+/// `MachineEvidence` of the openlog API contract.
+class MachineEvidence {
+  const MachineEvidence({this.sshBanner, this.tlsNames, this.httpTitle});
+
+  factory MachineEvidence.fromJson(
+    Object? json, [
+    String path = 'MachineEvidence',
+  ]) {
+    final m = _obj(json, path);
+    return MachineEvidence(
+      sshBanner: _opt(m, 'ssh_banner', path, _str),
+      tlsNames: _opt(m, 'tls_names', path, (v, p) => _list<String>(v, p, _str)),
+      httpTitle: _opt(m, 'http_title', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'ssh_banner': ?sshBanner,
+    'tls_names': ?tlsNames,
+    'http_title': ?httpTitle,
+  };
+
+  final String? sshBanner;
+  final List<String>? tlsNames;
+  final String? httpTitle;
+}
+
+/// `MachineGuess` of the openlog API contract.
+class MachineGuess {
+  const MachineGuess({
+    required this.system,
+    required this.certainty,
+    required this.reason,
+    required this.detail,
+  });
+
+  factory MachineGuess.fromJson(Object? json, [String path = 'MachineGuess']) {
+    final m = _obj(json, path);
+    return MachineGuess(
+      system: _req(m, 'system', path, MachineGuessSystem.fromJson),
+      certainty: _req(m, 'certainty', path, MachineGuessCertainty.fromJson),
+      reason: _req(m, 'reason', path, MachineGuessReason.fromJson),
+      detail: _req(m, 'detail', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'system': system.wire,
+    'certainty': certainty.wire,
+    'reason': reason.wire,
+    'detail': detail,
+  };
+
+  final MachineGuessSystem system;
+  final MachineGuessCertainty certainty;
+  final MachineGuessReason reason;
+  final String detail;
+}
+
+/// `DiscoveryStatus` of the openlog API contract.
+class DiscoveryStatus {
+  const DiscoveryStatus({
+    required this.alertNew,
+    this.lastRunAt,
+    required this.lastError,
+    required this.reportingHosts,
+    this.learningUntil,
+  });
+
+  factory DiscoveryStatus.fromJson(
+    Object? json, [
+    String path = 'DiscoveryStatus',
+  ]) {
+    final m = _obj(json, path);
+    return DiscoveryStatus(
+      alertNew: _req(m, 'alert_new', path, _bool),
+      lastRunAt: _opt(m, 'last_run_at', path, _time),
+      lastError: _req(m, 'last_error', path, _str),
+      reportingHosts: _req(m, 'reporting_hosts', path, _int),
+      learningUntil: _opt(m, 'learning_until', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'alert_new': alertNew,
+    if (lastRunAt != null) 'last_run_at': lastRunAt!.toUtc().toIso8601String(),
+    'last_error': lastError,
+    'reporting_hosts': reportingHosts,
+    if (learningUntil != null)
+      'learning_until': learningUntil!.toUtc().toIso8601String(),
+  };
+
+  final bool alertNew;
+  final DateTime? lastRunAt;
+  final String lastError;
+  final int reportingHosts;
+  final DateTime? learningUntil;
 }
 
 /// `DbWait` of the openlog API contract.

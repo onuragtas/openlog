@@ -10,6 +10,7 @@ import { AppShell } from "@/components/AppShell";
 import { LoadingState } from "@/components/StateViews";
 import { NotFoundPage } from "@/routes/not-found";
 import { LoginPage } from "@/routes/login";
+import type { MachinesSearch } from "@/components/machines/MachinesList";
 import { parseAttackStatus, parseFindingsSearch, type AttackStatusFilter, type FindingsSearch } from "@/lib/security";
 import { validateRangeSearch, type RangeSpec } from "@/lib/time";
 import { parseRefreshInterval, type RefreshInterval } from "@/lib/auto-refresh";
@@ -41,6 +42,7 @@ const LogsPage = lazyRouteComponent(() => import("@/routes/logs"), "LogsPage");
 const MetricsPage = lazyRouteComponent(() => import("@/routes/metrics"), "MetricsPage");
 const TracePage = lazyRouteComponent(() => import("@/routes/trace"), "TracePage");
 const TracesPage = lazyRouteComponent(() => import("@/routes/traces"), "TracesPage");
+const MachinesPage = lazyRouteComponent(() => import("@/routes/machines"), "MachinesPage");
 const InventorySearchPage = lazyRouteComponent(() => import("@/routes/inventory-search"), "InventorySearchPage");
 const InvitePage = lazyRouteComponent(() => import("@/routes/invite"), "InvitePage");
 const SignupPage = lazyRouteComponent(() => import("@/routes/signup"), "SignupPage");
@@ -1005,6 +1007,13 @@ const inventorySearchRoute = createRoute({
   component: InventorySearchPage,
 });
 
+const machinesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/inventory/machines",
+  validateSearch: (s: Record<string, unknown>): MachinesSearch => ({ state: str(s.state), q: str(s.q) }),
+  component: MachinesPage,
+});
+
 export interface FleetSearch {
   q?: string;
   version?: string;
@@ -1331,6 +1340,7 @@ export const routeTree = rootRoute.addChildren([
     tracesRoute,
     traceRoute,
     inventorySearchRoute,
+    machinesRoute,
     fleetRoute,
     queryRoute,
     dashboardsRoute,

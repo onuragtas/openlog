@@ -675,4 +675,13 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Sunucudaki infra agent\'ın çalıştığını, ayarında custom_checks olduğunu ve sunucunun openlog\'da kanıtlanmış ve onaylı olduğunu kontrol edin. Bulgu bir sonraki sonuçla kapanır.',
   },
+  'openlog.machine-new': {
+    'title': 'Ağda yeni makine',
+    'finding_en': 'New machine on the network: {Detail}',
+    'finding': 'Ağda yeni makine: {Detail}',
+    'description':
+        'openlog\'un en az bir haftadır tanıdığı bir ağda, agent\'ı olmayan bir makine ortaya çıktı. Henüz kimsenin eklemediği yeni bir sunucu da olabilir, oraya ait olmayan bir cihaz da. Yalnız agent\'ı olmayan makineler sayfasında açıldıysa bildirilir.',
+    'remediation':
+        'Ne olduğunu öğrenin: agent\'ı olmayan makineler sayfası açık portlarını, onu kimin ve ne zamandan beri gördüğünü gösterir. Agent\'ı kurun ya da orada sizin olmadığını, agent kurulamayacağını veya hangi tarihe kadar yok sayılacağını seçin. Her birinden sonra bulgu kendiliğinden kapanır.',
+  },
 };

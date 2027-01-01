@@ -47,6 +47,8 @@ const schemaTargets = <String>[
   'FleetPolicy', // how the fleet updates itself
   'IntegrationSettingsList', // the settings of a host, and its revisions
   'FleetRollout', // one upgrade or rollback, wave by wave
+  'MachineList', // machines on the networks that have no agent
+  'HostsWithoutSensor', // and hosts that lack the security sensor
   'DbActivity', // what a database instance is busy with
   'DbQueryDetail', // one statement: its series, its plans, who runs it
   'ApmTransactionDetail', // one transaction: totals, series, histogram, slowest

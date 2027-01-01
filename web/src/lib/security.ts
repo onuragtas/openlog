@@ -178,7 +178,7 @@ openlog:
 
 // ---- openlog-scanner (docs/contracts/scanner.md, D-162) ----
 
-export const SCAN_KINDS = ["host", "domain", "image", "github"] as const;
+export const SCAN_KINDS = ["host", "domain", "image", "github", "network"] as const;
 
 /** The server sends at most 100 runs at once. */
 export const SCAN_JOB_PAGE_SIZES = [20, 50, 100] as const;

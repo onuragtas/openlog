@@ -67,6 +67,8 @@ type EngineOptions struct {
 	Addresses *AddressBook
 	// OS reads the operating systems of the hosts; nil = one whose support has ended raises no finding.
 	OS OSReader
+	// Machines reads what hosts say about their networks; nil = nobody looks for machines without an agent (machines.go).
+	Machines MachineReader
 	// Deployments finds the deployments of the services on a host; nil = changes are not labelled.
 	Deployments DeploymentFinder
 	Log         *slog.Logger
@@ -195,7 +197,7 @@ func (e *Engine) timedWork(ctx context.Context) {
 	}
 	for name, fn := range map[string]func(context.Context) error{"overdue scans": e.store.SweepScans,
 		"stopped scanners": func(ctx context.Context) error { return e.store.SweepScanJobs(ctx, "") }, "digests": e.store.SendDigests, "pruning": e.store.Prune,
-		"deployments": e.labelDeployments} {
+		"deployments": e.labelDeployments, "machines without an agent": e.machines} {
 		if err := fn(ctx); err != nil && ctx.Err() == nil {
 			e.o.Log.Warn("security maintenance failed", "task", name, "err", err)
 		}
@@ -1051,6 +1053,8 @@ func (s *Store) Prune(ctx context.Context) error {
 		{`DELETE FROM security_review_steps WHERE at < $1`, reviewStepsKept},
 		{`DELETE FROM security_baselines WHERE last_seen < $1`, 180 * 24 * time.Hour},
 		{`DELETE FROM security_outbound_seen WHERE last_seen < $1`, 90 * 24 * time.Hour},
+		{`DELETE FROM network_machines WHERE last_seen_at < $1`, machineKeep},
+		{`DELETE FROM network_observers WHERE last_at < $1`, machineKeep},
 		{`DELETE FROM ingest_liveness WHERE last_at < $1`, 24 * time.Hour},
 		{`DELETE FROM security_blocks b WHERE b.ended_at < $1 AND NOT EXISTS (SELECT 1 FROM security_block_targets t WHERE t.block_id = b.id AND t.state = 'removing')`, 400 * 24 * time.Hour},
 		{`DELETE FROM security_address_info WHERE looked_up_at < $1`, 30 * 24 * time.Hour},

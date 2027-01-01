@@ -2253,7 +2253,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Hosts with the private addresses they reported in the last 24 hours and no other host has, and images that containers run. Signed-in admins only. */
+        /** @description Hosts with the private addresses they reported in the last 24 hours and no other host has, images that containers run, and networks that hosts are in. Signed-in admins only. */
         get: operations["listSecurityScanCandidates"];
         put?: never;
         post?: never;
@@ -2656,6 +2656,96 @@ export interface paths {
         post?: never;
         /** @description Unlinks a person's Telegram account. Admin or higher. */
         delete: operations["deleteSecurityTelegramLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/scanner/jobs/{id}/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description What a discovery found in the network of the scan (discovery.md §3), before its results end it. An address outside that network refuses the whole request. Only the API key that took the scan. */
+        post: operations["sendDiscoveredMachines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Machines on the organization's networks that have no agent
+         * @description What hosts see on their networks, and what the scanner found in networks an admin named (discovery.md). Everything in an entry was written by others: show it as plain text. Everybody who may read hosts.
+         */
+        get: operations["listMachines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machines/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description What happens with machines. cannot_install needs a reason, ignored a date (until) at most a year ahead; new takes a decision back. Admin or higher. Audit event discovery.machine.decide. */
+        put: operations["decideMachines"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machines/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Admin or higher. Audit event discovery.settings.update. */
+        put: operations["updateDiscoverySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machines/without-sensor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Linux hosts that reported in the last 24 hours and never had a security sensor. Admin or higher. */
+        get: operations["listHostsWithoutSensor"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7832,9 +7922,9 @@ export interface components {
             notes: components["schemas"]["SecurityReviewNote"][];
         };
         /** @enum {string} */
-        SecurityScanKind: "host" | "domain" | "image" | "github";
+        SecurityScanKind: "host" | "domain" | "image" | "github" | "network";
         /** @enum {string} */
-        SecurityScanName: "openvas" | "nuclei" | "domain" | "trivy" | "github";
+        SecurityScanName: "openvas" | "nuclei" | "domain" | "trivy" | "github" | "discovery";
         SecurityScanWindow: {
             /** @description Time of the day, such as 01:00 */
             start: string;
@@ -7965,6 +8055,118 @@ export interface components {
             ready: boolean;
             error: string;
         };
+        /** @enum {string} */
+        MachineState: "new" | "install" | "cannot_install" | "not_ours" | "ignored";
+        HostsWithoutSensor: {
+            hosts: {
+                host_id: string;
+                host_name: string;
+                /** Format: date-time */
+                last_seen_at: string;
+            }[];
+            /** @description All Linux hosts that reported */
+            linux_hosts: number;
+        };
+        DiscoveryStatus: {
+            /** @description New machines are reported as findings */
+            alert_new: boolean;
+            /** Format: date-time */
+            last_run_at: string | null;
+            last_error: string;
+            /** @description Hosts that reported neighbours in the last 24 hours */
+            reporting_hosts: number;
+            /**
+             * Format: date-time
+             * @description No machine is reported as new before then
+             */
+            learning_until: string | null;
+        };
+        MachineList: {
+            machines: components["schemas"]["Machine"][];
+            total: number;
+            has_more: boolean;
+            /** @description All machines without an agent by state */
+            by_state: {
+                [key: string]: number;
+            };
+            /** @description Machines that got an agent */
+            closed: number;
+            discovery: components["schemas"]["DiscoveryStatus"];
+        };
+        Machine: {
+            /** Format: uuid */
+            id: string;
+            /** @description Where it was seen last */
+            address: string;
+            /** @description Everywhere it was seen */
+            addresses: string[];
+            /** @description Hardware address; empty when nobody on its own network saw it */
+            mac: string;
+            /** @description Hypervisor the hardware address belongs to, or random for one the machine made up; empty = not known */
+            vendor: string;
+            /** @description Reverse DNS as the scanner saw it */
+            name: string;
+            /** @description A host's default route goes through it */
+            gateway: boolean;
+            ports: {
+                port: number;
+                /**
+                 * @description A host was connected to it
+                 * @enum {string}
+                 */
+                via: "connection" | "probe";
+                /** Format: date-time */
+                last_seen_at: string;
+            }[];
+            seen_by: {
+                /** @description Empty for the scanner */
+                host_id: string;
+                host_name: string;
+                /** @description The network the scanner looked at */
+                network: string;
+                /** @enum {string} */
+                via: "neighbor" | "connection" | "probe";
+                interface: string;
+                /** Format: date-time */
+                last_seen_at: string;
+            }[];
+            evidence: {
+                ssh_banner?: string;
+                tls_names?: string[];
+                http_title?: string;
+            };
+            /** @description The kind of system it probably is; null when nothing says anything */
+            guess: {
+                /** @enum {string} */
+                system: "linux" | "freebsd" | "windows" | "network_device" | "printer";
+                /** @enum {string} */
+                certainty: "likely" | "possible";
+                /** @enum {string} */
+                reason: "ssh_banner" | "http_title" | "ports" | "gateway";
+                /** @description What was read */
+                detail: string;
+            } | null;
+            /** Format: date-time */
+            first_seen_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            /** Format: date-time */
+            probed_at: string | null;
+            state: components["schemas"]["MachineState"];
+            reason: string;
+            /**
+             * Format: date-time
+             * @description Ignored until then
+             */
+            until: string | null;
+            decided_by_email: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description The host that this machine is now; empty while it has no agent */
+            host_id: string;
+            /** Format: date-time */
+            closed_at: string | null;
+        };
         SecurityScanCandidates: {
             hosts: {
                 host_id: string;
@@ -7972,6 +8174,13 @@ export interface components {
                 addresses: string[];
             }[];
             images: string[];
+            /** @description Private IPv4 networks that hosts have an address in, most hosts first. Missing from older servers. */
+            networks?: {
+                /** @example 10.0.4.0/24 */
+                network: string;
+                /** @description Hosts with an address in it */
+                hosts: number;
+            }[];
         };
         /** @description Used for domains only */
         SecurityScanOptions: {
@@ -7981,7 +8190,7 @@ export interface components {
         };
         SecurityScanTargetInput: {
             kind: components["schemas"]["SecurityScanKind"];
-            /** @description host.id, domain name, image reference, or GitHub owner or owner/repository */
+            /** @description host.id, domain name, image reference, GitHub owner or owner/repository, or a private IPv4 network of at most /22 in which a host has an address */
             ref: string;
             /** @description kind host: one private address of the host */
             address?: string;
@@ -8118,6 +8327,8 @@ export interface components {
                 started_at: string;
                 /** Format: date-time */
                 deadline_at: string;
+                /** @description Addresses of a network that have an agent and are left alone. Missing from older servers */
+                exclude?: string[];
             } | null;
         };
         SecurityCompliance: {
@@ -20520,6 +20731,170 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    sendDiscoveredMachines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    machines: {
+                        address: string;
+                        mac?: string;
+                        /** @description Reverse DNS */
+                        name?: string;
+                        ports?: number[];
+                        ssh_banner?: string;
+                        tls_names?: string[];
+                        http_title?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMachines: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated: new, install, cannot_install, not_ours, ignored; or closed for those that got an agent. Empty = all without an agent */
+                state?: string;
+                /** @description Part of an address, the name, the hardware address or the SSH banner */
+                q?: string;
+                sort?: "address" | "name" | "first_seen" | "last_seen";
+                /** @description Sort direction. Each column has a natural default. See "Lists" in api.md. */
+                dir?: components["parameters"]["ListDir"];
+                limit?: number;
+                /** @description Rows to skip, at most 100000. Page with this and `limit`, and `has_more` says whether there is another page. */
+                offset?: components["parameters"]["ListOffset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    decideMachines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                    state: components["schemas"]["MachineState"];
+                    reason?: string;
+                    /** Format: date-time */
+                    until?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description How many were changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        changed: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateDiscoverySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Report a new machine as the finding openlog.machine-new */
+                    alert_new: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryStatus"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listHostsWithoutSensor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hosts by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostsWithoutSensor"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getSecurityCompliance: {

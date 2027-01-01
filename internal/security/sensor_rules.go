@@ -48,6 +48,7 @@ const (
 	StatePackageExploited = "package_exploited"
 	StateOSUnsupported    = "os_unsupported"
 	StateOSExtended       = "os_extended"
+	StateMachineNew       = "machine_new"
 )
 
 // What happens at the sign-in (field State).

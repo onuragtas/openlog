@@ -26,6 +26,7 @@ import 'keys.dart';
 import 'kubernetes.dart';
 import 'list_controller.dart';
 import 'logs.dart';
+import 'machines.dart';
 import 'members.dart';
 import 'mute_schedule.dart';
 import 'session.dart';
@@ -433,6 +434,7 @@ class Sections {
 
   late final SecurityComplianceController securityCompliance =
       SecurityComplianceController(client);
+  late final MachinesController machines = MachinesController(client);
   late final SecuritySensorsController securitySensors =
       SecuritySensorsController(client);
   late final SecurityOutboundController securityOutbound =
@@ -722,6 +724,7 @@ class Sections {
     securityReviewSettings,
     securityCompliance,
     securitySensors,
+    machines,
     securityOutbound,
     securityChecks,
     logs,

@@ -82,6 +82,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | Service level objective oluşturma, değiştirme ve silme (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
 | Güvenlik bulguları, istisnalar, kurallar ve ayarlar; okuma ve yazma (`/security/*`) | | | ✓ | ✓ | ✓ (`security_reader` yalnızca okur) |
 | Tarayıcı sonucu gönderme (`POST /security/results`, `/security/results/sarif`) | | | ✓ | ✓ | ✓ (`findings_writer` da; `scanner` yalnızca elindeki taramanın) |
+| Agent'ı olmayan makineler için karar (`PUT /machines/*`), `GET /machines/without-sensor` | | | ✓ | ✓ | ✓ |
 | Neyin taranacağını seçme (`/security/scanner/settings`, `/options`, `/targets`), tarayıcı kurma ve kaldırma (`/codes`, `/scanners`) | | | ✓ | ✓ | |
 | Adresi güvenlik duvarında engelleme, güvenlik duvarı tanımlama, korunan adresler (`POST /security/blocks`, `/security/firewalls`) | | | ✓ | ✓ | |
 | Özel kontrol yazmak, sorgusunu denemek, açmak (`/security/checks`) | | | ✓ | ✓ | |
@@ -2136,13 +2137,16 @@ biçimleri `openapi.yaml` içindedir.
 | `PUT /security/scanner/options` | tarayıcıların konsoldan aldıkları; GitHub token'ı girer, bir daha çıkmaz |
 | `POST /security/scanner/codes` · `DELETE …/{id}` · `DELETE /security/scanner/scanners/{id}` | yeni tarayıcı için tek kullanımlık kod; tarayıcıyı kaldırma ve anahtarını iptal etme |
 | `GET /security/scanner/targets` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/verify` · `POST …/{id}/run` | hedefler, alan adı kanıtı, şimdi tara |
-| `GET /security/scanner/candidates` | adresleriyle host'lar ve container'ların çalıştırdığı image'lar |
+| `GET /security/scanner/candidates` | adresleriyle host'lar, container'ların çalıştırdığı image'lar ve host'ların bulunduğu ağlar |
 | `GET /security/scanner/jobs` · `POST …/{id}/cancel` · `GET …/{id}/suppressed` | taramalar; durdurma; taramanın yol açtığı ve bildirilmeyen log satırları |
-| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` | yalnızca `openlog-scanner`: iş alma, haber verme |
+| `POST /security/scanner/claim` · `POST /security/scanner/jobs/{id}/heartbeat` · `POST …/{id}/machines` | yalnızca `openlog-scanner`: iş alma, haber verme; keşfin bulduğu makineleri gönderme |
 | `POST /security/scanner/enroll` · `GET /security/scanner/config` | yalnızca `openlog-scanner`: kodu anahtarla değiştirme (oturumsuz, adres başına sınırlı); ayarları |
 | `GET /security/checks` · `GET …/{id}` · `GET …/hosts` · `GET …/templates` | son sonuçlarıyla özel kontroller; sürümleri ve geçmişiyle biri; veritabanı sunan host'lar; başlangıç sorguları ([custom-checks.md](custom-checks.md)) |
 | `POST /security/checks` · `PUT`, `DELETE …/{id}` · `POST …/{id}/restore` · `PUT …/{id}/enabled` | kontrol yazmak; eski sürüme dönmek; açıp kapatmak |
 | `POST /security/checks/tests` · `GET …/tests/{test_id}` | bir sorguyu bir host'ta bir kez, bulgu açmadan çalıştırmak |
+| `GET /machines` | ağlarda olup agent'ı olmayan makineler ([discovery.md](/tr/contracts/discovery)): `state` (`new`, `install`, `cannot_install`, `not_ours`, `ignored` ya da `closed`), `q`; `sort` (`last_seen` varsayılan, `first_seen`, `address`, `name`), `dir`, `limit` (50, en çok 200), `offset`. Telemetri okuyabilen herkese açık |
+| `PUT /machines/state` · `PUT /machines/settings` | en çok 200 makine için karar: `{"ids", "state", "reason"?, "until"?}`; yeni makine bulgu olsun mu: `{"alert_new"}` |
+| `GET /machines/without-sensor` | güvenlik sensörü hiç olmamış Linux host'ları |
 | `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
 | `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | engelli adresler (`state=active\|ended`, `limit`, `offset`); engelleme (parola ister); engellenebilir mi; engeli bitirme; [blocking.md](/tr/contracts/blocking) |
 | `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | adreslerin engellendiği yerler; bağlantı denemesi; çekilen listenin adresi; hiç engellenmeyen adresler |

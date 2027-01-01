@@ -27,6 +27,7 @@ collectors:
 
 inventory:
   enabled: true
+  neighbors: true              # other machines this host already knows (Linux): private addresses in its ARP/NDP table and open connections; nothing is sent to find them
 
 discovery:
   enabled: true

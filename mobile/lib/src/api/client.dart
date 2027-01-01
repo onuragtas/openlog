@@ -3547,6 +3547,60 @@ class OpenlogClient {
     body: {'enabled': enabled},
   );
 
+  /// One page of the machines without an agent. An empty [state] is all of
+  /// them, `closed` those that got one.
+  Future<MachineList> machines({
+    String state = '',
+    String q = '',
+    String sort = 'last_seen',
+    String dir = 'desc',
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (state.isNotEmpty) 'state': state,
+      if (q.isNotEmpty) 'q': q,
+      'sort': sort,
+      'dir': dir,
+      'limit': '$limit',
+      'offset': '$offset',
+    };
+    return MachineList.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/machines?${Uri(queryParameters: query).query}',
+      ),
+    );
+  }
+
+  /// What happens with machines. `cannot_install` needs a [reason], `ignored`
+  /// a date; `new` takes a decision back.
+  Future<void> decideMachines(
+    List<String> ids,
+    String state, {
+    String reason = '',
+    DateTime? until,
+  }) => _send(
+    'PUT',
+    '/api/v1/machines/state',
+    body: {
+      'ids': ids,
+      'state': state,
+      if (reason.isNotEmpty) 'reason': reason,
+      if (until != null) 'until': until.toUtc().toIso8601String(),
+    },
+  );
+
+  /// Whether a new machine is a finding.
+  Future<void> setDiscoveryAlerts(bool on) =>
+      _send('PUT', '/api/v1/machines/settings', body: {'alert_new': on});
+
+  /// Linux hosts that never had the security sensor.
+  Future<HostsWithoutSensor> hostsWithoutSensor() async =>
+      HostsWithoutSensor.fromJson(
+        await _send('GET', '/api/v1/machines/without-sensor'),
+      );
+
   /// Who is in the organization.
   Future<MemberPage> members() async =>
       MemberPage.fromJson(await _send('GET', '/api/v1/members'));

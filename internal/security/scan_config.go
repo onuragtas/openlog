@@ -26,7 +26,7 @@ const (
 )
 
 // ScanNames are the scans that can be switched off.
-var ScanNames = []string{"openvas", "nuclei", "domain", "trivy", "github"}
+var ScanNames = []string{"openvas", "nuclei", "domain", "trivy", "github", "discovery"}
 
 // ErrNoSecretsKey says that a token cannot be stored.
 var ErrNoSecretsKey = errors.New("a token can only be stored encrypted: set OPENLOG_SECRETS_KEY first (openssl rand -base64 32), or give the token to the scanner as OPENLOG_SCANNER_GITHUB_TOKEN")

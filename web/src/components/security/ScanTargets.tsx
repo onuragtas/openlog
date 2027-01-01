@@ -216,11 +216,20 @@ function AddTarget({ onDone }: { onDone: () => void }) {
           </Field>
         ) : (
           <Field id={`${id}-ref`} label={t(`security.scanner.add.${kind}`)} hint={t(`security.scanner.add.${kind}Hint`)}>
-            <Input id={`${id}-ref`} required value={ref} list={kind === "image" ? `${id}-images` : undefined} placeholder={t(`security.scanner.add.${kind}Example`)} onChange={(e) => setRef(e.target.value)} />
+            <Input id={`${id}-ref`} required value={ref} list={kind === "image" ? `${id}-images` : kind === "network" ? `${id}-networks` : undefined} placeholder={t(`security.scanner.add.${kind}Example`)} onChange={(e) => setRef(e.target.value)} />
             {kind === "image" && (
               <datalist id={`${id}-images`}>
                 {(candidates.data?.images ?? []).map((i) => (
                   <option key={i} value={i} />
+                ))}
+              </datalist>
+            )}
+            {kind === "network" && (
+              <datalist id={`${id}-networks`}>
+                {(candidates.data?.networks ?? []).map((n) => (
+                  <option key={n.network} value={n.network}>
+                    {t("security.scanner.add.networkHosts", { count: n.hosts })}
+                  </option>
                 ))}
               </datalist>
             )}

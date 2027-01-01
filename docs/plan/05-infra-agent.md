@@ -39,6 +39,7 @@ Her öğe bir kategori ve bu kategori içinde benzersiz bir anahtar taşır.
 | `container` | Docker Engine API (unix socket; containerd/CRI-O/Podman: M2) | container id |
 | `user` | `/etc/passwd` (yalnızca isim/uid/shell) | kullanıcı adı |
 | `network_interface` | `/sys/class/net` | arayüz adı |
+| `network_neighbor` | netlink komşu tablosu (`/proc/net/arp`), `/proc/net/tcp*`, varsayılan rota; yalnız özel adresler (D-179) | adres |
 | `mount` | `/proc/self/mountinfo` | mount noktası |
 
 Sunucu tarafında bir host'un güncel envanteri, o host'un **son snapshot'ındaki** öğelerdir. Önceki snapshot'ta olup yenisinde olmayan öğe "kaldırıldı" kabul edilir.

@@ -179,7 +179,7 @@ func New(cfg *config.Config, version string, log *slog.Logger, forExport bool) (
 	}
 	a.metrics = metrics.NewSet(a.fs, cfg, a.stats, log, a.ctr)
 	a.k8s = a.setupKubernetes(forExport)
-	a.inv = &inventory.Collector{FS: a.fs, Stats: a.stats, Log: log, SystemdBus: a.fs.Path(inventory.SystemdBusSocket)}
+	a.inv = &inventory.Collector{FS: a.fs, Stats: a.stats, Log: log, SystemdBus: a.fs.Path(inventory.SystemdBusSocket), Neighbors: cfg.Inventory.Neighbors}
 	if a.ctr != nil {
 		a.inv.Containers = func() ([]inventory.Container, error) {
 			cs, err := a.ctr.List(context.Background(), a.interval/2)
