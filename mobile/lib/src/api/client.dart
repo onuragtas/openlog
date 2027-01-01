@@ -3320,6 +3320,25 @@ class OpenlogClient {
     ),
   );
 
+  /// Addresses blocked at the firewalls: the ones there now, or past ones.
+  Future<SecurityBlockList> securityBlocks({
+    String state = 'active',
+    int limit = 50,
+    int offset = 0,
+  }) async => SecurityBlockList.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/security/blocks?state=$state&limit=$limit&offset=$offset',
+    ),
+  );
+
+  /// Ends a block now. Blocking needs a browser: the server refuses it to a
+  /// device session.
+  Future<void> endSecurityBlock(String id) => _send(
+    'POST',
+    '/api/v1/security/blocks/${Uri.encodeComponent(id)}/unblock',
+  );
+
   /// The log rules, and how far the logs have been evaluated.
   Future<SecurityRuleList> securityRules() async =>
       SecurityRuleList.fromJson(await _send('GET', '/api/v1/security/rules'));

@@ -73,6 +73,13 @@ var OrgDocuments = []document{
 	// Column by column, so that a secret that is added later stays out like the token that is there now.
 	{"security_scan_options.json", false, `SELECT jsonb_build_object('nuclei_rate', x.nuclei_rate, 'disabled_scans', x.disabled_scans, 'ct_url', x.ct_url,
 		'github_api_url', x.github_api_url, 'github_token_set', x.github_token <> '', 'updated_at', x.updated_at) FROM security_scan_options x WHERE x.org_id::text = $1`},
+	// Column by column: keys and the hash of a list's token stay out.
+	{"security_firewalls.json", false, `SELECT jsonb_build_object('id', f.id, 'kind', f.kind, 'name', f.name, 'enabled', f.enabled, 'config', f.config, 'key_set', f.secret <> '',
+		'token_set', f.token_hash IS NOT NULL, 'created_at', f.created_at, 'updated_at', f.updated_at) FROM security_firewalls f WHERE f.org_id::text = $1 ORDER BY f.created_at, f.id`},
+	{"security_block_settings.json", false, `SELECT jsonb_build_object('protected', x.protected, 'updated_at', x.updated_at) FROM security_block_settings x WHERE x.org_id::text = $1`},
+	{"security_blocks.json", false, `SELECT to_jsonb(b) - 'org_id' - 'created_by' || jsonb_build_object('firewalls', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', t.name,
+		'kind', t.kind, 'state', t.state, 'changed_at', t.changed_at) ORDER BY t.name), '[]'::jsonb) FROM security_block_targets t WHERE t.block_id = b.id))
+		FROM security_blocks b WHERE b.org_id::text = $1 ORDER BY b.created_at, b.id LIMIT 100000`},
 	{"security_rules.json", false, `SELECT jsonb_build_object('id', r.rule_id, 'source', r.source_yaml, 'enabled', r.enabled, 'created_at', r.created_at,
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},

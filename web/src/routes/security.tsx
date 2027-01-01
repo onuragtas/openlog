@@ -8,8 +8,10 @@ import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
 import { ReadOnlyNotice } from "@/components/ReadOnly";
 import { ComplianceView } from "@/components/security/ComplianceView";
+import { BlocksList } from "@/components/security/BlocksList";
 import { ExceptionsList } from "@/components/security/ExceptionsList";
 import { FindingDetail } from "@/components/security/FindingDetail";
+import { FirewallSettings } from "@/components/security/FirewallSettings";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
 import { OutboundAllowlist } from "@/components/security/OutboundAllowlist";
@@ -25,11 +27,13 @@ import type { FindingsSearch } from "@/lib/security";
 const findingsRoute = getRouteApi("/app/security/findings");
 const findingRoute = getRouteApi("/app/security/findings/$id");
 const exceptionsRoute = getRouteApi("/app/security/exceptions");
+const blocksRoute = getRouteApi("/app/security/blocks");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
 const TABS = [
   { to: "/security/findings", label: "security.tabs.findings" },
   { to: "/security/exceptions", label: "security.tabs.exceptions" },
+  { to: "/security/blocks", label: "security.tabs.blocks" },
   { to: "/security/sensors", label: "security.tabs.sensors" },
   { to: "/security/outbound", label: "security.tabs.outbound" },
   { to: "/security/rules", label: "security.tabs.rules" },
@@ -88,6 +92,7 @@ export function SecurityFindingsPage() {
 export function SecurityFindingPage() {
   const { t } = useTranslation();
   const { id } = findingRoute.useParams();
+  const { block } = findingRoute.useSearch();
   const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-3">
@@ -95,7 +100,7 @@ export function SecurityFindingPage() {
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("security.detail.back")}
       </Link>
-      <FindingDetail key={id} id={id} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} onOpenTrace={(traceId) => void navigate({ to: "/traces/$traceId", params: { traceId } })} onOpenFinding={(other) => void navigate({ to: "/security/findings/$id", params: { id: other } })} />
+      <FindingDetail key={id} id={id} block={block} onOpenHost={(hostId) => void navigate({ to: "/hosts/$hostId", params: { hostId } })} onOpenTrace={(traceId) => void navigate({ to: "/traces/$traceId", params: { traceId } })} onOpenFinding={(other) => void navigate({ to: "/security/findings/$id", params: { id: other } })} />
     </div>
   );
 }
@@ -105,6 +110,18 @@ export function SecurityExceptionsPage() {
   const navigate = useNavigate({ from: "/security/exceptions" });
   return (
     <ExceptionsList
+      state={state ?? "active"}
+      onState={(s) => void navigate({ search: (prev) => ({ ...prev, state: s === "ended" ? s : undefined }), replace: true })}
+      onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
+    />
+  );
+}
+
+export function SecurityBlocksPage() {
+  const { state } = blocksRoute.useSearch();
+  const navigate = useNavigate({ from: "/security/blocks" });
+  return (
+    <BlocksList
       state={state ?? "active"}
       onState={(s) => void navigate({ search: (prev) => ({ ...prev, state: s === "ended" ? s : undefined }), replace: true })}
       onOpen={(id) => void navigate({ to: "/security/findings/$id", params: { id } })}
@@ -137,6 +154,7 @@ export function SecuritySettingsPage() {
       <FindingSettings />
       <ReviewSettings />
       <ReviewNotes />
+      <FirewallSettings />
     </div>
   );
 }

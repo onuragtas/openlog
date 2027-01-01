@@ -9,8 +9,7 @@ openlog bir makinede ne çalıştığını ve hangi paketin açık olduğunu zat
 
 ## İlkeler
 
-1. **Agent yalnız okur.** Sunucudan komut almaz. Süreç öldürme ve ağdan ayırma kapsam dışıdır. Adres engelleme yalnız güvenlik duvarındaki bir
-   listeyle, bir kişinin onayıyla ve süreli olur (D-178).
+1. **Agent yalnız okur.** Sunucudan komut almaz. Süreç öldürme ve ağdan ayırma kapsam dışıdır; adres engelleme yalnız güvenlik duvarında, bir kişinin onayıyla ve sürelidir (D-178).
 2. **Ek yetki ayrı bileşende durur.** Infra agent'ın sandbox'ı gevşetilmez (D-148 ile aynı gerekçe).
 3. **Susan sensör bulgudur.** Veri gelmeyen host'un açık bulguları "düzeldi" sayılmaz.
 4. **Bulgu kimliği değişen sayıya bağlı değildir.** "26 saat önce" ile "27 saat önce" aynı bulgudur.
@@ -181,7 +180,7 @@ kararını değiştirmez.
 
 ## Kapsam dışı
 
-- Onaysız (otomatik) engelleme, süreç öldürme, host'u ağdan ayırma.
+- Otomatik engelleme, süreç öldürme, host'u ağdan ayırma. Onaylı ve süreli IP engeli güvenlik duvarında vardır (D-178, `docs/contracts/blocking.md`).
 - Kendi zafiyet tarayıcımızı yazmak; hazır tarayıcıların sonucu içeri alınır.
 - Windows ve macOS sensörü (faz 6 yalnız Linux).
 

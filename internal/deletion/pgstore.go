@@ -522,6 +522,10 @@ func deleteUserTx(ctx context.Context, tx pgx.Tx, userID string, now time.Time) 
 		{"invitations", `DELETE FROM invitations WHERE email = $1`, []any{email}},
 		{"sso_domains", `UPDATE sso_domains SET email_address = '', email_token_hash = NULL, email_expires_at = NULL WHERE lower(email_address) = $1`, []any{email}},
 		{"security_findings", `DELETE FROM security_findings WHERE subject_type = 'account' AND subject_id = $1`, []any{userID}}, // sign-in findings (D-169)
+		{"security_blocks", `UPDATE security_blocks SET created_by = NULL, created_email = CASE WHEN created_by::text = $2 OR lower(created_email) = $3 THEN $1 ELSE created_email END,
+			ended_email = CASE WHEN lower(ended_email) = $3 THEN $1 ELSE ended_email END
+			WHERE created_by::text = $2 OR (created_email <> '' AND lower(created_email) = $3) OR (ended_email <> '' AND lower(ended_email) = $3)`, []any{p, userID, email}},
+		{"security_firewalls", `UPDATE security_firewalls SET secret_email = $1 WHERE secret_email <> '' AND lower(secret_email) = $2`, []any{p, email}},
 		{"dashboard_report_recipients", `UPDATE dashboard_reports SET recipients = array_remove(recipients, $1),
 			enabled = enabled AND cardinality(array_remove(recipients, $1)) > 0, updated_at = now() WHERE $1 = ANY (recipients)`, []any{email}},
 		{"api_keys", `DELETE FROM api_keys WHERE created_by::text = $1`, []any{userID}},

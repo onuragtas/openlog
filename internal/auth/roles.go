@@ -167,6 +167,9 @@ const (
 	// ActManageReviews is switching reviews with AI on, agreeing to what they send, and the key that pays for them
 	// (security-review.md §2). Signed-in people only, like the scanner.
 	ActManageReviews Action = "security.review.manage"
+	// ActBlockAddress is approving a block at the firewall and setting up firewalls (docs/contracts/blocking.md §3, D-178). Somebody at a
+	// browser only: whoever holds a key or a phone could otherwise shut people out. Ending a block is ActWriteSecurity.
+	ActBlockAddress Action = "security.block"
 	// ActRunScans is what openlog-scanner itself does. No person and no other key can, not even an admin's: taking a scan opens the time in
 	// which its connections are not reported.
 	ActRunScans Action = "security.scanner.run"
@@ -236,6 +239,7 @@ var matrix = map[Action]Permission{
 	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true, Scanner: true},
 	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
 	ActManageReviews:  {Min: RoleAdmin, UserOnly: true},
+	ActBlockAddress:   {Min: RoleAdmin, UserOnly: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
 	// Identity, credentials and the installation itself: signed-in users only.

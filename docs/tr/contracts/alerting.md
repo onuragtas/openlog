@@ -479,6 +479,7 @@ unique index `alert_incidents_open_uniq (rule_id, series_key) WHERE state <> 're
 | `finding` | ciddi bir güvenlik olayı açılır ya da yeniden açılır ([security.md](/tr/contracts/security) §6); incident yoktur | `finding:<finding_id>:<yeniden açılma sayısı>:<channel_id>` |
 | `finding` | AI incelemesinin kararı, olay `security.review` ([security-review.md](/tr/contracts/security-review) §7); incident yoktur | `finding-review:<review_id>:<channel_id>` |
 | `security_digest` | bulguların günlük özeti; incident yoktur | `security-digest:<org_id>:<unix zamanı>:<channel_id>` |
+| `finding`, olay `security.block` | bir adres güvenlik duvarında engellendi, engeli kaldırıldı ya da güvenlik duvarı güncellenemedi ([blocking.md](/tr/contracts/blocking) §6); incident yoktur, `pagerduty` ve `opsgenie` kanallarına gitmez | `block:<ne>:<id>:<channel_id>` |
 | `system` | openlog'un kendisindeki bir sorun başlar, kötüleşir ya da biter ([server-health.md](/tr/operations/server-health)); aynı `incident.id` ile `system.notice` ve `system.resolved` event'leri; incident yoktur | `system:<episode>:<seviye ya da resolved>:…:<channel_id>` |
 
 Anahtar `UNIQUE`'tir (`INSERT … ON CONFLICT DO NOTHING`) ve alıcılara gönderilir (§5.3). `opened` kanalları = incident'la eşleşen

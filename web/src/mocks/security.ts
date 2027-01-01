@@ -105,7 +105,7 @@ function seed(): MockSecurity {
     findings: [
       finding({
         id: MOCK_FINDING_IDS.login, title: "SSH password login after repeated failures: root from 203.0.113.7", severity: "critical", subject: web, item: "root from 203.0.113.0/24",
-        host_verified: true, occurrences: 3, assignee_user_id: GRACE_ID, assignee_email: "grace@example.com",
+        addresses: ["203.0.113.7", "203.0.113.5"], host_verified: true, occurrences: 3, assignee_user_id: GRACE_ID, assignee_email: "grace@example.com",
         description: "An address failed to log in at least 5 times within 30 minutes and then succeeded with a password: a guessed or leaked password looks like this.",
         remediation: "Treat the account as taken over until its owner confirms the login: lock it, close its sessions, change the password and look at what was done.",
         references: ["https://attack.mitre.org/techniques/T1110/"],

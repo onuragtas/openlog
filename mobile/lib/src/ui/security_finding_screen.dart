@@ -488,6 +488,9 @@ class _SecurityFindingScreenState extends State<SecurityFindingScreen> {
       'review_requested' => l.reviewHistoryAsked,
       'reviewed' => l.reviewHistoryDone,
       'review_failed' => l.reviewHistoryFailed,
+      'address_blocked' => l.securityHistoryBlocked,
+      'address_unblocked' => l.securityHistoryUnblocked,
+      'address_block_expired' => l.securityHistoryBlockExpired,
       _ => h.kind,
     };
     final by = h.actorEmail.isNotEmpty

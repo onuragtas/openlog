@@ -11287,6 +11287,180 @@ abstract class L {
   /// **'Scans'**
   String get securityTabScans;
 
+  /// No description provided for @securityTabBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked addresses'**
+  String get securityTabBlocks;
+
+  /// No description provided for @securityBlocksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses blocked at your firewall. Here you can end a block; approving one needs the web console and your password.'**
+  String get securityBlocksHint;
+
+  /// No description provided for @securityBlocksActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get securityBlocksActive;
+
+  /// No description provided for @securityBlocksEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get securityBlocksEnded;
+
+  /// No description provided for @securityBlocksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No address is blocked.'**
+  String get securityBlocksEmpty;
+
+  /// No description provided for @securityBlocksEmptyEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'No block has ended yet.'**
+  String get securityBlocksEmptyEnded;
+
+  /// No description provided for @securityBlockBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by {email}'**
+  String securityBlockBy(String email);
+
+  /// No description provided for @securityBlockUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {when}'**
+  String securityBlockUntil(String when);
+
+  /// No description provided for @securityBlockEndedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended {when}'**
+  String securityBlockEndedOn(String when);
+
+  /// No description provided for @securityUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get securityUnblock;
+
+  /// No description provided for @securityUnblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {address}?'**
+  String securityUnblockTitle(String address);
+
+  /// No description provided for @securityUnblockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The firewall lets the address through again. Blocking it again needs the web console.'**
+  String get securityUnblockBody;
+
+  /// No description provided for @securityBlockExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Time was over'**
+  String get securityBlockExpired;
+
+  /// No description provided for @securityBlockUnblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked'**
+  String get securityBlockUnblocked;
+
+  /// No description provided for @securityBlockRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewed'**
+  String get securityBlockRenewed;
+
+  /// No description provided for @securityBlockProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Now protected'**
+  String get securityBlockProtected;
+
+  /// No description provided for @securityBlockPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Being blocked'**
+  String get securityBlockPending;
+
+  /// No description provided for @securityBlockApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get securityBlockApplied;
+
+  /// No description provided for @securityBlockForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by hand there'**
+  String get securityBlockForeign;
+
+  /// No description provided for @securityBlockGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed at the firewall'**
+  String get securityBlockGone;
+
+  /// No description provided for @securityBlockRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Being unblocked'**
+  String get securityBlockRemoving;
+
+  /// No description provided for @securityBlockRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked'**
+  String get securityBlockRemoved;
+
+  /// No description provided for @securityBlockAbandoned.
+  ///
+  /// In en, this message translates to:
+  /// **'Left behind'**
+  String get securityBlockAbandoned;
+
+  /// No description provided for @securityBlockFeedPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits for the next fetch'**
+  String get securityBlockFeedPending;
+
+  /// No description provided for @securityBlockFeedApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched'**
+  String get securityBlockFeedApplied;
+
+  /// No description provided for @securityBlockFeedRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the next fetch'**
+  String get securityBlockFeedRemoving;
+
+  /// No description provided for @securityHistoryBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Address blocked'**
+  String get securityHistoryBlocked;
+
+  /// No description provided for @securityHistoryUnblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Address unblocked'**
+  String get securityHistoryUnblocked;
+
+  /// No description provided for @securityHistoryBlockExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Block expired'**
+  String get securityHistoryBlockExpired;
+
   /// No description provided for @securityTabCompliance.
   ///
   /// In en, this message translates to:

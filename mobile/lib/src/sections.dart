@@ -406,6 +406,9 @@ class Sections {
       SecurityFindingsController(client);
   late final SecurityExceptionsController securityExceptions =
       SecurityExceptionsController(client);
+  late final SecurityBlocksController securityBlocks = SecurityBlocksController(
+    client,
+  );
   late final SecurityRulesController securityRules = SecurityRulesController(
     client,
   );
@@ -708,6 +711,7 @@ class Sections {
     vulnerabilities,
     securityFindings,
     securityExceptions,
+    securityBlocks,
     securityRules,
     securityScans,
     securityScanner,

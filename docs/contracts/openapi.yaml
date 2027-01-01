@@ -3140,6 +3140,231 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/blocks:
+    get:
+      tags: [security]
+      operationId: listSecurityBlocks
+      description: Addresses blocked at the organization's firewalls (blocking.md). A block that has ended and is still at a firewall is among the active ones. Admin or higher.
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [active, ended], default: active } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200":
+          description: Blocks
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockList" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+    post:
+      tags: [security]
+      operationId: createSecurityBlock
+      description: >-
+        Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the
+        code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockInput" } } }
+      responses:
+        "201":
+          description: Blocked as soon as the firewall knows
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlock" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already blocked, too many blocks, or the firewall is switched off
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: This address is never blocked; the message says why
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/blocks/check:
+    post:
+      tags: [security]
+      operationId: checkSecurityBlock
+      description: Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [address], properties: { address: { type: string } } } } }
+      responses:
+        "200":
+          description: Answer
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlockCheck" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/blocks/{id}/unblock:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: endSecurityBlock
+      description: Ends a block now. Doing it again changes nothing. Admin or higher, from a phone too. Audit event security.block.end.
+      responses:
+        "200":
+          description: The block
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityBlock" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/firewalls:
+    get:
+      tags: [security]
+      operationId: listSecurityFirewalls
+      description: Where addresses can be blocked, and the addresses that never are. Admin or higher.
+      responses:
+        "200":
+          description: Firewalls
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallList" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+    post:
+      tags: [security]
+      operationId: createSecurityFirewall
+      description: Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
+      responses:
+        "201":
+          description: Firewall
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Too many firewalls, or no key to encrypt with
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/v1/security/firewalls/protected:
+    put:
+      tags: [security]
+      operationId: setSecurityProtectedAddresses
+      description: Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityProtectedAddresses" } } }
+      responses:
+        "200":
+          description: As stored
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityProtectedAddresses" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/firewalls/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [security]
+      operationId: updateSecurityFirewall
+      description: Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewallInput" } } }
+      responses:
+        "200":
+          description: Firewall
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Another place was entered while addresses are blocked at this one
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+    delete:
+      tags: [security]
+      operationId: deleteSecurityFirewall
+      description: Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete.
+      parameters:
+        - { name: force, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Deleted
+          content: { application/json: { schema: { type: object, required: [left_behind], properties: { left_behind: { type: array, items: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Addresses are still blocked there
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/v1/security/firewalls/{id}/check:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: checkSecurityFirewall
+      description: Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only.
+      responses:
+        "200":
+          description: Result
+          content: { application/json: { schema: { type: object, required: [ok, error], properties: { ok: { type: boolean }, error: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/firewalls/{id}/token:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [security]
+      operationId: createSecurityFirewallToken
+      description: Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create.
+      responses:
+        "201":
+          description: Firewall with feed_url
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+    delete:
+      tags: [security]
+      operationId: revokeSecurityFirewallToken
+      description: Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke.
+      responses:
+        "200":
+          description: Firewall
+          content: { application/json: { schema: { $ref: "#/components/schemas/SecurityFirewall" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/public/blocklists/{token}:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [security]
+      operationId: getSecurityBlockList
+      summary: The blocked addresses for a firewall that fetches them (no authentication besides the token)
+      security: []
+      parameters:
+        - { name: family, in: query, schema: { type: string, enum: ["4", "6"] }, description: Only IPv4 or only IPv6 addresses }
+        - { name: empty, in: query, schema: { type: string, enum: [placeholder] }, description: "placeholder: an empty list holds 192.0.2.1, for firewalls that take an empty file for a failed download" }
+      responses:
+        "200":
+          description: One address per line; nothing when none is blocked
+          content: { text/plain: { schema: { type: string } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /api/v1/security/scanner:
     get:
       tags: [security]
@@ -10703,16 +10928,143 @@ components:
               type: array
               description: Newest first, at most 200
               items: { $ref: "#/components/schemas/SecurityHistoryEntry" }
+            addresses:
+              type: array
+              items: { type: string }
+              description: Addresses on the internet that the finding names, which a person can block. Missing from older servers
     SecurityHistoryEntry:
       type: object
       required: [at, kind, actor_email, actor_api_key_name, note, details]
       properties:
         at: { type: string, format: date-time }
-        kind: { type: string, description: "opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed or review_failed; more may follow" }
+        kind: { type: string, description: "opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed, review_failed, address_blocked, address_unblocked or address_block_expired; more may follow" }
         actor_email: { type: string, description: "Empty when openlog or an API key did it" }
         actor_api_key_name: { type: string }
         note: { type: string }
         details: { type: object, additionalProperties: true }
+    SecurityBlockTarget:
+      type: object
+      required: [firewall_id, name, kind, state, changed_at, error]
+      properties:
+        firewall_id: { type: string }
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/SecurityFirewallKind" }
+        state:
+          type: string
+          enum: [pending, applied, foreign, gone, removing, removed, abandoned]
+          description: >-
+            pending: not there yet. applied: there. foreign: somebody else had put it there, and it stays after the block. gone: somebody took it out at the firewall.
+            removing: has to go. removed: gone. abandoned: the firewall was deleted in openlog first.
+        changed_at: { type: string, format: date-time }
+        error: { type: string, description: Why the firewall cannot be changed at the moment }
+    SecurityBlock:
+      type: object
+      required: [id, address, reason, finding_id, finding_title, created_by_email, created_at, expires_at, ended_at, end_reason, ended_by_email, firewalls]
+      properties:
+        id: { type: string }
+        address: { type: string }
+        reason: { type: string }
+        finding_id: { type: string, description: Empty when it was entered by hand or the finding is gone }
+        finding_title: { type: string }
+        created_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        end_reason: { type: string, enum: ["", expired, unblocked, renewed, protected] }
+        ended_by_email: { type: string, description: Empty when its time was over }
+        firewalls: { type: array, items: { $ref: "#/components/schemas/SecurityBlockTarget" } }
+    SecurityBlockList:
+      type: object
+      required: [blocks, total, has_more]
+      properties:
+        blocks: { type: array, items: { $ref: "#/components/schemas/SecurityBlock" } }
+        total: { type: integer }
+        has_more: { type: boolean }
+    SecurityBlockInput:
+      type: object
+      required: [address, reason, firewall_ids]
+      properties:
+        address: { type: string, description: One IPv4 or IPv6 address }
+        reason: { type: string, maxLength: 500 }
+        duration_hours: { type: integer, minimum: 1, maximum: 168, default: 24 }
+        firewall_ids: { type: array, items: { type: string }, minItems: 1 }
+        finding_id: { type: string }
+        renew: { type: boolean, description: Replaces the active block of this address }
+        password: { type: string }
+        code: { type: string, description: Of two-factor sign-in }
+    SecurityBlockCheck:
+      type: object
+      required: [address, allowed, code, detail, message]
+      properties:
+        address: { type: string }
+        allowed: { type: boolean }
+        code: { type: string, description: "invalid, range, private, reserved, proxy, dns, own_host, own_domain, openlog, scanner, firewall, yourself or protected; empty when allowed" }
+        detail: { type: string, description: "What it belongs to: a host, a domain, a provider or a range" }
+        message: { type: string }
+    SecurityFirewallKind:
+      type: string
+      enum: [feed, pfsense, cloudflare]
+      description: "feed: a list the firewall fetches. pfsense: an alias, through its REST API package. cloudflare: an IP list of an account"
+    SecurityFirewall:
+      type: object
+      required: [id, kind, name, enabled, url, alias, ca_certificate, account_id, list, fetch_minutes, key_set, key_set_at, key_set_by_email, key_unreadable, token_set, token_set_at,
+        last_fetch_at, last_fetch_address, last_ok_at, last_error, failing_since, active, removing]
+      properties:
+        id: { type: string }
+        kind: { $ref: "#/components/schemas/SecurityFirewallKind" }
+        name: { type: string }
+        enabled: { type: boolean }
+        url: { type: string }
+        alias: { type: string }
+        ca_certificate: { type: string }
+        account_id: { type: string }
+        list: { type: string }
+        fetch_minutes: { type: integer, description: How often the firewall is expected to fetch a feed }
+        key_set: { type: boolean }
+        key_set_at: { type: [string, "null"], format: date-time }
+        key_set_by_email: { type: string }
+        key_unreadable: { type: boolean, description: The key was encrypted with a key that openlog no longer has }
+        token_set: { type: boolean }
+        token_set_at: { type: [string, "null"], format: date-time }
+        last_fetch_at: { type: [string, "null"], format: date-time }
+        last_fetch_address: { type: string }
+        last_ok_at: { type: [string, "null"], format: date-time }
+        last_error: { type: string }
+        failing_since: { type: [string, "null"], format: date-time }
+        active: { type: integer, description: Blocks that are there or on their way }
+        removing: { type: integer, description: Blocks that ended and are still there }
+        feed_url: { type: string, description: Only in the answer that creates it }
+    SecurityFirewallInput:
+      type: object
+      required: [kind, name]
+      properties:
+        kind: { $ref: "#/components/schemas/SecurityFirewallKind" }
+        name: { type: string, maxLength: 100 }
+        enabled: { type: boolean, default: true }
+        url: { type: string, description: "pfsense: https://host[:port]" }
+        alias: { type: string, description: "pfsense: an alias of the type Host(s)" }
+        ca_certificate: { type: string, description: "pfsense: PEM; empty for a certificate that systems trust already" }
+        account_id: { type: string, description: cloudflare }
+        list: { type: string, description: "cloudflare: the name of an IP list" }
+        fetch_minutes: { type: integer, minimum: 1, maximum: 1440, default: 60 }
+        api_key: { type: string, description: Never comes out again. Empty keeps the stored one }
+    SecurityProtectedAddresses:
+      type: object
+      required: [protected]
+      properties:
+        protected: { type: array, maxItems: 200, items: { type: string }, description: Addresses and ranges }
+    SecurityFirewallList:
+      type: object
+      required: [firewalls, protected, secrets_configured, max_firewalls, max_active_blocks, max_duration_hours, default_duration_hours, has_password]
+      properties:
+        firewalls: { type: array, items: { $ref: "#/components/schemas/SecurityFirewall" } }
+        protected: { type: array, items: { type: string } }
+        secrets_configured: { type: boolean, description: An API key can be stored }
+        max_firewalls: { type: integer }
+        max_active_blocks: { type: integer }
+        max_duration_hours: { type: integer }
+        default_duration_hours: { type: integer }
+        has_password: { type: boolean, description: "false: the person has to have signed in within the last 10 minutes" }
     SecurityFindingList:
       type: object
       required: [findings, total, has_more, summary]

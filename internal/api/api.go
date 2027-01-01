@@ -106,6 +106,7 @@ type Server struct {
 	security *security.Store
 	scanner  *scannerState     // scanner.go; nil: no scanner endpoints
 	reviews  *aireview.Options // security_review.go; nil: no reviews with AI
+	blocking *BlockingDeps     // blocks.go; nil: no blocking endpoints
 	// what a sensor recorded on the hosts, for the timeline of a finding (timeline.go, D-164); nil: no sensor
 	hostEvents security.HostEventSource
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)

@@ -241,6 +241,11 @@ func RotateSecrets(ctx context.Context, cfg config.Config, check bool, log *slog
 	}{
 		{"channels", func() (int, int, int, error) { return alert.NewPGStore(pool).RotateSecrets(ctx, kr, check) }},
 		{"synthetic checks", func() (int, int, int, error) { return synthetics.NewPGStore(pool, kr).SealHeaders(ctx, check) }},
+		{"firewalls", func() (int, int, int, error) {
+			st := security.NewStore(pool, "")
+			st.SetKeys(kr)
+			return st.RotateFirewallSecrets(ctx, check)
+		}},
 		{"settings of the server", func() (int, int, int, error) { return serversettings.PGStore{Pool: pool}.RotateSecrets(ctx, kr, check) }},
 		{"keys of reviews with AI", func() (int, int, int, error) { return security.NewStore(pool, "").RotateReviewKeys(ctx, kr, check) }},
 		{"two-factor sign-ins", func() (int, int, int, error) {

@@ -113,6 +113,11 @@ func (s *sensorRun) syncState(ctx context.Context, state string, now []hostState
 
 // syncStates opens the states that hold and are not open yet, and resolves the open ones of the scope that no longer hold.
 func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Observation) (ObserveResult, error) {
+	return s.syncStatesOf(ctx, orgID, SourceRules, scope, obs)
+}
+
+// syncStatesOf is syncStates for the findings of one source.
+func (s *Store) syncStatesOf(ctx context.Context, orgID, source, scope string, obs []Observation) (ObserveResult, error) {
 	var res ObserveResult
 	groups, err := groupObservations(obs, s.clock())
 	if err != nil {
@@ -124,7 +129,7 @@ func (s *Store) syncStates(ctx context.Context, orgID, scope string, obs []Obser
 	}
 	open := map[[32]byte]string{}
 	rows, err := s.pool.Query(ctx, `SELECT fingerprint, id::text FROM security_findings WHERE org_id = $1 AND source = $2 AND kind = 'state'
-		AND scope = $3 AND status <> 'resolved'`, orgID, SourceRules, scope)
+		AND scope = $3 AND status <> 'resolved'`, orgID, source, scope)
 	if err != nil {
 		return res, err
 	}

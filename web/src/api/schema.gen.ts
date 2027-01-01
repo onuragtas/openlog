@@ -1898,6 +1898,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Addresses blocked at the organization's firewalls (blocking.md). A block that has ended and is still at a firewall is among the active ones. Admin or higher. */
+        get: operations["listSecurityBlocks"];
+        put?: never;
+        /** @description Approves blocking one address on the internet at the chosen firewalls, for a limited time. A signed-in admin at a browser only, with the password and the code of two-factor sign-in; an account without a password needs a sign-in of the last 10 minutes. Audit event security.block.create. */
+        post: operations["createSecurityBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/blocks/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Says whether an address may be blocked. Changes nothing. Signed-in admins at a browser only. */
+        post: operations["checkSecurityBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/blocks/{id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ends a block now. Doing it again changes nothing. Admin or higher, from a phone too. Audit event security.block.end. */
+        post: operations["endSecurityBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where addresses can be blocked, and the addresses that never are. Admin or higher. */
+        get: operations["listSecurityFirewalls"];
+        put?: never;
+        /** @description Adds a firewall. The answer for a list (feed) holds its address, once. Signed-in admins at a browser only. Audit event security.firewall.create. */
+        post: operations["createSecurityFirewall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/protected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Replaces the addresses and ranges that are never blocked. Blocks of addresses in them end. Signed-in admins at a browser only. Audit event security.block.protected.update. */
+        put: operations["setSecurityProtectedAddresses"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Full replacement; kind cannot change, and an empty api_key keeps the stored one. Switching it off takes its addresses out. Signed-in admins at a browser only. Audit event security.firewall.update. */
+        put: operations["updateSecurityFirewall"];
+        post?: never;
+        /** @description Forgets a firewall. With addresses blocked there it needs force, and the answer lists what a person has to take out. Signed-in admins at a browser only. Audit event security.firewall.delete. */
+        delete: operations["deleteSecurityFirewall"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Connects to the firewall and reads the list, without changing anything. Signed-in admins at a browser only. */
+        post: operations["checkSecurityFirewall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/firewalls/{id}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gives a list a new address, which is in this answer only. The old one stops working. Signed-in admins at a browser only. Audit event security.firewall.token.create. */
+        post: operations["createSecurityFirewallToken"];
+        /** @description Makes the address of a list useless. Most firewalls keep the last list they fetched. Signed-in admins at a browser only. Audit event security.firewall.token.revoke. */
+        delete: operations["revokeSecurityFirewallToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/blocklists/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        /** The blocked addresses for a firewall that fetches them (no authentication besides the token) */
+        get: operations["getSecurityBlockList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scanner": {
         parameters: {
             query?: never;
@@ -6788,11 +6955,13 @@ export interface components {
             }[];
             /** @description Newest first, at most 200 */
             history: components["schemas"]["SecurityHistoryEntry"][];
+            /** @description Addresses on the internet that the finding names, which a person can block. Missing from older servers */
+            addresses?: string[];
         };
         SecurityHistoryEntry: {
             /** Format: date-time */
             at: string;
-            /** @description opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed or review_failed; more may follow */
+            /** @description opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed, review_failed, address_blocked, address_unblocked or address_block_expired; more may follow */
             kind: string;
             /** @description Empty when openlog or an API key did it */
             actor_email: string;
@@ -6801,6 +6970,145 @@ export interface components {
             details: {
                 [key: string]: unknown;
             };
+        };
+        SecurityBlockTarget: {
+            firewall_id: string;
+            name: string;
+            kind: components["schemas"]["SecurityFirewallKind"];
+            /**
+             * @description pending: not there yet. applied: there. foreign: somebody else had put it there, and it stays after the block. gone: somebody took it out at the firewall. removing: has to go. removed: gone. abandoned: the firewall was deleted in openlog first.
+             * @enum {string}
+             */
+            state: "pending" | "applied" | "foreign" | "gone" | "removing" | "removed" | "abandoned";
+            /** Format: date-time */
+            changed_at: string;
+            /** @description Why the firewall cannot be changed at the moment */
+            error: string;
+        };
+        SecurityBlock: {
+            id: string;
+            address: string;
+            reason: string;
+            /** @description Empty when it was entered by hand or the finding is gone */
+            finding_id: string;
+            finding_title: string;
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** @enum {string} */
+            end_reason: "" | "expired" | "unblocked" | "renewed" | "protected";
+            /** @description Empty when its time was over */
+            ended_by_email: string;
+            firewalls: components["schemas"]["SecurityBlockTarget"][];
+        };
+        SecurityBlockList: {
+            blocks: components["schemas"]["SecurityBlock"][];
+            total: number;
+            has_more: boolean;
+        };
+        SecurityBlockInput: {
+            /** @description One IPv4 or IPv6 address */
+            address: string;
+            reason: string;
+            /** @default 24 */
+            duration_hours: number;
+            firewall_ids: string[];
+            finding_id?: string;
+            /** @description Replaces the active block of this address */
+            renew?: boolean;
+            password?: string;
+            /** @description Of two-factor sign-in */
+            code?: string;
+        };
+        SecurityBlockCheck: {
+            address: string;
+            allowed: boolean;
+            /** @description invalid, range, private, reserved, proxy, dns, own_host, own_domain, openlog, scanner, firewall, yourself or protected; empty when allowed */
+            code: string;
+            /** @description What it belongs to: a host, a domain, a provider or a range */
+            detail: string;
+            message: string;
+        };
+        /**
+         * @description feed: a list the firewall fetches. pfsense: an alias, through its REST API package. cloudflare: an IP list of an account
+         * @enum {string}
+         */
+        SecurityFirewallKind: "feed" | "pfsense" | "cloudflare";
+        SecurityFirewall: {
+            id: string;
+            kind: components["schemas"]["SecurityFirewallKind"];
+            name: string;
+            enabled: boolean;
+            url: string;
+            alias: string;
+            ca_certificate: string;
+            account_id: string;
+            list: string;
+            /** @description How often the firewall is expected to fetch a feed */
+            fetch_minutes: number;
+            key_set: boolean;
+            /** Format: date-time */
+            key_set_at: string | null;
+            key_set_by_email: string;
+            /** @description The key was encrypted with a key that openlog no longer has */
+            key_unreadable: boolean;
+            token_set: boolean;
+            /** Format: date-time */
+            token_set_at: string | null;
+            /** Format: date-time */
+            last_fetch_at: string | null;
+            last_fetch_address: string;
+            /** Format: date-time */
+            last_ok_at: string | null;
+            last_error: string;
+            /** Format: date-time */
+            failing_since: string | null;
+            /** @description Blocks that are there or on their way */
+            active: number;
+            /** @description Blocks that ended and are still there */
+            removing: number;
+            /** @description Only in the answer that creates it */
+            feed_url?: string;
+        };
+        SecurityFirewallInput: {
+            kind: components["schemas"]["SecurityFirewallKind"];
+            name: string;
+            /** @default true */
+            enabled: boolean;
+            /** @description pfsense: https://host[:port] */
+            url?: string;
+            /** @description pfsense: an alias of the type Host(s) */
+            alias?: string;
+            /** @description pfsense: PEM; empty for a certificate that systems trust already */
+            ca_certificate?: string;
+            /** @description cloudflare */
+            account_id?: string;
+            /** @description cloudflare: the name of an IP list */
+            list?: string;
+            /** @default 60 */
+            fetch_minutes: number;
+            /** @description Never comes out again. Empty keeps the stored one */
+            api_key?: string;
+        };
+        SecurityProtectedAddresses: {
+            /** @description Addresses and ranges */
+            protected: string[];
+        };
+        SecurityFirewallList: {
+            firewalls: components["schemas"]["SecurityFirewall"][];
+            protected: string[];
+            /** @description An API key can be stored */
+            secrets_configured: boolean;
+            max_firewalls: number;
+            max_active_blocks: number;
+            max_duration_hours: number;
+            default_duration_hours: number;
+            /** @description false: the person has to have signed in within the last 10 minutes */
+            has_password: boolean;
         };
         SecurityFindingList: {
             findings: components["schemas"]["SecurityFinding"][];
@@ -18097,6 +18405,410 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityBlocks: {
+        parameters: {
+            query?: {
+                state?: "active" | "ended";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Blocks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlockList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityBlockInput"];
+            };
+        };
+        responses: {
+            /** @description Blocked as soon as the firewall knows */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlock"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Already blocked, too many blocks, or the firewall is switched off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This address is never blocked; the message says why */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    checkSecurityBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    address: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlockCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    endSecurityBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The block */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityBlock"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityFirewalls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firewalls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewallList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityFirewall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityFirewallInput"];
+            };
+        };
+        responses: {
+            /** @description Firewall */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Too many firewalls, or no key to encrypt with */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setSecurityProtectedAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityProtectedAddresses"];
+            };
+        };
+        responses: {
+            /** @description As stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityProtectedAddresses"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityFirewall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityFirewallInput"];
+            };
+        };
+        responses: {
+            /** @description Firewall */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Another place was entered while addresses are blocked at this one */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteSecurityFirewall: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        left_behind: string[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Addresses are still blocked there */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checkSecurityFirewall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        error: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSecurityFirewallToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firewall with feed_url */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    revokeSecurityFirewallToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Firewall */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityFirewall"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSecurityBlockList: {
+        parameters: {
+            query?: {
+                /** @description Only IPv4 or only IPv6 addresses */
+                family?: "4" | "6";
+                /** @description placeholder: an empty list holds 192.0.2.1, for firewalls that take an empty file for a failed download */
+                empty?: "placeholder";
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One address per line; nothing when none is blocked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getSecurityScanner: {

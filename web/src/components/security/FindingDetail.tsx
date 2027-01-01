@@ -31,6 +31,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { allowedActions, deploymentText, subjectText } from "@/lib/security";
 import { findingTitle, ruleText } from "@/lib/rule-text";
 import { AcceptRiskForm } from "./AcceptRiskForm";
+import { BlockForm } from "./BlockForm";
 import { FindingTimeline } from "./FindingTimeline";
 import { ReviewSection } from "./ReviewSection";
 import { DeploymentLabel, DueText, FindingStatusBadge, OutsideText, ReferenceList, SecuritySeverityBadge, SourceNotice } from "./parts";
@@ -40,6 +41,8 @@ export interface FindingDetailProps {
   onOpenHost: (hostId: string) => void;
   onOpenTrace: (traceId: string) => void;
   onOpenFinding: (id: string) => void;
+  /** Opens the form for blocking this address of the finding: a button in a message leads here (security.Store.BlockLink). */
+  block?: string;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -98,7 +101,7 @@ export function FindingDetail({ id, ...open }: FindingDetailProps) {
   return <FindingView finding={q.data} {...open} />;
 }
 
-function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
+function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding, block }: { finding: SecurityFindingDetail } & Omit<FindingDetailProps, "id">) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const uid = useId();
@@ -106,6 +109,8 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
   const members = useQuery({ ...membersQuery(), retry: false });
   const [accepting, setAccepting] = useState(false);
   const [note, setNote] = useState("");
+  const addresses = f.addresses ?? []; // missing from older servers
+  const [blocking, setBlocking] = useState(block !== undefined && addresses.length > 0);
 
   const refreshLists = () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
   /** The answer of the change is the finding as it is now, so it is not read (and audited) again. */
@@ -184,6 +189,11 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
               {f.exception ? t("security.actions.changeException") : t("security.actions.accept")}
             </Button>
           )}
+          {addresses.length > 0 && (
+            <Button type="button" size="sm" variant={blocking ? "secondary" : "outline"} aria-expanded={blocking} onClick={() => setBlocking((v) => !v)}>
+              {t("security.blocking.blockAddress")}
+            </Button>
+          )}
           <div className="flex min-w-0 items-center gap-2">
             <Label htmlFor={`${uid}-assignee`} className="text-xs text-muted-foreground">
               {t("security.columns.assignee")}
@@ -205,6 +215,11 @@ function FindingView({ finding: f, onOpenHost, onOpenTrace, onOpenFinding }: { f
         <p role="status" className="text-sm">
           {t("security.detail.notChanged")}
         </p>
+      )}
+      {blocking && (
+        <WriteGuard block>
+          <BlockForm addresses={addresses} address={block} findingId={f.id} reason={findingTitle(f, locale).slice(0, 500)} onDone={() => setBlocking(false)} onCancel={() => setBlocking(false)} />
+        </WriteGuard>
       )}
       {accepting && can.accept && (
         <AcceptRiskForm

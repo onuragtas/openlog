@@ -499,6 +499,54 @@ class SecurityExceptionsController
   }
 }
 
+/// Addresses blocked at the firewalls. A phone shows them and can end a block;
+/// approving one needs a browser session.
+class SecurityBlocksController extends PagedListController<SecurityBlock>
+    with OlderServerList<SecurityBlock> {
+  SecurityBlocksController(this._client);
+
+  final OpenlogClient _client;
+
+  /// The past ones instead of the running ones.
+  bool ended = false;
+
+  /// Which one is being ended, so only that row is busy.
+  String? ending;
+
+  @override
+  String get forbiddenKind => 'sectionForbidden';
+
+  @override
+  Future<ListPage<SecurityBlock>> fetchPage(int offset) =>
+      readOrNotOffered(() async {
+        final page = await _client.securityBlocks(
+          state: ended ? 'ended' : 'active',
+          limit: limit,
+          offset: offset,
+        );
+        return ListPage(page.blocks, hasMore: page.hasMore);
+      });
+
+  Future<bool> unblock(String id) async {
+    if (ending != null) return false;
+    ending = id;
+    notifyListeners();
+    SessionFailure? reported;
+    try {
+      await _client.endSecurityBlock(id);
+    } on ApiUnreachable {
+      reported = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      reported = securityFailureOf(e);
+    }
+    await refresh();
+    failure = reported ?? failure;
+    ending = null;
+    notifyListeners();
+    return reported == null;
+  }
+}
+
 class SecurityRulesController extends DetailController<SecurityRuleList> {
   SecurityRulesController(this._client);
 

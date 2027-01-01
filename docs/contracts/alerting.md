@@ -482,6 +482,7 @@ Rows in `alert_notifications` are inserted in the evaluation (or API) transactio
 | `finding` | a severe security event opens or reopens ([security.md](security.md) §6); no incident | `finding:<finding_id>:<reopen count>:<channel_id>` |
 | `finding` | the verdict of a review with AI, event `security.review` ([security-review.md](security-review.md) §7); no incident | `finding-review:<review_id>:<channel_id>` |
 | `security_digest` | the daily digest of findings; no incident | `security-digest:<org_id>:<unix time>:<channel_id>` |
+| `finding`, event `security.block` | an address was blocked or unblocked at the firewall, or a firewall could not be updated ([blocking.md](blocking.md) §6); no incident, not to `pagerduty` and `opsgenie` | `block:<what>:<id>:<channel_id>` |
 | `system` | a problem of openlog itself begins, gets worse or is over ([server-health.md](../operations/server-health.md)); events `system.notice` and `system.resolved` with the same `incident.id`; no incident | `system:<episode>:<level or resolved>:…:<channel_id>` |
 
 The key is `UNIQUE` (`INSERT … ON CONFLICT DO NOTHING`) and sent to receivers (§5.3). Channels of `opened` = the

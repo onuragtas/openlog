@@ -78,6 +78,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
 	s.scannerRoutes(mux, route) // scanner.go
 	s.reviewRoutes(route)       // security_review.go
+	s.blockRoutes(mux, route)   // blocks.go
 }
 
 func securityError(err error) error {
@@ -186,6 +187,8 @@ type findingDetailJSON struct {
 	ResolveReason       string                 `json:"resolve_reason"`
 	Evidence            []securityEvidenceJSON `json:"evidence"`
 	History             []securityHistoryJSON  `json:"history"`
+	// Addresses are those on the internet that the finding names; the console offers to block them.
+	Addresses []string `json:"addresses"`
 }
 
 func exceptionResponse(e *security.Exception) *securityExceptionJSON {
@@ -216,7 +219,7 @@ func findingDetailResponse(f *security.Finding) findingDetailJSON {
 	out := findingDetailJSON{findingJSON: findingResponse(f), Description: f.Description, Remediation: f.Remediation, References: f.References,
 		Scope: f.Scope, HostVerified: f.HostVerified, ReopenCount: f.ReopenCount, AcknowledgedAt: optTime(f.AcknowledgedAt),
 		AcknowledgedByEmail: f.AcknowledgedBy, ResolvedAt: optTime(f.ResolvedAt), ResolvedByEmail: f.ResolvedByEmail, ResolveReason: f.ResolveReason,
-		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}}
+		Evidence: []securityEvidenceJSON{}, History: []securityHistoryJSON{}, Addresses: f.BlockableAddresses()}
 	for _, e := range f.Evidence {
 		attrs := e.Attributes
 		if attrs == nil {

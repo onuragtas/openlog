@@ -16,6 +16,9 @@ const (
 	EventSecurityDigest = "security.digest"
 	// EventReview is the verdict of a review with AI, after the finding it is about (docs/contracts/security-review.md §7).
 	EventReview = "security.review"
+	// EventBlock is about an address at the firewall (docs/contracts/blocking.md §6): blocked, unblocked, or a firewall that could not be
+	// updated. incident.id is the block, or the firewall.
+	EventBlock = "security.block"
 	// EventSystem and EventSystemResolved are about openlog itself: a filling disk, writes that fail, an old backup (D-168). incident.id
 	// is the same in both, so PagerDuty and Opsgenie close what the first one opened.
 	EventSystem         = "system.notice"
@@ -26,7 +29,7 @@ const (
 // without any markup, and it has no value or threshold.
 func (ev Event) plain() bool {
 	switch ev.Event {
-	case EventFinding, EventSecurityDigest, EventReview, EventSystem, EventSystemResolved:
+	case EventFinding, EventSecurityDigest, EventReview, EventBlock, EventSystem, EventSystemResolved:
 		return true
 	}
 	return false
@@ -39,6 +42,8 @@ func (ev Event) openLabel() string {
 		return "Open finding"
 	case EventSecurityDigest:
 		return "Open findings"
+	case EventBlock:
+		return "Open openlog"
 	case EventSystem, EventSystemResolved:
 		return "Open openlog"
 	}

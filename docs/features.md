@@ -506,6 +506,9 @@ schedule, one target at a time and only what an admin allowed. It is off by defa
 **Review with AI** asks Claude to look at a finding: what happened before and after it on the host, whether the address was seen elsewhere, what was decided earlier. You get a verdict, the reasons with the check
 behind each, and what to do. It is off by default, uses your own Anthropic API key, only reads, and never changes a finding. See [Review findings with AI](operations/security-review.md).
 
+**Block address** on a finding blocks the address at your firewall for an hour up to 7 days: through a list the firewall fetches, pfSense or Cloudflare. A person approves each block with their password; openlog never blocks by itself and never acts on a host. Your own
+addresses, big proxies and what you protect are refused. Off until you set up a firewall. See [Block an address at the firewall](operations/blocking.md).
+
 **Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
 nothing watches says "Not monitored". "3 open" leads to the three.
 
