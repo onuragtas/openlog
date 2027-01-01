@@ -60,6 +60,7 @@ Only what an admin added is scanned, at most 100 targets. Each is checked when i
 - **Addresses are an allowlist** (`internal/scantarget`). A host's is in `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` or `fc00::/7`; a domain's is global unicast. Always refused:
   ranges, loopback, link-local, multicast, cloud metadata services (also those inside allowed ranges, such as `fd00:ec2::254`), shared and documentation
   ranges, and IPv6 addresses that carry an IPv4 address. Addresses of bridges and tunnels (`docker0`, `cni0`…) are not offered, because every host has them.
+- **The inventory is the sender's word**, like all host data ([host identity](host-identity.md)). Somebody with the license key can report an address for a made-up host; then the address has two owners and is refused, which is a finding.
 - **A host on a public address** is not a host target. Prove a domain for it.
 - **A domain is not scanned with OpenVAS**: its address often belongs to a CDN or a hosting company, and proving the name does not prove the address.
 - **Proof of a domain**: the TXT record `_openlog-scan.<domain>` or the page `https://<domain>/.well-known/openlog-scan.txt` (or `http://`) contains exactly
@@ -137,7 +138,7 @@ The ODbL asks for a notice wherever something made from the database is shown. T
 
 A scan leaves failed logins and broken connections in the host's log, and log rules would report them. openlog leaves such a line out only when **all** of this is true:
 
-1. the host was being scanned at that moment (± 1 minute), in a scan openlog handed out;
+1. the host was being scanned at that moment (± 1 minute), in a scan openlog handed out and before its deadline;
 2. the connection came from a `source_addresses` entry that an admin had entered **before** the scan started. The scanner cannot name its own address;
 3. the line is one that sshd writes about a visitor who never logged in. A failed login counts only for an account that does not exist, under the name OpenVAS uses (`OpenVASVT…`);
 4. the scan has not used up its share: 20 logins and 500 lines.

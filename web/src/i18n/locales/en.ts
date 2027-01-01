@@ -4121,7 +4121,7 @@ export const en = {
         noHosts: "No host has reported a private address of its own in the last 24 hours.",
         choose: "Choose a host",
         domain: "Domain",
-        domainHint: "You prove it in the next step. Subdomains are targets of their own.",
+        domainHint: "You prove it in the next step. Subdomains are targets of their own. The scanner asks crt.sh about its certificates.",
         domainExample: "example.com",
         image: "Image",
         imageHint: "Read from its registry without a login.",

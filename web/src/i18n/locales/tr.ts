@@ -4122,7 +4122,7 @@ export const tr: Messages = {
         noHosts: "Son 24 saatte hiçbir host yalnız kendisine ait özel bir adres bildirmedi.",
         choose: "Host seçin",
         domain: "Alan adı",
-        domainHint: "Sonraki adımda kanıtlarsınız. Alt alan adları ayrı hedeflerdir.",
+        domainHint: "Sonraki adımda kanıtlarsınız. Alt alan adları ayrı hedeflerdir. Tarayıcı sertifikalarını crt.sh'e sorar.",
         domainExample: "example.com",
         image: "Image",
         imageHint: "Registry'sinden, oturum açmadan okunur.",

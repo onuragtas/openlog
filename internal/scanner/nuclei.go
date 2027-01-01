@@ -121,9 +121,13 @@ func (n *Nuclei) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 	report("asking "+strings.Join(targets, ", "), 5)
 
 	var list []security.ResultsFinding
-	args := []string{"-u", strings.Join(targets, ","), "-t", filepath.Join(n.Templates, "http"), "-pt", "http", "-s", "low,medium,high,critical,unknown", "-etags", excludedTags,
+	var args []string
+	for _, u := range targets {
+		args = append(args, "-u", u)
+	}
+	args = append(args, "-t", filepath.Join(n.Templates, "http"), "-pt", "http", "-s", "low,medium,high,critical,unknown", "-etags", excludedTags,
 		"-proxy", proxy.URL(), "-no-interactsh", "-disable-update-check", "-disable-unsigned-templates", "-no-mhe", "-rate-limit", strconv.Itoa(n.Rate), "-concurrency", "10",
-		"-bulk-size", "2", "-payload-concurrency", "5", "-timeout", "10", "-retries", "1", "-response-size-read", "2097152", "-jsonl", "-silent", "-no-color", "-omit-raw", "-omit-template", "-no-stdin"}
+		"-bulk-size", "2", "-payload-concurrency", "5", "-timeout", "10", "-retries", "1", "-response-size-read", "2097152", "-jsonl", "-silent", "-no-color", "-omit-raw", "-omit-template", "-no-stdin")
 	started := time.Now()
 	done := make(chan struct{})
 	go func() { // nobody knows how many requests are left, so time stands in for it

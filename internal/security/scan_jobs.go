@@ -21,6 +21,8 @@ const (
 	scanSlack = 12 * time.Hour
 	// scanOverdue is how long after its due time a scan may still wait for its turn.
 	scanOverdue = 7 * 24 * time.Hour
+	// scanReport is how long after its deadline a scan may still send what it found. Then it is over, whatever the scanner says.
+	scanReport = 15 * time.Minute
 	// maxScanFindings bounds what one scan can write.
 	maxScanFindings = 20000
 )
@@ -53,14 +55,15 @@ type ScanJob struct {
 	Error           string
 	Findings        int
 	Suppressed      int
-	IntervalDays    int // of the target now; 0 = the target is gone
+	IntervalDays    int // of the target now; 0 = it is no longer scanned
 	apiKeyID        string
 	leaseUntil      time.Time
 }
 
 const scanJobSelect = `SELECT j.id::text, coalesce(j.target_id::text, ''), j.kind, j.ref, j.name, j.scan, j.scope, j.status, j.addresses, j.source_addresses, j.instance,
 	j.started_at, j.deadline_at, j.finished_at, j.phase, j.progress, j.cancel_reason, j.error, j.findings, j.suppressed, coalesce(j.api_key_id::text, ''), j.lease_until,
-	coalesce(t.interval_days, 0) FROM security_scan_jobs j LEFT JOIN security_scan_targets t ON t.id = j.target_id`
+	CASE WHEN t.enabled AND x.enabled THEN t.interval_days ELSE 0 END FROM security_scan_jobs j LEFT JOIN security_scan_targets t ON t.id = j.target_id
+	LEFT JOIN security_scan_settings x ON x.org_id = j.org_id`
 
 func scanScanJob(row pgx.CollectableRow) (ScanJob, error) {
 	var j ScanJob
@@ -240,8 +243,8 @@ func (s *Store) ScanHeartbeat(ctx context.Context, orgID, id, apiKeyID, phase st
 		reason   string
 		deadline time.Time
 	)
-	err := s.pool.QueryRow(ctx, `UPDATE security_scan_jobs SET lease_until = $4, phase = $5, progress = $6 WHERE org_id = $1 AND id::text = $2 AND api_key_id::text = $3
-		AND status = 'running' RETURNING cancel_reason, deadline_at`, orgID, id, apiKeyID, now.Add(scanLease), oneLine(phase, 200), min(max(progress, 0), 100)).Scan(&reason, &deadline)
+	err := s.pool.QueryRow(ctx, `UPDATE security_scan_jobs SET lease_until = least($4, deadline_at + $7::interval), phase = $5, progress = $6 WHERE org_id = $1 AND id::text = $2 AND api_key_id::text = $3
+		AND status = 'running' RETURNING cancel_reason, deadline_at`, orgID, id, apiKeyID, now.Add(scanLease), oneLine(phase, 200), min(max(progress, 0), 100), scanReport).Scan(&reason, &deadline)
 	if err != nil {
 		return "", mapErr(err)
 	}

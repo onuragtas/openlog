@@ -95,7 +95,9 @@ func fakeNuclei(t *testing.T, script string) (*Nuclei, string) {
 func TestNucleiScan(t *testing.T) {
 	const result = `echo '{"template-id":"a","info":{"name":"A","severity":"high"},"matched-at":"http://shop.example-target.com/"}'`
 	j := &Job{Ref: "shop.example-target.com", DeadlineAt: time.Now().Add(time.Minute)}
-	up := func(context.Context, *Proxy, string) []string { return []string{"http://shop.example-target.com"} }
+	up := func(context.Context, *Proxy, string) []string {
+		return []string{"https://shop.example-target.com", "http://shop.example-target.com"}
+	}
 	run := func(script string, probe func(context.Context, *Proxy, string) []string) ([]security.ResultsFinding, error, string) { //nolint:revive // a test
 		n, args := fakeNuclei(t, script)
 		n.probe = probe
@@ -109,7 +111,7 @@ func TestNucleiScan(t *testing.T) {
 	if !errors.As(err, &inc) || len(list) != 1 {
 		t.Fatalf("%v %v", list, err)
 	}
-	for _, want := range []string{"-proxy http://127.0.0.1:", "-no-interactsh", "-disable-update-check", "-disable-unsigned-templates", "-rate-limit 7", "-pt http", "dos,", "default-login", "bruteforce"} {
+	for _, want := range []string{"-u https://shop.example-target.com -u http://shop.example-target.com ", "-proxy http://127.0.0.1:", "-no-interactsh", "-disable-update-check", "-disable-unsigned-templates", "-rate-limit 7", "-pt http", "dos,", "default-login", "bruteforce"} {
 		if !strings.Contains(args, want) {
 			t.Errorf("%q is not in %s", want, args)
 		}

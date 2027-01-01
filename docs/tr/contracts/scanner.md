@@ -59,6 +59,7 @@ Yalnızca bir admin'in eklediği taranır, en çok 100 hedef. Her biri eklenirke
 - **Adresler izin listesidir** (`internal/scantarget`). Host'un adresi `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` ya da `fc00::/7` içindedir; alan adınınki genel unicast'tir. Her zaman reddedilenler:
   aralıklar, loopback, link-local, multicast, bulut metadata servisleri (`fd00:ec2::254` gibi izinli aralıkların içindekiler de), paylaşılan aralıklar ve dokümantasyon aralıkları,
   içinde IPv4 adresi taşıyan IPv6 adresleri. Bridge ve tünellerin adresleri (`docker0`, `cni0`…) önerilmez, çünkü her host'ta vardır.
+- **Envanter, gönderenin sözüdür**; bütün host verisi gibi ([host kimliği](/tr/contracts/host-identity)). Lisans anahtarı olan biri uydurma bir host için adres bildirebilir; adresin o zaman iki sahibi olur ve reddedilir, bu da bir bulgudur.
 - **Genel adresi olan host**, host hedefi değildir. Onun için bir alan adı kanıtla.
 - **Alan adı OpenVAS ile taranmaz**: adresi çoğu zaman bir CDN'e ya da barındırma şirketine aittir; adı kanıtlamak adresi kanıtlamaz.
 - **Alan adı kanıtı**: `_openlog-scan.<alan adı>` TXT kaydı ya da `https://<alan adı>/.well-known/openlog-scan.txt` (veya `http://`) sayfası tam olarak
@@ -136,7 +137,7 @@ ODbL, veritabanından üretilen bir şeyin gösterildiği her yerde bir bildirim
 
 Tarama, host'un logunda başarısız girişler ve yarım bağlantılar bırakır; log kuralları da bunları bildirirdi. openlog böyle bir satırı ancak şunların **hepsi** doğruysa dışarıda bırakır:
 
-1. host o anda (± 1 dakika) openlog'un verdiği bir taramayla taranıyordu;
+1. host o anda (± 1 dakika) openlog'un verdiği bir taramayla ve son tarihinden önce taranıyordu;
 2. bağlantı, bir admin'in tarama başlamadan **önce** girdiği bir `source_addresses` adresinden geldi. Tarayıcı kendi adresini söyleyemez;
 3. satır, sshd'nin hiç oturum açamamış bir ziyaretçi hakkında yazdıklarından biri. Başarısız giriş yalnızca var olmayan bir hesap ve OpenVAS'ın kullandığı ad (`OpenVASVT…`) için sayılır;
 4. tarama payını doldurmadı: 20 giriş ve 500 satır.

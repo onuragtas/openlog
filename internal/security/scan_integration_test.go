@@ -521,3 +521,43 @@ func TestTheScannersFailuresDoNotCountAgainstALogin(t *testing.T) {
 	e.tick(en, time.Minute)
 	e.want("openlog.ssh-success-after-failures", "h1 admin from "+scanner+" x1")
 }
+
+// Somebody who took the scanner over keeps the scan and its window for as long as the server allows, and no longer.
+func TestAScannerCannotMakeItsTimeLonger(t *testing.T) {
+	e := newEnv(t)
+	key := e.scanning("10.9.9.9")
+	e.hostTarget("h1", "10.0.0.1")
+	j := e.start(key)
+	for e.clock().Before(j.DeadlineAt.Add(scanReport + time.Minute)) {
+		e.advance(time.Minute)
+		if _, err := e.s.ScanHeartbeat(e.ctx, e.org, j.ID, key, "busy", 1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.must(e.s.SweepScanJobs(e.ctx, e.org))
+	got, err := e.s.ScanJob(e.ctx, e.org, j.ID)
+	e.must(err)
+	if got.Status != RunFailed {
+		t.Fatalf("still running: %+v", got)
+	}
+	w, err := e.s.ScannerWindows(e.ctx, e.org, []string{"h1", "h2"}, j.StartedAt, e.clock())
+	e.must(err)
+	if len(w) != 1 || w[0].To.After(j.DeadlineAt.Add(scanClockSkew)) {
+		t.Fatalf("%+v, deadline %s", w, j.DeadlineAt)
+	}
+}
+
+// A scan that ends after scanning was switched off announces no next one, or its absence would be reported.
+func TestNoScanIsExpectedOnceScanningIsOff(t *testing.T) {
+	e := newEnv(t)
+	key := e.scanning()
+	e.hostTarget("h1", "10.0.0.1")
+	j := e.start(key)
+	x := *DefaultScanSettings()
+	_, err := e.s.UpdateScanSettings(e.ctx, e.org, x, 0, e.actor)
+	e.must(err)
+	e.finish(j, key, RunPartial)
+	if n := e.count(`SELECT count(*) FROM security_scan_scopes WHERE org_id = $1 AND next_due_at IS NOT NULL`, e.org); n != 0 {
+		t.Fatalf("%d scans are expected", n)
+	}
+}

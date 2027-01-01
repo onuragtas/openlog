@@ -45,9 +45,10 @@ func (w *ScannerWindow) covers(hostID string, src netip.Addr, at time.Time) bool
 
 // ScannerWindows returns when the hosts were being scanned between from and to. Other sources of connection findings use it too.
 func (s *Store) ScannerWindows(ctx context.Context, orgID string, hostIDs []string, from, to time.Time) ([]ScannerWindow, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id::text, ref, source_addresses, started_at, coalesce(finished_at, least(lease_until, deadline_at)) FROM security_scan_jobs
+	// The deadline ends it even when the scanner goes on: whoever took the scanner over cannot make the time longer.
+	rows, err := s.pool.Query(ctx, `SELECT id::text, ref, source_addresses, started_at, least(coalesce(finished_at, lease_until), deadline_at) FROM security_scan_jobs
 		WHERE org_id = $1 AND kind = 'host' AND ref = ANY($2) AND cardinality(source_addresses) > 0 AND cardinality(addresses) > 0 AND started_at <= $4
-		AND coalesce(finished_at, least(lease_until, deadline_at)) >= $3 ORDER BY started_at`, orgID, hostIDs, from.Add(-scanClockSkew), to.Add(scanClockSkew))
+		AND least(coalesce(finished_at, lease_until), deadline_at) >= $3 ORDER BY started_at`, orgID, hostIDs, from.Add(-scanClockSkew), to.Add(scanClockSkew))
 	if err != nil {
 		return nil, err
 	}
