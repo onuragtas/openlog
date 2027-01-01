@@ -119,9 +119,10 @@ func TestPHPSpansSurviveOutage(t *testing.T) {
 	if !a.php.active(time.Now()) {
 		t.Error("php module must be active after receiving spans")
 	}
-	if s := a.stats.Snapshot().ExportItems[selfmon.ExportKey{Signal: string(exporter.SignalTraces), Outcome: "sent"}]; s != n {
-		t.Errorf("traces sent = %d, want %d", s, n)
-	}
+	// Counted after the sender returns, so a moment after it has the last of them.
+	waitUntil(t, "traces counted as sent", func() bool {
+		return a.stats.Snapshot().ExportItems[selfmon.ExportKey{Signal: string(exporter.SignalTraces), Outcome: "sent"}] == n
+	})
 }
 
 func waitUntil(t *testing.T, what string, cond func() bool) {
