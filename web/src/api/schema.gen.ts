@@ -1632,6 +1632,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/review-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404. */
+        get: operations["getSecurityReviewSettings"];
+        /** @description Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent. */
+        put: operations["updateSecurityReviewSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/review-settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one. */
+        post: operations["testSecurityReviewSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The newest 20 reviews of a finding and the notes that are about it. An older server answers 404. */
+        get: operations["listSecurityReviews"];
+        put?: never;
+        /** @description Asks for a review of the finding (security.write). It returns at once; the list shows when it is done. Audit event security.review.request. */
+        post: operations["requestSecurityReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/findings/{id}/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One review with what was sent for it (steps, kept for 90 days). Needs the permission to read logs as well. Audit event security.review.view. */
+        get: operations["getSecurityReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/review-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Facts that people wrote down for reviews, newest first. An older server answers 404. */
+        get: operations["listSecurityReviewNotes"];
+        put?: never;
+        /** @description Signed-in admins only. Audit event security.review.note.create. */
+        post: operations["createSecurityReviewNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/review-notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Signed-in admins only. Audit event security.review.note.update. */
+        put: operations["updateSecurityReviewNote"];
+        post?: never;
+        /** @description Signed-in admins only. Audit event security.review.note.delete. */
+        delete: operations["deleteSecurityReviewNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/scans": {
         parameters: {
             query?: never;
@@ -6686,7 +6792,7 @@ export interface components {
         SecurityHistoryEntry: {
             /** Format: date-time */
             at: string;
-            /** @description opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note or notified */
+            /** @description opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed or review_failed; more may follow */
             kind: string;
             /** @description Empty when openlog or an API key did it */
             actor_email: string;
@@ -6808,6 +6914,170 @@ export interface components {
             digest_enabled: boolean;
             digest_hour: number;
             digest_timezone: string;
+        };
+        /**
+         * @description Empty until the review is done
+         * @enum {string}
+         */
+        SecurityReviewVerdict: "" | "attack" | "suspicious" | "likely_authorized" | "false_positive" | "unclear";
+        /** @enum {string} */
+        SecurityReviewNoteScope: "organization" | "host" | "rule" | "address";
+        SecurityReviewModel: {
+            id: string;
+            name: string;
+        };
+        SecurityReviewSettings: {
+            enabled: boolean;
+            /** @description Switched on, agreed to and with a readable key: a review can be asked for */
+            active: boolean;
+            /** @description Critical and high events are reviewed by themselves */
+            automatic: boolean;
+            model: string;
+            /** @description en or tr */
+            language: string;
+            daily_limit: number;
+            /** @description Reviews of the last 24 hours */
+            used_today: number;
+            api_key_set: boolean;
+            /** Format: date-time */
+            api_key_set_at: string | null;
+            api_key_set_by_email: string;
+            /** @description It was stored with an OPENLOG_SECRETS_KEY that openlog no longer has */
+            api_key_unreadable: boolean;
+            /** @description The version somebody agreed to; 0 = nobody did */
+            consent_version: number;
+            required_consent_version: number;
+            consent_email: string;
+            /** Format: date-time */
+            consent_at: string | null;
+            /** @description The default first */
+            models: components["schemas"]["SecurityReviewModel"][];
+            /** @description OPENLOG_SECRETS_KEY is set */
+            secrets_configured: boolean;
+            /** @description The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) */
+            gateway: boolean;
+        };
+        SecurityReviewSettingsInput: {
+            enabled: boolean;
+            automatic: boolean;
+            model: string;
+            /** @description en or tr */
+            language: string;
+            daily_limit: number;
+            /** @description Write-only. Missing = unchanged */
+            api_key?: string;
+            /** @description The version of the text that the person agrees to with this request */
+            consent_version?: number;
+        };
+        SecurityReviewTest: {
+            ok: boolean;
+            model: string;
+            milliseconds: number;
+            /** @description See SecurityReview.error_code */
+            error_code: string;
+            /** @description Anthropic's own words, if it said any */
+            error: string;
+        };
+        SecurityReviewReason: {
+            text: string;
+            /** @description Steps of the review it rests on; 0 is the finding itself */
+            checks: number[];
+            /** @description At least one of them was made and had an answer */
+            supported: boolean;
+        };
+        SecurityReviewNoteDraft: {
+            scope: components["schemas"]["SecurityReviewNoteScope"];
+            scope_value: string;
+            text: string;
+        };
+        SecurityReviewStep: {
+            n: number;
+            /** @description What was asked; empty for step 0, the finding */
+            tool: string;
+            input: {
+                [key: string]: unknown;
+            };
+            /** @description The text as it was sent. It comes from monitored hosts; show it as plain text */
+            output: string;
+            failed: boolean;
+            /** Format: date-time */
+            at: string;
+        };
+        SecurityReview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            finding_id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed";
+            automatic: boolean;
+            /** @description Empty for an automatic one and when an API key asked */
+            requested_by_email: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            model: string;
+            language: string;
+            verdict: components["schemas"]["SecurityReviewVerdict"];
+            confidence: number;
+            /** @description Written by a model; show it as plain text */
+            summary: string;
+            reasons: components["schemas"]["SecurityReviewReason"][];
+            todo: string[];
+            /** @description unsupported_reasons, harmless_unsupported, instructions_in_data, missing_data, limit_reached; more may follow */
+            warnings: string[];
+            /** @description What the model said before its answer was checked */
+            stated_verdict: string;
+            stated_confidence: number;
+            suggested_note: components["schemas"]["SecurityReviewNoteDraft"] | null;
+            /** @description switched_off, key_unreadable, interrupted, auth, permission, billing, model, rejected, rate_limited, overloaded, network, timeout, refused, invalid_answer, limit, internal; more may follow */
+            error_code: string;
+            error: string;
+            /** @description Questions asked so far */
+            checks: number;
+            requests: number;
+            /** @description Everything that was read, cached or not */
+            input_tokens: number;
+            /** @description The part of input_tokens that came from the cache */
+            cached_tokens: number;
+            output_tokens: number;
+            /** @description Only in the answer about one review */
+            steps?: components["schemas"]["SecurityReviewStep"][];
+        };
+        SecurityReviewNote: {
+            /** Format: uuid */
+            id: string;
+            scope: components["schemas"]["SecurityReviewNoteScope"];
+            /** @description host.id, rule id, or an address or network; empty for the organization */
+            scope_value: string;
+            host_name: string;
+            text: string;
+            /** @description A review proposed it */
+            suggested: boolean;
+            created_by_email: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SecurityReviewNoteInput: {
+            scope: components["schemas"]["SecurityReviewNoteScope"];
+            scope_value: string;
+            text: string;
+            suggested?: boolean;
+        };
+        SecurityReviewList: {
+            /** @description A review can be asked for */
+            active: boolean;
+            used_today: number;
+            daily_limit: number;
+            /** @description Newest first */
+            reviews: components["schemas"]["SecurityReview"][];
+            /** @description The notes a review of this finding gets */
+            notes: components["schemas"]["SecurityReviewNote"][];
         };
         /** @enum {string} */
         SecurityScanKind: "host" | "domain" | "image" | "github";
@@ -17260,6 +17530,302 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getSecurityReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityReviewSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description OPENLOG_SECRETS_KEY is not set, so the key cannot be stored */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    testSecurityReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the test found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewTest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description No usable key is stored */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSecurityReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reviews */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestSecurityReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It was asked for */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Reviews are switched off, or this finding is being reviewed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The daily limit is reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getSecurityReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSecurityReviewNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        notes: components["schemas"]["SecurityReviewNote"][];
+                        max_notes: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSecurityReviewNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityReviewNoteInput"];
+            };
+        };
+        responses: {
+            /** @description The note */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewNote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSecurityReviewNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityReviewNoteInput"];
+            };
+        };
+        responses: {
+            /** @description The note */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReviewNote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteSecurityReviewNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listSecurityScans: {

@@ -77,6 +77,14 @@ var OrgDocuments = []document{
 		'updated_at', r.updated_at) FROM security_rules r WHERE r.org_id::text = $1 ORDER BY r.rule_id`},
 	{"security_sensors.json", false, `SELECT to_jsonb(x) - 'org_id' FROM security_sensors x WHERE x.org_id::text = $1 ORDER BY x.host_id`},
 	{"security_outbound_rules.json", false, `SELECT to_jsonb(r) - 'org_id' - 'created_by' FROM security_outbound_rules r WHERE r.org_id::text = $1 ORDER BY r.created_at, r.id`},
+	// Without the key of the Anthropic account.
+	{"security_review_settings.json", false, `SELECT jsonb_build_object('enabled', x.enabled, 'automatic', x.automatic, 'model', x.model, 'language', x.language,
+		'daily_limit', x.daily_limit, 'api_key_set', x.api_key <> '', 'consent_version', x.consent_version, 'consent_at', x.consent_at, 'updated_at', x.updated_at)
+		FROM security_review_settings x WHERE x.org_id::text = $1`},
+	{"security_reviews.json", false, `SELECT to_jsonb(r) - 'org_id' - 'requested_by' - 'owner' - 'lease_until' FROM security_reviews r
+		WHERE r.org_id::text = $1 ORDER BY r.requested_at, r.id LIMIT 100000`},
+	{"security_review_notes.json", false, `SELECT to_jsonb(n) - 'org_id' - 'created_by' - 'updated_by' FROM security_review_notes n
+		WHERE n.org_id::text = $1 ORDER BY n.created_at, n.id`},
 	// Client secrets and SP private keys are encrypted columns that are not selected.
 	{"sso.json", true, `SELECT jsonb_build_object(
 		'connections', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'protocol', c.protocol, 'name', c.name, 'enabled', c.enabled,

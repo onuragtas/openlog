@@ -13,6 +13,8 @@ import { FindingDetail } from "@/components/security/FindingDetail";
 import { FindingSettings } from "@/components/security/FindingSettings";
 import { FindingsList } from "@/components/security/FindingsList";
 import { OutboundAllowlist } from "@/components/security/OutboundAllowlist";
+import { ReviewNotes } from "@/components/security/ReviewNotes";
+import { ReviewSettings } from "@/components/security/ReviewSettings";
 import { RulesManager } from "@/components/security/RulesManager";
 import { ScannerPanel } from "@/components/security/ScannerPanel";
 import { ScansTable } from "@/components/security/ScansTable";
@@ -130,7 +132,13 @@ export function SecurityRulesPage() {
 }
 
 export function SecuritySettingsPage() {
-  return <FindingSettings />;
+  return (
+    <div className="flex flex-col gap-8">
+      <FindingSettings />
+      <ReviewSettings />
+      <ReviewNotes />
+    </div>
+  );
 }
 
 export function SecurityScannerPage() {

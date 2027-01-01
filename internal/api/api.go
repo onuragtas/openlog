@@ -33,6 +33,7 @@ import (
 	"github.com/onuragtas/openlog/internal/jobs"
 	"github.com/onuragtas/openlog/internal/savedview"
 	"github.com/onuragtas/openlog/internal/security"
+	"github.com/onuragtas/openlog/internal/security/aireview"
 	"github.com/onuragtas/openlog/internal/slo"
 	"github.com/onuragtas/openlog/internal/sourcemaps"
 	"github.com/onuragtas/openlog/internal/symbols"
@@ -103,7 +104,8 @@ type Server struct {
 	slos slo.Store
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
-	scanner  *scannerState // scanner.go; nil: no scanner endpoints
+	scanner  *scannerState     // scanner.go; nil: no scanner endpoints
+	reviews  *aireview.Options // security_review.go; nil: no reviews with AI
 	// what a sensor recorded on the hosts, for the timeline of a finding (timeline.go, D-164); nil: no sensor
 	hostEvents security.HostEventSource
 	// scheduled outside-in checks (synthetics.go, D-132); nil: none (static auth mode)

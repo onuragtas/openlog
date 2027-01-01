@@ -467,11 +467,13 @@ void main() {
     expect(opened, [Uri.parse(good)]);
 
     // Each read is an audit event, so time passing must not make one.
+    Iterable<http.Request> reads() =>
+        requests.where((r) => r.url.path.endsWith('/findings/a'));
     await tester.pump(const Duration(minutes: 10));
-    expect(requests, hasLength(1));
+    expect(reads(), hasLength(1));
     await tester.tap(find.byKey(const Key('finding-refresh')));
     await tester.pumpAndSettle();
-    expect(requests, hasLength(2));
+    expect(reads(), hasLength(2));
   });
 
   testWidgets('accepting a risk needs a reason, an owner and an end', (

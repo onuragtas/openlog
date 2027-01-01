@@ -6733,6 +6733,280 @@ class LTr extends L {
   String get securityHistoryNotified => 'Bildirim gönderildi';
 
   @override
+  String get reviewTitle => 'AI ile inceleme';
+
+  @override
+  String get reviewHint =>
+      'Claude, openlog\'un bu bulgunun çevresinde bildiklerine bakar ve görüş verir. Yalnızca okur, bulguyu hiçbir zaman değiştirmez.';
+
+  @override
+  String get reviewOff =>
+      'AI ile inceleme kapalı. Bir admin Güvenlik > Ayarlar\'dan açabilir.';
+
+  @override
+  String get reviewAsk => 'AI ile incele';
+
+  @override
+  String get reviewAgain => 'Yeniden incele';
+
+  @override
+  String get reviewQueued => 'Başlamayı bekliyor…';
+
+  @override
+  String get reviewFailed => 'İnceleme başarısız oldu.';
+
+  @override
+  String get reviewReasons => 'Neden';
+
+  @override
+  String get reviewUnsupported => 'dayandığı kontrol yok';
+
+  @override
+  String get reviewTodo => 'Yapılacaklar';
+
+  @override
+  String get reviewSuggested => 'Sonraki incelemeler için önerilen not';
+
+  @override
+  String get reviewAddNote => 'Bu notu ekle';
+
+  @override
+  String get reviewKnown => 'İncelemeye verilen bilinen gerçekler';
+
+  @override
+  String get reviewByItself => 'Kendiliğinden başladı';
+
+  @override
+  String get reviewSomebody => 'bir API anahtarı ya da silinmiş bir hesap';
+
+  @override
+  String get reviewShowSent => 'Gönderilen veriyi göster';
+
+  @override
+  String get reviewSentGone => 'Gönderilen veri 90 gün saklanır.';
+
+  @override
+  String get reviewAutomaticHint =>
+      'Karar, bulgunun gittiği kanallara bulgunun ardından tek mesaj olarak gider. PagerDuty ve Opsgenie\'ye gitmez.';
+
+  @override
+  String get reviewVerdictAttack => 'Saldırı';
+
+  @override
+  String get reviewVerdictSuspicious => 'Şüpheli';
+
+  @override
+  String get reviewVerdictLikelyAuthorized => 'Muhtemelen yetkili işlem';
+
+  @override
+  String get reviewVerdictFalsePositive => 'Yanlış alarm';
+
+  @override
+  String get reviewVerdictUnclear => 'Belirsiz';
+
+  @override
+  String get reviewWarningUnsupportedReasons =>
+      'Bazı gerekçeler yapılmış bir kontrole dayanmıyor. Güven bu yüzden düşürüldü.';
+
+  @override
+  String get reviewWarningHarmlessUnsupported =>
+      'Claude buna bakmadan zararsız dedi, bu yüzden karar belirsiz.';
+
+  @override
+  String get reviewWarningInstructionsInData =>
+      'Veride, inceleyene talimat vermeye çalışan bir metin var. Bu saldırının parçası olabilir.';
+
+  @override
+  String get reviewWarningMissingData =>
+      'Bazı veriler okunamadı, tablo eksik olabilir.';
+
+  @override
+  String get reviewWarningLimitReached =>
+      'Claude, bir incelemenin izin verdiğinden fazlasına bakmak istedi.';
+
+  @override
+  String get reviewErrorSwitchedOff => 'İncelemeler kapatıldı.';
+
+  @override
+  String get reviewErrorKeyUnreadable =>
+      'Kayıtlı API anahtarı okunamıyor. Güvenlik > Ayarlar\'dan yeniden gir.';
+
+  @override
+  String get reviewErrorInterrupted =>
+      'İnceleme sürerken openlog yeniden başladı. Yeniden iste.';
+
+  @override
+  String get reviewErrorAuth =>
+      'Anthropic API anahtarını kabul etmiyor. Güvenlik > Ayarlar\'dan geçerli bir anahtar gir.';
+
+  @override
+  String get reviewErrorPermission => 'API anahtarının buna yetkisi yok.';
+
+  @override
+  String get reviewErrorBilling => 'Anthropic hesabında kredi yok.';
+
+  @override
+  String get reviewErrorModel =>
+      'Anthropic hesabı bu modeli kullanamıyor. Güvenlik > Ayarlar\'dan başka bir model seç.';
+
+  @override
+  String get reviewErrorRejected =>
+      'Anthropic isteği reddetti. Veri saklamayan bir hesap her modeli kullanamaz.';
+
+  @override
+  String get reviewErrorRateLimited =>
+      'Anthropic\'in hız sınırına ulaşıldı. Daha sonra yeniden dene.';
+
+  @override
+  String get reviewErrorOverloaded =>
+      'Anthropic\'te şu anda sorun var. Daha sonra yeniden dene.';
+
+  @override
+  String get reviewErrorNetwork => 'openlog sunucusu Anthropic\'e ulaşamadı.';
+
+  @override
+  String get reviewErrorTimeout => 'Zamanında cevap gelmedi.';
+
+  @override
+  String get reviewErrorRefused =>
+      'Anthropic\'in güvenlik filtresi cevabı durdurdu. Saldırılarla ilgili metinlerde bu olabiliyor.';
+
+  @override
+  String get reviewErrorInvalidAnswer => 'Cevap okunamadı.';
+
+  @override
+  String get reviewErrorLimit =>
+      'Bir incelemenin sınırları içinde karar çıkmadı.';
+
+  @override
+  String get reviewErrorInternal =>
+      'openlog incelemeyi hazırlayamadı. Nedeni kendi logunda yazıyor.';
+
+  @override
+  String get reviewToolFinding => 'Bulgu';
+
+  @override
+  String get reviewToolTimeline => 'Zaman çizelgesi';
+
+  @override
+  String get reviewToolSearchLogs => 'Loglar';
+
+  @override
+  String get reviewToolSensorEvents => 'Programlar ve bağlantılar';
+
+  @override
+  String get reviewToolHostChanges => 'Host\'taki değişiklikler';
+
+  @override
+  String get reviewToolSeenElsewhere => 'Diğer host\'larda görülmesi';
+
+  @override
+  String get reviewToolEarlierDecisions => 'Önceki kararlar';
+
+  @override
+  String get reviewToolOpenlogActivity => 'openlog\'un kendi yaptıkları';
+
+  @override
+  String reviewUsed(int used, int limit) {
+    return 'Son 24 saatte $limit incelemeden $used tanesi kullanıldı';
+  }
+
+  @override
+  String reviewLimited(int limit) {
+    return '24 saatlik $limit inceleme sınırına ulaşıldı.';
+  }
+
+  @override
+  String reviewRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Verilere bakıyor… $count kontrol yapıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewConfidence(int percent) {
+    return 'Güven %$percent';
+  }
+
+  @override
+  String reviewChecks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kontrol yapıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewFromChecks(String list) {
+    return '(kontrol $list)';
+  }
+
+  @override
+  String reviewStated(String verdict, int percent) {
+    return 'Claude\'un söylediği: $verdict, %$percent.';
+  }
+
+  @override
+  String reviewOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Önceki $count inceleme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewAskedBy(String who) {
+    return 'İsteyen: $who';
+  }
+
+  @override
+  String reviewTokens(String input, String cached, String output) {
+    return '$input token okundu ($cached tanesi önbellekten), $output token yazıldı';
+  }
+
+  @override
+  String get reviewNoteAdded => 'Not eklendi.';
+
+  @override
+  String get reviewNoteTitle => 'Bu not eklensin mi?';
+
+  @override
+  String reviewStateOn(String model) {
+    return 'Açık. Model: $model';
+  }
+
+  @override
+  String get reviewStateAutomatic =>
+      'Kritik ve yüksek olaylar kendiliğinden incelenir.';
+
+  @override
+  String get reviewStateManual => 'İnceleme yalnızca biri istediğinde başlar.';
+
+  @override
+  String reviewStateConsent(String email) {
+    return 'Onaylayan: $email';
+  }
+
+  @override
+  String get reviewStateWeb => 'İncelemeler ve notları web\'de ayarlanır.';
+
+  @override
+  String get reviewHistoryAsked => 'AI ile inceleme istendi';
+
+  @override
+  String get reviewHistoryDone => 'AI ile incelendi';
+
+  @override
+  String get reviewHistoryFailed => 'AI ile inceleme başarısız oldu';
+
+  @override
   String get securityRulesHint => 'Kurallar web\'de yazılır, açılıp kapatılır.';
 
   @override

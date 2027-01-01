@@ -63,6 +63,7 @@ için hedef yoktur.
 |---|---|---|
 | `security.read` | bulgular, istisnalar, kurallar, taramalar, ayarlar | admin, owner ve `security_reader` rolündeki API anahtarları |
 | `security.write` | onaylama, çözme, yeniden açma, atama, not, kabul, kurallar, ayarlar | admin, owner |
+| `security.review.manage` | AI ile incelemenin ayarları, anahtarı ve notları ([security-review.md](/tr/contracts/security-review)); inceleme istemek `security.write`'tır | oturum açmış admin, owner |
 | `security.ingest` | `POST /security/results` ve `/security/results/sarif` | admin, owner ve `findings_writer` rolündeki API anahtarları; elindeki tarama için `scanner` rolü |
 
 Bulgular bir organizasyonun zayıf yerlerini söyler; bu yüzden member ve viewer görmez. Yetkiler `internal/auth/roles.go` içindeki matrisin satırlarıdır;
@@ -198,6 +199,8 @@ eşleşen bir mute, mesajı bitişine kadar erteler.
 
 Webhook'lar `security.finding` ve `security.digest` olaylarını bilinen payload ile, bulgu `incident` alanlarında olacak şekilde alır. PagerDuty ya da
 Opsgenie'ye bildirilen bulgu orada elle kapatılır.
+
+Otomatik bir [AI incelemesinin](/tr/contracts/security-review) kararı bulgunun ardından `security.review` olayı olarak gider.
 
 **Açığı olan paketler.** Kurulu paketlerdeki açıkların çoğu bulgu üretmez: bir host'ta yüzlercesi olur ve onları ele alacağın yer açık listesidir. Biri üretir,
 `openlog.host-exploited-package` (yüksek): CISA'nın kullanılan açıklar kataloğunda olan bir açığı taşıyan paket; düzeltmesi olsun olmasın. Host ve paket başına tek

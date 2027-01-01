@@ -1,0 +1,80 @@
+// Reviews of findings with AI (docs/contracts/security-review.md, D-173): the settings, the reviews of a finding and the notes they are given.
+import { queryOptions } from "@tanstack/react-query";
+import { api, expectOk, unwrap } from "./client";
+import type { components } from "./schema.gen";
+
+type S = components["schemas"];
+
+export type SecurityReview = S["SecurityReview"];
+export type SecurityReviewList = S["SecurityReviewList"];
+export type SecurityReviewStep = S["SecurityReviewStep"];
+export type SecurityReviewSettings = S["SecurityReviewSettings"];
+export type SecurityReviewSettingsInput = S["SecurityReviewSettingsInput"];
+export type SecurityReviewTest = S["SecurityReviewTest"];
+export type SecurityReviewNote = S["SecurityReviewNote"];
+export type SecurityReviewNoteInput = S["SecurityReviewNoteInput"];
+export type SecurityReviewNoteScope = S["SecurityReviewNoteScope"];
+
+/** A review takes a minute or two; each question it asks is shown. */
+export const REVIEW_POLL_MS = 3_000;
+
+export const reviewIsRunning = (r: SecurityReview | undefined) => r?.status === "queued" || r?.status === "running";
+
+export const securityReviewsKey = (findingId: string) => ["security-reviews", findingId] as const;
+
+export const securityReviewsQuery = (findingId: string) =>
+  queryOptions({
+    queryKey: securityReviewsKey(findingId),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/findings/{id}/reviews", { params: { path: { id: findingId } }, signal })),
+    retry: false,
+    refetchInterval: (q) => (reviewIsRunning(q.state.data?.reviews[0]) ? REVIEW_POLL_MS : false),
+  });
+
+export async function requestSecurityReview(findingId: string): Promise<SecurityReviewList> {
+  return unwrap(await api.POST("/api/v1/security/findings/{id}/reviews", { params: { path: { id: findingId } } }));
+}
+
+/** What was sent for a review. Every read is an audit event, so it is read once, when somebody asks for it. */
+export const securityReviewQuery = (findingId: string, id: string) =>
+  queryOptions({
+    queryKey: ["security-review", findingId, id],
+    queryFn: async () => unwrap(await api.GET("/api/v1/security/findings/{id}/reviews/{review_id}", { params: { path: { id: findingId, review_id: id } } })),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { autoRefresh: false },
+  });
+
+export const securityReviewSettingsQuery = () =>
+  queryOptions({
+    queryKey: ["security", "review-settings"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/review-settings", { signal })),
+    retry: false,
+  });
+
+export async function updateSecurityReviewSettings(input: SecurityReviewSettingsInput): Promise<SecurityReviewSettings> {
+  return unwrap(await api.PUT("/api/v1/security/review-settings", { body: input }));
+}
+
+export async function testSecurityReviewSettings(): Promise<SecurityReviewTest> {
+  return unwrap(await api.POST("/api/v1/security/review-settings/test"));
+}
+
+export const securityReviewNotesQuery = () =>
+  queryOptions({
+    queryKey: ["security", "review-notes"],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/review-notes", { signal })),
+    retry: false,
+  });
+
+/** Adds a note, or changes the one with the id. */
+export async function saveSecurityReviewNote(input: SecurityReviewNoteInput, id?: string): Promise<SecurityReviewNote> {
+  if (id) return unwrap(await api.PUT("/api/v1/security/review-notes/{id}", { params: { path: { id } }, body: input }));
+  return unwrap(await api.POST("/api/v1/security/review-notes", { body: input }));
+}
+
+export async function deleteSecurityReviewNote(id: string): Promise<void> {
+  expectOk(await api.DELETE("/api/v1/security/review-notes/{id}", { params: { path: { id } } }));
+}

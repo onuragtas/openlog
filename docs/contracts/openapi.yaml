@@ -2781,6 +2781,180 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/security/review-settings:
+    get:
+      tags: [security]
+      operationId: getSecurityReviewSettings
+      description: Settings of reviews with AI (security-review.md §2), without the key. Admin or higher, or security_reader. An older server answers 404.
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [security]
+      operationId: updateSecurityReviewSettings
+      description: "Signed-in admins only. Full replacement, except that a missing api_key keeps the stored one and an empty one removes it. Switching on needs consent_version, once per version of the text. Audit events security.review.settings.update and security.review.consent."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityReviewSettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "OPENLOG_SECRETS_KEY is not set, so the key cannot be stored", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /api/v1/security/review-settings/test:
+    post:
+      tags: [security]
+      operationId: testSecurityReviewSettings
+      description: "Signed-in admins only. Sends one small request with the stored key that holds nothing of the organization. That it failed is in the answer. 429 within ten seconds of the last one."
+      responses:
+        "200":
+          description: What the test found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewTest" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: No usable key is stored, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/findings/{id}/reviews:
+    get:
+      tags: [security]
+      operationId: listSecurityReviews
+      description: The newest 20 reviews of a finding and the notes that are about it. An older server answers 404.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [security]
+      operationId: requestSecurityReview
+      description: "Asks for a review of the finding (security.write). It returns at once; the list shows when it is done. Audit event security.review.request."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "202":
+          description: It was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Reviews are switched off, or this finding is being reviewed", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: The daily limit is reached, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /api/v1/security/findings/{id}/reviews/{review_id}:
+    get:
+      tags: [security]
+      operationId: getSecurityReview
+      description: "One review with what was sent for it (steps, kept for 90 days). Needs the permission to read logs as well. Audit event security.review.view."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: review_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/security/review-notes:
+    get:
+      tags: [security]
+      operationId: listSecurityReviewNotes
+      description: Facts that people wrote down for reviews, newest first. An older server answers 404.
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema: { type: object, required: [notes, max_notes], properties: { notes: { type: array, items: { $ref: "#/components/schemas/SecurityReviewNote" } }, max_notes: { type: integer } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [security]
+      operationId: createSecurityReviewNote
+      description: Signed-in admins only. Audit event security.review.note.create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityReviewNoteInput" }
+      responses:
+        "201":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewNote" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/review-notes/{id}:
+    put:
+      tags: [security]
+      operationId: updateSecurityReviewNote
+      description: Signed-in admins only. Audit event security.review.note.update.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityReviewNoteInput" }
+      responses:
+        "200":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReviewNote" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [security]
+      operationId: deleteSecurityReviewNote
+      description: Signed-in admins only. Audit event security.review.note.delete.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/security/scans:
     get:
       tags: [security]
@@ -10534,7 +10708,7 @@ components:
       required: [at, kind, actor_email, actor_api_key_name, note, details]
       properties:
         at: { type: string, format: date-time }
-        kind: { type: string, description: "opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note or notified" }
+        kind: { type: string, description: "opened, reopened, acknowledged, accepted, exception_expired, exception_revoked, resolved, assigned, note, notified, review_requested, reviewed or review_failed; more may follow" }
         actor_email: { type: string, description: "Empty when openlog or an API key did it" }
         actor_api_key_name: { type: string }
         note: { type: string }
@@ -10644,6 +10818,142 @@ components:
         digest_enabled: { type: boolean }
         digest_hour: { type: integer, minimum: 0, maximum: 23 }
         digest_timezone: { type: string }
+    SecurityReviewVerdict: { type: string, enum: ["", attack, suspicious, likely_authorized, false_positive, unclear], description: Empty until the review is done }
+    SecurityReviewNoteScope: { type: string, enum: [organization, host, rule, address] }
+    SecurityReviewModel:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    SecurityReviewSettings:
+      type: object
+      required: [enabled, active, automatic, model, language, daily_limit, used_today, api_key_set, api_key_set_at, api_key_set_by_email, api_key_unreadable, consent_version, required_consent_version, consent_email, consent_at, models, secrets_configured, gateway]
+      properties:
+        enabled: { type: boolean }
+        active: { type: boolean, description: "Switched on, agreed to and with a readable key: a review can be asked for" }
+        automatic: { type: boolean, description: Critical and high events are reviewed by themselves }
+        model: { type: string }
+        language: { type: string, description: en or tr }
+        daily_limit: { type: integer }
+        used_today: { type: integer, description: Reviews of the last 24 hours }
+        api_key_set: { type: boolean }
+        api_key_set_at: { type: [string, "null"], format: date-time }
+        api_key_set_by_email: { type: string }
+        api_key_unreadable: { type: boolean, description: It was stored with an OPENLOG_SECRETS_KEY that openlog no longer has }
+        consent_version: { type: integer, description: The version somebody agreed to; 0 = nobody did }
+        required_consent_version: { type: integer }
+        consent_email: { type: string }
+        consent_at: { type: [string, "null"], format: date-time }
+        models: { type: array, items: { $ref: "#/components/schemas/SecurityReviewModel" }, description: The default first }
+        secrets_configured: { type: boolean, description: OPENLOG_SECRETS_KEY is set }
+        gateway: { type: boolean, description: The operator sends requests through an address of their own (OPENLOG_ANTHROPIC_BASE_URL) }
+    SecurityReviewSettingsInput:
+      type: object
+      required: [enabled, automatic, model, language, daily_limit]
+      properties:
+        enabled: { type: boolean }
+        automatic: { type: boolean }
+        model: { type: string }
+        language: { type: string, description: en or tr }
+        daily_limit: { type: integer, minimum: 1, maximum: 500 }
+        api_key: { type: string, description: Write-only. Missing = unchanged, empty = removed }
+        consent_version: { type: integer, description: The version of the text that the person agrees to with this request }
+    SecurityReviewTest:
+      type: object
+      required: [ok, model, milliseconds, error_code, error]
+      properties:
+        ok: { type: boolean }
+        model: { type: string }
+        milliseconds: { type: integer }
+        error_code: { type: string, description: See SecurityReview.error_code }
+        error: { type: string, description: "Anthropic's own words, if it said any" }
+    SecurityReviewReason:
+      type: object
+      required: [text, checks, supported]
+      properties:
+        text: { type: string }
+        checks: { type: array, items: { type: integer }, description: Steps of the review it rests on; 0 is the finding itself }
+        supported: { type: boolean, description: At least one of them was made and had an answer }
+    SecurityReviewNoteDraft:
+      type: object
+      required: [scope, scope_value, text]
+      properties:
+        scope: { $ref: "#/components/schemas/SecurityReviewNoteScope" }
+        scope_value: { type: string }
+        text: { type: string }
+    SecurityReviewStep:
+      type: object
+      required: [n, tool, input, output, failed, at]
+      properties:
+        n: { type: integer }
+        tool: { type: string, description: "What was asked; empty for step 0, the finding" }
+        input: { type: object, additionalProperties: true }
+        output: { type: string, description: The text as it was sent. It comes from monitored hosts; show it as plain text }
+        failed: { type: boolean }
+        at: { type: string, format: date-time }
+    SecurityReview:
+      type: object
+      required: [id, finding_id, status, automatic, requested_by_email, requested_at, started_at, finished_at, model, language, verdict, confidence, summary, reasons, todo, warnings, stated_verdict, stated_confidence, suggested_note, error_code, error, checks, requests, input_tokens, cached_tokens, output_tokens]
+      properties:
+        id: { type: string, format: uuid }
+        finding_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, done, failed] }
+        automatic: { type: boolean }
+        requested_by_email: { type: string, description: Empty for an automatic one and when an API key asked }
+        requested_at: { type: string, format: date-time }
+        started_at: { type: [string, "null"], format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        model: { type: string }
+        language: { type: string }
+        verdict: { $ref: "#/components/schemas/SecurityReviewVerdict" }
+        confidence: { type: integer, minimum: 0, maximum: 100 }
+        summary: { type: string, description: Written by a model; show it as plain text }
+        reasons: { type: array, items: { $ref: "#/components/schemas/SecurityReviewReason" } }
+        todo: { type: array, items: { type: string } }
+        warnings: { type: array, items: { type: string }, description: "unsupported_reasons, harmless_unsupported, instructions_in_data, missing_data, limit_reached; more may follow" }
+        stated_verdict: { type: string, description: What the model said before its answer was checked }
+        stated_confidence: { type: integer }
+        suggested_note:
+          oneOf: [{ $ref: "#/components/schemas/SecurityReviewNoteDraft" }, { type: "null" }]
+        error_code: { type: string, description: "switched_off, key_unreadable, interrupted, auth, permission, billing, model, rejected, rate_limited, overloaded, network, timeout, refused, invalid_answer, limit, internal; more may follow" }
+        error: { type: string }
+        checks: { type: integer, description: Questions asked so far }
+        requests: { type: integer }
+        input_tokens: { type: integer, description: "Everything that was read, cached or not" }
+        cached_tokens: { type: integer, description: The part of input_tokens that came from the cache }
+        output_tokens: { type: integer }
+        steps: { type: array, items: { $ref: "#/components/schemas/SecurityReviewStep" }, description: Only in the answer about one review }
+    SecurityReviewNote:
+      type: object
+      required: [id, scope, scope_value, host_name, text, suggested, created_by_email, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        scope: { $ref: "#/components/schemas/SecurityReviewNoteScope" }
+        scope_value: { type: string, description: "host.id, rule id, or an address or network; empty for the organization" }
+        host_name: { type: string }
+        text: { type: string }
+        suggested: { type: boolean, description: A review proposed it }
+        created_by_email: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SecurityReviewNoteInput:
+      type: object
+      required: [scope, scope_value, text]
+      properties:
+        scope: { $ref: "#/components/schemas/SecurityReviewNoteScope" }
+        scope_value: { type: string, maxLength: 512 }
+        text: { type: string, minLength: 1, maxLength: 1000 }
+        suggested: { type: boolean }
+    SecurityReviewList:
+      type: object
+      required: [active, used_today, daily_limit, reviews, notes]
+      properties:
+        active: { type: boolean, description: A review can be asked for }
+        used_today: { type: integer }
+        daily_limit: { type: integer }
+        reviews: { type: array, items: { $ref: "#/components/schemas/SecurityReview" }, description: Newest first }
+        notes: { type: array, items: { $ref: "#/components/schemas/SecurityReviewNote" }, description: The notes a review of this finding gets }
     SecurityScanKind: { type: string, enum: [host, domain, image, github] }
     SecurityScanName: { type: string, enum: [openvas, nuclei, domain, trivy, github] }
     SecurityScanWindow:

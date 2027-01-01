@@ -326,6 +326,7 @@ func RunAPI(ctx context.Context, cfg config.Config, adm *admin.Server, log *slog
 		srv.SetSecurity(findings)
 		// Where anybody can create an organization, its admins are not the people whose network the scanner stands in (D-162).
 		srv.SetScanner(!cfg.Usage.SaaSMode && !cfg.API.Auth.SignupEnabled, scantarget.NewProver(nil))
+		defer startSecurityReviews(ctx, cfg, findings, srv, adm.Registry(), log)() // reviews of findings with AI (D-173)
 		sourceMapService = newSourceMaps(cfg, pgPool, log)
 		srv.SetSourceMaps(sourceMapService)     // browser stack symbolication (rum.md §8)
 		srv.SetSymbols(newSymbols(cfg, pgPool)) // mobile crash symbolication (mobile-crash.md §3)

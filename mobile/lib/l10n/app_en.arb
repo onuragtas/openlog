@@ -3921,6 +3921,174 @@
   "securityHistoryRevoked": "Exception revoked",
   "securityHistoryAssigned": "Assignment changed",
   "securityHistoryNotified": "Notification sent",
+  "reviewTitle": "Review with AI",
+  "reviewHint": "Claude looks at what openlog knows around this finding and gives an opinion. It can only read, and it never changes the finding.",
+  "reviewOff": "Reviews with AI are switched off. An admin can switch them on in Security > Settings.",
+  "reviewAsk": "Review with AI",
+  "reviewAgain": "Review again",
+  "reviewQueued": "Waiting to start…",
+  "reviewFailed": "The review failed.",
+  "reviewReasons": "Why",
+  "reviewUnsupported": "no check behind this",
+  "reviewTodo": "To do",
+  "reviewSuggested": "Suggested note for later reviews",
+  "reviewAddNote": "Add this note",
+  "reviewKnown": "Known facts that a review is given",
+  "reviewByItself": "Started by itself",
+  "reviewSomebody": "an API key or a deleted account",
+  "reviewShowSent": "Show what was sent",
+  "reviewSentGone": "What was sent is kept for 90 days.",
+  "reviewAutomaticHint": "The verdict follows the finding as one message to the channels that got it, except PagerDuty and Opsgenie.",
+  "reviewVerdictAttack": "Attack",
+  "reviewVerdictSuspicious": "Suspicious",
+  "reviewVerdictLikelyAuthorized": "Likely authorized",
+  "reviewVerdictFalsePositive": "False positive",
+  "reviewVerdictUnclear": "Unclear",
+  "reviewWarningUnsupportedReasons": "Some reasons name no check that was made. The confidence is lower for it.",
+  "reviewWarningHarmlessUnsupported": "Claude called this harmless without looking it up, so the verdict is unclear.",
+  "reviewWarningInstructionsInData": "The data holds text that tries to instruct a reviewer. That can be part of an attack.",
+  "reviewWarningMissingData": "Some data could not be read, so the picture may be incomplete.",
+  "reviewWarningLimitReached": "Claude wanted to check more than one review may.",
+  "reviewErrorSwitchedOff": "Reviews were switched off.",
+  "reviewErrorKeyUnreadable": "The stored API key cannot be read. Enter it again in Security > Settings.",
+  "reviewErrorInterrupted": "openlog was restarted while it ran. Ask again.",
+  "reviewErrorAuth": "Anthropic does not accept the API key. Enter a valid one in Security > Settings.",
+  "reviewErrorPermission": "The API key may not do this.",
+  "reviewErrorBilling": "The Anthropic account has no credit.",
+  "reviewErrorModel": "The Anthropic account cannot use this model. Choose another one in Security > Settings.",
+  "reviewErrorRejected": "Anthropic refused the request. An account without data retention cannot use every model.",
+  "reviewErrorRateLimited": "Anthropic's rate limit was reached. Try again later.",
+  "reviewErrorOverloaded": "Anthropic has a problem at the moment. Try again later.",
+  "reviewErrorNetwork": "Anthropic could not be reached from the openlog server.",
+  "reviewErrorTimeout": "There was no answer in time.",
+  "reviewErrorRefused": "A safety filter of Anthropic stopped the answer. That happens with text about attacks.",
+  "reviewErrorInvalidAnswer": "The answer could not be read.",
+  "reviewErrorLimit": "There was no verdict within the limits of one review.",
+  "reviewErrorInternal": "openlog could not prepare the review. Its log says why.",
+  "reviewToolFinding": "The finding",
+  "reviewToolTimeline": "Timeline",
+  "reviewToolSearchLogs": "Logs",
+  "reviewToolSensorEvents": "Programs and connections",
+  "reviewToolHostChanges": "Changes on the host",
+  "reviewToolSeenElsewhere": "Seen on other hosts",
+  "reviewToolEarlierDecisions": "Earlier decisions",
+  "reviewToolOpenlogActivity": "What openlog itself did",
+  "reviewUsed": "{used} of {limit} reviews used in the last 24 hours",
+  "@reviewUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewLimited": "The limit of {limit} reviews in 24 hours is reached.",
+  "@reviewLimited": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewRunning": "{count, plural, one{Looking at the data… {count} check made} other{Looking at the data… {count} checks made}}",
+  "@reviewRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewConfidence": "Confidence {percent}%",
+  "@reviewConfidence": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewChecks": "{count, plural, one{{count} check made} other{{count} checks made}}",
+  "@reviewChecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewFromChecks": "(check {list})",
+  "@reviewFromChecks": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewStated": "Claude had said: {verdict}, {percent}%.",
+  "@reviewStated": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewOlder": "{count, plural, one{{count} earlier review} other{{count} earlier reviews}}",
+  "@reviewOlder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewAskedBy": "Asked for by {who}",
+  "@reviewAskedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTokens": "{input} tokens read ({cached} from the cache), {output} written",
+  "@reviewTokens": {
+    "placeholders": {
+      "input": {
+        "type": "String"
+      },
+      "cached": {
+        "type": "String"
+      },
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewNoteAdded": "The note was added.",
+  "reviewNoteTitle": "Add this note?",
+  "reviewStateOn": "On. Model: {model}",
+  "@reviewStateOn": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewStateAutomatic": "Critical and high events are reviewed by themselves.",
+  "reviewStateManual": "A review starts only when somebody asks for it.",
+  "reviewStateConsent": "Agreed by {email}",
+  "@reviewStateConsent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewStateWeb": "Reviews and their notes are set up on the web.",
+  "reviewHistoryAsked": "Review with AI requested",
+  "reviewHistoryDone": "Reviewed with AI",
+  "reviewHistoryFailed": "Review with AI failed",
   "securityRulesHint": "Rules are written and switched on or off on the web.",
   "securityRulesEmpty": "There are no rules.",
   "securityRuleOn": "On",

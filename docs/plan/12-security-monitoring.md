@@ -27,7 +27,7 @@ openlog bir makinede ne çalıştığını ve hangi paketin açık olduğunu zat
 | Log | journald ve dosya toplama, `log_match` alarmı | SSH, sudo ve audit kayıtlarını anlayan kural |
 | Alarm | Yönlendirme, susturma, incident; Slack, Teams, e-posta, webhook, PagerDuty, Opsgenie | Telegram; bulgu yaşam döngüsü (onay, istisna, düzeltme süresi) |
 | Kimlik | Organizasyon başına lisans anahtarı | Host başına kimlik: `host.id` gönderenin beyanıdır |
-| AI | Salt okunur MCP sunucusu (D-126) | Bulgu ve değişiklik geçmişi araçları |
+| AI | Salt okunur MCP sunucusu (D-126), bulgunun AI ile incelenmesi (D-173) | Bulgu ve değişiklik geçmişi araçları (eklendi) |
 
 ## Fazlar
 

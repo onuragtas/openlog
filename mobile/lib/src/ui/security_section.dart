@@ -22,6 +22,7 @@ import 'scanner_status.dart';
 import 'security_finding_screen.dart';
 import 'security_labels.dart';
 import 'security_outbound_body.dart';
+import 'security_review_section.dart';
 import 'security_sensors_body.dart';
 import 'severity.dart';
 import 'vuln_work.dart';
@@ -1214,6 +1215,7 @@ class _ScansBodyState extends SecurityTabState<_ScansBody> {
     for (final c in <DetailController<Object?>>[
       widget.sections.securityScans,
       widget.sections.securityScanner,
+      widget.sections.securityReviewSettings,
     ]) {
       if (!c.loaded && !c.loadingFirst) c.refresh();
     }
@@ -1230,6 +1232,7 @@ class _ScansBodyState extends SecurityTabState<_ScansBody> {
         baseUrl: widget.session.baseUrl ?? '',
         onRefresh: widget.sections.refreshSecurityScans,
         builder: (context, rows) => [
+          ReviewStatus(controller: widget.sections.securityReviewSettings),
           ScannerStatus(
             controller: widget.sections.securityScanner,
             baseUrl: widget.session.baseUrl ?? '',

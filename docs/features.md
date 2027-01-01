@@ -503,6 +503,9 @@ their journal or `auth.log`/`secure`, which the infra agent does when `logs.jour
 schedule, one target at a time and only what an admin allowed. It is off by default and needs consent, because checks can run commands on what they scan. It is set up with one command from the console and gets its own API key that nobody sees. See
 [Security scanner](operations/scanner.md).
 
+**Review with AI** asks Claude to look at a finding: what happened before and after it on the host, whether the address was seen elsewhere, what was decided earlier. You get a verdict, the reasons with the check
+behind each, and what to do. It is off by default, uses your own Anthropic API key, only reads, and never changes a finding. See [Review findings with AI](operations/security-review.md).
+
 **Compliance** shows which controls of CIS Controls v8 and ISO/IEC 27001:2022 Annex A openlog watches a part of, and what is open. It is no certification, and a control that
 nothing watches says "Not monitored". "3 open" leads to the three.
 

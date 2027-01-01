@@ -63,6 +63,7 @@ Resolved findings are deleted after 400 days.
 |---|---|---|
 | `security.read` | findings, exceptions, rules, scans, settings | admin, owner, and API keys with the role `security_reader` |
 | `security.write` | acknowledge, resolve, reopen, assign, note, accept, rules, settings | admin, owner |
+| `security.review.manage` | settings, key and notes of reviews with AI ([security-review.md](security-review.md)); asking for a review is `security.write` | admin, owner, signed in |
 | `security.ingest` | `POST /security/results` and `/security/results/sarif` | admin, owner, and API keys with the role `findings_writer`; the role `scanner` for the scan it holds |
 
 Findings say where an organization is weak, so members and viewers do not see them. The permissions are rows of the matrix in
@@ -206,6 +207,8 @@ that matches the labels postpones the message until it ends.
 
 Webhooks get the events `security.finding` and `security.digest` in the usual payload, with the finding in the `incident` fields. A finding
 that PagerDuty or Opsgenie was told about has to be closed there by hand.
+
+The verdict of an automatic [review with AI](security-review.md) follows a finding as the event `security.review`.
 
 ## 7. Results of external scanners
 

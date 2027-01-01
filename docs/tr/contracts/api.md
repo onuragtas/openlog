@@ -2123,6 +2123,9 @@ biçimleri `openapi.yaml` içindedir.
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
 | `GET /security/settings` · `PUT` | düzeltme hedefleri, kanallar, özet |
+| `GET /security/review-settings` · `PUT` · `POST …/test` | AI ile inceleme: ayarlar, onay ve anahtar (girer, geri çıkmaz); organizasyonun verisini içermeyen test ([security-review.md](/tr/contracts/security-review)) |
+| `GET /security/findings/{id}/reviews` · `POST` · `GET …/{review_id}` | bulgunun incelemeleri; inceleme iste (`202`); gönderilen veriyle birlikte bir inceleme |
+| `GET /security/review-notes` · `POST` · `PUT …/{id}` · `DELETE …/{id}` | incelemelere verilen gerçekler |
 | `GET /security/scans` | tarayıcı ve kapsam başına son çalışma |
 | `GET /security/scanner` · `PUT …/settings` | tarayıcının durumu; ayarlar ve onay |
 | `PUT /security/scanner/options` | tarayıcıların konsoldan aldıkları; GitHub token'ı girer, bir daha çıkmaz |

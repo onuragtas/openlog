@@ -442,17 +442,18 @@ func TestScopeOnlyCreatedInWrap(t *testing.T) {
 					calls++
 					// wrap: tenant of the authenticated principal. shareScope (dashboard_public.go): tenant of a share link's
 					// organization, resolved from the token hash in PostgreSQL (D-087). scannerScope (scanner.go): tenant of the authenticated
-					// principal like wrap, for openlog-scanner's key, which may not read telemetry (D-162). No other function creates scopes.
-					if fn.Name.Name != "wrap" && fn.Name.Name != "shareScope" && fn.Name.Name != "scannerScope" {
-						t.Errorf("%s: %s calls .Scope(); scopes must only be created in wrap (or shareScope for share links, scannerScope for the scanner)", fset.Position(call.Pos()), fn.Name.Name)
+					// principal like wrap, for openlog-scanner's key, which may not read telemetry (D-162). ReviewSource (security_review_source.go): tenant
+					// of the organization a stored review belongs to, as the claim of the review read it (D-173). No other function creates scopes.
+					if fn.Name.Name != "ReviewSource" && fn.Name.Name != "wrap" && fn.Name.Name != "shareScope" && fn.Name.Name != "scannerScope" {
+						t.Errorf("%s: %s calls .Scope(); scopes must only be created in wrap (or shareScope for share links, scannerScope for the scanner, ReviewSource for reviews)", fset.Position(call.Pos()), fn.Name.Name)
 					}
 				}
 				return true
 			})
 		}
 	}
-	if calls != 3 {
-		t.Errorf("found %d .Scope() calls, want exactly 3 (one each in wrap, shareScope and scannerScope)", calls)
+	if calls != 4 {
+		t.Errorf("found %d .Scope() calls, want exactly 4 (one each in wrap, shareScope, scannerScope and ReviewSource)", calls)
 	}
 }
 

@@ -3640,6 +3640,89 @@ enum SecurityScanJobStatus {
   }
 }
 
+/// SecurityReviewStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityReviewStatus {
+  queued('queued'),
+  running('running'),
+  done('done'),
+  failed('failed'),
+  unknown('');
+
+  const SecurityReviewStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityReviewStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityReviewVerdict of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityReviewVerdict {
+  empty(''),
+  attack('attack'),
+  suspicious('suspicious'),
+  likelyAuthorized('likely_authorized'),
+  falsePositive('false_positive'),
+  unclear('unclear'),
+  unknown('');
+
+  const SecurityReviewVerdict(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityReviewVerdict fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityReviewNoteScope of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityReviewNoteScope {
+  organization('organization'),
+  host('host'),
+  rule('rule'),
+  address('address'),
+  unknown('');
+
+  const SecurityReviewNoteScope(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityReviewNoteScope fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// UsageSignalSignal of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -13878,6 +13961,164 @@ class SecuritySensorDetailChangedFilesItem {
   final DateTime changedAt;
 }
 
+/// `SecurityReviewSettings` of the openlog API contract.
+class SecurityReviewSettings {
+  const SecurityReviewSettings({
+    required this.enabled,
+    required this.active,
+    required this.automatic,
+    required this.model,
+    required this.language,
+    required this.dailyLimit,
+    required this.usedToday,
+    required this.apiKeySet,
+    this.apiKeySetAt,
+    required this.apiKeySetByEmail,
+    required this.apiKeyUnreadable,
+    required this.consentVersion,
+    required this.requiredConsentVersion,
+    required this.consentEmail,
+    this.consentAt,
+    required this.models,
+    required this.secretsConfigured,
+    required this.gateway,
+  });
+
+  factory SecurityReviewSettings.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewSettings',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewSettings(
+      enabled: _req(m, 'enabled', path, _bool),
+      active: _req(m, 'active', path, _bool),
+      automatic: _req(m, 'automatic', path, _bool),
+      model: _req(m, 'model', path, _str),
+      language: _req(m, 'language', path, _str),
+      dailyLimit: _req(m, 'daily_limit', path, _int),
+      usedToday: _req(m, 'used_today', path, _int),
+      apiKeySet: _req(m, 'api_key_set', path, _bool),
+      apiKeySetAt: _opt(m, 'api_key_set_at', path, _time),
+      apiKeySetByEmail: _req(m, 'api_key_set_by_email', path, _str),
+      apiKeyUnreadable: _req(m, 'api_key_unreadable', path, _bool),
+      consentVersion: _req(m, 'consent_version', path, _int),
+      requiredConsentVersion: _req(m, 'required_consent_version', path, _int),
+      consentEmail: _req(m, 'consent_email', path, _str),
+      consentAt: _opt(m, 'consent_at', path, _time),
+      models: _req(
+        m,
+        'models',
+        path,
+        (v, p) => _list<SecurityReviewModel>(
+          v,
+          p,
+          (v, p) => SecurityReviewModel.fromJson(v, p),
+        ),
+      ),
+      secretsConfigured: _req(m, 'secrets_configured', path, _bool),
+      gateway: _req(m, 'gateway', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    'active': active,
+    'automatic': automatic,
+    'model': model,
+    'language': language,
+    'daily_limit': dailyLimit,
+    'used_today': usedToday,
+    'api_key_set': apiKeySet,
+    if (apiKeySetAt != null)
+      'api_key_set_at': apiKeySetAt!.toUtc().toIso8601String(),
+    'api_key_set_by_email': apiKeySetByEmail,
+    'api_key_unreadable': apiKeyUnreadable,
+    'consent_version': consentVersion,
+    'required_consent_version': requiredConsentVersion,
+    'consent_email': consentEmail,
+    if (consentAt != null) 'consent_at': consentAt!.toUtc().toIso8601String(),
+    'models': [for (final e in models) e.toJson()],
+    'secrets_configured': secretsConfigured,
+    'gateway': gateway,
+  };
+
+  final bool enabled;
+  final bool active;
+  final bool automatic;
+  final String model;
+  final String language;
+  final int dailyLimit;
+  final int usedToday;
+  final bool apiKeySet;
+  final DateTime? apiKeySetAt;
+  final String apiKeySetByEmail;
+  final bool apiKeyUnreadable;
+  final int consentVersion;
+  final int requiredConsentVersion;
+  final String consentEmail;
+  final DateTime? consentAt;
+  final List<SecurityReviewModel> models;
+  final bool secretsConfigured;
+  final bool gateway;
+}
+
+/// `SecurityReviewList` of the openlog API contract.
+class SecurityReviewList {
+  const SecurityReviewList({
+    required this.active,
+    required this.usedToday,
+    required this.dailyLimit,
+    required this.reviews,
+    required this.notes,
+  });
+
+  factory SecurityReviewList.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewList',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewList(
+      active: _req(m, 'active', path, _bool),
+      usedToday: _req(m, 'used_today', path, _int),
+      dailyLimit: _req(m, 'daily_limit', path, _int),
+      reviews: _req(
+        m,
+        'reviews',
+        path,
+        (v, p) => _list<SecurityReview>(
+          v,
+          p,
+          (v, p) => SecurityReview.fromJson(v, p),
+        ),
+      ),
+      notes: _req(
+        m,
+        'notes',
+        path,
+        (v, p) => _list<SecurityReviewNote>(
+          v,
+          p,
+          (v, p) => SecurityReviewNote.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'active': active,
+    'used_today': usedToday,
+    'daily_limit': dailyLimit,
+    'reviews': [for (final e in reviews) e.toJson()],
+    'notes': [for (final e in notes) e.toJson()],
+  };
+
+  final bool active;
+  final int usedToday;
+  final int dailyLimit;
+  final List<SecurityReview> reviews;
+  final List<SecurityReviewNote> notes;
+}
+
 /// `SecurityOutbound` of the openlog API contract.
 class SecurityOutbound {
   const SecurityOutbound({
@@ -21582,6 +21823,233 @@ class ComplianceFramework {
   final List<ComplianceControl> controls;
 }
 
+/// `SecurityReviewModel` of the openlog API contract.
+class SecurityReviewModel {
+  const SecurityReviewModel({required this.id, required this.name});
+
+  factory SecurityReviewModel.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewModel',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewModel(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name};
+
+  final String id;
+  final String name;
+}
+
+/// `SecurityReview` of the openlog API contract.
+class SecurityReview {
+  const SecurityReview({
+    required this.id,
+    required this.findingId,
+    required this.status,
+    required this.automatic,
+    required this.requestedByEmail,
+    required this.requestedAt,
+    this.startedAt,
+    this.finishedAt,
+    required this.model,
+    required this.language,
+    required this.verdict,
+    required this.confidence,
+    required this.summary,
+    required this.reasons,
+    required this.todo,
+    required this.warnings,
+    required this.statedVerdict,
+    required this.statedConfidence,
+    this.suggestedNote,
+    required this.errorCode,
+    required this.error,
+    required this.checks,
+    required this.requests,
+    required this.inputTokens,
+    required this.cachedTokens,
+    required this.outputTokens,
+    this.steps,
+  });
+
+  factory SecurityReview.fromJson(
+    Object? json, [
+    String path = 'SecurityReview',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReview(
+      id: _req(m, 'id', path, _str),
+      findingId: _req(m, 'finding_id', path, _str),
+      status: _req(m, 'status', path, SecurityReviewStatus.fromJson),
+      automatic: _req(m, 'automatic', path, _bool),
+      requestedByEmail: _req(m, 'requested_by_email', path, _str),
+      requestedAt: _req(m, 'requested_at', path, _time),
+      startedAt: _opt(m, 'started_at', path, _time),
+      finishedAt: _opt(m, 'finished_at', path, _time),
+      model: _req(m, 'model', path, _str),
+      language: _req(m, 'language', path, _str),
+      verdict: _req(m, 'verdict', path, SecurityReviewVerdict.fromJson),
+      confidence: _req(m, 'confidence', path, _int),
+      summary: _req(m, 'summary', path, _str),
+      reasons: _req(
+        m,
+        'reasons',
+        path,
+        (v, p) => _list<SecurityReviewReason>(
+          v,
+          p,
+          (v, p) => SecurityReviewReason.fromJson(v, p),
+        ),
+      ),
+      todo: _req(m, 'todo', path, (v, p) => _list<String>(v, p, _str)),
+      warnings: _req(m, 'warnings', path, (v, p) => _list<String>(v, p, _str)),
+      statedVerdict: _req(m, 'stated_verdict', path, _str),
+      statedConfidence: _req(m, 'stated_confidence', path, _int),
+      suggestedNote: _opt(
+        m,
+        'suggested_note',
+        path,
+        (v, p) => SecurityReviewNoteDraft.fromJson(v, p),
+      ),
+      errorCode: _req(m, 'error_code', path, _str),
+      error: _req(m, 'error', path, _str),
+      checks: _req(m, 'checks', path, _int),
+      requests: _req(m, 'requests', path, _int),
+      inputTokens: _req(m, 'input_tokens', path, _int),
+      cachedTokens: _req(m, 'cached_tokens', path, _int),
+      outputTokens: _req(m, 'output_tokens', path, _int),
+      steps: _opt(
+        m,
+        'steps',
+        path,
+        (v, p) => _list<SecurityReviewStep>(
+          v,
+          p,
+          (v, p) => SecurityReviewStep.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'finding_id': findingId,
+    'status': status.wire,
+    'automatic': automatic,
+    'requested_by_email': requestedByEmail,
+    'requested_at': requestedAt.toUtc().toIso8601String(),
+    if (startedAt != null) 'started_at': startedAt!.toUtc().toIso8601String(),
+    if (finishedAt != null)
+      'finished_at': finishedAt!.toUtc().toIso8601String(),
+    'model': model,
+    'language': language,
+    'verdict': verdict.wire,
+    'confidence': confidence,
+    'summary': summary,
+    'reasons': [for (final e in reasons) e.toJson()],
+    'todo': todo,
+    'warnings': warnings,
+    'stated_verdict': statedVerdict,
+    'stated_confidence': statedConfidence,
+    if (suggestedNote != null) 'suggested_note': suggestedNote!.toJson(),
+    'error_code': errorCode,
+    'error': error,
+    'checks': checks,
+    'requests': requests,
+    'input_tokens': inputTokens,
+    'cached_tokens': cachedTokens,
+    'output_tokens': outputTokens,
+    if (steps != null) 'steps': [for (final e in steps!) e.toJson()],
+  };
+
+  final String id;
+  final String findingId;
+  final SecurityReviewStatus status;
+  final bool automatic;
+  final String requestedByEmail;
+  final DateTime requestedAt;
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
+  final String model;
+  final String language;
+  final SecurityReviewVerdict verdict;
+  final int confidence;
+  final String summary;
+  final List<SecurityReviewReason> reasons;
+  final List<String> todo;
+  final List<String> warnings;
+  final String statedVerdict;
+  final int statedConfidence;
+  final SecurityReviewNoteDraft? suggestedNote;
+  final String errorCode;
+  final String error;
+  final int checks;
+  final int requests;
+  final int inputTokens;
+  final int cachedTokens;
+  final int outputTokens;
+  final List<SecurityReviewStep>? steps;
+}
+
+/// `SecurityReviewNote` of the openlog API contract.
+class SecurityReviewNote {
+  const SecurityReviewNote({
+    required this.id,
+    required this.scope,
+    required this.scopeValue,
+    required this.hostName,
+    required this.text,
+    required this.suggested,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory SecurityReviewNote.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewNote',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewNote(
+      id: _req(m, 'id', path, _str),
+      scope: _req(m, 'scope', path, SecurityReviewNoteScope.fromJson),
+      scopeValue: _req(m, 'scope_value', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      text: _req(m, 'text', path, _str),
+      suggested: _req(m, 'suggested', path, _bool),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      updatedAt: _req(m, 'updated_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'scope': scope.wire,
+    'scope_value': scopeValue,
+    'host_name': hostName,
+    'text': text,
+    'suggested': suggested,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final SecurityReviewNoteScope scope;
+  final String scopeValue;
+  final String hostName;
+  final String text;
+  final bool suggested;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+}
+
 /// 0 or absent = unlimited (retention_days absent = table default)
 class PlanLimits {
   const PlanLimits({
@@ -22684,6 +23152,111 @@ class ComplianceControl {
   final int open;
   final int accepted;
   final List<ComplianceCheck> checks;
+}
+
+/// `SecurityReviewReason` of the openlog API contract.
+class SecurityReviewReason {
+  const SecurityReviewReason({
+    required this.text,
+    required this.checks,
+    required this.supported,
+  });
+
+  factory SecurityReviewReason.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewReason',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewReason(
+      text: _req(m, 'text', path, _str),
+      checks: _req(m, 'checks', path, (v, p) => _list<int>(v, p, _int)),
+      supported: _req(m, 'supported', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'text': text,
+    'checks': checks,
+    'supported': supported,
+  };
+
+  final String text;
+  final List<int> checks;
+  final bool supported;
+}
+
+/// `SecurityReviewNoteDraft` of the openlog API contract.
+class SecurityReviewNoteDraft {
+  const SecurityReviewNoteDraft({
+    required this.scope,
+    required this.scopeValue,
+    required this.text,
+  });
+
+  factory SecurityReviewNoteDraft.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewNoteDraft',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewNoteDraft(
+      scope: _req(m, 'scope', path, SecurityReviewNoteScope.fromJson),
+      scopeValue: _req(m, 'scope_value', path, _str),
+      text: _req(m, 'text', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'scope': scope.wire,
+    'scope_value': scopeValue,
+    'text': text,
+  };
+
+  final SecurityReviewNoteScope scope;
+  final String scopeValue;
+  final String text;
+}
+
+/// `SecurityReviewStep` of the openlog API contract.
+class SecurityReviewStep {
+  const SecurityReviewStep({
+    required this.n,
+    required this.tool,
+    required this.input,
+    required this.output,
+    required this.failed,
+    required this.at,
+  });
+
+  factory SecurityReviewStep.fromJson(
+    Object? json, [
+    String path = 'SecurityReviewStep',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReviewStep(
+      n: _req(m, 'n', path, _int),
+      tool: _req(m, 'tool', path, _str),
+      input: _req(m, 'input', path, (v, p) => _map<Object?>(v, p, _any)),
+      output: _req(m, 'output', path, _str),
+      failed: _req(m, 'failed', path, _bool),
+      at: _req(m, 'at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'n': n,
+    'tool': tool,
+    'input': input,
+    'output': output,
+    'failed': failed,
+    'at': at.toUtc().toIso8601String(),
+  };
+
+  final int n;
+  final String tool;
+  final Map<String, Object?> input;
+  final String output;
+  final bool failed;
+  final DateTime at;
 }
 
 /// `PlanQueryLimits` of the openlog API contract.

@@ -3266,6 +3266,60 @@ class OpenlogClient {
   Future<void> revokeSecurityException(String id) =>
       _send('DELETE', '/api/v1/security/exceptions/${Uri.encodeComponent(id)}');
 
+  /// The reviews of a finding with AI, newest first. Unlike the finding this
+  /// may be polled: it is not an audit event.
+  Future<SecurityReviewList> securityReviews(String id) async =>
+      SecurityReviewList.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/findings/${Uri.encodeComponent(id)}/reviews',
+        ),
+      );
+
+  /// Asks for a review. The organization pays for it.
+  Future<SecurityReviewList> requestSecurityReview(String id) async =>
+      SecurityReviewList.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/security/findings/${Uri.encodeComponent(id)}/reviews',
+        ),
+      );
+
+  /// One review with what was sent for it. Every read is an audit event.
+  Future<SecurityReview> securityReview(String findingId, String id) async =>
+      SecurityReview.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/security/findings/${Uri.encodeComponent(findingId)}'
+              '/reviews/${Uri.encodeComponent(id)}',
+        ),
+      );
+
+  /// Whether reviews with AI run, and how. They are set up on the web.
+  Future<SecurityReviewSettings> securityReviewSettings() async =>
+      SecurityReviewSettings.fromJson(
+        await _send('GET', '/api/v1/security/review-settings'),
+      );
+
+  /// Adds a fact that later reviews are given.
+  Future<SecurityReviewNote> addSecurityReviewNote({
+    required String scope,
+    required String scopeValue,
+    required String text,
+    bool suggested = false,
+  }) async => SecurityReviewNote.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/review-notes',
+      body: {
+        'scope': scope,
+        'scope_value': scopeValue,
+        'text': text,
+        'suggested': suggested,
+      },
+    ),
+  );
+
   /// The log rules, and how far the logs have been evaluated.
   Future<SecurityRuleList> securityRules() async =>
       SecurityRuleList.fromJson(await _send('GET', '/api/v1/security/rules'));
