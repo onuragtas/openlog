@@ -736,7 +736,7 @@ Variables marked "console" can be set under **Security → Scanner** instead; a 
 | `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | The engine's `API_KEY` |
 | `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Directory with the feed's `vt-metadata.json`, read-only |
 | `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Percent of time in which something waited for a processor, above which nothing is scanned (1–100) |
-| `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | The same for everything waiting for memory |
+| `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | The same for everything waiting for memory; not counted while a fifth of the machine's memory is free |
 | `OPENLOG_SCANNER_MAX_IO_PRESSURE` | `30` | The same for everything waiting for disks |
 | `OPENLOG_SCANNER_PRESSURE_REQUIRED` | `true` | `false` scans although the kernel does not tell the pressure |
 | `OPENLOG_SCANNER_WORK_DIR` / `OPENLOG_SCANNER_CACHE_DIR` | `/tmp` / `/var/cache/openlog-scanner` | Temporary files, and Trivy's database (about 2 GB) |
@@ -761,7 +761,7 @@ Read by the reviewer ([operations/security-review.md](../operations/security-rev
 | `OPENLOG_REVIEWER_PORTS` | `443` | TCP ports the tool can connect to, separated by commas (Linux 6.7 or newer; older kernels do not limit it) |
 | `OPENLOG_REVIEWER_POLL_SECONDS` | `5` | How often it asks for work once it is wanted (1–60) |
 | `OPENLOG_REVIEWER_MAX_CPU_PRESSURE` | `70` | Percent of time in which something waited for a processor, above which no review starts (1–100) |
-| `OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE` | `10` | The same for everything waiting for memory |
+| `OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE` | `10` | The same for everything waiting for memory; not counted while a fifth of the machine's memory is free |
 | `OPENLOG_REVIEWER_MAX_IO_PRESSURE` | `50` | The same for everything waiting for disks |
 | `OPENLOG_REVIEWER_STATE_DIR` | `/var/lib/openlog-reviewer` | Its volume, with Claude Code and the home directory of the tool |
 

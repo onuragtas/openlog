@@ -735,7 +735,7 @@ Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operation
 | `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | Motorun `API_KEY` değeri |
 | `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Beslemenin `vt-metadata.json` dosyasının bulunduğu dizin, salt okunur |
 | `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Üstünde tarama yapılmayan işlemci bekleme yüzdesi (1–100) |
-| `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | Aynısı, her şeyin bellek beklediği süre için |
+| `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | Aynısı, her şeyin bellek beklediği süre için; makinenin belleğinin beşte biri boşken sayılmaz |
 | `OPENLOG_SCANNER_MAX_IO_PRESSURE` | `30` | Aynısı, her şeyin disk beklediği süre için |
 | `OPENLOG_SCANNER_PRESSURE_REQUIRED` | `true` | `false`, çekirdek baskı bilgisini vermese de tarar |
 | `OPENLOG_SCANNER_WORK_DIR` / `OPENLOG_SCANNER_CACHE_DIR` | `/tmp` / `/var/cache/openlog-scanner` | Geçici dosyalar ve Trivy'nin veritabanı (yaklaşık 2 GB) |
@@ -760,7 +760,7 @@ Compose ayrıca şunları okur: `OPENLOG_SCANNER_IMAGE`, `OPENLOG_SCANNER_CPUS`,
 | `OPENLOG_REVIEWER_PORTS` | `443` | Aracın bağlanabileceği TCP portları, virgülle ayrılır (Linux 6.7 ve üstü; eski kernel'ler sınırlamaz) |
 | `OPENLOG_REVIEWER_POLL_SECONDS` | `5` | İstendiğinde ne sıklıkla iş sorduğu (1–60) |
 | `OPENLOG_REVIEWER_MAX_CPU_PRESSURE` | `70` | Bir şeyin işlemci beklediği sürenin yüzdesi; üstünde inceleme başlamaz (1–100) |
-| `OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE` | `10` | Her şeyin bellek beklediği süre için aynısı |
+| `OPENLOG_REVIEWER_MAX_MEMORY_PRESSURE` | `10` | Her şeyin bellek beklediği süre için aynısı; makinenin belleğinin beşte biri boşken sayılmaz |
 | `OPENLOG_REVIEWER_MAX_IO_PRESSURE` | `50` | Her şeyin disk beklediği süre için aynısı |
 | `OPENLOG_REVIEWER_STATE_DIR` | `/var/lib/openlog-reviewer` | Volume'u; Claude Code ve aracın home dizini burada |
 

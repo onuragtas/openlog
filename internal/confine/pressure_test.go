@@ -45,6 +45,13 @@ func TestPressure(t *testing.T) {
 	if got := busy(true, 50); got != "" {
 		t.Errorf("a running scan is stopped for what is over: %q", got)
 	}
+	// A service at its own memory limit looks like this. It is the machine's problem only when little is free.
+	for free, want := range map[int]bool{700: true, 100: false} {
+		write("meminfo", fmt.Sprintf("MemTotal: 1000 kB\nMemFree: 10 kB\nMemAvailable: %d kB\n", free))
+		if got := busy(false, 50); (got == "") != want {
+			t.Errorf("%d of 1000 are free: %q", free, got)
+		}
+	}
 	calm()
 	write("pressure/io", line("some", 90, 90)+line("full", 31, 0))
 	if got := busy(true, 50); !strings.Contains(got, "io pressure") {

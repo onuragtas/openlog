@@ -17,6 +17,24 @@ import (
 // keeps the profiler inside its memory limit.
 var MaxTableBytes = 8 << 20
 
+// maxRawSymbols bounds what is read to find out. debug/elf parses a whole symbol table at once, so a
+// database server of several hundred MB cost more than the unit's MemoryMax every interval, only for its
+// table to be thrown away. A file past this has far more than MaxTableBytes of functions.
+func maxRawSymbols() uint64 { return 4 * uint64(MaxTableBytes) }
+
+// rawSymbols is the size of a symbol section and of its names.
+func rawSymbols(f *elf.File, kind elf.SectionType) uint64 {
+	s := f.SectionByType(kind)
+	if s == nil {
+		return 0
+	}
+	size := s.Size
+	if int(s.Link) < len(f.Sections) {
+		size += f.Sections[s.Link].Size
+	}
+	return size
+}
+
 // Table is one file's symbols, sorted by address so a lookup is a binary search.
 type Table struct {
 	addrs []uint64
@@ -69,12 +87,13 @@ func NewTable(f *elf.File) (*Table, error) {
 			all = append(all, entry{addr: s.Value, size: s.Size, name: s.Name})
 		}
 	}
-	syms, err := f.Symbols()
-	if err == nil {
+	if rawSymbols(f, elf.SHT_SYMTAB) > maxRawSymbols() || rawSymbols(f, elf.SHT_DYNSYM) > maxRawSymbols() {
+		return t, nil // as below, without reading it first
+	}
+	if syms, err := f.Symbols(); err == nil {
 		add(syms)
 	}
-	dyn, err := f.DynamicSymbols()
-	if err == nil {
+	if dyn, err := f.DynamicSymbols(); err == nil {
 		add(dyn)
 	}
 	if len(all) == 0 {

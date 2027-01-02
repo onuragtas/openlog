@@ -26,6 +26,9 @@ type PressureLimits struct {
 // own CPU limit counts as waiting in the numbers of the whole machine, so a scan would otherwise stop itself.
 const idleEnough = 15.0
 
+// freeEnough is the same for memory: a service at its own memory limit counts as waiting in the numbers of the whole machine, however much of it is free.
+const freeEnough = 20.0
+
 // Pressure reads the machine's pressure.
 type Pressure struct {
 	limits PressureLimits
@@ -67,6 +70,31 @@ func readCPU(path string) (cpuTimes, error) {
 		}
 	}
 	return t, nil
+}
+
+// freeMemory returns the percentage of the machine's memory that programs can still get, 0 when it is not known.
+func freeMemory(path string) float64 {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	var total, available float64
+	for _, line := range strings.Split(string(b), "\n") {
+		f := strings.Fields(line)
+		if len(f) < 2 {
+			continue
+		}
+		switch f[0] {
+		case "MemTotal:":
+			total, _ = strconv.ParseFloat(f[1], 64)
+		case "MemAvailable:":
+			available, _ = strconv.ParseFloat(f[1], 64)
+		}
+	}
+	if total <= 0 {
+		return 0
+	}
+	return 100 * available / total
 }
 
 // psi returns the share of time in which some task, or for memory every task, waited. window is avg10 or avg60.
@@ -114,7 +142,10 @@ func (p *Pressure) Busy(running bool) string {
 				}
 				return "the machine's pressure is not known (" + err.Error() + "); see " + p.limits.Setting
 			}
-			if v > r.limit && (r.name != "cpu" || p.idle < idleEnough) {
+			if v > r.limit {
+				if r.name == "cpu" && p.idle >= idleEnough || r.name == "memory" && freeMemory(filepath.Join(p.proc, "meminfo")) >= freeEnough {
+					continue
+				}
 				return fmt.Sprintf("%s pressure is %.0f%% (limit %.0f%%)", r.name, v, r.limit)
 			}
 		}
