@@ -48,6 +48,31 @@ void main() {
     return incidentTitle(lookupL(Locale(lang)), IncidentFacts.of(i));
   }
 
+  test('a sudden change has a normal range instead of a limit', () {
+    final i = inc({
+      'rule_id': null,
+      'rule_type': 'sudden_change',
+      'subject': 'checkout',
+      'value': 820,
+      'threshold': null,
+      'measure': null,
+      'change': {
+        'anomaly_id': 'a1',
+        'area': 'service',
+        'signal': 'response_time',
+        'direction': 'up',
+        'unit': 'ms',
+        'normal_low': 100,
+        'normal_high': 320,
+        'others': 0,
+      },
+    });
+    expect(
+      title(i, 'tr'),
+      'checkout: cevap süresi 820 ms (normalde en çok 320 ms)',
+    );
+  });
+
   test('says in the reader\'s language what happened where', () {
     expect(title(inc()), 'web-1: CPU 94% (limit 90%)');
     expect(title(inc(), 'tr'), 'web-1: CPU %94 (sınır %90)');

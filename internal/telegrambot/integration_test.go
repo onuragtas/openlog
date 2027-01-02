@@ -26,6 +26,7 @@ import (
 	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/internal/alert/notify"
 	"github.com/onuragtas/openlog/internal/alert/secrets"
+	"github.com/onuragtas/openlog/internal/anomaly"
 	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/store/postgres"
 	"github.com/onuragtas/openlog/migrations"
@@ -270,6 +271,7 @@ func (e *env) start(n int) (stop func()) {
 			return Done{Toast: "Looking"}, p.Reply(ctx, "review of "+p.Target)
 		})
 		b.Handle(ButtonReview, b.review)
+		b.OfferChanges(anomaly.NewStore(e.pool, "https://apm.example.com"))
 		wg.Add(1)
 		go func() { defer wg.Done(); b.Run(ctx) }()
 	}
@@ -412,6 +414,37 @@ func TestOnlyALinkedPersonInTheChatCanAcknowledge(t *testing.T) {
 	if e.status(id) != security.StatusOpen {
 		t.Fatal("a member acknowledged a finding")
 	}
+}
+
+// "Never report this value" under a sudden change ends it with its incident, and the value is not watched any more.
+func TestTheButtonsOfASuddenChange(t *testing.T) {
+	e := newEnv(t, true)
+	defer e.start(1)()
+	e.listening()
+	e.link()
+	incident, change := uuid.NewString(), uuid.NewString()
+	e.exec(`INSERT INTO alert_incidents (id, org_id, rule_name, rule_type, severity, series_key, channel_ids, opened_at, change) VALUES ($1, $2, 'Sudden change', 'sudden_change', 'warning', 'x',
+		ARRAY[$3::uuid], now(), $4)`, incident, e.org, e.channel, notify.Change{AnomalyID: change, ChangeItem: notify.ChangeItem{Subject: "checkout", Signal: "requests", Direction: "down", Unit: "per_minute"}})
+	e.exec(`INSERT INTO anomalies (id, org_id, group_id, incident_id, area, subject_type, subject_id, subject_name, signal, direction, severity, unit, value, peak, normal_mid, normal_low, normal_high,
+		started_at, detected_at, last_seen_at) VALUES ($1, $2, $1, $3, 'service', 'service', 'checkout', 'checkout', 'requests', 'down', 'warning', 'per_minute', 1, 1, 90, 40, 200, now(), now(), now())`, change, e.org, incident)
+	e.tg.press(chat, stranger, "v1:"+notify.ButtonChangeMute+":"+change, map[string]any{})
+	e.ignored(1)
+	e.tg.press(chat, alice, "v1:"+notify.ButtonChangeMute+":"+uuid.NewString(), map[string]any{}) // not one of the organization's
+	e.ignored(2)
+	e.tg.press(chat, alice, "v1:"+notify.ButtonChangeMute+":"+change, map[string]any{})
+	e.eventually("the value is switched off", func() bool {
+		return e.count(`SELECT count(*) FROM anomaly_muted WHERE org_id = $1 AND signal = 'requests'`, e.org) == 1
+	})
+	if e.count(`SELECT count(*) FROM alert_incidents WHERE id = $1 AND state = 'resolved' AND resolve_reason = 'expected' AND resolved_by = $2`, incident, e.user) != 1 {
+		t.Error("the incident is still open")
+	}
+	if e.count(`SELECT count(*) FROM audit_log WHERE org_id = $1 AND action = 'anomaly.expected' AND actor_user_id = $2`, e.org, e.user) != 1 {
+		t.Error("not in the audit log")
+	}
+	e.eventually("the chat reads who did it", func() bool {
+		l := e.tg.sent("editMessageText")
+		return len(l) == 1 && strings.Contains(fmt.Sprint(l[0]["text"]), "@alice_t switched this value off: checkout")
+	})
 }
 
 func TestCodesWorkOnce(t *testing.T) {

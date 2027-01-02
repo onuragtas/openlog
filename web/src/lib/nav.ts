@@ -69,7 +69,7 @@ export const NAV: readonly NavNode[] = [
   {
     group: "manage",
     items: [
-      { to: "/alerts/rules", icon: BellRing, label: "nav.alertRules", matches: (p) => under(p, "/alerts") && !under(p, "/alerts/incidents") },
+      { to: "/alerts/rules", icon: BellRing, label: "nav.alertRules", matches: (p) => (under(p, "/alerts") && !under(p, "/alerts/incidents")) || under(p, "/anomalies") },
       { to: "/fleet", icon: Rocket, label: "nav.fleet" },
       { to: "/costs", icon: Wallet, label: "nav.costs" },
       { to: "/settings", icon: Settings, label: "nav.settings" },

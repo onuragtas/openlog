@@ -1628,6 +1628,9 @@ class LEn extends L {
   String get incidentEventOpened => 'Opened';
 
   @override
+  String get incidentEventChanged => 'Changed';
+
+  @override
   String get incidentEventFlapping => 'Flapping';
 
   @override
@@ -2983,6 +2986,356 @@ class LEn extends L {
 
   @override
   String get podMemory => 'Working set';
+
+  @override
+  String get anomaliesTab => 'Sudden changes';
+
+  @override
+  String get anomaliesAbout =>
+      'openlog learns what is normal for every service, web site, host and log, and reports what suddenly differs. Nobody has to write a rule.';
+
+  @override
+  String get anomaliesActive => 'Now';
+
+  @override
+  String get anomaliesEnded => 'Over';
+
+  @override
+  String get anomaliesAll => 'All';
+
+  @override
+  String get anomaliesAllAreas => 'All areas';
+
+  @override
+  String get anomaliesArea => 'Area';
+
+  @override
+  String get anomaliesAreaService => 'Services';
+
+  @override
+  String get anomaliesAreaWeb => 'Web sites';
+
+  @override
+  String get anomaliesAreaHost => 'Hosts';
+
+  @override
+  String get anomaliesAreaLog => 'Logs';
+
+  @override
+  String get anomaliesSubjectService => 'service';
+
+  @override
+  String get anomaliesSubjectSite => 'web site';
+
+  @override
+  String get anomaliesSubjectHost => 'host';
+
+  @override
+  String get anomaliesSubjectProgram => 'program';
+
+  @override
+  String get anomaliesSignalResponseTime => 'response time';
+
+  @override
+  String get anomaliesSignalRequests => 'requests';
+
+  @override
+  String get anomaliesSignalErrorRate => 'error rate';
+
+  @override
+  String get anomaliesSignalVisitors => 'visitors';
+
+  @override
+  String get anomaliesSignalPageViews => 'page views';
+
+  @override
+  String get anomaliesSignalPageLoad => 'page load time';
+
+  @override
+  String get anomaliesSignalBrowserErrors => 'browser errors';
+
+  @override
+  String get anomaliesSignalCpu => 'CPU';
+
+  @override
+  String get anomaliesSignalMemory => 'memory';
+
+  @override
+  String get anomaliesSignalDisk => 'disk use';
+
+  @override
+  String get anomaliesSignalNetworkIn => 'incoming traffic';
+
+  @override
+  String get anomaliesSignalNetworkOut => 'outgoing traffic';
+
+  @override
+  String get anomaliesSignalLogLines => 'log lines';
+
+  @override
+  String get anomaliesSignalLogErrors => 'errors in the log';
+
+  @override
+  String anomaliesUp(String subject, String signal) {
+    return '$subject: $signal went up';
+  }
+
+  @override
+  String anomaliesDown(String subject, String signal) {
+    return '$subject: $signal went down';
+  }
+
+  @override
+  String anomaliesPerMinute(String value) {
+    return '$value a minute';
+  }
+
+  @override
+  String anomaliesNormalHigh(String value) {
+    return 'normally at most $value';
+  }
+
+  @override
+  String anomaliesNormalLow(String value) {
+    return 'normally at least $value';
+  }
+
+  @override
+  String get anomaliesEmpty => 'Nothing changed suddenly.';
+
+  @override
+  String get anomaliesEmptyAll => 'No sudden change has been found yet.';
+
+  @override
+  String anomaliesOthers(int count) {
+    return 'and $count more together with it';
+  }
+
+  @override
+  String anomaliesWatched(int count) {
+    return '$count services, sites, hosts and logs are watched.';
+  }
+
+  @override
+  String anomaliesLearning(int count, String until) {
+    return '$count are still being learned, until $until.';
+  }
+
+  @override
+  String anomaliesSkipped(int count) {
+    return '$count are left out because there are too many.';
+  }
+
+  @override
+  String get anomaliesOff => 'Sudden changes are not looked for.';
+
+  @override
+  String get anomaliesStarting =>
+      'openlog is reading the last four weeks to learn what is normal. This takes a few minutes.';
+
+  @override
+  String get anomaliesBehind =>
+      'The detection cannot keep up or fails, so something may be missing here. The log of openlog-alert says why.';
+
+  @override
+  String get anomaliesOver => 'Over';
+
+  @override
+  String get anomaliesRecovered => 'back to normal';
+
+  @override
+  String get anomaliesNewLevel => 'the new level is normal now';
+
+  @override
+  String get anomaliesMarked => 'marked as normal';
+
+  @override
+  String get anomaliesNoData => 'no data any more';
+
+  @override
+  String get anomaliesSwitchedOff => 'switched off';
+
+  @override
+  String anomaliesCurve(String signal) {
+    return '$signal and its normal range';
+  }
+
+  @override
+  String get anomaliesValue => 'Value';
+
+  @override
+  String get anomaliesNormalRange => 'Normal range';
+
+  @override
+  String get anomaliesDeployed => 'deployment';
+
+  @override
+  String get anomaliesNoCurve =>
+      'The values of that time are not kept any more.';
+
+  @override
+  String anomaliesTimesMore(String ratio) {
+    return '$ratio times the usual value';
+  }
+
+  @override
+  String anomaliesShare(String percent) {
+    return '$percent of the usual value';
+  }
+
+  @override
+  String anomaliesBegan(String when) {
+    return 'Began $when';
+  }
+
+  @override
+  String anomaliesEndedAt(String when) {
+    return 'Over since $when';
+  }
+
+  @override
+  String anomaliesDeployment(String service, String version, String previous) {
+    return '$service was deployed shortly before: $version, before that $previous';
+  }
+
+  @override
+  String get anomaliesTogether => 'Began together with it';
+
+  @override
+  String get anomaliesTogetherHint =>
+      'What began first is at the top, and is the likely start.';
+
+  @override
+  String get anomaliesWhy => 'Why it was reported';
+
+  @override
+  String get anomaliesOpenIncident => 'Open the incident';
+
+  @override
+  String get anomaliesOpenService => 'Open the service';
+
+  @override
+  String get anomaliesOpenSite => 'Open the web site';
+
+  @override
+  String get anomaliesOpenHost => 'Open the host';
+
+  @override
+  String get anomaliesOpenLogs => 'Open the logs';
+
+  @override
+  String get anomaliesWhyWeekly =>
+      'Compared with the same hour of the same weekday in the last four weeks.';
+
+  @override
+  String get anomaliesWhyDaily =>
+      'Compared with the same hour of the last days.';
+
+  @override
+  String get anomaliesWhyRecent =>
+      'Little is known yet, so it was compared with the last hours and days, and had to differ more.';
+
+  @override
+  String get anomaliesWhySudden =>
+      'The value moved within minutes, and stayed outside the range.';
+
+  @override
+  String get anomaliesWhyStopped =>
+      'Nothing at all arrives, while other data does.';
+
+  @override
+  String get anomaliesWhyFirst =>
+      'It began before the others, so it is the likely start.';
+
+  @override
+  String get anomaliesWhyDeployment => 'There was a deployment shortly before.';
+
+  @override
+  String get anomaliesWhyBusy => 'Critical, because much depends on it.';
+
+  @override
+  String get anomaliesExpectedTitle => 'Is this normal?';
+
+  @override
+  String get anomaliesExpectedOnce => 'Yes, this time';
+
+  @override
+  String get anomaliesExpectedHint =>
+      'It ends here. The same again within a week is not reported, unless it goes further.';
+
+  @override
+  String anomaliesExpectedSignal(String signal, String subject) {
+    return 'Never report $signal of $subject';
+  }
+
+  @override
+  String anomaliesExpectedSubject(String subject) {
+    return 'Never report anything of $subject';
+  }
+
+  @override
+  String get anomaliesExpectedDone => 'Marked as normal.';
+
+  @override
+  String get anomaliesExpectedReadOnly =>
+      'Members can mark a change as normal.';
+
+  @override
+  String get anomaliesSettings => 'Settings of sudden changes';
+
+  @override
+  String get anomaliesEnabled => 'Look for sudden changes';
+
+  @override
+  String get anomaliesWhere => 'Where';
+
+  @override
+  String get anomaliesNotify => 'What is notified';
+
+  @override
+  String get anomaliesNotifyAll => 'Every change';
+
+  @override
+  String get anomaliesNotifyBig =>
+      'Only big ones: critical, or a factor of three';
+
+  @override
+  String get anomaliesNotifyNone => 'Nothing: they are only listed here';
+
+  @override
+  String get anomaliesNotifyHint =>
+      'A notified change opens an incident and goes to your channels, through the routing rules if you have any.';
+
+  @override
+  String get anomaliesSensitivity => 'How sensitive';
+
+  @override
+  String get anomaliesSensitivityLow => 'Low: only clear changes';
+
+  @override
+  String get anomaliesSensitivityNormal => 'Normal';
+
+  @override
+  String get anomaliesSensitivityHigh => 'High: smaller changes too';
+
+  @override
+  String get anomaliesMuted => 'Not reported';
+
+  @override
+  String get anomaliesMutedEmpty =>
+      'Everything is reported. What you mark as normal for good appears here.';
+
+  @override
+  String get anomaliesMutedAll => 'everything';
+
+  @override
+  String get anomaliesUnmute => 'Report again';
+
+  @override
+  String get anomaliesSave => 'Save';
+
+  @override
+  String get anomaliesSettingsReadOnly => 'Admins can change these settings.';
 
   @override
   String get navRules => 'Rules';
@@ -11707,6 +12060,9 @@ class LEn extends L {
   String get ruleTypeInventoryChange => 'Inventory change';
 
   @override
+  String get ruleTypeSuddenChange => 'Sudden change (automatic)';
+
+  @override
   String get invContainer => 'Containers';
 
   @override
@@ -16472,6 +16828,14 @@ class LEn extends L {
   String incidentTitleAbove(String metric, String value, String limit) {
     return '$metric $value (limit $limit)';
   }
+
+  @override
+  String incidentTitleChange(String signal, String value, String normal) {
+    return '$signal $value ($normal)';
+  }
+
+  @override
+  String get incidentWhatChanged => 'See the curve';
 
   @override
   String incidentTitleBelow(String metric, String value, String limit) {

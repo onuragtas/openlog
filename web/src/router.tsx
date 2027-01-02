@@ -97,6 +97,9 @@ const AlertsRuleNewPage = lazyRouteComponent(() => import("@/routes/alerts"), "A
 const AlertsRuleEditPage = lazyRouteComponent(() => import("@/routes/alerts"), "AlertsRuleEditPage");
 const AlertsChannelsPage = lazyRouteComponent(() => import("@/routes/alerts"), "AlertsChannelsPage");
 const AlertsRoutingPage = lazyRouteComponent(() => import("@/routes/alerts"), "AlertsRoutingPage");
+const AnomaliesPage = lazyRouteComponent(() => import("@/routes/anomalies"), "AnomaliesPage");
+const AnomalyPage = lazyRouteComponent(() => import("@/routes/anomalies"), "AnomalyPage");
+const AnomalySettingsPage = lazyRouteComponent(() => import("@/routes/anomalies"), "AnomalySettingsPage");
 const AlertsMutesPage = lazyRouteComponent(() => import("@/routes/alerts"), "AlertsMutesPage");
 const AlertsTemplatesPage = lazyRouteComponent(() => import("@/routes/alerts"), "AlertsTemplatesPage");
 const SettingsLayout = lazyRouteComponent(() => import("@/routes/settings"), "SettingsLayout");
@@ -1169,6 +1172,25 @@ const alertsTemplatesRoute = createRoute({
 const alertsRuleRoute = createRoute({ getParentRoute: () => alertsRoute, path: "/rules/$ruleId", component: AlertsRuleEditPage });
 const alertsChannelsRoute = createRoute({ getParentRoute: () => alertsRoute, path: "/channels", component: AlertsChannelsPage });
 const alertsRoutingRoute = createRoute({ getParentRoute: () => alertsRoute, path: "/routing", component: AlertsRoutingPage });
+
+/** Sudden changes that openlog finds by itself (routes/anomalies.tsx), a tab of the alerts section with an address of its own. */
+const anomaliesRoute = createRoute({ getParentRoute: () => appRoute, path: "/anomalies", component: AlertsLayout });
+
+export interface AnomaliesSearch {
+  /** active (default) | ended | all */
+  state?: string;
+  area?: string;
+  page?: number;
+}
+
+const anomaliesIndexRoute = createRoute({
+  getParentRoute: () => anomaliesRoute,
+  path: "/",
+  validateSearch: (s: Record<string, unknown>): AnomaliesSearch => ({ state: str(s.state), area: str(s.area), page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined }),
+  component: AnomaliesPage,
+});
+const anomalySettingsRoute = createRoute({ getParentRoute: () => anomaliesRoute, path: "/settings", component: AnomalySettingsPage });
+const anomalyRoute = createRoute({ getParentRoute: () => anomaliesRoute, path: "/$anomalyId", component: AnomalyPage });
 const alertsMutesRoute = createRoute({ getParentRoute: () => alertsRoute, path: "/mutes", component: AlertsMutesPage });
 
 // ---- Query console and dashboards (routes/query.tsx, routes/dashboards.tsx; docs/contracts/oql.md) ----
@@ -1396,6 +1418,7 @@ export const routeTree = rootRoute.addChildren([
     addDataTargetRoute,
     operatorRoute,
     operatorOrgRoute,
+    anomaliesRoute.addChildren([anomaliesIndexRoute, anomalySettingsRoute, anomalyRoute]),
     alertsRoute.addChildren([
       alertsIndexRoute,
       alertsIncidentsRoute,

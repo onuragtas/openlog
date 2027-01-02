@@ -15,6 +15,7 @@ class LogsController extends PagedListController<LogQueryRow> {
     this.transaction = '',
     this.transactionService = '',
     this.hostId = '',
+    this.program = '',
     this.window,
   });
 
@@ -58,6 +59,10 @@ class LogsController extends PagedListController<LogQueryRow> {
   final String containerId;
   final String hostId;
 
+  /// Who wrote the lines, as the detection of sudden changes names them: a
+  /// service, a program of the journal, a command or a log file.
+  final String program;
+
   /// A window of its own, such as the moment an alert opened, instead of the
   /// one the app is set to.
   final TimeRange? window;
@@ -73,6 +78,7 @@ class LogsController extends PagedListController<LogQueryRow> {
       podUid.isNotEmpty ||
       containerId.isNotEmpty ||
       hostId.isNotEmpty ||
+      program.isNotEmpty ||
       window != null ||
       transaction.isNotEmpty;
 
@@ -92,6 +98,18 @@ class LogsController extends PagedListController<LogQueryRow> {
     final page = await _client.logs(
       q: query.trim(),
       filters: _conditions(),
+      groups: [
+        if (program.isNotEmpty)
+          for (final key in const [
+            'service.name',
+            'attributes.openlog.syslog.identifier',
+            'attributes.process.command',
+            'attributes.log.file.name',
+          ])
+            [
+              {'key': key, 'op': '=', 'value': program},
+            ],
+      ],
       columns: requestColumns(columns),
       oldestFirst: oldestFirst,
       transaction: transaction,

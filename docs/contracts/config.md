@@ -474,6 +474,7 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_ALERT_QUERY_TIMEOUT` | `20s` | ClickHouse `max_execution_time` of evaluation and preview queries |
 | `OPENLOG_ALERT_MAX_RULES_PER_ORG` | `1000` | api: rules per organization |
 | `OPENLOG_ALERT_EVALUATION_HISTORY` | `true` | Write evaluation summaries to ClickHouse `alert_evaluations` (direct shard inserts, batched every 5 s; [alerting.md](alerting.md) §3.6). The replica `host_name:port` of `system.clusters` must be reachable, as for direct processor inserts |
+| `OPENLOG_ANOMALIES_ENABLED` | `true` | Look for sudden changes that nobody wrote a rule for ([alerting.md](alerting.md) §8), in the process that evaluates alerts. `false` switches it off for the whole installation; each organization can switch it off for itself in Alerts > Sudden changes |
 | `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Evaluate the security log rules of every organization in the alert evaluator, one ClickHouse query per organization and minute ([security.md](security.md) §5). `false` stops the rules only: results of scanners, exceptions and the daily digest keep working |
 | `OPENLOG_ANTHROPIC_BASE_URL` | `` | api: the operator's own gateway to the Anthropic API for [reviews of findings with AI](security-review.md). Empty = `https://api.anthropic.com`. The keys and the data of every organization that uses reviews go through it, and the settings page says that it is set |
 | `OPENLOG_SECURITY_ADDRESS_LOOKUPS` | `true` | Ask the DNS, and AbuseIPDB for organizations with a key, about public addresses in security findings ([security.md](security.md) §13). `false` asks nobody, whatever an organization chose. Read by the api too, as are the lists below |
@@ -493,7 +494,7 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Testing only** |
 
 Commands: `openlog-alert rotate-secrets [-check]` (re-encrypt channel secrets, secret header values of synthetic checks and the secrets of two-factor sign-in with the current key; `-check` exits 3
-while some still use another key). Readiness checks: `postgres`, `clickhouse`. Metrics: alerting.md §8. On SIGTERM
+while some still use another key). Readiness checks: `postgres`, `clickhouse`. Metrics: alerting.md §9. On SIGTERM
 running evaluations and deliveries finish, then the pod releases its leases (grace period ≥ query timeout + delivery
 timeout). `openlog-alert` records itself in `component_heartbeats`.
 

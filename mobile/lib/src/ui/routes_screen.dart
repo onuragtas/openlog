@@ -299,6 +299,7 @@ String routeRuleTypeLabel(L l, AlertRouteRuleType type) => switch (type) {
   AlertRouteRuleType.securityFinding => l.ruleTypeSecurityFinding,
   AlertRouteRuleType.securityDigest => l.ruleTypeSecurityDigest,
   AlertRouteRuleType.system => l.ruleTypeSystem,
+  AlertRouteRuleType.suddenChange => l.ruleTypeSuddenChange,
   _ => ruleTypeLabel(l, AlertRuleType.fromJson(type.wire, 'rule_type')),
 };
 

@@ -43,6 +43,8 @@ tags:
   - name: fleet
   - name: integrations
   - name: alerts
+  - name: anomalies
+    description: Sudden changes that openlog finds by itself, without a rule (alerting.md §8, D-204)
   - name: slos
     description: Service level objectives, error budgets and burn rates (slo.md, D-125)
   - name: synthetics
@@ -10795,6 +10797,113 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/anomalies:
+    get:
+      tags: [anomalies]
+      operationId: listAnomalies
+      description: Sudden changes that openlog found by itself (alerting.md §8), newest first. Any role, API keys too.
+      parameters:
+        - { name: state, in: query, description: "Default active", schema: { type: string, enum: [active, ended, all] } }
+        - { name: area, in: query, schema: { $ref: "#/components/schemas/AnomalyArea" } }
+        - { name: limit, in: query, description: "Default 50, max 200", schema: { type: integer, minimum: 1, maximum: 200 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: Anomalies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [anomalies, has_more, total, coverage]
+                properties:
+                  anomalies:
+                    type: array
+                    items: { $ref: "#/components/schemas/Anomaly" }
+                  has_more: { type: boolean }
+                  total: { type: integer }
+                  coverage: { $ref: "#/components/schemas/AnomalyCoverage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/anomalies/settings:
+    get:
+      tags: [anomalies]
+      operationId: getAnomalySettings
+      responses:
+        "200":
+          description: Settings of the automatic detection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnomalySettings" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [anomalies]
+      operationId: updateAnomalySettings
+      description: |
+        Admin or owner. Full replacement, `muted` included: what is not in the list any more is watched again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnomalySettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnomalySettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/anomalies/{id}:
+    get:
+      tags: [anomalies]
+      operationId: getAnomaly
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: One anomaly with its curve and the normal range around it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnomalyDetail" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/anomalies/{id}/expected:
+    post:
+      tags: [anomalies]
+      operationId: markAnomalyExpected
+      description: |
+        "This is normal". Member or higher. Ends the anomaly, and its incident when nothing else is left in it. `once` is about this time only,
+        `signal` stops watching this value of this subject and `subject` the whole subject; the last two appear in `muted` of the settings.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope]
+              properties:
+                scope: { $ref: "#/components/schemas/AnomalyExpectedScope" }
+      responses:
+        "200":
+          description: The anomaly as it is now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Anomaly" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/query:
     post:
       tags: [query]
@@ -21167,16 +21276,20 @@ components:
 
     # ---- Alerting (docs/contracts/alerting.md) ----
     AlertRuleType: { type: string, enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, inventory_change] }
+    AlertIncidentType:
+      type: string
+      description: The type of the rule that opened the incident; sudden_change is the automatic detection (§8), which has no rule
+      enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, inventory_change, sudden_change]
     AlertSeverity: { type: string, enum: [critical, warning, info] }
     AlertOperator: { type: string, enum: [gt, gte, lt, lte] }
     AlertSeriesStateName: { type: string, enum: [ok, pending, firing] }
     AlertIncidentState: { type: string, enum: [open, acknowledged, resolved] }
-    AlertResolveReason: { type: string, enum: [recovered, manual, no_data, expired, rule_disabled, rule_deleted, rule_changed] }
+    AlertResolveReason: { type: string, enum: [recovered, manual, no_data, expired, rule_disabled, rule_deleted, rule_changed, expected, new_level] }
     AlertChannelType: { type: string, enum: [slack, email, webhook, teams, pagerduty, opsgenie, telegram] }
     AlertRouteRuleType:
       type: string
-      description: What a routing rule can match on; security_finding and security_digest (security.md §6) and system (problems of openlog itself, operations/server-health.md) are not alert rules
-      enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, inventory_change, security_finding, security_digest, system]
+      description: What a routing rule can match on; security_finding and security_digest (security.md §6), system (problems of openlog itself, operations/server-health.md) and sudden_change (§8) are not alert rules
+      enum: [metric_threshold, log_match, no_data, discovery, apm, apm_no_data, apm_error, oql, slo_burn, anomaly, inventory_change, sudden_change, security_finding, security_digest, system]
     AlertNotificationKind: { type: string, enum: [opened, acknowledged, resolved, renotify, test, finding, security_digest, system] }
     AlertNotificationStatus: { type: string, enum: [pending, sending, delivered, failed, suppressed] }
     AlertLabels:
@@ -21482,7 +21595,7 @@ components:
         id: { type: string }
         rule_id: { type: [string, "null"], description: null when the rule was deleted }
         rule_name: { type: string }
-        rule_type: { $ref: "#/components/schemas/AlertRuleType" }
+        rule_type: { $ref: "#/components/schemas/AlertIncidentType" }
         severity: { $ref: "#/components/schemas/AlertSeverity" }
         state: { $ref: "#/components/schemas/AlertIncidentState" }
         series_key: { type: string }
@@ -21509,6 +21622,22 @@ components:
         measure:
           description: The value that was compared with the limit; null for a rule without one. Missing from older servers.
           anyOf: [{ $ref: "#/components/schemas/AlertMeasure" }, { type: "null" }]
+        change:
+          description: What changed, for an incident of the automatic detection (rule_type sudden_change); null otherwise. Missing from older servers.
+          anyOf: [{ $ref: "#/components/schemas/AlertChange" }, { type: "null" }]
+
+    AlertChange:
+      type: object
+      required: [anomaly_id, area, signal, direction, unit, normal_low, normal_high, others]
+      properties:
+        anomaly_id: { type: string, description: What began first }
+        area: { $ref: "#/components/schemas/AnomalyArea" }
+        signal: { $ref: "#/components/schemas/AnomalySignal" }
+        direction: { type: string, enum: [up, down] }
+        unit: { $ref: "#/components/schemas/AnomalyUnit" }
+        normal_low: { type: number }
+        normal_high: { type: number }
+        others: { type: integer, description: How many other changes belong to the incident }
 
     AlertMeasure:
       type: object
@@ -21527,7 +21656,7 @@ components:
         at: { $ref: "#/components/schemas/Timestamp" }
         kind:
           type: string
-          enum: [opened, flapping, acknowledged, note, renotified, resolved, notification_delivered, notification_failed, notification_suppressed, notification_muted]
+          enum: [opened, flapping, acknowledged, note, renotified, changed, resolved, notification_delivered, notification_failed, notification_suppressed, notification_muted]
         actor_email: { type: [string, "null"] }
         message: { type: string }
         details: { type: object, additionalProperties: true }
@@ -21991,6 +22120,177 @@ components:
         attempt_log:
           type: array
           items: { $ref: "#/components/schemas/AlertDeliveryAttempt" }
+
+    # ---- Anomalies (alerting.md §8) ----
+
+    AnomalyArea: { type: string, enum: [service, web, host, log] }
+    AnomalySignal:
+      type: string
+      enum: [response_time, requests, error_rate, visitors, page_views, page_load, browser_errors, cpu, memory, disk, network_in, network_out, log_lines, log_errors]
+    AnomalyUnit:
+      type: string
+      description: "percent is 0 to 100; count is per five minutes"
+      enum: [ms, per_minute, percent, count, bytes_per_second]
+    AnomalyExpectedScope: { type: string, enum: [once, signal, subject] }
+
+    AnomalySubject:
+      type: object
+      required: [type, id, name, environment]
+      properties:
+        type: { type: string, enum: [service, site, host, program] }
+        id: { type: string, description: "The host id; for the others the name. A service of a namespace is namespace/name" }
+        name: { type: string }
+        environment: { type: string, description: "'' when there is none" }
+        namespace: { type: string, description: "Of a service that has one; the rest of id is then its name" }
+
+    AnomalyDeployment:
+      type: object
+      required: [service, version, previous_version, at]
+      properties:
+        service: { type: string }
+        version: { type: string }
+        previous_version: { type: string }
+        at: { $ref: "#/components/schemas/Timestamp" }
+
+    Anomaly:
+      type: object
+      required: [id, area, subject, signal, direction, state, severity, value, normal_low, normal_high, ratio, unit, started_at, last_seen_at, ended_at,
+        end_reason, incident_id, expected, deployment, related]
+      properties:
+        id: { type: string }
+        area: { $ref: "#/components/schemas/AnomalyArea" }
+        subject: { $ref: "#/components/schemas/AnomalySubject" }
+        signal: { $ref: "#/components/schemas/AnomalySignal" }
+        direction: { type: string, enum: [up, down] }
+        state: { type: string, enum: [active, ended] }
+        severity: { type: string, enum: [critical, warning] }
+        value: { type: number, description: The latest value while it was active }
+        normal_low: { type: number }
+        normal_high: { type: number }
+        ratio: { type: number, description: value divided by the middle of the normal range; 0 when that is 0 }
+        unit: { $ref: "#/components/schemas/AnomalyUnit" }
+        started_at: { $ref: "#/components/schemas/Timestamp" }
+        last_seen_at: { $ref: "#/components/schemas/Timestamp" }
+        ended_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        end_reason:
+          description: "recovered: back in the normal range; new_level: it stayed, and is the normal one now; expected: somebody said so; no_data: nothing arrives any more; off: the detection or the area was switched off"
+          type: [string, "null"]
+          enum: [recovered, new_level, expected, no_data, "off", null]
+        incident_id: { type: [string, "null"] }
+        expected: { type: boolean, description: Somebody said that this is normal }
+        deployment:
+          description: A deployment shortly before the change
+          anyOf: [{ $ref: "#/components/schemas/AnomalyDeployment" }, { type: "null" }]
+        related:
+          type: array
+          description: The ids of the anomalies that began together with this one and belong to it, what began first at the front
+          items: { type: string }
+
+    AnomalyPoint:
+      type: object
+      required: [t, value, normal_low, normal_high]
+      properties:
+        t: { $ref: "#/components/schemas/Timestamp" }
+        value: { type: [number, "null"], description: null where no data arrived }
+        normal_low: { type: [number, "null"], description: null where too little was known }
+        normal_high: { type: [number, "null"] }
+
+    AnomalyDetail:
+      allOf:
+        - { $ref: "#/components/schemas/Anomaly" }
+        - type: object
+          required: [series, why, step_seconds, related_anomalies]
+          properties:
+            series:
+              type: array
+              description: From some hours before the change to its end, in steps of step_seconds
+              items: { $ref: "#/components/schemas/AnomalyPoint" }
+            step_seconds: { type: integer }
+            why:
+              type: array
+              description: |
+                Why it was reported. What normal is based on: season_weekly (the same hour of the same weekday), season_daily (the same hour of the last
+                days) or season_recent (the last hours and days, little is known yet). Then: sudden, stopped (nothing at all arrives while other data
+                does), began_first, after_deployment, busy (critical because much depends on it).
+              items: { type: string }
+            related_anomalies:
+              type: array
+              description: The anomalies of related, in the same order
+              items: { $ref: "#/components/schemas/Anomaly" }
+
+    AnomalyCoverage:
+      type: object
+      required: [watched, learning, learning_until, skipped, state, checked_at]
+      properties:
+        watched: { type: integer, description: Services, sites, hosts and programs that are looked at }
+        learning: { type: integer, description: Those of them that too little is known about yet }
+        learning_until: { type: [string, "null"], format: date-time, description: When the last of them that is learning now will be watched }
+        skipped: { type: integer, description: Left out because there are more than the limit }
+        state:
+          type: string
+          description: "off: switched off; starting: the history is being read; ok; behind: the detection cannot keep up or fails"
+          enum: ["off", starting, ok, behind]
+        checked_at: { $ref: "#/components/schemas/NullableTimestamp" }
+
+    AnomalyMutedInput:
+      type: object
+      required: [subject, signal]
+      properties:
+        subject:
+          type: object
+          required: [type, id]
+          properties:
+            type: { type: string, enum: [service, site, host, program] }
+            id: { type: string, maxLength: 512 }
+            name: { type: string, maxLength: 512 }
+            environment: { type: string, maxLength: 512 }
+        signal:
+          description: null for every signal of the subject
+          anyOf: [{ $ref: "#/components/schemas/AnomalySignal" }, { type: "null" }]
+
+    AnomalyMuted:
+      type: object
+      required: [subject, signal, created_at, created_by_email]
+      properties:
+        subject: { $ref: "#/components/schemas/AnomalySubject" }
+        signal:
+          anyOf: [{ $ref: "#/components/schemas/AnomalySignal" }, { type: "null" }]
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+        created_by_email: { type: string }
+
+    AnomalySettingsInput:
+      type: object
+      required: [enabled, areas, sensitivity, notify, muted]
+      properties:
+        enabled: { type: boolean }
+        areas:
+          type: array
+          items: { $ref: "#/components/schemas/AnomalyArea" }
+        sensitivity: { type: string, enum: [low, normal, high] }
+        notify:
+          type: string
+          description: "all: every anomaly opens an incident; big: critical ones and changes by a factor of three or more; none: they are only listed"
+          enum: [all, big, none]
+        muted:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/AnomalyMutedInput" }
+
+    AnomalySettings:
+      type: object
+      required: [enabled, areas, sensitivity, notify, muted, updated_at, updated_by_email]
+      properties:
+        enabled: { type: boolean }
+        areas:
+          type: array
+          items: { $ref: "#/components/schemas/AnomalyArea" }
+        sensitivity: { type: string, enum: [low, normal, high] }
+        notify: { type: string, enum: [all, big, none] }
+        muted:
+          type: array
+          items: { $ref: "#/components/schemas/AnomalyMuted" }
+        updated_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        updated_by_email: { type: string }
 
     # ---- OQL (oql.md) ----
 

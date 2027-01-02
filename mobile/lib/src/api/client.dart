@@ -612,6 +612,42 @@ class OpenlogClient {
   Future<void> deleteAlertMute(String id) =>
       _send('DELETE', '/api/v1/alerts/mutes/${Uri.encodeComponent(id)}');
 
+  /// Sudden changes that openlog found without a rule, what goes on first.
+  Future<AnomalyPage> anomalies({
+    String state = 'active',
+    String area = '',
+    int limit = 50,
+    int offset = 0,
+  }) async => AnomalyPage.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/anomalies?${Uri(queryParameters: {'state': state, if (area.isNotEmpty) 'area': area, 'limit': '$limit', if (offset > 0) 'offset': '$offset'}).query}',
+    ),
+  );
+
+  /// One of them, with its curve and the normal range.
+  Future<AnomalyDetail> anomaly(String id) async => AnomalyDetail.fromJson(
+    await _send('GET', '/api/v1/anomalies/${Uri.encodeComponent(id)}'),
+  );
+
+  /// "This is normal": once, for this signal, or for the whole subject.
+  Future<void> markAnomalyExpected(String id, String scope) => _send(
+    'POST',
+    '/api/v1/anomalies/${Uri.encodeComponent(id)}/expected',
+    body: {'scope': scope},
+  );
+
+  Future<AnomalySettings> anomalySettings() async => AnomalySettings.fromJson(
+    await _send('GET', '/api/v1/anomalies/settings'),
+  );
+
+  /// Replaces them all: what is not in `muted` any more is reported again.
+  Future<AnomalySettings> updateAnomalySettings(
+    Map<String, Object?> input,
+  ) async => AnomalySettings.fromJson(
+    await _send('PUT', '/api/v1/anomalies/settings', body: input),
+  );
+
   /// The named date lists a recurring mute skips, ordered by name.
   Future<AlertHolidayCalendarPage> alertHolidayCalendars() async =>
       AlertHolidayCalendarPage.fromJson(
@@ -2305,6 +2341,9 @@ class OpenlogClient {
   Future<LogsQueryResponse> logs({
     String q = '',
     List<Map<String, Object?>> filters = const [],
+
+    /// Groups of conditions of which one has to hold.
+    List<List<Map<String, Object?>>> groups = const [],
     List<String> columns = const [],
     bool oldestFirst = false,
     int limit = 50,
@@ -2333,6 +2372,7 @@ class OpenlogClient {
       'include_record': true,
       if (q.isNotEmpty) 'q': q,
       if (filters.isNotEmpty) 'filters': filters,
+      if (groups.isNotEmpty) 'groups': groups,
     };
     body.addAll(range ?? windowQuery() ?? const {});
     return LogsQueryResponse.fromJson(

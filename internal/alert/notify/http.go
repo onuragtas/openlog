@@ -114,6 +114,17 @@ func (s *Sender) sendWebhook(ctx context.Context, t Target, ev Event) Result {
 
 func title(ev Event) (prefix, emoji string) {
 	l := ev.lang()
+	if ev.Change != nil {
+		switch {
+		case ev.Event == EventRenotify:
+			return l.T("GETTING WORSE"), "🔺"
+		case ev.Event != EventOpened:
+		case ev.Change.Direction == "down":
+			return l.T("SUDDEN CHANGE"), "📉"
+		default:
+			return l.T("SUDDEN CHANGE"), "📈"
+		}
+	}
 	switch ev.Event {
 	case EventResolved:
 		return l.T("RESOLVED"), "✅"

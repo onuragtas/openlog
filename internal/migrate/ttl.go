@@ -96,6 +96,8 @@ var TTLTables = []TTLTable{
 	{"security_events_local", "alerts", "toDateTime(inserted_at)", 30},
 	// The log lines of logins, sudo and accounts (0155_security_logs, D-185): the longest an organization can choose; its own choice is enforced by security.LogKeeper.
 	{"security_logs_local", "alerts", "toDateTime(timestamp)", 365},
+	// What the automatic detection compares (0180_anomaly_points, D-204). It reads all four weeks every hour, so it is not moved to a cold volume early.
+	{"anomaly_points_local", "metrics_1m", "timestamp", 35},
 }
 
 // TTLOptions are the inputs of the TTL plan.

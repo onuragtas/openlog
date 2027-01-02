@@ -522,6 +522,9 @@ söyler: *web-1: CPU %94 (sınır %90)*; yani liste bir satır açmadan okunur.
 Tek bir incident: önce **Üstlen**, sonra sınır çizgisiyle birlikte değerin grafiği ve sunucuya, o andaki loglara ve önceki bir günde sunucuda değişenlere giden bağlantılar. Altında
 onunla birlikte değişen metrikler, not ekleyebileceğiniz bir zaman çizelgesi ve başarısız olup yeniden denenenler dahil kanal başına teslim denemeleri var.
 
+**[Ani değişimler](/tr/guide/sudden-changes)** kural istemez. openlog her servis, web sitesi, sunucu ve log için neyin normal olduğunu öğrenir, birden değişeni bildirir: üçe katlanan cevap süresi, düşen ziyaretçi sayısı, hatayla dolan log.
+Birlikte olanlar tek incident olur; ilk başlayan ve öncesindeki deployment yazar. Her birinin normal aralığıyla bir grafiği ve *bu normal* diyen bir düğmesi vardır.
+
 ![Kurallar](../images/alerts-rules.png)
 
 Tür, önem derecesi, durum ve son değerlendirmeyle kurallar. Kapatılmış bir kural bayat bir `OK` göstermek yerine değerlendirilmediğini söyler.

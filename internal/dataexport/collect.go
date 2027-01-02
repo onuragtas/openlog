@@ -61,6 +61,9 @@ var OrgDocuments = []document{
 	{"alert_mutes.json", false, `SELECT to_jsonb(m) - 'org_id' - 'created_by' FROM alert_mutes m WHERE m.org_id::text = $1 ORDER BY m.created_at`},
 	{"alert_incidents.json", false, `SELECT to_jsonb(i) - 'org_id' - 'acknowledged_by' - 'resolved_by' FROM alert_incidents i
 		WHERE i.org_id::text = $1 ORDER BY i.id LIMIT 100000`},
+	{"anomaly_settings.json", false, `SELECT to_jsonb(x) - 'org_id' - 'updated_by' FROM anomaly_settings x WHERE x.org_id::text = $1`},
+	{"anomaly_muted.json", false, `SELECT to_jsonb(x) - 'org_id' - 'created_by' FROM anomaly_muted x WHERE x.org_id::text = $1 ORDER BY x.created_at, x.subject_id, x.signal`},
+	{"anomalies.json", false, `SELECT to_jsonb(x) - 'org_id' - 'expected_by' FROM anomalies x WHERE x.org_id::text = $1 ORDER BY x.started_at, x.id LIMIT 100000`},
 	{"security_findings.json", false, `SELECT to_jsonb(f) - 'org_id' - 'fingerprint' - 'assignee_user_id' - 'acknowledged_by' - 'resolved_by'
 		|| jsonb_build_object('assignee', coalesce(u.email, '')) FROM security_findings f LEFT JOIN users u ON u.id = f.assignee_user_id
 		WHERE f.org_id::text = $1 ORDER BY f.created_at, f.id LIMIT 100000`},

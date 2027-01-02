@@ -1622,6 +1622,9 @@ class LTr extends L {
   String get incidentEventOpened => 'Açıldı';
 
   @override
+  String get incidentEventChanged => 'Değişti';
+
+  @override
   String get incidentEventFlapping => 'Kararsız';
 
   @override
@@ -2975,6 +2978,355 @@ class LTr extends L {
 
   @override
   String get podMemory => 'Çalışma kümesi';
+
+  @override
+  String get anomaliesTab => 'Ani değişimler';
+
+  @override
+  String get anomaliesAbout =>
+      'openlog her servis, web sitesi, sunucu ve log için neyin normal olduğunu öğrenir, birden değişeni bildirir. Kural yazmak gerekmez.';
+
+  @override
+  String get anomaliesActive => 'Şu an';
+
+  @override
+  String get anomaliesEnded => 'Biten';
+
+  @override
+  String get anomaliesAll => 'Hepsi';
+
+  @override
+  String get anomaliesAllAreas => 'Bütün alanlar';
+
+  @override
+  String get anomaliesArea => 'Alan';
+
+  @override
+  String get anomaliesAreaService => 'Servisler';
+
+  @override
+  String get anomaliesAreaWeb => 'Web siteleri';
+
+  @override
+  String get anomaliesAreaHost => 'Sunucular';
+
+  @override
+  String get anomaliesAreaLog => 'Loglar';
+
+  @override
+  String get anomaliesSubjectService => 'servis';
+
+  @override
+  String get anomaliesSubjectSite => 'web sitesi';
+
+  @override
+  String get anomaliesSubjectHost => 'sunucu';
+
+  @override
+  String get anomaliesSubjectProgram => 'program';
+
+  @override
+  String get anomaliesSignalResponseTime => 'cevap süresi';
+
+  @override
+  String get anomaliesSignalRequests => 'istek sayısı';
+
+  @override
+  String get anomaliesSignalErrorRate => 'hata oranı';
+
+  @override
+  String get anomaliesSignalVisitors => 'ziyaretçi sayısı';
+
+  @override
+  String get anomaliesSignalPageViews => 'sayfa görüntüleme';
+
+  @override
+  String get anomaliesSignalPageLoad => 'sayfa açılış süresi';
+
+  @override
+  String get anomaliesSignalBrowserErrors => 'tarayıcı hataları';
+
+  @override
+  String get anomaliesSignalCpu => 'CPU';
+
+  @override
+  String get anomaliesSignalMemory => 'bellek';
+
+  @override
+  String get anomaliesSignalDisk => 'disk kullanımı';
+
+  @override
+  String get anomaliesSignalNetworkIn => 'gelen trafik';
+
+  @override
+  String get anomaliesSignalNetworkOut => 'giden trafik';
+
+  @override
+  String get anomaliesSignalLogLines => 'log satırı';
+
+  @override
+  String get anomaliesSignalLogErrors => 'logdaki hatalar';
+
+  @override
+  String anomaliesUp(String subject, String signal) {
+    return '$subject: $signal arttı';
+  }
+
+  @override
+  String anomaliesDown(String subject, String signal) {
+    return '$subject: $signal düştü';
+  }
+
+  @override
+  String anomaliesPerMinute(String value) {
+    return 'dakikada $value';
+  }
+
+  @override
+  String anomaliesNormalHigh(String value) {
+    return 'normalde en çok $value';
+  }
+
+  @override
+  String anomaliesNormalLow(String value) {
+    return 'normalde en az $value';
+  }
+
+  @override
+  String get anomaliesEmpty => 'Birden değişen bir şey yok.';
+
+  @override
+  String get anomaliesEmptyAll => 'Henüz ani bir değişim bulunmadı.';
+
+  @override
+  String anomaliesOthers(int count) {
+    return 'aynı sırada $count değişim daha';
+  }
+
+  @override
+  String anomaliesWatched(int count) {
+    return '$count servis, site, sunucu ve log izleniyor.';
+  }
+
+  @override
+  String anomaliesLearning(int count, String until) {
+    return '$count tanesi hâlâ öğreniliyor, bitişi $until.';
+  }
+
+  @override
+  String anomaliesSkipped(int count) {
+    return '$count tanesi sayı sınırını aştığı için dışarıda kaldı.';
+  }
+
+  @override
+  String get anomaliesOff => 'Ani değişimler aranmıyor.';
+
+  @override
+  String get anomaliesStarting =>
+      'openlog neyin normal olduğunu öğrenmek için son dört haftayı okuyor. Birkaç dakika sürer.';
+
+  @override
+  String get anomaliesBehind =>
+      'Arama yetişemiyor ya da hata veriyor; burada eksik olabilir. Nedeni openlog-alert\'in logunda yazar.';
+
+  @override
+  String get anomaliesOver => 'Bitti';
+
+  @override
+  String get anomaliesRecovered => 'normale döndü';
+
+  @override
+  String get anomaliesNewLevel => 'yeni düzey artık normal';
+
+  @override
+  String get anomaliesMarked => 'normal denildi';
+
+  @override
+  String get anomaliesNoData => 'artık veri yok';
+
+  @override
+  String get anomaliesSwitchedOff => 'kapatıldı';
+
+  @override
+  String anomaliesCurve(String signal) {
+    return '$signal ve normal aralığı';
+  }
+
+  @override
+  String get anomaliesValue => 'Değer';
+
+  @override
+  String get anomaliesNormalRange => 'Normal aralık';
+
+  @override
+  String get anomaliesDeployed => 'deployment';
+
+  @override
+  String get anomaliesNoCurve => 'O zamanın değerleri artık saklanmıyor.';
+
+  @override
+  String anomaliesTimesMore(String ratio) {
+    return 'Her zamankinin $ratio katı';
+  }
+
+  @override
+  String anomaliesShare(String percent) {
+    return 'Her zamankinin $percent kadarı';
+  }
+
+  @override
+  String anomaliesBegan(String when) {
+    return 'Başladı: $when';
+  }
+
+  @override
+  String anomaliesEndedAt(String when) {
+    return 'Bitti: $when';
+  }
+
+  @override
+  String anomaliesDeployment(String service, String version, String previous) {
+    return 'Hemen öncesinde $service deploy edildi: $version, önceki $previous';
+  }
+
+  @override
+  String get anomaliesTogether => 'Aynı sırada başlayanlar';
+
+  @override
+  String get anomaliesTogetherHint =>
+      'İlk başlayan en üstte; sorun büyük ihtimalle oradan başladı.';
+
+  @override
+  String get anomaliesWhy => 'Neden bildirildi';
+
+  @override
+  String get anomaliesOpenIncident => 'Olayı aç';
+
+  @override
+  String get anomaliesOpenService => 'Servisi aç';
+
+  @override
+  String get anomaliesOpenSite => 'Web sitesini aç';
+
+  @override
+  String get anomaliesOpenHost => 'Sunucuyu aç';
+
+  @override
+  String get anomaliesOpenLogs => 'Logları aç';
+
+  @override
+  String get anomaliesWhyWeekly =>
+      'Son dört haftanın aynı günü ve aynı saatiyle karşılaştırıldı.';
+
+  @override
+  String get anomaliesWhyDaily => 'Son günlerin aynı saatiyle karşılaştırıldı.';
+
+  @override
+  String get anomaliesWhyRecent =>
+      'Henüz az şey biliniyor; son saatler ve günlerle karşılaştırıldı ve daha büyük bir fark arandı.';
+
+  @override
+  String get anomaliesWhySudden =>
+      'Değer dakikalar içinde değişti ve aralığın dışında kaldı.';
+
+  @override
+  String get anomaliesWhyStopped =>
+      'Hiçbir şey gelmiyor, oysa başka veri geliyor.';
+
+  @override
+  String get anomaliesWhyFirst =>
+      'Diğerlerinden önce başladı; sorun büyük ihtimalle buradan başladı.';
+
+  @override
+  String get anomaliesWhyDeployment => 'Hemen öncesinde bir deployment vardı.';
+
+  @override
+  String get anomaliesWhyBusy => 'Kritik, çünkü çok kullanılıyor.';
+
+  @override
+  String get anomaliesExpectedTitle => 'Bu normal mi?';
+
+  @override
+  String get anomaliesExpectedOnce => 'Evet, bu seferlik';
+
+  @override
+  String get anomaliesExpectedHint =>
+      'Burada biter. Bir hafta içinde aynısı olursa, daha büyük olmadıkça bildirilmez.';
+
+  @override
+  String anomaliesExpectedSignal(String signal, String subject) {
+    return '$subject için bunu hiç bildirme: $signal';
+  }
+
+  @override
+  String anomaliesExpectedSubject(String subject) {
+    return '$subject için hiçbir şey bildirme';
+  }
+
+  @override
+  String get anomaliesExpectedDone => 'Normal olarak işaretlendi.';
+
+  @override
+  String get anomaliesExpectedReadOnly =>
+      'Üyeler bir değişime normal diyebilir.';
+
+  @override
+  String get anomaliesSettings => 'Ani değişim ayarları';
+
+  @override
+  String get anomaliesEnabled => 'Ani değişimleri ara';
+
+  @override
+  String get anomaliesWhere => 'Nerede';
+
+  @override
+  String get anomaliesNotify => 'Ne bildirilsin';
+
+  @override
+  String get anomaliesNotifyAll => 'Her değişim';
+
+  @override
+  String get anomaliesNotifyBig =>
+      'Yalnız büyükler: kritik olan ya da üç katına çıkan';
+
+  @override
+  String get anomaliesNotifyNone => 'Hiçbiri: yalnız burada listelenir';
+
+  @override
+  String get anomaliesNotifyHint =>
+      'Bildirilen değişim bir olay açar ve kanallarınıza gider; yönlendirme kuralınız varsa ona göre.';
+
+  @override
+  String get anomaliesSensitivity => 'Ne kadar hassas';
+
+  @override
+  String get anomaliesSensitivityLow => 'Az: yalnız belirgin değişimler';
+
+  @override
+  String get anomaliesSensitivityNormal => 'Normal';
+
+  @override
+  String get anomaliesSensitivityHigh => 'Çok: küçük değişimler de';
+
+  @override
+  String get anomaliesMuted => 'Bildirilmeyenler';
+
+  @override
+  String get anomaliesMutedEmpty =>
+      'Her şey bildiriliyor. Kalıcı olarak normal dedikleriniz burada görünür.';
+
+  @override
+  String get anomaliesMutedAll => 'her şeyi';
+
+  @override
+  String get anomaliesUnmute => 'Yeniden bildir';
+
+  @override
+  String get anomaliesSave => 'Kaydet';
+
+  @override
+  String get anomaliesSettingsReadOnly =>
+      'Bu ayarları yöneticiler değiştirebilir.';
 
   @override
   String get navRules => 'Kurallar';
@@ -11705,6 +12057,9 @@ class LTr extends L {
   String get ruleTypeInventoryChange => 'Envanter değişikliği';
 
   @override
+  String get ruleTypeSuddenChange => 'Ani değişim (otomatik)';
+
+  @override
   String get invContainer => 'Container\'lar';
 
   @override
@@ -16426,6 +16781,14 @@ class LTr extends L {
   String incidentTitleAbove(String metric, String value, String limit) {
     return '$metric $value (sınır $limit)';
   }
+
+  @override
+  String incidentTitleChange(String signal, String value, String normal) {
+    return '$signal $value ($normal)';
+  }
+
+  @override
+  String get incidentWhatChanged => 'Grafiğe bak';
 
   @override
   String incidentTitleBelow(String metric, String value, String limit) {

@@ -474,6 +474,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_ALERT_QUERY_TIMEOUT` | `20s` | Değerlendirme ve önizleme sorgularının ClickHouse `max_execution_time` değeri |
 | `OPENLOG_ALERT_MAX_RULES_PER_ORG` | `1000` | api: organizasyon başına kural |
 | `OPENLOG_ALERT_EVALUATION_HISTORY` | `true` | Değerlendirme özetlerini ClickHouse `alert_evaluations`'a yazar (doğrudan shard insert'leri, 5 sn'de bir toplu; [alerting.md](/tr/contracts/alerting) §3.6). Doğrudan processor insert'lerinde olduğu gibi `system.clusters`'taki replica `host_name:port` değerine erişilebilmeli |
+| `OPENLOG_ANOMALIES_ENABLED` | `true` | Kural yazılmamış ani değişimleri arar ([alerting.md](/tr/contracts/alerting) §8); alarmları değerlendiren süreçte çalışır. `false` bütün kurulumda kapatır; her organizasyon kendisi için Alarmlar > Ani değişimler'den kapatabilir |
 | `OPENLOG_SECURITY_RULES_ENABLED` | `true` | Her organizasyonun güvenlik log kurallarını alarm değerlendiricisinde çalıştırır; organizasyon ve dakika başına bir ClickHouse sorgusu ([security.md](/tr/contracts/security) §5). `false` yalnızca kuralları durdurur: tarayıcı sonuçları, istisnalar ve günlük özet çalışmaya devam eder |
 | `OPENLOG_ANTHROPIC_BASE_URL` | `` | api: [bulguların AI ile incelenmesi](/tr/contracts/security-review) için operatörün Anthropic API'ye giden kendi gateway'i. Boş = `https://api.anthropic.com`. İnceleme kullanan her organizasyonun anahtarı ve verisi oradan geçer; ayar sayfası bunun ayarlı olduğunu söyler |
 | `OPENLOG_SECURITY_ADDRESS_LOOKUPS` | `true` | Güvenlik bulgularındaki genel adresler için DNS'e, anahtarı olan organizasyonlarda AbuseIPDB'ye de sorar ([security.md](/tr/contracts/security) §13). `false`, organizasyon ne seçmiş olursa olsun kimseye sormaz. Bunu ve aşağıdaki listeleri api de okur |
@@ -493,7 +494,7 @@ değişkenlerini de okur (kanal şifreleme, test gönderimleri, önizlemeler); `
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Yalnızca test için** |
 
 Komutlar: `openlog-alert rotate-secrets [-check]` (kanal secret'larını, sentetik kontrollerin gizli başlık değerlerini, AI incelemelerinin, güvenlik duvarlarının ve AbuseIPDB'nin API anahtarlarını ve iki adımlı girişin gizli anahtarlarını güncel anahtarla yeniden şifreler; hâlâ başka bir anahtar kullanan varsa
-`-check` 3 ile çıkar). Readiness kontrolleri: `postgres`, `clickhouse`. Metrikler: alerting.md §8. SIGTERM'de
+`-check` 3 ile çıkar). Readiness kontrolleri: `postgres`, `clickhouse`. Metrikler: alerting.md §9. SIGTERM'de
 çalışan değerlendirmeler ve teslimler biter, sonra pod lease'lerini bırakır (grace period ≥ sorgu timeout'u + teslim
 timeout'u). `openlog-alert` kendini `component_heartbeats`'e kaydeder.
 

@@ -79,7 +79,7 @@ means the operation needs a signed-in user whatever the key's role.
 | `GET /license-keys`, `GET /api-keys` | | ✓ | ✓ | ✓ | ✓ |
 | `POST /api-keys`, revoke own API keys | | ✓ | ✓ | ✓ | |
 | Alerting reads (`GET /alerts/*`) and rule preview | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Create alert rules and mutes, change/delete **own** rules and mutes, acknowledge/resolve/annotate incidents | | ✓ | ✓ | ✓ | ✓ |
+| Create alert rules and mutes, change/delete **own** rules and mutes, acknowledge/resolve/annotate incidents, call a sudden change normal (`POST /anomalies/{id}/expected`) | | ✓ | ✓ | ✓ | ✓ |
 | APM error inbox: change status/assignee (`PATCH /apm/errors/groups`), comment, delete **own** comments | | ✓ | ✓ | ✓ | ✓ |
 | Delete any error group comment | | | ✓ | ✓ | ✓ |
 | Create, change and delete service level objectives (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
@@ -95,7 +95,7 @@ means the operation needs a signed-in user whatever the key's role.
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), read dashboards (private ones: creator only), export | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Create, import and duplicate dashboards; change/delete **own** dashboards | | ✓ | ✓ | ✓ | ✓ |
 | Change/delete any non-private dashboard | | | ✓ | ✓ | ✓ |
-| `PATCH /orgs/current` (also the APM Apdex settings and the tail sampling policy), `GET /audit-log`, integration setting changes, any alert rule or mute, alert channels and test sends | | | ✓ | ✓ | ✓ |
+| `PATCH /orgs/current` (also the APM Apdex settings and the tail sampling policy), `GET /audit-log`, integration setting changes, any alert rule or mute, settings of sudden changes (`PUT /anomalies/settings`), alert channels and test sends | | | ✓ | ✓ | ✓ |
 | Invitations, create/revoke license keys, revoke any API key, create an API key above `viewer`, change roles/remove members (not owners), host identity changes (`PUT /host-identity`, key decisions), fleet changes (`PUT /fleet/policy`, host overrides, pause/resume, deploy now, rollback), `POST /version/check` and `POST /version/update` (signed-in users only; with `OPENLOG_SIGNUP_ENABLED=true` only superadmins, whatever their role) | | | ✓ | ✓ | |
 | Grant or remove the owner role, invite owners, remove owners, the organization's query limits | | | | ✓ | |
 
@@ -2811,6 +2811,17 @@ everything and manage channels. Not available with `OPENLOG_AUTH_MODE=static` (`
 | `GET /api/v1/alerts/templates?category=&integration=` | recommended rule templates (alerting.md §2.8): `{"templates": [{"id", "category", "integration", "rule_type", "severity", "metric", "reference_metric", "name": {en, tr}, "description", "params": [...]}]}` |
 | `POST /api/v1/alerts/templates/{id}/render` `{"params", "language", "name", "channel_ids"}` | viewer (reads telemetry for ratio thresholds): `{"rule": RuleInput, "reference": {"metric", "value", "ratio"} \| null}`; `400` for invalid params, `404` unknown template, `409` when a ratio reference is missing or 0 |
 | `GET /api/v1/alerts/deliveries?channel_id=&incident_id=&status=&limit=` | delivery log newest first (default 100, max 500) with `attempt_log` |
+
+### Anomalies
+
+Sudden changes that openlog finds without a rule ([alerting.md](alerting.md) §8, D-204). Settings and the curve are described there.
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/v1/anomalies?state=active\|ended\|all&area=&limit=&offset=` | `{"anomalies", "has_more", "total", "coverage"}`; what goes on first, then the newest (default `active`, 50, at most 200). `coverage`: how many are watched and learning, until when, and whether the detection keeps up (`state`: `off`, `starting`, `ok`, `behind`) |
+| `GET /api/v1/anomalies/{id}` | Anomaly + `series` `[{t, value, normal_low, normal_high}]` in steps of `step_seconds`, `why` (codes) and `related_anomalies` |
+| `POST /api/v1/anomalies/{id}/expected` `{"scope": "once"\|"signal"\|"subject"}` | "this is normal"; member and above |
+| `GET /api/v1/anomalies/settings` · `PUT` | `{enabled, areas, sensitivity, notify, muted: [{subject, signal}]}`; the write is a full replacement, admin and owner |
 
 ## Query language (OQL)
 

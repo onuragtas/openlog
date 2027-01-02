@@ -1,6 +1,7 @@
 // What an incident page says and where it leads: a port of
 // `web/src/lib/incidents.ts`, tested with the same values.
 import '../l10n/app_localizations.dart';
+import 'anomalies.dart';
 import 'api/schema.g.dart';
 import 'percent.dart';
 import 'time_range.dart';
@@ -9,9 +10,25 @@ import 'time_range.dart';
 /// incident are two classes with the same fields.
 class IncidentFacts {
   IncidentFacts.of(AlertIncident i)
-    : this._(i.ruleName, i.summary, i.subject, i.measure, i.value, i.threshold);
+    : this._(
+        i.ruleName,
+        i.summary,
+        i.subject,
+        i.measure,
+        i.value,
+        i.threshold,
+        i.change,
+      );
   IncidentFacts.detail(AlertIncidentDetail i)
-    : this._(i.ruleName, i.summary, i.subject, i.measure, i.value, i.threshold);
+    : this._(
+        i.ruleName,
+        i.summary,
+        i.subject,
+        i.measure,
+        i.value,
+        i.threshold,
+        i.change,
+      );
   const IncidentFacts._(
     this.ruleName,
     this.summary,
@@ -19,6 +36,7 @@ class IncidentFacts {
     this.measure,
     this.value,
     this.threshold,
+    this.change,
   );
 
   final String ruleName;
@@ -29,6 +47,9 @@ class IncidentFacts {
   final AlertMeasure? measure;
   final double? value;
   final double? threshold;
+
+  /// What changed, for an incident without a rule.
+  final AlertChange? change;
 }
 
 /// What was measured, by the name people use; null for a rule without a value.
@@ -74,6 +95,21 @@ String incidentNumber(double v) {
 /// older server sends no parts, so its own sentence has to do.
 String incidentTitle(L l, IncidentFacts i) {
   final subject = i.subject ?? '';
+  final c = i.change;
+  if (c != null && i.value != null) {
+    final title = l.incidentTitleChange(
+      anomalySignal(l, c.signal),
+      anomalyValue(l, i.value!, c.unit),
+      anomalyNormal(
+        l,
+        down: c.direction == AlertChangeDirection.down,
+        low: c.normalLow,
+        high: c.normalHigh,
+        unit: c.unit,
+      ),
+    );
+    return subject.isEmpty ? title : '$subject: $title';
+  }
   final m = i.measure;
   final value = i.value;
   final limit = i.threshold;

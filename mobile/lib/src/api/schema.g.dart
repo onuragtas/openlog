@@ -872,13 +872,13 @@ enum SessionKind {
   }
 }
 
-/// AlertRuleType of the contract.
+/// AlertIncidentType of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
 /// heard of becomes. A store build cannot be updated in step with the server it
 /// talks to, so a value added there must leave this app readable rather than
 /// throwing on a screen that would otherwise have worked.
-enum AlertRuleType {
+enum AlertIncidentType {
   metricThreshold('metric_threshold'),
   logMatch('log_match'),
   noData('no_data'),
@@ -890,14 +890,15 @@ enum AlertRuleType {
   sloBurn('slo_burn'),
   anomaly('anomaly'),
   inventoryChange('inventory_change'),
+  suddenChange('sudden_change'),
   unknown('');
 
-  const AlertRuleType(this.wire);
+  const AlertIncidentType(this.wire);
 
   /// The value as the API spells it; empty for unknown.
   final String wire;
 
-  static AlertRuleType fromJson(Object? v, String path) {
+  static AlertIncidentType fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -972,6 +973,8 @@ enum AlertResolveReason {
   ruleDisabled('rule_disabled'),
   ruleDeleted('rule_deleted'),
   ruleChanged('rule_changed'),
+  expected('expected'),
+  newLevel('new_level'),
   unknown('');
 
   const AlertResolveReason(this.wire);
@@ -980,6 +983,287 @@ enum AlertResolveReason {
   final String wire;
 
   static AlertResolveReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AlertRuleType of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AlertRuleType {
+  metricThreshold('metric_threshold'),
+  logMatch('log_match'),
+  noData('no_data'),
+  discovery('discovery'),
+  apm('apm'),
+  apmNoData('apm_no_data'),
+  apmError('apm_error'),
+  oql('oql'),
+  sloBurn('slo_burn'),
+  anomaly('anomaly'),
+  inventoryChange('inventory_change'),
+  unknown('');
+
+  const AlertRuleType(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AlertRuleType fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyArea of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyArea {
+  service('service'),
+  web('web'),
+  host('host'),
+  log('log'),
+  unknown('');
+
+  const AnomalyArea(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyArea fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalySignal of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalySignal {
+  responseTime('response_time'),
+  requests('requests'),
+  errorRate('error_rate'),
+  visitors('visitors'),
+  pageViews('page_views'),
+  pageLoad('page_load'),
+  browserErrors('browser_errors'),
+  cpu('cpu'),
+  memory('memory'),
+  disk('disk'),
+  networkIn('network_in'),
+  networkOut('network_out'),
+  logLines('log_lines'),
+  logErrors('log_errors'),
+  unknown('');
+
+  const AnomalySignal(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalySignal fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyDetailDirection of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyDetailDirection {
+  up('up'),
+  down('down'),
+  unknown('');
+
+  const AnomalyDetailDirection(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyDetailDirection fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyDetailState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyDetailState {
+  active('active'),
+  ended('ended'),
+  unknown('');
+
+  const AnomalyDetailState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyDetailState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyDetailSeverity of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyDetailSeverity {
+  critical('critical'),
+  warning('warning'),
+  unknown('');
+
+  const AnomalyDetailSeverity(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyDetailSeverity fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyUnit of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyUnit {
+  ms('ms'),
+  perMinute('per_minute'),
+  percent('percent'),
+  count('count'),
+  bytesPerSecond('bytes_per_second'),
+  unknown('');
+
+  const AnomalyUnit(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyUnit fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyDetailEndReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyDetailEndReason {
+  recovered('recovered'),
+  newLevel('new_level'),
+  expected('expected'),
+  noData('no_data'),
+  off('off'),
+  unknown('');
+
+  const AnomalyDetailEndReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyDetailEndReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalySettingsSensitivity of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalySettingsSensitivity {
+  low('low'),
+  normal('normal'),
+  high('high'),
+  unknown('');
+
+  const AnomalySettingsSensitivity(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalySettingsSensitivity fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalySettingsNotify of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalySettingsNotify {
+  all('all'),
+  big('big'),
+  none('none'),
+  unknown('');
+
+  const AnomalySettingsNotify(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalySettingsNotify fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -3082,6 +3366,31 @@ enum AlertMeasureUnit {
   }
 }
 
+/// AlertChangeDirection of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AlertChangeDirection {
+  up('up'),
+  down('down'),
+  unknown('');
+
+  const AlertChangeDirection(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AlertChangeDirection fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// AlertIncidentEventKind of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -3094,6 +3403,7 @@ enum AlertIncidentEventKind {
   acknowledged('acknowledged'),
   note('note'),
   renotified('renotified'),
+  changed('changed'),
   resolved('resolved'),
   notificationDelivered('notification_delivered'),
   notificationFailed('notification_failed'),
@@ -3553,6 +3863,7 @@ enum AlertRouteRuleType {
   sloBurn('slo_burn'),
   anomaly('anomaly'),
   inventoryChange('inventory_change'),
+  suddenChange('sudden_change'),
   securityFinding('security_finding'),
   securityDigest('security_digest'),
   system('system'),
@@ -3564,6 +3875,136 @@ enum AlertRouteRuleType {
   final String wire;
 
   static AlertRouteRuleType fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalySubjectType of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalySubjectType {
+  service('service'),
+  site('site'),
+  host('host'),
+  program('program'),
+  unknown('');
+
+  const AnomalySubjectType(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalySubjectType fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyDirection of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyDirection {
+  up('up'),
+  down('down'),
+  unknown('');
+
+  const AnomalyDirection(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyDirection fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyState {
+  active('active'),
+  ended('ended'),
+  unknown('');
+
+  const AnomalyState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalySeverity of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalySeverity {
+  critical('critical'),
+  warning('warning'),
+  unknown('');
+
+  const AnomalySeverity(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalySeverity fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyEndReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyEndReason {
+  recovered('recovered'),
+  newLevel('new_level'),
+  expected('expected'),
+  noData('no_data'),
+  off('off'),
+  unknown('');
+
+  const AnomalyEndReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyEndReason fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -5252,6 +5693,33 @@ enum SecurityRuleRowComparison {
   final String wire;
 
   static SecurityRuleRowComparison fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AnomalyCoverageState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AnomalyCoverageState {
+  off('off'),
+  starting('starting'),
+  ok('ok'),
+  behind('behind'),
+  unknown('');
+
+  const AnomalyCoverageState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AnomalyCoverageState fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -9636,6 +10104,7 @@ class AlertIncident {
     required this.channelIds,
     this.subject,
     this.measure,
+    this.change,
   });
 
   factory AlertIncident.fromJson(
@@ -9647,7 +10116,7 @@ class AlertIncident {
       id: _req(m, 'id', path, _str),
       ruleId: _opt(m, 'rule_id', path, _str),
       ruleName: _req(m, 'rule_name', path, _str),
-      ruleType: _req(m, 'rule_type', path, AlertRuleType.fromJson),
+      ruleType: _req(m, 'rule_type', path, AlertIncidentType.fromJson),
       severity: _req(m, 'severity', path, AlertSeverity.fromJson),
       state: _req(m, 'state', path, AlertIncidentState.fromJson),
       seriesKey: _req(m, 'series_key', path, _str),
@@ -9677,6 +10146,7 @@ class AlertIncident {
       ),
       subject: _opt(m, 'subject', path, _str),
       measure: _opt(m, 'measure', path, (v, p) => AlertMeasure.fromJson(v, p)),
+      change: _opt(m, 'change', path, (v, p) => AlertChange.fromJson(v, p)),
     );
   }
 
@@ -9706,12 +10176,13 @@ class AlertIncident {
     'channel_ids': channelIds,
     'subject': ?subject,
     if (measure != null) 'measure': measure!.toJson(),
+    if (change != null) 'change': change!.toJson(),
   };
 
   final String id;
   final String? ruleId;
   final String ruleName;
-  final AlertRuleType ruleType;
+  final AlertIncidentType ruleType;
   final AlertSeverity severity;
   final AlertIncidentState state;
   final String seriesKey;
@@ -9731,6 +10202,7 @@ class AlertIncident {
   final List<String> channelIds;
   final String? subject;
   final AlertMeasure? measure;
+  final AlertChange? change;
 }
 
 /// `AlertIncidentDetail` of the openlog API contract.
@@ -9759,6 +10231,7 @@ class AlertIncidentDetail {
     required this.channelIds,
     this.subject,
     this.measure,
+    this.change,
     required this.events,
     required this.deliveries,
   });
@@ -9772,7 +10245,7 @@ class AlertIncidentDetail {
       id: _req(m, 'id', path, _str),
       ruleId: _opt(m, 'rule_id', path, _str),
       ruleName: _req(m, 'rule_name', path, _str),
-      ruleType: _req(m, 'rule_type', path, AlertRuleType.fromJson),
+      ruleType: _req(m, 'rule_type', path, AlertIncidentType.fromJson),
       severity: _req(m, 'severity', path, AlertSeverity.fromJson),
       state: _req(m, 'state', path, AlertIncidentState.fromJson),
       seriesKey: _req(m, 'series_key', path, _str),
@@ -9802,6 +10275,7 @@ class AlertIncidentDetail {
       ),
       subject: _opt(m, 'subject', path, _str),
       measure: _opt(m, 'measure', path, (v, p) => AlertMeasure.fromJson(v, p)),
+      change: _opt(m, 'change', path, (v, p) => AlertChange.fromJson(v, p)),
       events: _req(
         m,
         'events',
@@ -9848,6 +10322,7 @@ class AlertIncidentDetail {
     'channel_ids': channelIds,
     'subject': ?subject,
     if (measure != null) 'measure': measure!.toJson(),
+    if (change != null) 'change': change!.toJson(),
     'events': [for (final e in events) e.toJson()],
     'deliveries': [for (final e in deliveries) e.toJson()],
   };
@@ -9855,7 +10330,7 @@ class AlertIncidentDetail {
   final String id;
   final String? ruleId;
   final String ruleName;
-  final AlertRuleType ruleType;
+  final AlertIncidentType ruleType;
   final AlertSeverity severity;
   final AlertIncidentState state;
   final String seriesKey;
@@ -9875,6 +10350,7 @@ class AlertIncidentDetail {
   final List<String> channelIds;
   final String? subject;
   final AlertMeasure? measure;
+  final AlertChange? change;
   final List<AlertIncidentEvent> events;
   final List<AlertDelivery> deliveries;
 }
@@ -10190,6 +10666,205 @@ class AlertRoutingRule {
   final String createdByEmail;
   final DateTime createdAt;
   final DateTime updatedAt;
+}
+
+/// `AnomalyDetail` of the openlog API contract.
+class AnomalyDetail {
+  const AnomalyDetail({
+    required this.id,
+    required this.area,
+    required this.subject,
+    required this.signal,
+    required this.direction,
+    required this.state,
+    required this.severity,
+    required this.value,
+    required this.normalLow,
+    required this.normalHigh,
+    required this.ratio,
+    required this.unit,
+    required this.startedAt,
+    required this.lastSeenAt,
+    this.endedAt,
+    this.endReason,
+    this.incidentId,
+    required this.expected,
+    this.deployment,
+    required this.related,
+    required this.series,
+    required this.stepSeconds,
+    required this.why,
+    required this.relatedAnomalies,
+  });
+
+  factory AnomalyDetail.fromJson(
+    Object? json, [
+    String path = 'AnomalyDetail',
+  ]) {
+    final m = _obj(json, path);
+    return AnomalyDetail(
+      id: _req(m, 'id', path, _str),
+      area: _req(m, 'area', path, AnomalyArea.fromJson),
+      subject: _req(
+        m,
+        'subject',
+        path,
+        (v, p) => AnomalySubject.fromJson(v, p),
+      ),
+      signal: _req(m, 'signal', path, AnomalySignal.fromJson),
+      direction: _req(m, 'direction', path, AnomalyDetailDirection.fromJson),
+      state: _req(m, 'state', path, AnomalyDetailState.fromJson),
+      severity: _req(m, 'severity', path, AnomalyDetailSeverity.fromJson),
+      value: _req(m, 'value', path, _num),
+      normalLow: _req(m, 'normal_low', path, _num),
+      normalHigh: _req(m, 'normal_high', path, _num),
+      ratio: _req(m, 'ratio', path, _num),
+      unit: _req(m, 'unit', path, AnomalyUnit.fromJson),
+      startedAt: _req(m, 'started_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      endedAt: _opt(m, 'ended_at', path, _time),
+      endReason: _opt(m, 'end_reason', path, AnomalyDetailEndReason.fromJson),
+      incidentId: _opt(m, 'incident_id', path, _str),
+      expected: _req(m, 'expected', path, _bool),
+      deployment: _opt(
+        m,
+        'deployment',
+        path,
+        (v, p) => AnomalyDeployment.fromJson(v, p),
+      ),
+      related: _req(m, 'related', path, (v, p) => _list<String>(v, p, _str)),
+      series: _req(
+        m,
+        'series',
+        path,
+        (v, p) =>
+            _list<AnomalyPoint>(v, p, (v, p) => AnomalyPoint.fromJson(v, p)),
+      ),
+      stepSeconds: _req(m, 'step_seconds', path, _int),
+      why: _req(m, 'why', path, (v, p) => _list<String>(v, p, _str)),
+      relatedAnomalies: _req(
+        m,
+        'related_anomalies',
+        path,
+        (v, p) => _list<Anomaly>(v, p, (v, p) => Anomaly.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'area': area.wire,
+    'subject': subject.toJson(),
+    'signal': signal.wire,
+    'direction': direction.wire,
+    'state': state.wire,
+    'severity': severity.wire,
+    'value': value,
+    'normal_low': normalLow,
+    'normal_high': normalHigh,
+    'ratio': ratio,
+    'unit': unit.wire,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+    if (endReason != null) 'end_reason': endReason!.wire,
+    'incident_id': ?incidentId,
+    'expected': expected,
+    if (deployment != null) 'deployment': deployment!.toJson(),
+    'related': related,
+    'series': [for (final e in series) e.toJson()],
+    'step_seconds': stepSeconds,
+    'why': why,
+    'related_anomalies': [for (final e in relatedAnomalies) e.toJson()],
+  };
+
+  final String id;
+  final AnomalyArea area;
+  final AnomalySubject subject;
+  final AnomalySignal signal;
+  final AnomalyDetailDirection direction;
+  final AnomalyDetailState state;
+  final AnomalyDetailSeverity severity;
+  final double value;
+  final double normalLow;
+  final double normalHigh;
+  final double ratio;
+  final AnomalyUnit unit;
+  final DateTime startedAt;
+  final DateTime lastSeenAt;
+  final DateTime? endedAt;
+  final AnomalyDetailEndReason? endReason;
+  final String? incidentId;
+  final bool expected;
+  final AnomalyDeployment? deployment;
+  final List<String> related;
+  final List<AnomalyPoint> series;
+  final int stepSeconds;
+  final List<String> why;
+  final List<Anomaly> relatedAnomalies;
+}
+
+/// `AnomalySettings` of the openlog API contract.
+class AnomalySettings {
+  const AnomalySettings({
+    required this.enabled,
+    required this.areas,
+    required this.sensitivity,
+    required this.notify,
+    required this.muted,
+    this.updatedAt,
+    required this.updatedByEmail,
+  });
+
+  factory AnomalySettings.fromJson(
+    Object? json, [
+    String path = 'AnomalySettings',
+  ]) {
+    final m = _obj(json, path);
+    return AnomalySettings(
+      enabled: _req(m, 'enabled', path, _bool),
+      areas: _req(
+        m,
+        'areas',
+        path,
+        (v, p) => _list<AnomalyArea>(v, p, AnomalyArea.fromJson),
+      ),
+      sensitivity: _req(
+        m,
+        'sensitivity',
+        path,
+        AnomalySettingsSensitivity.fromJson,
+      ),
+      notify: _req(m, 'notify', path, AnomalySettingsNotify.fromJson),
+      muted: _req(
+        m,
+        'muted',
+        path,
+        (v, p) =>
+            _list<AnomalyMuted>(v, p, (v, p) => AnomalyMuted.fromJson(v, p)),
+      ),
+      updatedAt: _opt(m, 'updated_at', path, _time),
+      updatedByEmail: _req(m, 'updated_by_email', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'enabled': enabled,
+    'areas': [for (final e in areas) e.wire],
+    'sensitivity': sensitivity.wire,
+    'notify': notify.wire,
+    'muted': [for (final e in muted) e.toJson()],
+    if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
+    'updated_by_email': updatedByEmail,
+  };
+
+  final bool enabled;
+  final List<AnomalyArea> areas;
+  final AnomalySettingsSensitivity sensitivity;
+  final AnomalySettingsNotify notify;
+  final List<AnomalyMuted> muted;
+  final DateTime? updatedAt;
+  final String updatedByEmail;
 }
 
 /// `AlertHolidayCalendar` of the openlog API contract.
@@ -23845,6 +24520,54 @@ class AlertMeasure {
   final AlertMeasureUnit unit;
 }
 
+/// `AlertChange` of the openlog API contract.
+class AlertChange {
+  const AlertChange({
+    required this.anomalyId,
+    required this.area,
+    required this.signal,
+    required this.direction,
+    required this.unit,
+    required this.normalLow,
+    required this.normalHigh,
+    required this.others,
+  });
+
+  factory AlertChange.fromJson(Object? json, [String path = 'AlertChange']) {
+    final m = _obj(json, path);
+    return AlertChange(
+      anomalyId: _req(m, 'anomaly_id', path, _str),
+      area: _req(m, 'area', path, AnomalyArea.fromJson),
+      signal: _req(m, 'signal', path, AnomalySignal.fromJson),
+      direction: _req(m, 'direction', path, AlertChangeDirection.fromJson),
+      unit: _req(m, 'unit', path, AnomalyUnit.fromJson),
+      normalLow: _req(m, 'normal_low', path, _num),
+      normalHigh: _req(m, 'normal_high', path, _num),
+      others: _req(m, 'others', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'anomaly_id': anomalyId,
+    'area': area.wire,
+    'signal': signal.wire,
+    'direction': direction.wire,
+    'unit': unit.wire,
+    'normal_low': normalLow,
+    'normal_high': normalHigh,
+    'others': others,
+  };
+
+  final String anomalyId;
+  final AnomalyArea area;
+  final AnomalySignal signal;
+  final AlertChangeDirection direction;
+  final AnomalyUnit unit;
+  final double normalLow;
+  final double normalHigh;
+  final int others;
+}
+
 /// `AlertIncidentEvent` of the openlog API contract.
 class AlertIncidentEvent {
   const AlertIncidentEvent({
@@ -24460,6 +25183,255 @@ class AlertRouteMatch {
   final List<AlertRouteRuleType>? ruleTypes;
   final List<AlertRouteMatcher>? labels;
   final AlertRouteWindow? timeWindow;
+}
+
+/// `AnomalySubject` of the openlog API contract.
+class AnomalySubject {
+  const AnomalySubject({
+    required this.type,
+    required this.id,
+    required this.name,
+    required this.environment,
+    this.namespace,
+  });
+
+  factory AnomalySubject.fromJson(
+    Object? json, [
+    String path = 'AnomalySubject',
+  ]) {
+    final m = _obj(json, path);
+    return AnomalySubject(
+      type: _req(m, 'type', path, AnomalySubjectType.fromJson),
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      namespace: _opt(m, 'namespace', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'type': type.wire,
+    'id': id,
+    'name': name,
+    'environment': environment,
+    'namespace': ?namespace,
+  };
+
+  final AnomalySubjectType type;
+  final String id;
+  final String name;
+  final String environment;
+  final String? namespace;
+}
+
+/// `AnomalyDeployment` of the openlog API contract.
+class AnomalyDeployment {
+  const AnomalyDeployment({
+    required this.service,
+    required this.version,
+    required this.previousVersion,
+    required this.at,
+  });
+
+  factory AnomalyDeployment.fromJson(
+    Object? json, [
+    String path = 'AnomalyDeployment',
+  ]) {
+    final m = _obj(json, path);
+    return AnomalyDeployment(
+      service: _req(m, 'service', path, _str),
+      version: _req(m, 'version', path, _str),
+      previousVersion: _req(m, 'previous_version', path, _str),
+      at: _req(m, 'at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'version': version,
+    'previous_version': previousVersion,
+    'at': at.toUtc().toIso8601String(),
+  };
+
+  final String service;
+  final String version;
+  final String previousVersion;
+  final DateTime at;
+}
+
+/// `AnomalyPoint` of the openlog API contract.
+class AnomalyPoint {
+  const AnomalyPoint({
+    required this.t,
+    this.value,
+    this.normalLow,
+    this.normalHigh,
+  });
+
+  factory AnomalyPoint.fromJson(Object? json, [String path = 'AnomalyPoint']) {
+    final m = _obj(json, path);
+    return AnomalyPoint(
+      t: _req(m, 't', path, _time),
+      value: _opt(m, 'value', path, _num),
+      normalLow: _opt(m, 'normal_low', path, _num),
+      normalHigh: _opt(m, 'normal_high', path, _num),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    't': t.toUtc().toIso8601String(),
+    'value': ?value,
+    'normal_low': ?normalLow,
+    'normal_high': ?normalHigh,
+  };
+
+  final DateTime t;
+  final double? value;
+  final double? normalLow;
+  final double? normalHigh;
+}
+
+/// `Anomaly` of the openlog API contract.
+class Anomaly {
+  const Anomaly({
+    required this.id,
+    required this.area,
+    required this.subject,
+    required this.signal,
+    required this.direction,
+    required this.state,
+    required this.severity,
+    required this.value,
+    required this.normalLow,
+    required this.normalHigh,
+    required this.ratio,
+    required this.unit,
+    required this.startedAt,
+    required this.lastSeenAt,
+    this.endedAt,
+    this.endReason,
+    this.incidentId,
+    required this.expected,
+    this.deployment,
+    required this.related,
+  });
+
+  factory Anomaly.fromJson(Object? json, [String path = 'Anomaly']) {
+    final m = _obj(json, path);
+    return Anomaly(
+      id: _req(m, 'id', path, _str),
+      area: _req(m, 'area', path, AnomalyArea.fromJson),
+      subject: _req(
+        m,
+        'subject',
+        path,
+        (v, p) => AnomalySubject.fromJson(v, p),
+      ),
+      signal: _req(m, 'signal', path, AnomalySignal.fromJson),
+      direction: _req(m, 'direction', path, AnomalyDirection.fromJson),
+      state: _req(m, 'state', path, AnomalyState.fromJson),
+      severity: _req(m, 'severity', path, AnomalySeverity.fromJson),
+      value: _req(m, 'value', path, _num),
+      normalLow: _req(m, 'normal_low', path, _num),
+      normalHigh: _req(m, 'normal_high', path, _num),
+      ratio: _req(m, 'ratio', path, _num),
+      unit: _req(m, 'unit', path, AnomalyUnit.fromJson),
+      startedAt: _req(m, 'started_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      endedAt: _opt(m, 'ended_at', path, _time),
+      endReason: _opt(m, 'end_reason', path, AnomalyEndReason.fromJson),
+      incidentId: _opt(m, 'incident_id', path, _str),
+      expected: _req(m, 'expected', path, _bool),
+      deployment: _opt(
+        m,
+        'deployment',
+        path,
+        (v, p) => AnomalyDeployment.fromJson(v, p),
+      ),
+      related: _req(m, 'related', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'area': area.wire,
+    'subject': subject.toJson(),
+    'signal': signal.wire,
+    'direction': direction.wire,
+    'state': state.wire,
+    'severity': severity.wire,
+    'value': value,
+    'normal_low': normalLow,
+    'normal_high': normalHigh,
+    'ratio': ratio,
+    'unit': unit.wire,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+    if (endReason != null) 'end_reason': endReason!.wire,
+    'incident_id': ?incidentId,
+    'expected': expected,
+    if (deployment != null) 'deployment': deployment!.toJson(),
+    'related': related,
+  };
+
+  final String id;
+  final AnomalyArea area;
+  final AnomalySubject subject;
+  final AnomalySignal signal;
+  final AnomalyDirection direction;
+  final AnomalyState state;
+  final AnomalySeverity severity;
+  final double value;
+  final double normalLow;
+  final double normalHigh;
+  final double ratio;
+  final AnomalyUnit unit;
+  final DateTime startedAt;
+  final DateTime lastSeenAt;
+  final DateTime? endedAt;
+  final AnomalyEndReason? endReason;
+  final String? incidentId;
+  final bool expected;
+  final AnomalyDeployment? deployment;
+  final List<String> related;
+}
+
+/// `AnomalyMuted` of the openlog API contract.
+class AnomalyMuted {
+  const AnomalyMuted({
+    required this.subject,
+    this.signal,
+    required this.createdAt,
+    required this.createdByEmail,
+  });
+
+  factory AnomalyMuted.fromJson(Object? json, [String path = 'AnomalyMuted']) {
+    final m = _obj(json, path);
+    return AnomalyMuted(
+      subject: _req(
+        m,
+        'subject',
+        path,
+        (v, p) => AnomalySubject.fromJson(v, p),
+      ),
+      signal: _opt(m, 'signal', path, AnomalySignal.fromJson),
+      createdAt: _req(m, 'created_at', path, _time),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'subject': subject.toJson(),
+    if (signal != null) 'signal': signal!.wire,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'created_by_email': createdByEmail,
+  };
+
+  final AnomalySubject subject;
+  final AnomalySignal? signal;
+  final DateTime createdAt;
+  final String createdByEmail;
 }
 
 /// Text per language
@@ -34506,6 +35478,48 @@ class AlertRoutingRulePage {
   final List<AlertRoutingRule> routingRules;
 }
 
+/// `AnomalyPage` of the openlog API contract.
+class AnomalyPage {
+  const AnomalyPage({
+    required this.anomalies,
+    required this.hasMore,
+    required this.total,
+    required this.coverage,
+  });
+
+  factory AnomalyPage.fromJson(Object? json, [String path = 'AnomalyPage']) {
+    final m = _obj(json, path);
+    return AnomalyPage(
+      anomalies: _req(
+        m,
+        'anomalies',
+        path,
+        (v, p) => _list<Anomaly>(v, p, (v, p) => Anomaly.fromJson(v, p)),
+      ),
+      hasMore: _req(m, 'has_more', path, _bool),
+      total: _req(m, 'total', path, _int),
+      coverage: _req(
+        m,
+        'coverage',
+        path,
+        (v, p) => AnomalyCoverage.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'anomalies': [for (final e in anomalies) e.toJson()],
+    'has_more': hasMore,
+    'total': total,
+    'coverage': coverage.toJson(),
+  };
+
+  final List<Anomaly> anomalies;
+  final bool hasMore;
+  final int total;
+  final AnomalyCoverage coverage;
+}
+
 /// `AlertHolidayCalendarPage` of the openlog API contract.
 class AlertHolidayCalendarPage {
   const AlertHolidayCalendarPage({required this.calendars});
@@ -38300,6 +39314,50 @@ class AlertChannelLastDelivery {
   final DateTime at;
   final AlertNotificationStatus status;
   final String error;
+}
+
+/// `AnomalyCoverage` of the openlog API contract.
+class AnomalyCoverage {
+  const AnomalyCoverage({
+    required this.watched,
+    required this.learning,
+    this.learningUntil,
+    required this.skipped,
+    required this.state,
+    this.checkedAt,
+  });
+
+  factory AnomalyCoverage.fromJson(
+    Object? json, [
+    String path = 'AnomalyCoverage',
+  ]) {
+    final m = _obj(json, path);
+    return AnomalyCoverage(
+      watched: _req(m, 'watched', path, _int),
+      learning: _req(m, 'learning', path, _int),
+      learningUntil: _opt(m, 'learning_until', path, _time),
+      skipped: _req(m, 'skipped', path, _int),
+      state: _req(m, 'state', path, AnomalyCoverageState.fromJson),
+      checkedAt: _opt(m, 'checked_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'watched': watched,
+    'learning': learning,
+    if (learningUntil != null)
+      'learning_until': learningUntil!.toUtc().toIso8601String(),
+    'skipped': skipped,
+    'state': state.wire,
+    if (checkedAt != null) 'checked_at': checkedAt!.toUtc().toIso8601String(),
+  };
+
+  final int watched;
+  final int learning;
+  final DateTime? learningUntil;
+  final int skipped;
+  final AnomalyCoverageState state;
+  final DateTime? checkedAt;
 }
 
 /// `AlertRuleTypeInfo` of the openlog API contract.

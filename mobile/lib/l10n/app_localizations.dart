@@ -3031,6 +3031,12 @@ abstract class L {
   /// **'Opened'**
   String get incidentEventOpened;
 
+  /// No description provided for @incidentEventChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get incidentEventChanged;
+
   /// No description provided for @incidentEventFlapping.
   ///
   /// In en, this message translates to:
@@ -5430,6 +5436,606 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Working set'**
   String get podMemory;
+
+  /// No description provided for @anomaliesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudden changes'**
+  String get anomaliesTab;
+
+  /// No description provided for @anomaliesAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog learns what is normal for every service, web site, host and log, and reports what suddenly differs. Nobody has to write a rule.'**
+  String get anomaliesAbout;
+
+  /// No description provided for @anomaliesActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get anomaliesActive;
+
+  /// No description provided for @anomaliesEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Over'**
+  String get anomaliesEnded;
+
+  /// No description provided for @anomaliesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get anomaliesAll;
+
+  /// No description provided for @anomaliesAllAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'All areas'**
+  String get anomaliesAllAreas;
+
+  /// No description provided for @anomaliesArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get anomaliesArea;
+
+  /// No description provided for @anomaliesAreaService.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get anomaliesAreaService;
+
+  /// No description provided for @anomaliesAreaWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web sites'**
+  String get anomaliesAreaWeb;
+
+  /// No description provided for @anomaliesAreaHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts'**
+  String get anomaliesAreaHost;
+
+  /// No description provided for @anomaliesAreaLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get anomaliesAreaLog;
+
+  /// No description provided for @anomaliesSubjectService.
+  ///
+  /// In en, this message translates to:
+  /// **'service'**
+  String get anomaliesSubjectService;
+
+  /// No description provided for @anomaliesSubjectSite.
+  ///
+  /// In en, this message translates to:
+  /// **'web site'**
+  String get anomaliesSubjectSite;
+
+  /// No description provided for @anomaliesSubjectHost.
+  ///
+  /// In en, this message translates to:
+  /// **'host'**
+  String get anomaliesSubjectHost;
+
+  /// No description provided for @anomaliesSubjectProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'program'**
+  String get anomaliesSubjectProgram;
+
+  /// No description provided for @anomaliesSignalResponseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'response time'**
+  String get anomaliesSignalResponseTime;
+
+  /// No description provided for @anomaliesSignalRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'requests'**
+  String get anomaliesSignalRequests;
+
+  /// No description provided for @anomaliesSignalErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'error rate'**
+  String get anomaliesSignalErrorRate;
+
+  /// No description provided for @anomaliesSignalVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'visitors'**
+  String get anomaliesSignalVisitors;
+
+  /// No description provided for @anomaliesSignalPageViews.
+  ///
+  /// In en, this message translates to:
+  /// **'page views'**
+  String get anomaliesSignalPageViews;
+
+  /// No description provided for @anomaliesSignalPageLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'page load time'**
+  String get anomaliesSignalPageLoad;
+
+  /// No description provided for @anomaliesSignalBrowserErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'browser errors'**
+  String get anomaliesSignalBrowserErrors;
+
+  /// No description provided for @anomaliesSignalCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU'**
+  String get anomaliesSignalCpu;
+
+  /// No description provided for @anomaliesSignalMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'memory'**
+  String get anomaliesSignalMemory;
+
+  /// No description provided for @anomaliesSignalDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'disk use'**
+  String get anomaliesSignalDisk;
+
+  /// No description provided for @anomaliesSignalNetworkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'incoming traffic'**
+  String get anomaliesSignalNetworkIn;
+
+  /// No description provided for @anomaliesSignalNetworkOut.
+  ///
+  /// In en, this message translates to:
+  /// **'outgoing traffic'**
+  String get anomaliesSignalNetworkOut;
+
+  /// No description provided for @anomaliesSignalLogLines.
+  ///
+  /// In en, this message translates to:
+  /// **'log lines'**
+  String get anomaliesSignalLogLines;
+
+  /// No description provided for @anomaliesSignalLogErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'errors in the log'**
+  String get anomaliesSignalLogErrors;
+
+  /// No description provided for @anomaliesUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}: {signal} went up'**
+  String anomaliesUp(String subject, String signal);
+
+  /// No description provided for @anomaliesDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}: {signal} went down'**
+  String anomaliesDown(String subject, String signal);
+
+  /// No description provided for @anomaliesPerMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} a minute'**
+  String anomaliesPerMinute(String value);
+
+  /// No description provided for @anomaliesNormalHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'normally at most {value}'**
+  String anomaliesNormalHigh(String value);
+
+  /// No description provided for @anomaliesNormalLow.
+  ///
+  /// In en, this message translates to:
+  /// **'normally at least {value}'**
+  String anomaliesNormalLow(String value);
+
+  /// No description provided for @anomaliesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changed suddenly.'**
+  String get anomaliesEmpty;
+
+  /// No description provided for @anomaliesEmptyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'No sudden change has been found yet.'**
+  String get anomaliesEmptyAll;
+
+  /// No description provided for @anomaliesOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more together with it'**
+  String anomaliesOthers(int count);
+
+  /// No description provided for @anomaliesWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} services, sites, hosts and logs are watched.'**
+  String anomaliesWatched(int count);
+
+  /// No description provided for @anomaliesLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} are still being learned, until {until}.'**
+  String anomaliesLearning(int count, String until);
+
+  /// No description provided for @anomaliesSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} are left out because there are too many.'**
+  String anomaliesSkipped(int count);
+
+  /// No description provided for @anomaliesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudden changes are not looked for.'**
+  String get anomaliesOff;
+
+  /// No description provided for @anomaliesStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog is reading the last four weeks to learn what is normal. This takes a few minutes.'**
+  String get anomaliesStarting;
+
+  /// No description provided for @anomaliesBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'The detection cannot keep up or fails, so something may be missing here. The log of openlog-alert says why.'**
+  String get anomaliesBehind;
+
+  /// No description provided for @anomaliesOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over'**
+  String get anomaliesOver;
+
+  /// No description provided for @anomaliesRecovered.
+  ///
+  /// In en, this message translates to:
+  /// **'back to normal'**
+  String get anomaliesRecovered;
+
+  /// No description provided for @anomaliesNewLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'the new level is normal now'**
+  String get anomaliesNewLevel;
+
+  /// No description provided for @anomaliesMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'marked as normal'**
+  String get anomaliesMarked;
+
+  /// No description provided for @anomaliesNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'no data any more'**
+  String get anomaliesNoData;
+
+  /// No description provided for @anomaliesSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'switched off'**
+  String get anomaliesSwitchedOff;
+
+  /// No description provided for @anomaliesCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'{signal} and its normal range'**
+  String anomaliesCurve(String signal);
+
+  /// No description provided for @anomaliesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get anomaliesValue;
+
+  /// No description provided for @anomaliesNormalRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal range'**
+  String get anomaliesNormalRange;
+
+  /// No description provided for @anomaliesDeployed.
+  ///
+  /// In en, this message translates to:
+  /// **'deployment'**
+  String get anomaliesDeployed;
+
+  /// No description provided for @anomaliesNoCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'The values of that time are not kept any more.'**
+  String get anomaliesNoCurve;
+
+  /// No description provided for @anomaliesTimesMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{ratio} times the usual value'**
+  String anomaliesTimesMore(String ratio);
+
+  /// No description provided for @anomaliesShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} of the usual value'**
+  String anomaliesShare(String percent);
+
+  /// No description provided for @anomaliesBegan.
+  ///
+  /// In en, this message translates to:
+  /// **'Began {when}'**
+  String anomaliesBegan(String when);
+
+  /// No description provided for @anomaliesEndedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Over since {when}'**
+  String anomaliesEndedAt(String when);
+
+  /// No description provided for @anomaliesDeployment.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} was deployed shortly before: {version}, before that {previous}'**
+  String anomaliesDeployment(String service, String version, String previous);
+
+  /// No description provided for @anomaliesTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Began together with it'**
+  String get anomaliesTogether;
+
+  /// No description provided for @anomaliesTogetherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What began first is at the top, and is the likely start.'**
+  String get anomaliesTogetherHint;
+
+  /// No description provided for @anomaliesWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it was reported'**
+  String get anomaliesWhy;
+
+  /// No description provided for @anomaliesOpenIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the incident'**
+  String get anomaliesOpenIncident;
+
+  /// No description provided for @anomaliesOpenService.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the service'**
+  String get anomaliesOpenService;
+
+  /// No description provided for @anomaliesOpenSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the web site'**
+  String get anomaliesOpenSite;
+
+  /// No description provided for @anomaliesOpenHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the host'**
+  String get anomaliesOpenHost;
+
+  /// No description provided for @anomaliesOpenLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the logs'**
+  String get anomaliesOpenLogs;
+
+  /// No description provided for @anomaliesWhyWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the same hour of the same weekday in the last four weeks.'**
+  String get anomaliesWhyWeekly;
+
+  /// No description provided for @anomaliesWhyDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the same hour of the last days.'**
+  String get anomaliesWhyDaily;
+
+  /// No description provided for @anomaliesWhyRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Little is known yet, so it was compared with the last hours and days, and had to differ more.'**
+  String get anomaliesWhyRecent;
+
+  /// No description provided for @anomaliesWhySudden.
+  ///
+  /// In en, this message translates to:
+  /// **'The value moved within minutes, and stayed outside the range.'**
+  String get anomaliesWhySudden;
+
+  /// No description provided for @anomaliesWhyStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing at all arrives, while other data does.'**
+  String get anomaliesWhyStopped;
+
+  /// No description provided for @anomaliesWhyFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'It began before the others, so it is the likely start.'**
+  String get anomaliesWhyFirst;
+
+  /// No description provided for @anomaliesWhyDeployment.
+  ///
+  /// In en, this message translates to:
+  /// **'There was a deployment shortly before.'**
+  String get anomaliesWhyDeployment;
+
+  /// No description provided for @anomaliesWhyBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical, because much depends on it.'**
+  String get anomaliesWhyBusy;
+
+  /// No description provided for @anomaliesExpectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this normal?'**
+  String get anomaliesExpectedTitle;
+
+  /// No description provided for @anomaliesExpectedOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, this time'**
+  String get anomaliesExpectedOnce;
+
+  /// No description provided for @anomaliesExpectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It ends here. The same again within a week is not reported, unless it goes further.'**
+  String get anomaliesExpectedHint;
+
+  /// No description provided for @anomaliesExpectedSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Never report {signal} of {subject}'**
+  String anomaliesExpectedSignal(String signal, String subject);
+
+  /// No description provided for @anomaliesExpectedSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Never report anything of {subject}'**
+  String anomaliesExpectedSubject(String subject);
+
+  /// No description provided for @anomaliesExpectedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as normal.'**
+  String get anomaliesExpectedDone;
+
+  /// No description provided for @anomaliesExpectedReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can mark a change as normal.'**
+  String get anomaliesExpectedReadOnly;
+
+  /// No description provided for @anomaliesSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings of sudden changes'**
+  String get anomaliesSettings;
+
+  /// No description provided for @anomaliesEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for sudden changes'**
+  String get anomaliesEnabled;
+
+  /// No description provided for @anomaliesWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get anomaliesWhere;
+
+  /// No description provided for @anomaliesNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'What is notified'**
+  String get anomaliesNotify;
+
+  /// No description provided for @anomaliesNotifyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change'**
+  String get anomaliesNotifyAll;
+
+  /// No description provided for @anomaliesNotifyBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Only big ones: critical, or a factor of three'**
+  String get anomaliesNotifyBig;
+
+  /// No description provided for @anomaliesNotifyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing: they are only listed here'**
+  String get anomaliesNotifyNone;
+
+  /// No description provided for @anomaliesNotifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A notified change opens an incident and goes to your channels, through the routing rules if you have any.'**
+  String get anomaliesNotifyHint;
+
+  /// No description provided for @anomaliesSensitivity.
+  ///
+  /// In en, this message translates to:
+  /// **'How sensitive'**
+  String get anomaliesSensitivity;
+
+  /// No description provided for @anomaliesSensitivityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low: only clear changes'**
+  String get anomaliesSensitivityLow;
+
+  /// No description provided for @anomaliesSensitivityNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get anomaliesSensitivityNormal;
+
+  /// No description provided for @anomaliesSensitivityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High: smaller changes too'**
+  String get anomaliesSensitivityHigh;
+
+  /// No description provided for @anomaliesMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reported'**
+  String get anomaliesMuted;
+
+  /// No description provided for @anomaliesMutedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is reported. What you mark as normal for good appears here.'**
+  String get anomaliesMutedEmpty;
+
+  /// No description provided for @anomaliesMutedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'everything'**
+  String get anomaliesMutedAll;
+
+  /// No description provided for @anomaliesUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Report again'**
+  String get anomaliesUnmute;
+
+  /// No description provided for @anomaliesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get anomaliesSave;
+
+  /// No description provided for @anomaliesSettingsReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins can change these settings.'**
+  String get anomaliesSettingsReadOnly;
 
   /// No description provided for @navRules.
   ///
@@ -20729,6 +21335,12 @@ abstract class L {
   /// **'Inventory change'**
   String get ruleTypeInventoryChange;
 
+  /// No description provided for @ruleTypeSuddenChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudden change (automatic)'**
+  String get ruleTypeSuddenChange;
+
   /// No description provided for @invContainer.
   ///
   /// In en, this message translates to:
@@ -28333,6 +28945,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{metric} {value} (limit {limit})'**
   String incidentTitleAbove(String metric, String value, String limit);
+
+  /// No description provided for @incidentTitleChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{signal} {value} ({normal})'**
+  String incidentTitleChange(String signal, String value, String normal);
+
+  /// No description provided for @incidentWhatChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'See the curve'**
+  String get incidentWhatChanged;
 
   /// No description provided for @incidentTitleBelow.
   ///

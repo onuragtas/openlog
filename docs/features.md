@@ -561,6 +561,9 @@ One incident: **Acknowledge** first, then the value as a chart with its limit, a
 in the day before it. Below that are the metrics that changed with it, a timeline you can annotate, and the delivery attempts per channel, including the ones that failed
 and were retried.
 
+**[Sudden changes](guide/sudden-changes.md)** need no rule. openlog learns what is normal for every service, web site, host and log, and reports what suddenly differs: a response time that triples, visitors that drop, a log full of errors.
+Changes that belong together are one incident, with what began first and the deployment before it. Each has its curve with the normal range, and a button that says *this is normal*.
+
 ![Rules](images/alerts-rules.png)
 
 Rules with type, severity, state and last evaluation. A disabled rule says it has not been evaluated rather

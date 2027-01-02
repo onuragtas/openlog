@@ -11,6 +11,7 @@ import (
 
 	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/apm"
+	"github.com/onuragtas/openlog/internal/baseline"
 )
 
 // anomaly rules (alerting.md §2.12): the signal is compared with the distribution of the same seasonal slot over
@@ -45,12 +46,11 @@ var rollupAggs = map[string]bool{"avg": true, "min": true, "max": true, "sum": t
 var metricRollupCols = columns{hostID: "host_id", service: "service_name", attrs: "attributes"}
 
 const (
-	madScale              = 1.4826 // makes the MAD a consistent estimator of σ for normally distributed data
-	anomalySigmaFloor     = 0.01   // the band is never narrower than 1 % of the baseline level
-	maxAnomalyRatio       = 1e6    // reported instead of +Inf when the history has no variation at all
-	maxAnomalyLags        = 200    // baseline samples per series (bounds the query)
-	maxAnomalyBuckets     = 8000   // compact minute buckets per series (bounds a preview)
-	maxAnomalyLookback    = 28     // days
+	anomalySigmaFloor     = 0.01 // the band is never narrower than 1 % of the baseline level
+	maxAnomalyRatio       = 1e6  // reported instead of +Inf when the history has no variation at all
+	maxAnomalyLags        = 200  // baseline samples per series (bounds the query)
+	maxAnomalyBuckets     = 8000 // compact minute buckets per series (bounds a preview)
+	maxAnomalyLookback    = 28   // days
 	minAnomalySamples     = 2
 	maxAnomalySamples     = 50
 	minAnomalySensitivity = 0.5
@@ -584,24 +584,13 @@ type anomalyScore struct {
 	above    bool
 }
 
-// score compares current with the baseline samples of the same seasonal slot.
-//
-// The centre is the median and the scale is 1.4826 × MAD (the median absolute deviation, scaled so that it
-// estimates σ for normally distributed data) rather than mean + standard deviation: an alerting baseline is
-// computed over a history that contains the previous incidents, and mean/stddev have a breakdown point of 0 —
-// one past spike raises the centre and inflates the band for the whole lookback, so the next real anomaly is
-// swallowed. The median and the MAD only move once half the samples are outliers.
+// score compares current with the baseline samples of the same seasonal slot (internal/baseline: median and MAD, and why).
 func (c AnomalyCondition) score(current float64, samples []float64) anomalyScore {
 	out := anomalyScore{ratio: math.NaN(), baseline: math.NaN()}
 	if math.IsNaN(current) || len(samples) < c.MinSamples {
 		return out
 	}
-	med := medianOf(samples)
-	devs := make([]float64, len(samples))
-	for i, v := range samples {
-		devs[i] = math.Abs(v - med)
-	}
-	sigma := madScale * medianOf(devs)
+	med, sigma := baseline.Center(samples)
 	if f := anomalySigmaFloor * math.Abs(med); sigma < f {
 		sigma = f // a quiet signal must still move by 1 % of its level before the sensitivity applies
 	}
@@ -623,18 +612,6 @@ func (c AnomalyCondition) score(current float64, samples []float64) anomalyScore
 		out.ratio = math.Min(dev/(c.Sensitivity*sigma), maxAnomalyRatio)
 	}
 	return out
-}
-
-func medianOf(vs []float64) float64 {
-	if len(vs) == 0 {
-		return math.NaN()
-	}
-	s := append([]float64(nil), vs...)
-	sort.Float64s(s)
-	if n := len(s); n%2 == 1 {
-		return s[n/2]
-	}
-	return (s[len(s)/2-1] + s[len(s)/2]) / 2
 }
 
 // scoreAt evaluates one group at end j (0 = the grid anchor).

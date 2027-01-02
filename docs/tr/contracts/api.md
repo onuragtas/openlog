@@ -76,7 +76,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | `GET /license-keys`, `GET /api-keys` | | ✓ | ✓ | ✓ | ✓ |
 | `POST /api-keys`, kendi API anahtarlarını iptal etme | | ✓ | ✓ | ✓ | |
 | Alerting okumaları (`GET /alerts/*`) ve kural önizlemesi | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Alert kuralı ve mute oluşturma, **kendi** kural ve mute'larını değiştirme/silme, incident'ları onaylama/çözme/not ekleme | | ✓ | ✓ | ✓ | ✓ |
+| Alert kuralı ve mute oluşturma, **kendi** kural ve mute'larını değiştirme/silme, incident'ları onaylama/çözme/not ekleme, ani bir değişime normal deme (`POST /anomalies/{id}/expected`) | | ✓ | ✓ | ✓ | ✓ |
 | APM hata gelen kutusu: durum/atanan kişi değiştirme (`PATCH /apm/errors/groups`), yorum yazma, **kendi** yorumlarını silme | | ✓ | ✓ | ✓ | ✓ |
 | Herhangi bir hata grubu yorumunu silme | | | ✓ | ✓ | ✓ |
 | Service level objective oluşturma, değiştirme ve silme (`/slos`) | | ✓ | ✓ | ✓ | ✓ |
@@ -92,7 +92,7 @@ işlemin anahtarın rolü ne olursa olsun giriş yapmış bir kullanıcı gerekt
 | OQL (`POST /query`, `POST /query/validate`, `GET /query/schema`), dashboard okuma (özel olanlar: yalnızca oluşturan), dışa aktarma | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Dashboard oluşturma, içe aktarma ve çoğaltma; **kendi** dashboard'larını değiştirme/silme | | ✓ | ✓ | ✓ | ✓ |
 | Özel olmayan herhangi bir dashboard'u değiştirme/silme | | | ✓ | ✓ | ✓ |
-| `PATCH /orgs/current` (APM Apdex ayarları ve tail sampling politikası dahil), `GET /audit-log`, entegrasyon ayarı değişiklikleri, herhangi bir alert kuralı veya mute, alert kanalları ve test gönderimleri | | | ✓ | ✓ | ✓ |
+| `PATCH /orgs/current` (APM Apdex ayarları ve tail sampling politikası dahil), `GET /audit-log`, entegrasyon ayarı değişiklikleri, herhangi bir alert kuralı veya mute, ani değişim ayarları (`PUT /anomalies/settings`), alert kanalları ve test gönderimleri | | | ✓ | ✓ | ✓ |
 | Davetler, lisans anahtarı oluşturma/iptal etme, herhangi bir API anahtarını iptal etme, `viewer` üstünde API anahtarı oluşturma, rol değiştirme/üye çıkarma (owner'lar hariç), host kimliği değişiklikleri (`PUT /host-identity`, anahtar kararları), fleet değişiklikleri (`PUT /fleet/policy`, host override'ları, duraklatma/sürdürme, hemen dağıtma, rollback), `POST /version/check` ve `POST /version/update` (yalnızca giriş yapmış kullanıcılar; `OPENLOG_SIGNUP_ENABLED=true` ile, rolleri ne olursa olsun yalnızca superadmin'ler) | | | ✓ | ✓ | |
 | Owner rolü verme veya kaldırma, owner davet etme, owner çıkarma, organizasyonun sorgu limitleri | | | | ✓ | |
 
@@ -2756,6 +2756,17 @@ her şeyi değiştirir ve kanalları yönetir. `OPENLOG_AUTH_MODE=static` ile ku
 | `GET /api/v1/alerts/templates?category=&integration=` | önerilen kural şablonları (alerting.md §2.8): `{"templates": [{"id", "category", "integration", "rule_type", "severity", "metric", "reference_metric", "name": {en, tr}, "description", "params": [...]}]}` |
 | `POST /api/v1/alerts/templates/{id}/render` `{"params", "language", "name", "channel_ids"}` | viewer (oran eşikleri için telemetri okur): `{"rule": RuleInput, "reference": {"metric", "value", "ratio"} \| null}`; geçersiz parametreler için `400`, bilinmeyen şablon için `404`, oran referansı eksik veya 0 ise `409` |
 | `GET /api/v1/alerts/deliveries?channel_id=&incident_id=&status=&limit=` | teslimat logu en yenisi başta (varsayılan 100, en fazla 500), `attempt_log` ile |
+
+### Anomaliler {#anomalies}
+
+openlog'un kural olmadan bulduğu ani değişimler ([alerting.md](/tr/contracts/alerting) §8, D-204). Ayarlar ve eğri orada anlatılır.
+
+| Endpoint | Notlar |
+|---|---|
+| `GET /api/v1/anomalies?state=active\|ended\|all&area=&limit=&offset=` | `{"anomalies", "has_more", "total", "coverage"}`; önce sürenler, sonra en yeniler (varsayılan `active`, 50, en çok 200). `coverage`: kaçı izleniyor, kaçı öğreniliyor, ne zamana kadar ve arama yetişiyor mu (`state`: `off`, `starting`, `ok`, `behind`) |
+| `GET /api/v1/anomalies/{id}` | Anomali + `step_seconds` adımlarla `series` `[{t, value, normal_low, normal_high}]`, `why` (kodlar) ve `related_anomalies` |
+| `POST /api/v1/anomalies/{id}/expected` `{"scope": "once"\|"signal"\|"subject"}` | "bu normal"; member ve üstü |
+| `GET /api/v1/anomalies/settings` · `PUT` | `{enabled, areas, sensitivity, notify, muted: [{subject, signal}]}`; yazma tümünü değiştirir, admin ve owner |
 
 ## Sorgu dili (OQL) {#query-language-oql}
 
