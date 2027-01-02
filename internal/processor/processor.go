@@ -605,7 +605,11 @@ func (p *Processor) flushClosed(ctx context.Context) error {
 		if err := p.consumer.CommitRecords(ctx, commit...); err != nil {
 			// Rows are stored; a failed commit only causes re-delivery, which produces
 			// the same chunks and tokens (see package doc).
-			p.log.Error("offset commit failed", "err", err)
+			level := slog.LevelError
+			if ctx.Err() != nil { // the process is stopping
+				level = slog.LevelInfo
+			}
+			p.log.Log(context.WithoutCancel(ctx), level, "offset commit failed", "err", err)
 		}
 	}
 	if err := errors.Join(errs...); err != nil {
