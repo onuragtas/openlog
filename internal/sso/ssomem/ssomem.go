@@ -25,6 +25,7 @@ type Store struct {
 	domains    map[string]sso.Domain
 	mappings   map[string][]sso.RoleMapping
 	states     map[string]sso.LoginState
+	devices    map[string]sso.DeviceSignIn
 	assertions map[string]time.Time
 	tokens     map[string]sso.SCIMToken
 	scimUsers  map[[2]string]sso.SCIMUser
@@ -37,7 +38,7 @@ var _ sso.Store = (*Store)(nil)
 // New returns an empty store.
 func New(users auth.Store) *Store {
 	return &Store{users: users, conns: map[string]sso.Connection{}, domains: map[string]sso.Domain{}, mappings: map[string][]sso.RoleMapping{},
-		states: map[string]sso.LoginState{}, assertions: map[string]time.Time{}, tokens: map[string]sso.SCIMToken{},
+		states: map[string]sso.LoginState{}, devices: map[string]sso.DeviceSignIn{}, assertions: map[string]time.Time{}, tokens: map[string]sso.SCIMToken{},
 		scimUsers: map[[2]string]sso.SCIMUser{}, groups: map[string]sso.SCIMGroup{}, sessions: map[string]sso.SSOSession{}}
 }
 
@@ -136,6 +137,11 @@ func (s *Store) DeleteConnection(_ context.Context, orgID, id string) (sso.Conne
 	for k, st := range s.states {
 		if st.ConnectionID == id {
 			delete(s.states, k)
+		}
+	}
+	for k, d := range s.devices {
+		if d.ConnectionID == id {
+			delete(s.devices, k)
 		}
 	}
 	for k, d := range s.domains {
@@ -573,6 +579,67 @@ func (s *Store) ConsumeLoginState(_ context.Context, hash []byte, now time.Time)
 	return st, nil
 }
 
+func (s *Store) CreateDeviceSignIn(_ context.Context, d *sso.DeviceSignIn) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d.ID = uuid.NewString()
+	s.devices[d.ID] = *d
+	return nil
+}
+
+// device returns the unexpired sign-in that match accepts. The caller holds the lock.
+func (s *Store) device(now time.Time, match func(sso.DeviceSignIn) bool) (sso.DeviceSignIn, error) {
+	for _, d := range s.devices {
+		if now.Before(d.ExpiresAt) && match(d) {
+			return d, nil
+		}
+	}
+	return sso.DeviceSignIn{}, auth.ErrNotFound
+}
+
+func (s *Store) BeginDeviceSignIn(_ context.Context, ticketHash []byte, now, expires time.Time) (sso.DeviceSignIn, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.device(now, func(d sso.DeviceSignIn) bool { return d.TicketHash != nil && bytes.Equal(d.TicketHash, ticketHash) })
+	if err != nil {
+		return d, err
+	}
+	d.TicketHash, d.ExpiresAt = nil, expires
+	s.devices[d.ID] = d
+	return d, nil
+}
+
+func (s *Store) GetDeviceSignIn(_ context.Context, id string, now time.Time) (sso.DeviceSignIn, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.device(now, func(d sso.DeviceSignIn) bool { return d.ID == id })
+}
+
+func (s *Store) GrantDeviceSignIn(_ context.Context, g sso.DeviceSignIn, now time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.device(now, func(d sso.DeviceSignIn) bool { return d.ID == g.ID && d.TicketHash == nil && d.CodeHash == nil })
+	if err != nil {
+		return err
+	}
+	d.CodeHash, d.UserID, d.IDTokenEnc, d.JIT, d.ExpiresAt = g.CodeHash, g.UserID, g.IDTokenEnc, g.JIT, g.ExpiresAt
+	id := *g.Result
+	id.IDToken = "" // as in JSON
+	d.Result = &id
+	s.devices[d.ID] = d
+	return nil
+}
+
+func (s *Store) TakeDeviceSignIn(_ context.Context, codeHash []byte, now time.Time) (sso.DeviceSignIn, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.device(now, func(d sso.DeviceSignIn) bool { return d.CodeHash != nil && bytes.Equal(d.CodeHash, codeHash) })
+	if err == nil {
+		delete(s.devices, d.ID)
+	}
+	return d, err
+}
+
 func (s *Store) RecordAssertion(_ context.Context, connectionID, assertionID string, expires time.Time) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -590,6 +657,11 @@ func (s *Store) Cleanup(_ context.Context, now time.Time) error {
 	for k, st := range s.states {
 		if st.ExpiresAt.Before(now) {
 			delete(s.states, k)
+		}
+	}
+	for k, d := range s.devices {
+		if d.ExpiresAt.Before(now) {
+			delete(s.devices, k)
 		}
 	}
 	for k, exp := range s.assertions {

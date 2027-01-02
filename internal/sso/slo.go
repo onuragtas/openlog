@@ -138,9 +138,9 @@ func (s *Service) currentSession(ctx context.Context, p *auth.Principal) (auth.S
 }
 
 // requireSessionPrincipal allows an operation on the caller's own single sign-on
-// session, which no API key can perform (the decision is auth.Allow).
+// session, which no API key can perform (the decision is auth.Allow). A device may: it only ends access, like auth.Service.Logout.
 func requireSessionPrincipal(p *auth.Principal) error {
-	return auth.Allow(p, auth.Permission{UserOnly: true})
+	return auth.Allow(p, auth.Permission{UserOnly: !p.IsUser()})
 }
 
 // SessionInfo reports whether the caller's session was created by single sign-on and whether the IdP session can
@@ -188,6 +188,14 @@ func logoutTarget(c Connection, redirect string) string {
 		return r
 	}
 	return "/login"
+}
+
+// logoutReturn is the path stored with a logout.
+func logoutReturn(st LoginState) string {
+	if st.RedirectTo == deviceSignedOutPath {
+		return deviceSignedOutPath
+	}
+	return validRedirect(st.RedirectTo)
 }
 
 func withQuery(path, kv string) string {
@@ -239,6 +247,9 @@ func (s *Service) Logout(ctx context.Context, p *auth.Principal, redirect string
 	}
 	res.Protocol = c.Protocol
 	target := logoutTarget(c, redirect)
+	if p.DeviceName != "" {
+		target = deviceSignedOutPath
+	}
 	idpErr := error(nil)
 	switch {
 	case lerr != nil:
@@ -817,7 +828,7 @@ func (s *Service) sloResponse(ctx context.Context, c Connection, sp *saml.Servic
 		}
 		return partial("/login", err)
 	}
-	target := validRedirect(st.RedirectTo)
+	target := logoutReturn(st)
 	var resp saml.LogoutResponse
 	if err := xml.Unmarshal(msg.doc, &resp); err != nil {
 		return partial(target, err)
@@ -879,5 +890,5 @@ func (s *Service) OIDCLogoutCallback(ctx context.Context, state string) Outcome 
 	if err != nil || st.Purpose != PurposeLogout {
 		return Outcome{Redirect: "/login"}
 	}
-	return Outcome{Redirect: withQuery(validRedirect(st.RedirectTo), "sso_logout=ok")}
+	return Outcome{Redirect: withQuery(logoutReturn(st), "sso_logout=ok")}
 }

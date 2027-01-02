@@ -22,13 +22,6 @@ export type SsoSessionInfo = S["SSOSessionInfo"];
 export type SsoLogoutResult = S["SSOLogoutResult"];
 export type InvitationSso = NonNullable<S["InvitationLookup"]["sso"]>;
 
-/** Single-connection API: the organization's default connection. */
-export const ssoStateQuery = () =>
-  queryOptions({
-    queryKey: ["settings", "sso", "default"],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/sso/connection", { signal })),
-  });
-
 /** All connections of the organization (`connections`, the default first; `connection` is null). */
 export const ssoConnectionsQuery = () =>
   queryOptions({
@@ -105,14 +98,6 @@ export function connectionInput(c: SsoConnection, patch: Partial<SsoConnectionIn
   };
 }
 
-export async function listSsoConnections(): Promise<SsoState> {
-  return unwrap(await api.GET("/api/v1/sso/connections"));
-}
-
-export async function getSsoConnection(id: string): Promise<SsoState> {
-  return unwrap(await api.GET("/api/v1/sso/connections/{id}", { params: { path: { id } } }));
-}
-
 export async function createSsoConnection(body: SsoConnectionInput): Promise<SsoState> {
   return unwrap(await api.POST("/api/v1/sso/connections", { body }));
 }
@@ -159,10 +144,6 @@ export async function replaceSsoRoleMappingsFor(connectionId: string | null, map
 /** Routes a domain's sign-ins to a connection (null = the default connection). */
 export async function assignSsoDomain(id: string, connectionId: string | null): Promise<SsoDomain> {
   return unwrap(await api.PUT("/api/v1/sso/domains/{id}", { params: { path: { id } }, body: { connection_id: connectionId } }));
-}
-
-export async function getSsoSession(): Promise<SsoSessionInfo> {
-  return unwrap(await api.GET("/api/v1/auth/sso/session"));
 }
 
 /** "Sign out everywhere": ends the openlog session(s); the result says where the browser ends the IdP session. */
@@ -222,27 +203,6 @@ export const scimTokensQuery = () =>
     queryKey: ["settings", "sso", "scim-tokens"],
     queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/scim/tokens", { signal })),
   });
-
-export async function saveSsoConnection(body: SsoConnectionInput): Promise<SsoState> {
-  return unwrap(await api.PUT("/api/v1/sso/connection", { body }));
-}
-
-export async function deleteSsoConnection(): Promise<void> {
-  expectOk(await api.DELETE("/api/v1/sso/connection"));
-}
-
-export async function testSsoConnection(): Promise<SsoTestResult> {
-  return unwrap(await api.POST("/api/v1/sso/connection/test"));
-}
-
-/** Starts a test sign-in; the browser then goes to the returned identity provider URL. */
-export async function startSsoTest(): Promise<string> {
-  return unwrap(await api.POST("/api/v1/sso/connection/test/start")).redirect_url;
-}
-
-export async function updateSsoEnforcement(enforce: boolean, breakGlassUserIds: string[]): Promise<SsoState> {
-  return unwrap(await api.PUT("/api/v1/sso/enforcement", { body: { enforce, break_glass_user_ids: breakGlassUserIds } }));
-}
 
 export async function replaceSsoRoleMappings(mappings: SsoRoleMapping[]): Promise<SsoRoleMapping[]> {
   return unwrap(await api.PUT("/api/v1/sso/role-mappings", { body: { mappings } })).mappings;

@@ -5041,6 +5041,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sso/device/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Starts a sign-in of an app on a device (api.md "Single sign-on on a device"). The app keeps a random `code_verifier` (43 to 128 characters) and sends its SHA-256. `url` is an address of this server with a ticket that works once, within two minutes. The app opens it in the system's authentication browser, which comes back with `openlog://sso?code=...` or `openlog://sso?error=...`. 404: the domain has no single sign-on, or the server is older than this. */
+        post: operations["startSSODeviceLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sso/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Exchanges the code of `openlog://sso?code=...` and the verifier for a device session. The code lives for two minutes and is gone after the first try, right or wrong (401). The answer is that of `POST /api/v1/auth/device`. */
+        post: operations["finishSSODeviceLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sso/device/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The first address that the authentication browser opens. Uses up the ticket, sets the binding cookie and redirects to the identity provider. */
+        get: operations["beginSSODeviceLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sso/device/signed-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where a single logout started on a device ends. A page that leads back to the app. */
+        get: operations["ssoDeviceSignedOut"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sso/session": {
         parameters: {
             query?: never;
@@ -5168,7 +5236,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description OIDC redirect URI. Always answers 303 — to the UI path of the sign-in with the session cookie, or to `/login?sso_error=<code>`. */
+        /** @description OIDC redirect URI. Answers 303 — to the UI path of the sign-in with the session cookie, or to `/login?sso_error=<code>`. A sign-in started by an app gets a page with the way back to the app instead. */
         get: operations["oidcCallback"];
         put?: never;
         post?: never;
@@ -5726,7 +5794,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description New users choose a password; existing users must send their current password. Signs in. */
+        /** @description New users choose a password; existing users must send their current password. Signs in, with a cookie or (`device_name`) as a device. */
         post: operations["acceptInvitation"];
         delete?: never;
         options?: never;
@@ -7336,7 +7404,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether the caller is an openlog operator (superadmin) */
+        /** Whether the caller is an openlog operator (superadmin). Everything else of the console asks a device for a step-up */
         get: operations["getOperatorMe"];
         put?: never;
         post?: never;
@@ -11105,7 +11173,7 @@ export interface components {
             note?: string;
         };
         OperatorMe: {
-            /** @description False for a device session */
+            /** @description The caller is an operator. A device session also needs a step-up for everything of the console (older servers answer false to a device) */
             operator: boolean;
             saas_mode: boolean;
             /** @description The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers. */
@@ -14518,6 +14586,11 @@ export interface components {
             mappings: components["schemas"]["SSORoleMapping"][];
             /** @description null = organization-wide */
             connection_id: string | null;
+        };
+        SSODeviceStart: {
+            /** @description Address to open in the authentication browser */
+            url: string;
+            expires_at: components["schemas"]["Timestamp"];
         };
         SSOSessionInfo: {
             /** @description The session was created by single sign-on */
@@ -27517,6 +27590,121 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    startSSODeviceLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email: string;
+                    /** @description SHA-256 of the verifier in base64url without padding */
+                    code_challenge: string;
+                    /** @description What the person sees on the confirmation page and in their session list */
+                    device_name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Address for the authentication browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SSODeviceStart"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    finishSSODeviceLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    code_verifier: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description `olm_...`, shown only here */
+                        token: string;
+                        session_id: string;
+                        expires_at: components["schemas"]["Timestamp"];
+                        me: components["schemas"]["Me"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    beginSSODeviceLogin: {
+        parameters: {
+            query: {
+                ticket: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page that leads back to the app */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Redirect to the identity provider */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ssoDeviceSignedOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getSSOSession: {
         parameters: {
             query?: never;
@@ -27806,6 +27994,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Sign-in of an app: the page that leads back to it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Redirect to the UI */
             303: {
                 headers: {
@@ -29039,6 +29234,8 @@ export interface operations {
                     name?: string;
                     /** @description An existing user with two-factor sign-in also sends a code; without one the answer is 403 two_factor_code_required */
                     code?: string;
+                    /** @description Asks for a device session instead of a cookie (201). A server that does not know it answers 200 with a cookie. */
+                    device_name?: string;
                 };
             };
         };
@@ -29050,6 +29247,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Joined, and signed in on a device. The answer of `POST /api/v1/auth/device` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description `olm_...`, shown only here */
+                        token: string;
+                        session_id: string;
+                        expires_at: components["schemas"]["Timestamp"];
+                        me: components["schemas"]["Me"];
+                    };
                 };
             };
             400: components["responses"]["BadRequest"];

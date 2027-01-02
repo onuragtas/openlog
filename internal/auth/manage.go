@@ -304,6 +304,19 @@ func (s *Service) LookupInvitation(ctx context.Context, token string) (Invitatio
 // A new user chooses a password (and name); an existing user proves their
 // password, and gives a code if they have a second factor.
 func (s *Service) AcceptInvitation(ctx context.Context, token, password, name, code string, meta ClientMeta) (LoginResult, Organization, error) {
+	return s.acceptInvitation(ctx, token, password, name, code, meta, SessionBrowser, "")
+}
+
+// AcceptInvitationOnDevice is AcceptInvitation for an app, whose session is a bearer token.
+func (s *Service) AcceptInvitationOnDevice(ctx context.Context, token, password, name, code, deviceName string, meta ClientMeta) (LoginResult, Organization, error) {
+	deviceName, err := CleanDeviceName(deviceName)
+	if err != nil {
+		return LoginResult{}, Organization{}, err
+	}
+	return s.acceptInvitation(ctx, token, password, name, code, meta, SessionDevice, deviceName)
+}
+
+func (s *Service) acceptInvitation(ctx context.Context, token, password, name, code string, meta ClientMeta, kind SessionKind, deviceName string) (LoginResult, Organization, error) {
 	info, err := s.LookupInvitation(ctx, token)
 	if err != nil {
 		return LoginResult{}, Organization{}, err
@@ -362,12 +375,12 @@ func (s *Service) AcceptInvitation(ctx context.Context, token, password, name, c
 		}
 		return LoginResult{}, Organization{}, s.fail(err)
 	}
-	res, err := s.startSession(ctx, u, meta, now)
+	res, err := s.startSessionOfKind(ctx, u, meta, now, kind, deviceName)
 	if err != nil {
 		return LoginResult{}, Organization{}, err
 	}
 	s.signedIn(ctx, u, meta, known, now)
-	s.audit(ctx, inv.OrgID, u.ID, u.Email, meta, "invitation.accept", "invitation", inv.ID, map[string]any{"role": inv.Role})
+	s.audit(ctx, inv.OrgID, u.ID, u.Email, meta, "invitation.accept", "invitation", inv.ID, WithDevice(map[string]any{"role": inv.Role}, deviceName, false))
 	return res, info.Org, nil
 }
 

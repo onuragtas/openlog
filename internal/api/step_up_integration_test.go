@@ -53,6 +53,19 @@ var stepUpOperations = []operation{
 	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-scanner", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-reviewer", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-reviewer", map[string]any{"reason": "asked for it"}},
+	{"GET", "/api/v1/operator/orgs/" + noID, nil},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/suspend", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/unsuspend", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/trial", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/reset-quota-notifications", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/force-logout", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/resend-verification", map[string]any{"reason": "asked for it"}},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/support-sessions", map[string]any{"reason": "asked for it"}},
+	{"GET", "/api/v1/operator/support-sessions", nil},
+	{"DELETE", "/api/v1/operator/support-sessions/" + noID, nil},
+	{"POST", "/api/v1/operator/support-sessions/" + noID + "/views", map[string]any{"path": "/hosts"}},
+	{"GET", "/api/v1/operator/flags", nil},
+	{"POST", "/api/v1/operator/flags/1/resolve", map[string]any{"status": "dismissed", "note": "asked for it"}},
 }
 
 // browserOnly is a sample of what stays with the browser whatever the phone proved. TestStepUpOpensOnlyWhatIsListed has the whole matrix.
@@ -65,8 +78,6 @@ var browserOnly = []operation{
 	{"PUT", "/api/v1/security/scanner/settings", map[string]any{}},
 	{"POST", "/api/v1/security/scanner/targets", map[string]any{}},
 	{"GET", "/api/v1/security/scanner/candidates", nil},
-	{"POST", "/api/v1/operator/orgs/" + noID + "/suspend", map[string]any{"reason": "asked for it"}},
-	{"GET", "/api/v1/operator/orgs/" + noID, nil},
 }
 
 func errorCode(b []byte) string {
@@ -83,7 +94,7 @@ func newStepUpEnv(t *testing.T) *stepUpEnv {
 	e.s.SetSecurityReviews(aireview.Options{BaseURL: "http://127.0.0.1:1"})
 	catalog, err := quota.ParseCatalog("", "")
 	e.must(err)
-	e.s.SetUsage(UsageDeps{Superadmin: func(m string) bool { return m == e.aMail }})
+	e.s.SetUsage(UsageDeps{Reader: &fakeUsageReader{}, Superadmin: func(m string) bool { return m == e.aMail }})
 	e.s.SetOperator(OperatorDeps{Store: operator.Store{Pool: e.pool}, Catalog: catalog})
 	e.a.h, e.b.h = e.s.srv.Handler, e.s.srv.Handler
 	return e
@@ -237,7 +248,7 @@ func TestScannerPermissionFromAPhone(t *testing.T) {
 		Operator          bool `json:"operator"`
 		ScannerPermission bool `json:"scanner_permission"`
 	}
-	if x := read[meAnswer](e.setupEnv, e.call(phone, "GET", "/api/v1/operator/me", nil, 200)); x.Operator || !x.ScannerPermission {
+	if x := read[meAnswer](e.setupEnv, e.call(phone, "GET", "/api/v1/operator/me", nil, 200)); !x.Operator || !x.ScannerPermission {
 		t.Fatalf("%+v", x)
 	}
 	if x := read[meAnswer](e.setupEnv, e.call(e.b, "GET", "/api/v1/operator/me", nil, 200)); x.Operator || x.ScannerPermission {
@@ -287,4 +298,77 @@ func TestScannerPermissionFromAPhone(t *testing.T) {
 	if device != "Work phone" {
 		t.Fatal(device)
 	}
+}
+
+// The operator console from a phone: nothing without the step-up, not even the names of the organizations, and the support view of an
+// organization ends with it.
+func TestOperatorConsoleFromAPhone(t *testing.T) {
+	e := newStepUpEnv(t)
+	phone, in := e.phone("Work phone")
+	org := "/api/v1/operator/orgs/" + e.bOrg
+	reason := map[string]any{"reason": "asked for it"}
+
+	// The owner of the other organization lets support in.
+	e.call(e.b, "PUT", "/api/v1/orgs/current/support-access", map[string]any{"duration": "24h"}, 200)
+	e.elevate(phone)
+	type detail struct {
+		Organization struct {
+			Name  string
+			State string
+		}
+	}
+	if d := read[detail](e.setupEnv, e.call(phone, "GET", org, nil, 200)); d.Organization.Name == "" {
+		t.Fatalf("%+v", d)
+	}
+	e.call(phone, "POST", org+"/suspend", map[string]any{"reason": "x"}, 400)
+	e.call(phone, "POST", org+"/suspend", reason, 200)
+	if d := read[detail](e.setupEnv, e.call(phone, "GET", org, nil, 200)); d.Organization.State != "suspended" {
+		t.Fatalf("%+v", d)
+	}
+	e.call(phone, "POST", org+"/unsuspend", reason, 200)
+
+	ss := read[struct{ ID string }](e.setupEnv, e.call(phone, "POST", org+"/support-sessions", reason, 201))
+	view := *phone
+	view.support = ss.ID
+	if me := read[meJSON](e.setupEnv, e.call(&view, "GET", "/api/v1/auth/me", nil, 200)); me.Organization == nil || me.Organization.ID != e.bOrg || *me.Role != "viewer" {
+		t.Fatalf("%+v", me)
+	}
+	e.call(&view, "PATCH", "/api/v1/orgs/current", map[string]any{"name": "taken"}, 403)
+	e.call(phone, "POST", "/api/v1/operator/support-sessions/"+ss.ID+"/views", map[string]any{"path": "/hosts"}, 204)
+	// It belongs to this phone.
+	tablet, _ := e.phone("Tablet")
+	e.elevate(tablet)
+	other := *tablet
+	other.support = ss.ID
+	e.call(&other, "GET", "/api/v1/auth/me", nil, 403)
+
+	// The phone is stolen after the ten minutes: the open support view is closed to it as well.
+	if _, err := e.pool.Exec(t.Context(), `UPDATE device_elevations SET expires_at = now() - interval '1 minute' WHERE session_id = $1`, in.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	e.refused("expired", phone)
+	if b := e.call(&view, "GET", "/api/v1/auth/me", nil, 403); errorCode(b) != string(auth.CodeStepUpRequired) {
+		t.Fatalf("%s", b)
+	}
+	// Proving oneself again goes on with it.
+	e.call(&view, "POST", elevationPath, map[string]any{"password": ownerPassword}, 200)
+	e.call(&view, "GET", "/api/v1/auth/me", nil, 200)
+	e.call(phone, "DELETE", "/api/v1/operator/support-sessions/"+ss.ID, nil, 200)
+	e.call(&view, "GET", "/api/v1/auth/me", nil, 403)
+
+	var device string
+	e.must(e.pool.QueryRow(t.Context(), `SELECT details->>'device_name' FROM audit_log WHERE org_id = $1 AND action = 'org.suspend'`, e.bOrg).Scan(&device))
+	if device != "Work phone" {
+		t.Fatal(device)
+	}
+
+	// Somebody who is no operator gets nowhere, step-up or not.
+	stranger := e.anyone()
+	var bMail string
+	e.must(e.pool.QueryRow(t.Context(), `SELECT u.email FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = $1 AND m.role = 'owner'`, e.bOrg).Scan(&bMail))
+	stranger.bearer = read[deviceLoginJSON](e.setupEnv, e.call(stranger, "POST", "/api/v1/auth/device",
+		map[string]string{"email": bMail, "password": ownerPassword, "device_name": "x"}, 201)).Token
+	e.elevate(stranger)
+	e.call(stranger, "GET", org, nil, 403)
+	e.call(stranger, "POST", org+"/suspend", reason, 403)
 }

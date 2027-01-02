@@ -82,6 +82,8 @@ type Outcome struct {
 	Redirect    string
 	Session     *auth.LoginResult
 	ClearCookie string
+	// Device is set instead of Redirect at the end of a sign-in, test or sign-out that an app on a device started (device.go).
+	Device *DevicePage
 }
 
 func (s *Service) allowIP(ctx context.Context, purpose, ip string, max int) error {
@@ -179,6 +181,11 @@ func (s *Service) StartLogin(ctx context.Context, email, redirect string, meta a
 
 // begin creates the login state and the IdP URL.
 func (s *Service) begin(ctx context.Context, c Connection, purpose, actorID, redirect string) (Start, error) {
+	return s.beginFor(ctx, c, purpose, actorID, redirect, "")
+}
+
+// beginFor is begin for the sign-in of a device (deviceSignInID "" = none).
+func (s *Service) beginFor(ctx context.Context, c Connection, purpose, actorID, redirect, deviceSignInID string) (Start, error) {
 	state, err := auth.NewOpaqueToken()
 	if err != nil {
 		return Start{}, err
@@ -189,7 +196,7 @@ func (s *Service) begin(ctx context.Context, c Connection, purpose, actorID, red
 	}
 	now := s.now()
 	st := LoginState{StateHash: hashToken(state), BindingHash: hashToken(binding), OrgID: c.OrgID, ConnectionID: c.ID,
-		Purpose: purpose, RedirectTo: validRedirect(redirect), ActorUserID: actorID, ConfigVersion: c.ConfigVersion,
+		Purpose: purpose, RedirectTo: validRedirect(redirect), ActorUserID: actorID, DeviceSignInID: deviceSignInID, ConfigVersion: c.ConfigVersion,
 		CreatedAt: now, ExpiresAt: now.Add(s.cfg.LoginTTL)}
 	var target string
 	switch c.Protocol {
@@ -245,7 +252,13 @@ func (s *Service) failure(ctx context.Context, st *LoginState, c *Connection, co
 		if rerr := s.store.RecordTest(ctx, connID, st.ConfigVersion, false, truncate(code+": "+msg, 500), map[string]any{"email": email}, s.now()); rerr != nil {
 			s.log.Warn("cannot record SSO test result", "err", rerr)
 		}
+		if st.DeviceSignInID != "" {
+			return Outcome{Device: deviceFailure(code, true)}
+		}
 		return Outcome{Redirect: "/settings/sso?sso_test=failed"}
+	}
+	if st != nil && st.DeviceSignInID != "" {
+		return Outcome{Device: deviceFailure(code, false)}
 	}
 	return Outcome{Redirect: "/login?sso_error=" + code}
 }
@@ -425,24 +438,46 @@ func (s *Service) finish(ctx context.Context, c Connection, st LoginState, id Id
 	if err != nil {
 		return s.failure(ctx, &st, &c, code, err, meta, id.Email)
 	}
+	if st.DeviceSignInID != "" {
+		return s.grantDevice(ctx, c, st, id, u, jit, meta)
+	}
+	res, code, err := s.startSession(ctx, c, u, id, sessionStart{jit: jit, idpInitiated: st.IdPInitiated}, meta)
+	if err != nil {
+		return s.failure(ctx, &st, &c, code, err, meta, id.Email)
+	}
+	return Outcome{Redirect: st.RedirectTo, Session: &res}
+}
+
+// sessionStart is how a session came about.
+type sessionStart struct {
+	jit, idpInitiated bool
+	deviceName        string // "" = a browser
+}
+
+// maxStoredIDToken bounds the ID token kept for single logout.
+const maxStoredIDToken = 16 << 10
+
+// startSession creates the session of a verified identity and records the session of the identity provider. On failure it also returns an ErrCode….
+func (s *Service) startSession(ctx context.Context, c Connection, u auth.User, id Identity, how sessionStart, meta auth.ClientMeta) (auth.LoginResult, string, error) {
 	method := auth.MethodOIDC
 	if c.Protocol == ProtocolSAML {
 		method = auth.MethodSAML
 	}
-	res, err := s.auth.StartExternalSession(ctx, u, auth.SessionBinding{Method: method, OrgID: c.OrgID, ConnectionID: c.ID, MaxAge: c.SessionMaxAge}, meta)
+	res, err := s.auth.StartExternalSession(ctx, u, auth.SessionBinding{Method: method, OrgID: c.OrgID, ConnectionID: c.ID, MaxAge: c.SessionMaxAge,
+		DeviceName: how.deviceName}, meta)
 	if err != nil {
 		code := ErrCodeUnavailable
 		if errors.Is(err, auth.ErrUnauthenticated) {
 			code = ErrCodeAccountDisabled
 		}
-		return s.failure(ctx, &st, &c, code, err, meta, id.Email)
+		return auth.LoginResult{}, code, err
 	}
 	// Record the IdP session for single logout; without it an IdP LogoutRequest could not end this session, so the
 	// sign-in fails closed.
 	link := SSOSession{SessionID: res.Session.ID, ConnectionID: c.ID, OrgID: c.OrgID, UserID: u.ID, Subject: truncate(id.Subject, 1024),
 		NameIDFormat: truncate(id.NameIDFormat, 256), NameQualifier: truncate(id.NameQualifier, 1024),
 		SPNameQualifier: truncate(id.SPNameQualifier, 1024), SessionIndex: truncate(id.SessionIndex, 1024), CreatedAt: s.now()}
-	if id.IDToken != "" && len(id.IDToken) <= 16<<10 {
+	if id.IDToken != "" && len(id.IDToken) <= maxStoredIDToken {
 		if sealed, err := s.cfg.SecretBox.Seal([]byte(id.IDToken), idTokenAAD(res.Session.ID)); err == nil {
 			link.IDTokenEnc = sealed
 		}
@@ -451,11 +486,14 @@ func (s *Service) finish(ctx context.Context, c Connection, st LoginState, id Id
 		if rerr := s.users.RevokeSession(ctx, u.ID, res.Session.ID, s.now()); rerr != nil {
 			s.log.Error("cannot revoke a session without IdP session record", "session_id", res.Session.ID, "err", rerr)
 		}
-		return s.failure(ctx, &st, &c, ErrCodeUnavailable, fmt.Errorf("cannot record the IdP session: %w", err), meta, id.Email)
+		return auth.LoginResult{}, ErrCodeUnavailable, fmt.Errorf("cannot record the IdP session: %w", err)
 	}
-	s.audit(ctx, c.OrgID, u.ID, u.Email, meta.IP, "sso.login", "session", res.Session.ID, map[string]any{"protocol": c.Protocol,
-		"connection_id": c.ID, "subject": truncate(id.Subject, 256), "jit": jit, "idp_initiated": st.IdPInitiated})
-	return Outcome{Redirect: st.RedirectTo, Session: &res}
+	details := map[string]any{"protocol": c.Protocol, "connection_id": c.ID, "subject": truncate(id.Subject, 256), "jit": how.jit, "idp_initiated": how.idpInitiated}
+	if how.deviceName != "" {
+		details["kind"], details["device_name"] = string(auth.SessionDevice), how.deviceName
+	}
+	s.audit(ctx, c.OrgID, u.ID, u.Email, meta.IP, "sso.login", "session", res.Session.ID, details)
+	return res, "", nil
 }
 
 // checkIdentity applies the identity requirements shared by sign-in and test: an e-mail address, verified when
@@ -627,5 +665,8 @@ func (s *Service) finishTest(ctx context.Context, c Connection, st LoginState, i
 		return s.failure(ctx, &st, &c, ErrCodeUnavailable, err, meta, email)
 	}
 	s.audit(ctx, c.OrgID, st.ActorUserID, "", meta.IP, "sso.connection.test_login", "sso_connection", c.ID, map[string]any{"ok": true, "email": email})
+	if st.DeviceSignInID != "" {
+		return Outcome{Device: &DevicePage{Link: appLink("test", "ok"), Test: true}}
+	}
 	return Outcome{Redirect: "/settings/sso?sso_test=ok"}
 }

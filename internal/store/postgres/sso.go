@@ -464,13 +464,13 @@ func (s *SSOStore) ReplaceRoleMappings(ctx context.Context, orgID, connectionID 
 // ---- login states & replay cache ----
 
 const stateCols = `id::text, state_hash, binding_hash, org_id::text, connection_id::text, purpose, idp_initiated, nonce, pkce_verifier,
-	saml_request_id, redirect_to, coalesce(actor_user_id::text, ''), config_version, result::text, created_at, expires_at, consumed_at`
+	saml_request_id, redirect_to, coalesce(actor_user_id::text, ''), coalesce(device_sign_in_id::text, ''), config_version, result::text, created_at, expires_at, consumed_at`
 
 func scanState(row pgx.Row) (sso.LoginState, error) {
 	var st sso.LoginState
 	var result *string
 	err := row.Scan(&st.ID, &st.StateHash, &st.BindingHash, &st.OrgID, &st.ConnectionID, &st.Purpose, &st.IdPInitiated, &st.Nonce,
-		&st.PKCEVerifier, &st.SAMLRequestID, &st.RedirectTo, &st.ActorUserID, &st.ConfigVersion, &result, &st.CreatedAt, &st.ExpiresAt, &st.ConsumedAt)
+		&st.PKCEVerifier, &st.SAMLRequestID, &st.RedirectTo, &st.ActorUserID, &st.DeviceSignInID, &st.ConfigVersion, &result, &st.CreatedAt, &st.ExpiresAt, &st.ConsumedAt)
 	if err != nil {
 		return st, mapErr(err)
 	}
@@ -496,10 +496,10 @@ func (s *SSOStore) CreateLoginState(ctx context.Context, st *sso.LoginState) err
 	}
 	st.CreatedAt = ts(st.CreatedAt)
 	return mapErr(s.pool.QueryRow(ctx, `INSERT INTO sso_login_states (state_hash, binding_hash, org_id, connection_id, purpose, idp_initiated,
-			nonce, pkce_verifier, saml_request_id, redirect_to, actor_user_id, config_version, result, created_at, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::uuid, $12, $13::jsonb, $14, $15) RETURNING id::text`,
+			nonce, pkce_verifier, saml_request_id, redirect_to, actor_user_id, config_version, result, created_at, expires_at, device_sign_in_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::uuid, $12, $13::jsonb, $14, $15, $16::uuid) RETURNING id::text`,
 		st.StateHash, st.BindingHash, st.OrgID, st.ConnectionID, st.Purpose, st.IdPInitiated, st.Nonce, st.PKCEVerifier, st.SAMLRequestID,
-		st.RedirectTo, nullID(st.ActorUserID), st.ConfigVersion, result, st.CreatedAt, st.ExpiresAt).Scan(&st.ID))
+		st.RedirectTo, nullID(st.ActorUserID), st.ConfigVersion, result, st.CreatedAt, st.ExpiresAt, nullID(st.DeviceSignInID)).Scan(&st.ID))
 }
 
 func (s *SSOStore) GetLoginState(ctx context.Context, hash []byte, now time.Time) (sso.LoginState, error) {
@@ -524,6 +524,69 @@ func (s *SSOStore) ConsumeLoginState(ctx context.Context, hash []byte, now time.
 		WHERE state_hash = $1 AND consumed_at IS NULL AND expires_at > $2 RETURNING `+stateCols, hash, now))
 }
 
+// ---- sign-ins of a device ----
+
+const deviceSignInCols = `id::text, purpose, org_id::text, connection_id::text, config_version, coalesce(actor_user_id::text, ''), device_name,
+	challenge, ticket_hash, code_hash, coalesce(user_id::text, ''), result::text, id_token_enc, jit, created_at, expires_at`
+
+func scanDeviceSignIn(row pgx.Row) (sso.DeviceSignIn, error) {
+	var d sso.DeviceSignIn
+	var result *string
+	if err := row.Scan(&d.ID, &d.Purpose, &d.OrgID, &d.ConnectionID, &d.ConfigVersion, &d.ActorUserID, &d.DeviceName, &d.Challenge, &d.TicketHash,
+		&d.CodeHash, &d.UserID, &result, &d.IDTokenEnc, &d.JIT, &d.CreatedAt, &d.ExpiresAt); err != nil {
+		return d, mapErr(err)
+	}
+	if result != nil {
+		d.Result = &sso.Identity{}
+		if err := json.Unmarshal([]byte(*result), d.Result); err != nil {
+			return d, err
+		}
+	}
+	return d, nil
+}
+
+func (s *SSOStore) CreateDeviceSignIn(ctx context.Context, d *sso.DeviceSignIn) error {
+	challenge := d.Challenge
+	if challenge == nil {
+		challenge = []byte{}
+	}
+	d.CreatedAt = ts(d.CreatedAt)
+	return mapErr(s.pool.QueryRow(ctx, `INSERT INTO sso_device_sign_ins (purpose, org_id, connection_id, config_version, actor_user_id, device_name,
+			challenge, ticket_hash, created_at, expires_at)
+		VALUES ($1, $2, $3, $4, $5::uuid, $6, $7, $8, $9, $10) RETURNING id::text`,
+		d.Purpose, d.OrgID, d.ConnectionID, d.ConfigVersion, nullID(d.ActorUserID), d.DeviceName, challenge, d.TicketHash, d.CreatedAt, d.ExpiresAt).Scan(&d.ID))
+}
+
+func (s *SSOStore) BeginDeviceSignIn(ctx context.Context, ticketHash []byte, now, expires time.Time) (sso.DeviceSignIn, error) {
+	return scanDeviceSignIn(s.pool.QueryRow(ctx, `UPDATE sso_device_sign_ins SET ticket_hash = NULL, expires_at = $3
+		WHERE ticket_hash = $1 AND expires_at > $2 RETURNING `+deviceSignInCols, ticketHash, now, expires))
+}
+
+func (s *SSOStore) GetDeviceSignIn(ctx context.Context, id string, now time.Time) (sso.DeviceSignIn, error) {
+	if !validID(id) {
+		return sso.DeviceSignIn{}, auth.ErrNotFound
+	}
+	return scanDeviceSignIn(s.pool.QueryRow(ctx, `SELECT `+deviceSignInCols+` FROM sso_device_sign_ins WHERE id = $1 AND expires_at > $2`, id, now))
+}
+
+func (s *SSOStore) GrantDeviceSignIn(ctx context.Context, d sso.DeviceSignIn, now time.Time) error {
+	if !validID(d.ID) {
+		return auth.ErrNotFound
+	}
+	result, err := json.Marshal(d.Result)
+	if err != nil {
+		return err
+	}
+	return affected(s.pool.Exec(ctx, `UPDATE sso_device_sign_ins SET code_hash = $2, user_id = $3::uuid, result = $4::jsonb, id_token_enc = $5, jit = $6, expires_at = $7
+		WHERE id = $1 AND ticket_hash IS NULL AND code_hash IS NULL AND expires_at > $8`,
+		d.ID, d.CodeHash, d.UserID, string(result), d.IDTokenEnc, d.JIT, d.ExpiresAt, now))
+}
+
+func (s *SSOStore) TakeDeviceSignIn(ctx context.Context, codeHash []byte, now time.Time) (sso.DeviceSignIn, error) {
+	return scanDeviceSignIn(s.pool.QueryRow(ctx, `DELETE FROM sso_device_sign_ins WHERE code_hash = $1 AND expires_at > $2 RETURNING `+deviceSignInCols,
+		codeHash, now))
+}
+
 func (s *SSOStore) RecordAssertion(ctx context.Context, connectionID, assertionID string, expires time.Time) (bool, error) {
 	if !validID(connectionID) {
 		return false, auth.ErrNotFound
@@ -540,6 +603,9 @@ func (s *SSOStore) RecordAssertion(ctx context.Context, connectionID, assertionI
 
 func (s *SSOStore) Cleanup(ctx context.Context, now time.Time) error {
 	if _, err := s.pool.Exec(ctx, `DELETE FROM sso_login_states WHERE expires_at < $1`, now.Add(-time.Hour)); err != nil {
+		return err
+	}
+	if _, err := s.pool.Exec(ctx, `DELETE FROM sso_device_sign_ins WHERE expires_at < $1`, now); err != nil {
 		return err
 	}
 	if _, err := s.pool.Exec(ctx, `DELETE FROM sso_saml_assertions WHERE expires_at < $1`, now); err != nil {

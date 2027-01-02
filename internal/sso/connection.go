@@ -91,7 +91,7 @@ var errNoConnection = notFound("single sign-on is not configured")
 
 // ListConnections returns the organization's connections, the default connection first (admin+).
 func (s *Service) ListConnections(ctx context.Context, p *auth.Principal) ([]Connection, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gateRead(p, auth.RoleAdmin); err != nil {
 		return nil, err
 	}
 	cs, err := s.store.ListConnections(ctx, p.OrgID)
@@ -104,9 +104,21 @@ func (s *Service) ListConnections(ctx context.Context, p *auth.Principal) ([]Con
 // GetConnection returns connection id of the organization, id "" = the default connection (admin+);
 // auth.ErrNotFound when there is none.
 func (s *Service) GetConnection(ctx context.Context, p *auth.Principal, id string) (Connection, error) {
+	if err := s.gateRead(p, auth.RoleAdmin); err != nil {
+		return Connection{}, err
+	}
+	return s.loadConnection(ctx, p, id)
+}
+
+// connectionToChange is GetConnection for somebody who will change or test it.
+func (s *Service) connectionToChange(ctx context.Context, p *auth.Principal, id string) (Connection, error) {
 	if err := s.gate(p, auth.RoleAdmin); err != nil {
 		return Connection{}, err
 	}
+	return s.loadConnection(ctx, p, id)
+}
+
+func (s *Service) loadConnection(ctx context.Context, p *auth.Principal, id string) (Connection, error) {
 	c, err := s.store.GetConnection(ctx, p.OrgID, id)
 	if err != nil {
 		if errors.Is(err, auth.ErrNotFound) {
@@ -165,7 +177,7 @@ func (s *Service) CreateConnection(ctx context.Context, p *auth.Principal, in Co
 // UpdateConnection replaces the settings of a connection (admin+). Every save increases the configuration version,
 // so enforcement needs a new successful test after a change.
 func (s *Service) UpdateConnection(ctx context.Context, p *auth.Principal, id string, in ConnectionInput, meta auth.ClientMeta) (Connection, error) {
-	existing, err := s.GetConnection(ctx, p, id)
+	existing, err := s.connectionToChange(ctx, p, id)
 	if err != nil {
 		return Connection{}, err
 	}
@@ -387,7 +399,7 @@ func (s *Service) applySAML(ctx context.Context, c *Connection, existing Connect
 // DeleteConnection removes a connection (admin+). Its sessions end (sessions.sso_connection_id cascades; the
 // session policy refuses them as well); its domains route to the default connection again.
 func (s *Service) DeleteConnection(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) error {
-	c, err := s.GetConnection(ctx, p, id)
+	c, err := s.connectionToChange(ctx, p, id)
 	if err != nil {
 		return err
 	}
@@ -418,7 +430,7 @@ func (s *Service) DeleteConnection(ctx context.Context, p *auth.Principal, id st
 
 // TestConnection runs the server-side checks of a connection (admin+): discovery/JWKS or metadata/certificates.
 func (s *Service) TestConnection(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) ([]Check, error) {
-	c, err := s.GetConnection(ctx, p, id)
+	c, err := s.connectionToChange(ctx, p, id)
 	if err != nil {
 		return nil, err
 	}
@@ -440,12 +452,21 @@ func (s *Service) TestConnection(ctx context.Context, p *auth.Principal, id stri
 // StartTest starts a test sign-in of a connection's current settings (admin+; also for a disabled connection).
 // The result is stored on the connection; no user, membership or session is created.
 func (s *Service) StartTest(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) (Start, error) {
-	c, err := s.GetConnection(ctx, p, id)
+	c, err := s.connectionToChange(ctx, p, id)
 	if err != nil {
 		return Start{}, err
 	}
 	if !s.Available() {
 		return Start{}, errUnavailableNoURL
+	}
+	if p.DeviceName != "" { // its browser is another one than the client, and gets the cookie from BeginDevice
+		d, err := s.startDevice(ctx, DeviceSignIn{Purpose: PurposeTest, OrgID: c.OrgID, ConnectionID: c.ID, ConfigVersion: c.ConfigVersion,
+			ActorUserID: p.UserID, DeviceName: p.DeviceName})
+		if err != nil {
+			return Start{}, err
+		}
+		s.auth.Audit(ctx, p, meta, "sso.connection.test_start", "sso_connection", c.ID, nil)
+		return Start{URL: d.URL, Expires: d.Expires}, nil
 	}
 	st, err := s.begin(ctx, c, PurposeTest, p.UserID, "/settings/sso")
 	if err != nil {
@@ -562,7 +583,7 @@ func (s *Service) checkMappingScope(ctx context.Context, p *auth.Principal, conn
 
 // ListRoleMappings returns the group → role mappings of a connection, connectionID "" = organization-wide (admin+).
 func (s *Service) ListRoleMappings(ctx context.Context, p *auth.Principal, connectionID string) ([]RoleMapping, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gateRead(p, auth.RoleAdmin); err != nil {
 		return nil, err
 	}
 	if err := s.checkMappingScope(ctx, p, connectionID); err != nil {

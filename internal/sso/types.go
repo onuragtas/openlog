@@ -224,11 +224,33 @@ type LoginState struct {
 	SAMLRequestID string
 	RedirectTo    string
 	ActorUserID   string
+	// DeviceSignInID is the DeviceSignIn this browser part belongs to ("" = a sign-in in a browser).
+	DeviceSignInID string
+	ConfigVersion  int
+	Result         *Identity
+	CreatedAt      time.Time
+	ExpiresAt      time.Time
+	ConsumedAt     *time.Time
+}
+
+// DeviceSignIn is a single sign-on that an app on a device started (device.go).
+type DeviceSignIn struct {
+	ID            string
+	Purpose       string // PurposeLogin or PurposeTest
+	OrgID         string
+	ConnectionID  string
 	ConfigVersion int
+	ActorUserID   string // who runs a test
+	DeviceName    string
+	Challenge     []byte // SHA-256 of the app's secret; empty for a test
+	TicketHash    []byte // nil once the browser has used it
+	CodeHash      []byte // nil until the identity provider has answered
+	UserID        string
 	Result        *Identity
+	IDTokenEnc    []byte
+	JIT           bool
 	CreatedAt     time.Time
 	ExpiresAt     time.Time
-	ConsumedAt    *time.Time
 }
 
 // OrgPolicy is what the session policy needs to know about an organization on every request.
@@ -365,9 +387,21 @@ type Store interface {
 	SetLoginResult(ctx context.Context, id string, result Identity, now time.Time) error
 	// ConsumeLoginState marks an unconsumed, unexpired state consumed and returns it; ErrNotFound otherwise.
 	ConsumeLoginState(ctx context.Context, stateHash []byte, now time.Time) (LoginState, error)
+
+	CreateDeviceSignIn(ctx context.Context, d *DeviceSignIn) error
+	// BeginDeviceSignIn uses up the ticket of an unexpired sign-in, which then ends at expires; ErrNotFound otherwise.
+	BeginDeviceSignIn(ctx context.Context, ticketHash []byte, now, expires time.Time) (DeviceSignIn, error)
+	// GetDeviceSignIn returns an unexpired sign-in.
+	GetDeviceSignIn(ctx context.Context, id string, now time.Time) (DeviceSignIn, error)
+	// GrantDeviceSignIn stores the code and who signed in (CodeHash, UserID, Result, IDTokenEnc, JIT, ExpiresAt of d) on a sign-in
+	// that has begun and has no code yet; ErrNotFound otherwise.
+	GrantDeviceSignIn(ctx context.Context, d DeviceSignIn, now time.Time) error
+	// TakeDeviceSignIn deletes the unexpired sign-in with this code and returns it; ErrNotFound otherwise.
+	TakeDeviceSignIn(ctx context.Context, codeHash []byte, now time.Time) (DeviceSignIn, error)
+
 	// RecordAssertion stores a SAML assertion id; fresh=false when it was seen before (replay).
 	RecordAssertion(ctx context.Context, connectionID, assertionID string, expires time.Time) (fresh bool, err error)
-	// Cleanup deletes expired login states, assertion ids and domain e-mail tokens.
+	// Cleanup deletes expired login states, device sign-ins, assertion ids and domain e-mail tokens.
 	Cleanup(ctx context.Context, now time.Time) error
 
 	CreateSCIMToken(ctx context.Context, t *SCIMToken) error

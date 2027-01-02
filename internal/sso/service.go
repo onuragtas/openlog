@@ -175,8 +175,14 @@ var errUnavailableNoURL = &auth.Error{Code: auth.CodeFailedPrecondition,
 // gate requires a signed-in user in an organization with at least role min. Single
 // sign-on decides how people sign in, so it is user-only whatever an API key's role
 // is; the decision itself is auth.Allow (internal/auth/roles.go).
+// A device session needs a step-up (D-181, D-202).
 func (s *Service) gate(p *auth.Principal, min auth.Role) error {
-	return auth.Allow(p, auth.Permission{Min: min, UserOnly: true})
+	return auth.Allow(p, auth.Permission{Min: min, UserOnly: true, StepUp: true})
+}
+
+// gateRead is gate for looking at the settings, which hold no secrets: a device does that without a step-up. API keys are still refused.
+func (s *Service) gateRead(p *auth.Principal, min auth.Role) error {
+	return auth.Allow(p, auth.Permission{Min: min, UserOnly: !p.IsUser()})
 }
 
 // ---- helpers ----

@@ -59,6 +59,8 @@ type client struct {
 	csrf   string
 	bearer string
 	org    string
+	// support is the support session of an operator.
+	support string
 }
 
 func (c *client) do(method, path string, body any) *httptest.ResponseRecorder {
@@ -83,6 +85,9 @@ func (c *client) do(method, path string, body any) *httptest.ResponseRecorder {
 	}
 	if c.org != "" {
 		req.Header.Set(auth.HeaderOrg, c.org)
+	}
+	if c.support != "" {
+		req.Header.Set(HeaderSupportSession, c.support)
 	}
 	rec := httptest.NewRecorder()
 	c.h.ServeHTTP(rec, req)

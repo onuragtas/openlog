@@ -354,6 +354,18 @@ func (s *Service) Login(ctx context.Context, email, password string, meta Client
 // MaxDeviceNameLen bounds the label a device chooses for itself (migration 0102).
 const MaxDeviceNameLen = 100
 
+// CleanDeviceName checks the label a device gives itself.
+func CleanDeviceName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", invalid("device_name is required")
+	}
+	if len(name) > MaxDeviceNameLen {
+		return "", invalid("device_name must be at most %d characters", MaxDeviceNameLen)
+	}
+	return name, nil
+}
+
 // LoginDevice signs in and returns a session the caller holds as a bearer token instead of a cookie: the
 // mobile console (docs/plan/11-mobile-console.md §3.2). Everything a password sign-in checks is checked here
 // too -- the rate limit, the disabled user, single sign-on enforcement -- because this is the same sign-in
@@ -362,12 +374,9 @@ const MaxDeviceNameLen = 100
 // deviceName is required: it is the only thing that tells one row of the person's session list from another,
 // and "sign this one out" is useless when every row reads the same.
 func (s *Service) LoginDevice(ctx context.Context, email, password, deviceName string, meta ClientMeta) (LoginResult, error) {
-	deviceName = strings.TrimSpace(deviceName)
-	if deviceName == "" {
-		return LoginResult{}, invalid("device_name is required")
-	}
-	if len(deviceName) > MaxDeviceNameLen {
-		return LoginResult{}, invalid("device_name must be at most %d characters", MaxDeviceNameLen)
+	deviceName, err := CleanDeviceName(deviceName)
+	if err != nil {
+		return LoginResult{}, err
 	}
 	return s.login(ctx, email, password, meta, SessionDevice, deviceName)
 }
@@ -419,6 +428,11 @@ func (s *Service) startSession(ctx context.Context, u User, meta ClientMeta, now
 }
 
 func (s *Service) startSessionOfKind(ctx context.Context, u User, meta ClientMeta, now time.Time, kind SessionKind, deviceName string) (LoginResult, error) {
+	return s.startSessionWith(ctx, u, meta, now, kind, deviceName, nil)
+}
+
+// startSessionWith lets change set what a single sign-on adds before the session is stored (nil: nothing).
+func (s *Service) startSessionWith(ctx context.Context, u User, meta ClientMeta, now time.Time, kind SessionKind, deviceName string, change func(*Session)) (LoginResult, error) {
 	var token string
 	var err error
 	if kind == SessionDevice {
@@ -448,6 +462,9 @@ func (s *Service) startSessionOfKind(ctx context.Context, u User, meta ClientMet
 		CreatedAt: now, LastSeenAt: now, ExpiresAt: now.Add(ttl),
 		IP: meta.IP, UserAgent: truncate(meta.UserAgent, 256),
 		Kind: kind, DeviceName: deviceName,
+	}
+	if change != nil {
+		change(&sess)
 	}
 	if err := s.store.CreateSession(ctx, &sess); err != nil {
 		return LoginResult{}, s.fail(err)

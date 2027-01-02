@@ -15,8 +15,8 @@ import (
 // UserOnly action. For those with Permission.StepUp the person can prove themselves again, with the password and the second factor if they
 // have one, and the session may do them for ElevationTTL. The token alone never gets there, and neither does an API key.
 //
-// Somebody without a password has no device session to begin with (sign-in on a device takes one), and one whose password was taken away
-// since cannot be elevated: their proof is at the identity provider, which only a browser reaches.
+// Somebody without a password signed the device in with single sign-on (internal/sso/device.go) and cannot be elevated: the identity provider
+// usually answers for a browser that is still signed in, which proves nothing about who holds the phone now.
 
 // ElevationTTL is how long a device session is elevated. Using it does not prolong it.
 const ElevationTTL = 10 * time.Minute

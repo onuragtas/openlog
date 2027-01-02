@@ -20,6 +20,8 @@ type SessionBinding struct {
 	ConnectionID string
 	// MaxAge shortens the session lifetime below OPENLOG_SESSION_TTL (re-authentication); 0 = TTL only.
 	MaxAge time.Duration
+	// DeviceName makes it the session of a device, held as a bearer token; "" = a browser.
+	DeviceName string
 }
 
 // SessionPolicy restricts the organizations a session may act in (implemented by internal/sso). It is consulted
@@ -78,32 +80,23 @@ func (s *Service) StartExternalSession(ctx context.Context, u User, b SessionBin
 		return LoginResult{}, unauthenticated("this account is disabled")
 	}
 	now := s.now()
-	token, err := newOpaqueToken()
+	kind := SessionBrowser
+	if b.DeviceName != "" {
+		kind = SessionDevice
+	}
+	res, err := s.startSessionWith(ctx, u, meta, now, kind, b.DeviceName, func(sess *Session) {
+		if b.MaxAge > 0 && now.Add(b.MaxAge).Before(sess.ExpiresAt) {
+			sess.ExpiresAt = now.Add(b.MaxAge)
+		}
+		sess.AuthMethod, sess.OrgID, sess.ConnectionID = b.Method, b.OrgID, b.ConnectionID
+	})
 	if err != nil {
 		return LoginResult{}, err
-	}
-	csrf, err := newOpaqueToken()
-	if err != nil {
-		return LoginResult{}, err
-	}
-	expires := now.Add(s.cfg.SessionTTL)
-	if b.MaxAge > 0 && now.Add(b.MaxAge).Before(expires) {
-		expires = now.Add(b.MaxAge)
-	}
-	sess := Session{
-		UserID: u.ID, TokenHash: HashSecret(token), CSRFToken: csrf,
-		CreatedAt: now, LastSeenAt: now, ExpiresAt: expires,
-		IP: meta.IP, UserAgent: truncate(meta.UserAgent, 256),
-		AuthMethod: b.Method, OrgID: b.OrgID, ConnectionID: b.ConnectionID,
-	}
-	if err := s.store.CreateSession(ctx, &sess); err != nil {
-		return LoginResult{}, s.fail(err)
 	}
 	if err := s.store.SetUserLastLogin(ctx, u.ID, now); err != nil {
 		s.log.Warn("cannot update last_login_at", "err", err)
 	}
-	u.PasswordHash = ""
-	return LoginResult{Token: token, Session: sess, User: u}, nil
+	return res, nil
 }
 
 // NewOpaqueToken returns a random URL-safe token (32 bytes).

@@ -63,7 +63,7 @@ func (s *Service) CreateSCIMToken(ctx context.Context, p *auth.Principal, name s
 
 // ListSCIMTokens lists the organization's SCIM tokens (admin+).
 func (s *Service) ListSCIMTokens(ctx context.Context, p *auth.Principal) ([]SCIMToken, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gateRead(p, auth.RoleAdmin); err != nil {
 		return nil, err
 	}
 	ts, err := s.store.ListSCIMTokens(ctx, p.OrgID)

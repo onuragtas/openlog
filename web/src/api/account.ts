@@ -189,7 +189,8 @@ export async function lookupInvitation(token: string): Promise<InvitationLookup>
 }
 
 export async function acceptInvitation(token: string, password: string, name: string, code?: string): Promise<Me> {
-  return remember(unwrap(await api.POST("/api/v1/invitations/accept", { body: { token, password, name, ...(code ? { code } : {}) } })));
+  // Without device_name the answer is that of a browser.
+  return remember(unwrap(await api.POST("/api/v1/invitations/accept", { body: { token, password, name, ...(code ? { code } : {}) } })) as Me);
 }
 
 /** Creates an ingest key. With `key`, that value is imported (response `key` is null). */

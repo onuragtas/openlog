@@ -591,9 +591,18 @@ func (s *Server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 		Password string `json:"password"`
 		Name     string `json:"name"`
 		Code     string `json:"code"` // an existing user with a second factor
+		// DeviceName asks for the session of a device (the answer of POST /auth/device) instead of a cookie.
+		DeviceName string `json:"device_name"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		return err
+	}
+	if strings.TrimSpace(in.DeviceName) != "" {
+		res, _, err := s.accounts.AcceptInvitationOnDevice(r.Context(), in.Token, in.Password, in.Name, in.Code, in.DeviceName, s.accounts.Meta(r))
+		if err != nil {
+			return err
+		}
+		return s.startDeviceSession(w, r, res)
 	}
 	meta, browser, err := s.accounts.BrowserMeta(r)
 	if err != nil {

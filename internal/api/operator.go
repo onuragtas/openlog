@@ -128,13 +128,13 @@ func (s *Server) operatorRoutes(mux *http.ServeMux) {
 	}
 	super := func(pattern string, h usageFunc) {
 		guarded(pattern, func(p *auth.Principal) *apiError {
-			if !s.isSuperadmin(p) {
+			if !s.operatorAddress(p) {
 				return notOperator
 			}
-			return nil
+			return authorizeOperator(p)
 		}, h)
 	}
-	// Allowing the scanner and the reviewer, and the list to find the organization in, are also for the phone of an operator after a step-up (D-181).
+	// The scanner and the reviewer have an action of their own in the matrix (D-181, D-184).
 	scannerPermission := func(pattern string, h usageFunc) {
 		guarded(pattern, func(p *auth.Principal) *apiError {
 			if !s.operatorAddress(p) {
@@ -224,8 +224,7 @@ func (s *Server) decodeReason(r *http.Request) (string, error) {
 // ---- operator ----
 
 func (s *Server) operatorMe(w http.ResponseWriter, _ *http.Request, p *auth.Principal) error {
-	writeJSON(w, http.StatusOK, map[string]any{"operator": s.isSuperadmin(p), "saas_mode": s.saas.d.SaaS,
-		// What a phone offers, which is not the operator console.
+	writeJSON(w, http.StatusOK, map[string]any{"operator": s.operatorAddress(p) && mayOperateWithStepUp(p), "saas_mode": s.saas.d.SaaS,
 		"scanner_permission": s.operatorAddress(p) && allowedWithStepUp(p, auth.ActOperateScannerPermission)})
 	return nil
 }

@@ -109,7 +109,7 @@ func (s *Service) AddDomain(ctx context.Context, p *auth.Principal, domain strin
 
 // ListDomains lists the organization's domains (admin+).
 func (s *Service) ListDomains(ctx context.Context, p *auth.Principal) ([]Domain, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gateRead(p, auth.RoleAdmin); err != nil {
 		return nil, err
 	}
 	ds, err := s.store.ListDomains(ctx, p.OrgID)

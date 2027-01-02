@@ -40,6 +40,23 @@ func allowedWithStepUp(p *auth.Principal, a auth.Action) bool {
 // an API key, for the operator surfaces that exist only for people.
 func isUser(p *auth.Principal) bool { return auth.Allow(p, auth.Permission{UserOnly: true}) == nil }
 
+// operatorPermission is what every operation of the operator console needs besides the address of an operator (operator.go, D-202): a signed-in
+// person, on a device after a step-up, reading included. It names other people's organizations.
+var operatorPermission = auth.Permission{UserOnly: true, StepUp: true}
+
+func authorizeOperator(p *auth.Principal) *apiError {
+	if err := auth.Allow(p, operatorPermission); err != nil {
+		return denyError(err)
+	}
+	return nil
+}
+
+// mayOperateWithStepUp is allowedWithStepUp for the operator console.
+func mayOperateWithStepUp(p *auth.Principal) bool {
+	err := auth.Allow(p, operatorPermission)
+	return err == nil || errors.Is(err, auth.ErrStepUpRequired)
+}
+
 // authorize refuses the request unless p may perform a.
 func authorize(p *auth.Principal, a auth.Action) *apiError {
 	if err := auth.Authorize(p, a); err != nil {

@@ -67,6 +67,11 @@ func (s *Server) ssoRoutes(mux *http.ServeMux) {
 
 	public("POST /api/v1/auth/sso/discover", s.ssoDiscover)
 	public("POST /api/v1/auth/sso/start", s.ssoStart)
+	// An app on a device (D-202).
+	public("POST /api/v1/auth/sso/device/start", s.ssoDeviceStart)
+	public("POST /api/v1/auth/sso/device", s.ssoDeviceExchange)
+	public("GET /api/v1/sso/device/begin", s.ssoDeviceBegin)
+	public("GET /api/v1/sso/device/signed-out", s.ssoDeviceSignedOut)
 	public("GET /api/v1/sso/oidc/callback", s.ssoOIDCCallback)
 	public("GET /api/v1/sso/oidc/logout/callback", s.ssoOIDCLogoutCallback)
 	public("GET /api/v1/sso/saml/{connection_id}/metadata", s.ssoSAMLMetadata)
@@ -425,7 +430,9 @@ func (s *Server) ssoStartTest(w http.ResponseWriter, r *http.Request, p *auth.Pr
 	if err != nil {
 		return err
 	}
-	http.SetCookie(w, s.sso.BindingCookie(st))
+	if st.Binding != "" { // not for a device, see sso.Service.BeginDevice
+		http.SetCookie(w, s.sso.BindingCookie(st))
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"redirect_url": st.URL})
 	return nil
 }
@@ -720,6 +727,73 @@ func (s *Server) ssoStart(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// ssoDeviceStart is ssoStart for an app: the answer is an address for the system's authentication browser.
+func (s *Server) ssoDeviceStart(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Email         string `json:"email"`
+		CodeChallenge string `json:"code_challenge"`
+		DeviceName    string `json:"device_name"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		return err
+	}
+	st, err := s.sso.StartDeviceLogin(r.Context(), in.Email, in.CodeChallenge, in.DeviceName, s.accounts.Meta(r))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"url": st.URL, "expires_at": formatTime(st.Expires)})
+	return nil
+}
+
+// ssoDeviceBegin is the first thing that browser opens.
+func (s *Server) ssoDeviceBegin(w http.ResponseWriter, r *http.Request) error {
+	st, page := s.sso.BeginDevice(r.Context(), r.URL.Query().Get("ticket"), s.accounts.Meta(r))
+	if page != nil {
+		return s.writeDevicePage(w, r, page)
+	}
+	http.SetCookie(w, s.sso.BindingCookie(st))
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Location", st.URL)
+	w.WriteHeader(http.StatusSeeOther)
+	return nil
+}
+
+// ssoDeviceExchange answers like a sign-in with a password on a device (loginDevice).
+func (s *Server) ssoDeviceExchange(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Code         string `json:"code"`
+		CodeVerifier string `json:"code_verifier"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		return err
+	}
+	res, err := s.sso.ExchangeDeviceCode(r.Context(), in.Code, in.CodeVerifier, s.accounts.Meta(r))
+	if err != nil {
+		return err
+	}
+	return s.startDeviceSession(w, r, res)
+}
+
+func (s *Server) ssoDeviceSignedOut(w http.ResponseWriter, r *http.Request) error {
+	return s.writeDevicePage(w, r, sso.DeviceSignedOutPage())
+}
+
+func (s *Server) writeDevicePage(w http.ResponseWriter, r *http.Request, p *sso.DevicePage) error {
+	b, err := p.HTML(s.accounts.Meta(r).Locale)
+	if err != nil {
+		return err
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Content-Security-Policy", sso.DevicePageCSP)
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(b)
+	return nil
+}
+
 func cookieReader(r *http.Request) func(string) string {
 	return func(name string) string {
 		if c, err := r.Cookie(name); err == nil {
@@ -771,8 +845,7 @@ func (s *Server) ssoLogout(w http.ResponseWriter, r *http.Request, p *auth.Princ
 }
 
 func (s *Server) ssoOIDCLogoutCallback(w http.ResponseWriter, r *http.Request) error {
-	s.ssoRedirect(w, s.sso.OIDCLogoutCallback(r.Context(), r.URL.Query().Get("state")))
-	return nil
+	return s.ssoRedirect(w, r, s.sso.OIDCLogoutCallback(r.Context(), r.URL.Query().Get("state")))
 }
 
 func (s *Server) ssoSAMLSLO(w http.ResponseWriter, r *http.Request) error {
@@ -797,7 +870,7 @@ func (s *Server) ssoSAMLSLO(w http.ResponseWriter, r *http.Request) error {
 		w.Header().Set("Location", o.Redirect)
 		w.WriteHeader(http.StatusSeeOther)
 	default:
-		s.ssoRedirect(w, sso.Outcome{Redirect: o.Redirect})
+		return s.ssoRedirect(w, r, sso.Outcome{Redirect: o.Redirect})
 	}
 	return nil
 }
@@ -863,13 +936,16 @@ func (s *Server) ssoSAMLSOAPLogout(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
-// ssoRedirect applies an sso.Outcome: session cookie, binding cookie removal and a 303 to the UI.
-func (s *Server) ssoRedirect(w http.ResponseWriter, o sso.Outcome) {
+// ssoRedirect applies an sso.Outcome: session cookie, binding cookie removal and a 303 to the UI, or the page that leads back to an app.
+func (s *Server) ssoRedirect(w http.ResponseWriter, r *http.Request, o sso.Outcome) error {
 	if o.Session != nil {
 		http.SetCookie(w, s.accounts.SessionCookie(o.Session.Token, o.Session.Session.ExpiresAt))
 	}
 	if o.ClearCookie != "" {
 		http.SetCookie(w, s.sso.ClearBindingCookie(o.ClearCookie))
+	}
+	if o.Device != nil {
+		return s.writeDevicePage(w, r, o.Device)
 	}
 	target := o.Redirect
 	if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") {
@@ -879,11 +955,11 @@ func (s *Server) ssoRedirect(w http.ResponseWriter, o sso.Outcome) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Location", target)
 	w.WriteHeader(http.StatusSeeOther)
+	return nil
 }
 
 func (s *Server) ssoOIDCCallback(w http.ResponseWriter, r *http.Request) error {
-	s.ssoRedirect(w, s.sso.OIDCCallback(r.Context(), r.URL.Query(), cookieReader(r), s.accounts.Meta(r)))
-	return nil
+	return s.ssoRedirect(w, r, s.sso.OIDCCallback(r.Context(), r.URL.Query(), cookieReader(r), s.accounts.Meta(r)))
 }
 
 func (s *Server) ssoSAMLACS(w http.ResponseWriter, r *http.Request) error {
@@ -891,13 +967,11 @@ func (s *Server) ssoSAMLACS(w http.ResponseWriter, r *http.Request) error {
 	if err := r.ParseForm(); err != nil {
 		return badRequest("invalid form body")
 	}
-	s.ssoRedirect(w, s.sso.SAMLACS(r.Context(), r.PathValue("connection_id"), r.PostForm.Get("SAMLResponse"), r.PostForm.Get("RelayState"), s.accounts.Meta(r)))
-	return nil
+	return s.ssoRedirect(w, r, s.sso.SAMLACS(r.Context(), r.PathValue("connection_id"), r.PostForm.Get("SAMLResponse"), r.PostForm.Get("RelayState"), s.accounts.Meta(r)))
 }
 
 func (s *Server) ssoSAMLComplete(w http.ResponseWriter, r *http.Request) error {
-	s.ssoRedirect(w, s.sso.SAMLComplete(r.Context(), r.URL.Query().Get("state"), cookieReader(r), s.accounts.Meta(r)))
-	return nil
+	return s.ssoRedirect(w, r, s.sso.SAMLComplete(r.Context(), r.URL.Query().Get("state"), cookieReader(r), s.accounts.Meta(r)))
 }
 
 func (s *Server) ssoSAMLMetadata(w http.ResponseWriter, r *http.Request) error {

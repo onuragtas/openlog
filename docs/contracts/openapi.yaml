@@ -7940,6 +7940,94 @@ paths:
         "429": { $ref: "#/components/responses/TooManyRequests" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /api/v1/auth/sso/device/start:
+    post:
+      tags: [sso]
+      operationId: startSSODeviceLogin
+      security: []
+      description: >-
+        Starts a sign-in of an app on a device (api.md "Single sign-on on a device"). The app keeps a random `code_verifier` (43 to 128
+        characters) and sends its SHA-256. `url` is an address of this server with a ticket that works once, within two minutes. The app
+        opens it in the system's authentication browser, which comes back with `openlog://sso?code=...` or `openlog://sso?error=...`.
+        404: the domain has no single sign-on, or the server is older than this.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code_challenge, device_name]
+              properties:
+                email: { type: string }
+                code_challenge: { type: string, minLength: 43, maxLength: 43, description: SHA-256 of the verifier in base64url without padding }
+                device_name: { type: string, maxLength: 100, description: What the person sees on the confirmation page and in their session list }
+      responses:
+        "200":
+          description: Address for the authentication browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SSODeviceStart" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/auth/sso/device:
+    post:
+      tags: [sso]
+      operationId: finishSSODeviceLogin
+      security: []
+      description: >-
+        Exchanges the code of `openlog://sso?code=...` and the verifier for a device session. The code lives for two minutes and is gone
+        after the first try, right or wrong (401). The answer is that of `POST /api/v1/auth/device`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, code_verifier]
+              properties:
+                code: { type: string }
+                code_verifier: { type: string }
+      responses:
+        "201":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, session_id, expires_at, me]
+                properties:
+                  token: { type: string, description: "`olm_...`, shown only here" }
+                  session_id: { type: string }
+                  expires_at: { $ref: "#/components/schemas/Timestamp" }
+                  me: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/sso/device/begin:
+    get:
+      tags: [sso]
+      operationId: beginSSODeviceLogin
+      security: []
+      description: The first address that the authentication browser opens. Uses up the ticket, sets the binding cookie and redirects to the identity provider.
+      parameters:
+        - { name: ticket, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: A page that leads back to the app, because the ticket is not valid or the identity provider cannot be reached }
+        "303": { description: Redirect to the identity provider }
+
+  /api/v1/sso/device/signed-out:
+    get:
+      tags: [sso]
+      operationId: ssoDeviceSignedOut
+      security: []
+      description: Where a single logout started on a device ends. A page that leads back to the app.
+      responses:
+        "200": { description: The page }
+
   /api/v1/auth/sso/session:
     get:
       tags: [sso]
@@ -8150,12 +8238,13 @@ paths:
       tags: [sso]
       operationId: oidcCallback
       security: []
-      description: OIDC redirect URI. Always answers 303 — to the UI path of the sign-in with the session cookie, or to `/login?sso_error=<code>`.
+      description: OIDC redirect URI. Answers 303 — to the UI path of the sign-in with the session cookie, or to `/login?sso_error=<code>`. A sign-in started by an app gets a page with the way back to the app instead.
       parameters:
         - { name: state, in: query, required: true, schema: { type: string } }
         - { name: code, in: query, schema: { type: string } }
         - { name: error, in: query, schema: { type: string } }
       responses:
+        "200": { description: "Sign-in of an app: the page that leads back to it" }
         "303": { description: Redirect to the UI }
 
   /api/v1/sso/saml/{connection_id}/metadata:
@@ -9045,7 +9134,7 @@ paths:
       tags: [organization]
       operationId: acceptInvitation
       security: []
-      description: New users choose a password; existing users must send their current password. Signs in.
+      description: New users choose a password; existing users must send their current password. Signs in, with a cookie or (`device_name`) as a device.
       requestBody:
         required: true
         content:
@@ -9058,12 +9147,28 @@ paths:
                 password: { type: string }
                 name: { type: string }
                 code: { type: string, description: An existing user with two-factor sign-in also sends a code; without one the answer is 403 two_factor_code_required }
+                device_name:
+                  type: string
+                  maxLength: 100
+                  description: Asks for a device session instead of a cookie (201). A server that does not know it answers 200 with a cookie.
       responses:
         "200":
           description: Joined and signed in
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
+        "201":
+          description: Joined, and signed in on a device. The answer of `POST /api/v1/auth/device`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, session_id, expires_at, me]
+                properties:
+                  token: { type: string, description: "`olm_...`, shown only here" }
+                  session_id: { type: string }
+                  expires_at: { $ref: "#/components/schemas/Timestamp" }
+                  me: { $ref: "#/components/schemas/Me" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -11508,7 +11613,7 @@ paths:
     get:
       tags: [operator]
       operationId: getOperatorMe
-      summary: Whether the caller is an openlog operator (superadmin)
+      summary: Whether the caller is an openlog operator (superadmin). Everything else of the console asks a device for a step-up
       responses:
         "200":
           description: Operator flag
@@ -15430,7 +15535,7 @@ components:
       type: object
       required: [operator, saas_mode]
       properties:
-        operator: { type: boolean, description: False for a device session, which has no operator console }
+        operator: { type: boolean, description: "The caller is an operator. A device session also needs a step-up for everything of the console (older servers answer false to a device)" }
         saas_mode: { type: boolean }
         scanner_permission: { type: boolean, description: "The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers." }
 
@@ -19299,6 +19404,12 @@ components:
         mappings: { type: array, items: { $ref: "#/components/schemas/SSORoleMapping" } }
         connection_id: { type: [string, "null"], description: "null = organization-wide" }
 
+    SSODeviceStart:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url: { type: string, description: Address to open in the authentication browser }
+        expires_at: { $ref: "#/components/schemas/Timestamp" }
     SSOSessionInfo:
       type: object
       required: [sso, protocol, connection_id, connection_name, idp_logout]

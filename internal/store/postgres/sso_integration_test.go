@@ -244,3 +244,79 @@ func TestSSOStore(t *testing.T) {
 		t.Fatalf("SSO session survived connection delete: %v", err)
 	}
 }
+
+// TestDeviceSignIns covers the rows of a sign-in from an app (0172): each step works once.
+func TestDeviceSignIns(t *testing.T) {
+	migrate(t)
+	ctx := context.Background()
+	users := postgres.NewStore(pool)
+	st := postgres.NewSSOStore(pool)
+	e := authtest.NewEnv(t, users, auth.Config{})
+	org, owner := e.Bootstrap("sso-device")
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	c := sso.Connection{ID: uuid.NewString(), OrgID: org.ID, Protocol: sso.ProtocolOIDC, Name: "Okta", Enabled: true,
+		OIDC: &sso.OIDCConfig{Issuer: "https://idp.example", ClientID: "cid"}, DefaultRole: auth.RoleMember, ConfigVersion: 1, CreatedAt: now}
+	if err := st.CreateConnection(ctx, &c); err != nil {
+		t.Fatal(err)
+	}
+	ticket, code := auth.HashSecret(uuid.NewString()), auth.HashSecret(uuid.NewString())
+	d := sso.DeviceSignIn{Purpose: sso.PurposeLogin, OrgID: org.ID, ConnectionID: c.ID, ConfigVersion: 1, DeviceName: "phone",
+		Challenge: auth.HashSecret("v"), TicketHash: ticket, CreatedAt: now, ExpiresAt: now.Add(time.Minute)}
+	if err := st.CreateDeviceSignIn(ctx, &d); err != nil {
+		t.Fatal(err)
+	}
+	grant := d
+	grant.CodeHash, grant.UserID, grant.IDTokenEnc, grant.JIT, grant.ExpiresAt = code, owner.P.UserID, []byte{1}, true, now.Add(5*time.Minute)
+	grant.Result = &sso.Identity{Subject: "s", Email: "a@example.com", IDToken: "never stored in the clear"}
+	if err := st.GrantDeviceSignIn(ctx, grant, now); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("a code before the browser began: %v", err)
+	}
+	if _, err := st.BeginDeviceSignIn(ctx, ticket, now.Add(2*time.Minute), now.Add(time.Hour)); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("expired ticket: %v", err)
+	}
+	got, err := st.BeginDeviceSignIn(ctx, ticket, now, now.Add(10*time.Minute))
+	if err != nil || got.ID != d.ID || got.DeviceName != "phone" || got.TicketHash != nil || !got.ExpiresAt.Equal(now.Add(10*time.Minute)) || len(got.Challenge) != 32 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err := st.BeginDeviceSignIn(ctx, ticket, now, now.Add(10*time.Minute)); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("the ticket worked twice: %v", err)
+	}
+	state := sso.LoginState{StateHash: auth.HashSecret(uuid.NewString()), BindingHash: auth.HashSecret("b"), OrgID: org.ID, ConnectionID: c.ID,
+		Purpose: sso.PurposeLogin, DeviceSignInID: d.ID, CreatedAt: now, ExpiresAt: now.Add(time.Minute)}
+	if err := st.CreateLoginState(ctx, &state); err != nil {
+		t.Fatal(err)
+	}
+	if x, err := st.ConsumeLoginState(ctx, state.StateHash, now); err != nil || x.DeviceSignInID != d.ID {
+		t.Fatalf("%+v %v", x, err)
+	}
+	if err := st.GrantDeviceSignIn(ctx, grant, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.GrantDeviceSignIn(ctx, grant, now); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("a second code: %v", err)
+	}
+	if got, err := st.GetDeviceSignIn(ctx, d.ID, now); err != nil || got.Result == nil || got.Result.IDToken != "" || got.Result.Subject != "s" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err := st.TakeDeviceSignIn(ctx, code, now.Add(6*time.Minute)); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("expired code: %v", err)
+	}
+	if got, err := st.TakeDeviceSignIn(ctx, code, now); err != nil || got.UserID != owner.P.UserID || !got.JIT || len(got.IDTokenEnc) != 1 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err := st.TakeDeviceSignIn(ctx, code, now); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("the code worked twice: %v", err)
+	}
+	// A test has no secret, and what expired is cleaned up.
+	old := sso.DeviceSignIn{Purpose: sso.PurposeTest, OrgID: org.ID, ConnectionID: c.ID, ActorUserID: owner.P.UserID, TicketHash: auth.HashSecret(uuid.NewString()),
+		CreatedAt: now.Add(-time.Hour), ExpiresAt: now.Add(-time.Minute)}
+	if err := st.CreateDeviceSignIn(ctx, &old); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Cleanup(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.GetDeviceSignIn(ctx, old.ID, now.Add(-30*time.Minute)); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("not cleaned up: %v", err)
+	}
+}
