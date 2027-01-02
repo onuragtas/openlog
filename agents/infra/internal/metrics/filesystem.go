@@ -2,7 +2,7 @@ package metrics
 
 import (
 	"fmt"
-	"path/filepath"
+	"path"
 	"time"
 
 	"github.com/onuragtas/openlog/agents/infra/internal/config"
@@ -38,7 +38,7 @@ type Filesystem struct {
 // agentMounts are the places that systemd mounts for the agent's unit alone (ReadWritePaths, PrivateTmp). Nobody else sees them, and a full
 // disk would be reported once for each. A /tmp on a disk of its own is another device and stays.
 func agentMounts(cfg *config.Config) []string {
-	return []string{cfg.StateDir, cfg.Buffer.Dir, filepath.Dir(config.DefaultPath), "/tmp", "/var/tmp"}
+	return []string{cfg.StateDir, cfg.Buffer.Dir, "/etc/openlog-infra-agent", "/tmp", "/var/tmp"}
 }
 
 func (f *Filesystem) Name() string { return "filesystem" }
@@ -73,7 +73,7 @@ func FilesystemMounts(mounts []procfs.Mount, isDir func(string) bool, agentDirs 
 	out = kept
 	isAgentDir := func(mp string) bool {
 		for _, d := range agentDirs {
-			if d != "" && filepath.Clean(d) == mp {
+			if d != "" && path.Clean(d) == mp {
 				return true
 			}
 		}
