@@ -19,6 +19,7 @@ Map<String, Object?> meJson({
   bool? stepUp = true,
   String? until,
   bool twoFactor = false,
+  String role = 'admin',
 }) => {
   'auth': 'device',
   'user': {
@@ -30,7 +31,7 @@ Map<String, Object?> meJson({
   },
   'api_key': null,
   'organization': {'id': 'o1', 'tenant_id': 't1', 'name': 'Org'},
-  'role': 'admin',
+  'role': role,
   'organizations': <Object?>[],
   'csrf_token': null,
   'two_factor': {
@@ -51,6 +52,8 @@ class SetupServer {
     bool? stepUp = true,
     this.elevated = false,
     this.twoFactor = false,
+    this.confirmEach = const [],
+    this.role = 'admin',
   }) {
     client = OpenlogClient(
       baseUrl: 'https://apm.example.com',
@@ -65,6 +68,7 @@ class SetupServer {
         stepUp: stepUp,
         twoFactor: twoFactor,
         until: elevated ? _later : null,
+        role: role,
       ),
     );
   }
@@ -73,7 +77,14 @@ class SetupServer {
       DateTime.now().toUtc().add(const Duration(minutes: 9)).toIso8601String();
 
   final Handler handler;
-  final bool twoFactor;
+  bool twoFactor;
+  final String role;
+
+  /// "POST api-keys": what takes a proof of its own each time.
+  final List<String> confirmEach;
+
+  /// The confirmations that were given and not used yet, by request.
+  final _confirmations = <String, String>{};
   bool elevated;
   late final OpenlogClient client;
   late final SessionController session;
@@ -136,10 +147,24 @@ class SetupServer {
         return _json(403, error('two_factor_code_wrong'));
       }
       elevated = true;
-      return _json(200, {'available': true, 'elevated_until': _later});
+      final request = body['request'] as String?;
+      if (request != null) _confirmations['olc_$request'] = request;
+      return _json(200, {
+        'available': true,
+        'elevated_until': _later,
+        if (request != null) 'confirmation': 'olc_$request',
+      });
+    }
+    final named = '${r.method} ${r.url.path}';
+    if (confirmEach.contains(named.replaceFirst('/api/v1/', ''))) {
+      final given = _confirmations.remove(r.headers['x-openlog-confirmation']);
+      if (given != named) return _json(403, error('confirmation_required'));
+      final (status, body) = handler(r) ?? (404, error('not_found'));
+      return _json(status, body);
     }
     final open =
         r.method == 'GET' ||
+        r.url.path.endsWith('/two-factor/confirm') ||
         r.url.path.contains('/telegram/links/') ||
         r.url.path.endsWith('/security/addresses') ||
         r.url.path.endsWith('/security/settings') ||
@@ -161,8 +186,12 @@ Future<void> showSetup(
   Widget page, {
   String locale = 'en',
   Brightness brightness = Brightness.light,
+  Size size = const Size(375, 2400),
+  double textScale = 1,
 }) async {
-  tester.view.physicalSize = const Size(375 * 2, 2400 * 2);
+  tester.view.physicalSize = size * 2;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await server.session.useServer('https://apm.example.com');

@@ -109,7 +109,7 @@ void main() {
 
     await c.setRole('u2', Role.viewer);
     expect(c.failure, isNull);
-    expect(c.revokedKeys, ['deploy']);
+    expect(c.revokedKeys, ['deploy (ola_1…)']);
 
     // An older server answers 204, and revokes nothing.
     old = true;
