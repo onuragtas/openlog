@@ -18,6 +18,7 @@ import 'package:openlog_mobile/src/query.dart';
 import 'package:openlog_mobile/src/services.dart';
 import 'package:openlog_mobile/src/session.dart';
 import 'package:openlog_mobile/src/storage/token_store.dart';
+import 'package:openlog_mobile/src/ui/alerts_section.dart';
 import 'package:openlog_mobile/src/ui/list_scaffold.dart';
 import 'package:openlog_mobile/src/ui/nav_drawer.dart';
 
@@ -1842,6 +1843,7 @@ void main() {
     ];
     expect(tabs, [
       'Incidents',
+      'Sudden changes',
       'Rules',
       'Templates',
       'Channels',
@@ -1859,8 +1861,7 @@ void main() {
     await tester.pumpAndSettle();
     await goTo(tester, 'Incidents');
     // Rules are a tab of the alerts section, as on the web.
-    await tester.tap(find.byKey(const Key('alerts-tab-rules')));
-    await tester.pumpAndSettle();
+    await openTab(tester, 'alerts-tab-rules');
 
     await tester.tap(find.byKey(const Key('rule-switch-r1')));
     await tester.pumpAndSettle();
@@ -1885,8 +1886,7 @@ void main() {
     await tester.pumpAndSettle();
     await goTo(tester, 'Incidents');
     // Rules are a tab of the alerts section, as on the web.
-    await tester.tap(find.byKey(const Key('alerts-tab-rules')));
-    await tester.pumpAndSettle();
+    await openTab(tester, 'alerts-tab-rules');
 
     await tester.tap(find.byKey(const Key('rule-switch-r1')));
     await tester.pumpAndSettle();
@@ -2090,7 +2090,7 @@ void main() {
     expect(find.byKey(const Key('alerts-tab-rules')), findsOneWidget);
     expect(
       tester.widget<TabBar>(find.byType(TabBar).first).controller!.index,
-      1,
+      alertsRulesTab,
     );
   });
 }
