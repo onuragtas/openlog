@@ -249,7 +249,7 @@ does not prolong it. It ends by itself after ten minutes, and at once by signing
 | `organization.delete`, also by an operator | each time | It deletes everything |
 | Where the backups go and the keys they are encrypted for (`PATCH /installation/settings` with `backup.s3` or `backup.recipients`) | each time | The copies hold every account of the server, and go on long after the ten minutes |
 | Plans, scheduled deletions, certificates and the status page (`/api/v1/admin/*`) | ten minutes | Operators only. Every change is in the audit log |
-| `invitations.list`, `sso.read`, `account.use` | none | Reading what the person may see, their own sessions and language. Apart from managing because API keys may not |
+| `invitations.list`, `sso.read`, `account.use` | none | Reading what the person may see, their own sessions and language, and arranging their own start page. Apart from managing because API keys may not |
 | `account.two_factor_confirm` | none | Finishes a setup that was confirmed. Takes a code of the new secret, which only that answer has shown |
 
 API keys never get any of this, whatever their role.
@@ -823,6 +823,41 @@ are only returned once by `POST /api/v1/license-keys`, and a key the user pastes
 - `features.can_create_license_keys`: signed-in admin or owner in postgres mode; `can_list_license_keys`:
   member or higher, API keys too; `fleet_php_install`: fleet endpoints exist (php-agent.md §7.3); `tail_sampling`:
   `OPENLOG_TAILSAMPLING_ENABLED`.
+
+## Overview
+
+### `GET /api/v1/overview?range=1h|24h|7d`
+The start page of both consoles in one answer (D-205); `range` defaults to `24h`. Any role, and API keys. Shapes: `Overview` in [openapi.yaml](openapi.yaml).
+
+| Part | What is in it |
+|---|---|
+| `status` | the sentence at the top, in parts. `state`: `attention`, `ok`, `partial` (nothing is known to be wrong, but not everything is known) or `new`. `counts` says what needs somebody, `gaps` what the page cannot answer for: a part that was not read, a security sensor that is silent |
+| `first` | what needs somebody, ranked: incidents, sudden changes, attacks, findings that are critical or due within a day, hosts that sent nothing for 15 minutes, disks, failing checks, jobs, openlog's own backup, error budgets of which 75% are used |
+| `changes` | deployments, updates of openlog and its agents, inventory changes that no package explains, hosts that came or went, incidents that ended |
+| `anomalies` | sudden changes with the series of the first three, from `GET /api/v1/anomalies` of the same server. Left out by a server that does not have it |
+| `machines` | counts, CPU, memory, fullest disk and network by host: the three busiest as lines, the others as the band between their lowest and highest; the fullest disks |
+| `applications` | requests a minute, error rate and p95 of all services next to the period before, visits of browser applications, the slowest and most failing services, errors first seen in the range |
+| `security` | open critical and high findings, attacks, overdue and due soon, hosts without a sensor, findings opened and fixed on each of the last 30 days. Left out for roles that may not read findings; nothing else in the answer mentions one either |
+| `checks` | uptime checks with their history, jobs, error budgets, openlog's own backup (for who may see the settings of the installation) |
+
+**One thing is one line.** An incident and the sudden change behind it, sudden changes that began together, an attack and its findings, an incident about a disk and its forecast, an incident about a host, check, job or SLO and the thing itself
+are each one line. More than two lines of a kind become one that counts them; incidents are only joined by rule. What somebody took, or what is muted, comes last and is not counted. A line names the deployment that came at most 30 minutes before it, of the
+same service or of one that runs on the host.
+
+**When a disk is full** (`full_at`) is a straight line through the last 7 days, from what is used now. There is no answer with less than a day of history, without growth, for a use that goes up and down (correlation below 0.8), or for more than 60 days
+ahead. A disk is worth a line in `first` when it is full within 7 days or over 95%.
+
+**Times and values.** `times` are the starts of the buckets (1 minute, 15 minutes or 2 hours), and every `values` list has one entry for each, `null` = no data. The last bucket is not over yet: rates in it are of the part that is, and visits are `null`.
+
+**When something cannot be read.** The parts are read next to each other, at most six at a time, each with a deadline of 6 seconds. One that fails is named in `unread`, its section has `state: failed`, and the rest is there. `empty` means that there
+is nothing of this kind, such as no checks.
+
+**What it costs.** Everything comes from rollups and from PostgreSQL. An answer is kept for 15 seconds (`1h`), 20 seconds (`24h`) or a minute (`7d`) for everybody of the organization who may see the same, and who asks meanwhile waits for it. Error budgets are
+kept for two minutes, because their windows are long. Measured with 40 hosts, 12 services with 20 transactions each and 14 days of data on one ClickHouse: 21 statements; 0.15 s and 4 million rows for `24h`, 0.4 s and 21 million rows for `7d`.
+
+### `GET`, `PUT /api/v1/users/me/overview`
+`{"order": ["first", "changes", "anomalies", "machines", "applications", "security", "checks"], "hidden": []}`: how the caller arranged the page, kept per person and organization and the same on the web and the phone. `PUT` needs a signed-in person of any
+role and no step-up on a device; an API key gets the usual order and `403` on `PUT`. What is not a section is dropped, and a section missing in `order` is put after the one it usually follows. The answer is the layout as it was kept.
 
 ## Hosts
 
@@ -2419,7 +2454,7 @@ Both feeds are public and read with the advisories. `exploited: "no"` therefore 
 catalog status below says when that was.
 
 ### `GET /api/v1/vulnerabilities/work?waiting=&limit=&offset=` · `GET /api/v1/vulnerabilities/work/{id}`
-The findings as work to do (D-167), which is what both consoles open with. A person does not close a CVE but updates a package, and one update closes all of
+The findings as work to do (D-167), which is what both consoles show first under Vulnerabilities. A person does not close a CVE but updates a package, and one update closes all of
 them, so a row is **one package to update on some hosts**. The kernel is **one row per host**:
 
 | `action` | When | `commands` |

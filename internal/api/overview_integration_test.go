@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gopkg.in/yaml.v3"
 
 	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/internal/api/query"
@@ -136,10 +137,10 @@ func TestOverviewOnTheDatabases(t *testing.T) {
 	raw, err := os.ReadFile("../../docs/contracts/openapi.yaml")
 	must(err)
 	var openapi struct {
-		Components struct{ Schemas contract }
+		Components struct{ Schemas map[string]any }
 	}
 	must(yaml.Unmarshal(raw, &openapi))
-	spec := openapi.Components.Schemas
+	spec := contract(openapi.Components.Schemas)
 	get := func(c *client, rng string) (overviewDoc, string) {
 		t.Helper()
 		rec := c.do("GET", "/api/v1/overview?range="+rng, nil)

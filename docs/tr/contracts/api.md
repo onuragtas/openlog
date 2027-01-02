@@ -245,7 +245,7 @@ kullanmak süresini uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca,
 | `organization.delete`, operatörünki de | her seferinde | Her şeyi siler |
 | Yedeklerin nereye gittiği ve hangi anahtarlarla şifrelendiği (`backup.s3` ya da `backup.recipients` içeren `PATCH /installation/settings`) | her seferinde | Kopyalar sunucudaki her hesabı taşır ve on dakikadan çok sonra da gitmeye devam eder |
 | Planlar, zamanlanmış silmeler, sertifikalar ve durum sayfası (`/api/v1/admin/*`) | on dakikalık | Yalnız operatörler. Her değişiklik denetim kaydındadır |
-| `invitations.list`, `sso.read`, `account.use` | yok | Kişinin zaten görebildiklerini, kendi oturumlarını ve dilini okumak. Ayrı durmaları API anahtarlarına kapalı olmalarındandır |
+| `invitations.list`, `sso.read`, `account.use` | yok | Kişinin zaten görebildiklerini, kendi oturumlarını ve dilini okumak, kendi başlangıç sayfasını düzenlemek. Ayrı durmaları API anahtarlarına kapalı olmalarındandır |
 | `account.two_factor_confirm` | yok | Doğrulanmış bir kurulumu bitirir. Yalnız o yanıtın gösterdiği yeni gizli anahtarın kodunu ister |
 
 API anahtarları, rolü ne olursa olsun, bunların hiçbirini alamaz.
@@ -803,6 +803,40 @@ yalnızca `POST /api/v1/license-keys` tarafından bir kez döner ve kullanıcın
 - `features.can_create_license_keys`: postgres modunda giriş yapmış admin veya owner; `can_list_license_keys`:
   member veya üstü, API anahtarları da; `fleet_php_install`: fleet endpoint'leri var (php-agent.md §7.3); `tail_sampling`:
   `OPENLOG_TAILSAMPLING_ENABLED`.
+
+## Genel bakış {#overview}
+
+### `GET /api/v1/overview?range=1h|24h|7d`
+İki konsolun başlangıç sayfası tek cevapta (D-205); `range` verilmezse `24h`. Her rol ve API anahtarları okuyabilir. Biçimler: [openapi.yaml](https://github.com/onuragtas/openlog/blob/master/docs/contracts/openapi.yaml) içinde `Overview`.
+
+| Bölüm | İçinde ne var |
+|---|---|
+| `status` | en üstteki cümle, parçaları halinde. `state`: `attention`, `ok`, `partial` (bilinen bir sorun yok ama her şey bilinmiyor) ya da `new`. `counts` neye bakmak gerektiğini, `gaps` sayfanın bilemediklerini söyler: okunamayan bir bölüm, susan bir güvenlik sensörü |
+| `first` | bakılması gerekenler, önem sırasıyla: olaylar, ani değişimler, saldırılar, kritik ya da bir gün içinde süresi dolan bulgular, 15 dakikadır veri göndermeyen sunucular, diskler, başarısız kontroller, zamanlanmış işler, openlog'un kendi yedeği, %75'i kullanılmış hata payları |
+| `changes` | deploy'lar, openlog ve agent güncellemeleri, bir paketin açıklamadığı envanter değişiklikleri, gelen ve giden sunucular, kapanan olaylar |
+| `anomalies` | ani değişimler ve ilk üçünün grafiği; aynı sunucunun `GET /api/v1/anomalies` ucundan gelir. Bu ucu olmayan sunucu bölümü göndermez |
+| `machines` | sayılar; sunucu başına CPU, bellek, en dolu disk ve ağ: en yoğun üçü çizgi, diğerleri en düşükleriyle en yüksekleri arasındaki bant; en dolu diskler |
+| `applications` | bütün servislerin dakikadaki isteği, hata oranı ve p95'i, bir önceki dönemle yan yana; tarayıcı uygulamalarının ziyaretleri, en yavaş ve en çok hata veren servisler, bu aralıkta ilk kez görülen hatalar |
+| `security` | açık kritik ve yüksek bulgular, saldırılar, süresi geçen ve dolmak üzere olanlar, sensörü olmayan sunucular, son 30 günün her birinde açılan ve düzeltilen bulgular. Bulguları okuyamayan role gönderilmez; cevabın başka bir yerinde de bulgudan söz edilmez |
+| `checks` | site kontrolleri ve geçmişleri, zamanlanmış işler, hata payları, openlog'un kendi yedeği (kurulumun ayarlarını görebilene) |
+
+**Bir şey tek satırdır.** Olay ile arkasındaki ani değişim, birlikte başlayan ani değişimler, saldırı ile bulguları, disk olayı ile tahmini; sunucu, kontrol, iş ya da SLO olayı ile o şeyin kendisi tek satırda durur. Aynı türden ikiden çok satır, sayan tek bir
+satır olur; olaylar yalnızca kuralına göre birleşir. Birinin üstlendiği ya da susturulmuş olanlar en sonda durur ve sayılmaz. Satır, en çok 30 dakika önce yapılmış deploy'u da söyler: aynı servisin ya da o sunucuda çalışan bir servisin.
+
+**Diskin ne zaman dolacağı** (`full_at`), son 7 günden geçen düz bir çizgidir ve şu anki kullanımdan başlar. Bir günden kısa geçmişte, büyüme yokken, kullanım inip çıkarken (korelasyon 0,8'in altında) ya da 60 günden uzaksa cevap verilmez. Disk 7 gün içinde
+doluyorsa ya da %95'i geçtiyse `first` listesine girer.
+
+**Zamanlar ve değerler.** `times` dilimlerin başlangıcıdır (1 dakika, 15 dakika ya da 2 saat); her `values` listesinde her dilim için bir değer vardır, `null` = veri yok. Son dilim henüz bitmemiştir: oranlar geçen kısmına göredir, ziyaretler `null` olur.
+
+**Bir şey okunamazsa.** Bölümler yan yana okunur; aynı anda en çok altı tane, her biri en çok 6 saniye. Okunamayan `unread` içinde adıyla durur, bölümü `state: failed` olur ve gerisi gelir. `empty`, bu türden bir şey olmadığını söyler; örneğin hiç kontrol
+kurulmamıştır.
+
+**Maliyeti.** Her şey özet tablolardan ve PostgreSQL'den okunur. Cevap, organizasyonda aynı şeyleri görebilen herkes için 15 saniye (`1h`), 20 saniye (`24h`) ya da bir dakika (`7d`) saklanır; bu sırada soran aynı cevabı bekler. Hata payları, pencereleri uzun olduğu için iki dakika
+saklanır. Ölçüm: 40 sunucu, her biri 20 transaction'lı 12 servis ve 14 günlük veriyle tek ClickHouse'da 21 sorgu; `24h` için 0,15 sn ve 4 milyon satır, `7d` için 0,4 sn ve 21 milyon satır.
+
+### `GET`, `PUT /api/v1/users/me/overview`
+`{"order": ["first", "changes", "anomalies", "machines", "applications", "security", "checks"], "hidden": []}`: kişinin sayfayı nasıl düzenlediği. Kişi ve organizasyon başına saklanır, web'de ve telefonda aynıdır. `PUT` oturum açmış bir kişi ister, rolü fark etmez, telefonda
+parola sorulmaz; API anahtarı olağan sırayı okur, `PUT` ise `403` verir. Bölüm olmayan adlar atılır, `order` içinde eksik olan bölüm normalde arkasından geldiği bölümün arkasına konur. Cevap, saklanan düzendir.
 
 ## Host'lar {#hosts}
 
@@ -2370,7 +2404,7 @@ portun sahibi bilinmiyorsa ya da portu başkası adına systemd tutuyorsa bilinm
 olduğunu aşağıdaki katalog durumunun `feeds` alanı söyler.
 
 ### `GET /api/v1/vulnerabilities/work?waiting=&limit=&offset=` · `GET /api/v1/vulnerabilities/work/{id}` {#get-api-v1-vulnerabilities-work}
-Yapılacak iş olarak bulgular (D-167); iki konsol da bununla açılır. Kimse bir CVE'yi kapatmaz, paketi günceller ve tek güncelleme hepsini kapatır; bu yüzden
+Yapılacak iş olarak bulgular (D-167); iki konsol da Zafiyetler bölümünde önce bunu gösterir. Kimse bir CVE'yi kapatmaz, paketi günceller ve tek güncelleme hepsini kapatır; bu yüzden
 bir satır **bazı host'larda güncellenecek tek bir pakettir**. Kernel ise **host başına tek satırdır**:
 
 | `action` | Ne zaman | `commands` |

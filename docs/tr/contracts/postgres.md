@@ -957,6 +957,16 @@ Görünürlük SQL'de filtrelenir (`visibility = 'org' OR created_by = viewer OR
 500 görünüm limiti insert statement'ında kontrol edilir (`INSERT … SELECT … WHERE count < 500`; eşzamanlı oluşturmalar
 birkaç satır aşabilir). Audit: `saved_view.{create,update,delete}`.
 
+## Genel bakış düzenleri (`0181_overview_layout`) {#overview-layouts-0181-overview-layout}
+
+Kişilerin başlangıç sayfasını nasıl düzenlediği ([api.md](/tr/contracts/api#overview), kod: `internal/overview`, D-205).
+
+| Tablo | Anahtar | İçerik |
+|---|---|---|
+| `overview_layouts` | `(user_id, org_id)`, ikisi de cascade | `section_order` ve `hidden` (en çok 32 bölüm adı taşıyan metin dizileri), `updated_at` |
+
+Satır yoksa sayfa olağan sırasındadır. Eski bir api pod'u bu tabloyu tanımaz ve bu uç onda yoktur.
+
 ## Boyutlandırma ve operasyon {#sizing-and-operations}
 
 - Bağlantılar: her ingest ve api pod'u en fazla `OPENLOG_POSTGRES_MAX_CONNS` (varsayılan 10) bağlantılık bir pool açar.
