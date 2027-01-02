@@ -136,6 +136,9 @@ const (
 	ActWriteSavedViews  Action = "saved_views.write"
 	ActManageSavedViews Action = "saved_views.manage"
 
+	// ActArrangeOverview is the order of the sections on one's own start page (D-205). A key has no such page.
+	ActArrangeOverview Action = "overview.arrange"
+
 	// Service level objectives and synthetic checks (slo.md, api.md "Synthetic monitoring").
 	ActWriteSLOs       Action = "slos.write"
 	ActWriteSynthetics Action = "synthetics.write"
@@ -283,6 +286,7 @@ var matrix = map[Action]Permission{
 	ActManageDashboards:          {Min: RoleAdmin},
 	ActWriteSavedViews:           {Min: RoleMember},
 	ActManageSavedViews:          {Min: RoleAdmin},
+	ActArrangeOverview:           {Min: RoleViewer, UserOnly: true, Device: true},
 	ActWriteSLOs:                 {Min: RoleMember},
 	ActWriteSynthetics:           {Min: RoleMember},
 	ActManageIntegrationSettings: {Min: RoleAdmin, StepUp: true},

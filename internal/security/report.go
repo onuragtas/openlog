@@ -95,6 +95,40 @@ func (s *Store) FixTimes(ctx context.Context, orgID string, from time.Time) (byS
 	return bySeverity, all, rows.Err()
 }
 
+// DayCount is how many findings opened and were fixed on a day (UTC). Both count as FixTimes does.
+type DayCount struct {
+	Day           time.Time
+	Opened, Fixed int
+}
+
+// FindingDays returns the last days days, oldest first, today included.
+func (s *Store) FindingDays(ctx context.Context, orgID string, days int) ([]DayCount, error) {
+	first := s.clock().Truncate(24*time.Hour).AddDate(0, 0, 1-days)
+	out := make([]DayCount, days)
+	for i := range out {
+		out[i].Day = first.AddDate(0, 0, i)
+	}
+	rows, err := s.pool.Query(ctx, `SELECT d, sum(opened)::int, sum(fixed)::int FROM (
+			SELECT date_trunc('day', f.opened_at AT TIME ZONE 'UTC') AS d, 1 AS opened, 0 AS fixed FROM security_findings f WHERE f.org_id = $1 AND f.opened_at >= $2
+			UNION ALL
+			SELECT date_trunc('day', f.resolved_at AT TIME ZONE 'UTC'), 0, 1 FROM security_findings f WHERE f.org_id = $1 AND `+fixedExpr+`) x GROUP BY d`, orgID, first, notAFix)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var day time.Time
+		var opened, fixed int
+		if err := rows.Scan(&day, &opened, &fixed); err != nil {
+			return nil, err
+		}
+		if i := int(day.Sub(first) / (24 * time.Hour)); i >= 0 && i < days {
+			out[i].Opened, out[i].Fixed = opened, fixed
+		}
+	}
+	return out, rows.Err()
+}
+
 func secondsOf(v *float64) *time.Duration {
 	if v == nil {
 		return nil

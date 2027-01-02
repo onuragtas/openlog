@@ -102,8 +102,11 @@ func optionalParam(q url.Values, name string) *string {
 }
 
 // apply adds the service conditions on the columns service_name, service_namespace, deployment_environment.
+// apply adds the conditions. The zero filter is every service (overview_read.go); a request always names one.
 func (f svcFilter) apply(q *query.Select) *query.Select {
-	q.Where("service_name = {svc_name:String}").Param("svc_name", f.name)
+	if f.name != "" {
+		q.Where("service_name = {svc_name:String}").Param("svc_name", f.name)
+	}
 	applyScope(q, f.ns, f.env)
 	return q
 }
@@ -405,6 +408,21 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 	qp := r.URL.Query()
 	ns, env := optionalParam(qp, "namespace"), optionalParam(qp, "environment")
 	search := qp.Get("q")
+	services, environments, err := s.loadServices(r, sc, from, to, step, ns, env, search)
+	if err != nil {
+		return err
+	}
+	services, more := sortPage(services, l, serviceKeys, serviceTie)
+	out := make([]map[string]any, 0, len(services))
+	for _, sv := range services {
+		out = append(out, serviceMap(sv))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"services": out, "step": formatStep(step), "has_more": more, "environments": environments})
+	return nil
+}
+
+// loadServices returns the services seen since from with their numbers over [from, to), and the environments there are.
+func (s *Server) loadServices(r *http.Request, sc *query.Scope, from, to time.Time, step time.Duration, ns, env *string, search string) ([]*apmServiceJSON, []string, error) {
 	idCols := []string{"service_name", "service_namespace", "deployment_environment"}
 
 	// The environment and the search are applied to the rows below and not here, so that this statement also says which environments
@@ -415,7 +433,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 	applyScope(meta, ns, nil)
 	rows, err := sc.Query(r.Context(), meta)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	services := []*apmServiceJSON{}
 	byKey := map[apm.ServiceKey]*apmServiceJSON{}
@@ -425,7 +443,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 		var last time.Time
 		if err := rows.Scan(&sv.ServiceName, &sv.ServiceNamespace, &sv.Environment, &last, &sv.Version, &sv.Language); err != nil {
 			rows.Close()
-			return err
+			return nil, nil, err
 		}
 		sv.LastSeen = formatTime(last)
 		if sv.Environment != "" && !slices.Contains(environments, sv.Environment) {
@@ -439,7 +457,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return err
+		return nil, nil, err
 	}
 	settings := s.apmSettings(r)
 	minutes := rangeMinutes(from, to)
@@ -448,7 +466,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 		applyScope(totals, ns, env)
 		trows, err := sc.Query(r.Context(), totals)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
 		aggs := map[apm.ServiceKey]redAgg{}
 		for trows.Next() {
@@ -456,13 +474,13 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 			dest, build := txAggDest()
 			if err := trows.Scan(append([]any{&id.ServiceName, &id.ServiceNamespace, &id.Environment}, dest...)...); err != nil {
 				trows.Close()
-				return err
+				return nil, nil, err
 			}
 			aggs[id.key()] = build()
 		}
 		trows.Close()
 		if err := trows.Err(); err != nil {
-			return err
+			return nil, nil, err
 		}
 		spark := minuteRange(sc.From(query.ApmTransactions1m).Columns(cols(idCols,
 			[]string{"toStartOfInterval(timestamp, toIntervalSecond({step:UInt32})) AS t", "sum(requests) AS a_req"})...), from, to).
@@ -470,7 +488,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 		applyScope(spark, ns, env)
 		srows, err := sc.Query(r.Context(), spark)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
 		for srows.Next() {
 			var id serviceIdentity
@@ -478,7 +496,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 			var req float64
 			if err := srows.Scan(&id.ServiceName, &id.ServiceNamespace, &id.Environment, &t, &req); err != nil {
 				srows.Close()
-				return err
+				return nil, nil, err
 			}
 			if sv := byKey[id.key()]; sv != nil {
 				sv.Sparkline = append(sv.Sparkline, [2]float64{float64(t.UnixMilli()), req / step.Minutes()})
@@ -486,7 +504,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 		}
 		srows.Close()
 		if err := srows.Err(); err != nil {
-			return err
+			return nil, nil, err
 		}
 		for _, sv := range services {
 			tMs, _ := s.apdexTMs(settings, sv.key())
@@ -494,14 +512,8 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 			sv.redJSON = aggs[sv.key()].red(minutes, tMs)
 		}
 	}
-	services, more := sortPage(services, l, serviceKeys, serviceTie)
-	out := make([]map[string]any, 0, len(services))
-	for _, sv := range services {
-		out = append(out, serviceMap(sv))
-	}
 	sort.Strings(environments)
-	writeJSON(w, http.StatusOK, map[string]any{"services": out, "step": formatStep(step), "has_more": more, "environments": environments})
-	return nil
+	return services, environments, nil
 }
 
 // serviceMap flattens apmServiceJSON (embedded structs) and adds apdex_t_ms.

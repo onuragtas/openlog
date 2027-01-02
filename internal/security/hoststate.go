@@ -17,10 +17,14 @@ import (
 
 // What is wrong with a host itself: another key claims it, somebody sends in its name, it or its sensor went silent. All of it comes from
 // what ingest wrote down directly, not from telemetry that has to arrive first.
+
+// HostSilentAfter is how long a host sends nothing before openlog calls it silent.
+const HostSilentAfter = 15 * time.Minute
+
 const (
 	// sensorSilentAfter leaves room for the interval of the contacts (10 s) and of this check (10 s) below five minutes.
 	sensorSilentAfter = 3*time.Minute + 30*time.Second
-	hostSilentAfter   = 15 * time.Minute
+	hostSilentAfter   = HostSilentAfter
 	// mismatchWindow is how far back failed checks are looked at; each is one event per hour and reason.
 	mismatchWindow = 2 * time.Hour
 	maxHostStates  = 1000

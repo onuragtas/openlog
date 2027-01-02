@@ -29,6 +29,8 @@ const (
 
 	// maxServices bounds the services of one host that are looked at.
 	maxServices = 10
+	// maxAllServices bounds the services All looks at minute by minute.
+	maxAllServices = 50
 	// maxMinutes bounds the version rows read. Past it the newest are missing, so some deployments are not found.
 	maxMinutes = 500_000
 	// MaxNamed bounds the deployments named next to one change.
@@ -75,6 +77,34 @@ func Services(ctx context.Context, sc *query.Scope, hostID string, from time.Tim
 func Find(ctx context.Context, sc *query.Scope, hostID string, from, to time.Time) ([]Deployment, error) {
 	services, err := Services(ctx, sc, hostID, from)
 	if err != nil {
+		return nil, err
+	}
+	return Of(ctx, sc, services, from, to)
+}
+
+// All returns the deployments of every service of the tenant in [from, to], oldest first. Only the services that sent more than one version
+// in that time are looked at minute by minute; the others cannot have had one.
+func All(ctx context.Context, sc *query.Scope, from, to time.Time) ([]Deployment, error) {
+	rows, err := sc.Query(ctx, sc.From(query.ApmServiceVersions1m).
+		Columns("service_name", "service_namespace", "deployment_environment", "uniqExactIf(service_version, service_version != '') AS versions").
+		Where("timestamp >= toDateTime(intDiv({t_from:Int64}, 1000000000)) AND timestamp <= toDateTime(intDiv({t_to:Int64}, 1000000000))").
+		Param("t_from", from.Add(-max(apm.DeploymentLookback, apm.DeploymentGap)).UnixNano()).Param("t_to", to.UnixNano()).
+		GroupBy("service_name", "service_namespace", "deployment_environment").Having("versions > 1").
+		OrderBy("service_name", "service_namespace", "deployment_environment").Limit(maxAllServices))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var services []Service
+	for rows.Next() {
+		var s Service
+		var n uint64
+		if err := rows.Scan(&s.Name, &s.Namespace, &s.Environment, &n); err != nil {
+			return nil, err
+		}
+		services = append(services, s)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return Of(ctx, sc, services, from, to)

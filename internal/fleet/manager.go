@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -530,6 +531,17 @@ func (m *Manager) DeleteJavaOverride(ctx context.Context, orgID, hostID string, 
 		m.audit(ctx, orgID, a, "fleet.java_agent_override.delete", "agent_host", hostID, nil)
 	}
 	return nil
+}
+
+// NewHosts returns the hosts whose agent was first seen at or after since, the newest first.
+func (m *Manager) NewHosts(ctx context.Context, orgID string, since time.Time) ([]Host, error) {
+	hosts, err := m.store.AllHosts(ctx, orgID, since)
+	if err != nil {
+		return nil, err
+	}
+	hosts = slices.DeleteFunc(hosts, func(h Host) bool { return h.FirstSeenAt.Before(since) })
+	slices.SortFunc(hosts, func(a, b Host) int { return b.FirstSeenAt.Compare(a.FirstSeenAt) })
+	return hosts, nil
 }
 
 // Rollouts lists rollouts, newest first.

@@ -53,9 +53,9 @@ type reportBackupJSON struct {
 	Problem       string  `json:"problem"`
 }
 
-// reportBackup says when openlog's own backup was last restored as a test. nil = the reader may not see the settings of the installation, or nobody
-// makes backups that openlog knows of.
-func (s *Server) reportBackup(ctx context.Context, p *auth.Principal) (*reportBackupJSON, error) {
+// readableBackup is the state of openlog's own backup. nil = the reader may not see the settings of the installation, or nobody makes
+// backups that openlog knows of.
+func (s *Server) readableBackup(ctx context.Context, p *auth.Principal) (*backup.State, error) {
 	if s.installation == nil {
 		return nil, nil
 	}
@@ -64,6 +64,15 @@ func (s *Server) reportBackup(ctx context.Context, p *auth.Principal) (*reportBa
 	}
 	var bs backup.State
 	if found, err := s.installation.State(ctx, backup.StateKey, &bs); err != nil || !found || !bs.Enabled {
+		return nil, err
+	}
+	return &bs, nil
+}
+
+// reportBackup says when openlog's own backup was last restored as a test.
+func (s *Server) reportBackup(ctx context.Context, p *auth.Principal) (*reportBackupJSON, error) {
+	bs, err := s.readableBackup(ctx, p)
+	if err != nil || bs == nil {
 		return nil, err
 	}
 	return &reportBackupJSON{LastSuccessAt: optTime(bs.LastSuccessAt), TestedAt: optTime(bs.TestLastSuccessAt), Problem: bs.RestoreProblem(s.now())}, nil

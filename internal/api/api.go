@@ -31,6 +31,7 @@ import (
 	"github.com/onuragtas/openlog/internal/hostidentity"
 	"github.com/onuragtas/openlog/internal/intsettings"
 	"github.com/onuragtas/openlog/internal/jobs"
+	"github.com/onuragtas/openlog/internal/overview"
 	"github.com/onuragtas/openlog/internal/savedview"
 	"github.com/onuragtas/openlog/internal/security"
 	"github.com/onuragtas/openlog/internal/security/aireview"
@@ -101,6 +102,9 @@ type Server struct {
 	diskSpace    *DiskSpaceDeps
 	// saved explorer views (savedviews.go, D-118); nil: none
 	savedViews *savedview.Manager
+	// how people arrange the start page (overview.go, D-205); nil: everybody has the usual order
+	overviewLayouts overview.Store
+	overviews       overviewCache
 	// service level objectives and their error budgets (slos.go, slo.md); nil: none (static auth mode)
 	slos slo.Store
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
@@ -202,6 +206,7 @@ func (s *Server) Handler() http.Handler {
 	route("GET /api/v1/inventory/search", s.inventorySearch)
 	route("GET /api/v1/logs", s.listLogs)
 	route("GET /api/v1/traces/{trace_id}", s.getTrace)
+	s.overviewRoutes(mux) // overview.go: the start page (D-205)
 	s.explorerRoutes(mux) // fields.go, logsquery.go, metricsexplorer.go, savedviews.go (D-118, D-119)
 	s.apmRoutes(mux)
 	s.containerRoutes(mux)
