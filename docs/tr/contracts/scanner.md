@@ -108,10 +108,10 @@ Kontrolden geçemeyen hedef başarısız bir çalışmadır, yani bir bulgudur. 
 Başarı gibi görünüp öyle olmayanlar `partial` ya da `failed` sayılır: cevap vermeyi bırakan hedef, hiç açık portu olmayan host, zaman aşımına uğrayan OpenVAS testi, tarayıcıyı geri çeviren
 SSH sunucusu, hata veren DNS sunucusu, Trivy'nin hiçbir paketini tanımadığı image.
 
-**Hafif taramalar.** `github` ve `domain` yalnızca bir API'yi ya da herkese açık kayıtları okur. Hedefin aralığı, zaman penceresi ve makinenin yükü ne olursa olsun **6 saatte bir** çalışırlar: çalınan bir hesap ya da alan adı sabahı beklememelidir.
+**Hafif taramalar.** `github` ve `domain` yalnızca bir API'yi ya da herkese açık kayıtları okur; alan adının kendi adreslerine giden tek şey bir DNS sorusudur (§4.3). Hedefin aralığı, zaman penceresi ve makinenin yükü ne olursa olsun **6 saatte bir** çalışırlar: çalınan bir hesap ya da alan adı sabahı beklememelidir.
 Organizasyonun süren başka bir taramasını yine beklerler. 24 saat geciken hafif tarama bulgudur. Alan adında daha pahalı olanlara, yani sertifika kayıtlarına ve benzer adlara günde bir bakılır.
 
-**Taramanın karar veremediği.** Token'da olmayan GitHub yetkisi ve cevap vermeyen sertifika kayıtları çalışmayı yarım bırakmaz. Çalışma, bakamadığı kuralları adıyla söyler (`not_judged`) ve onların bulguları olduğu gibi kalır; geri kalan her şey her zamanki gibi açılır ve kapanır.
+**Taramanın karar veremediği.** Token'da olmayan GitHub yetkisi, cevap vermeyen sertifika kayıtları ve hata sayfası gösteren web sitesi çalışmayı yarım bırakmaz. Çalışma, bakamadığı kuralları adıyla söyler (`not_judged`) ve onların bulguları olduğu gibi kalır; geri kalan her şey her zamanki gibi açılır ve kapanır.
 
 **Baskı.** Tarayıcı makinenin bekleme bilgisini (pressure stall information) okur ve makine bellek, disk ya da işlemci beklerken başlamaz. 15 saniye içinde sınırın üstünde üç ölçüm
 süren taramayı durdurur. Bu bilgi (`/proc/pressure`) yoksa, aksi söylenmedikçe taramaz. İşlemci baskısı yalnızca işlemcilerin %15'inden azı boştayken sayılır, çünkü kendi sınırına
@@ -125,9 +125,10 @@ dayanan bir container da baskı gibi görünür. Süren bir tarama, bu sınırla
 |---|---|---|
 | OpenVAS | testin kimliği (OID) | port ve protokol |
 | Nuclei | şablonun kimliği | şema, port ve eşleştirici; yol değil |
+| Nuclei, web sitesinin kendisi | `web.…` | sorunun türü ya da cookie'nin adı |
 | Trivy | CVE | paket, kütüphanelerde yeri de; sürüm değil |
 | GitHub | `github.…` | repo ve anahtar, webhook, kişi ya da dosya |
-| Alan adı | `domain.…` | kayıt, selector ya da sertifikayı veren |
+| Alan adı | `domain.…` | kayıt, selector, sertifikayı veren ya da port |
 
 Trivy'nin çekirdek başlık paketleri (`linux-libc-dev`, `linux-headers-*`) için bulduğu sonuçlar alınmaz: bunlar bir çekirdeğin açıklarıdır, container ise host'un çekirdeğiyle çalışır.
 
@@ -138,10 +139,10 @@ Bu yüzden bir testin adını ya da önemini değiştiren besleme güncellemesi 
 | Tarama | Ne | Dışarıda kalan |
 |---|---|---|
 | OpenVAS | `openvasd` ile bütün TCP portlarında yaklaşık 26 000 ağ servisi testi, `safe_checks` açık. Önem, beslemenin CVSS vektörlerinden | servis durdurma, parola denemesi, varsayılan hesaplar, oturum isteyen testler (paketleri openlog kendisi karşılaştırır); `min_qod` altındaki sonuçlar |
-| Nuclei | 443 ve 80 portlarında HTTP şablonları, yalnızca imzalı olanlar | servis durdurma, fuzzing, parola denemesi, varsayılan girişler, dışarıda sunucu isteyen şablonlar; info önemindeki sonuçlar |
+| Nuclei | web sitesinin kendisi (aşağıda), sonra 443 ve 80 portlarında HTTP şablonları, yalnızca imzalı olanlar | servis durdurma, fuzzing, parola denemesi, varsayılan girişler, dışarıda sunucu isteyen şablonlar; info önemindeki sonuçlar |
 | Trivy | image'daki paketlerin bilinen açıkları; registry'den oturum açmadan okunur | kritik olmadıkça düzeltmesi henüz olmayanlar |
 | GitHub | branch koruması ve ruleset'ler, workflow yetkileri, izinli action'lar, deploy key'ler, webhook'lar, dışarıdan katılımcılar, son değişikliği birleştirilmiş bir pull request'ten gelmeyen workflow'lar, imzasız sürümler; hesabın ya da organizasyonun her üyesinin iki adımlı girişi ve organizasyonun bunu zorunlu tutup tutmadığı; temel yetki; GitHub'ın kendi uyarıları (Dependabot, code scanning, secret scanning); ve yeni olanlar (§4.4) | fork'lar ve arşivlenmiş repolar; yüksekten düşük önemdeki uyarılar; yalnız geliştiricilerin kullandığı paketler; sırrın değeri; yalnız GitHub Enterprise Cloud'da olan audit log, yani repoyu kimin nereden klonladığı |
-| Alan adı | SPF, DMARC, DKIM, genel sertifika kayıtlarındaki geçerli sertifikaları verenler, başkasının üstüne alabileceği adlar; ve yeni olanlar (§4.4) | ne yaygın ne de verilmiş DKIM selector'ları: listelenemezler; geçerli sertifikası olmayan adlar |
+| Alan adı | SPF, DMARC, DKIM, genel sertifika kayıtlarındaki geçerli sertifikaları verenler, başkasının üstüne alabileceği adlar, herkese açık DNS çözümleyicisi; ve yeni olanlar (§4.4) | ne yaygın ne de verilmiş DKIM selector'ları: listelenemezler; geçerli sertifikası olmayan adlar |
 | Keşif | özel bir ağda kimler olduğu: adres başına birkaç TCP bağlantısı, SSH karşılaması, sertifika ve sayfa başlığı. Sonucu bulgu değil, [agent'ı olmayan makinelerdir](/tr/contracts/discovery) | açık arayan her şey; agent'ı olan adresler |
 
 **Tespit kalitesi** bir testin ne kadar emin olduğudur: açığı kullanan test 100, sürüm numarasından tahmin eden 30. Dağıtımlar açıkları sürüm numarasını değiştirmeden kapatır; bu yüzden tahminlerin
@@ -153,6 +154,21 @@ Bu yüzden bir testin adını ya da önemini değiştiren besleme güncellemesi 
 klasik token'a gösterir; başka eksik yoksa bulgu yalnızca bir nottur (info). Dependabot, code scanning ya da secret scanning kullanmayan repo eksik sayılmaz.
 
 **GitHub'ın uyarıları.** Dependabot: paket ve repo başına tek bulgu, kritik ve yüksek olanlar. Code scanning: kural ve repo başına tek bulgu. Sırlar: sır başına tek bulgu; GitHub hâlâ çalıştığını ya da herkese açık yerde görüldüğünü söylüyorsa kritik. GitHub'dan sırrı göndermemesi istenir (`hide_secret`) ve openlog o alanı okumaz.
+
+**Web sitesinin kendisi** (D-194). Şablonlardan önce tarayıcı, alan adının açılış sayfasına bakar: en çok beş istek ve bir TLS el sıkışması, aynı host içinde tek yönlendirme, okunan en çok 256 KiB; oturum açılmaz, başka yol denenmez. `nuclei` taramasının parçasıdır; onay, zaman penceresi ve açma kapama ayarı aynıdır.
+
+| `rule_id` | Bulgu | Önem | Ne zaman sessiz |
+|---|---|---|---|
+| `web.cors-any-origin` | var olamayacak bir origin, `Access-Control-Allow-Origin` içinde geri yazılıyor ve credentials'a izin veriliyor | orta; `SameSite=None` olan bir oturum cookie'si görüldüyse yüksek | credentials'a izin yoksa ya da origin `*` ise; tarayıcılar `*` ile credentials'ı birlikte kabul etmez |
+| `web.session-cookie` | adı oturuma benzeyen bir cookie'de (`session`, `sid`, `auth`, `token`, `jwt`, `remember`) `Secure` ya da `HttpOnly` yok | orta | script'lerin okuması gereken CSRF cookie'si ise ya da siliniyorsa. Çoğu site cookie'yi ancak girişten sonra verir; tarayıcı onu görmez |
+| `web.no-https-redirect` | sitenin HTTPS'i var ama HTTP üzerinden de sayfa gösteriyor | orta | 80 portu kapalıysa, HTTPS'e yönlendiriyorsa ya da hata dönüyorsa |
+| `web.old-tls` | yalnızca TLS 1.0 ve 1.1 öneren el sıkışması başarılı oluyor | orta | |
+| `web.headers` | eksikleri sayan tek bulgu: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, sayfanın çerçeve içine alınmasına karşı koruma | düşük | son üçü yalnızca HTML sayfalarda aranır |
+
+Hata sayfası ya da sonuna kadar izlenmeyen bir yönlendirme bir sorunu gösterebilir, sorun olmadığını gösteremez: o kurallar hakkında karar verilmez (§4.1); cevap vermeyen porttaki TLS için de öyle. Yarıda cevap vermeyi bırakan site çalışmayı `partial`, hiç cevap vermeyen `failed` yapar. Cookie'nin değeri hiçbir bulguda yer almaz.
+
+**Herkese açık DNS çözümleyicisi** (`domain.open-resolver`, yüksek). Alan adının her adresine UDP 53 portunda herkese açık bir ad (`example.com`) bir kez sorulur; hiç cevap gelmezse bir kez daha. Özyineleme (recursion) sunan ve genel bir adres içeren cevap bulgudur. Bir DNS sunucusunu denetlemek için adını hedef olarak ekle.
+Yalnızca kanıtlanmış bir alan adının adreslerine sorulur, onlar da geneldir. Host ve ağların adresleri özeldir; orada herkese cevap veren DNS sunucusu işini yapıyordur, bu yüzden oraya soru gitmez ve bulgu açılmaz. Yoldaki bütün DNS sorularını kendisi cevaplayan bir router ya da sağlayıcı her alan adını böyle gösterir.
 
 **Ele geçirilebilen adlar.** Geçerli sertifikası olan her ada, en çok 300 tanesine, bakılır. Var olmayan bir ada giden alias `domain.dangling-cname` bulgusudur (yüksek). Gittiği alan adını kimse kaydetmemişse ya da barındırma servisi o adı orada kimsenin almadığını söylüyorsa
 `domain.takeover` olur (kritik); bunun için tarayıcı yalnızca böyle bir servise giden adların ilk sayfasını okur.
@@ -185,7 +201,7 @@ yüksek olur. Organizasyonun hedefi olan adlar dışarıda kalır. Böyle bir ad
 
 ### 4.5 Eski tarayıcılar ve sunucular {#_4-5-older-scanners-and-servers}
 
-Tarayıcı ve openlog art arda güncellenir; bu yüzden ikisi de ne bildiğini söyler (istekte ve taramada `features`): `facts` (§4.4), `light` ve `not_judged` (§4.1). `light` demeyen eski tarayıcı taramalarını eskisi gibi zaman penceresinde alır. Tarayıcı eski bir openlog'a liste göndermez, D-187 ile gelen kontrolleri yapmaz
+Tarayıcı ve openlog art arda güncellenir; bu yüzden ikisi de ne bildiğini söyler (istekte ve taramada `features`): `facts` (§4.4), `light` ve `not_judged` (§4.1). `light` demeyen eski tarayıcı taramalarını eskisi gibi zaman penceresinde alır. Tarayıcı eski bir openlog'a liste göndermez, D-187 ve D-194 ile gelen kontrolleri yapmaz
 ve eksik izni yarım kalan çalışma olarak bildirir.
 
 ### 4.6 Yeni Nuclei şablonları {#_4-6-newer-nuclei-templates}

@@ -109,10 +109,10 @@ A target that fails its check is a failed run, and so a finding. Its older findi
 What looks like success and is not counts as partial or failed: a target that stopped answering, a host without any open port, an OpenVAS check that timed out,
 an SSH server that turned the scanner away, a DNS server that failed, an image in which Trivy knows no package.
 
-**Light scans.** `github` and `domain` only read an API or public records. They run every **6 hours**, whatever the interval of the target, the time window and the load of the machine: a stolen account or domain must not wait until the morning.
+**Light scans.** `github` and `domain` only read an API or public records; the one thing a domain's own addresses get is a DNS question (§4.3). They run every **6 hours**, whatever the interval of the target, the time window and the load of the machine: a stolen account or domain must not wait until the morning.
 They still wait for another scan of the organization that runs. A light scan that is 24 hours late is a finding. What costs more of a domain, the certificate logs and the similar names, is done once a day.
 
-**What a scan could not judge.** A GitHub permission the token lacks, and certificate logs that do not answer, do not make a run partial. The run names the rules it could not look at (`not_judged`), and their findings stay as they are; everything else closes and opens as usual.
+**What a scan could not judge.** A GitHub permission the token lacks, certificate logs that do not answer, and a web site that shows an error page do not make a run partial. The run names the rules it could not look at (`not_judged`), and their findings stay as they are; everything else closes and opens as usual.
 
 **Pressure.** The scanner reads the machine's pressure stall information and does not start while the machine waits for memory, disk or processors. Three
 readings above a limit in 15 seconds stop a running scan. Without that information (`/proc/pressure`) it does not scan, unless it is told to. Processor pressure counts only while less than 15 % of the
@@ -127,9 +127,10 @@ A scan that runs already is only stopped above 90 % processor and 60 % disk pres
 |---|---|---|
 | OpenVAS | id of the check (OID) | port and protocol |
 | Nuclei | id of the template | scheme, port and matcher, not the path |
+| Nuclei, the web site itself | `web.…` | the kind of problem, or the cookie's name |
 | Trivy | CVE | package, and for libraries its place; not the version |
 | GitHub | `github.…` | repository and key, webhook, person or file |
-| Domain | `domain.…` | record, selector or issuer |
+| Domain | `domain.…` | record, selector, issuer or port |
 
 Trivy's results for packages with kernel headers (`linux-libc-dev`, `linux-headers-*`) are left out: they name vulnerabilities of a kernel, and a container runs on the kernel of its host.
 
@@ -140,10 +141,10 @@ So a feed update that renames a check or changes its severity updates the findin
 | Scan | What | Left out |
 |---|---|---|
 | OpenVAS | `openvasd` with about 26 000 checks of network services on all TCP ports, `safe_checks` on. Severity from the feed's CVSS vectors | denial of service, password guessing, default accounts, checks that need a login (openlog compares packages itself); results below `min_qod` |
-| Nuclei | the HTTP templates on ports 443 and 80, signed ones only | denial of service, fuzzing, password guessing, default logins, templates that need an outside server; results of severity info |
+| Nuclei | the web site itself (below), then the HTTP templates on ports 443 and 80, signed ones only | denial of service, fuzzing, password guessing, default logins, templates that need an outside server; results of severity info |
 | Trivy | known vulnerabilities of the packages in the image, read from the registry without a login | what has no fix yet, unless it is critical |
 | GitHub | branch protection and rulesets, workflow permissions, allowed actions, deploy keys, webhooks, outside collaborators, workflows whose last change did not come through a merged pull request, unsigned releases; the second factor of the account, or of every member of an organization, and whether the organization requires it; the base permission; GitHub's own alerts (Dependabot, code scanning, secret scanning); and what is new (§4.4) | forks and archived repositories; alerts below high; packages that only developers use; the value of a secret; the audit log, which only GitHub Enterprise Cloud has, and so who cloned a repository from where |
-| Domain | SPF, DMARC, DKIM, the issuers of valid certificates in the public certificate logs, names that somebody else could take over; and what is new (§4.4) | DKIM selectors that are neither common nor given: they cannot be listed; names without a valid certificate |
+| Domain | SPF, DMARC, DKIM, the issuers of valid certificates in the public certificate logs, names that somebody else could take over, an open DNS resolver; and what is new (§4.4) | DKIM selectors that are neither common nor given: they cannot be listed; names without a valid certificate |
 | Discovery | who is on a private network: a few TCP connections per address, the SSH greeting, certificate and page title. Its result are [machines without an agent](discovery.md), not findings | everything that looks for holes; addresses that have an agent |
 
 **Quality of detection** is how sure a check is: 100 for one that used the hole, 30 for one that guessed from a version number. Distributions fix holes without changing
@@ -155,6 +156,21 @@ the version, so most of the guesses are wrong, and 70 hides them.
 with the scope `read:user`; when nothing else is missing, the finding is only a note (info). A repository that does not use Dependabot, code scanning or secret scanning is no gap.
 
 **GitHub's alerts.** Dependabot: one finding per package and repository, critical and high. Code scanning: one per rule and repository. Secrets: one per secret, critical when GitHub says that it still works or was seen in public. GitHub is asked to leave the secret out (`hide_secret`), and openlog does not read that field.
+
+**The web site itself** (D-194). Before the templates run, the scanner looks at the start page of the domain: at most five requests and one TLS handshake, one redirect followed inside the same host, 256 KiB read, no login, no other path. It is part of the scan `nuclei`, so the same consent, time window and switch apply.
+
+| `rule_id` | Finding | Severity | Silent when |
+|---|---|---|---|
+| `web.cors-any-origin` | an origin that cannot exist is repeated in `Access-Control-Allow-Origin`, with credentials allowed | medium; high when a session cookie with `SameSite=None` was seen | credentials are not allowed, or the origin is `*`, which browsers refuse together with credentials |
+| `web.session-cookie` | a cookie whose name looks like a login (`session`, `sid`, `auth`, `token`, `jwt`, `remember`) lacks `Secure` or `HttpOnly` | medium | it is a CSRF cookie, which scripts have to read, or is being deleted. Most sites set the cookie only after the login, which the scanner does not see |
+| `web.no-https-redirect` | the site has HTTPS and also shows a page over HTTP | medium | port 80 is closed, redirects to HTTPS, or answers with an error |
+| `web.old-tls` | a handshake that offers TLS 1.0 and 1.1 only succeeds | medium | |
+| `web.headers` | one finding that lists what is missing: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, protection against framing | low | the last three are asked of HTML pages only |
+
+An error page, or a redirect that was not followed to its end, can show a problem but not that there is none: those rules are not judged then (§4.1), and neither is TLS on a port that does not answer. A site that stops answering makes the run partial, and one that never answered makes it failed. The value of a cookie is in no finding.
+
+**Open DNS resolver** (`domain.open-resolver`, high). Each address of the domain gets one question for a public name (`example.com`) on UDP port 53, a second one only when nothing came back. An answer that offers recursion and contains a public address is the finding. To check a DNS server, add its name as a target.
+Only the addresses of a proven domain are asked, and those are public. Hosts and networks have private addresses, where a DNS server that answers everybody does its job, so nothing is asked there and nothing is found. A router or provider that answers all DNS questions on the way makes every domain look like this.
 
 **Takeover.** Each name that a valid certificate was issued for, at most 300, is looked up. An alias for a name that does not exist is `domain.dangling-cname` (high). It is `domain.takeover` (critical) when nobody has registered the domain it points to, or when a hosting service answers that
 nobody has claimed the name there; for that the scanner reads the first page of names that point to such a service, and only of those.
@@ -187,7 +203,7 @@ takes e-mail. Names that are targets of the organization are left out. Nothing c
 
 ### 4.5 Older scanners and servers
 
-Scanner and openlog are updated one after the other, so each names what it knows (`features` in the claim and in the scan): `facts` (§4.4), `light` and `not_judged` (§4.1). Without `light`, an older scanner gets its scans in the time window as before. To an older openlog the scanner sends no lists, leaves out the checks that came with D-187,
+Scanner and openlog are updated one after the other, so each names what it knows (`features` in the claim and in the scan): `facts` (§4.4), `light` and `not_judged` (§4.1). Without `light`, an older scanner gets its scans in the time window as before. To an older openlog the scanner sends no lists, leaves out the checks that came with D-187 and D-194,
 and reports a missing permission as a partial run.
 
 ### 4.6 Newer Nuclei templates

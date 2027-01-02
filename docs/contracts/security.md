@@ -336,8 +336,8 @@ A run that is `partial` or `failed`, that never sends its last request (6 hours)
 lines. Severity comes from `security-severity` (9, 7, 4), else from `level`. Suppressed, passed and absent results are left out. A
 file that says that its tool failed, or that has no `results`, is recorded as `partial` whatever `status` says.
 
-**Go: is the flaw reached at all?** [govulncheck](https://go.dev/doc/security/vuln/) writes SARIF with the level `error` when your code calls the vulnerable function and `note` when it only requires the module, which become
-high and low here. One step in the CI of a repository: `govulncheck -format sarif ./... > results.sarif`, then the request above with `scanner=govulncheck`.
+**Go: is the flaw reached at all?** [govulncheck](https://go.dev/doc/security/vuln/) writes SARIF with the level `error` when your code calls the vulnerable function, `warning` when it only imports the package and `note` when it only requires the module.
+The first is high here, and the other two are low. The script below does this for every module of a repository.
 
 The result of a tool that looks for secrets (gitleaks, TruffleHog) is high when it says nothing about severity. A ready script for a CI is in [operations/repository-scans.md](../operations/repository-scans.md).
 

@@ -334,8 +334,8 @@ curl -fsS "https://apm.resoft.org/api/v1/security/results/sarif?scanner=semgrep&
 bulgudur. Önem `security-severity` değerinden (9, 7, 4), yoksa `level`'dan gelir. Bastırılmış, geçmiş ve artık olmayan sonuçlar alınmaz. Aracının başarısız
 olduğunu söyleyen ya da `results` içermeyen dosya, `status` ne derse desin `partial` kaydedilir.
 
-**Go: açığa gerçekten ulaşılıyor mu?** [govulncheck](https://go.dev/doc/security/vuln/), kodunuz açığı olan fonksiyonu çağırıyorsa SARIF'e `error`, modülü yalnızca istiyorsa `note` yazar; burada yüksek ve düşük
-olurlar. Bir reponun CI'ında tek adım: `govulncheck -format sarif ./... > results.sarif`, sonra yukarıdaki istek `scanner=govulncheck` ile.
+**Go: açığa gerçekten ulaşılıyor mu?** [govulncheck](https://go.dev/doc/security/vuln/), kodunuz açığı olan fonksiyonu çağırıyorsa SARIF'e `error`, paketi yalnızca import ediyorsa `warning`, modülü yalnızca istiyorsa `note` yazar.
+Burada ilki yüksek, diğer ikisi düşüktür. Aşağıdaki script bunu reponun her modülü için yapar.
 
 Sır arayan bir aracın (gitleaks, TruffleHog) sonucu, önem söylemiyorsa yüksek sayılır. CI için hazır script [operations/repository-scans.md](/tr/operations/repository-scans) sayfasındadır.
 
