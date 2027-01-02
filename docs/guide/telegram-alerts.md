@@ -91,6 +91,7 @@ In a Telegram *channel*, where only administrators post, the buttons work and th
 | **Acknowledge all** | The same for every finding the attack had when the message was sent, or of the message. What joined later has a message of its own |
 | **Open** | Opens the finding in openlog. Shown when `OPENLOG_PUBLIC_URL` is an address on the internet |
 | **Review with AI** | Asks for a review of the finding. The verdict comes as a reply. Shown when [reviews with AI](/operations/security-review) are switched on |
+| **This is normal**, **Never report this value** | Under a [sudden change](/guide/sudden-changes): ends it, or switches that value off for good |
 | `/status` | Open findings by severity, and hosts that went silent |
 | `/findings` | The 10 most severe open findings |
 | `/ask <question>` | Asks Claude a question. See [below](#ask-a-question). `/sor` does the same |

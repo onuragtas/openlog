@@ -87,13 +87,14 @@ func (l Lang) changeSignal(s string) string {
 
 func (l Lang) changeValue(v float64, unit string) string {
 	n := func(v float64) string {
-		switch a := math.Abs(v); {
-		case a >= 100:
-			return fmt.Sprintf("%.0f", v)
-		case a >= 10 && a == math.Trunc(a), a == 0:
+		if math.Abs(v) >= 100 {
 			return fmt.Sprintf("%.0f", v)
 		}
-		return strings.TrimSuffix(fmt.Sprintf("%.1f", v), ".0")
+		s := strings.TrimSuffix(fmt.Sprintf("%.1f", v), ".0")
+		if l == LangTR {
+			s = strings.Replace(s, ".", ",", 1)
+		}
+		return s
 	}
 	switch unit {
 	case "ms":

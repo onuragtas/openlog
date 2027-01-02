@@ -58,6 +58,7 @@ type Engine struct {
 	o     Options
 	mu    sync.Mutex
 	cache map[string]*orgMemory
+	fails map[string]int // in a row
 
 	turns    *prometheus.CounterVec
 	duration prometheus.Histogram
@@ -102,7 +103,7 @@ func NewEngine(o Options) *Engine {
 	if o.MaxValues <= 0 {
 		o.MaxValues = 5000
 	}
-	e := &Engine{o: o, cache: map[string]*orgMemory{},
+	e := &Engine{o: o, cache: map[string]*orgMemory{}, fails: map[string]int{},
 		turns: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "openlog_anomaly_turns_total", Help: "Looks at an organization by the automatic detection of sudden changes, by result."}, []string{"result"}),
 		duration: prometheus.NewHistogram(prometheus.HistogramOpts{Name: "openlog_anomaly_turn_duration_seconds", Help: "How long one look at an organization takes.",
 			Buckets: prometheus.ExponentialBuckets(0.01, 2, 14)}),
@@ -220,6 +221,7 @@ func (e *Engine) turn(ctx context.Context, j job) {
 		}
 	}
 	e.duration.Observe(time.Since(start).Seconds())
+	failed := e.failed(j.OrgID, err != nil && ctx.Err() == nil)
 	if err == nil {
 		for _, a := range r.opened {
 			e.found.WithLabelValues(a.Area).Inc()
@@ -238,10 +240,31 @@ func (e *Engine) turn(ctx context.Context, j job) {
 	}
 	e.turns.WithLabelValues("error").Inc()
 	e.o.Log.Warn("anomaly detection failed", "org_id", j.OrgID, "err", err)
-	p := progress{next: e.o.Now().Add(time.Minute), last: j.Last, backFrom: j.BackFrom, backDone: j.BackDone, problem: err.Error()}
+	// What fails because it is too much for the organization's query limits fails again: it is asked for less and less often.
+	p := progress{next: e.o.Now().Add(min(time.Minute<<min(failed-1, 6), time.Hour)), last: j.Last, backFrom: j.BackFrom, backDone: j.BackDone, problem: err.Error()}
+	if !j.BackDone && j.BackFrom > 0 && failed >= maxTries { // a day less to learn from is better than none
+		p.backFrom -= backStep
+		p.backDone = p.backFrom <= j.Last-MaxLag*day-frameBefore
+		e.failed(j.OrgID, false)
+	}
 	if err := e.o.Store.commit(context.WithoutCancel(ctx), e.o.Instance, &result{job: j, progress: p}); err != nil && !errors.Is(err, errLeaseLost) {
 		e.o.Log.Warn("cannot record the failure of the anomaly detection", "org_id", j.OrgID, "err", err)
 	}
+}
+
+// maxTries is how often a day of the history is tried.
+const maxTries = 3
+
+// failed counts the failures in a row.
+func (e *Engine) failed(org string, yes bool) int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !yes {
+		delete(e.fails, org)
+		return 0
+	}
+	e.fails[org]++
+	return e.fails[org]
 }
 
 func areaSet(areas []string) map[string]bool {

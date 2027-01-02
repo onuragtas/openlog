@@ -67,7 +67,7 @@ func TestChangeValues(t *testing.T) {
 			t.Errorf("%v %s: %q", c.v, c.unit, got)
 		}
 	}
-	if got := Lang("tr").changeValue(12, "percent"); got != "%12" {
+	if got := Lang("tr").changeValue(23.4, "percent"); got != "%23,4" {
 		t.Error(got)
 	}
 }

@@ -90,6 +90,7 @@ Yalnızca yöneticilerin yazdığı bir Telegram *kanalında* düğmeler çalı�
 | **Acknowledge all** | Mesaj gönderildiğinde saldırıda olan ya da mesajdaki bütün bulgular için aynısını yapar. Sonradan eklenenin kendi mesajı vardır |
 | **Open** | Bulguyu openlog'da açar. `OPENLOG_PUBLIC_URL` internette bir adresse görünür |
 | **Review with AI** | Bulgunun incelenmesini ister. Karar yanıt olarak gelir. [AI ile inceleme](/tr/operations/security-review) açıksa görünür |
+| **Bu normal**, **Bu değeri hiç bildirme** | [Ani değişimin](/tr/guide/sudden-changes) altında: onu bitirir ya da o değeri kalıcı olarak kapatır |
 | `/status` | Öneme göre açık bulgular ve sessiz kalan host'lar |
 | `/findings` | En ciddi 10 açık bulgu |
 | `/sor <soru>` | Claude'a soru sorar. [Aşağıya](#ask-a-question) bak. `/ask` aynısını yapar |

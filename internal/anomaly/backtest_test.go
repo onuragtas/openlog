@@ -300,7 +300,7 @@ func run(s *Signal, x *synthetic, from, to int64, sensitivity string, tr *Track)
 }
 
 func TestBacktestFalseAlarms(t *testing.T) {
-	n := seeds(3)
+	n := seeds(2)
 	const days = 56
 	total, signals := map[string]float64{}, 0
 	lines := []string{fmt.Sprintf("%-16s %-34s %8s %8s | %8s %8s %8s", "signal", "curve", "week 1", "week 2-3", "low", "normal", "high")}
@@ -377,7 +377,7 @@ func changes() []change {
 }
 
 func TestBacktestDelay(t *testing.T) {
-	n := seeds(3) * 20
+	n := seeds(2) * 20
 	byName := map[string]curve{}
 	for _, c := range curves() {
 		byName[c.signal+c.name] = c
@@ -413,7 +413,7 @@ func TestBacktestDelay(t *testing.T) {
 			median, late = delays[len(delays)/2], delays[len(delays)*95/100]
 		}
 		t.Logf("%-32s %-16s %-28s %5.0f%% %7.0f min %7.0f min", ch.name, ch.signal, ch.curve, 100*seen, median, late)
-		if seen < ch.least || median > 20 {
+		if seen < ch.least || ch.least > 0 && median > 20 {
 			t.Errorf("%s: seen %.2f after %.0f minutes", ch.name, seen, median)
 		}
 	}

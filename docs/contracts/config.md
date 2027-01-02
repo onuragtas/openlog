@@ -494,7 +494,7 @@ variables (integration setting passwords in agent sync).
 | `OPENLOG_SMTP_INSECURE_SKIP_VERIFY` | `false` | **Testing only** |
 
 Commands: `openlog-alert rotate-secrets [-check]` (re-encrypt channel secrets, secret header values of synthetic checks and the secrets of two-factor sign-in with the current key; `-check` exits 3
-while some still use another key). Readiness checks: `postgres`, `clickhouse`. Metrics: alerting.md §8. On SIGTERM
+while some still use another key). Readiness checks: `postgres`, `clickhouse`. Metrics: alerting.md §9. On SIGTERM
 running evaluations and deliveries finish, then the pod releases its leases (grace period ≥ query timeout + delivery
 timeout). `openlog-alert` records itself in `component_heartbeats`.
 

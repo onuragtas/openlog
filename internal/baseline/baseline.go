@@ -31,7 +31,7 @@ func sortedMedian(s []float64) float64 {
 //
 // The centre is the median and the scale is 1.4826 × MAD (the median absolute deviation, scaled so that it estimates σ for normally
 // distributed data) rather than mean + standard deviation: a baseline is computed over a history that contains the previous incidents,
-// and mean/stddev have a breakdown point of 0 — one past spike raises the centre and inflates the band for the whole lookback, so the
+// and mean/stddev have a breakdown point of 0: one past spike raises the centre and inflates the band for the whole lookback, so the
 // next real anomaly is swallowed. The median and the MAD only move once half the samples are outliers.
 func Center(samples []float64) (mid, sigma float64) {
 	mid = Median(samples)

@@ -18,7 +18,7 @@ Yapılandırma: [config.md](/tr/contracts/config#openlog-alert). Kod: `internal/
 Tüm durum PostgreSQL'dedir (D-006): bir `openlog-alert` pod'u her an öldürülebilir. ClickHouse'daki telemetri yalnızca
 okunur, o da yalnızca tenant kapsamlı sorgu katmanından (`internal/api/query`): evaluator bir `query.Scope`'u, kuralın
 organizasyonunun `organizations.tenant_id` değerinden kurar (asla kural içeriğinden); her filtre değeri ve attribute
-anahtarı bind edilmiş bir sorgu parametresidir. ClickHouse'a yapılan tek yazma değerlendirme geçmişidir (§3.6), o da değerlendirme için gerekli değildir.
+anahtarı bind edilmiş bir sorgu parametresidir. ClickHouse'a yalnız değerlendirme için gerekli olmayan değerlendirme geçmişi (§3.6) ve §8'in karşılaştırdığı değerler yazılır.
 
 ## 2. Kurallar {#_2-rules}
 
@@ -726,7 +726,7 @@ etkin kanallarına iletilir (`channel_ids`, §2.1).
 | `channel_ids` | organizasyonun 1–20 kanalı (bilinmeyen id → `400`); eşleşen route'un devre dışı kanalları atılır |
 | `match.severities` | `critical`, `warning`, `info`; boş = herhangi biri |
 | `match.services` | incident label'larının birebir `service.name` değeri; boş = herhangi biri |
-| `match.rule_types` | §2.1'in kural türleri, `security_finding` ve `security_digest` ([security.md](/tr/contracts/security) §6), `system` (openlog'un kendi sorunları); boş = herhangi biri |
+| `match.rule_types` | §2.1'in kural türleri, `security_finding` ve `security_digest` ([security.md](/tr/contracts/security) §6), `system` (openlog'un kendi sorunları), `sudden_change` (§8); boş = herhangi biri |
 | `match.labels` | incident label'ları üzerinde ≤ 20 eşleştirici `{"label", "op": "eq\|neq\|contains", "value"}` (§5.2'nin operatörleri), AND ile bağlanır |
 | `match.time_window` | yerel pencere: IANA `timezone` (varsayılan `UTC`), `days` (boş = her gün), `start_time`/`end_time` `HH:MM`; `end_time` ≤ `start_time` sonraki gün demektir |
 
@@ -747,7 +747,7 @@ routing kurallarını 5 saniye cache'ler; başarısız bir yükleme loglanır ve
 
 `alert_incidents` satırları `rule_name`, `rule_type`, `severity`, `labels`, `summary`, `threshold`, `value` (açılıştaki),
 `last_value`, `opened_at`, `acknowledged_at/by`, `resolved_at/by`, `resolve_reason`, `channel_ids` tutar. Zaman çizelgesi
-(`alert_incident_events`, sıralı): `opened`, `flapping`, `acknowledged`, `note`, `renotified`, `resolved`,
+(`alert_incident_events`, sıralı): `opened`, `flapping`, `acknowledged`, `note`, `renotified`, `changed` (§8.4), `resolved`,
 `notification_delivered`, `notification_failed`, `notification_suppressed`, `notification_muted`. Incident'lar
 kuralları silindiğinde korunur (`rule_id` null olur). 400 günden eski çözülmüş incident'lar temizlenir.
 
@@ -756,7 +756,7 @@ Incident label'ları = seri label'ları + kural `labels` + `alert.severity`, `al
 **Başlık (D-167).** `summary`, incident açılırken yazılan tek bir İngilizce cümledir ve bildirimler onu taşır. API konsollar için incident'ı ayrıca parçalarına ayırır; böylece
 her biri bunu okuyanın dilinde söyleyebilir ("web-1: CPU %94 (sınır %90)"): `subject` neyin üzerinde olduğudur ve serinin kendi label'larından gelir; `measure` ise
 `metric_threshold` ve `apm` kurallarında `{"metric", "aggregation", "operator", "unit"}`, diğerlerinde `null` olur. `unit` `percent` ise değerler birin payıdır. İkisi de
-incident okunurken türetilir, bu yüzden eski incident'larda da vardır.
+incident okunurken türetilir, bu yüzden eski incident'larda da vardır. §8'deki incident'ta `measure` yerine `change` vardır: ne değişti, normal aralığı ve anomalinin kimliği.
 
 Incident sayfası, kuralın o seriye ait değerlendirme geçmişini (§3.6) eşikle birlikte, açılıştan bir saat öncesinden başlayarak gösterir. Bağlantıları zamanı taşır: açılıştan 15
 dakika öncesi ve sonrasının logları ile host'un önceki bir gündeki envanter değişiklikleri.
@@ -770,7 +770,8 @@ dakika öncesi ve sonrasının logları ile host'un önceki bir gündeki envante
 | Incident'ları üstlenmek, çözmek, not eklemek | | ✓ | ✓ |
 | Mute oluşturmak; **kendi** mute'larını güncellemek/silmek | | ✓ | ✓ |
 | Şablon render etmek (`/alerts/templates/{id}/render`), mute takvim önizlemesi | ✓ | ✓ | ✓ |
-| Herhangi bir kuralı veya mute'u güncellemek/silmek; kanal oluşturmak/güncellemek/silmek/test etmek; routing kuralı oluşturmak/güncellemek/silmek/sıralamak; tatil takvimi oluşturmak/güncellemek/silmek | | | ✓ |
+| Ani bir değişime normal demek (§8.6) | | ✓ | ✓ |
+| Herhangi bir kuralı veya mute'u güncellemek/silmek; ani değişim ayarları; kanal oluşturmak/güncellemek/silmek/test etmek; routing kuralı oluşturmak/güncellemek/silmek/sıralamak; tatil takvimi oluşturmak/güncellemek/silmek | | | ✓ |
 
 Aynı satırlar, kendi rolü olan bir API key için de geçerlidir (D-133): `member` key kural ve
 mute oluşturur, incident'lar üzerinde çalışır; `admin` key herhangi bir kuralı veya mute'u değiştirir ve kanalları yönetir. Key hiçbir şeye sahip olmaz,
@@ -781,7 +782,167 @@ gönderir; bearer istekleri göndermez. Her yazma audit log'dadır
 `alert.holiday_calendar.{create,update,delete}`, `alert.incident.{acknowledge,resolve}`). `OPENLOG_AUTH_MODE=static` ile
 kullanılamaz.
 
-## 8. Metrikler (`openlog-alert` admin `/metrics`) {#_8-metrics-openlog-alert-admin-metrics}
+## 8. Ani değişimler (D-204) {#_8-sudden-changes-d-204}
+
+openlog ani değişimleri kendisi bulur. Kimse kural yazmaz: her servis, web sitesi, host ve log yazan program beş dakikada bir kendi geçmişiyle karşılaştırılır.
+`anomaly` kural türüyle (§2.12) aynı fikirdir ve ikisi istatistiği paylaşır (`internal/baseline`); kural, birinin özellikle önemsediği tek bir değer içindir ve kendi sınırları vardır.
+Kod: `internal/anomaly`. Rehber: [Ani değişimler](/tr/guide/sudden-changes).
+
+### 8.1 Neler izlenir {#_8-1-what-is-watched}
+
+| Alan | Değerler | Yön | Nereden |
+|---|---|---|---|
+| `service` | `response_time` (95. yüzdelik, ms), `requests` (dakikada), `error_rate` (yüzde) | yukarı; `requests` aşağı da | `apm_transactions_1m` |
+| `web` | `visitors` (beş dakikada sayfa açan kişiler), `page_views` (dakikada), `page_load` (75. yüzdelik, ms), `browser_errors` (dakikada) | yukarı; `visitors` ve `page_views` aşağı da | `rum_page_views_1m`, `analytics_events`, `apm_errors_1m` |
+| `host` | `cpu` (boşta olmayan), `memory` (kullanılan), `disk` (en dolu dosya sistemi), hepsi yüzde; `network_in`, `network_out` (en yoğun arayüz, saniyede bayt) | yukarı | `metrics_1m` |
+| `log` | `log_lines`, `log_errors` (ERROR ve üstü), dakikada | yukarı; `log_lines` neredeyse hiç kalmayınca aşağı da | `logs` |
+
+Servis; adı, namespace'i ve ortamıdır. Program; satırın `service.name` değeri, yoksa journal kimliği, komutu, log dosyası ya da container'ıdır. `visitors` için tarayıcı anahtarında
+analitik açık olmalıdır ([analytics.md](/tr/contracts/analytics) §1.1). Organizasyon başına en çok 300 program (en çok satır yazanlar) ve 5000 değer izlenir; dışarıda kalanlar `coverage.skipped`'ta sayılır.
+
+### 8.2 Ne zaman bildirilir {#_8-2-when-something-is-reported}
+
+Bir değer, şunların hepsi doğruysa bildirilir:
+
+1. **Normal aralığın dışında.** Aralık, aynı saat civarındaki değerlerin ortancası ± 3 dayanıklı σ'dır (1.4826 × MAD): son dört haftanın aynı günü, en az üçü biliniyorsa
+   (`season_weekly`); yoksa aynı türden son günler, yani iş günü ya da hafta sonu (`season_daily`, üç gün gerekir); o da yoksa bilinen her şey ve son üç saat, daha geniş bir aralıkla
+   (`season_recent`). σ hiçbir zaman şansın tek başına yaptığından küçük olmaz: olaylar için Poisson sayımı (istekler örnekleniyorsa ağırlıklı), hata oranı için binom payı, yüzdelikler için o kadar isteğin yüzdelik hatası.
+2. **Söylemeye değer.** İstatistik ne derse desin değişimin kendisi için alt sınırlar vardır. Örneğin: cevap süresi × 1,7 ve 50 ms fazlası; istek × 2 ya da ÷ 2 ve dakikada 10; hata oranı + 5 puan ve beş dakikada 10 hatalı
+   istek (1000 istekten sonra + 2 puan); CPU + 25 puan; log satırı × 4. `response_time` beş dakikada 30 istek, `page_load` 20 sayfa açılışı ister. Liste `internal/anomaly/signals.go` içindeki `Signals`'tır.
+3. **Birden oldu.** Yolun çoğu son bir saatten sonra alındı. Saatlere yayılan kayma bildirilmez. Kimsenin girmediği tatil de bildirilmez: o gün sabah trafiği düşmez, hiç gelmez. İstisna, 500 olay beklenen bir
+   saatte hiçbir şey gelmemesidir.
+4. **Sürüyor.** Aralığın çok dışındaysa (kenarın yarısı kadar daha uzakta) iki kez beş dakika, değilse üç. CPU, bellek ve disk her zaman üç, ağ trafiği altı ister.
+
+Bir şey hakkında bir günden az bilgi varken hiçbir şey bildirilmez (`coverage.learning`, `learning_until`). Bu saatte, benzer son günlerin ikisinde de olan şey de bildirilmez: gece yedeği ve yeni bir düzey böyle normal olur. İki haftada iki kez
+bildirilen, üçüncü kez ancak 1,3 kat kötüyse ya da kritikse bildirilir; bittikten sonraki iki saat içinde aynı değişim aynı olaydır.
+
+Aralığın iyice içinde (kenara giden yolun %70'i) on beş dakika kalınca biter, 20 dakikadan önce bitmez. Arada yeniden dışarı her çıkışında bu süre ikiye katlanır, en çok iki saat olur. `end_reason`: `recovered`, `new_level` (öyle kaldı ve son günler onu normal yaptı),
+`expected`, `no_data` (altı saat veri yok), `off`.
+
+**Eksik veri sıfır değildir.** Satırı olmayan bir sayım ancak aynı beş dakikada organizasyondan başka bir veri geldiyse sıfırdır; yoksa kimse bilemez ve iki tur daha hiçbir şey başlayamaz, çünkü biriken veri hâlâ geliyordur. openlog başladıktan sonra da aynısı geçerlidir.
+Bir servisten ya da programdan hiçbir şey gelmiyor ve host'larının hiçbiri de veri göndermiyorsa, sorun susan host'tur; onu §2.4 söyler.
+
+**Bakım, saatler, tatiller.** Kural kimliği olmayan bir mute (§5.2) label'larla (§8.5) eşleşirken hiçbir şey başlamaz; sonrasında hâlâ sürüyorsa o zaman bildirilir. Avrupa, Kuzey Amerika, Avustralya ya da Şili'de saatler değiştikten sonraki iki hafta bir önceki ve bir sonraki saat de sayılır,
+çünkü kullanıcıların nerede olduğunu openlog'a kimse söylemez. Tatil takvimindeki (§5.2) bir günde daha az istek, ziyaretçi ya da sayfa görüntüleme bildirilmez, bütün aralıklar yarı yarıya genişler ve o gün sıradan günlerin geçmişine katılmaz. Günler, takvimi
+kullanan mute'ların saat dilimine göredir; öyle bir mute yoksa iki yandan yarımşar gün de sayılır.
+
+**Hassasiyet** `low`, `normal`, `high`: 4, 3 ve 2,5 σ; alt sınırlar × 1,5, 1 ve 0,7.
+
+### 8.3 Nerede çalışır, neye mal olur {#_8-3-where-it-runs-and-what-it-costs}
+
+Alarmları değerlendiren süreçte. `anomaly_state`'te her organizasyonun lease'li (15 dakika) bir satırı vardır, yani her birine tek bir süreç bakar: her beş dakikanın bitiminden 90 saniye sonra (verinin gelmesi için), iki dakikaya yayılarak. Aynı anda iki organizasyona,
+her birine en çok iki dakika bakılır.
+
+Beş dakikalık değerler ClickHouse'ta `anomaly_points`'te 35 gün tutulur ([şema](https://github.com/onuragtas/openlog/blob/master/schema/clickhouse/0180_anomaly_points.sql)): her saat 28 günle karşılaştırmak, bir serinin bir ayının yan yana durduğu `metrics_1m`'den koca bir ay okurdu. Beş
+dakikada bir insert yapılır. Bellekte her değerin son beş saati ve önceki on günün şimdiki saat çevresi durur; değer başına 5 KB.
+
+İlk başlangıçta ya da iki günden uzun aradan sonra son dört hafta rollup'lardan bir kez okunur: günler tek tek, en yenisi önce, aralarında iki saniyeyle. Bir iki dakika sürer, sonra karşılaştırma başlar; o zamana kadar `coverage.state` `starting`'dir.
+
+| Ölçüm (tek node, 29 günlük veri) | 10 servis, 6 host | 300 servis, 200 host |
+|---|---:|---:|
+| Geçmiş, bir kez | 46 M satır, 3 sn | 1,7 G satır, 75 sn |
+| Beş dakikada bir | 4 sorgu, 0,35 M satır, 50 ms | 4 sorgu, 11 M satır, 150 ms |
+| Saatin ilkinde ayrıca | 1 sorgu, 0,4 M satır | 1 sorgu, 12 M satır, 0,3 sn |
+| En büyük sorgu, bellek | 36 MB (geçmiş), sonra 12 MB | 503 MB (geçmiş), sonra 106 MB |
+
+Web sitesi varsa iki sorgu, bir şey başladığında üç ile altı sorgu daha eklenir. Hiçbir şey göndermeyen organizasyona 15 dakikada bir bakılır.
+
+**Yetişemediğinde söyler:** son bakış 20 dakikadan eskiyse ya da hata verdiyse `coverage.state` `behind` olur ve iki konsol da bunu gösterir. Metrikler: `openlog_anomaly_lag_seconds` (300'ün üstü yavaş demektir), `openlog_anomaly_turns_total{result}`, `openlog_anomaly_turn_duration_seconds`, `openlog_anomaly_watched_values`, `openlog_anomalies_total{area}`.
+Hata veren bakış 1, 2, 4 ve en çok 60 dakika sonra yeniden denenir; geçmişin üç kez hata veren günü atlanır.
+
+### 8.4 Bir hikâye, bir incident {#_8-4-one-story-one-incident}
+
+Birbirinden en çok 30 dakika arayla başlayan değişimler şu durumlarda birliktedir: aynı servisle ilgiliyse (servis, web sitesi ya da o adda program olarak), bir servis ya da program ile çalıştığı host'la ilgiliyse, ya da son iki saatte biri diğerini çağıran iki
+servisle ilgiliyse. Tek incident ve tek mesaj olurlar. İlk başlayan başta gelir; aynı anda başlayanlarda sıra host, servis, site, logdur. Sonradan başlayıp ona ait olan incident'a katılır: zaman çizelgesine `changed` girer, mesaj gitmez. On beş dakikada beş ya da daha çok
+ilgisiz hikâye de tek incident olur.
+
+Servisin, host'taki bir servisin ya da sitenin çağırdığı bir servisin en çok 45 dakika önceki deployment'ı ([apm.md](/tr/contracts/apm) §12) belirtilir.
+
+### 8.5 Incident'lar, routing, mesajlar {#_8-5-incidents-routing-messages}
+
+Incident'ın kuralı yoktur: `rule_type` `sudden_change`, `rule_id` null'dır ve konsolların söylediği `change`'tedir. Gerisi her incident gibidir: zaman çizelgesi, üstlenme, mute'lar, outbox. Önem `warning`'dir; isteklerin (dakikada 60'tan sonra), ziyaretçilerin (30) ya da sayfa görüntülemelerin (30) en az %80'i gittiyse ya da dakikada en az
+60 isteğin %20'si hata veriyorsa `critical`'dır. Sonradan kritikleşen incident bir kez daha gönderilir (`renotify`).
+
+Label'lar: `anomaly.area`, `anomaly.signal`, `anomaly.direction` ile `service.name`, `service.namespace`, `environment`, `host.id`, `host.name` ya da `log.program`. Routing kuralları (§5.6) bunlarla ve kural türüyle eşleşir. Eşleşen route yoksa **açık olan bütün kanallara** gider; PagerDuty ve Opsgenie'ye yalnız kritikse.
+
+Ayarlardaki `notify`: `all` (varsayılan), `big` (kritik olan, ya da her zamankinin üç katı veya üçte biri), `none` (yalnız listelenir). Metinler kanalın, yoksa organizasyonun dilindedir; webhook'lar ve nöbet servisleri, kanal aksini söylemiyorsa İngilizce alır ve sayıları `change`'te bulur. Organizasyondaki ilk mesaj
+bunun ne olduğunu ve nereden azaltılacağını anlatır.
+
+### 8.6 "Bu normal" {#_8-6-this-is-normal}
+
+`POST /anomalies/{id}/expected`; iki konsolda da vardır, düğmeli Telegram kanallarında (§5.3) da mesajın altında bağlı kişiler için iki düğmedir:
+
+- `once` bitirir. Aynı değer ve yön, 1,3 kat ileri gitmedikçe bir hafta bildirilmez.
+- `signal` ve `subject` ayrıca değeri ya da bütün konuyu ayarlardaki `muted`'a ekler; oradan geri alınabilir.
+
+İçinde süren başka bir şey kalmadıysa incident'ı `expected` ile kapanır.
+
+### 8.7 API ve roller {#_8-7-api-and-roles}
+
+`GET /anomalies`, `GET /anomalies/{id}` (her noktanın aralığıyla eğri; okunurken hesaplanır), `GET /anomalies/settings`: her rol. `POST …/expected`: member ve üstü. `PUT /anomalies/settings`: admin ve owner. Audit log: `anomaly.expected`, `anomaly.settings.update`.
+Anomaliler, incident'lar gibi bittikten sonra 400 gün tutulur.
+
+### 8.8 Neyi fark etmez {#_8-8-what-it-does-not-notice}
+
+- Saatlere ya da günlere yayılan yavaş kötüleşmeyi ve yarıdan az düşüşü.
+- CPU, bellek, disk ya da ağ trafiğinin düşmesini, hataların azalmasını.
+- Az trafikli bir servisin ya da sitenin durmasını: dakikada 10 istek, beş dakikada 15 ziyaretçi ya da dakikada 8 sayfa görüntülemenin altında azalma hakkında bir şey söylenmez.
+- Başka hiçbir şey veri göndermiyorken her şeyin durmasını: tek site var ve host yoksa tanık yoktur. Sentetik kontrol ya da `no_data` kuralı kullanın.
+- Çok uç arasında tek yavaş ucu, en dolu olmayan dolu dosya sistemini, birkaç kopyadan birini.
+- Her gün aynı saatte olanı, üçüncü günden sonra.
+- Bir konunun ilk gününde ve openlog başladıktan sonraki yaklaşık 15 dakikada olanı.
+
+Aşılmaması gereken sınırlar için araç yine kurallardır.
+
+### 8.9 Uydurma eğrilerde ölçüm {#_8-9-measured-on-made-up-curves}
+
+`go test ./internal/anomaly -run Backtest -v`; günlük ve haftalık mevsimi, gürültüsü, küçük sayıları, kümeleri, kayması, yeniden başlamaları, openlog'un kendi boşlukları, tatili ve saat değişimi olan eğriler üretir ve sekiz haftalarını baştan sona gezer. Her biri 40 kez (`OPENLOG_BACKTEST_SEEDS=40`).
+
+**Yanlış alarm**, değer ve hafta başına; hassasiyete göre olanlar dördüncü haftadan sonrası. 28 eğrinin 14'i hiçbir hassasiyette yanlış alarm vermedi: `requests` (yoğun mağaza), `requests` (küçük servis), `requests` (çok küçük servis), `requests` (yoğun mağaza, takvime girilmemiş tatil), `requests` (deployment'larda yeniden başlayan), `response_time` (yoğun mağaza), `error_rate` (yoğun mağaza), `error_rate` (küçük servis), `page_views` (web sitesi), `browser_errors` (web sitesi, hatalar kümeli), `cpu` (her saat çalışan iş), `memory` (yavaş dolan), `disk` (yavaş dolan, log rotation), `log_lines` (çok yazan program). Diğerleri:
+
+| Değer | Eğri | 1. hafta | 2-3. hafta | sonra: az | normal | çok |
+|---|---|---:|---:|---:|---:|---:|
+| `requests` | hafta sonu boş ofis uygulaması | 0.00 | 0.00 | 0.00 | 0.00 | 0.01 |
+| `requests` | yoğun mağaza, saatler değişiyor | 0.00 | 0.00 | 0.00 | 0.00 | 0.01 |
+| `requests` | 4 haftada yarısı kadar büyüyen | 0.00 | 0.00 | 0.00 | 0.00 | 0.17 |
+| `requests` | rastgele saatlerde çalışan işler | 2.10 | 1.07 | 0.80 | 0.80 | 0.80 |
+| `requests` | botların gezdiği dalgalı mağaza | 1.70 | 0.94 | 1.03 | 1.09 | 1.45 |
+| `response_time` | dalgalı servis | 0.40 | 0.61 | 0.24 | 0.65 | 0.85 |
+| `response_time` | küçük servis | 0.00 | 0.00 | 0.00 | 0.00 | 0.02 |
+| `visitors` | web sitesi | 0.00 | 0.00 | 0.00 | 0.00 | 0.04 |
+| `page_load` | web sitesi | 0.00 | 0.00 | 0.00 | 0.00 | 0.03 |
+| `cpu` | web sunucusu | 0.00 | 0.03 | 0.00 | 0.01 | 0.04 |
+| `cpu` | 02:00'de yedek, pazar günü iş | 1.00 | 0.50 | 0.00 | 0.00 | 0.00 |
+| `cpu` | kısa sıçramalar | 0.00 | 0.00 | 0.03 | 0.03 | 0.03 |
+| `network_in` | ara sıra büyük aktarım | 0.33 | 0.45 | 0.45 | 0.45 | 0.45 |
+| `log_errors` | kümeli hatalar | 0.00 | 0.00 | 0.00 | 0.00 | 0.05 |
+
+Dördüncü haftadan sonra 28 eğrinin ortalaması, değer ve hafta başına: 0.09 (az), 0.11 (normal), 0.14 (çok). En çok alarm verenler gerçekten birden değişen eğrilerdir: rastgele saatlerde çalışan işler ve trafiği ikiye katlayan botlar.
+
+**Gecikme**, değişimden bildirime kadar; verinin gelmesi için beklenen 90 saniye dahil, organizasyonların yayıldığı en çok iki dakika hariç, eğrinin 09:00-21:00 arası:
+
+| Değişim | Değer | Eğri | görülen | ortanca | %95'i |
+|---|---|---|---:|---:|---:|
+| hiç istek yok | `requests` | yoğun mağaza | %100 | 12 dk | 14 dk |
+| hiç istek yok | `requests` | küçük servis | %66 | 17 dk | 95 dk |
+| %70 daha az istek | `requests` | yoğun mağaza | %95 | 16 dk | 19 dk |
+| %40 daha az istek | `requests` | yoğun mağaza | %5 | 20 dk | 46 dk |
+| 3 kat istek | `requests` | yoğun mağaza | %100 | 12 dk | 17 dk |
+| 3 kat istek | `requests` | küçük servis | %92 | 13 dk | 25 dk |
+| hiç ziyaretçi yok | `visitors` | web sitesi | %100 | 12 dk | 18 dk |
+| cevap süresi 2 kat | `response_time` | yoğun mağaza | %98 | 15 dk | 19 dk |
+| cevap süresi 4 kat | `response_time` | küçük servis | %81 | 13 dk | 30 dk |
+| isteklerin %10'u hatalı | `error_rate` | yoğun mağaza | %100 | 11 dk | 14 dk |
+| isteklerin %30'u hatalı | `error_rate` | küçük servis | %86 | 12 dk | 15 dk |
+| sayfa açılışı 3 kat | `page_load` | web sitesi | %100 | 12 dk | 16 dk |
+| CPU %95 | `cpu` | web sunucusu | %100 | 16 dk | 19 dk |
+| bellek +40 puan | `memory` | yavaş dolan | %67 | 17 dk | 29 dk |
+| 10 kat log satırı | `log_lines` | çok yazan program | %100 | 12 dk | 14 dk |
+| logda dakikada 50 hata | `log_errors` | kümeli hatalar | %100 | 11 dk | 14 dk |
+
+Uydurma gürültü gerçeğinden naziktir. Bu sayılar alt sınırların nasıl seçildiğini gösterir, bir kurulumun ne göreceğini değil; gerçek trafik yeniden oynatılmadı.
+
+## 9. Metrikler (`openlog-alert` admin `/metrics`) {#_9-metrics-openlog-alert-admin-metrics}
 
 | Metrik | Label'lar |
 |---|---|
@@ -797,7 +958,8 @@ kullanılamaz.
 | `openlog_alert_outbox_pending` (gauge) | — |
 | `openlog_alert_evaluation_rows_total` | `result` = `written`, `dropped` (§3.6) |
 | `openlog_alert_evaluation_write_errors_total` | — (başarısız insert'ler, yeniden denenir) |
+| `openlog_anomaly_…`, `openlog_anomalies_total` | §8.3 |
 
-## 9. M2'de olmayanlar {#_9-not-in-m2}
+## 10. M2'de olmayanlar {#_10-not-in-m2}
 §5.2 alt kümesinin ötesindeki mute takvimleri (yıllık kurallar, `INTERVAL` > 1, RRULE `COUNT`/`UNTIL`, `RDATE`); önizlemeler için değerlendirme
 geçmişi. PagerDuty ve Opsgenie kanalları ile routing kuralları M3'te geldi (§5.3, §5.6, D-127), Telegram kanalı D-158 ile.

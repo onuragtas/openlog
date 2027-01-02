@@ -18,7 +18,7 @@ Configuration: [config.md](config.md#openlog-alert). Code: `internal/alert`, `cm
 All state is in PostgreSQL (D-006): an `openlog-alert` pod can be killed at any time. Telemetry in ClickHouse is only
 read, and only through the tenant-scoped query layer (`internal/api/query`): the evaluator builds a `query.Scope` from
 `organizations.tenant_id` of the rule's organization (never from rule content); every filter value and attribute key is
-a bound query parameter. The only ClickHouse write is the evaluation history (§3.6), which is not needed for evaluation.
+a bound query parameter. The only ClickHouse writes are the evaluation history (§3.6), which is not needed for evaluation, and the values that §8 compares.
 
 ## 2. Rules
 
@@ -729,7 +729,7 @@ enabled channels of its rule (`channel_ids`, §2.1).
 | `channel_ids` | 1–20 channels of the organization (unknown id → `400`); disabled channels of a matching route are dropped |
 | `match.severities` | `critical`, `warning`, `info`; empty = any |
 | `match.services` | exact `service.name` of the incident labels; empty = any |
-| `match.rule_types` | rule types of §2.1, `security_finding` and `security_digest` ([security.md](security.md) §6), `system` (problems of openlog itself); empty = any |
+| `match.rule_types` | rule types of §2.1, `security_finding` and `security_digest` ([security.md](security.md) §6), `system` (problems of openlog itself), `sudden_change` (§8); empty = any |
 | `match.labels` | ≤ 20 matchers `{"label", "op": "eq\|neq\|contains", "value"}` on incident labels (the operators of §5.2), AND-ed |
 | `match.time_window` | local window: IANA `timezone` (default `UTC`), `days` (empty = every day), `start_time`/`end_time` `HH:MM`; `end_time` ≤ `start_time` means the next day |
 
@@ -750,7 +750,7 @@ routing rules for 5 seconds; a failed load is logged and the rule's own channels
 
 `alert_incidents` rows keep `rule_name`, `rule_type`, `severity`, `labels`, `summary`, `threshold`, `value` (at open),
 `last_value`, `opened_at`, `acknowledged_at/by`, `resolved_at/by`, `resolve_reason`, `channel_ids`. Timeline
-(`alert_incident_events`, ordered): `opened`, `flapping`, `acknowledged`, `note`, `renotified`, `resolved`,
+(`alert_incident_events`, ordered): `opened`, `flapping`, `acknowledged`, `note`, `renotified`, `changed` (§8.4), `resolved`,
 `notification_delivered`, `notification_failed`, `notification_suppressed`, `notification_muted`. Incidents are kept when
 their rule is deleted (`rule_id` becomes null). Resolved incidents older than 400 days are pruned.
 
@@ -759,7 +759,7 @@ Incident labels = series labels + rule `labels` + `alert.severity`, `alert.rule_
 **Title (D-167).** `summary` is one English sentence, written when the incident opens, and notifications carry it. For the consoles the API also takes the incident apart, so
 that each can say it in the reader's language ("web-1: CPU 94% (limit 90%)"): `subject` is what it happened on, from the series' own labels, and `measure` is
 `{"metric", "aggregation", "operator", "unit"}` for `metric_threshold` and `apm` rules, `null` for the others. With `unit` `percent` the values are shares of one. Both
-are derived when an incident is read, so older incidents have them too.
+are derived when an incident is read, so older incidents have them too. An incident of §8 has `change` instead of a `measure`: what changed, its normal range and the id of the anomaly.
 
 The incident page shows the rule's own evaluation history (§3.6) of the series with the threshold, from an hour before the incident opened. Its links carry the time: the logs of
 15 minutes before and after, and the host's inventory changes of the day before.
@@ -773,7 +773,8 @@ The incident page shows the rule's own evaluation history (§3.6) of the series 
 | Acknowledge, resolve, add notes to incidents | | ✓ | ✓ |
 | Create mutes; update/delete **own** mutes | | ✓ | ✓ |
 | Render templates (`/alerts/templates/{id}/render`), mute schedule preview | ✓ | ✓ | ✓ |
-| Update/delete any rule or mute; channels create/update/delete/test; routing rules create/update/delete/reorder; holiday calendars create/update/delete | | | ✓ |
+| Call a sudden change normal (§8.6) | | ✓ | ✓ |
+| Update/delete any rule or mute; settings of sudden changes; channels create/update/delete/test; routing rules create/update/delete/reorder; holiday calendars create/update/delete | | | ✓ |
 
 The same rows hold for an API key, which carries a role of its own (D-133): a `member` key creates rules and
 mutes and works on incidents, an `admin` key changes any rule or mute and manages channels. A key owns nothing,
@@ -784,7 +785,167 @@ usual; bearer requests do not. Every write is in the audit log
 `alert.holiday_calendar.{create,update,delete}`, `alert.incident.{acknowledge,resolve}`). Not available with
 `OPENLOG_AUTH_MODE=static`.
 
-## 8. Metrics (`openlog-alert` admin `/metrics`)
+## 8. Sudden changes (D-204)
+
+openlog finds sudden changes by itself. Nobody writes a rule: every service, web site, host and program that writes logs is compared with its own past, every
+five minutes. This is the same idea as the `anomaly` rule type (§2.12), and the two share their statistics (`internal/baseline`); a rule is for one value that
+somebody cares about, with limits of their own. Code: `internal/anomaly`. Guide: [Sudden changes](../guide/sudden-changes.md).
+
+### 8.1 What is watched
+
+| Area | Values | Direction | From |
+|---|---|---|---|
+| `service` | `response_time` (95th percentile, ms), `requests` (a minute), `error_rate` (percent) | up; `requests` also down | `apm_transactions_1m` |
+| `web` | `visitors` (people with a page view in five minutes), `page_views` (a minute), `page_load` (75th percentile, ms), `browser_errors` (a minute) | up; `visitors` and `page_views` also down | `rum_page_views_1m`, `analytics_events`, `apm_errors_1m` |
+| `host` | `cpu` (not idle), `memory` (used), `disk` (fullest file system), all in percent; `network_in`, `network_out` (busiest interface, bytes a second) | up | `metrics_1m` |
+| `log` | `log_lines`, `log_errors` (severity ERROR and above), a minute | up; `log_lines` also down, when nearly nothing is left | `logs` |
+
+A service is its name, namespace and environment; a program is the `service.name` of a line, else its journal identifier, command, log file or container. `visitors` needs
+analytics on the browser key ([analytics.md](analytics.md) §1.1). At most 300 programs, those with the most lines, and 5000 values an organization; what is left out is counted in `coverage.skipped`.
+
+### 8.2 When something is reported
+
+A value is reported when all of this holds:
+
+1. **It is outside the normal range.** The range is the median ± 3 robust σ (1.4826 × MAD) of the values around the same time: of the same weekday in the last four weeks when at least three are known
+   (`season_weekly`), else of the last days of the same kind, working day or weekend (`season_daily`, three are needed), else of everything known and the last three hours, with a wider range
+   (`season_recent`). σ is never below what chance alone does: a Poisson count for events (weighted when requests are sampled), a binomial share for error rates, and the error of a percentile of so many requests.
+2. **It is worth a word.** Floors apply to the change itself, whatever the statistics say, for example: response time × 1.7 and 50 ms more; requests × 2 or ÷ 2 and 10 a minute; error rate + 5 points and 10 failed requests in
+   five minutes (+ 2 points from 1000 requests); CPU + 25 points; log lines × 4. `response_time` needs 30 requests in the five minutes, `page_load` 20 page loads. The list is `Signals` in `internal/anomaly/signals.go`.
+3. **It was sudden.** Most of the way was made since the hour before. What drifts over hours is not reported. Neither is a holiday that nobody entered, on which the morning traffic does not fall but never comes. The exception is nothing at all
+   for an hour in which 500 events were expected.
+4. **It lasts.** Two times five minutes when it is far outside (half as far again as the edge), else three. CPU, memory and disk always need three, network traffic six.
+
+Nothing is reported while less than a day is known of a subject (`coverage.learning`, `learning_until`). Nor what happened at this time on two of the last comparable days: that is how a nightly backup, and a new level, become normal. What was reported twice
+in two weeks is reported a third time only when it is 1.3 times worse or critical, and the same change within two hours after its end is the same story.
+
+It is over after a quarter of an hour well inside the range (70% of the way to the edge), and not before 20 minutes. Each time it leaves the range again in between, that time doubles, up to two hours. `end_reason`: `recovered`, `new_level` (it stayed, and the last days make it the normal one),
+`expected`, `no_data` (nothing for six hours), `off`.
+
+**Missing data is not zero.** A count without rows is a zero only when something else of the organization arrived in the same five minutes; otherwise nobody knows, and nothing may begin for two more rounds, because buffered data is still coming in. The same holds after a start of openlog.
+When nothing arrives from a service or program and none of its hosts reports either, the silent host is what is wrong, and §2.4 says that.
+
+**Maintenance, clocks, holidays.** While a mute (§5.2) without rule ids matches the labels (§8.5), nothing begins; if it still goes on afterwards it is reported then. In the two weeks after clocks change in Europe, North America, Australia or Chile, the hour before and after count as well,
+because nobody tells openlog where the users are. On a day of a holiday calendar (§5.2) fewer requests, visitors or page views are not reported, all ranges are half as wide again, and that day is not part of the past of ordinary days. The days are those of the time zones of the
+mutes that use a calendar; without one, half a day on either side counts too.
+
+**Sensitivity** `low`, `normal`, `high`: 4, 3 and 2.5 σ, and floors × 1.5, 1 and 0.7.
+
+### 8.3 Where it runs, and what it costs
+
+In the process that evaluates alerts. `anomaly_state` has one row an organization with a lease (15 minutes), so each is looked at by one process, five minutes after five minutes plus 90 seconds for data to arrive, spread over two minutes. Two organizations are looked at side by side,
+each for at most two minutes.
+
+The five-minute values are kept in ClickHouse in `anomaly_points` for 35 days ([schema](https://github.com/onuragtas/openlog/blob/master/schema/clickhouse/0180_anomaly_points.sql)): comparing with 28 days every hour would read a whole month of `metrics_1m`, where a month of a series lies together. One insert
+every five minutes. In memory there are the last five hours of each value and the hours around now of ten earlier days, 5 KB a value.
+
+On the first start, or after more than two days without it, the last four weeks are read once from the rollups, a day at a time, the newest first, with two seconds between them. That takes a minute or two and then it compares; `coverage.state` is `starting` until then.
+
+| Measured (one node, 29 days of data) | 10 services, 6 hosts | 300 services, 200 hosts |
+|---|---:|---:|
+| History, once | 46 M rows, 3 s | 1.7 G rows, 75 s |
+| Every five minutes | 4 queries, 0.35 M rows, 50 ms | 4 queries, 11 M rows, 150 ms |
+| First of an hour, more | 1 query, 0.4 M rows | 1 query, 12 M rows, 0.3 s |
+| Largest query, memory | 36 MB (history), 12 MB after | 503 MB (history), 106 MB after |
+
+With web sites there are two queries more, and when something begins three to six. An organization that sends nothing is looked at every 15 minutes.
+
+**It says when it cannot keep up:** `coverage.state` is `behind` when the last look is older than 20 minutes or failed, and both consoles show it. Metrics: `openlog_anomaly_lag_seconds` (above 300 it is too slow), `openlog_anomaly_turns_total{result}`, `openlog_anomaly_turn_duration_seconds`, `openlog_anomaly_watched_values`, `openlog_anomalies_total{area}`.
+A look that fails is tried again after 1, 2, 4 and up to 60 minutes; a day of the history that fails three times is left out.
+
+### 8.4 One story, one incident
+
+Changes that began within 30 minutes of each other belong together when they are about the same service (as a service, as a web site or as a program of that name), about a service or program and a host it runs on, or about two services of which one calls the other
+in the last two hours. They get one incident and one message. What began first comes first, and at the same moment the host before the service before the site before the log. What begins later and belongs to it joins the incident: a timeline entry `changed` and no message. Five or more unrelated
+stories within a quarter of an hour are one incident too.
+
+A deployment ([apm.md](apm.md) §12) of the service, of a service on the host or of one that the site calls, up to 45 minutes before, is named.
+
+### 8.5 Incidents, routing, messages
+
+The incident has no rule: `rule_type` `sudden_change`, `rule_id` null, and `change` with what the consoles say. Everything else is that of any incident: timeline, acknowledging, mutes, the outbox. Severity is `warning`; it is `critical` when at least 80% of the requests (from 60 a minute), visitors (30) or page views (30) are gone, or 20% of
+at least 60 requests a minute fail. An incident that becomes critical is sent once more (`renotify`).
+
+Labels: `anomaly.area`, `anomaly.signal`, `anomaly.direction`, and `service.name`, `service.namespace`, `environment`, `host.id`, `host.name` or `log.program`. Routing rules (§5.6) match on them and on the rule type. Without a matching route it goes to **every enabled channel**, PagerDuty and Opsgenie only when it is critical.
+
+`notify` of the settings: `all` (default), `big` (critical, or three times or a third of the usual value), `none` (only listed). The texts are in the language of the channel, else of the organization; webhooks and on-call services get English unless the channel says otherwise, and `change` with the numbers. The first message in an organization
+explains what this is and where to turn it down.
+
+### 8.6 "This is normal"
+
+`POST /anomalies/{id}/expected`, in both consoles, and two buttons under the message in Telegram channels that have buttons (§5.3), for linked people:
+
+- `once` ends it. The same value and direction is not reported for a week unless it goes 1.3 times further.
+- `signal` and `subject` also put the value, or the whole subject, into `muted` of the settings, where it can be taken out again.
+
+Its incident closes with `expected` when nothing else in it goes on.
+
+### 8.7 API and roles
+
+`GET /anomalies`, `GET /anomalies/{id}` (the curve with the range of every point, computed when it is read), `GET /anomalies/settings`: every role. `POST …/expected`: member and above. `PUT /anomalies/settings`: admin and owner. Audit log: `anomaly.expected`, `anomaly.settings.update`.
+Anomalies are kept for 400 days after their end, like incidents.
+
+### 8.8 What it does not notice
+
+- What gets worse slowly, over hours or days, and a drop of less than half.
+- A drop in CPU, memory, disk or network traffic, and fewer errors.
+- A service or site with little traffic that stops: below 10 requests a minute, 15 visitors in five minutes or 8 page views a minute nothing is said about less.
+- That everything stops, when nothing else reports: with one site and no host there is no witness. Use a synthetic check or a `no_data` rule.
+- One slow endpoint among many, one full file system that is not the fullest, one of several instances.
+- What happens every day at the same time, from the third day on.
+- Anything in the first day of a subject, and for about 15 minutes after openlog started.
+
+Rules stay the tool for limits that must hold.
+
+### 8.9 Measured on made-up curves
+
+`go test ./internal/anomaly -run Backtest -v` makes curves with daily and weekly seasons, noise, small counts, bursts, drift, restarts, gaps of openlog itself, a holiday and a change of clocks, and walks over eight weeks of them. 40 runs each (`OPENLOG_BACKTEST_SEEDS=40`).
+
+**False alarms** a value and week, by sensitivity from the fourth week on. 14 of 28 curves had none at any sensitivity: `requests` (busy shop), `requests` (small service), `requests` (tiny service), `requests` (busy shop, holiday nobody entered), `requests` (restarts at deployments), `response_time` (busy shop), `error_rate` (busy shop), `error_rate` (small service), `page_views` (web site), `browser_errors` (web site, errors in bursts), `cpu` (job every hour), `memory` (slowly filling), `disk` (slowly filling, log rotation), `log_lines` (chatty program). The others:
+
+| Value | Curve | week 1 | weeks 2-3 | later: low | normal | high |
+|---|---|---:|---:|---:|---:|---:|
+| `requests` | office tool, empty at weekends | 0.00 | 0.00 | 0.00 | 0.00 | 0.01 |
+| `requests` | busy shop, clocks change | 0.00 | 0.00 | 0.00 | 0.00 | 0.01 |
+| `requests` | growing by half in 4 weeks | 0.00 | 0.00 | 0.00 | 0.00 | 0.17 |
+| `requests` | jobs at random times | 2.10 | 1.07 | 0.80 | 0.80 | 0.80 |
+| `requests` | restless shop with crawlers | 1.70 | 0.94 | 1.03 | 1.09 | 1.45 |
+| `response_time` | restless service | 0.40 | 0.61 | 0.24 | 0.65 | 0.85 |
+| `response_time` | small service | 0.00 | 0.00 | 0.00 | 0.00 | 0.02 |
+| `visitors` | web site | 0.00 | 0.00 | 0.00 | 0.00 | 0.04 |
+| `page_load` | web site | 0.00 | 0.00 | 0.00 | 0.00 | 0.03 |
+| `cpu` | web server | 0.00 | 0.03 | 0.00 | 0.01 | 0.04 |
+| `cpu` | backup at 02:00, job on Sundays | 1.00 | 0.50 | 0.00 | 0.00 | 0.00 |
+| `cpu` | short spikes | 0.00 | 0.00 | 0.03 | 0.03 | 0.03 |
+| `network_in` | transfers now and then | 0.33 | 0.45 | 0.45 | 0.45 | 0.45 |
+| `log_errors` | errors in bursts | 0.00 | 0.00 | 0.00 | 0.00 | 0.05 |
+
+Mean over all 28 curves from the fourth week on: 0.09 (low), 0.11 (normal), 0.14 (high) a value and week. The curves at the top of the list really do change suddenly: jobs at random times and crawlers that double the traffic.
+
+**Delay** from the moment something changes to the report, with the 90 seconds for data but without the up to two minutes by which organizations are spread, between 09:00 and 21:00 of the curve:
+
+| Change | Value | Curve | seen | median | 95% |
+|---|---|---|---:|---:|---:|
+| no requests at all | `requests` | busy shop | 100% | 12 min | 14 min |
+| no requests at all | `requests` | small service | 66% | 17 min | 95 min |
+| 70% fewer requests | `requests` | busy shop | 95% | 16 min | 19 min |
+| 40% fewer requests | `requests` | busy shop | 5% | 20 min | 46 min |
+| 3 times the requests | `requests` | busy shop | 100% | 12 min | 17 min |
+| 3 times the requests | `requests` | small service | 92% | 13 min | 25 min |
+| no visitors at all | `visitors` | web site | 100% | 12 min | 18 min |
+| response time doubled | `response_time` | busy shop | 98% | 15 min | 19 min |
+| response time 4 times | `response_time` | small service | 81% | 13 min | 30 min |
+| 10% of requests fail | `error_rate` | busy shop | 100% | 11 min | 14 min |
+| 30% of requests fail | `error_rate` | small service | 86% | 12 min | 15 min |
+| page load 3 times | `page_load` | web site | 100% | 12 min | 16 min |
+| CPU at 95% | `cpu` | web server | 100% | 16 min | 19 min |
+| memory +40 | `memory` | slowly filling | 67% | 17 min | 29 min |
+| 10 times the log lines | `log_lines` | chatty program | 100% | 12 min | 14 min |
+| 50 errors a minute in the log | `log_errors` | errors in bursts | 100% | 11 min | 14 min |
+
+Made-up noise is kinder than the real one. These numbers say how the floors were chosen, not what an installation will see; no real traffic was replayed.
+
+## 9. Metrics (`openlog-alert` admin `/metrics`)
 
 | Metric | Labels |
 |---|---|
@@ -800,7 +961,8 @@ usual; bearer requests do not. Every write is in the audit log
 | `openlog_alert_outbox_pending` (gauge) | — |
 | `openlog_alert_evaluation_rows_total` | `result` = `written`, `dropped` (§3.6) |
 | `openlog_alert_evaluation_write_errors_total` | — (failed inserts, retried) |
+| `openlog_anomaly_…`, `openlog_anomalies_total` | §8.3 |
 
-## 9. Not in M2
+## 10. Not in M2
 Mute schedules beyond the §5.2 subset (yearly rules, `INTERVAL` > 1, RRULE `COUNT`/`UNTIL`, `RDATE`); evaluation
 history for previews. PagerDuty and Opsgenie channels and routing rules arrived in M3 (§5.3, §5.6, D-127), the Telegram channel with D-158.
