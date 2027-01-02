@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:openlog_mobile/l10n/app_localizations.dart';
+import 'package:openlog_mobile/src/api/client.dart';
 import 'package:openlog_mobile/src/api/schema.g.dart';
 import 'package:openlog_mobile/src/chart_scale.dart';
 import 'package:openlog_mobile/src/overview.dart';
@@ -269,6 +270,21 @@ void main() {
       );
     });
   }
+
+  test('a section that cannot be read does not take the page with it', () {
+    for (final key in overviewSections) {
+      final o = overviewJson()..[key] = {'state': 'ok', 'total': 'many'};
+      final page = readOverview(o).toJson();
+      expect((page[key]! as Map)['state'], 'failed', reason: key);
+      for (final other in overviewSections.where((s) => s != key)) {
+        expect(
+          (page[other]! as Map)['state'],
+          isNot('failed'),
+          reason: '$other when $key is broken',
+        );
+      }
+    }
+  });
 
   for (final (name, anomalies, text) in [
     (

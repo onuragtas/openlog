@@ -5834,23 +5834,71 @@ List<T> _objects<T>(
   ];
 }
 
-/// The start page. The sudden changes come from another endpoint; when this
-/// version cannot read them, that section says so and the page stays.
+/// The start page. A section this version cannot read says so, and the rest of
+/// the page stays.
 Overview readOverview(Object? json) {
-  if (json is Map<String, Object?> && json['anomalies'] != null) {
+  if (json is! Map<String, Object?>) return Overview.fromJson(json);
+  const items = {'total': 0, 'items': <Object?>[]};
+  const none = <Object?>[];
+  final sections = <String, (Object Function(Object?), Map<String, Object?>)>{
+    'first': (OverviewFirst.fromJson, items),
+    'changes': (OverviewChanges.fromJson, items),
+    'anomalies': (OverviewAnomalies.fromJson, {...items, 'coverage': null}),
+    'machines': (
+      OverviewMachines.fromJson,
+      {'running': 0, 'silent': 0, 'disks': none},
+    ),
+    'applications': (
+      OverviewApplications.fromJson,
+      {
+        'services': 0,
+        'slowest': none,
+        'failing': none,
+        'new_errors': 0,
+        'new_error_groups': none,
+      },
+    ),
+    'security': (
+      OverviewSecurity.fromJson,
+      {
+        for (final n in const [
+          'critical',
+          'high',
+          'overdue',
+          'due_soon',
+          'attacks',
+          'hosts',
+          'without_sensor',
+          'silent_sensors',
+        ])
+          n: 0,
+        for (final l in const ['silent_names', 'days', 'opened', 'fixed'])
+          l: none,
+      },
+    ),
+    'checks': (
+      OverviewChecks.fromJson,
+      {
+        for (final n in const [
+          'synthetics_total',
+          'synthetics_failing',
+          'jobs_total',
+          'jobs_failing',
+          'slos_total',
+        ])
+          n: 0,
+        for (final l in const ['synthetics', 'jobs', 'slos']) l: none,
+      },
+    ),
+  };
+  final page = {...json};
+  for (final MapEntry(:key, value: (read, empty)) in sections.entries) {
+    if (page[key] == null) continue;
     try {
-      OverviewAnomalies.fromJson(json['anomalies']);
-    } catch (_) {
-      return Overview.fromJson({
-        ...json,
-        'anomalies': {
-          'state': 'failed',
-          'total': 0,
-          'items': <Object?>[],
-          'coverage': null,
-        },
-      });
+      read(page[key]);
+    } on ApiShapeError {
+      page[key] = {...empty, 'state': 'failed'};
     }
   }
-  return Overview.fromJson(json);
+  return Overview.fromJson(page);
 }
