@@ -140,7 +140,7 @@ export function IncidentsList({
                       </Link>
                     </TableCell>
                     <TableCell label={t("alerts.incidents.columns.rule")} className="whitespace-nowrap">
-                      {inc.rule_name}
+                      {inc.change ? t("alerts.types.sudden_change") : inc.rule_name}
                     </TableCell>
                     <TableCell label={t("alerts.incidents.columns.opened")} className="whitespace-nowrap">
                       <DateTimeText value={inc.opened_at} relative />
@@ -181,6 +181,7 @@ function QuietState() {
 const EVENT_ICONS: Record<AlertIncidentEvent["kind"], typeof BellRing> = {
   opened: BellRing,
   flapping: Waves,
+  changed: Waves,
   acknowledged: ShieldAlert,
   note: MessageSquare,
   renotified: Repeat,
@@ -295,7 +296,8 @@ export function IncidentDetail({ id }: { id: string }) {
         <h2 className="text-lg font-semibold" data-testid="incident-summary">
           {title}
         </h2>
-        {inc.summary && inc.summary !== title && <p className="font-mono text-xs break-words text-muted-foreground">{inc.summary}</p>}
+        {/* The stored sentence of a sudden change is English; its page says the same in the reader's language. */}
+        {inc.summary && inc.summary !== title && !inc.change && <p className="font-mono text-xs break-words text-muted-foreground">{inc.summary}</p>}
         {actions}
         <IncidentLinks incident={inc} />
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
@@ -308,7 +310,7 @@ export function IncidentDetail({ id }: { id: string }) {
                 </Link>
               ) : (
                 <span>
-                  {inc.rule_name} <span className="text-muted-foreground">{t("alerts.incident.ruleDeleted")}</span>
+                  {inc.change ? t("alerts.types.sudden_change") : inc.rule_name} {!inc.change && <span className="text-muted-foreground">{t("alerts.incident.ruleDeleted")}</span>}
                 </span>
               )}
             </dd>
@@ -316,7 +318,8 @@ export function IncidentDetail({ id }: { id: string }) {
           <div>
             <dt className="text-muted-foreground">{t("alerts.incident.value")}</dt>
             <dd className="font-mono">
-              {incidentValue(inc, inc.value, locale)} <span className="text-muted-foreground">/ {t("alerts.incident.threshold")} {incidentValue(inc, inc.threshold, locale)}</span>
+              {incidentValue(inc, inc.value, locale)}{" "}
+              {!inc.change && <span className="text-muted-foreground">/ {t("alerts.incident.threshold")} {incidentValue(inc, inc.threshold, locale)}</span>}
             </dd>
           </div>
           <div>

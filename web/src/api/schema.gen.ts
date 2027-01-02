@@ -16534,7 +16534,7 @@ export interface components {
             id: number;
             at: components["schemas"]["Timestamp"];
             /** @enum {string} */
-            kind: "opened" | "flapping" | "acknowledged" | "note" | "renotified" | "resolved" | "notification_delivered" | "notification_failed" | "notification_suppressed" | "notification_muted";
+            kind: "opened" | "flapping" | "acknowledged" | "note" | "renotified" | "changed" | "resolved" | "notification_delivered" | "notification_failed" | "notification_suppressed" | "notification_muted";
             actor_email: string | null;
             message: string;
             details: {
@@ -16901,6 +16901,8 @@ export interface components {
             name: string;
             /** @description '' when there is none */
             environment: string;
+            /** @description Of a service that has one; the rest of id is then its name */
+            namespace?: string;
         };
         AnomalyDeployment: {
             service: string;

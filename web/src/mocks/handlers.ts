@@ -3,6 +3,7 @@
 import { http, HttpResponse, type HttpResponseResolver } from "msw";
 import { accountHandlers, authenticate } from "./account";
 import { alertHandlers } from "./alerts";
+import { anomalyHandlers } from "./anomalies";
 import { apmHandlers, transactionTraceIds } from "./apm";
 import { cloudHandlers } from "./cloud";
 import { containerHandlers, containerLogs } from "./containers";
@@ -356,6 +357,7 @@ export const handlers = [
   ...kubernetesHandlers,
   ...apmHandlers,
   ...alertHandlers,
+  ...anomalyHandlers, // mocks/anomalies.ts: sudden changes found without a rule (D-204)
   ...sloHandlers, // mocks/slos.ts: service level objectives, error budgets and burn rates (D-125)
   ...syntheticHandlers, // mocks/synthetics.ts: scheduled outside-in checks (D-132)
   ...jobHandlers, // mocks/jobs.ts: cron and heartbeat monitoring (D-141)

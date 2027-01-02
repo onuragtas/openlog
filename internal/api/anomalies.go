@@ -55,6 +55,11 @@ type anomalySubjectJSON struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Environment string `json:"environment"`
+	Namespace   string `json:"namespace,omitempty"`
+}
+
+func anomalySubject(x anomaly.Subject, namespace string) anomalySubjectJSON {
+	return anomalySubjectJSON{Type: x.Type, ID: x.ID, Name: x.Name, Environment: x.Environment, Namespace: namespace}
 }
 
 type anomalyDeploymentJSON struct {
@@ -103,7 +108,7 @@ type anomalyDetailJSON struct {
 }
 
 func anomalyResponse(a *anomaly.Anomaly) anomalyJSON {
-	out := anomalyJSON{ID: a.ID, Area: a.Area, Subject: anomalySubjectJSON(a.Subject), Signal: a.Signal, Direction: a.Direction, State: "active", Severity: a.Severity,
+	out := anomalyJSON{ID: a.ID, Area: a.Area, Subject: anomalySubject(a.Subject, a.Namespace), Signal: a.Signal, Direction: a.Direction, State: "active", Severity: a.Severity,
 		Value: a.Value, NormalLow: a.Low, NormalHigh: a.High, Ratio: a.Ratio(), Unit: a.Unit, StartedAt: formatTime(a.StartedAt), LastSeenAt: formatTime(a.LastSeenAt),
 		EndedAt: optTime(a.EndedAt), EndReason: optString(a.EndReason), IncidentID: optString(a.IncidentID), Expected: a.Expected, Related: a.Related}
 	if a.EndedAt != nil {
@@ -241,7 +246,7 @@ func (s *Server) getAnomalySettings(w http.ResponseWriter, r *http.Request, p *a
 func writeAnomalySettings(w http.ResponseWriter, set anomaly.Settings) {
 	muted := []anomalyMutedJSON{}
 	for _, m := range set.Muted {
-		muted = append(muted, anomalyMutedJSON{Subject: anomalySubjectJSON(m.Subject), Signal: optString(m.Signal), CreatedAt: formatTime(m.CreatedAt), CreatedByEmail: m.CreatedByEmail})
+		muted = append(muted, anomalyMutedJSON{Subject: anomalySubject(m.Subject, ""), Signal: optString(m.Signal), CreatedAt: formatTime(m.CreatedAt), CreatedByEmail: m.CreatedByEmail})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"enabled": set.Enabled, "areas": set.Areas, "sensitivity": set.Sensitivity, "notify": set.Notify, "muted": muted,
 		"updated_at": optTime(set.UpdatedAt), "updated_by_email": set.UpdatedByEmail})

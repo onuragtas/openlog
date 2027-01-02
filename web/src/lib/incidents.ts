@@ -1,6 +1,7 @@
 // What an incident page says and where it leads (docs/contracts/alerting.md "Incident titles", D-167).
 import type { TFunction } from "i18next";
 import type { AlertIncident } from "@/api/alerts";
+import { ANOMALY_UNITS, anomalyNormal, anomalySignal, anomalyValue } from "@/lib/anomalies";
 import { formatPercent, formatValue } from "@/lib/format";
 
 const parse = (s: string) => Date.parse(s.replace(/(\.\d{3})\d+/, "$1"));
@@ -20,8 +21,12 @@ const METRIC_NAMES = {
 } as const;
 
 /** A value of the incident in its unit; "–" without one. */
-export function incidentValue(inc: Pick<AlertIncident, "measure">, v: number | null, locale: string): string {
+export function incidentValue(inc: Pick<AlertIncident, "measure" | "change">, v: number | null, locale: string): string {
   if (v === null) return "–";
+  if (inc.change) {
+    const u = ANOMALY_UNITS[inc.change.unit];
+    return formatValue(v * u.factor, u.kind, locale);
+  }
   if (inc.measure?.unit === "percent") return formatPercent(v, locale, 1);
   return inc.measure?.unit === "ms" ? formatValue(v, "ms", locale) : new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(v);
 }
@@ -38,6 +43,11 @@ export function incidentMetric(inc: Pick<AlertIncident, "measure">, t: TFunction
  * rule, and an older server sends no parts, so its own sentence has to do.
  */
 export function incidentTitle(inc: AlertIncident, t: TFunction, locale: string): string {
+  const c = inc.change;
+  if (c && inc.value !== null) {
+    const title = t("alerts.incident.changeTitle", { signal: anomalySignal(c.signal, t), value: anomalyValue(inc.value, c.unit, t, locale), normal: anomalyNormal(c, t, locale) });
+    return inc.subject ? `${inc.subject}: ${title}` : title;
+  }
   const m = inc.measure;
   if (m && inc.value !== null && inc.threshold !== null) {
     const title = t(m.operator === "lt" || m.operator === "lte" ? "alerts.incident.titleBelow" : "alerts.incident.title", {

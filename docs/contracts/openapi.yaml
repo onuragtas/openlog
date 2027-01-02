@@ -22141,6 +22141,7 @@ components:
         id: { type: string, description: "The host id; for the others the name. A service of a namespace is namespace/name" }
         name: { type: string }
         environment: { type: string, description: "'' when there is none" }
+        namespace: { type: string, description: "Of a service that has one; the rest of id is then its name" }
 
     AnomalyDeployment:
       type: object

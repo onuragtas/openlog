@@ -48,6 +48,8 @@ export interface TimeSeriesChartProps {
   bars?: boolean;
   /** Series labels drawn dashed (e.g. OQL COMPARE WITH "(previous)" series). */
   dashed?: readonly string[];
+  /** Labels of two series whose space between is shaded, such as the edges of a normal range. */
+  band?: { high: string; low: string };
   /** Show the legend below the plot (default true). */
   showLegend?: boolean;
   /** Vertical dashed marker lines (e.g. deployments), `t` in unix ms. */
@@ -312,6 +314,13 @@ function cursorPlugin(
   };
 }
 
+/** The space between two series, shaded. uPlot counts the time axis as series 0. */
+function rangeBand(labels: readonly string[], band: { high: string; low: string } | undefined, fill: string): uPlot.Band[] | undefined {
+  const high = band ? labels.indexOf(band.high) : -1;
+  const low = band ? labels.indexOf(band.low) : -1;
+  return high < 0 || low < 0 ? undefined : [{ series: [high + 1, low + 1], fill }];
+}
+
 interface LegendItem {
   label: string;
   color: string;
@@ -400,7 +409,7 @@ function ChartLegend({
  * data refreshes and legend toggles go through setSeries/setData, and
  * container width changes (resize, rotation, drawer) go through setSize.
  */
-export function TimeSeriesChart({ series, unit, stacked, order, from, to, height = 200, isLoading, error, onRetry, title, yMax, yCap, hidden, bars, dashed, showLegend = true, markers, exemplars, selectLabel, onSelectSeries, colorFor, onSelectRange }: TimeSeriesChartProps) {
+export function TimeSeriesChart({ series, unit, stacked, order, from, to, height = 200, isLoading, error, onRetry, title, yMax, yCap, hidden, bars, dashed, band, showLegend = true, markers, exemplars, selectLabel, onSelectSeries, colorFor, onSelectRange }: TimeSeriesChartProps) {
   const { t, i18n } = useTranslation();
   const { resolved } = useTheme();
   const mobile = useIsMobile();
@@ -430,7 +439,7 @@ export function TimeSeriesChart({ series, unit, stacked, order, from, to, height
   // The plot is created once the container has a measured width; later
   // width changes only resize it (see the setSize effect).
   const measured = width > 0;
-  const structureKey = hasData ? JSON.stringify([aligned.labels, unit, !!stacked, height, resolved, locale, yMax ?? null, yCap ?? null, !!bars, dashed ?? [], !!onSelectRange]) : "";
+  const structureKey = hasData ? JSON.stringify([aligned.labels, unit, !!stacked, height, resolved, locale, yMax ?? null, yCap ?? null, !!bars, dashed ?? [], !!onSelectRange, band ?? null]) : "";
 
   useLayoutEffect(() => {
     liveRef.current = aligned ? { data: aligned, drawn, visible, from, to } : null;
@@ -535,7 +544,7 @@ export function TimeSeriesChart({ series, unit, stacked, order, from, to, height
           } satisfies uPlot.Series;
         }),
       ],
-      bands: stacked ? stackBands(live.data.labels.length) : undefined,
+      bands: stacked ? stackBands(live.data.labels.length) : rangeBand(live.data.labels, band, withAlpha(axisColor.startsWith("#") && axisColor.length === 7 ? axisColor : "#6b7280", resolved === "dark" ? 0.28 : 0.2)),
       plugins: [
         cursorPlugin(
           () => liveRef.current,

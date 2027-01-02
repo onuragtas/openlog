@@ -29,6 +29,7 @@ const ruleRoute = getRouteApi("/app/alerts/rules/$ruleId");
 
 const TABS = [
   { to: "/alerts/incidents", label: "alerts.tabs.incidents" },
+  { to: "/anomalies", label: "anomalies.tab" },
   { to: "/alerts/rules", label: "alerts.tabs.rules" },
   { to: "/alerts/templates", label: "alerts.tabs.templates" },
   { to: "/alerts/channels", label: "alerts.tabs.channels" },
