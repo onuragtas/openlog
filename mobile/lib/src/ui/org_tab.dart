@@ -10,8 +10,10 @@ import '../account.dart';
 import '../api/schema.g.dart';
 import '../roles.dart';
 import '../session.dart';
+import 'data_exports_screen.dart';
 import 'failure_text.dart';
 import 'list_scaffold.dart';
+import 'support_access_card.dart';
 
 class OrgTab extends StatefulWidget {
   const OrgTab({super.key, required this.session, required this.controller});
@@ -203,6 +205,31 @@ class _OrgTabState extends State<OrgTab> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                SupportAccessCard(
+                  key: ValueKey(org.id),
+                  session: widget.session,
+                  client: c.client,
+                ),
+                // An export takes all data out, so it is the owners'.
+                if (widget.session.me?.role == Role.owner) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      key: const Key('org-exports'),
+                      title: Text(l.exportsExportTitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DataExportsScreen(
+                            session: widget.session,
+                            client: c.client,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

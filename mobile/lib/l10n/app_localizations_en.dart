@@ -3499,6 +3499,52 @@ class LEn extends L {
   String get settingsAuditLog => 'Audit log';
 
   @override
+  String get sourceMapsDescription =>
+      'A source map turns a minified browser stack back into your own files, so an error reads at greet (src/app.ts:5:3) instead of at n (main.3f2a1b9c.js:1:842). Maps are matched by file name, so each deploy uploads the maps of its new bundles.';
+
+  @override
+  String get sourceMapsApplication => 'Application';
+
+  @override
+  String get sourceMapsFile => 'Map file';
+
+  @override
+  String get sourceMapsUpload => 'Upload';
+
+  @override
+  String get sourceMapsHint =>
+      'Pick the .map file your build produced; it is stored under the script it belongs to.';
+
+  @override
+  String sourceMapsWillStoreAs(String script) {
+    return 'Stored for $script';
+  }
+
+  @override
+  String sourceMapsTooLarge(String size) {
+    return 'The file is larger than $size.';
+  }
+
+  @override
+  String get sourceMapsEmptyHint =>
+      'Browser stacks stay minified until the maps of their bundles are uploaded here.';
+
+  @override
+  String get sourceMapsNote =>
+      'Uploading a script again replaces the map held for it. Maps are never served back; they are read only to un-minify a stack.';
+
+  @override
+  String get sourceMapsNoFile => 'No file picked';
+
+  @override
+  String get sourceMapsPick => 'Pick a file';
+
+  @override
+  String sourceMapsBy(String who) {
+    return 'by $who';
+  }
+
+  @override
   String get sourceMapsEmpty => 'No source maps stored.';
 
   @override
@@ -3579,6 +3625,9 @@ class LEn extends L {
 
   @override
   String get settingsUsage => 'Usage and plan';
+
+  @override
+  String get usagePeriod => 'Period';
 
   @override
   String get usageCurrent => 'This period';
@@ -3731,6 +3780,404 @@ class LEn extends L {
   String get installationOnWeb => 'These settings are changed on the web.';
 
   @override
+  String srvFixed(String name) {
+    return 'Set by $name on the server, which wins over the app. Remove it there to change the value here.';
+  }
+
+  @override
+  String get srvSaved =>
+      'Saved. It applies within a minute, without a restart.';
+
+  @override
+  String get srvSave => 'Save';
+
+  @override
+  String get srvRemove => 'Remove';
+
+  @override
+  String get srvNoSecretsKey =>
+      'OPENLOG_SECRETS_KEY is not set on the server, so secrets cannot be stored.';
+
+  @override
+  String get srvHeartbeatTitle => 'Heartbeat';
+
+  @override
+  String get srvHeartbeatDescription =>
+      'While openlog works and stores data, it requests an address of an outside service every minute. When the requests stop, that service tells you. openlog cannot tell you itself that it is down.';
+
+  @override
+  String get srvHeartbeatOn => 'Sent';
+
+  @override
+  String get srvHeartbeatOff => 'Not set up';
+
+  @override
+  String get srvHeartbeatFailing => 'Not sent';
+
+  @override
+  String get srvHeartbeatLast => 'Last answer:';
+
+  @override
+  String srvHeartbeatProblem(String reason) {
+    return 'No request is made, because openlog does not work: $reason';
+  }
+
+  @override
+  String get srvHeartbeatUrl => 'Address';
+
+  @override
+  String get srvHeartbeatUrlHelp =>
+      'Create a check with a period of 1 minute at healthchecks.io or a similar service and paste its ping address. It is stored encrypted and not shown again.';
+
+  @override
+  String get srvHeartbeatUrlReplace =>
+      'An address is set and is not shown again. Enter another one to replace it.';
+
+  @override
+  String get srvHeartbeatTest => 'Test now';
+
+  @override
+  String get srvHeartbeatTestOk => 'The service answered.';
+
+  @override
+  String get srvHeartbeatTestHeldBack =>
+      'The regular requests are held back at the moment, because openlog does not work.';
+
+  @override
+  String get srvSignupTitle => 'Sign-up';
+
+  @override
+  String get srvSignupDescription =>
+      'Whether anybody who reaches this server can create an account and an organization.';
+
+  @override
+  String get srvSignupOpen => 'Open to everybody';
+
+  @override
+  String get srvSignupClosed => 'Closed';
+
+  @override
+  String get srvSignupClose => 'Close sign-up';
+
+  @override
+  String get srvSignupReopen => 'Open sign-up again';
+
+  @override
+  String get srvSignupConfirmTitle => 'Open sign-up to everybody?';
+
+  @override
+  String get srvSignupConfirmBody =>
+      'Anybody who can reach this server will be able to create an account and an organization of their own.';
+
+  @override
+  String get srvSignupConfirm => 'Open sign-up';
+
+  @override
+  String get srvSignupNote =>
+      'Closing does not touch existing accounts and organizations. Invitations and single sign-on into an existing organization keep working, and who has signed up already can still confirm the e-mail address.';
+
+  @override
+  String get srvSignupNotAllowed =>
+      'This server does not run with OPENLOG_SIGNUP_ENABLED=true. Sign-up can be opened there only, because that setting also decides who may manage the server and which networks checks may reach.';
+
+  @override
+  String get srvNoticesTitle => 'Who is told about problems of openlog';
+
+  @override
+  String get srvNoticesDescription =>
+      'A disk that fills, data that cannot be stored, a backup that is too old: openlog sends one message when it begins and one when it is over. In an installation with several organizations, only one of them is told.';
+
+  @override
+  String get srvNoticesHere => 'This organization is told.';
+
+  @override
+  String srvNoticesElsewhere(String name) {
+    return 'The organization $name is told.';
+  }
+
+  @override
+  String get srvNoticesNobody =>
+      'Nobody is told. Save this form to tell this organization.';
+
+  @override
+  String get srvNoticesChannels => 'Channels';
+
+  @override
+  String get srvNoticesNone =>
+      'With no channel selected, the routing rules decide, and without a matching rule every channel gets the message. PagerDuty and Opsgenie then get only critical ones.';
+
+  @override
+  String get srvNoticesNoChannels =>
+      'This organization has no notification channel yet. Add one under Alerts, Channels.';
+
+  @override
+  String get srvNoticesDisabled => 'Disabled';
+
+  @override
+  String get srvNoticesTakeOver => 'Tell this organization instead';
+
+  @override
+  String get srvNoticesLevels =>
+      'From which percentage a disk is reported is set under Storage.';
+
+  @override
+  String get srvBackupTitle => 'Backups';
+
+  @override
+  String get srvBackupDescription =>
+      'A daily copy of the PostgreSQL database: users, organizations, keys, rules and dashboards.';
+
+  @override
+  String get srvBackupLast => 'Last good backup';
+
+  @override
+  String get srvBackupLastCopy => 'Last copy to S3';
+
+  @override
+  String get srvBackupOld => 'The last good backup is too old.';
+
+  @override
+  String get srvBackupUnavailable =>
+      'openlog-updater makes the backups, and none is running here. On Kubernetes, back PostgreSQL up with its operator or your provider.';
+
+  @override
+  String get srvBackupEnabled => 'Back up every day';
+
+  @override
+  String get srvBackupAt => 'Time (UTC)';
+
+  @override
+  String get srvBackupKeep => 'Keep for (days)';
+
+  @override
+  String get srvBackupCopy => 'Copy each backup to S3-compatible storage';
+
+  @override
+  String srvBackupCopyTo(String url) {
+    return 'Each backup is copied to $url.';
+  }
+
+  @override
+  String get srvBackupS3Url => 'Bucket address';
+
+  @override
+  String get srvBackupS3UrlHelp =>
+      'With a prefix, ending with /. openlog does not delete there: set an expiry rule on the bucket.';
+
+  @override
+  String get srvBackupS3Region => 'Region';
+
+  @override
+  String get srvBackupS3Key => 'Access key';
+
+  @override
+  String get srvBackupS3KeyHelp => 'Empty: the server\'s own AWS role.';
+
+  @override
+  String get srvBackupS3Secret => 'Secret key';
+
+  @override
+  String get srvBackupS3SecretNeeded =>
+      'Stored encrypted and not shown again. It is needed again when the address or the access key changes.';
+
+  @override
+  String get srvBackupS3SecretKept =>
+      'A secret key is stored. Leave empty to keep it.';
+
+  @override
+  String get srvBackupLastTest => 'Last restore test';
+
+  @override
+  String srvBackupTestResult(String tables, String rows, String seconds) {
+    return '$tables tables, $rows rows, $seconds s';
+  }
+
+  @override
+  String get srvBackupLastLogs => 'Last copy of the security logs';
+
+  @override
+  String get srvBackupTest => 'Restore the newest backup once a week as a test';
+
+  @override
+  String get srvBackupTestHelp =>
+      'Into a database that is thrown away afterwards, away from the running one. It needs some free disk space for a few minutes, and half a processor.';
+
+  @override
+  String get srvBackupTestNow => 'Test a restore now';
+
+  @override
+  String get srvBackupLogs => 'Also copy the security logs, every 15 minutes';
+
+  @override
+  String get srvBackupLogsHelp =>
+      'Sign-ins, sudo, accounts, cron, the events of the sensor, findings and the audit log. If the server is destroyed, these show what happened before.';
+
+  @override
+  String get srvBackupNotIn => 'What is not in a backup';
+
+  @override
+  String get srvBackupNotInTelemetry =>
+      'Logs, metrics, traces and the events of the sensor. If the server is lost, they are lost, except what the copy of the security logs holds.';
+
+  @override
+  String get srvBackupEnvNotIn =>
+      'The file .env, because the backups are not encrypted. Without OPENLOG_SECRETS_KEY from .env stored passwords cannot be read: keep a copy in a password manager.';
+
+  @override
+  String get srvBackupNotInFiles =>
+      'Files you put on the server yourself, such as certificates.';
+
+  @override
+  String get srvBackupEncryptionTitle => 'Encryption';
+
+  @override
+  String get srvBackupEncryptionOn => 'Encrypted';
+
+  @override
+  String get srvBackupEncryptionOff => 'Not encrypted';
+
+  @override
+  String get srvBackupEncryptionDescription =>
+      'Backups are encrypted with a public key. Only the private key opens them, and you keep it outside the server. Without it nobody can restore a backup, you included.';
+
+  @override
+  String get srvBackupEncryptionFromNext =>
+      'The next backup will be encrypted. Earlier ones stay as they are until their time is over.';
+
+  @override
+  String get srvBackupEncryptionMake => 'Make a key';
+
+  @override
+  String get srvBackupEncryptionMakeAnother => 'Add another key';
+
+  @override
+  String get srvBackupEncryptionOwn => 'Use my own public key';
+
+  @override
+  String get srvBackupEncryptionOwnLabel => 'Public key (age)';
+
+  @override
+  String get srvBackupEncryptionOwnHelp =>
+      'Begins with age1. Made with age-keygen, for example. Never enter the private key here.';
+
+  @override
+  String get srvBackupEncryptionKeep =>
+      'Put this into a password manager now. It is shown once and not stored on the server.';
+
+  @override
+  String get srvBackupEncryptionPaste =>
+      'Enter the private key from where you put it';
+
+  @override
+  String get srvBackupEncryptionPasteHelp =>
+      'This shows that you have it. It is compared on this phone and not sent.';
+
+  @override
+  String get srvBackupEncryptionDifferent =>
+      'This is not the private key above.';
+
+  @override
+  String get srvBackupEncryptionUse => 'Encrypt the backups with this key';
+
+  @override
+  String get srvBackupEncryptionRemoveOne =>
+      'Backups from now on cannot be opened with this key. Remove it?';
+
+  @override
+  String get srvBackupEncryptionRemoveLast =>
+      'This is the last key: backups will not be encrypted any more, and .env will not be in them. Remove it?';
+
+  @override
+  String get srvBackupEncryptionRemoveConfirm => 'Remove the key';
+
+  @override
+  String get srvBackupRun => 'Back up now';
+
+  @override
+  String get srvBackupRunning => 'Backing up…';
+
+  @override
+  String get srvBackupRequestDone => 'Backup written:';
+
+  @override
+  String get srvBackupRequestFailed => 'The backup failed:';
+
+  @override
+  String get srvUpdaterTitle => 'Update schedule';
+
+  @override
+  String get srvUpdaterDescription =>
+      'When openlog-updater looks for new versions, and when it may install them.';
+
+  @override
+  String get srvUpdaterNone =>
+      'No openlog-updater runs that reads these settings.';
+
+  @override
+  String get srvUpdaterInterval => 'Check every';
+
+  @override
+  String get srvUpdaterIntervalHelp =>
+      'From 5m to 168h. Empty: every hour. On Kubernetes the schedule of the CronJob decides.';
+
+  @override
+  String get srvUpdaterWindow => 'Maintenance window (UTC)';
+
+  @override
+  String get srvUpdaterWindowHelp =>
+      'For example sat,sun 02:00-05:00; mon-fri 03:00-04:00. Empty: any time.';
+
+  @override
+  String get srvTab => 'Server';
+
+  @override
+  String get srvChange => 'Change';
+
+  @override
+  String get srvForbidden =>
+      'Only who may update the server sees its settings.';
+
+  @override
+  String get srvKeyPickFile => 'Pick the saved file';
+
+  @override
+  String get srvKeySaveFile => 'Save as a file';
+
+  @override
+  String get srvKeyFromFile => 'The file holds the key.';
+
+  @override
+  String get srvKeyLeave =>
+      'The new key is not in use yet. If you leave, it is gone.';
+
+  @override
+  String get srvNever => 'never';
+
+  @override
+  String get srvKeepInvalid => 'A whole number from 1 to 365.';
+
+  @override
+  String get fieldRequired => 'Required.';
+
+  @override
+  String get editLeaveTitle => 'Leave without saving?';
+
+  @override
+  String get editLeaveBody => 'What you changed here is lost.';
+
+  @override
+  String get editLeaveStay => 'Keep editing';
+
+  @override
+  String get editLeaveDiscard => 'Discard';
+
+  @override
+  String get fileSaved => 'Saved.';
+
+  @override
+  String get fileNotSaved => 'The file could not be saved on this phone.';
+
+  @override
   String get storageBroken => 'The disk cannot be read.';
 
   @override
@@ -3856,11 +4303,118 @@ class LEn extends L {
   String get privacyVerificationSent => 'The verification e-mail went out.';
 
   @override
+  String get exportsExportTitle => 'Data export';
+
+  @override
+  String get exportsExportDescription =>
+      'Download the organization\'s data: members, invitations, key metadata, dashboards, alerts, single sign-on settings and the audit log as JSON, and optionally the telemetry of a time range. Secrets are never included. The archive is e-mailed to you as an expiring link.';
+
+  @override
+  String get exportsSignals => 'Telemetry';
+
+  @override
+  String get exportsSignalLogs => 'Logs';
+
+  @override
+  String get exportsSignalTraces => 'Traces';
+
+  @override
+  String get exportsSignalMetrics => 'Metrics';
+
+  @override
+  String get exportsFrom => 'From';
+
+  @override
+  String get exportsTo => 'To';
+
+  @override
+  String get exportsNoTelemetry =>
+      'Without telemetry only the organization\'s settings and records are exported.';
+
+  @override
+  String get exportsRequest => 'Request export';
+
+  @override
+  String get exportsRequested =>
+      'Export queued. You get an e-mail with a download link when it is ready.';
+
+  @override
+  String get exportsEmpty => 'No exports yet.';
+
+  @override
+  String get exportsStatusPending => 'Queued';
+
+  @override
+  String get exportsStatusRunning => 'Running';
+
+  @override
+  String get exportsStatusCompleted => 'Ready';
+
+  @override
+  String get exportsStatusFailed => 'Failed';
+
+  @override
+  String get exportsStatusExpired => 'Expired';
+
+  @override
+  String get exportsCreated => 'Requested';
+
+  @override
+  String get exportsExpires => 'Available until';
+
+  @override
+  String get exportsTruncated =>
+      'Incomplete: a size or row limit was reached (see manifest.json)';
+
+  @override
+  String get exportsDownload => 'Download';
+
+  @override
+  String get exportsRangeInvalid => 'The end has to be after the start.';
+
+  @override
+  String get exportsDisabled => 'Data exports are switched off on this server.';
+
+  @override
+  String get supportTitle => 'openlog support access';
+
+  @override
+  String get supportDescription =>
+      'Allow openlog support to open a read-only view of this organization for a limited time. Every page support opens is recorded in the audit log.';
+
+  @override
+  String supportActive(String date) {
+    return 'Support access is allowed until $date.';
+  }
+
+  @override
+  String get supportInactive => 'Support access is not allowed.';
+
+  @override
+  String get supportGrant24h => 'Allow for 24 hours';
+
+  @override
+  String get supportGrant7d => 'Allow for 7 days';
+
+  @override
+  String get supportRevoke => 'Revoke access';
+
+  @override
+  String get supportConfirmRevoke => 'Confirm revoke';
+
+  @override
+  String get supportOwnersOnly => 'Only owners can change support access.';
+
+  @override
+  String get supportRevokeBody =>
+      'openlog support can no longer open this organization.';
+
+  @override
   String get privacyExport => 'A copy of my data';
 
   @override
   String get privacyExportHint =>
-      'Downloaded from the web once it is ready; a phone is not where anybody opens an archive.';
+      'Profile, memberships, sessions, keys and the audit entries about you, as an archive.';
 
   @override
   String get privacyExportRequest => 'Request a copy';
@@ -5123,6 +5677,141 @@ class LEn extends L {
   String get storageLevelsOnWeb => 'The levels are changed on the web.';
 
   @override
+  String get diskRemoteNote =>
+      'Only local disks are measured. Object storage and the cache in front of it report a placeholder size, so a percentage there would mean nothing.';
+
+  @override
+  String get diskSettingsWarnPercent => 'Warning level';
+
+  @override
+  String get diskSettingsHighPercent => 'Critical level';
+
+  @override
+  String get diskSettingsHysteresis => 'Recovery margin';
+
+  @override
+  String get diskSourcesDefault => 'Built-in';
+
+  @override
+  String get diskSourcesConfigured => 'Set here';
+
+  @override
+  String diskBuiltIn(String value) {
+    return 'Built-in: $value';
+  }
+
+  @override
+  String get diskUseDefault => 'Built-in';
+
+  @override
+  String get diskSave => 'Save';
+
+  @override
+  String get diskReset => 'Use the built-in levels';
+
+  @override
+  String diskSaved(String seconds) {
+    return 'Saved. It applies within $seconds s, at the next check.';
+  }
+
+  @override
+  String get diskInvalid => 'Enter whole numbers.';
+
+  @override
+  String get diskOrder =>
+      'The warning level has to stay below the critical level.';
+
+  @override
+  String get diskAlertsTitle => 'Reporting levels';
+
+  @override
+  String get diskAlertsDescription =>
+      'When a disk is called filling or critical. These delete nothing.';
+
+  @override
+  String get diskShedTitle => 'Automatic deletion';
+
+  @override
+  String get diskShedDescription =>
+      'What openlog gives up when a disk fills anyway.';
+
+  @override
+  String get diskShedWarning =>
+      'This deletes telemetry permanently and cannot be undone. Retention keeps data for a fixed number of days, which cannot keep a disk from filling when traffic grows; with this on, openlog gives up the oldest day instead of running out of space.';
+
+  @override
+  String get diskShedEnable =>
+      'Delete the oldest day when a disk passes the level below';
+
+  @override
+  String get diskShedCurrentlyOff => 'currently off';
+
+  @override
+  String get diskShedSettingsShedStartPercent => 'Start deleting at';
+
+  @override
+  String get diskShedSettingsShedStopPercent => 'Stop deleting at';
+
+  @override
+  String get diskShedSettingsShedMinPartitions => 'Days always kept, per table';
+
+  @override
+  String get diskShedSettingsShedMaxDropsPerRun =>
+      'Days deleted per check, at most';
+
+  @override
+  String get diskShedStopOrder =>
+      'The level deletion stops at has to be below the level it starts at.';
+
+  @override
+  String diskShedBelowHigh(String high) {
+    return 'Deletion cannot start below the critical level ($high%): data must not disappear while the disk is still reported as healthy.';
+  }
+
+  @override
+  String get diskShedOrderTitle => 'What is given up, in order:';
+
+  @override
+  String get diskShedOrderProfiles => 'Profiles';
+
+  @override
+  String get diskShedOrderExemplars => 'Metric exemplars';
+
+  @override
+  String get diskShedOrderTraces =>
+      'Traces: spans and the trace index together';
+
+  @override
+  String get diskShedOrderSessionSamples => 'Database session samples';
+
+  @override
+  String get diskShedOrderLogs => 'Logs';
+
+  @override
+  String get diskShedOrderQueryStats => 'Database query statistics and plans';
+
+  @override
+  String get diskShedOrderRawMetrics => 'Raw metrics';
+
+  @override
+  String get diskShedNever =>
+      'Never deleted: the minute-resolution metric rollup, usage and billing, the APM rollups, and every inventory, alert and vulnerability table.';
+
+  @override
+  String get diskHint =>
+      'A disk is reported once when it reaches a level, and not again until it has fallen the recovery margin below it. Retention is set per signal and bounds how old the data gets, not how much of it there is.';
+
+  @override
+  String get diskChange => 'Change the levels';
+
+  @override
+  String get diskResetBody =>
+      'Every level goes back to its built-in value, and automatic deletion is off.';
+
+  @override
+  String get diskShedConfirmTitle => 'Let openlog delete telemetry?';
+
+  @override
   String get savedViewNothingToApply =>
       'This view carries nothing this screen can apply.';
 
@@ -6010,6 +6699,139 @@ class LEn extends L {
       'A session is a visit, not a person: the id is random, per tab, and expires with it.';
 
   @override
+  String get limitsTitle => 'Query limits';
+
+  @override
+  String get limitsDescription =>
+      'ClickHouse limits applied to every query and alert evaluation of this organization. Queries over a limit fail with a clear error instead of slowing down everyone.';
+
+  @override
+  String get limitsSettingsMaxMemoryUsage => 'Memory per query';
+
+  @override
+  String get limitsSettingsMaxRowsToRead => 'Rows read per query';
+
+  @override
+  String get limitsSettingsMaxBytesToRead => 'Bytes read per query';
+
+  @override
+  String get limitsSourcesDefault => 'Server default';
+
+  @override
+  String get limitsSourcesPlan => 'Plan';
+
+  @override
+  String get limitsSourcesOrganization => 'Organization';
+
+  @override
+  String get limitsSourcesEnvironment => 'Server override';
+
+  @override
+  String limitsLayers(String defaults, String plan) {
+    return 'Server default $defaults · plan $plan';
+  }
+
+  @override
+  String get limitsUnlimited => 'Not limited';
+
+  @override
+  String get limitsInherit => 'Inherit (empty)';
+
+  @override
+  String get limitsSave => 'Save limits';
+
+  @override
+  String get limitsReset => 'Use plan and server defaults';
+
+  @override
+  String limitsSaved(String seconds) {
+    return 'Saved. All servers apply it within $seconds s.';
+  }
+
+  @override
+  String get limitsInvalid =>
+      'Enter whole numbers of 0 or more (bytes or rows), or leave a field empty to inherit.';
+
+  @override
+  String get limitsReadOnly =>
+      'Only organization owners (or openlog operators in SaaS mode) can change these limits.';
+
+  @override
+  String get limitsEnvironmentNote =>
+      'The server configuration (OPENLOG_QUERY_TENANT_LIMITS) overrides the limits of this organization, so changes here have no effect until it is removed.';
+
+  @override
+  String get limitsHint =>
+      'Order: server default < plan < organization < server override. 0 means openlog does not set the limit.';
+
+  @override
+  String get limitsChange => 'Change the limits';
+
+  @override
+  String get limitsResetBody => 'The limits of this organization are removed.';
+
+  @override
+  String get planTitle => 'Plan assignment (operator)';
+
+  @override
+  String get planDescription =>
+      'Visible to openlog operators (OPENLOG_SUPERADMIN_EMAILS). Assigns a plan and organization-specific limits; the change is written to the audit log.';
+
+  @override
+  String get planPlan => 'Plan';
+
+  @override
+  String get planNote => 'Note';
+
+  @override
+  String get planOverrides => 'Overrides (JSON)';
+
+  @override
+  String get planSave => 'Save plan';
+
+  @override
+  String get planSaved => 'Plan saved.';
+
+  @override
+  String get planInvalidJson => 'Overrides must be a JSON object.';
+
+  @override
+  String get planOverridesHint =>
+      'A value that is not in it stays as the plan has it. Names as in the plan: hosts, users, ingest_gb_month, retention_days.';
+
+  @override
+  String get planAssign => 'Plan assignment';
+
+  @override
+  String get planDefault => 'default';
+
+  @override
+  String planUpdatedBy(String who, String when) {
+    return 'Last changed by $who, $when';
+  }
+
+  @override
+  String get usageExportCsv => 'Export CSV';
+
+  @override
+  String get usageExportJson => 'Export JSON';
+
+  @override
+  String get usageQueryCpu => 'Query CPU';
+
+  @override
+  String get usageExportTitle => 'Export';
+
+  @override
+  String get saasSuspended =>
+      'This organization is suspended: it is read-only and new data is rejected. You can still sign in and export your data. Contact openlog support.';
+
+  @override
+  String saasTrial(String plan, String date) {
+    return 'Your $plan trial ends $date.';
+  }
+
+  @override
   String get usageDailyTitle => 'Day by day';
 
   @override
@@ -6096,6 +6918,239 @@ class LEn extends L {
 
   @override
   String get settingsTabStatus => 'Status';
+
+  @override
+  String get incidentsIncidentStatusInvestigating => 'Investigating';
+
+  @override
+  String get incidentsIncidentStatusIdentified => 'Identified';
+
+  @override
+  String get incidentsIncidentStatusMonitoring => 'Monitoring';
+
+  @override
+  String get incidentsIncidentStatusResolved => 'Resolved';
+
+  @override
+  String get incidentsIncidentStatusScheduled => 'Scheduled';
+
+  @override
+  String get incidentsIncidentStatusInProgress => 'In progress';
+
+  @override
+  String get incidentsIncidentStatusCompleted => 'Completed';
+
+  @override
+  String get incidentsImpactNone => 'No impact';
+
+  @override
+  String get incidentsImpactMinor => 'Minor impact';
+
+  @override
+  String get incidentsImpactMajor => 'Major impact';
+
+  @override
+  String get incidentsImpactCritical => 'Critical impact';
+
+  @override
+  String get incidentsKindIncident => 'Incident';
+
+  @override
+  String get incidentsKindMaintenance => 'Maintenance';
+
+  @override
+  String get incidentsAdminTitle => 'Status page incidents';
+
+  @override
+  String get incidentsAdminDescription =>
+      'Publish incidents and maintenance windows on the public status page. Component health and uptime come from automatic checks.';
+
+  @override
+  String get incidentsOperatorsOnly =>
+      'Only openlog operators can manage the status page.';
+
+  @override
+  String get incidentsFieldKind => 'Type';
+
+  @override
+  String get incidentsFieldTitle => 'Title';
+
+  @override
+  String get incidentsFieldStatus => 'Status';
+
+  @override
+  String get incidentsFieldImpact => 'Impact';
+
+  @override
+  String get incidentsFieldComponents => 'Affected components';
+
+  @override
+  String get incidentsFieldMessage => 'Message';
+
+  @override
+  String get incidentsCreate => 'Publish';
+
+  @override
+  String get incidentsPostUpdate => 'Post update';
+
+  @override
+  String get incidentsDelete => 'Delete';
+
+  @override
+  String get incidentsConfirmDelete => 'Confirm delete';
+
+  @override
+  String get incidentsEmpty => 'No incidents or maintenance windows yet.';
+
+  @override
+  String get incidentsFieldStart => 'Starts';
+
+  @override
+  String get incidentsFieldEnd => 'Ends (maintenance)';
+
+  @override
+  String get incidentsNow => 'Now';
+
+  @override
+  String get incidentsNoEnd => 'Not set';
+
+  @override
+  String get incidentsNew => 'New incident or maintenance';
+
+  @override
+  String get incidentsManage => 'Manage incidents';
+
+  @override
+  String get incidentsDeleteBody =>
+      'It disappears from the public status page, with all its updates.';
+
+  @override
+  String get incidentsClear => 'Clear';
+
+  @override
+  String get orgDelTitle => 'Organization deletion';
+
+  @override
+  String get orgDelDescription =>
+      'Soft-deletes the organization: members lose access and license keys stop working at once; all data is deleted permanently when the grace period ends. Written to the installation audit log.';
+
+  @override
+  String get orgDelSchedule => 'Schedule deletion';
+
+  @override
+  String orgDelWarning(String name) {
+    return '$name will be deleted permanently after the grace period. The owners are notified by e-mail.';
+  }
+
+  @override
+  String get orgDelImmediate => 'Delete immediately (skip the grace period)';
+
+  @override
+  String get orgDelImmediateWarning =>
+      'The deletion job starts at its next run; the deletion can no longer be cancelled once it has started.';
+
+  @override
+  String orgDelConfirmTenant(String tenant) {
+    return 'Type the tenant id ($tenant) to confirm';
+  }
+
+  @override
+  String get orgDelConfirmSchedule => 'Schedule deletion';
+
+  @override
+  String get orgDelConfirmImmediate => 'Delete immediately';
+
+  @override
+  String get orgDelScheduled =>
+      'Scheduled for deletion; permanent deletion after';
+
+  @override
+  String get orgDelDeleting =>
+      'Deletion in progress since the grace period ended';
+
+  @override
+  String get orgDelInitiator => 'Requested by';
+
+  @override
+  String get orgDelInitiatorsOwner => 'Owner';
+
+  @override
+  String get orgDelInitiatorsOperator => 'Operator';
+
+  @override
+  String get orgDelInitiatorsSelf => 'Account holder';
+
+  @override
+  String get orgDelRequested => 'Requested';
+
+  @override
+  String get orgDelReasonLabel => 'Reason';
+
+  @override
+  String get orgDelLastError => 'Last error';
+
+  @override
+  String get orgDelCancel => 'Cancel deletion';
+
+  @override
+  String get orgDelConfirmCancel => 'Confirm cancellation';
+
+  @override
+  String get orgDelNotCancellable =>
+      'The deletion has started and can no longer be cancelled.';
+
+  @override
+  String get orgDelHistory => 'Earlier deletion requests';
+
+  @override
+  String get orgDelStatusScheduled => 'Scheduled';
+
+  @override
+  String get orgDelStatusCancelled => 'Cancelled';
+
+  @override
+  String get orgDelStatusDeleting => 'Deleting';
+
+  @override
+  String get orgDelStatusCompleted => 'Completed';
+
+  @override
+  String get orgDelCertificates => 'Deletion certificates';
+
+  @override
+  String get orgDelNoCertificates =>
+      'No deletion certificates for this tenant.';
+
+  @override
+  String get orgDelVerified => 'verified';
+
+  @override
+  String get orgDelUnverified => 'not verified';
+
+  @override
+  String orgDelRows(String postgres, String clickhouse) {
+    return '$postgres PostgreSQL rows · $clickhouse ClickHouse rows';
+  }
+
+  @override
+  String get orgDelReason =>
+      'Reason (written to the organization\'s audit log)';
+
+  @override
+  String get orgDelReasonShort => 'At least 3 characters.';
+
+  @override
+  String get orgAdminTitle => 'Organizations';
+
+  @override
+  String get orgAdminHint =>
+      'Plan, deletion and deletion certificates of every organization. For openlog operators.';
+
+  @override
+  String get orgAdminSearch => 'Name or tenant id';
+
+  @override
+  String get orgAdminEmpty => 'No organization matches.';
 
   @override
   String get statusOverall => 'Overall';

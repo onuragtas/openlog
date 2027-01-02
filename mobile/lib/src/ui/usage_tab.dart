@@ -6,10 +6,17 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../api/client.dart';
 import '../api/schema.g.dart';
+import '../files.dart';
+import '../roles.dart';
 import '../session.dart';
 import '../usage.dart';
+import 'detail_scaffold.dart' show DetailSection;
+import 'edit_page.dart';
 import 'failure_text.dart';
+import 'form_parts.dart';
+import 'org_admin_screen.dart';
 import 'severity.dart';
 import 'usage_detail.dart';
 
@@ -19,6 +26,7 @@ class UsageTab extends StatelessWidget {
     required this.session,
     required this.controller,
     required this.detail,
+    this.save = saveFile,
   });
 
   final SessionController session;
@@ -27,6 +35,11 @@ class UsageTab extends StatelessWidget {
   /// The four requests under the overview: the days, who stores the most,
   /// the quota and the query limits.
   final UsageDetailController detail;
+  final SaveFile save;
+
+  /// The server counts in days of UTC.
+  static String _day(DateTime at) =>
+      at.toUtc().toIso8601String().substring(0, 10);
 
   @override
   Widget build(BuildContext context) {
@@ -46,30 +59,44 @@ class UsageTab extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              SegmentedButton<String>(
+              ChoiceField<String>(
                 key: const Key('usage-period'),
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: 'current', label: Text(l.usageCurrent)),
-                  ButtonSegment(
-                    value: 'previous',
-                    label: Text(l.usagePrevious),
-                  ),
+                label: l.usagePeriod,
+                value: c.period,
+                options: [
+                  for (final p in usagePeriodOptions(DateTime.now()))
+                    (
+                      p,
+                      switch (p) {
+                        'current' => l.usageCurrent,
+                        'previous' => l.usagePrevious,
+                        _ => p,
+                      },
+                    ),
                 ],
-                selected: {c.period},
-                onSelectionChanged: (s) {
-                  c.period = s.first;
+                onChanged: (p) {
+                  c.period = p;
                   c.load();
                   // The sections below are about the same period, so they
                   // move with it rather than keeping the old month.
                   detail
-                    ..period = s.first
+                    ..period = p
                     ..load();
                 },
               ),
               FailureBanner(failure: c.failure, baseUrl: session.baseUrl ?? ''),
               if (o != null) ...[
                 const SizedBox(height: 12),
+                if (c.saas case final saas?)
+                  if (saas.suspended)
+                    NoteBox(text: l.saasSuspended, warning: true)
+                  else if (saas.trial case final trial?)
+                    NoteBox(
+                      text: l.saasTrial(
+                        trial.planName,
+                        dateTimeText(context, trial.endsAt),
+                      ),
+                    ),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -102,6 +129,10 @@ class UsageTab extends StatelessWidget {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
+                        Text(
+                          '${_day(o.period.start)} – ${_day(o.period.end)}',
+                          style: mutedText(context),
+                        ),
                         if (o.ingestBlocked)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
@@ -163,6 +194,10 @@ class UsageTab extends StatelessWidget {
                           value: formatCount(o.usage.query.queries),
                         ),
                         _Stat(
+                          label: l.usageQueryCpu,
+                          value: '${formatCount(o.usage.query.cpuSeconds)} s',
+                        ),
+                        _Stat(
                           label: l.usageStored,
                           value: formatBytes(
                             o.stored.fold<double>(
@@ -213,11 +248,115 @@ class UsageTab extends StatelessWidget {
                   ),
                 ),
               ],
+              if (o != null && atLeast(session.me?.role, Role.admin))
+                _Export(
+                  session: session,
+                  client: c.client,
+                  overview: o,
+                  period: c.period,
+                  save: save,
+                ),
               UsageDetailSections(session: session, controller: detail),
+              if (o != null && o.canManagePlan) ...[
+                DetailSection(
+                  title: l.planTitle,
+                  children: [
+                    Text(l.planDescription, style: mutedText(context)),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      key: const Key('usage-plan'),
+                      onPressed: () async {
+                        final saved = await Navigator.of(context).push(
+                          MaterialPageRoute<bool>(
+                            builder: (_) => OrgPlanScreen(
+                              session: session,
+                              client: c.client,
+                              org: o.organization.id,
+                            ),
+                          ),
+                        );
+                        if (saved ?? false) await c.load();
+                      },
+                      child: Text(l.srvChange),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// The usage of the period as a file, for an invoice or a spreadsheet.
+class _Export extends StatefulWidget {
+  const _Export({
+    required this.session,
+    required this.client,
+    required this.overview,
+    required this.period,
+    required this.save,
+  });
+
+  final SessionController session;
+  final OpenlogClient client;
+  final UsageOverview overview;
+  final String period;
+  final SaveFile save;
+
+  @override
+  State<_Export> createState() => _ExportState();
+}
+
+class _ExportState extends State<_Export> with Changes<_Export> {
+  Future<void> _export(String format) async {
+    final l = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final tenant = widget.overview.organization.tenantId;
+    final r = await run(
+      () => widget.save(
+        'openlog-usage-$tenant-${widget.period}.$format',
+        format == 'csv' ? 'text/csv' : 'application/json',
+        (out) => widget.client.downloadUsage(
+          period: widget.period,
+          format: format,
+          out: out,
+        ),
+      ),
+    );
+    if (r == null || r.$1 == SaveResult.cancelled) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(r.$1 == SaveResult.saved ? l.fileSaved : l.fileNotSaved),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return DetailSection(
+      title: l.usageExportTitle,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final (format, label) in [
+              ('csv', l.usageExportCsv),
+              ('json', l.usageExportJson),
+            ])
+              OutlinedButton(
+                key: Key('usage-export-$format'),
+                onPressed: busy ? null : () => _export(format),
+                child: Text(label),
+              ),
+          ],
+        ),
+        ChangeFailure(failure: failure, session: widget.session),
+      ],
     );
   }
 }

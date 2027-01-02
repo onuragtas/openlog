@@ -2027,6 +2027,39 @@
   "browserKeysRevokeBody": "Bu anahtarla veri gönderen sayfalar ve uygulamalar durur.",
   "settingsSourceMaps": "Source map'ler",
   "settingsAuditLog": "Denetim kaydı",
+  "sourceMapsDescription": "Source map, küçültülmüş tarayıcı stack'ini kendi dosyalarınıza geri çevirir: hata at n (main.3f2a1b9c.js:1:842) yerine at greet (src/app.ts:5:3) diye okunur. Eşleştirme dosya adıyla yapılır, dolayısıyla her dağıtım kendi yeni paketlerinin map'lerini yükler.",
+  "sourceMapsApplication": "Uygulama",
+  "sourceMapsFile": "Map dosyası",
+  "sourceMapsUpload": "Yükle",
+  "sourceMapsHint": "Derlemenizin ürettiği .map dosyasını seçin; ait olduğu script adı altında saklanır.",
+  "sourceMapsWillStoreAs": "{script} için saklanacak",
+  "@sourceMapsWillStoreAs": {
+    "placeholders": {
+      "script": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceMapsTooLarge": "Dosya {size} sınırından büyük.",
+  "@sourceMapsTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceMapsEmptyHint": "Paketlerin map'leri buraya yüklenene kadar tarayıcı stack'leri küçültülmüş kalır.",
+  "sourceMapsNote": "Aynı script'i yeniden yüklemek mevcut map'in yerine geçer. Map'ler geri sunulmaz; yalnızca stack'i çözmek için okunur.",
+  "sourceMapsNoFile": "Dosya seçilmedi",
+  "sourceMapsPick": "Dosya seç",
+  "sourceMapsBy": "yükleyen: {who}",
+  "@sourceMapsBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "sourceMapsEmpty": "Kayıtlı source map yok.",
   "sourceMapsUploadElsewhere": "Yükleme, dosyanın bulunduğu yerden yapılır: derleme makinesi ya da CI.",
   "sourceMapsSize": "{kb} KB",
@@ -2059,6 +2092,7 @@
   "orgForbidden": "Rolünüz organizasyonu değiştirmeye yetmiyor.",
   "settingsSampling": "APM örnekleme",
   "settingsUsage": "Kullanım ve plan",
+  "usagePeriod": "Dönem",
   "usageCurrent": "Bu dönem",
   "usagePrevious": "Önceki dönem",
   "usageSaas": "SaaS",
@@ -2189,6 +2223,163 @@
   "installationSignupOpen": "Kayıt olma herkese açık.",
   "installationSignupClosed": "Kayıt olma kapalı.",
   "installationOnWeb": "Bu ayarlar web'de değiştirilir.",
+  "srvFixed": "Sunucuda {name} ile ayarlı ve uygulamadan önceliklidir. Değeri burada değiştirmek için oradan kaldırın.",
+  "@srvFixed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "srvSaved": "Kaydedildi. Bir dakika içinde, yeniden başlatma olmadan uygulanır.",
+  "srvSave": "Kaydet",
+  "srvRemove": "Kaldır",
+  "srvNoSecretsKey": "Sunucuda OPENLOG_SECRETS_KEY ayarlı değil, bu yüzden gizli değerler saklanamaz.",
+  "srvHeartbeatTitle": "Heartbeat",
+  "srvHeartbeatDescription": "openlog çalıştığı ve veri yazdığı sürece dışarıdaki bir servisin adresine her dakika istek atar. İstekler kesilince o servis size haber verir. openlog durduğunu kendisi söyleyemez.",
+  "srvHeartbeatOn": "Gönderiliyor",
+  "srvHeartbeatOff": "Ayarlanmadı",
+  "srvHeartbeatFailing": "Gönderilmiyor",
+  "srvHeartbeatLast": "Son cevap:",
+  "srvHeartbeatProblem": "İstek atılmıyor, çünkü openlog çalışmıyor: {reason}",
+  "@srvHeartbeatProblem": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "srvHeartbeatUrl": "Adres",
+  "srvHeartbeatUrlHelp": "healthchecks.io ya da benzeri bir serviste periyodu 1 dakika olan bir kontrol oluşturup ping adresini yapıştırın. Şifreli saklanır ve bir daha gösterilmez.",
+  "srvHeartbeatUrlReplace": "Bir adres ayarlı ve bir daha gösterilmez. Değiştirmek için yenisini girin.",
+  "srvHeartbeatTest": "Şimdi dene",
+  "srvHeartbeatTestOk": "Servis cevap verdi.",
+  "srvHeartbeatTestHeldBack": "openlog çalışmadığı için düzenli istekler şu anda atılmıyor.",
+  "srvSignupTitle": "Kayıt olma",
+  "srvSignupDescription": "Bu sunucuya ulaşan herkes hesap ve organizasyon oluşturabilir mi.",
+  "srvSignupOpen": "Herkese açık",
+  "srvSignupClosed": "Kapalı",
+  "srvSignupClose": "Kaydı kapat",
+  "srvSignupReopen": "Kaydı yeniden aç",
+  "srvSignupConfirmTitle": "Kayıt herkese açılsın mı?",
+  "srvSignupConfirmBody": "Bu sunucuya ulaşabilen herkes kendi hesabını ve organizasyonunu oluşturabilecek.",
+  "srvSignupConfirm": "Kaydı aç",
+  "srvSignupNote": "Kapatmak var olan hesap ve organizasyonlara dokunmaz. Davetler ve var olan bir organizasyona tek oturum açma çalışmaya devam eder; daha önce kayıt olmuş biri e-posta adresini yine doğrulayabilir.",
+  "srvSignupNotAllowed": "Bu sunucu OPENLOG_SIGNUP_ENABLED=true ile çalışmıyor. Kayıt yalnızca orada açılabilir, çünkü o ayar sunucuyu kimin yönetebileceğini ve kontrollerin hangi ağlara ulaşabileceğini de belirler.",
+  "srvNoticesTitle": "openlog'un kendi sorunları kime haber verilir",
+  "srvNoticesDescription": "Dolan disk, yazılamayan veri, eskiyen yedek: openlog sorun başlayınca bir, bitince bir mesaj gönderir. Birden fazla organizasyonu olan kurulumda yalnızca birine haber verilir.",
+  "srvNoticesHere": "Bu organizasyona haber verilir.",
+  "srvNoticesElsewhere": "{name} organizasyonuna haber verilir.",
+  "@srvNoticesElsewhere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "srvNoticesNobody": "Kimseye haber verilmiyor. Bu organizasyona haber verilmesi için formu kaydedin.",
+  "srvNoticesChannels": "Kanallar",
+  "srvNoticesNone": "Kanal seçilmezse yönlendirme kuralları karar verir; uyan kural yoksa mesaj bütün kanallara gider. PagerDuty ve Opsgenie o durumda yalnızca kritik olanları alır.",
+  "srvNoticesNoChannels": "Bu organizasyonun henüz bildirim kanalı yok. Uyarılar, Kanallar altından ekleyin.",
+  "srvNoticesDisabled": "Kapalı",
+  "srvNoticesTakeOver": "Bunun yerine bu organizasyona haber ver",
+  "srvNoticesLevels": "Diskin yüzde kaçtan itibaren bildirileceği Depolama sekmesinde ayarlanır.",
+  "srvBackupTitle": "Yedekler",
+  "srvBackupDescription": "PostgreSQL veritabanının günlük kopyası: kullanıcılar, organizasyonlar, anahtarlar, kurallar ve dashboard'lar.",
+  "srvBackupLast": "Son iyi yedek",
+  "srvBackupLastCopy": "S3'e son kopya",
+  "srvBackupOld": "Son iyi yedek çok eski.",
+  "srvBackupUnavailable": "Yedekleri openlog-updater alır ve burada çalışan yok. Kubernetes'te PostgreSQL'i operatörüyle ya da sağlayıcınızla yedekleyin.",
+  "srvBackupEnabled": "Her gün yedek al",
+  "srvBackupAt": "Saat (UTC)",
+  "srvBackupKeep": "Saklama süresi (gün)",
+  "srvBackupCopy": "Her yedeği S3 uyumlu depolamaya kopyala",
+  "srvBackupCopyTo": "Her yedek {url} adresine kopyalanır.",
+  "@srvBackupCopyTo": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "srvBackupS3Url": "Bucket adresi",
+  "srvBackupS3UrlHelp": "Ön ekiyle birlikte, / ile bitmeli. openlog orada silme yapmaz: bucket'a süre dolumu kuralı koyun.",
+  "srvBackupS3Region": "Bölge",
+  "srvBackupS3Key": "Erişim anahtarı",
+  "srvBackupS3KeyHelp": "Boş: sunucunun kendi AWS rolü.",
+  "srvBackupS3Secret": "Gizli anahtar",
+  "srvBackupS3SecretNeeded": "Şifreli saklanır ve bir daha gösterilmez. Adres ya da erişim anahtarı değişince yeniden istenir.",
+  "srvBackupS3SecretKept": "Bir gizli anahtar saklı. Değişmemesi için boş bırakın.",
+  "srvBackupLastTest": "Son geri yükleme denemesi",
+  "srvBackupTestResult": "{tables} tablo, {rows} satır, {seconds} sn",
+  "@srvBackupTestResult": {
+    "placeholders": {
+      "tables": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "srvBackupLastLogs": "Güvenlik loglarının son kopyası",
+  "srvBackupTest": "En yeni yedeği haftada bir deneme olarak geri yükle",
+  "srvBackupTestHelp": "Çalışandan ayrı, sonra silinen bir veritabanına. Birkaç dakika için biraz boş disk alanı ve yarım işlemci ister.",
+  "srvBackupTestNow": "Geri yüklemeyi şimdi dene",
+  "srvBackupLogs": "Güvenlik loglarını da 15 dakikada bir kopyala",
+  "srvBackupLogsHelp": "Girişler, sudo, hesaplar, cron, sensörün olayları, bulgular ve denetim kaydı. Sunucu yok edilirse öncesinde ne olduğunu bunlar gösterir.",
+  "srvBackupNotIn": "Yedekte olmayanlar",
+  "srvBackupNotInTelemetry": "Loglar, metrikler, trace'ler ve sensörün olayları. Sunucu giderse onlar da gider; güvenlik loglarının kopyasındakiler dışında.",
+  "srvBackupEnvNotIn": ".env dosyası, çünkü yedekler şifreli değil. .env içindeki OPENLOG_SECRETS_KEY olmadan kayıtlı parolalar okunamaz: bir kopyasını parola yöneticisinde tutun.",
+  "srvBackupNotInFiles": "Sunucuya kendinizin koyduğu dosyalar, örneğin sertifikalar.",
+  "srvBackupEncryptionTitle": "Şifreleme",
+  "srvBackupEncryptionOn": "Şifreli",
+  "srvBackupEncryptionOff": "Şifreli değil",
+  "srvBackupEncryptionDescription": "Yedekler bir açık anahtarla şifrelenir. Onları yalnızca özel anahtar açar; onu sunucunun dışında siz saklarsınız. O olmadan yedeği kimse geri yükleyemez, siz de.",
+  "srvBackupEncryptionFromNext": "Sonraki yedek şifrelenecek. Öncekiler süreleri dolana kadar olduğu gibi kalır.",
+  "srvBackupEncryptionMake": "Anahtar oluştur",
+  "srvBackupEncryptionMakeAnother": "Bir anahtar daha ekle",
+  "srvBackupEncryptionOwn": "Kendi açık anahtarımı kullan",
+  "srvBackupEncryptionOwnLabel": "Açık anahtar (age)",
+  "srvBackupEncryptionOwnHelp": "age1 ile başlar. Örneğin age-keygen ile oluşturulur. Özel anahtarı buraya asla girmeyin.",
+  "srvBackupEncryptionKeep": "Bunu şimdi parola yöneticisine koyun. Bir kez gösterilir ve sunucuda saklanmaz.",
+  "srvBackupEncryptionPaste": "Özel anahtarı koyduğunuz yerden alıp girin",
+  "srvBackupEncryptionPasteHelp": "Anahtarın sizde olduğunu gösterir. Bu telefonda karşılaştırılır, gönderilmez.",
+  "srvBackupEncryptionDifferent": "Bu, yukarıdaki özel anahtar değil.",
+  "srvBackupEncryptionUse": "Yedekleri bu anahtarla şifrele",
+  "srvBackupEncryptionRemoveOne": "Bundan sonraki yedekler bu anahtarla açılamaz. Kaldırılsın mı?",
+  "srvBackupEncryptionRemoveLast": "Bu son anahtar: yedekler artık şifrelenmez ve .env içlerinde olmaz. Kaldırılsın mı?",
+  "srvBackupEncryptionRemoveConfirm": "Anahtarı kaldır",
+  "srvBackupRun": "Şimdi yedek al",
+  "srvBackupRunning": "Yedek alınıyor…",
+  "srvBackupRequestDone": "Yedek yazıldı:",
+  "srvBackupRequestFailed": "Yedek alınamadı:",
+  "srvUpdaterTitle": "Güncelleme zamanı",
+  "srvUpdaterDescription": "openlog-updater yeni sürümlere ne zaman bakar ve ne zaman kurabilir.",
+  "srvUpdaterNone": "Bu ayarları okuyan bir openlog-updater çalışmıyor.",
+  "srvUpdaterInterval": "Kontrol aralığı",
+  "srvUpdaterIntervalHelp": "5m ile 168h arası. Boş: her saat. Kubernetes'te CronJob'un zamanlaması geçerlidir.",
+  "srvUpdaterWindow": "Bakım penceresi (UTC)",
+  "srvUpdaterWindowHelp": "Örneğin sat,sun 02:00-05:00; mon-fri 03:00-04:00. Boş: her zaman.",
+  "srvTab": "Sunucu",
+  "srvChange": "Değiştir",
+  "srvForbidden": "Sunucunun ayarlarını yalnızca onu güncelleyebilenler görür.",
+  "srvKeyPickFile": "Kaydedilen dosyayı seç",
+  "srvKeySaveFile": "Dosya olarak kaydet",
+  "srvKeyFromFile": "Dosyada anahtar var.",
+  "srvKeyLeave": "Yeni anahtar henüz kullanılmıyor. Çıkarsanız kaybolur.",
+  "srvNever": "hiç",
+  "srvKeepInvalid": "1 ile 365 arasında bir tam sayı.",
+  "fieldRequired": "Zorunlu.",
+  "editLeaveTitle": "Kaydetmeden çıkılsın mı?",
+  "editLeaveBody": "Burada yaptığınız değişiklikler kaybolur.",
+  "editLeaveStay": "Düzenlemeye devam et",
+  "editLeaveDiscard": "Vazgeç",
+  "fileSaved": "Kaydedildi.",
+  "fileNotSaved": "Dosya bu telefona kaydedilemedi.",
   "storageBroken": "Disk okunamıyor.",
   "storageForbidden": "Rolünüz disk durumunu görmeye yetmiyor.",
   "settingsSso": "SSO",
@@ -2247,8 +2438,48 @@
   },
   "privacyResend": "Doğrulama e-postasını yeniden gönder",
   "privacyVerificationSent": "Doğrulama e-postası gönderildi.",
+  "exportsExportTitle": "Veri dışa aktarma",
+  "exportsExportDescription": "Organizasyonun verisini indirin: üyeler, davetler, anahtar metaverisi, dashboard'lar, alarmlar, tek oturum açma ayarları ve denetim kaydı JSON olarak, isteğe bağlı olarak bir zaman aralığının telemetrisi. Sırlar hiçbir zaman dahil edilmez. Arşiv size süreli bir bağlantıyla e-postayla gönderilir.",
+  "exportsSignals": "Telemetri",
+  "exportsSignalLogs": "Loglar",
+  "exportsSignalTraces": "Trace'ler",
+  "exportsSignalMetrics": "Metrikler",
+  "exportsFrom": "Başlangıç",
+  "exportsTo": "Bitiş",
+  "exportsNoTelemetry": "Telemetri seçilmezse yalnızca organizasyonun ayarları ve kayıtları dışa aktarılır.",
+  "exportsRequest": "Dışa aktarma iste",
+  "exportsRequested": "Dışa aktarma sıraya alındı. Hazır olduğunda indirme bağlantısını içeren bir e-posta alırsınız.",
+  "exportsEmpty": "Henüz dışa aktarma yok.",
+  "exportsStatusPending": "Sırada",
+  "exportsStatusRunning": "Hazırlanıyor",
+  "exportsStatusCompleted": "Hazır",
+  "exportsStatusFailed": "Başarısız",
+  "exportsStatusExpired": "Süresi doldu",
+  "exportsCreated": "İstendi",
+  "exportsExpires": "Şu tarihe kadar",
+  "exportsTruncated": "Eksik: boyut veya satır sınırına ulaşıldı (manifest.json'a bakın)",
+  "exportsDownload": "İndir",
+  "exportsRangeInvalid": "Bitiş, başlangıçtan sonra olmalı.",
+  "exportsDisabled": "Bu sunucuda veri dışa aktarma kapalı.",
+  "supportTitle": "openlog destek erişimi",
+  "supportDescription": "openlog desteğinin bu organizasyonun salt okunur görünümünü sınırlı bir süre açmasına izin verin. Desteğin açtığı her sayfa denetim kaydına yazılır.",
+  "supportActive": "Destek erişimine {date} tarihine kadar izin verildi.",
+  "@supportActive": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "supportInactive": "Destek erişimine izin verilmiyor.",
+  "supportGrant24h": "24 saat izin ver",
+  "supportGrant7d": "7 gün izin ver",
+  "supportRevoke": "Erişimi kaldır",
+  "supportConfirmRevoke": "Kaldırmayı onayla",
+  "supportOwnersOnly": "Destek erişimini yalnız sahipler değiştirebilir.",
+  "supportRevokeBody": "openlog desteği bu organizasyonu artık açamaz.",
   "privacyExport": "Verilerimin kopyası",
-  "privacyExportHint": "Hazırlanınca webden indirilir; arşiv açmak telefonun işi değil.",
+  "privacyExportHint": "Profil, üyelikler, oturumlar, anahtarlar ve sizinle ilgili denetim kayıtları, arşiv olarak.",
   "privacyExportRequest": "Kopya iste",
   "privacyExportQueued": "İstek alındı; hazırlanınca e-posta gelir.",
   "privacyOrgDeletion": "{org} silinmek üzere: {when} kalıcı olarak gidiyor.",
@@ -3081,6 +3312,66 @@
     }
   },
   "storageLevelsOnWeb": "Seviyeler webde değiştirilir.",
+  "diskRemoteNote": "Yalnızca yerel diskler ölçülür. Nesne depolama ve önündeki önbellek yer tutucu bir boyut bildirir; oradaki yüzde hiçbir şey ifade etmez.",
+  "diskSettingsWarnPercent": "Uyarı seviyesi",
+  "diskSettingsHighPercent": "Kritik seviye",
+  "diskSettingsHysteresis": "Geri dönüş payı",
+  "diskSourcesDefault": "Yerleşik",
+  "diskSourcesConfigured": "Burada ayarlandı",
+  "diskBuiltIn": "Yerleşik: {value}",
+  "@diskBuiltIn": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "diskUseDefault": "Yerleşik",
+  "diskSave": "Kaydet",
+  "diskReset": "Yerleşik seviyelere dön",
+  "diskSaved": "Kaydedildi. {seconds} sn içinde, bir sonraki kontrolde uygulanır.",
+  "@diskSaved": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "diskInvalid": "Tam sayı girin.",
+  "diskOrder": "Uyarı seviyesi kritik seviyenin altında kalmalı.",
+  "diskAlertsTitle": "Bildirim seviyeleri",
+  "diskAlertsDescription": "Bir diskin ne zaman dolmakta ya da kritik sayılacağı. Bunlar hiçbir şey silmez.",
+  "diskShedTitle": "Otomatik silme",
+  "diskShedDescription": "Disk buna rağmen dolarsa openlog'un neyden vazgeçeceği.",
+  "diskShedWarning": "Bu, telemetriyi kalıcı olarak siler ve geri alınamaz. Saklama süresi veriyi sabit bir gün sayısı kadar tutar; trafik büyüdüğünde diskin dolmasını engelleyemez. Bu açıkken openlog, yerin tükenmesi yerine en eski günden vazgeçer.",
+  "diskShedEnable": "Disk aşağıdaki seviyeyi geçtiğinde en eski günü sil",
+  "diskShedCurrentlyOff": "şu an kapalı",
+  "diskShedSettingsShedStartPercent": "Silmeye başlama",
+  "diskShedSettingsShedStopPercent": "Silmeyi bırakma",
+  "diskShedSettingsShedMinPartitions": "Tablo başına her zaman korunan gün",
+  "diskShedSettingsShedMaxDropsPerRun": "Kontrol başına en çok silinen gün",
+  "diskShedStopOrder": "Silmenin bırakıldığı seviye, başladığı seviyenin altında olmalı.",
+  "diskShedBelowHigh": "Silme, kritik seviyenin (%{high}) altında başlayamaz: disk hâlâ sağlıklı olarak bildirilirken veri kaybolmamalı.",
+  "@diskShedBelowHigh": {
+    "placeholders": {
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "diskShedOrderTitle": "Sırayla nelerden vazgeçilir:",
+  "diskShedOrderProfiles": "Profiller",
+  "diskShedOrderExemplars": "Metrik exemplar'ları",
+  "diskShedOrderTraces": "Trace'ler: span'ler ve trace indeksi birlikte",
+  "diskShedOrderSessionSamples": "Veritabanı oturum örnekleri",
+  "diskShedOrderLogs": "Loglar",
+  "diskShedOrderQueryStats": "Veritabanı sorgu istatistikleri ve planları",
+  "diskShedOrderRawMetrics": "Ham metrikler",
+  "diskShedNever": "Asla silinmeyenler: dakikalık metrik özeti, kullanım ve faturalama, APM özetleri, ve tüm envanter, uyarı ve güvenlik tabloları.",
+  "diskHint": "Bir disk seviyeye ulaştığında bir kez bildirilir; geri dönüş payı kadar altına düşmeden tekrar bildirilmez. Saklama süresi sinyal bazında ayarlanır ve verinin ne kadar eskiyeceğini sınırlar, ne kadar yer kaplayacağını değil.",
+  "diskChange": "Seviyeleri değiştir",
+  "diskResetBody": "Bütün seviyeler yerleşik değerine döner ve otomatik silme kapanır.",
+  "diskShedConfirmTitle": "openlog telemetri silebilsin mi?",
   "savedViewNothingToApply": "Bu görünümde bu ekranın uygulayabileceği bir koşul yok.",
   "rangeTitle": "Zaman aralığı",
   "range15m": "Son 15 dakika",
@@ -3472,6 +3763,82 @@
   "versionRequestPending": "Sırada",
   "versionRequestExpired": "Süresi doldu",
   "rumSessionsNote": "Bir oturum bir ziyaret, bir kişi değil: kimliği rastgele, sekmeye özel ve sekmeyle birlikte sona eriyor.",
+  "limitsTitle": "Sorgu limitleri",
+  "limitsDescription": "Bu organizasyonun her sorgusuna ve alarm değerlendirmesine uygulanan ClickHouse limitleri. Limiti aşan sorgular herkesi yavaşlatmak yerine anlaşılır bir hatayla sonlanır.",
+  "limitsSettingsMaxMemoryUsage": "Sorgu başına bellek",
+  "limitsSettingsMaxRowsToRead": "Sorgu başına okunan satır",
+  "limitsSettingsMaxBytesToRead": "Sorgu başına okunan bayt",
+  "limitsSourcesDefault": "Sunucu varsayılanı",
+  "limitsSourcesPlan": "Plan",
+  "limitsSourcesOrganization": "Organizasyon",
+  "limitsSourcesEnvironment": "Sunucu geçersiz kılması",
+  "limitsLayers": "Sunucu varsayılanı {defaults} · plan {plan}",
+  "@limitsLayers": {
+    "placeholders": {
+      "defaults": {
+        "type": "String"
+      },
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsUnlimited": "Sınırsız",
+  "limitsInherit": "Devral (boş)",
+  "limitsSave": "Limitleri kaydet",
+  "limitsReset": "Plan ve sunucu varsayılanlarını kullan",
+  "limitsSaved": "Kaydedildi. Tüm sunucular {seconds} sn içinde uygular.",
+  "@limitsSaved": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsInvalid": "0 veya daha büyük tam sayılar girin (bayt veya satır) ya da devralmak için alanı boş bırakın.",
+  "limitsReadOnly": "Bu limitleri yalnızca organizasyon sahipleri (SaaS modunda openlog operatörleri) değiştirebilir.",
+  "limitsEnvironmentNote": "Sunucu yapılandırması (OPENLOG_QUERY_TENANT_LIMITS) bu organizasyonun limitlerini geçersiz kılıyor; kaldırılana kadar buradaki değişikliklerin etkisi olmaz.",
+  "limitsHint": "Sıra: sunucu varsayılanı < plan < organizasyon < sunucu geçersiz kılması. 0, openlog'un limiti ayarlamadığı anlamına gelir.",
+  "limitsChange": "Limitleri değiştir",
+  "limitsResetBody": "Bu organizasyonun limitleri kaldırılır.",
+  "planTitle": "Plan ataması (operatör)",
+  "planDescription": "openlog operatörlerine (OPENLOG_SUPERADMIN_EMAILS) görünür. Organizasyona plan ve organizasyona özel limitler atar; değişiklik denetim kaydına yazılır.",
+  "planPlan": "Plan",
+  "planNote": "Not",
+  "planOverrides": "Özel limitler (JSON)",
+  "planSave": "Planı kaydet",
+  "planSaved": "Plan kaydedildi.",
+  "planInvalidJson": "Özel limitler bir JSON nesnesi olmalı.",
+  "planOverridesHint": "İçinde olmayan değer plandaki gibi kalır. Adlar plandakiyle aynıdır: hosts, users, ingest_gb_month, retention_days.",
+  "planAssign": "Plan ataması",
+  "planDefault": "varsayılan",
+  "planUpdatedBy": "Son değiştiren: {who}, {when}",
+  "@planUpdatedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "usageExportCsv": "CSV dışa aktar",
+  "usageExportJson": "JSON dışa aktar",
+  "usageQueryCpu": "Sorgu CPU süresi",
+  "usageExportTitle": "Dışa aktar",
+  "saasSuspended": "Bu organizasyon askıya alındı: salt okunur ve yeni veriler reddediliyor. Giriş yapıp verilerinizi dışa aktarabilirsiniz. openlog desteğiyle iletişime geçin.",
+  "saasTrial": "{plan} deneme süreniz {date} bitiyor.",
+  "@saasTrial": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "usageDailyTitle": "Gün gün",
   "usageDailyEmpty": "Bu dönemde henüz kullanım kaydı yok.",
   "usageDailyPeak": "en yoğun gün",
@@ -3535,6 +3902,102 @@
     }
   },
   "settingsTabStatus": "Durum",
+  "incidentsIncidentStatusInvestigating": "İnceleniyor",
+  "incidentsIncidentStatusIdentified": "Neden belirlendi",
+  "incidentsIncidentStatusMonitoring": "İzleniyor",
+  "incidentsIncidentStatusResolved": "Çözüldü",
+  "incidentsIncidentStatusScheduled": "Planlandı",
+  "incidentsIncidentStatusInProgress": "Sürüyor",
+  "incidentsIncidentStatusCompleted": "Tamamlandı",
+  "incidentsImpactNone": "Etki yok",
+  "incidentsImpactMinor": "Düşük etki",
+  "incidentsImpactMajor": "Yüksek etki",
+  "incidentsImpactCritical": "Kritik etki",
+  "incidentsKindIncident": "Olay",
+  "incidentsKindMaintenance": "Bakım",
+  "incidentsAdminTitle": "Durum sayfası olayları",
+  "incidentsAdminDescription": "Genel durum sayfasında olay ve bakım pencerelerini yayınlayın. Bileşen sağlığı ve erişilebilirlik otomatik denetimlerden gelir.",
+  "incidentsOperatorsOnly": "Durum sayfasını yalnızca openlog operatörleri yönetebilir.",
+  "incidentsFieldKind": "Tür",
+  "incidentsFieldTitle": "Başlık",
+  "incidentsFieldStatus": "Durum",
+  "incidentsFieldImpact": "Etki",
+  "incidentsFieldComponents": "Etkilenen bileşenler",
+  "incidentsFieldMessage": "Mesaj",
+  "incidentsCreate": "Yayınla",
+  "incidentsPostUpdate": "Güncelleme ekle",
+  "incidentsDelete": "Sil",
+  "incidentsConfirmDelete": "Silmeyi onayla",
+  "incidentsEmpty": "Henüz olay veya bakım penceresi yok.",
+  "incidentsFieldStart": "Başlangıç",
+  "incidentsFieldEnd": "Bitiş (bakım)",
+  "incidentsNow": "Şimdi",
+  "incidentsNoEnd": "Girilmedi",
+  "incidentsNew": "Yeni olay ya da bakım",
+  "incidentsManage": "Olayları yönet",
+  "incidentsDeleteBody": "Bütün güncellemeleriyle birlikte genel durum sayfasından kalkar.",
+  "incidentsClear": "Temizle",
+  "orgDelTitle": "Organizasyon silme",
+  "orgDelDescription": "Organizasyonu geçici olarak siler: üyeler erişimini, lisans anahtarları geçerliliğini hemen kaybeder; bekleme süresi bitince tüm veriler kalıcı olarak silinir. Kurulum denetim kaydına yazılır.",
+  "orgDelSchedule": "Silme planla",
+  "orgDelWarning": "{name} bekleme süresinden sonra kalıcı olarak silinecek. Sahipler e-postayla bilgilendirilir.",
+  "@orgDelWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orgDelImmediate": "Hemen sil (bekleme süresini atla)",
+  "orgDelImmediateWarning": "Silme işi bir sonraki çalışmasında başlar; başladıktan sonra silme iptal edilemez.",
+  "orgDelConfirmTenant": "Onaylamak için kiracı kimliğini ({tenant}) yazın",
+  "@orgDelConfirmTenant": {
+    "placeholders": {
+      "tenant": {
+        "type": "String"
+      }
+    }
+  },
+  "orgDelConfirmSchedule": "Silmeyi planla",
+  "orgDelConfirmImmediate": "Hemen sil",
+  "orgDelScheduled": "Silinmek üzere planlandı; kalıcı silme zamanı",
+  "orgDelDeleting": "Bekleme süresi bittiği için silme sürüyor",
+  "orgDelInitiator": "İsteyen",
+  "orgDelInitiatorsOwner": "Sahip",
+  "orgDelInitiatorsOperator": "Operatör",
+  "orgDelInitiatorsSelf": "Hesap sahibi",
+  "orgDelRequested": "İstenme zamanı",
+  "orgDelReasonLabel": "Gerekçe",
+  "orgDelLastError": "Son hata",
+  "orgDelCancel": "Silmeyi iptal et",
+  "orgDelConfirmCancel": "İptali onayla",
+  "orgDelNotCancellable": "Silme başladı ve artık iptal edilemez.",
+  "orgDelHistory": "Önceki silme istekleri",
+  "orgDelStatusScheduled": "Planlandı",
+  "orgDelStatusCancelled": "İptal edildi",
+  "orgDelStatusDeleting": "Siliniyor",
+  "orgDelStatusCompleted": "Tamamlandı",
+  "orgDelCertificates": "Silme sertifikaları",
+  "orgDelNoCertificates": "Bu kiracı için silme sertifikası yok.",
+  "orgDelVerified": "doğrulandı",
+  "orgDelUnverified": "doğrulanmadı",
+  "orgDelRows": "{postgres} PostgreSQL satırı · {clickhouse} ClickHouse satırı",
+  "@orgDelRows": {
+    "placeholders": {
+      "postgres": {
+        "type": "String"
+      },
+      "clickhouse": {
+        "type": "String"
+      }
+    }
+  },
+  "orgDelReason": "Gerekçe (organizasyonun denetim kaydına yazılır)",
+  "orgDelReasonShort": "En az 3 karakter.",
+  "orgAdminTitle": "Organizasyonlar",
+  "orgAdminHint": "Her organizasyonun planı, silinmesi ve silme sertifikaları. openlog operatörleri için.",
+  "orgAdminSearch": "Ad ya da kiracı kimliği",
+  "orgAdminEmpty": "Eşleşen organizasyon yok.",
   "statusOverall": "Genel",
   "statusComponents": "Bileşenler",
   "statusIncidents": "Olaylar",

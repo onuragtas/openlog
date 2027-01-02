@@ -71,6 +71,10 @@ String? failureText(
       return l.logsForbidden;
     case 'dashboardsForbidden':
       return l.dashboardsForbidden;
+    case 'installationForbidden':
+      return l.srvForbidden;
+    case 'exportsDisabled':
+      return l.exportsDisabled;
     case 'sectionForbidden':
       return l.sectionForbidden;
     case 'stepUpCancelled':

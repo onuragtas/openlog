@@ -6265,6 +6265,78 @@ abstract class L {
   /// **'Audit log'**
   String get settingsAuditLog;
 
+  /// No description provided for @sourceMapsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A source map turns a minified browser stack back into your own files, so an error reads at greet (src/app.ts:5:3) instead of at n (main.3f2a1b9c.js:1:842). Maps are matched by file name, so each deploy uploads the maps of its new bundles.'**
+  String get sourceMapsDescription;
+
+  /// No description provided for @sourceMapsApplication.
+  ///
+  /// In en, this message translates to:
+  /// **'Application'**
+  String get sourceMapsApplication;
+
+  /// No description provided for @sourceMapsFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Map file'**
+  String get sourceMapsFile;
+
+  /// No description provided for @sourceMapsUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get sourceMapsUpload;
+
+  /// No description provided for @sourceMapsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the .map file your build produced; it is stored under the script it belongs to.'**
+  String get sourceMapsHint;
+
+  /// No description provided for @sourceMapsWillStoreAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored for {script}'**
+  String sourceMapsWillStoreAs(String script);
+
+  /// No description provided for @sourceMapsTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than {size}.'**
+  String sourceMapsTooLarge(String size);
+
+  /// No description provided for @sourceMapsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser stacks stay minified until the maps of their bundles are uploaded here.'**
+  String get sourceMapsEmptyHint;
+
+  /// No description provided for @sourceMapsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading a script again replaces the map held for it. Maps are never served back; they are read only to un-minify a stack.'**
+  String get sourceMapsNote;
+
+  /// No description provided for @sourceMapsNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'No file picked'**
+  String get sourceMapsNoFile;
+
+  /// No description provided for @sourceMapsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a file'**
+  String get sourceMapsPick;
+
+  /// No description provided for @sourceMapsBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {who}'**
+  String sourceMapsBy(String who);
+
   /// No description provided for @sourceMapsEmpty.
   ///
   /// In en, this message translates to:
@@ -6414,6 +6486,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Usage and plan'**
   String get settingsUsage;
+
+  /// No description provided for @usagePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get usagePeriod;
 
   /// No description provided for @usageCurrent.
   ///
@@ -6661,6 +6739,702 @@ abstract class L {
   /// **'These settings are changed on the web.'**
   String get installationOnWeb;
 
+  /// No description provided for @srvFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by {name} on the server, which wins over the app. Remove it there to change the value here.'**
+  String srvFixed(String name);
+
+  /// No description provided for @srvSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It applies within a minute, without a restart.'**
+  String get srvSaved;
+
+  /// No description provided for @srvSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get srvSave;
+
+  /// No description provided for @srvRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get srvRemove;
+
+  /// No description provided for @srvNoSecretsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'OPENLOG_SECRETS_KEY is not set on the server, so secrets cannot be stored.'**
+  String get srvNoSecretsKey;
+
+  /// No description provided for @srvHeartbeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heartbeat'**
+  String get srvHeartbeatTitle;
+
+  /// No description provided for @srvHeartbeatDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'While openlog works and stores data, it requests an address of an outside service every minute. When the requests stop, that service tells you. openlog cannot tell you itself that it is down.'**
+  String get srvHeartbeatDescription;
+
+  /// No description provided for @srvHeartbeatOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get srvHeartbeatOn;
+
+  /// No description provided for @srvHeartbeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get srvHeartbeatOff;
+
+  /// No description provided for @srvHeartbeatFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get srvHeartbeatFailing;
+
+  /// No description provided for @srvHeartbeatLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last answer:'**
+  String get srvHeartbeatLast;
+
+  /// No description provided for @srvHeartbeatProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'No request is made, because openlog does not work: {reason}'**
+  String srvHeartbeatProblem(String reason);
+
+  /// No description provided for @srvHeartbeatUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get srvHeartbeatUrl;
+
+  /// No description provided for @srvHeartbeatUrlHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a check with a period of 1 minute at healthchecks.io or a similar service and paste its ping address. It is stored encrypted and not shown again.'**
+  String get srvHeartbeatUrlHelp;
+
+  /// No description provided for @srvHeartbeatUrlReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'An address is set and is not shown again. Enter another one to replace it.'**
+  String get srvHeartbeatUrlReplace;
+
+  /// No description provided for @srvHeartbeatTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test now'**
+  String get srvHeartbeatTest;
+
+  /// No description provided for @srvHeartbeatTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The service answered.'**
+  String get srvHeartbeatTestOk;
+
+  /// No description provided for @srvHeartbeatTestHeldBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The regular requests are held back at the moment, because openlog does not work.'**
+  String get srvHeartbeatTestHeldBack;
+
+  /// No description provided for @srvSignupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-up'**
+  String get srvSignupTitle;
+
+  /// No description provided for @srvSignupDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether anybody who reaches this server can create an account and an organization.'**
+  String get srvSignupDescription;
+
+  /// No description provided for @srvSignupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to everybody'**
+  String get srvSignupOpen;
+
+  /// No description provided for @srvSignupClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get srvSignupClosed;
+
+  /// No description provided for @srvSignupClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close sign-up'**
+  String get srvSignupClose;
+
+  /// No description provided for @srvSignupReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sign-up again'**
+  String get srvSignupReopen;
+
+  /// No description provided for @srvSignupConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sign-up to everybody?'**
+  String get srvSignupConfirmTitle;
+
+  /// No description provided for @srvSignupConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anybody who can reach this server will be able to create an account and an organization of their own.'**
+  String get srvSignupConfirmBody;
+
+  /// No description provided for @srvSignupConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sign-up'**
+  String get srvSignupConfirm;
+
+  /// No description provided for @srvSignupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing does not touch existing accounts and organizations. Invitations and single sign-on into an existing organization keep working, and who has signed up already can still confirm the e-mail address.'**
+  String get srvSignupNote;
+
+  /// No description provided for @srvSignupNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not run with OPENLOG_SIGNUP_ENABLED=true. Sign-up can be opened there only, because that setting also decides who may manage the server and which networks checks may reach.'**
+  String get srvSignupNotAllowed;
+
+  /// No description provided for @srvNoticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is told about problems of openlog'**
+  String get srvNoticesTitle;
+
+  /// No description provided for @srvNoticesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A disk that fills, data that cannot be stored, a backup that is too old: openlog sends one message when it begins and one when it is over. In an installation with several organizations, only one of them is told.'**
+  String get srvNoticesDescription;
+
+  /// No description provided for @srvNoticesHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This organization is told.'**
+  String get srvNoticesHere;
+
+  /// No description provided for @srvNoticesElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The organization {name} is told.'**
+  String srvNoticesElsewhere(String name);
+
+  /// No description provided for @srvNoticesNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is told. Save this form to tell this organization.'**
+  String get srvNoticesNobody;
+
+  /// No description provided for @srvNoticesChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get srvNoticesChannels;
+
+  /// No description provided for @srvNoticesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'With no channel selected, the routing rules decide, and without a matching rule every channel gets the message. PagerDuty and Opsgenie then get only critical ones.'**
+  String get srvNoticesNone;
+
+  /// No description provided for @srvNoticesNoChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'This organization has no notification channel yet. Add one under Alerts, Channels.'**
+  String get srvNoticesNoChannels;
+
+  /// No description provided for @srvNoticesDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get srvNoticesDisabled;
+
+  /// No description provided for @srvNoticesTakeOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell this organization instead'**
+  String get srvNoticesTakeOver;
+
+  /// No description provided for @srvNoticesLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'From which percentage a disk is reported is set under Storage.'**
+  String get srvNoticesLevels;
+
+  /// No description provided for @srvBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get srvBackupTitle;
+
+  /// No description provided for @srvBackupDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A daily copy of the PostgreSQL database: users, organizations, keys, rules and dashboards.'**
+  String get srvBackupDescription;
+
+  /// No description provided for @srvBackupLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last good backup'**
+  String get srvBackupLast;
+
+  /// No description provided for @srvBackupLastCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy to S3'**
+  String get srvBackupLastCopy;
+
+  /// No description provided for @srvBackupOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The last good backup is too old.'**
+  String get srvBackupOld;
+
+  /// No description provided for @srvBackupUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog-updater makes the backups, and none is running here. On Kubernetes, back PostgreSQL up with its operator or your provider.'**
+  String get srvBackupUnavailable;
+
+  /// No description provided for @srvBackupEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up every day'**
+  String get srvBackupEnabled;
+
+  /// No description provided for @srvBackupAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Time (UTC)'**
+  String get srvBackupAt;
+
+  /// No description provided for @srvBackupKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep for (days)'**
+  String get srvBackupKeep;
+
+  /// No description provided for @srvBackupCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy each backup to S3-compatible storage'**
+  String get srvBackupCopy;
+
+  /// No description provided for @srvBackupCopyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Each backup is copied to {url}.'**
+  String srvBackupCopyTo(String url);
+
+  /// No description provided for @srvBackupS3Url.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket address'**
+  String get srvBackupS3Url;
+
+  /// No description provided for @srvBackupS3UrlHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'With a prefix, ending with /. openlog does not delete there: set an expiry rule on the bucket.'**
+  String get srvBackupS3UrlHelp;
+
+  /// No description provided for @srvBackupS3Region.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get srvBackupS3Region;
+
+  /// No description provided for @srvBackupS3Key.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key'**
+  String get srvBackupS3Key;
+
+  /// No description provided for @srvBackupS3KeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: the server\'s own AWS role.'**
+  String get srvBackupS3KeyHelp;
+
+  /// No description provided for @srvBackupS3Secret.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret key'**
+  String get srvBackupS3Secret;
+
+  /// No description provided for @srvBackupS3SecretNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted and not shown again. It is needed again when the address or the access key changes.'**
+  String get srvBackupS3SecretNeeded;
+
+  /// No description provided for @srvBackupS3SecretKept.
+  ///
+  /// In en, this message translates to:
+  /// **'A secret key is stored. Leave empty to keep it.'**
+  String get srvBackupS3SecretKept;
+
+  /// No description provided for @srvBackupLastTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last restore test'**
+  String get srvBackupLastTest;
+
+  /// No description provided for @srvBackupTestResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{tables} tables, {rows} rows, {seconds} s'**
+  String srvBackupTestResult(String tables, String rows, String seconds);
+
+  /// No description provided for @srvBackupLastLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy of the security logs'**
+  String get srvBackupLastLogs;
+
+  /// No description provided for @srvBackupTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the newest backup once a week as a test'**
+  String get srvBackupTest;
+
+  /// No description provided for @srvBackupTestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Into a database that is thrown away afterwards, away from the running one. It needs some free disk space for a few minutes, and half a processor.'**
+  String get srvBackupTestHelp;
+
+  /// No description provided for @srvBackupTestNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Test a restore now'**
+  String get srvBackupTestNow;
+
+  /// No description provided for @srvBackupLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Also copy the security logs, every 15 minutes'**
+  String get srvBackupLogs;
+
+  /// No description provided for @srvBackupLogsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins, sudo, accounts, cron, the events of the sensor, findings and the audit log. If the server is destroyed, these show what happened before.'**
+  String get srvBackupLogsHelp;
+
+  /// No description provided for @srvBackupNotIn.
+  ///
+  /// In en, this message translates to:
+  /// **'What is not in a backup'**
+  String get srvBackupNotIn;
+
+  /// No description provided for @srvBackupNotInTelemetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs, metrics, traces and the events of the sensor. If the server is lost, they are lost, except what the copy of the security logs holds.'**
+  String get srvBackupNotInTelemetry;
+
+  /// No description provided for @srvBackupEnvNotIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The file .env, because the backups are not encrypted. Without OPENLOG_SECRETS_KEY from .env stored passwords cannot be read: keep a copy in a password manager.'**
+  String get srvBackupEnvNotIn;
+
+  /// No description provided for @srvBackupNotInFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files you put on the server yourself, such as certificates.'**
+  String get srvBackupNotInFiles;
+
+  /// No description provided for @srvBackupEncryptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption'**
+  String get srvBackupEncryptionTitle;
+
+  /// No description provided for @srvBackupEncryptionOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted'**
+  String get srvBackupEncryptionOn;
+
+  /// No description provided for @srvBackupEncryptionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not encrypted'**
+  String get srvBackupEncryptionOff;
+
+  /// No description provided for @srvBackupEncryptionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups are encrypted with a public key. Only the private key opens them, and you keep it outside the server. Without it nobody can restore a backup, you included.'**
+  String get srvBackupEncryptionDescription;
+
+  /// No description provided for @srvBackupEncryptionFromNext.
+  ///
+  /// In en, this message translates to:
+  /// **'The next backup will be encrypted. Earlier ones stay as they are until their time is over.'**
+  String get srvBackupEncryptionFromNext;
+
+  /// No description provided for @srvBackupEncryptionMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a key'**
+  String get srvBackupEncryptionMake;
+
+  /// No description provided for @srvBackupEncryptionMakeAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another key'**
+  String get srvBackupEncryptionMakeAnother;
+
+  /// No description provided for @srvBackupEncryptionOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my own public key'**
+  String get srvBackupEncryptionOwn;
+
+  /// No description provided for @srvBackupEncryptionOwnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Public key (age)'**
+  String get srvBackupEncryptionOwnLabel;
+
+  /// No description provided for @srvBackupEncryptionOwnHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Begins with age1. Made with age-keygen, for example. Never enter the private key here.'**
+  String get srvBackupEncryptionOwnHelp;
+
+  /// No description provided for @srvBackupEncryptionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Put this into a password manager now. It is shown once and not stored on the server.'**
+  String get srvBackupEncryptionKeep;
+
+  /// No description provided for @srvBackupEncryptionPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the private key from where you put it'**
+  String get srvBackupEncryptionPaste;
+
+  /// No description provided for @srvBackupEncryptionPasteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This shows that you have it. It is compared on this phone and not sent.'**
+  String get srvBackupEncryptionPasteHelp;
+
+  /// No description provided for @srvBackupEncryptionDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not the private key above.'**
+  String get srvBackupEncryptionDifferent;
+
+  /// No description provided for @srvBackupEncryptionUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt the backups with this key'**
+  String get srvBackupEncryptionUse;
+
+  /// No description provided for @srvBackupEncryptionRemoveOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups from now on cannot be opened with this key. Remove it?'**
+  String get srvBackupEncryptionRemoveOne;
+
+  /// No description provided for @srvBackupEncryptionRemoveLast.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last key: backups will not be encrypted any more, and .env will not be in them. Remove it?'**
+  String get srvBackupEncryptionRemoveLast;
+
+  /// No description provided for @srvBackupEncryptionRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the key'**
+  String get srvBackupEncryptionRemoveConfirm;
+
+  /// No description provided for @srvBackupRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get srvBackupRun;
+
+  /// No description provided for @srvBackupRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up…'**
+  String get srvBackupRunning;
+
+  /// No description provided for @srvBackupRequestDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup written:'**
+  String get srvBackupRequestDone;
+
+  /// No description provided for @srvBackupRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup failed:'**
+  String get srvBackupRequestFailed;
+
+  /// No description provided for @srvUpdaterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update schedule'**
+  String get srvUpdaterTitle;
+
+  /// No description provided for @srvUpdaterDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'When openlog-updater looks for new versions, and when it may install them.'**
+  String get srvUpdaterDescription;
+
+  /// No description provided for @srvUpdaterNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No openlog-updater runs that reads these settings.'**
+  String get srvUpdaterNone;
+
+  /// No description provided for @srvUpdaterInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Check every'**
+  String get srvUpdaterInterval;
+
+  /// No description provided for @srvUpdaterIntervalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'From 5m to 168h. Empty: every hour. On Kubernetes the schedule of the CronJob decides.'**
+  String get srvUpdaterIntervalHelp;
+
+  /// No description provided for @srvUpdaterWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance window (UTC)'**
+  String get srvUpdaterWindow;
+
+  /// No description provided for @srvUpdaterWindowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example sat,sun 02:00-05:00; mon-fri 03:00-04:00. Empty: any time.'**
+  String get srvUpdaterWindowHelp;
+
+  /// No description provided for @srvTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get srvTab;
+
+  /// No description provided for @srvChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get srvChange;
+
+  /// No description provided for @srvForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Only who may update the server sees its settings.'**
+  String get srvForbidden;
+
+  /// No description provided for @srvKeyPickFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the saved file'**
+  String get srvKeyPickFile;
+
+  /// No description provided for @srvKeySaveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a file'**
+  String get srvKeySaveFile;
+
+  /// No description provided for @srvKeyFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds the key.'**
+  String get srvKeyFromFile;
+
+  /// No description provided for @srvKeyLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'The new key is not in use yet. If you leave, it is gone.'**
+  String get srvKeyLeave;
+
+  /// No description provided for @srvNever.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get srvNever;
+
+  /// No description provided for @srvKeepInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole number from 1 to 365.'**
+  String get srvKeepInvalid;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get fieldRequired;
+
+  /// No description provided for @editLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get editLeaveTitle;
+
+  /// No description provided for @editLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you changed here is lost.'**
+  String get editLeaveBody;
+
+  /// No description provided for @editLeaveStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get editLeaveStay;
+
+  /// No description provided for @editLeaveDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get editLeaveDiscard;
+
+  /// No description provided for @fileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get fileSaved;
+
+  /// No description provided for @fileNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be saved on this phone.'**
+  String get fileNotSaved;
+
   /// No description provided for @storageBroken.
   ///
   /// In en, this message translates to:
@@ -6883,6 +7657,204 @@ abstract class L {
   /// **'The verification e-mail went out.'**
   String get privacyVerificationSent;
 
+  /// No description provided for @exportsExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data export'**
+  String get exportsExportTitle;
+
+  /// No description provided for @exportsExportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the organization\'s data: members, invitations, key metadata, dashboards, alerts, single sign-on settings and the audit log as JSON, and optionally the telemetry of a time range. Secrets are never included. The archive is e-mailed to you as an expiring link.'**
+  String get exportsExportDescription;
+
+  /// No description provided for @exportsSignals.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry'**
+  String get exportsSignals;
+
+  /// No description provided for @exportsSignalLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get exportsSignalLogs;
+
+  /// No description provided for @exportsSignalTraces.
+  ///
+  /// In en, this message translates to:
+  /// **'Traces'**
+  String get exportsSignalTraces;
+
+  /// No description provided for @exportsSignalMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Metrics'**
+  String get exportsSignalMetrics;
+
+  /// No description provided for @exportsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get exportsFrom;
+
+  /// No description provided for @exportsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get exportsTo;
+
+  /// No description provided for @exportsNoTelemetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Without telemetry only the organization\'s settings and records are exported.'**
+  String get exportsNoTelemetry;
+
+  /// No description provided for @exportsRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request export'**
+  String get exportsRequest;
+
+  /// No description provided for @exportsRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Export queued. You get an e-mail with a download link when it is ready.'**
+  String get exportsRequested;
+
+  /// No description provided for @exportsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No exports yet.'**
+  String get exportsEmpty;
+
+  /// No description provided for @exportsStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get exportsStatusPending;
+
+  /// No description provided for @exportsStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get exportsStatusRunning;
+
+  /// No description provided for @exportsStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get exportsStatusCompleted;
+
+  /// No description provided for @exportsStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get exportsStatusFailed;
+
+  /// No description provided for @exportsStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get exportsStatusExpired;
+
+  /// No description provided for @exportsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get exportsCreated;
+
+  /// No description provided for @exportsExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Available until'**
+  String get exportsExpires;
+
+  /// No description provided for @exportsTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete: a size or row limit was reached (see manifest.json)'**
+  String get exportsTruncated;
+
+  /// No description provided for @exportsDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get exportsDownload;
+
+  /// No description provided for @exportsRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The end has to be after the start.'**
+  String get exportsRangeInvalid;
+
+  /// No description provided for @exportsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Data exports are switched off on this server.'**
+  String get exportsDisabled;
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog support access'**
+  String get supportTitle;
+
+  /// No description provided for @supportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow openlog support to open a read-only view of this organization for a limited time. Every page support opens is recorded in the audit log.'**
+  String get supportDescription;
+
+  /// No description provided for @supportActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Support access is allowed until {date}.'**
+  String supportActive(String date);
+
+  /// No description provided for @supportInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Support access is not allowed.'**
+  String get supportInactive;
+
+  /// No description provided for @supportGrant24h.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow for 24 hours'**
+  String get supportGrant24h;
+
+  /// No description provided for @supportGrant7d.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow for 7 days'**
+  String get supportGrant7d;
+
+  /// No description provided for @supportRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke access'**
+  String get supportRevoke;
+
+  /// No description provided for @supportConfirmRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm revoke'**
+  String get supportConfirmRevoke;
+
+  /// No description provided for @supportOwnersOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only owners can change support access.'**
+  String get supportOwnersOnly;
+
+  /// No description provided for @supportRevokeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog support can no longer open this organization.'**
+  String get supportRevokeBody;
+
   /// No description provided for @privacyExport.
   ///
   /// In en, this message translates to:
@@ -6892,7 +7864,7 @@ abstract class L {
   /// No description provided for @privacyExportHint.
   ///
   /// In en, this message translates to:
-  /// **'Downloaded from the web once it is ready; a phone is not where anybody opens an archive.'**
+  /// **'Profile, memberships, sessions, keys and the audit entries about you, as an archive.'**
   String get privacyExportHint;
 
   /// No description provided for @privacyExportRequest.
@@ -9121,6 +10093,240 @@ abstract class L {
   /// **'The levels are changed on the web.'**
   String get storageLevelsOnWeb;
 
+  /// No description provided for @diskRemoteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only local disks are measured. Object storage and the cache in front of it report a placeholder size, so a percentage there would mean nothing.'**
+  String get diskRemoteNote;
+
+  /// No description provided for @diskSettingsWarnPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning level'**
+  String get diskSettingsWarnPercent;
+
+  /// No description provided for @diskSettingsHighPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical level'**
+  String get diskSettingsHighPercent;
+
+  /// No description provided for @diskSettingsHysteresis.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery margin'**
+  String get diskSettingsHysteresis;
+
+  /// No description provided for @diskSourcesDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get diskSourcesDefault;
+
+  /// No description provided for @diskSourcesConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Set here'**
+  String get diskSourcesConfigured;
+
+  /// No description provided for @diskBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in: {value}'**
+  String diskBuiltIn(String value);
+
+  /// No description provided for @diskUseDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get diskUseDefault;
+
+  /// No description provided for @diskSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get diskSave;
+
+  /// No description provided for @diskReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the built-in levels'**
+  String get diskReset;
+
+  /// No description provided for @diskSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It applies within {seconds} s, at the next check.'**
+  String diskSaved(String seconds);
+
+  /// No description provided for @diskInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter whole numbers.'**
+  String get diskInvalid;
+
+  /// No description provided for @diskOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'The warning level has to stay below the critical level.'**
+  String get diskOrder;
+
+  /// No description provided for @diskAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting levels'**
+  String get diskAlertsTitle;
+
+  /// No description provided for @diskAlertsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'When a disk is called filling or critical. These delete nothing.'**
+  String get diskAlertsDescription;
+
+  /// No description provided for @diskShedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic deletion'**
+  String get diskShedTitle;
+
+  /// No description provided for @diskShedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What openlog gives up when a disk fills anyway.'**
+  String get diskShedDescription;
+
+  /// No description provided for @diskShedWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes telemetry permanently and cannot be undone. Retention keeps data for a fixed number of days, which cannot keep a disk from filling when traffic grows; with this on, openlog gives up the oldest day instead of running out of space.'**
+  String get diskShedWarning;
+
+  /// No description provided for @diskShedEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the oldest day when a disk passes the level below'**
+  String get diskShedEnable;
+
+  /// No description provided for @diskShedCurrentlyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'currently off'**
+  String get diskShedCurrentlyOff;
+
+  /// No description provided for @diskShedSettingsShedStartPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Start deleting at'**
+  String get diskShedSettingsShedStartPercent;
+
+  /// No description provided for @diskShedSettingsShedStopPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop deleting at'**
+  String get diskShedSettingsShedStopPercent;
+
+  /// No description provided for @diskShedSettingsShedMinPartitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Days always kept, per table'**
+  String get diskShedSettingsShedMinPartitions;
+
+  /// No description provided for @diskShedSettingsShedMaxDropsPerRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Days deleted per check, at most'**
+  String get diskShedSettingsShedMaxDropsPerRun;
+
+  /// No description provided for @diskShedStopOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'The level deletion stops at has to be below the level it starts at.'**
+  String get diskShedStopOrder;
+
+  /// No description provided for @diskShedBelowHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion cannot start below the critical level ({high}%): data must not disappear while the disk is still reported as healthy.'**
+  String diskShedBelowHigh(String high);
+
+  /// No description provided for @diskShedOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is given up, in order:'**
+  String get diskShedOrderTitle;
+
+  /// No description provided for @diskShedOrderProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get diskShedOrderProfiles;
+
+  /// No description provided for @diskShedOrderExemplars.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric exemplars'**
+  String get diskShedOrderExemplars;
+
+  /// No description provided for @diskShedOrderTraces.
+  ///
+  /// In en, this message translates to:
+  /// **'Traces: spans and the trace index together'**
+  String get diskShedOrderTraces;
+
+  /// No description provided for @diskShedOrderSessionSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Database session samples'**
+  String get diskShedOrderSessionSamples;
+
+  /// No description provided for @diskShedOrderLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get diskShedOrderLogs;
+
+  /// No description provided for @diskShedOrderQueryStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Database query statistics and plans'**
+  String get diskShedOrderQueryStats;
+
+  /// No description provided for @diskShedOrderRawMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw metrics'**
+  String get diskShedOrderRawMetrics;
+
+  /// No description provided for @diskShedNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never deleted: the minute-resolution metric rollup, usage and billing, the APM rollups, and every inventory, alert and vulnerability table.'**
+  String get diskShedNever;
+
+  /// No description provided for @diskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A disk is reported once when it reaches a level, and not again until it has fallen the recovery margin below it. Retention is set per signal and bounds how old the data gets, not how much of it there is.'**
+  String get diskHint;
+
+  /// No description provided for @diskChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the levels'**
+  String get diskChange;
+
+  /// No description provided for @diskResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every level goes back to its built-in value, and automatic deletion is off.'**
+  String get diskResetBody;
+
+  /// No description provided for @diskShedConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let openlog delete telemetry?'**
+  String get diskShedConfirmTitle;
+
   /// No description provided for @savedViewNothingToApply.
   ///
   /// In en, this message translates to:
@@ -10717,6 +11923,240 @@ abstract class L {
   /// **'A session is a visit, not a person: the id is random, per tab, and expires with it.'**
   String get rumSessionsNote;
 
+  /// No description provided for @limitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Query limits'**
+  String get limitsTitle;
+
+  /// No description provided for @limitsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'ClickHouse limits applied to every query and alert evaluation of this organization. Queries over a limit fail with a clear error instead of slowing down everyone.'**
+  String get limitsDescription;
+
+  /// No description provided for @limitsSettingsMaxMemoryUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory per query'**
+  String get limitsSettingsMaxMemoryUsage;
+
+  /// No description provided for @limitsSettingsMaxRowsToRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows read per query'**
+  String get limitsSettingsMaxRowsToRead;
+
+  /// No description provided for @limitsSettingsMaxBytesToRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes read per query'**
+  String get limitsSettingsMaxBytesToRead;
+
+  /// No description provided for @limitsSourcesDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Server default'**
+  String get limitsSourcesDefault;
+
+  /// No description provided for @limitsSourcesPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get limitsSourcesPlan;
+
+  /// No description provided for @limitsSourcesOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get limitsSourcesOrganization;
+
+  /// No description provided for @limitsSourcesEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Server override'**
+  String get limitsSourcesEnvironment;
+
+  /// No description provided for @limitsLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Server default {defaults} · plan {plan}'**
+  String limitsLayers(String defaults, String plan);
+
+  /// No description provided for @limitsUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Not limited'**
+  String get limitsUnlimited;
+
+  /// No description provided for @limitsInherit.
+  ///
+  /// In en, this message translates to:
+  /// **'Inherit (empty)'**
+  String get limitsInherit;
+
+  /// No description provided for @limitsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save limits'**
+  String get limitsSave;
+
+  /// No description provided for @limitsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use plan and server defaults'**
+  String get limitsReset;
+
+  /// No description provided for @limitsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. All servers apply it within {seconds} s.'**
+  String limitsSaved(String seconds);
+
+  /// No description provided for @limitsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter whole numbers of 0 or more (bytes or rows), or leave a field empty to inherit.'**
+  String get limitsInvalid;
+
+  /// No description provided for @limitsReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only organization owners (or openlog operators in SaaS mode) can change these limits.'**
+  String get limitsReadOnly;
+
+  /// No description provided for @limitsEnvironmentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The server configuration (OPENLOG_QUERY_TENANT_LIMITS) overrides the limits of this organization, so changes here have no effect until it is removed.'**
+  String get limitsEnvironmentNote;
+
+  /// No description provided for @limitsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Order: server default < plan < organization < server override. 0 means openlog does not set the limit.'**
+  String get limitsHint;
+
+  /// No description provided for @limitsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the limits'**
+  String get limitsChange;
+
+  /// No description provided for @limitsResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The limits of this organization are removed.'**
+  String get limitsResetBody;
+
+  /// No description provided for @planTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan assignment (operator)'**
+  String get planTitle;
+
+  /// No description provided for @planDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible to openlog operators (OPENLOG_SUPERADMIN_EMAILS). Assigns a plan and organization-specific limits; the change is written to the audit log.'**
+  String get planDescription;
+
+  /// No description provided for @planPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get planPlan;
+
+  /// No description provided for @planNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get planNote;
+
+  /// No description provided for @planOverrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Overrides (JSON)'**
+  String get planOverrides;
+
+  /// No description provided for @planSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save plan'**
+  String get planSave;
+
+  /// No description provided for @planSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan saved.'**
+  String get planSaved;
+
+  /// No description provided for @planInvalidJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Overrides must be a JSON object.'**
+  String get planInvalidJson;
+
+  /// No description provided for @planOverridesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A value that is not in it stays as the plan has it. Names as in the plan: hosts, users, ingest_gb_month, retention_days.'**
+  String get planOverridesHint;
+
+  /// No description provided for @planAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan assignment'**
+  String get planAssign;
+
+  /// No description provided for @planDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'default'**
+  String get planDefault;
+
+  /// No description provided for @planUpdatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Last changed by {who}, {when}'**
+  String planUpdatedBy(String who, String when);
+
+  /// No description provided for @usageExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get usageExportCsv;
+
+  /// No description provided for @usageExportJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Export JSON'**
+  String get usageExportJson;
+
+  /// No description provided for @usageQueryCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Query CPU'**
+  String get usageQueryCpu;
+
+  /// No description provided for @usageExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get usageExportTitle;
+
+  /// No description provided for @saasSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'This organization is suspended: it is read-only and new data is rejected. You can still sign in and export your data. Contact openlog support.'**
+  String get saasSuspended;
+
+  /// No description provided for @saasTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {plan} trial ends {date}.'**
+  String saasTrial(String plan, String date);
+
   /// No description provided for @usageDailyTitle.
   ///
   /// In en, this message translates to:
@@ -10872,6 +12312,438 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Status'**
   String get settingsTabStatus;
+
+  /// No description provided for @incidentsIncidentStatusInvestigating.
+  ///
+  /// In en, this message translates to:
+  /// **'Investigating'**
+  String get incidentsIncidentStatusInvestigating;
+
+  /// No description provided for @incidentsIncidentStatusIdentified.
+  ///
+  /// In en, this message translates to:
+  /// **'Identified'**
+  String get incidentsIncidentStatusIdentified;
+
+  /// No description provided for @incidentsIncidentStatusMonitoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitoring'**
+  String get incidentsIncidentStatusMonitoring;
+
+  /// No description provided for @incidentsIncidentStatusResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get incidentsIncidentStatusResolved;
+
+  /// No description provided for @incidentsIncidentStatusScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get incidentsIncidentStatusScheduled;
+
+  /// No description provided for @incidentsIncidentStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get incidentsIncidentStatusInProgress;
+
+  /// No description provided for @incidentsIncidentStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get incidentsIncidentStatusCompleted;
+
+  /// No description provided for @incidentsImpactNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No impact'**
+  String get incidentsImpactNone;
+
+  /// No description provided for @incidentsImpactMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor impact'**
+  String get incidentsImpactMinor;
+
+  /// No description provided for @incidentsImpactMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Major impact'**
+  String get incidentsImpactMajor;
+
+  /// No description provided for @incidentsImpactCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical impact'**
+  String get incidentsImpactCritical;
+
+  /// No description provided for @incidentsKindIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident'**
+  String get incidentsKindIncident;
+
+  /// No description provided for @incidentsKindMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get incidentsKindMaintenance;
+
+  /// No description provided for @incidentsAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Status page incidents'**
+  String get incidentsAdminTitle;
+
+  /// No description provided for @incidentsAdminDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish incidents and maintenance windows on the public status page. Component health and uptime come from automatic checks.'**
+  String get incidentsAdminDescription;
+
+  /// No description provided for @incidentsOperatorsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only openlog operators can manage the status page.'**
+  String get incidentsOperatorsOnly;
+
+  /// No description provided for @incidentsFieldKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get incidentsFieldKind;
+
+  /// No description provided for @incidentsFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get incidentsFieldTitle;
+
+  /// No description provided for @incidentsFieldStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get incidentsFieldStatus;
+
+  /// No description provided for @incidentsFieldImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Impact'**
+  String get incidentsFieldImpact;
+
+  /// No description provided for @incidentsFieldComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Affected components'**
+  String get incidentsFieldComponents;
+
+  /// No description provided for @incidentsFieldMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get incidentsFieldMessage;
+
+  /// No description provided for @incidentsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get incidentsCreate;
+
+  /// No description provided for @incidentsPostUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Post update'**
+  String get incidentsPostUpdate;
+
+  /// No description provided for @incidentsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get incidentsDelete;
+
+  /// No description provided for @incidentsConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm delete'**
+  String get incidentsConfirmDelete;
+
+  /// No description provided for @incidentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No incidents or maintenance windows yet.'**
+  String get incidentsEmpty;
+
+  /// No description provided for @incidentsFieldStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get incidentsFieldStart;
+
+  /// No description provided for @incidentsFieldEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends (maintenance)'**
+  String get incidentsFieldEnd;
+
+  /// No description provided for @incidentsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get incidentsNow;
+
+  /// No description provided for @incidentsNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get incidentsNoEnd;
+
+  /// No description provided for @incidentsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New incident or maintenance'**
+  String get incidentsNew;
+
+  /// No description provided for @incidentsManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage incidents'**
+  String get incidentsManage;
+
+  /// No description provided for @incidentsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears from the public status page, with all its updates.'**
+  String get incidentsDeleteBody;
+
+  /// No description provided for @incidentsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get incidentsClear;
+
+  /// No description provided for @orgDelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization deletion'**
+  String get orgDelTitle;
+
+  /// No description provided for @orgDelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft-deletes the organization: members lose access and license keys stop working at once; all data is deleted permanently when the grace period ends. Written to the installation audit log.'**
+  String get orgDelDescription;
+
+  /// No description provided for @orgDelSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule deletion'**
+  String get orgDelSchedule;
+
+  /// No description provided for @orgDelWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be deleted permanently after the grace period. The owners are notified by e-mail.'**
+  String orgDelWarning(String name);
+
+  /// No description provided for @orgDelImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete immediately (skip the grace period)'**
+  String get orgDelImmediate;
+
+  /// No description provided for @orgDelImmediateWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The deletion job starts at its next run; the deletion can no longer be cancelled once it has started.'**
+  String get orgDelImmediateWarning;
+
+  /// No description provided for @orgDelConfirmTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the tenant id ({tenant}) to confirm'**
+  String orgDelConfirmTenant(String tenant);
+
+  /// No description provided for @orgDelConfirmSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule deletion'**
+  String get orgDelConfirmSchedule;
+
+  /// No description provided for @orgDelConfirmImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete immediately'**
+  String get orgDelConfirmImmediate;
+
+  /// No description provided for @orgDelScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled for deletion; permanent deletion after'**
+  String get orgDelScheduled;
+
+  /// No description provided for @orgDelDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion in progress since the grace period ended'**
+  String get orgDelDeleting;
+
+  /// No description provided for @orgDelInitiator.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested by'**
+  String get orgDelInitiator;
+
+  /// No description provided for @orgDelInitiatorsOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get orgDelInitiatorsOwner;
+
+  /// No description provided for @orgDelInitiatorsOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator'**
+  String get orgDelInitiatorsOperator;
+
+  /// No description provided for @orgDelInitiatorsSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder'**
+  String get orgDelInitiatorsSelf;
+
+  /// No description provided for @orgDelRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get orgDelRequested;
+
+  /// No description provided for @orgDelReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get orgDelReasonLabel;
+
+  /// No description provided for @orgDelLastError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last error'**
+  String get orgDelLastError;
+
+  /// No description provided for @orgDelCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel deletion'**
+  String get orgDelCancel;
+
+  /// No description provided for @orgDelConfirmCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm cancellation'**
+  String get orgDelConfirmCancel;
+
+  /// No description provided for @orgDelNotCancellable.
+  ///
+  /// In en, this message translates to:
+  /// **'The deletion has started and can no longer be cancelled.'**
+  String get orgDelNotCancellable;
+
+  /// No description provided for @orgDelHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier deletion requests'**
+  String get orgDelHistory;
+
+  /// No description provided for @orgDelStatusScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get orgDelStatusScheduled;
+
+  /// No description provided for @orgDelStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get orgDelStatusCancelled;
+
+  /// No description provided for @orgDelStatusDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting'**
+  String get orgDelStatusDeleting;
+
+  /// No description provided for @orgDelStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get orgDelStatusCompleted;
+
+  /// No description provided for @orgDelCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion certificates'**
+  String get orgDelCertificates;
+
+  /// No description provided for @orgDelNoCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'No deletion certificates for this tenant.'**
+  String get orgDelNoCertificates;
+
+  /// No description provided for @orgDelVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'verified'**
+  String get orgDelVerified;
+
+  /// No description provided for @orgDelUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'not verified'**
+  String get orgDelUnverified;
+
+  /// No description provided for @orgDelRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{postgres} PostgreSQL rows · {clickhouse} ClickHouse rows'**
+  String orgDelRows(String postgres, String clickhouse);
+
+  /// No description provided for @orgDelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (written to the organization\'s audit log)'**
+  String get orgDelReason;
+
+  /// No description provided for @orgDelReasonShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 3 characters.'**
+  String get orgDelReasonShort;
+
+  /// No description provided for @orgAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizations'**
+  String get orgAdminTitle;
+
+  /// No description provided for @orgAdminHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan, deletion and deletion certificates of every organization. For openlog operators.'**
+  String get orgAdminHint;
+
+  /// No description provided for @orgAdminSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or tenant id'**
+  String get orgAdminSearch;
+
+  /// No description provided for @orgAdminEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No organization matches.'**
+  String get orgAdminEmpty;
 
   /// No description provided for @statusOverall.
   ///

@@ -11333,7 +11333,7 @@ paths:
     get:
       tags: [installation]
       operationId: getInstallationSettings
-      summary: Settings of the installation and what they last did (who may use "Update now"; a device session may read). Missing from older servers
+      summary: Settings of the installation and what they last did (who may use "Update now"; a device session may read, and changes after a step-up). Missing from older servers
       responses:
         "200":
           description: Settings
@@ -15430,7 +15430,7 @@ components:
       type: object
       required: [operator, saas_mode]
       properties:
-        operator: { type: boolean, description: False for a device session, which has no operator console }
+        operator: { type: boolean, description: "The caller is an operator. On a device what operators do asks for a step-up; older servers say false to every device" }
         saas_mode: { type: boolean }
         scanner_permission: { type: boolean, description: "The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers." }
 

@@ -10,9 +10,11 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../session.dart';
 import '../status.dart';
+import '../step_up.dart';
 import 'detail_scaffold.dart';
 import 'list_scaffold.dart' show relativeTimeOf;
 import 'severity.dart';
+import 'status_incidents_screen.dart';
 import 'theme.dart';
 
 /// A status in this app's language, and the colour it is read in.
@@ -50,10 +52,20 @@ class StatusTab extends StatefulWidget {
 }
 
 class _StatusTabState extends State<StatusTab> {
+  bool _operator = false;
+
   @override
   void initState() {
     super.initState();
     _loadIfVisible();
+    _askOperator();
+  }
+
+  /// Older servers say no to every device.
+  Future<void> _askOperator() async {
+    if (widget.session.me?.user == null) return;
+    final (me, _) = await attempt(widget.controller.client.operatorMe);
+    if (mounted && (me?.operator ?? false)) setState(() => _operator = true);
   }
 
   @override
@@ -128,6 +140,22 @@ class _StatusTabState extends State<StatusTab> {
       DetailSection(
         title: l.statusIncidents,
         children: [
+          if (_operator)
+            OutlinedButton(
+              key: const Key('status-manage'),
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => StatusIncidentsScreen(
+                      session: widget.session,
+                      client: widget.controller.client,
+                    ),
+                  ),
+                );
+                if (mounted) await widget.controller.refresh();
+              },
+              child: Text(l.incidentsManage),
+            ),
           if (v.incidents.isEmpty && v.maintenance.isEmpty)
             Text(l.statusNoIncidents, style: muted)
           else ...[
@@ -254,8 +282,8 @@ class _Incident extends StatelessWidget {
           Text(incident.title, style: theme.textTheme.bodyMedium),
           Text(
             [
-              incident.status.wire,
-              incident.impact.wire,
+              incidentStatusName(l, incident.status),
+              incidentImpactName(l, incident.impact),
               _since(l, incident.startsAt),
             ].where((p) => p.isNotEmpty).join(' · '),
             style: theme.textTheme.bodySmall?.copyWith(

@@ -54,6 +54,9 @@ dependencies:
   # the app needs no permission and sees only the file that was picked. From
   # the Flutter team, BSD-3-Clause.
   file_selector: ^1.1.0
+  # SHA-256, by which the server finds the deletion certificates of an
+  # organization. From the Dart team, BSD-3-Clause; flutter itself brings it.
+  crypto: ^3.0.6
 
 dev_dependencies:
   # tool/gen_api.dart reads docs/contracts/openapi.yaml.

@@ -8,12 +8,25 @@ import 'session.dart';
 /// The periods the server names, in the web's order.
 const usagePeriods = <String>['current', 'previous'];
 
+/// What can be picked: those two and the four months before.
+List<String> usagePeriodOptions(DateTime now) => [
+  ...usagePeriods,
+  for (var back = 2; back < 6; back++)
+    DateTime.utc(
+      now.toUtc().year,
+      now.toUtc().month - back,
+    ).toIso8601String().substring(0, 7),
+];
+
 class UsageController extends ChangeNotifier {
   UsageController(this.client);
 
   final OpenlogClient client;
 
   UsageOverview? overview;
+
+  /// Suspension and trial. Null where the server has no such state.
+  OrgSaaSState? saas;
 
   /// `current`, `previous`, or a `YYYY-MM` month.
   String period = 'current';
@@ -27,6 +40,11 @@ class UsageController extends ChangeNotifier {
     notifyListeners();
     try {
       overview = await client.usage(period: period);
+      try {
+        saas = await client.orgSaaSState();
+      } on ApiException {
+        saas = null; // it says nothing about the usage
+      }
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');
     } on ApiException catch (e) {
@@ -62,6 +80,12 @@ class UsageDetailController extends ChangeNotifier {
 
   /// `service` or `host`.
   String by = 'service';
+
+  /// What the server answered to a change of the limits.
+  void tookLimits(OrgQueryLimits next) {
+    limits = next;
+    notifyListeners();
+  }
 
   bool loading = false;
   bool loaded = false;
@@ -163,10 +187,12 @@ class StorageController extends ChangeNotifier {
 
   DiskSpace? space;
 
-  /// The server itself, null where there is nothing to show: an older server
-  /// does not have it, and where anybody can sign up it belongs to the
-  /// operators alone. Neither is a failure of this screen.
-  InstallationSettings? server;
+  /// What the server answered to a change of the levels.
+  void took(DiskSpace next) {
+    space = next;
+    notifyListeners();
+  }
+
   bool loading = false;
   SessionFailure? failure;
 
@@ -176,11 +202,6 @@ class StorageController extends ChangeNotifier {
     notifyListeners();
     try {
       space = await client.diskSpace();
-      try {
-        server = await client.installationSettings();
-      } on ApiException {
-        server = null;
-      }
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');
     } on ApiException catch (e) {

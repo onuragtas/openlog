@@ -30,6 +30,12 @@ const schemaTargets = <String>[
   'Organization', // the organization itself: its name, its ids, its language
   'UsageOverview', // what the organization used this period, against its plan
   'InstallationSettings', // the server itself: heartbeat, backups, who is told
+  'InstallationHeartbeatTest', // whether the outside service answered
+  'InstallationBackupKey', // a new key pair, shown once
+  'PlanCatalog', // the plans an operator can assign
+  'OrgPlan', // and the one an organization has
+  'OrgSaaSState', // suspension, trial and support access
+  'DeletionCertificate', // what a finished deletion removed
   'DiskSpace', // how full the ClickHouse disks are, and at what level
   'AccountPrivacy', // what this account may ask for: an export, a deletion
   'LogsQueryResponse', // the log list itself: the explorer's own endpoint,
