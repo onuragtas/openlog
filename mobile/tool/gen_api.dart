@@ -108,6 +108,9 @@ const schemaTargets = <String>[
   // which is where an integration reports whether it is collecting
   'DashboardSummary', // the dashboard list
   'Dashboard', // one dashboard with its pages and widgets
+  'DashboardVersionList', // what it was before, and who changed it
+  'DashboardVersionDetail', // what one of those versions changed
+  'DashboardShareCreated', // a public link, the only time its token is told
   'OqlResult', // what a widget's query answers
   'OqlValidation', // what is wrong with a query, before it is run
   'OqlSchema', // the event types, attributes and functions of the language
@@ -243,6 +246,8 @@ const responseTargets = <String>[
   'get /api/v1/profiles/functions 200 ProfileFunctionPage',
   'get /api/v1/profiles/flame 200 ProfileFlame',
   'get /api/v1/dashboards 200 DashboardPageList',
+  'get /api/v1/dashboards/{id}/shares 200 DashboardSharePage',
+  'get /api/v1/dashboards/{id}/reports 200 DashboardReportPage',
   'get /api/v1/hosts 200 HostPage',
   'get /api/v1/containers 200 ContainerPage',
   'get /api/v1/kubernetes/pods 200 PodPage',

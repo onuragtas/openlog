@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
+import '../explorer_oql.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'add_to_dashboard.dart';
 import 'detail_scaffold.dart';
 import 'list_scaffold.dart';
 import 'oql_view.dart';
@@ -228,9 +230,22 @@ class _MetricScreenState extends State<MetricScreen> {
         DetailSection(
           title: m.defaultAggregation.wire,
           children: [
-            Text(
-              formatNumber(values.last),
-              style: theme.textTheme.headlineSmall,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    formatNumber(values.last),
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+                AddToDashboardButton(
+                  key: const Key('metric-add'),
+                  session: widget.session,
+                  sections: widget.sections,
+                  oql: metricOql(m),
+                  title: m.name,
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             SizedBox(

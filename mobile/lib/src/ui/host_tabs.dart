@@ -12,6 +12,7 @@ import '../infra_detail.dart';
 import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'add_to_dashboard.dart';
 import 'container_screen.dart' show formatBytes;
 import 'detail_scaffold.dart';
 import 'infra_sort.dart';
@@ -69,7 +70,20 @@ class _HostMetricsScreenState extends State<HostMetricsScreen> {
         title: l.hostTabMetrics,
         subtitle: widget.hostName,
         builder: (context, charts) => [
-          for (final chart in charts) _ChartCard(chart: chart),
+          for (final chart in charts)
+            _ChartCard(
+              chart: chart,
+              add: AddToDashboardButton(
+                key: Key('host-chart-add-${chart.id}'),
+                session: widget.session,
+                sections: widget.sections,
+                oql: (
+                  query: hostChartOql(chart.id, widget.hostId),
+                  problem: null,
+                ),
+                title: hostChartTitle(l, chart.id),
+              ),
+            ),
         ],
       ),
     );
@@ -101,9 +115,10 @@ String formatChartValue(HostChartUnit unit, double? v) {
 /// Up to four lines drawn: a chart with twenty mountpoints is a smear on a
 /// phone, but the numbers under it are all there, in the web's order.
 class _ChartCard extends StatelessWidget {
-  const _ChartCard({required this.chart});
+  const _ChartCard({required this.chart, required this.add});
 
   final HostChart chart;
+  final Widget add;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +154,7 @@ class _ChartCard extends StatelessWidget {
         else if (all.length < 2)
           Text(l.containerNoSeries, style: muted)
         else ...[
+          Align(alignment: Alignment.centerRight, child: add),
           SizedBox(
             height: 56,
             child: Stack(

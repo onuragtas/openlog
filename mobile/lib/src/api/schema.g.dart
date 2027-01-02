@@ -4509,6 +4509,38 @@ enum DashboardUnit {
   }
 }
 
+/// DashboardWidgetRefFieldsItem of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardWidgetRefFieldsItem {
+  title('title'),
+  visualization('visualization'),
+  layout('layout'),
+  query('query'),
+  markdown('markdown'),
+  unit('unit'),
+  thresholds('thresholds'),
+  options('options'),
+  page('page'),
+  unknown('');
+
+  const DashboardWidgetRefFieldsItem(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardWidgetRefFieldsItem fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SecurityBlockTargetState of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -4836,6 +4868,56 @@ enum FleetHostStatus {
   final String wire;
 
   static FleetHostStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// DashboardReportFrequency of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardReportFrequency {
+  daily('daily'),
+  weekly('weekly'),
+  unknown('');
+
+  const DashboardReportFrequency(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardReportFrequency fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// DashboardReportLanguage of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardReportLanguage {
+  en('en'),
+  tr('tr'),
+  unknown('');
+
+  const DashboardReportLanguage(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardReportLanguage fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -5546,6 +5628,34 @@ enum FleetHostJavaAgentStatus {
   final String wire;
 
   static FleetHostJavaAgentStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// DashboardReportRunStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardReportRunStatus {
+  running('running'),
+  sent('sent'),
+  partial('partial'),
+  failed('failed'),
+  skipped('skipped'),
+  unknown('');
+
+  const DashboardReportRunStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardReportRunStatus fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -12363,6 +12473,261 @@ class Dashboard {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool canEdit;
+}
+
+/// `DashboardVersionList` of the openlog API contract.
+class DashboardVersionList {
+  const DashboardVersionList({
+    required this.versions,
+    required this.currentVersion,
+    required this.canRestore,
+  });
+
+  factory DashboardVersionList.fromJson(
+    Object? json, [
+    String path = 'DashboardVersionList',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersionList(
+      versions: _req(
+        m,
+        'versions',
+        path,
+        (v, p) => _list<DashboardVersion>(
+          v,
+          p,
+          (v, p) => DashboardVersion.fromJson(v, p),
+        ),
+      ),
+      currentVersion: _req(m, 'current_version', path, _int),
+      canRestore: _req(m, 'can_restore', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'versions': [for (final e in versions) e.toJson()],
+    'current_version': currentVersion,
+    'can_restore': canRestore,
+  };
+
+  final List<DashboardVersion> versions;
+  final int currentVersion;
+  final bool canRestore;
+}
+
+/// `DashboardVersionDetail` of the openlog API contract.
+class DashboardVersionDetail {
+  const DashboardVersionDetail({
+    required this.version,
+    this.authorUserId,
+    required this.authorEmail,
+    required this.createdAt,
+    this.restoredFrom,
+    required this.pageCount,
+    required this.widgetCount,
+    required this.document,
+    required this.currentVersion,
+    this.previousVersion,
+    this.changes,
+    required this.differencesFromCurrent,
+  });
+
+  factory DashboardVersionDetail.fromJson(
+    Object? json, [
+    String path = 'DashboardVersionDetail',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersionDetail(
+      version: _req(m, 'version', path, _int),
+      authorUserId: _opt(m, 'author_user_id', path, _str),
+      authorEmail: _req(m, 'author_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      restoredFrom: _opt(m, 'restored_from', path, _int),
+      pageCount: _req(m, 'page_count', path, _int),
+      widgetCount: _req(m, 'widget_count', path, _int),
+      document: _req(
+        m,
+        'document',
+        path,
+        (v, p) => DashboardVersionDetailDocument.fromJson(v, p),
+      ),
+      currentVersion: _req(m, 'current_version', path, _int),
+      previousVersion: _opt(m, 'previous_version', path, _int),
+      changes: _opt(m, 'changes', path, (v, p) => DashboardDiff.fromJson(v, p)),
+      differencesFromCurrent: _req(
+        m,
+        'differences_from_current',
+        path,
+        (v, p) => DashboardDiff.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'author_user_id': ?authorUserId,
+    'author_email': authorEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'restored_from': ?restoredFrom,
+    'page_count': pageCount,
+    'widget_count': widgetCount,
+    'document': document.toJson(),
+    'current_version': currentVersion,
+    'previous_version': ?previousVersion,
+    if (changes != null) 'changes': changes!.toJson(),
+    'differences_from_current': differencesFromCurrent.toJson(),
+  };
+
+  final int version;
+  final String? authorUserId;
+  final String authorEmail;
+  final DateTime createdAt;
+  final int? restoredFrom;
+  final int pageCount;
+  final int widgetCount;
+  final DashboardVersionDetailDocument document;
+  final int currentVersion;
+  final int? previousVersion;
+  final DashboardDiff? changes;
+  final DashboardDiff differencesFromCurrent;
+}
+
+/// `DashboardVersionDetailDocument` of the openlog API contract.
+class DashboardVersionDetailDocument {
+  const DashboardVersionDetailDocument({
+    required this.name,
+    required this.description,
+    required this.visibility,
+    required this.variables,
+    required this.pages,
+  });
+
+  factory DashboardVersionDetailDocument.fromJson(
+    Object? json, [
+    String path = 'DashboardVersionDetailDocument',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersionDetailDocument(
+      name: _req(m, 'name', path, _str),
+      description: _req(m, 'description', path, _str),
+      visibility: _req(m, 'visibility', path, DashboardVisibility.fromJson),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _list<DashboardVariable>(
+          v,
+          p,
+          (v, p) => DashboardVariable.fromJson(v, p),
+        ),
+      ),
+      pages: _req(
+        m,
+        'pages',
+        path,
+        (v, p) =>
+            _list<DashboardPage>(v, p, (v, p) => DashboardPage.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': description,
+    'visibility': visibility.wire,
+    'variables': [for (final e in variables) e.toJson()],
+    'pages': [for (final e in pages) e.toJson()],
+  };
+
+  final String name;
+  final String description;
+  final DashboardVisibility visibility;
+  final List<DashboardVariable> variables;
+  final List<DashboardPage> pages;
+}
+
+/// `DashboardShareCreated` of the openlog API contract.
+class DashboardShareCreated {
+  const DashboardShareCreated({
+    required this.id,
+    required this.label,
+    this.range,
+    this.from,
+    this.to,
+    required this.variables,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.expiresAt,
+    this.revokedAt,
+    this.lastUsedAt,
+    required this.useCount,
+    required this.active,
+    required this.token,
+    required this.path,
+  });
+
+  factory DashboardShareCreated.fromJson(
+    Object? json, [
+    String path = 'DashboardShareCreated',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardShareCreated(
+      id: _req(m, 'id', path, _str),
+      label: _req(m, 'label', path, _str),
+      range: _opt(m, 'range', path, _str),
+      from: _opt(m, 'from', path, _str),
+      to: _opt(m, 'to', path, _str),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _map<List<String>>(v, p, (v, p) => _list<String>(v, p, _str)),
+      ),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      revokedAt: _opt(m, 'revoked_at', path, _str),
+      lastUsedAt: _opt(m, 'last_used_at', path, _str),
+      useCount: _req(m, 'use_count', path, _int),
+      active: _req(m, 'active', path, _bool),
+      token: _req(m, 'token', path, _str),
+      path: _req(m, 'path', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'label': label,
+    'range': ?range,
+    'from': ?from,
+    'to': ?to,
+    'variables': {for (final e in variables.entries) e.key: e.value},
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'revoked_at': ?revokedAt,
+    'last_used_at': ?lastUsedAt,
+    'use_count': useCount,
+    'active': active,
+    'token': token,
+    'path': path,
+  };
+
+  final String id;
+  final String label;
+  final String? range;
+  final String? from;
+  final String? to;
+  final Map<String, List<String>> variables;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String? revokedAt;
+  final String? lastUsedAt;
+  final int useCount;
+  final bool active;
+  final String token;
+  final String path;
 }
 
 /// `OqlResult` of the openlog API contract.
@@ -24066,6 +24431,166 @@ class DashboardPage {
   final List<DashboardWidget> widgets;
 }
 
+/// `DashboardVersion` of the openlog API contract.
+class DashboardVersion {
+  const DashboardVersion({
+    required this.version,
+    this.authorUserId,
+    required this.authorEmail,
+    required this.createdAt,
+    this.restoredFrom,
+    required this.pageCount,
+    required this.widgetCount,
+  });
+
+  factory DashboardVersion.fromJson(
+    Object? json, [
+    String path = 'DashboardVersion',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersion(
+      version: _req(m, 'version', path, _int),
+      authorUserId: _opt(m, 'author_user_id', path, _str),
+      authorEmail: _req(m, 'author_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      restoredFrom: _opt(m, 'restored_from', path, _int),
+      pageCount: _req(m, 'page_count', path, _int),
+      widgetCount: _req(m, 'widget_count', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'author_user_id': ?authorUserId,
+    'author_email': authorEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'restored_from': ?restoredFrom,
+    'page_count': pageCount,
+    'widget_count': widgetCount,
+  };
+
+  final int version;
+  final String? authorUserId;
+  final String authorEmail;
+  final DateTime createdAt;
+  final int? restoredFrom;
+  final int pageCount;
+  final int widgetCount;
+}
+
+/// `DashboardDiff` of the openlog API contract.
+class DashboardDiff {
+  const DashboardDiff({
+    required this.name,
+    required this.description,
+    required this.visibility,
+    required this.variables,
+    required this.pagesAdded,
+    required this.pagesRemoved,
+    required this.pagesRenamed,
+    required this.widgetsAdded,
+    required this.widgetsRemoved,
+    required this.widgetsChanged,
+  });
+
+  factory DashboardDiff.fromJson(
+    Object? json, [
+    String path = 'DashboardDiff',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardDiff(
+      name: _req(m, 'name', path, _bool),
+      description: _req(m, 'description', path, _bool),
+      visibility: _req(m, 'visibility', path, _bool),
+      variables: _req(m, 'variables', path, _bool),
+      pagesAdded: _req(
+        m,
+        'pages_added',
+        path,
+        (v, p) => _list<DashboardPageRef>(
+          v,
+          p,
+          (v, p) => DashboardPageRef.fromJson(v, p),
+        ),
+      ),
+      pagesRemoved: _req(
+        m,
+        'pages_removed',
+        path,
+        (v, p) => _list<DashboardPageRef>(
+          v,
+          p,
+          (v, p) => DashboardPageRef.fromJson(v, p),
+        ),
+      ),
+      pagesRenamed: _req(
+        m,
+        'pages_renamed',
+        path,
+        (v, p) => _list<DashboardPageRef>(
+          v,
+          p,
+          (v, p) => DashboardPageRef.fromJson(v, p),
+        ),
+      ),
+      widgetsAdded: _req(
+        m,
+        'widgets_added',
+        path,
+        (v, p) => _list<DashboardWidgetRef>(
+          v,
+          p,
+          (v, p) => DashboardWidgetRef.fromJson(v, p),
+        ),
+      ),
+      widgetsRemoved: _req(
+        m,
+        'widgets_removed',
+        path,
+        (v, p) => _list<DashboardWidgetRef>(
+          v,
+          p,
+          (v, p) => DashboardWidgetRef.fromJson(v, p),
+        ),
+      ),
+      widgetsChanged: _req(
+        m,
+        'widgets_changed',
+        path,
+        (v, p) => _list<DashboardWidgetRef>(
+          v,
+          p,
+          (v, p) => DashboardWidgetRef.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': description,
+    'visibility': visibility,
+    'variables': variables,
+    'pages_added': [for (final e in pagesAdded) e.toJson()],
+    'pages_removed': [for (final e in pagesRemoved) e.toJson()],
+    'pages_renamed': [for (final e in pagesRenamed) e.toJson()],
+    'widgets_added': [for (final e in widgetsAdded) e.toJson()],
+    'widgets_removed': [for (final e in widgetsRemoved) e.toJson()],
+    'widgets_changed': [for (final e in widgetsChanged) e.toJson()],
+  };
+
+  final bool name;
+  final bool description;
+  final bool visibility;
+  final bool variables;
+  final List<DashboardPageRef> pagesAdded;
+  final List<DashboardPageRef> pagesRemoved;
+  final List<DashboardPageRef> pagesRenamed;
+  final List<DashboardWidgetRef> widgetsAdded;
+  final List<DashboardWidgetRef> widgetsRemoved;
+  final List<DashboardWidgetRef> widgetsChanged;
+}
+
 /// `OqlColumn` of the openlog API contract.
 class OqlColumn {
   const OqlColumn({
@@ -28858,6 +29383,71 @@ class DashboardWidget {
   final DashboardWidgetOptions options;
 }
 
+/// `DashboardPageRef` of the openlog API contract.
+class DashboardPageRef {
+  const DashboardPageRef({required this.id, required this.name});
+
+  factory DashboardPageRef.fromJson(
+    Object? json, [
+    String path = 'DashboardPageRef',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardPageRef(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name};
+
+  final String id;
+  final String name;
+}
+
+/// `DashboardWidgetRef` of the openlog API contract.
+class DashboardWidgetRef {
+  const DashboardWidgetRef({
+    required this.id,
+    required this.title,
+    required this.page,
+    this.fields,
+  });
+
+  factory DashboardWidgetRef.fromJson(
+    Object? json, [
+    String path = 'DashboardWidgetRef',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardWidgetRef(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, _str),
+      page: _req(m, 'page', path, _str),
+      fields: _opt(
+        m,
+        'fields',
+        path,
+        (v, p) => _list<DashboardWidgetRefFieldsItem>(
+          v,
+          p,
+          DashboardWidgetRefFieldsItem.fromJson,
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'page': page,
+    if (fields != null) 'fields': [for (final e in fields!) e.wire],
+  };
+
+  final String id;
+  final String title;
+  final String page;
+  final List<DashboardWidgetRefFieldsItem>? fields;
+}
+
 /// The schedule row of one location - the last outcome and when the next run is due.
 class SyntheticLocationStatus {
   const SyntheticLocationStatus({
@@ -31790,6 +32380,72 @@ class DashboardPageList {
   };
 
   final List<DashboardSummary> dashboards;
+}
+
+/// `DashboardSharePage` of the openlog API contract.
+class DashboardSharePage {
+  const DashboardSharePage({
+    required this.shares,
+    required this.shareLinksEnabled,
+  });
+
+  factory DashboardSharePage.fromJson(
+    Object? json, [
+    String path = 'DashboardSharePage',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardSharePage(
+      shares: _req(
+        m,
+        'shares',
+        path,
+        (v, p) => _list<DashboardShare>(
+          v,
+          p,
+          (v, p) => DashboardShare.fromJson(v, p),
+        ),
+      ),
+      shareLinksEnabled: _req(m, 'share_links_enabled', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'shares': [for (final e in shares) e.toJson()],
+    'share_links_enabled': shareLinksEnabled,
+  };
+
+  final List<DashboardShare> shares;
+  final bool shareLinksEnabled;
+}
+
+/// `DashboardReportPage` of the openlog API contract.
+class DashboardReportPage {
+  const DashboardReportPage({required this.reports});
+
+  factory DashboardReportPage.fromJson(
+    Object? json, [
+    String path = 'DashboardReportPage',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardReportPage(
+      reports: _req(
+        m,
+        'reports',
+        path,
+        (v, p) => _list<DashboardReport>(
+          v,
+          p,
+          (v, p) => DashboardReport.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'reports': [for (final e in reports) e.toJson()],
+  };
+
+  final List<DashboardReport> reports;
 }
 
 /// `HostPage` of the openlog API contract.
@@ -35979,6 +36635,184 @@ class FlameNode {
   final List<FlameNode>? children;
 }
 
+/// `DashboardShare` of the openlog API contract.
+class DashboardShare {
+  const DashboardShare({
+    required this.id,
+    required this.label,
+    this.range,
+    this.from,
+    this.to,
+    required this.variables,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.expiresAt,
+    this.revokedAt,
+    this.lastUsedAt,
+    required this.useCount,
+    required this.active,
+  });
+
+  factory DashboardShare.fromJson(
+    Object? json, [
+    String path = 'DashboardShare',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardShare(
+      id: _req(m, 'id', path, _str),
+      label: _req(m, 'label', path, _str),
+      range: _opt(m, 'range', path, _str),
+      from: _opt(m, 'from', path, _str),
+      to: _opt(m, 'to', path, _str),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _map<List<String>>(v, p, (v, p) => _list<String>(v, p, _str)),
+      ),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      revokedAt: _opt(m, 'revoked_at', path, _str),
+      lastUsedAt: _opt(m, 'last_used_at', path, _str),
+      useCount: _req(m, 'use_count', path, _int),
+      active: _req(m, 'active', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'label': label,
+    'range': ?range,
+    'from': ?from,
+    'to': ?to,
+    'variables': {for (final e in variables.entries) e.key: e.value},
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'revoked_at': ?revokedAt,
+    'last_used_at': ?lastUsedAt,
+    'use_count': useCount,
+    'active': active,
+  };
+
+  final String id;
+  final String label;
+  final String? range;
+  final String? from;
+  final String? to;
+  final Map<String, List<String>> variables;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String? revokedAt;
+  final String? lastUsedAt;
+  final int useCount;
+  final bool active;
+}
+
+/// `DashboardReport` of the openlog API contract.
+class DashboardReport {
+  const DashboardReport({
+    required this.id,
+    required this.name,
+    required this.frequency,
+    required this.weekday,
+    required this.hour,
+    required this.minute,
+    required this.timezone,
+    required this.recipients,
+    required this.language,
+    required this.range,
+    required this.variables,
+    required this.enabled,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.updatedAt,
+    this.nextRunAt,
+    this.lastRun,
+  });
+
+  factory DashboardReport.fromJson(
+    Object? json, [
+    String path = 'DashboardReport',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardReport(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      frequency: _req(m, 'frequency', path, DashboardReportFrequency.fromJson),
+      weekday: _req(m, 'weekday', path, _int),
+      hour: _req(m, 'hour', path, _int),
+      minute: _req(m, 'minute', path, _int),
+      timezone: _req(m, 'timezone', path, _str),
+      recipients: _req(
+        m,
+        'recipients',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      language: _req(m, 'language', path, DashboardReportLanguage.fromJson),
+      range: _req(m, 'range', path, _str),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _map<List<String>>(v, p, (v, p) => _list<String>(v, p, _str)),
+      ),
+      enabled: _req(m, 'enabled', path, _bool),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      updatedAt: _req(m, 'updated_at', path, _time),
+      nextRunAt: _opt(m, 'next_run_at', path, _str),
+      lastRun: _opt(
+        m,
+        'last_run',
+        path,
+        (v, p) => DashboardReportRun.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'frequency': frequency.wire,
+    'weekday': weekday,
+    'hour': hour,
+    'minute': minute,
+    'timezone': timezone,
+    'recipients': recipients,
+    'language': language.wire,
+    'range': range,
+    'variables': {for (final e in variables.entries) e.key: e.value},
+    'enabled': enabled,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+    'next_run_at': ?nextRunAt,
+    if (lastRun != null) 'last_run': lastRun!.toJson(),
+  };
+
+  final String id;
+  final String name;
+  final DashboardReportFrequency frequency;
+  final int weekday;
+  final int hour;
+  final int minute;
+  final String timezone;
+  final List<String> recipients;
+  final DashboardReportLanguage language;
+  final String range;
+  final Map<String, List<String>> variables;
+  final bool enabled;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String? nextRunAt;
+  final DashboardReportRun? lastRun;
+}
+
 /// `Host` of the openlog API contract.
 class Host {
   const Host({
@@ -39461,6 +40295,49 @@ class HostIdentityFailure {
   final DateTime firstAt;
   final DateTime lastAt;
   final String lastAddress;
+}
+
+/// `DashboardReportRun` of the openlog API contract.
+class DashboardReportRun {
+  const DashboardReportRun({
+    required this.period,
+    required this.status,
+    required this.error,
+    required this.recipients,
+    required this.startedAt,
+    this.finishedAt,
+  });
+
+  factory DashboardReportRun.fromJson(
+    Object? json, [
+    String path = 'DashboardReportRun',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardReportRun(
+      period: _req(m, 'period', path, _str),
+      status: _req(m, 'status', path, DashboardReportRunStatus.fromJson),
+      error: _req(m, 'error', path, _str),
+      recipients: _req(m, 'recipients', path, _int),
+      startedAt: _req(m, 'started_at', path, _time),
+      finishedAt: _opt(m, 'finished_at', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'period': period,
+    'status': status.wire,
+    'error': error,
+    'recipients': recipients,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    'finished_at': ?finishedAt,
+  };
+
+  final String period;
+  final DashboardReportRunStatus status;
+  final String error;
+  final int recipients;
+  final DateTime startedAt;
+  final String? finishedAt;
 }
 
 /// How busy the host is over the last 5 minutes, from the same metrics its own charts draw. Every field is null when the host sent no such metric in the window — an agent that stopped reporting must not read as 0 %.

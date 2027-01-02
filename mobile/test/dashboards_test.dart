@@ -2,11 +2,13 @@
 // that the queries actually run, that one failing does not take the dashboard
 // down with it, and that a result is read by what it is rather than by what
 // the widget asked to be called.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:openlog_mobile/src/api/client.dart';
-import 'package:openlog_mobile/src/api/schema.g.dart';
 import 'package:openlog_mobile/src/dashboards.dart';
 
 import 'fake_server.dart';
@@ -121,8 +123,8 @@ void main() {
         'SELECT count(*) FROM Span',
         'SELECT count(*) FROM Log',
       ]);
-      expect(singleValue(c.results['w1']!), 10);
-      expect(singleValue(c.results['w2']!), 20);
+      expect(c.results['w1']!.rows.first.values.first, 10);
+      expect(c.results['w2']!.rows.first.values.first, 20);
       expect(c.loading, isFalse);
     },
   );
@@ -174,7 +176,7 @@ void main() {
     expect(c.results.containsKey('w1'), isFalse);
     // The dashboard itself is fine, and the widget that answered still shows.
     expect(c.failure, isNull);
-    expect(singleValue(c.results['w2']!), 42);
+    expect(c.results['w2']!.rows.first.values.first, 42);
   });
 
   test('a widget with no query is not asked about', () async {
@@ -217,75 +219,118 @@ void main() {
     },
   );
 
-  group('reading a result by what it is', () {
-    test('a single result is the first number', () {
-      final r = OqlResult.fromJson(
-        result(
-          kind: 'single',
-          rows: [
-            {
-              'facets': <String>[],
-              'values': [1234],
-            },
-          ],
-        ),
-      );
-      expect(singleValue(r), 1234);
+  test('what two changes do in a row is one save with both', () async {
+    final puts = <Map<String, Object?>>[];
+    final server = await FakeServer.start((req, seen) {
+      if (seen.method == 'PUT') {
+        puts.add(jsonDecode(seen.body) as Map<String, Object?>);
+        writeJson(req, 200, {
+          ...dashboard([widget('w2', 'B'), widget('w1', 'A')]),
+          'version': 4,
+        });
+        return;
+      }
+      if (seen.path == '/api/v1/dashboards/d1') {
+        writeJson(req, 200, dashboard([widget('w1', 'A'), widget('w2', 'B')]));
+        return;
+      }
+      writeJson(req, 200, result(kind: 'single'));
     });
+    addTearDown(server.stop);
+    final client = OpenlogClient(baseUrl: server.baseUrl);
+    addTearDown(client.close);
+    final c = DashboardViewController(client, 'd1');
+    await c.load();
+    const wait = Duration(milliseconds: 30);
+    c.change((d) => d.moveWidget('p1', 'w1', 1), wait: wait);
+    c.change((d) => d.removeWidget('p1', 'w2'), wait: wait);
+    expect(c.unsaved, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await c.save();
 
-    test('a facet result is a ranked list, largest first', () {
-      final r = OqlResult.fromJson(
-        result(
-          kind: 'facets',
-          rows: [
-            {
-              'facets': ['checkout'],
-              'values': [12],
-            },
-            {
-              'facets': ['payments'],
-              'values': [97],
-            },
-            // A row whose value is text is not a bar; dropping it beats drawing 0.
-            {
-              'facets': ['weird'],
-              'values': ['n/a'],
-            },
-          ],
-        ),
-      );
-      expect(facetRows(r), [('payments', 97.0), ('checkout', 12.0)]);
-    });
+    expect(puts, hasLength(1));
+    // The version that was read, without which the server could not tell that
+    // somebody else has been there.
+    expect(puts.single['version'], 3);
+    expect(c.dashboard!.version, 4);
+    expect(c.unsaved, isFalse);
+  });
 
-    test('a timeseries drops gaps rather than drawing them as zero', () {
-      final r = OqlResult.fromJson(
-        result(
-          kind: 'timeseries',
-          series: [
-            {
-              'facets': <String>[],
-              'column': 0,
-              'points': [
-                [1760000000000, 5],
-                [1760000060000, null],
-                [1760000120000, 7],
-              ],
-            },
-          ],
-        ),
-      );
-      // A null is "no data in this bucket". Zero is a measurement, and drawing
-      // one for the other invents a dip that never happened.
-      expect(seriesValues(r), [5.0, 7.0]);
-    });
+  test('a change made while a save is on its way comes after it', () async {
+    final puts = <Map<String, Object?>>[];
+    final first = Completer<void>();
+    var version = 3;
+    final server = await FakeServer.start((req, seen) {});
+    addTearDown(server.stop);
+    final client = OpenlogClient(
+      baseUrl: server.baseUrl,
+      httpClient: MockClient((r) async {
+        if (r.method == 'PUT') {
+          final sent = jsonDecode(r.body) as Map<String, Object?>;
+          puts.add(sent);
+          if (puts.length == 1) await first.future;
+          return http.Response(
+            jsonEncode({...dashboard(const []), ...sent, 'version': ++version}),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode(
+            r.url.path.endsWith('/d1')
+                ? dashboard([widget('w1', 'A'), widget('w2', 'B')])
+                : result(kind: 'single'),
+          ),
+          200,
+        );
+      }),
+    );
+    final c = DashboardViewController(client, 'd1');
+    await c.load();
+    c.change((d) => d.removeWidget('p1', 'w1'));
+    c.change((d) => d.resizeWidget('p1', 'w2', w: 12, h: 3));
+    first.complete();
+    await c.save();
 
-    test('an empty result reads as empty, not as an error', () {
-      expect(singleValue(OqlResult.fromJson(result(kind: 'single'))), isNull);
-      expect(facetRows(OqlResult.fromJson(result(kind: 'facets'))), isEmpty);
-      expect(
-        seriesValues(OqlResult.fromJson(result(kind: 'timeseries'))),
-        isEmpty,
-      );
+    expect([for (final p in puts) p['version']], [3, 4]);
+    expect(c.widgets.single.layout.w, 12);
+    expect(c.conflict, isFalse);
+  });
+
+  test('somebody else was there first: nothing is written over', () async {
+    var puts = 0;
+    final server = await FakeServer.start((req, seen) {
+      if (seen.method == 'PUT') {
+        puts++;
+        writeJson(req, 409, {
+          'error': {'code': 'failed_precondition', 'message': 'changed'},
+        });
+        return;
+      }
+      if (seen.path == '/api/v1/dashboards/d1') {
+        writeJson(req, 200, dashboard([widget('w1', 'A'), widget('w2', 'B')]));
+        return;
+      }
+      writeJson(req, 200, result(kind: 'single'));
     });
+    addTearDown(server.stop);
+    final client = OpenlogClient(baseUrl: server.baseUrl);
+    addTearDown(client.close);
+    final c = DashboardViewController(client, 'd1');
+    await c.load();
+    c.change((d) => d.removeWidget('p1', 'w1'));
+    await c.save();
+    expect(c.conflict, isTrue);
+    // No way to go on writing before it has been read again.
+    c.change((d) => d.removeWidget('p1', 'w2'));
+    await c.save();
+    expect(
+      (await c.commit((d) => d.removeWidget('p1', 'w2')))!.kind,
+      'dashboardConflict',
+    );
+    expect(puts, 1);
+
+    await c.load();
+    expect(c.conflict, isFalse);
+    expect(c.widgets, hasLength(2));
   });
 }

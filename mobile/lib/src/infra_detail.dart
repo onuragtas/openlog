@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api/client.dart';
 import 'api/schema.g.dart';
+import 'explorer_oql.dart';
 import 'detail.dart';
 import 'list_controller.dart';
 import 'percent.dart';
@@ -641,6 +642,12 @@ class HostMetricsController extends DetailController<List<HostChart>> {
     });
     return HostChart(spec.id, spec.unit, lines);
   }
+}
+
+/// The query of a host chart, for a dashboard: its first metric, as on the web.
+String hostChartOql(String chart, String hostId) {
+  final m = _hostCharts.firstWhere((c) => c.id == chart).metrics.first;
+  return hostMetricOql(m.name, hostId, groupBy: m.groupBy);
 }
 
 // ---- A host's bill ----

@@ -2119,18 +2119,6 @@ abstract class L {
   /// **'This widget\'s query did not answer.'**
   String get dashboardWidgetFailed;
 
-  /// No description provided for @dashboardOnWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Best read on the web'**
-  String get dashboardOnWeb;
-
-  /// No description provided for @dashboardNoData.
-  ///
-  /// In en, this message translates to:
-  /// **'No data'**
-  String get dashboardNoData;
-
   /// No description provided for @dashboardLoading.
   ///
   /// In en, this message translates to:
@@ -10975,6 +10963,1600 @@ abstract class L {
   /// **'Processing'**
   String get statusComponentProcessing;
 
+  /// No description provided for @dashboardsAddWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add widget'**
+  String get dashboardsAddWidget;
+
+  /// No description provided for @dashboardsColumnsActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get dashboardsColumnsActions;
+
+  /// No description provided for @dashboardsColumnsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get dashboardsColumnsName;
+
+  /// No description provided for @dashboardsColumnsOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Created by'**
+  String get dashboardsColumnsOwner;
+
+  /// No description provided for @dashboardsColumnsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get dashboardsColumnsUpdated;
+
+  /// No description provided for @dashboardsColumnsVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get dashboardsColumnsVisibility;
+
+  /// No description provided for @dashboardsColumnsWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get dashboardsColumnsWidgets;
+
+  /// No description provided for @dashboardsConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This dashboard was changed meanwhile. Reload it to see the latest version (your last change is discarded).'**
+  String get dashboardsConflict;
+
+  /// No description provided for @dashboardsCopySuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'(copy)'**
+  String get dashboardsCopySuffix;
+
+  /// No description provided for @dashboardsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New dashboard'**
+  String get dashboardsCreate;
+
+  /// No description provided for @dashboardsCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New dashboard'**
+  String get dashboardsCreateTitle;
+
+  /// No description provided for @dashboardsDefaultPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page 1'**
+  String get dashboardsDefaultPage;
+
+  /// No description provided for @dashboardsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get dashboardsDelete;
+
+  /// No description provided for @dashboardsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its widgets, versions, share links and reports are deleted with it. This cannot be undone.'**
+  String get dashboardsDeleteBody;
+
+  /// No description provided for @dashboardsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String dashboardsDeleteTitle(String name);
+
+  /// No description provided for @dashboardsDoneEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get dashboardsDoneEditing;
+
+  /// No description provided for @dashboardsDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get dashboardsDuplicate;
+
+  /// No description provided for @dashboardsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get dashboardsEdit;
+
+  /// No description provided for @dashboardsEmptyPage.
+  ///
+  /// In en, this message translates to:
+  /// **'This page has no widgets yet.'**
+  String get dashboardsEmptyPage;
+
+  /// No description provided for @dashboardsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get dashboardsExport;
+
+  /// No description provided for @dashboardsFieldsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get dashboardsFieldsDescription;
+
+  /// No description provided for @dashboardsFieldsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get dashboardsFieldsName;
+
+  /// No description provided for @dashboardsFieldsVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get dashboardsFieldsVisibility;
+
+  /// No description provided for @dashboardsFiltersAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter the dashboard by {value}'**
+  String dashboardsFiltersAdd(String value);
+
+  /// No description provided for @dashboardsFiltersClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get dashboardsFiltersClear;
+
+  /// No description provided for @dashboardsFiltersIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters not applied to this widget: {attributes}'**
+  String dashboardsFiltersIgnored(String attributes);
+
+  /// No description provided for @dashboardsFiltersRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter {attribute} = {value}'**
+  String dashboardsFiltersRemove(String attribute, String value);
+
+  /// No description provided for @dashboardsHistoryChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes in this version'**
+  String get dashboardsHistoryChanges;
+
+  /// No description provided for @dashboardsHistoryConfirmRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Save version {version} as a new version'**
+  String dashboardsHistoryConfirmRestore(int version);
+
+  /// No description provided for @dashboardsHistoryCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get dashboardsHistoryCurrent;
+
+  /// No description provided for @dashboardsHistoryDiffDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description changed'**
+  String get dashboardsHistoryDiffDescription;
+
+  /// No description provided for @dashboardsHistoryDiffName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name changed'**
+  String get dashboardsHistoryDiffName;
+
+  /// No description provided for @dashboardsHistoryDiffNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No differences.'**
+  String get dashboardsHistoryDiffNone;
+
+  /// No description provided for @dashboardsHistoryDiffPagesAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages added: {names}'**
+  String dashboardsHistoryDiffPagesAdded(String names);
+
+  /// No description provided for @dashboardsHistoryDiffPagesRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages removed: {names}'**
+  String dashboardsHistoryDiffPagesRemoved(String names);
+
+  /// No description provided for @dashboardsHistoryDiffPagesRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages renamed: {names}'**
+  String dashboardsHistoryDiffPagesRenamed(String names);
+
+  /// No description provided for @dashboardsHistoryDiffVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'Variables changed'**
+  String get dashboardsHistoryDiffVariables;
+
+  /// No description provided for @dashboardsHistoryDiffVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility changed'**
+  String get dashboardsHistoryDiffVisibility;
+
+  /// No description provided for @dashboardsHistoryDiffWidgetChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} changed: {fields}'**
+  String dashboardsHistoryDiffWidgetChanged(String name, String fields);
+
+  /// No description provided for @dashboardsHistoryDiffWidgetsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} widget added: {names}} other{{count} widgets added: {names}}}'**
+  String dashboardsHistoryDiffWidgetsAdded(int count, String names);
+
+  /// No description provided for @dashboardsHistoryDiffWidgetsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} widget removed: {names}} other{{count} widgets removed: {names}}}'**
+  String dashboardsHistoryDiffWidgetsRemoved(int count, String names);
+
+  /// No description provided for @dashboardsHistoryFieldsLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'position or size'**
+  String get dashboardsHistoryFieldsLayout;
+
+  /// No description provided for @dashboardsHistoryFieldsMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'text'**
+  String get dashboardsHistoryFieldsMarkdown;
+
+  /// No description provided for @dashboardsHistoryFieldsOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'options'**
+  String get dashboardsHistoryFieldsOptions;
+
+  /// No description provided for @dashboardsHistoryFieldsPage.
+  ///
+  /// In en, this message translates to:
+  /// **'page'**
+  String get dashboardsHistoryFieldsPage;
+
+  /// No description provided for @dashboardsHistoryFieldsQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'query'**
+  String get dashboardsHistoryFieldsQuery;
+
+  /// No description provided for @dashboardsHistoryFieldsThresholds.
+  ///
+  /// In en, this message translates to:
+  /// **'thresholds'**
+  String get dashboardsHistoryFieldsThresholds;
+
+  /// No description provided for @dashboardsHistoryFieldsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'title'**
+  String get dashboardsHistoryFieldsTitle;
+
+  /// No description provided for @dashboardsHistoryFieldsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'unit'**
+  String get dashboardsHistoryFieldsUnit;
+
+  /// No description provided for @dashboardsHistoryFieldsVisualization.
+  ///
+  /// In en, this message translates to:
+  /// **'visualization'**
+  String get dashboardsHistoryFieldsVisualization;
+
+  /// No description provided for @dashboardsHistoryFirstVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the oldest kept version: there is nothing to compare it with.'**
+  String get dashboardsHistoryFirstVersion;
+
+  /// No description provided for @dashboardsHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} saved version (the last 50 are kept). Select a version to see what changed.} other{{count} saved versions (the last 50 are kept). Select a version to see what changed.}}'**
+  String dashboardsHistoryHint(int count);
+
+  /// No description provided for @dashboardsHistoryRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this version'**
+  String get dashboardsHistoryRestore;
+
+  /// No description provided for @dashboardsHistoryRestoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get dashboardsHistoryRestoreAction;
+
+  /// No description provided for @dashboardsHistoryRestoreEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring it changes the current dashboard:'**
+  String get dashboardsHistoryRestoreEffect;
+
+  /// No description provided for @dashboardsHistoryRestoredFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored from version {version}'**
+  String dashboardsHistoryRestoredFrom(int version);
+
+  /// No description provided for @dashboardsHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version history'**
+  String get dashboardsHistoryTitle;
+
+  /// No description provided for @dashboardsHistoryUnknownAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown user'**
+  String get dashboardsHistoryUnknownAuthor;
+
+  /// No description provided for @dashboardsHistoryVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String dashboardsHistoryVersion(int version);
+
+  /// No description provided for @dashboardsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get dashboardsImport;
+
+  /// No description provided for @dashboardsImportErrorsFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an openlog dashboard export.'**
+  String get dashboardsImportErrorsFormat;
+
+  /// No description provided for @dashboardsImportErrorsJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not valid JSON.'**
+  String get dashboardsImportErrorsJson;
+
+  /// No description provided for @dashboardsImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get dashboardsImportFile;
+
+  /// No description provided for @dashboardsImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an exported dashboard (JSON) or choose a file.'**
+  String get dashboardsImportHint;
+
+  /// No description provided for @dashboardsImportJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard JSON'**
+  String get dashboardsImportJson;
+
+  /// No description provided for @dashboardsImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import dashboard'**
+  String get dashboardsImportTitle;
+
+  /// No description provided for @dashboardsImportTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is larger than 4 MB.'**
+  String get dashboardsImportTooLarge;
+
+  /// No description provided for @dashboardsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No dashboards match the search.'**
+  String get dashboardsNoMatches;
+
+  /// No description provided for @dashboardsPhoneEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The arrows change the reading order; \"Size\" changes width and height on the web. Changes are saved automatically.'**
+  String get dashboardsPhoneEditHint;
+
+  /// No description provided for @dashboardsReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get dashboardsReload;
+
+  /// No description provided for @dashboardsReportsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New report'**
+  String get dashboardsReportsCreate;
+
+  /// No description provided for @dashboardsReportsDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get dashboardsReportsDaily;
+
+  /// No description provided for @dashboardsReportsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get dashboardsReportsDelete;
+
+  /// No description provided for @dashboardsReportsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not sent any more. This cannot be undone.'**
+  String get dashboardsReportsDeleteBody;
+
+  /// No description provided for @dashboardsReportsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the report {name}?'**
+  String dashboardsReportsDeleteTitle(String name);
+
+  /// No description provided for @dashboardsReportsDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed report domains'**
+  String get dashboardsReportsDomains;
+
+  /// No description provided for @dashboardsReportsDomainsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports may also be sent to addresses in these domains (admins and owners change this list).'**
+  String get dashboardsReportsDomainsHint;
+
+  /// No description provided for @dashboardsReportsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get dashboardsReportsEdit;
+
+  /// No description provided for @dashboardsReportsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit report'**
+  String get dashboardsReportsEditTitle;
+
+  /// No description provided for @dashboardsReportsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this report'**
+  String get dashboardsReportsEnabled;
+
+  /// No description provided for @dashboardsReportsFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get dashboardsReportsFrequency;
+
+  /// No description provided for @dashboardsReportsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail summaries of this dashboard: widget values as tables and a link to the dashboard. Charts are not included.'**
+  String get dashboardsReportsHint;
+
+  /// No description provided for @dashboardsReportsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get dashboardsReportsLanguage;
+
+  /// No description provided for @dashboardsReportsLockVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the current variable selections'**
+  String get dashboardsReportsLockVariables;
+
+  /// No description provided for @dashboardsReportsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get dashboardsReportsName;
+
+  /// No description provided for @dashboardsReportsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'next {time}'**
+  String dashboardsReportsNext(String time);
+
+  /// No description provided for @dashboardsReportsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No scheduled reports yet.'**
+  String get dashboardsReportsNone;
+
+  /// No description provided for @dashboardsReportsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get dashboardsReportsPaused;
+
+  /// No description provided for @dashboardsReportsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Data range'**
+  String get dashboardsReportsRange;
+
+  /// No description provided for @dashboardsReportsRangeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'last {range}'**
+  String dashboardsReportsRangeOf(String range);
+
+  /// No description provided for @dashboardsReportsRecipients.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipients'**
+  String get dashboardsReportsRecipients;
+
+  /// No description provided for @dashboardsReportsRecipientsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Members of the organization or addresses in its allowed report domains, separated by commas.'**
+  String get dashboardsReportsRecipientsHint;
+
+  /// No description provided for @dashboardsReportsRecipientsPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports of a private dashboard can only be sent to its creator.'**
+  String get dashboardsReportsRecipientsPrivate;
+
+  /// No description provided for @dashboardsReportsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save report'**
+  String get dashboardsReportsSave;
+
+  /// No description provided for @dashboardsReportsSaveDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Save domains'**
+  String get dashboardsReportsSaveDomains;
+
+  /// No description provided for @dashboardsReportsScheduleDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily at {time} ({timezone})'**
+  String dashboardsReportsScheduleDaily(String time, String timezone);
+
+  /// No description provided for @dashboardsReportsScheduleWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {day} at {time} ({timezone})'**
+  String dashboardsReportsScheduleWeekly(
+    String day,
+    String time,
+    String timezone,
+  );
+
+  /// No description provided for @dashboardsReportsStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get dashboardsReportsStatusFailed;
+
+  /// No description provided for @dashboardsReportsStatusPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly sent'**
+  String get dashboardsReportsStatusPartial;
+
+  /// No description provided for @dashboardsReportsStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get dashboardsReportsStatusRunning;
+
+  /// No description provided for @dashboardsReportsStatusSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get dashboardsReportsStatusSent;
+
+  /// No description provided for @dashboardsReportsStatusSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get dashboardsReportsStatusSkipped;
+
+  /// No description provided for @dashboardsReportsTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get dashboardsReportsTime;
+
+  /// No description provided for @dashboardsReportsTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get dashboardsReportsTimezone;
+
+  /// No description provided for @dashboardsReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled reports'**
+  String get dashboardsReportsTitle;
+
+  /// No description provided for @dashboardsReportsWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dashboardsReportsWeekday;
+
+  /// No description provided for @dashboardsReportsWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get dashboardsReportsWeekly;
+
+  /// No description provided for @dashboardsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get dashboardsSaving;
+
+  /// No description provided for @dashboardsSettingsAddPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add page'**
+  String get dashboardsSettingsAddPage;
+
+  /// No description provided for @dashboardsSettingsMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} down'**
+  String dashboardsSettingsMoveDown(String name);
+
+  /// No description provided for @dashboardsSettingsMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} up'**
+  String dashboardsSettingsMoveUp(String name);
+
+  /// No description provided for @dashboardsSettingsNewPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {n}'**
+  String dashboardsSettingsNewPage(int n);
+
+  /// No description provided for @dashboardsSettingsPageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {n} name'**
+  String dashboardsSettingsPageName(int n);
+
+  /// No description provided for @dashboardsSettingsPageWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} widget (deleted with the page)} other{{count} widgets (deleted with the page)}}'**
+  String dashboardsSettingsPageWidgets(int count);
+
+  /// No description provided for @dashboardsSettingsPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get dashboardsSettingsPages;
+
+  /// No description provided for @dashboardsSettingsRemovePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String dashboardsSettingsRemovePage(String name);
+
+  /// No description provided for @dashboardsSettingsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save settings'**
+  String get dashboardsSettingsSave;
+
+  /// No description provided for @dashboardsSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard settings'**
+  String get dashboardsSettingsTitle;
+
+  /// No description provided for @dashboardsShareAskAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin or owner can enable them.'**
+  String get dashboardsShareAskAdmin;
+
+  /// No description provided for @dashboardsShareCopyOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link now: it is shown only once.'**
+  String get dashboardsShareCopyOnce;
+
+  /// No description provided for @dashboardsShareCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New share link'**
+  String get dashboardsShareCreate;
+
+  /// No description provided for @dashboardsShareCreateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create link'**
+  String get dashboardsShareCreateButton;
+
+  /// No description provided for @dashboardsShareCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Share link'**
+  String get dashboardsShareCreated;
+
+  /// No description provided for @dashboardsShareDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} day} other{{count} days}}'**
+  String dashboardsShareDays(int count);
+
+  /// No description provided for @dashboardsShareDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable share links for the organization'**
+  String get dashboardsShareDisable;
+
+  /// No description provided for @dashboardsShareDisableAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get dashboardsShareDisableAction;
+
+  /// No description provided for @dashboardsShareDisableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabling stops every share link of the organization immediately. They work again when re-enabled, unless they expired or were revoked.'**
+  String get dashboardsShareDisableHint;
+
+  /// No description provided for @dashboardsShareDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Share links are disabled for this organization.'**
+  String get dashboardsShareDisabled;
+
+  /// No description provided for @dashboardsShareEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable share links'**
+  String get dashboardsShareEnable;
+
+  /// No description provided for @dashboardsShareExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'expires {time}'**
+  String dashboardsShareExpires(String time);
+
+  /// No description provided for @dashboardsShareExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires after'**
+  String get dashboardsShareExpiry;
+
+  /// No description provided for @dashboardsShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only links that anyone with the link can open without signing in. Widget queries run on your organization\'s data with its limits.'**
+  String get dashboardsShareHint;
+
+  /// No description provided for @dashboardsShareLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get dashboardsShareLabel;
+
+  /// No description provided for @dashboardsShareLabelPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Office TV'**
+  String get dashboardsShareLabelPlaceholder;
+
+  /// No description provided for @dashboardsShareLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'last used {time}'**
+  String dashboardsShareLastUsed(String time);
+
+  /// No description provided for @dashboardsShareLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get dashboardsShareLinks;
+
+  /// No description provided for @dashboardsShareLockedVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked variables: {variables}'**
+  String dashboardsShareLockedVariables(String variables);
+
+  /// No description provided for @dashboardsShareModeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed (the current range)'**
+  String get dashboardsShareModeFixed;
+
+  /// No description provided for @dashboardsShareModeRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Relative (moves with time)'**
+  String get dashboardsShareModeRelative;
+
+  /// No description provided for @dashboardsShareNeverUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'never used'**
+  String get dashboardsShareNeverUsed;
+
+  /// No description provided for @dashboardsShareNoVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'No variable values are locked (All).'**
+  String get dashboardsShareNoVariables;
+
+  /// No description provided for @dashboardsShareNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No share links yet.'**
+  String get dashboardsShareNone;
+
+  /// No description provided for @dashboardsShareRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Time range'**
+  String get dashboardsShareRange;
+
+  /// No description provided for @dashboardsShareRangeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String dashboardsShareRangeFixed(String from, String to);
+
+  /// No description provided for @dashboardsShareRangeRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {range}'**
+  String dashboardsShareRangeRelative(String range);
+
+  /// No description provided for @dashboardsShareRelativeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Relative range'**
+  String get dashboardsShareRelativeRange;
+
+  /// No description provided for @dashboardsShareRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get dashboardsShareRevoke;
+
+  /// No description provided for @dashboardsShareRevokeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The link stops working immediately, also for people who have it open. This cannot be undone.'**
+  String get dashboardsShareRevokeBody;
+
+  /// No description provided for @dashboardsShareRevokeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke {name}'**
+  String dashboardsShareRevokeNamed(String name);
+
+  /// No description provided for @dashboardsShareStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get dashboardsShareStatusActive;
+
+  /// No description provided for @dashboardsShareStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get dashboardsShareStatusExpired;
+
+  /// No description provided for @dashboardsShareStatusRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get dashboardsShareStatusRevoked;
+
+  /// No description provided for @dashboardsShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share links'**
+  String get dashboardsShareTitle;
+
+  /// No description provided for @dashboardsShareUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed link'**
+  String get dashboardsShareUnnamed;
+
+  /// No description provided for @dashboardsSharedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dashboardsSharedAll;
+
+  /// No description provided for @dashboardsSizeColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'{columns} of 12 columns'**
+  String dashboardsSizeColumns(int columns);
+
+  /// No description provided for @dashboardsSizeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full width'**
+  String get dashboardsSizeFull;
+
+  /// No description provided for @dashboardsSizeHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get dashboardsSizeHalf;
+
+  /// No description provided for @dashboardsSizeHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height on the web'**
+  String get dashboardsSizeHeight;
+
+  /// No description provided for @dashboardsSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone shows every widget in one column. Where another widget is in the way, that one moves down.'**
+  String get dashboardsSizeHint;
+
+  /// No description provided for @dashboardsSizeQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'A quarter'**
+  String get dashboardsSizeQuarter;
+
+  /// No description provided for @dashboardsSizeRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} row} other{{count} rows}}'**
+  String dashboardsSizeRows(int count);
+
+  /// No description provided for @dashboardsSizeSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply size'**
+  String get dashboardsSizeSave;
+
+  /// No description provided for @dashboardsSizeThird.
+  ///
+  /// In en, this message translates to:
+  /// **'A third'**
+  String get dashboardsSizeThird;
+
+  /// No description provided for @dashboardsSizeThreeQuarters.
+  ///
+  /// In en, this message translates to:
+  /// **'Three quarters'**
+  String get dashboardsSizeThreeQuarters;
+
+  /// No description provided for @dashboardsSizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get dashboardsSizeTitle;
+
+  /// No description provided for @dashboardsSizeTwoThirds.
+  ///
+  /// In en, this message translates to:
+  /// **'Two thirds'**
+  String get dashboardsSizeTwoThirds;
+
+  /// No description provided for @dashboardsSizeWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width on the web'**
+  String get dashboardsSizeWidth;
+
+  /// No description provided for @dashboardsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboards are not available on this server (they need OPENLOG_AUTH_MODE=postgres).'**
+  String get dashboardsUnavailable;
+
+  /// No description provided for @dashboardsUnitsAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get dashboardsUnitsAuto;
+
+  /// No description provided for @dashboardsUnitsBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes'**
+  String get dashboardsUnitsBytes;
+
+  /// No description provided for @dashboardsUnitsBytesPerSec.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes per second'**
+  String get dashboardsUnitsBytesPerSec;
+
+  /// No description provided for @dashboardsUnitsMs.
+  ///
+  /// In en, this message translates to:
+  /// **'Milliseconds'**
+  String get dashboardsUnitsMs;
+
+  /// No description provided for @dashboardsUnitsNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get dashboardsUnitsNumber;
+
+  /// No description provided for @dashboardsUnitsPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent (0–1)'**
+  String get dashboardsUnitsPercent;
+
+  /// No description provided for @dashboardsUnitsS.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds'**
+  String get dashboardsUnitsS;
+
+  /// No description provided for @dashboardsUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you changed here is not saved yet.'**
+  String get dashboardsUnsavedBody;
+
+  /// No description provided for @dashboardsUnsavedDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get dashboardsUnsavedDiscard;
+
+  /// No description provided for @dashboardsUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get dashboardsUnsavedTitle;
+
+  /// No description provided for @dashboardsValidationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name (1–200 characters).'**
+  String get dashboardsValidationName;
+
+  /// No description provided for @dashboardsValidationPageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a page name.'**
+  String get dashboardsValidationPageName;
+
+  /// No description provided for @dashboardsValidationVariableDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable names must be unique.'**
+  String get dashboardsValidationVariableDuplicate;
+
+  /// No description provided for @dashboardsValidationVariableName.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits and _, not starting with a digit.'**
+  String get dashboardsValidationVariableName;
+
+  /// No description provided for @dashboardsVariablesAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add variable'**
+  String get dashboardsVariablesAdd;
+
+  /// No description provided for @dashboardsVariablesDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default (comma-separated)'**
+  String get dashboardsVariablesDefault;
+
+  /// No description provided for @dashboardsVariablesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a variable in widget queries as {syntax}, for example {example}.'**
+  String dashboardsVariablesHint(String syntax, String example);
+
+  /// No description provided for @dashboardsVariablesIncludeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer “All”'**
+  String get dashboardsVariablesIncludeAll;
+
+  /// No description provided for @dashboardsVariablesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get dashboardsVariablesLabel;
+
+  /// No description provided for @dashboardsVariablesMulti.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow several values'**
+  String get dashboardsVariablesMulti;
+
+  /// No description provided for @dashboardsVariablesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get dashboardsVariablesName;
+
+  /// No description provided for @dashboardsVariablesQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Values query'**
+  String get dashboardsVariablesQuery;
+
+  /// No description provided for @dashboardsVariablesRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String dashboardsVariablesRemove(String name);
+
+  /// No description provided for @dashboardsVariablesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} selected} other{{count} selected}}'**
+  String dashboardsVariablesSelected(int count);
+
+  /// No description provided for @dashboardsVariablesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Variables'**
+  String get dashboardsVariablesTitle;
+
+  /// No description provided for @dashboardsVariablesType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get dashboardsVariablesType;
+
+  /// No description provided for @dashboardsVariablesTypesList.
+  ///
+  /// In en, this message translates to:
+  /// **'List of values'**
+  String get dashboardsVariablesTypesList;
+
+  /// No description provided for @dashboardsVariablesTypesQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Query (first FACET value)'**
+  String get dashboardsVariablesTypesQuery;
+
+  /// No description provided for @dashboardsVariablesTypesText.
+  ///
+  /// In en, this message translates to:
+  /// **'Free text'**
+  String get dashboardsVariablesTypesText;
+
+  /// No description provided for @dashboardsVariablesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get dashboardsVariablesValue;
+
+  /// No description provided for @dashboardsVariablesValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Values (comma-separated)'**
+  String get dashboardsVariablesValues;
+
+  /// No description provided for @dashboardsVisibilityOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get dashboardsVisibilityOrg;
+
+  /// No description provided for @dashboardsVisibilityPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get dashboardsVisibilityPrivate;
+
+  /// No description provided for @dashboardsVisualizationsArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get dashboardsVisualizationsArea;
+
+  /// No description provided for @dashboardsVisualizationsBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get dashboardsVisualizationsBar;
+
+  /// No description provided for @dashboardsVisualizationsBillboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Billboard'**
+  String get dashboardsVisualizationsBillboard;
+
+  /// No description provided for @dashboardsVisualizationsHeatmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Heatmap'**
+  String get dashboardsVisualizationsHeatmap;
+
+  /// No description provided for @dashboardsVisualizationsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get dashboardsVisualizationsLine;
+
+  /// No description provided for @dashboardsVisualizationsMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Text (Markdown)'**
+  String get dashboardsVisualizationsMarkdown;
+
+  /// No description provided for @dashboardsVisualizationsPie.
+  ///
+  /// In en, this message translates to:
+  /// **'Pie'**
+  String get dashboardsVisualizationsPie;
+
+  /// No description provided for @dashboardsVisualizationsTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get dashboardsVisualizationsTable;
+
+  /// No description provided for @dashboardsWidgetAddThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Add threshold'**
+  String get dashboardsWidgetAddThreshold;
+
+  /// No description provided for @dashboardsWidgetAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add widget'**
+  String get dashboardsWidgetAddTitle;
+
+  /// No description provided for @dashboardsWidgetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get dashboardsWidgetDelete;
+
+  /// No description provided for @dashboardsWidgetDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The version history keeps the dashboard as it was.'**
+  String get dashboardsWidgetDeleteBody;
+
+  /// No description provided for @dashboardsWidgetDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {title}?'**
+  String dashboardsWidgetDeleteTitle(String title);
+
+  /// No description provided for @dashboardsWidgetDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get dashboardsWidgetDuplicate;
+
+  /// No description provided for @dashboardsWidgetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get dashboardsWidgetEdit;
+
+  /// No description provided for @dashboardsWidgetEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit widget'**
+  String get dashboardsWidgetEditTitle;
+
+  /// No description provided for @dashboardsWidgetLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Show legend'**
+  String get dashboardsWidgetLegend;
+
+  /// No description provided for @dashboardsWidgetMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Text (Markdown)'**
+  String get dashboardsWidgetMarkdown;
+
+  /// No description provided for @dashboardsWidgetMarkdownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Headings (#), **bold**, *italic*, `code`, lists and http(s) links.'**
+  String get dashboardsWidgetMarkdownHint;
+
+  /// No description provided for @dashboardsWidgetMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {title}'**
+  String dashboardsWidgetMenu(String title);
+
+  /// No description provided for @dashboardsWidgetMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {title} down'**
+  String dashboardsWidgetMoveDown(String title);
+
+  /// No description provided for @dashboardsWidgetMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {title} up'**
+  String dashboardsWidgetMoveUp(String title);
+
+  /// No description provided for @dashboardsWidgetPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get dashboardsWidgetPreview;
+
+  /// No description provided for @dashboardsWidgetQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Query'**
+  String get dashboardsWidgetQuery;
+
+  /// No description provided for @dashboardsWidgetRemoveThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove threshold {n}'**
+  String dashboardsWidgetRemoveThreshold(int n);
+
+  /// No description provided for @dashboardsWidgetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save widget'**
+  String get dashboardsWidgetSave;
+
+  /// No description provided for @dashboardsWidgetStacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Stacked'**
+  String get dashboardsWidgetStacked;
+
+  /// No description provided for @dashboardsWidgetThresholdSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold {n} severity'**
+  String dashboardsWidgetThresholdSeverity(int n);
+
+  /// No description provided for @dashboardsWidgetThresholdValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold {n} value'**
+  String dashboardsWidgetThresholdValue(int n);
+
+  /// No description provided for @dashboardsWidgetThresholds.
+  ///
+  /// In en, this message translates to:
+  /// **'Thresholds'**
+  String get dashboardsWidgetThresholds;
+
+  /// No description provided for @dashboardsWidgetThresholdsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Values at or above a threshold are highlighted; when critical is below warning, lower values are worse.'**
+  String get dashboardsWidgetThresholdsHint;
+
+  /// No description provided for @dashboardsWidgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get dashboardsWidgetTitle;
+
+  /// No description provided for @dashboardsWidgetUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get dashboardsWidgetUnit;
+
+  /// No description provided for @dashboardsWidgetUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled widget'**
+  String get dashboardsWidgetUntitled;
+
+  /// No description provided for @dashboardsWidgetVisualization.
+  ///
+  /// In en, this message translates to:
+  /// **'Visualization'**
+  String get dashboardsWidgetVisualization;
+
+  /// No description provided for @explorerOqlUnsupportedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'A filter or group-by key has no OQL equivalent (e.g. timestamps or JSON body fields)'**
+  String get explorerOqlUnsupportedKey;
+
+  /// No description provided for @explorerOqlUnsupportedRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular expression filters have no OQL equivalent'**
+  String get explorerOqlUnsupportedRegex;
+
+  /// No description provided for @logsExplorerVolumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log volume'**
+  String get logsExplorerVolumeTitle;
+
+  /// No description provided for @metricsExplorerOqlUnsupportedAggregation.
+  ///
+  /// In en, this message translates to:
+  /// **'This aggregation has no OQL equivalent for this metric type'**
+  String get metricsExplorerOqlUnsupportedAggregation;
+
+  /// No description provided for @oqlAddToDashboardAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to {name}.'**
+  String oqlAddToDashboardAdded(String name);
+
+  /// No description provided for @oqlAddToDashboardButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to dashboard'**
+  String get oqlAddToDashboardButton;
+
+  /// No description provided for @oqlAddToDashboardDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get oqlAddToDashboardDashboard;
+
+  /// No description provided for @oqlAddToDashboardExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'An existing dashboard'**
+  String get oqlAddToDashboardExisting;
+
+  /// No description provided for @oqlAddToDashboardNew.
+  ///
+  /// In en, this message translates to:
+  /// **'A new dashboard'**
+  String get oqlAddToDashboardNew;
+
+  /// No description provided for @oqlAddToDashboardOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open dashboard'**
+  String get oqlAddToDashboardOpen;
+
+  /// No description provided for @oqlAddToDashboardPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get oqlAddToDashboardPage;
+
+  /// No description provided for @oqlAddToDashboardSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add widget'**
+  String get oqlAddToDashboardSubmit;
+
+  /// No description provided for @oqlAddToDashboardTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to'**
+  String get oqlAddToDashboardTarget;
+
+  /// No description provided for @oqlAddToDashboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to dashboard'**
+  String get oqlAddToDashboardTitle;
+
+  /// No description provided for @oqlResultBucket.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get oqlResultBucket;
+
+  /// No description provided for @oqlResultDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get oqlResultDelta;
+
+  /// No description provided for @oqlResultEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No data for this query in the selected range'**
+  String get oqlResultEmpty;
+
+  /// No description provided for @oqlResultEmptyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'(empty)'**
+  String get oqlResultEmptyValue;
+
+  /// No description provided for @oqlResultOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get oqlResultOther;
+
+  /// No description provided for @oqlResultPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'previous'**
+  String get oqlResultPrevious;
+
+  /// No description provided for @oqlResultPreviousColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (previous)'**
+  String oqlResultPreviousColumn(String name);
+
+  /// No description provided for @oqlResultPreviousValue.
+  ///
+  /// In en, this message translates to:
+  /// **'previous: {value}'**
+  String oqlResultPreviousValue(String value);
+
+  /// No description provided for @oqlResultShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String oqlResultShowAll(int count);
+
+  /// No description provided for @oqlResultThresholdCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get oqlResultThresholdCritical;
+
+  /// No description provided for @oqlResultThresholdWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get oqlResultThresholdWarning;
+
+  /// No description provided for @tracesExplorerChartsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Span count'**
+  String get tracesExplorerChartsCount;
+
+  /// No description provided for @tracesExplorerChartsLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Span duration'**
+  String get tracesExplorerChartsLatency;
+
+  /// No description provided for @dashboardsFileNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be saved.'**
+  String get dashboardsFileNotSaved;
+
   /// No description provided for @dashboardSharing.
   ///
   /// In en, this message translates to:
@@ -10998,12 +12580,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Report domains'**
   String get dashboardReportDomains;
-
-  /// No description provided for @dashboardSharingWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Changed in the browser: a setting of the whole organization is not a thing to toggle by accident on a phone.'**
-  String get dashboardSharingWeb;
 
   /// No description provided for @rumFacetDevice.
   ///

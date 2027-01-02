@@ -13,6 +13,7 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     SecretScreen.shared.listen(engineBridge.applicationRegistrar.messenger())
+    listenDevice(engineBridge.applicationRegistrar.messenger())
   }
 }
 
@@ -67,14 +68,38 @@ final class SecretScreen {
     covers = []
   }
 
-  private func share(_ text: String) -> Bool {
+  /// The share sheet with one thing in it.
+  func share(_ item: Any) -> Bool {
     guard var top = windows.first(where: { $0.isKeyWindow })?.rootViewController else { return false }
     while let next = top.presentedViewController { top = next }
-    let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+    let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
     // An iPad shows it as a popover, which has to come from somewhere.
     sheet.popoverPresentationController?.sourceView = top.view
     sheet.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
     top.present(sheet, animated: true)
     return true
+  }
+}
+
+/// What lib/src/device.dart asks of the platform: a file for the person, and the name of the time zone.
+private func listenDevice(_ messenger: FlutterBinaryMessenger) {
+  FlutterMethodChannel(name: "openlog/device", binaryMessenger: messenger).setMethodCallHandler { call, result in
+    switch call.method {
+    case "timeZone":
+      result(TimeZone.current.identifier)
+    case "saveFile":
+      let arguments = call.arguments as? [String: String] ?? [:]
+      let name = (arguments["name"] ?? "openlog.json") as NSString
+      // Only the last part: a name must not choose the directory.
+      let file = FileManager.default.temporaryDirectory.appendingPathComponent(name.lastPathComponent)
+      do {
+        try (arguments["text"] ?? "").write(to: file, atomically: true, encoding: .utf8)
+        result(SecretScreen.shared.share(file))
+      } catch {
+        result(FlutterError(code: "save_failed", message: error.localizedDescription, details: nil))
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 }
