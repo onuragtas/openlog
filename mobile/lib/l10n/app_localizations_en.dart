@@ -3247,7 +3247,7 @@ class LEn extends L {
 
   @override
   String get profileLanguageHint =>
-      'The language the server writes in: alert e-mails and generated rule names. The app\'s own language follows the phone.';
+      'Of this app, the web console and the e-mails to you. Automatic: the organization\'s language, without one the phone\'s.';
 
   @override
   String get profileLanguageAuto => 'Automatic';
@@ -3565,7 +3565,7 @@ class LEn extends L {
 
   @override
   String get orgLanguageHint =>
-      'The language the server writes in for people who have not chosen one.';
+      'For people who have not chosen one: their e-mails, and this app on their phones.';
 
   @override
   String get orgLanguageNone => 'Not chosen';
@@ -6364,10 +6364,22 @@ class LEn extends L {
   String get navSecurity => 'Security';
 
   @override
+  String get securityGroupFindings => 'Findings';
+
+  @override
+  String get securityGroupOverview => 'Overview';
+
+  @override
+  String get securityGroupWatching => 'Monitoring';
+
+  @override
+  String get securityGroupRules => 'Rules';
+
+  @override
   String get securityTabFindings => 'Findings';
 
   @override
-  String get securityTabExceptions => 'Exceptions';
+  String get securityTabExceptions => 'Accepted risks';
 
   @override
   String get securityTabRules => 'Rules';

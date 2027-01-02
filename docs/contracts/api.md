@@ -161,7 +161,8 @@ A device session also gets `step_up` ([Step-up on a device](#step-up-on-a-device
 For API keys: `"auth": "api_key"`, `user`/`csrf_token` `null`, `organizations: []`, `api_key: {"id", "name", "role"}`
 (the key that authenticated the request) and `role` = that key's role — `viewer`, `member` or `admin` (D-133).
 `api_key` is `null` for sessions.
-`user.language` is the user's language preference: `"auto"` (the browser's) or `"en"`/`"tr"` (D-095).
+`user.language` is the user's language preference: `"auto"` (the browser's) or `"en"`/`"tr"` (D-095). An entry of `organizations` has
+the `language` of that organization (`""`, `"en"`, `"tr"`). The mobile app is shown in the user's language, without one in the organization's, and without that in the phone's.
 `two_factor` is the caller's own second factor (`null` for API keys); `available`: it can be set up. An entry of `organizations` with `two_factor_setup_required: true` requires a second factor the user
 does not have: this session cannot act there yet, and `organization` is `null` when that leaves none.
 

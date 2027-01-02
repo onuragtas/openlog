@@ -16,6 +16,7 @@ import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/security_section.dart';
 
 import 'security_data.dart';
+import 'security_pages.dart';
 
 (Sections, List<http.Request>) answering(Map<String, (int, Object?)> answers) {
   final requests = <http.Request>[];
@@ -59,13 +60,7 @@ Future<void> showScans(WidgetTester tester, Sections sections) async {
     ),
   );
   await tester.pumpAndSettle();
-  // On a phone the tab bar has to be pushed aside first.
-  await tester.ensureVisible(find.byKey(const Key('security-tab-scans')));
-  await tester.pumpAndSettle();
-  await tester.ensureVisible(find.byKey(const Key('security-tab-scans')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('security-tab-scans')));
-  await tester.pumpAndSettle();
+  await openSecurityPage(tester, 'scans');
 }
 
 Map<String, (int, Object?)> all({Object? status, List<Object?>? jobs}) => {

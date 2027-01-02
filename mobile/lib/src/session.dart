@@ -80,6 +80,21 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The language the app is shown in: the person's own choice, without one
+  /// the organization's, and without that none, which leaves it to the phone.
+  String? get language {
+    final own = me?.user?.language;
+    if (own == UserLanguage.en || own == UserLanguage.tr) return own!.wire;
+    final id = organization?.id;
+    for (final o in me?.organizations ?? const <OrgRef>[]) {
+      if (o.id == id) {
+        final wire = o.language?.wire ?? '';
+        return wire.isEmpty ? null : wire;
+      }
+    }
+    return null;
+  }
+
   /// The selected organization, for a person who belongs to several.
   OrgRef? get organization => me?.organization;
 

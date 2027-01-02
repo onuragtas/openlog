@@ -288,7 +288,7 @@ function me(ctx: Ctx) {
     api_key: session ? null : { id: "ak-mock", name: "mock api key", role: "viewer" },
     organization: blocked() ? null : { id: ctx.org.id, tenant_id: ctx.org.tenant_id, name: ctx.org.name },
     role: blocked() ? null : ctx.role,
-    organizations: session ? db.orgs.map((o) => ({ id: o.id, tenant_id: o.tenant_id, name: o.name, role: o.role, two_factor_setup_required: blocked() })) : [],
+    organizations: session ? db.orgs.map((o) => ({ id: o.id, tenant_id: o.tenant_id, name: o.name, role: o.role, language: o.language, two_factor_setup_required: blocked() })) : [],
     two_factor: session ? { enabled: db.twoFactor.enabled, available: true, recovery_codes_left: db.twoFactor.left } : null,
     csrf_token: session ? mockAuth.get().csrf : null,
   };

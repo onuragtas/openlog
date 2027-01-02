@@ -45,6 +45,7 @@ describe("attacks", () => {
     await user.click(await screen.findByRole("link", { name: "Attacks" }, slow));
     const rowOf = await screen.findByTestId("attack-row", {}, slow);
     expect(within(screen.getByRole("navigation", { name: "Security sections" })).getByRole("link", { name: "Findings" })).toHaveAttribute("data-status", "active");
+    expect(within(screen.getByRole("navigation", { name: "Pages: Findings" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Findings", "Attacks", "Accepted risks", "Blocked addresses"]);
     expect(rowOf).toHaveTextContent("2 of 2 open");
     expect(rowOf).toHaveTextContent("Access · Execution");
     await user.click(within(rowOf).getByRole("link"));

@@ -70,6 +70,8 @@ class _OpenlogAppState extends State<OpenlogApp> {
         // The language belongs to the account, so the session has to hear
         // about it: it is what every screen reads `me` from.
         account: AccountController(client, onMe: _session.updateMe),
+        // Its name and language are in `me` too.
+        org: OrgController(client, onChanged: _session.reloadMe),
       );
       _sectionsClient = client;
     }
@@ -84,11 +86,17 @@ class _OpenlogAppState extends State<OpenlogApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _session,
+    builder: (context, _) => _app(_session.language),
+  );
+
+  Widget _app(String? language) {
     return MaterialApp(
       onGenerateTitle: (context) => L.of(context).appTitle,
       localizationsDelegates: L.localizationsDelegates,
       supportedLocales: L.supportedLocales,
+      locale: language == null ? null : Locale(language),
       // The web app's tokens, not a generated palette: see src/ui/theme.dart.
       theme: openlogTheme(Brightness.light),
       darkTheme: openlogTheme(Brightness.dark),

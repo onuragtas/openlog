@@ -4185,7 +4185,7 @@ export const tr: Messages = {
     subtitle: "Log kurallarının ve tarayıcılarınızın bulduğu sorunlar, kimin ilgilendiği ve ne zamana kadar düzeltilmesi gerektiği.",
     needsAdmin: "Bu alan için yönetici rolü gerekiyor.",
     needsAdminHint: "Güvenlik bulguları organizasyonun zayıf noktalarını gösterir; bu yüzden yalnızca yöneticiler ve sahipler açabilir. Erişim için onlardan birine başvurun.",
-    tabs: { sections: "Güvenlik bölümleri", findings: "Bulgular", coverage: "Kapsam", log: "Güvenlik logu", exceptions: "Kabul edilen riskler", blocks: "Engelli adresler", sensors: "Sensörler", outbound: "Giden bağlantılar", origin: "Program kaynağı", dmarc: "E-posta göndericileri", learning: "Öğrenme", rules: "Kurallar ve taramalar", checks: "Özel kontroller", scanner: "Zafiyet tarayıcı", compliance: "Uyum", settings: "Ayarlar" },
+    tabs: { sections: "Güvenlik bölümleri", groupFindings: "Bulgular", groupOverview: "Genel durum", groupWatching: "İzleme", groupRules: "Kurallar", pages: "Sayfalar: {{group}}", findings: "Bulgular", coverage: "Kapsam", log: "Güvenlik logu", exceptions: "Kabul edilen riskler", blocks: "Engelli adresler", sensors: "Sensörler", outbound: "Giden bağlantılar", origin: "Program kaynağı", dmarc: "E-posta göndericileri", learning: "Öğrenme", rules: "Kurallar ve taramalar", checks: "Özel kontroller", scanner: "Zafiyet tarayıcı", compliance: "Uyum", settings: "Ayarlar" },
     notOffered: "Bu sunucu bunu henüz sunmuyor. Sunucudaki openlog güncellendiğinde gelecek.",
     severity: { critical: "Kritik", high: "Yüksek", medium: "Orta", low: "Düşük", info: "Bilgi" },
     status: { open: "Açık", acknowledged: "Üstlenildi", accepted: "Risk kabul edildi", resolved: "Çözüldü" },
@@ -4553,8 +4553,6 @@ export const tr: Messages = {
       },
     },
     attacks: {
-      view: "Bulguların gösterimi",
-      single: "Bulgular",
       title: "Saldırılar",
       attack: "Saldırı",
       badge: "Saldırı",

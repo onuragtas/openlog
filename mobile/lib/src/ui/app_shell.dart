@@ -72,7 +72,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final _askAlertsTab = ValueNotifier<int?>(null);
 
   /// The same for the security section.
-  int _securityTab = 0;
+  String _securityTab = 'findings';
 
   late final AutoRefreshController _auto;
   late final AutoRefreshTimer _timer;
@@ -162,21 +162,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// and no shared button may reload it.
   Future<void> Function() _securityRefresher(Sections s) =>
       switch (_securityTab) {
-        1 => s.securityCoverage.refresh,
-        2 => s.securityExceptions.refresh,
-        3 => s.securitySensors.refresh,
-        4 => s.securityOutbound.refresh,
-        5 => s.securityOrigin.refresh,
-        6 => s.securityDmarc.refresh,
-        7 => s.securityRules.refresh,
-        8 => s.refreshSecurityScans,
-        9 => s.securityCompliance.refresh,
-        10 => s.securityBlocks.refresh,
-        11 => s.securityChecks.refresh,
-        12 => s.securityLearning.refresh,
-        13 => s.securityLog.refresh,
+        'coverage' => s.securityCoverage.refresh,
+        'exceptions' => s.securityExceptions.refresh,
+        'sensors' => s.securitySensors.refresh,
+        'outbound' => s.securityOutbound.refresh,
+        'origin' => s.securityOrigin.refresh,
+        'dmarc' => s.securityDmarc.refresh,
+        'rules' => s.securityRules.refresh,
+        'scans' => s.refreshSecurityScans,
+        'compliance' => s.securityCompliance.refresh,
+        'blocks' => s.securityBlocks.refresh,
+        'checks' => s.securityChecks.refresh,
+        'learning' => s.securityLearning.refresh,
+        'log' => s.securityLog.refresh,
         // Pages of their own, and no list to reload.
-        14 => () async {},
+        'settings' => () async {},
         _ => s.securityFindings.refresh,
       };
 

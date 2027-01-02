@@ -19700,6 +19700,9 @@ components:
         tenant_id: { type: string }
         name: { type: string }
         role: { $ref: "#/components/schemas/Role" }
+        language:
+          allOf: [{ $ref: "#/components/schemas/OrgLanguage" }]
+          description: In `organizations` of /auth/me. Missing from older servers.
         two_factor_setup_required:
           type: boolean
           description: In `organizations` of /auth/me, this session may not act here before the user has set up two-factor sign-in. Missing from older servers.

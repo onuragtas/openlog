@@ -5836,7 +5836,7 @@ abstract class L {
   /// No description provided for @profileLanguageHint.
   ///
   /// In en, this message translates to:
-  /// **'The language the server writes in: alert e-mails and generated rule names. The app\'s own language follows the phone.'**
+  /// **'Of this app, the web console and the e-mails to you. Automatic: the organization\'s language, without one the phone\'s.'**
   String get profileLanguageHint;
 
   /// No description provided for @profileLanguageAuto.
@@ -6388,7 +6388,7 @@ abstract class L {
   /// No description provided for @orgLanguageHint.
   ///
   /// In en, this message translates to:
-  /// **'The language the server writes in for people who have not chosen one.'**
+  /// **'For people who have not chosen one: their e-mails, and this app on their phones.'**
   String get orgLanguageHint;
 
   /// No description provided for @orgLanguageNone.
@@ -11335,6 +11335,30 @@ abstract class L {
   /// **'Security'**
   String get navSecurity;
 
+  /// No description provided for @securityGroupFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get securityGroupFindings;
+
+  /// No description provided for @securityGroupOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get securityGroupOverview;
+
+  /// No description provided for @securityGroupWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitoring'**
+  String get securityGroupWatching;
+
+  /// No description provided for @securityGroupRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get securityGroupRules;
+
   /// No description provided for @securityTabFindings.
   ///
   /// In en, this message translates to:
@@ -11344,7 +11368,7 @@ abstract class L {
   /// No description provided for @securityTabExceptions.
   ///
   /// In en, this message translates to:
-  /// **'Exceptions'**
+  /// **'Accepted risks'**
   String get securityTabExceptions;
 
   /// No description provided for @securityTabRules.

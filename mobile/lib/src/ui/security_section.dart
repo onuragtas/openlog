@@ -1,4 +1,4 @@
-// Security, as one section with fifteen tabs: the findings, what is
+// Security, as one section of fifteen pages in five groups: the findings, what is
 // watched, the risks somebody
 // accepted, the security sensors, the outbound allowlist, where programs come
 // from, who sends e-mail, the rules, the scans, the controls of CIS and
@@ -41,24 +41,46 @@ import 'security_settings_body.dart';
 import 'severity.dart';
 import 'vuln_work.dart';
 
-/// The tabs in their order, by the names their keys have.
-const _tabNames = [
-  'findings',
-  'coverage',
-  'exceptions',
-  'sensors',
-  'outbound',
-  'origin',
-  'dmarc',
-  'rules',
-  'scans',
-  'compliance',
-  'blocks',
-  'checks',
-  'learning',
-  'log',
-  'settings',
-];
+/// The pages by what somebody comes for, by the names their keys have. The same
+/// groups as in the web console.
+const _groups = {
+  'findings': ['findings', 'exceptions', 'blocks'],
+  'overview': ['coverage', 'compliance'],
+  'watching': ['sensors', 'log', 'outbound', 'origin', 'dmarc'],
+  'rules': ['rules', 'checks', 'scans', 'learning'],
+  'settings': ['settings'],
+};
+
+final _groupNames = _groups.keys.toList();
+
+/// All pages in their order, which is also the order of swiping.
+final _pageNames = [for (final pages in _groups.values) ...pages];
+
+String _groupLabel(L l, String group) => switch (group) {
+  'overview' => l.securityGroupOverview,
+  'watching' => l.securityGroupWatching,
+  'rules' => l.securityGroupRules,
+  'settings' => l.securityTabSettings,
+  _ => l.securityGroupFindings,
+};
+
+String _pageLabel(L l, String page) => switch (page) {
+  'coverage' => l.securityTabCoverage,
+  'exceptions' => l.securityTabExceptions,
+  'sensors' => l.securityTabSensors,
+  'outbound' => l.securityTabOutbound,
+  'origin' => l.securityTabOrigin,
+  'dmarc' => l.securityTabDmarc,
+  'rules' => l.securityTabRules,
+  'scans' => l.securityTabScans,
+  'compliance' => l.securityTabCompliance,
+  'blocks' => l.securityTabBlocks,
+  'checks' => l.securityTabChecks,
+  'learning' => l.securityTabLearning,
+  'log' => l.securityTabLog,
+  'settings' => l.securityTabSettings,
+  _ => l.securityTabFindings,
+};
 
 class SecuritySection extends StatefulWidget {
   const SecuritySection({
@@ -73,172 +95,184 @@ class SecuritySection extends StatefulWidget {
   final Sections sections;
   final bool active;
 
-  /// Tells the shell which tab is open, so its refresh reloads that one.
-  final ValueChanged<int> onTab;
+  /// Tells the shell which page is open, so its refresh reloads that one.
+  final ValueChanged<String> onTab;
 
   @override
   State<SecuritySection> createState() => _SecuritySectionState();
 }
 
 class _SecuritySectionState extends State<SecuritySection>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs;
+    with TickerProviderStateMixin {
+  late final TabController _pages;
+  late final TabController _groupTabs;
+  final _chips = {for (final name in _pageNames) name: GlobalKey()};
+
+  String get _page => _pageNames[_pages.index];
+  String get _group =>
+      _groupNames.firstWhere((g) => _groups[g]!.contains(_page));
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: _tabNames.length, vsync: this)
+    _groupTabs = TabController(length: _groupNames.length, vsync: this);
+    _pages = TabController(length: _pageNames.length, vsync: this)
       ..addListener(() {
-        if (_tabs.indexIsChanging) return;
-        // Each tab is told whether it is the one on view, and loads then.
+        // The marks move with the tap, or with the finger that swiped.
+        _groupTabs.animateTo(_groupNames.indexOf(_group));
+        // Each page is told whether it is the one on view, and loads then.
         setState(() {});
-        widget.onTab(_tabs.index);
+        if (_pages.indexIsChanging) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showChip());
+        widget.onTab(_page);
       });
   }
 
+  /// Brings the mark of the open page into view, also after a swipe.
+  void _showChip() {
+    final chip = _chips[_page]?.currentContext;
+    if (!mounted || chip == null) return;
+    Scrollable.ensureVisible(
+      chip,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 200),
+    );
+  }
+
+  void _open(String page) => _pages.animateTo(_pageNames.indexOf(page));
+
   @override
   void dispose() {
-    _tabs.dispose();
+    _pages.dispose();
+    _groupTabs.dispose();
     super.dispose();
+  }
+
+  Widget _body(String page) {
+    final active = widget.active && !_pages.indexIsChanging && _page == page;
+    final session = widget.session;
+    final sections = widget.sections;
+    return switch (page) {
+      'exceptions' => _ExceptionsBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'blocks' => SecurityBlocksBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'coverage' => SecurityCoverageBody(
+        session: session,
+        sections: sections,
+        active: active,
+        onTab: _open,
+      ),
+      'compliance' => _ComplianceBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'sensors' => SecuritySensorsBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'log' => SecurityLogBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'outbound' => SecurityOutboundBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'origin' => SecurityOriginBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'dmarc' => SecurityDmarcBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'rules' => _RulesBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'checks' => SecurityChecksBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'scans' => _ScansBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'learning' => SecurityLearningBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'settings' => SecuritySettingsBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      _ => _FindingsBody(session: session, sections: sections, active: active),
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    bool on(int i) => widget.active && _tabs.index == i;
-    final session = widget.session;
-    final sections = widget.sections;
+    final pages = _groups[_group]!;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TabBar(
-          controller: _tabs,
+          controller: _groupTabs,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
+          // So that all five fit on a phone.
+          labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+          onTap: (i) => _open(_groups[_groupNames[i]]!.first),
           tabs: [
-            Tab(
-              key: const Key('security-tab-findings'),
-              text: l.securityTabFindings,
-            ),
-            Tab(
-              key: const Key('security-tab-coverage'),
-              text: l.securityTabCoverage,
-            ),
-            Tab(
-              key: const Key('security-tab-exceptions'),
-              text: l.securityTabExceptions,
-            ),
-            Tab(
-              key: const Key('security-tab-sensors'),
-              text: l.securityTabSensors,
-            ),
-            Tab(
-              key: const Key('security-tab-outbound'),
-              text: l.securityTabOutbound,
-            ),
-            Tab(
-              key: const Key('security-tab-origin'),
-              text: l.securityTabOrigin,
-            ),
-            Tab(key: const Key('security-tab-dmarc'), text: l.securityTabDmarc),
-            Tab(key: const Key('security-tab-rules'), text: l.securityTabRules),
-            Tab(key: const Key('security-tab-scans'), text: l.securityTabScans),
-            Tab(
-              key: const Key('security-tab-compliance'),
-              text: l.securityTabCompliance,
-            ),
-            Tab(
-              key: const Key('security-tab-blocks'),
-              text: l.securityTabBlocks,
-            ),
-            Tab(
-              key: const Key('security-tab-checks'),
-              text: l.securityTabChecks,
-            ),
-            Tab(
-              key: const Key('security-tab-learning'),
-              text: l.securityTabLearning,
-            ),
-            Tab(key: const Key('security-tab-log'), text: l.securityTabLog),
-            Tab(
-              key: const Key('security-tab-settings'),
-              text: l.securityTabSettings,
-            ),
+            for (final g in _groupNames)
+              Tab(key: Key('security-group-$g'), text: _groupLabel(l, g)),
           ],
         ),
+        if (pages.length > 1)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Row(
+              spacing: 8,
+              children: [
+                for (final p in pages)
+                  KeyedSubtree(
+                    key: _chips[p],
+                    child: ChoiceChip(
+                      key: Key('security-tab-$p'),
+                      label: Text(_pageLabel(l, p)),
+                      showCheckmark: false,
+                      selected: p == _page,
+                      onSelected: (_) => _open(p),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         Expanded(
           child: TabBarView(
-            controller: _tabs,
-            children: [
-              _FindingsBody(
-                session: session,
-                sections: sections,
-                active: on(0),
-              ),
-              SecurityCoverageBody(
-                session: session,
-                sections: sections,
-                active: on(1),
-                onTab: (name) => _tabs.animateTo(_tabNames.indexOf(name)),
-              ),
-              _ExceptionsBody(
-                session: session,
-                sections: sections,
-                active: on(2),
-              ),
-              SecuritySensorsBody(
-                session: session,
-                sections: sections,
-                active: on(3),
-              ),
-              SecurityOutboundBody(
-                session: session,
-                sections: sections,
-                active: on(4),
-              ),
-              SecurityOriginBody(
-                session: session,
-                sections: sections,
-                active: on(5),
-              ),
-              SecurityDmarcBody(
-                session: session,
-                sections: sections,
-                active: on(6),
-              ),
-              _RulesBody(session: session, sections: sections, active: on(7)),
-              _ScansBody(session: session, sections: sections, active: on(8)),
-              _ComplianceBody(
-                session: session,
-                sections: sections,
-                active: on(9),
-              ),
-              SecurityBlocksBody(
-                session: session,
-                sections: sections,
-                active: on(10),
-              ),
-              SecurityChecksBody(
-                session: session,
-                sections: sections,
-                active: on(11),
-              ),
-              SecurityLearningBody(
-                session: session,
-                sections: sections,
-                active: on(12),
-              ),
-              SecurityLogBody(
-                session: session,
-                sections: sections,
-                active: on(13),
-              ),
-              SecuritySettingsBody(
-                session: session,
-                sections: sections,
-                active: on(14),
-              ),
-            ],
+            controller: _pages,
+            children: [for (final p in _pageNames) _body(p)],
           ),
         ),
       ],

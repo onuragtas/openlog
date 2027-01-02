@@ -252,10 +252,10 @@ func (s *Store) GetMembership(ctx context.Context, orgID, userID string) (auth.M
 	}
 	var m auth.Membership
 	var role string
-	err := s.pool.QueryRow(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, o.two_factor_required_since, m.role, m.created_at
+	err := s.pool.QueryRow(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, o.locale, o.two_factor_required_since, m.role, m.created_at
 		FROM memberships m JOIN organizations o ON o.id = m.org_id
 		WHERE m.org_id = $1 AND m.user_id = $2 AND o.deleted_at IS NULL`, orgID, userID). // scheduled for deletion: no access (0070, D-107)
-		Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &m.Org.TwoFactorRequiredSince, &role, &m.CreatedAt)
+		Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &m.Org.Locale, &m.Org.TwoFactorRequiredSince, &role, &m.CreatedAt)
 	m.Role = auth.Role(role)
 	return m, mapErr(err)
 }
@@ -264,7 +264,7 @@ func (s *Store) ListMemberships(ctx context.Context, userID string) ([]auth.Memb
 	if !validID(userID) {
 		return []auth.Membership{}, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, o.two_factor_required_since, m.role, m.created_at
+	rows, err := s.pool.Query(ctx, `SELECT o.id::text, o.tenant_id, o.name, o.created_at, o.locale, o.two_factor_required_since, m.role, m.created_at
 		FROM memberships m JOIN organizations o ON o.id = m.org_id
 		WHERE m.user_id = $1 AND o.deleted_at IS NULL ORDER BY m.created_at, o.name`, userID) // D-107
 	if err != nil {
@@ -273,7 +273,7 @@ func (s *Store) ListMemberships(ctx context.Context, userID string) ([]auth.Memb
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (auth.Membership, error) {
 		var m auth.Membership
 		var role string
-		err := r.Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &m.Org.TwoFactorRequiredSince, &role, &m.CreatedAt)
+		err := r.Scan(&m.Org.ID, &m.Org.TenantID, &m.Org.Name, &m.Org.CreatedAt, &m.Org.Locale, &m.Org.TwoFactorRequiredSince, &role, &m.CreatedAt)
 		m.Role = auth.Role(role)
 		return m, err
 	})

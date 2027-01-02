@@ -831,11 +831,8 @@ class _SecurityTabState extends State<SecurityTab> {
   }
 }
 
-/// The language the server writes in.
-///
-/// Not the app's language, which follows the phone: this is what alert
-/// e-mails and generated rule names come back in, and it belongs to the
-/// account rather than to this device.
+/// The language of the app and of what the server writes to this person, such
+/// as alert e-mails. It belongs to the account rather than to this device.
 class _Language extends StatelessWidget {
   const _Language({required this.session, required this.account});
 

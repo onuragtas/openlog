@@ -18,6 +18,7 @@ import 'package:openlog_mobile/src/ui/security_finding_screen.dart';
 import 'package:openlog_mobile/src/ui/security_section.dart';
 
 import 'security_data.dart';
+import 'security_pages.dart';
 
 typedef Answer = (int, Object?) Function(http.Request request);
 
@@ -303,12 +304,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests, hasLength(1));
 
-    await tester.ensureVisible(
-      find.byKey(const Key('security-tab-exceptions')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('security-tab-exceptions')));
-    await tester.pumpAndSettle();
+    await openSecurityPage(tester, 'exceptions');
     expect(find.byKey(const Key('exception-e1')), findsOneWidget);
     await tester.tap(find.byKey(const Key('exception-revoke-e1')));
     await tester.pumpAndSettle();
@@ -318,18 +314,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.where((r) => r.method == 'DELETE'), hasLength(1));
 
-    await tester.ensureVisible(find.byKey(const Key('security-tab-rules')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('security-tab-rules')));
-    await tester.pumpAndSettle();
+    await openSecurityPage(tester, 'rules');
     expect(find.text('Root signed in'), findsOneWidget);
     expect(find.text('Off'), findsOneWidget);
     expect(find.text('not evaluated yet'), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(const Key('security-tab-scans')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('security-tab-scans')));
-    await tester.pumpAndSettle();
+    await openSecurityPage(tester, 'scans');
     expect(find.text('hosts/a'), findsOneWidget);
     expect(find.text('Overdue'), findsNothing);
   });
@@ -393,10 +383,7 @@ void main() {
     await show(tester, section(sections));
     await tester.pumpAndSettle();
     expect(requests.where((r) => r.url.path.endsWith('/compliance')), isEmpty);
-    final tab = find.byKey(const Key('security-tab-compliance'));
-    await tester.ensureVisible(tab);
-    await tester.tap(tab);
-    await tester.pumpAndSettle();
+    await openSecurityPage(tester, 'compliance');
     expect(find.text('Watched, nothing open'), findsOneWidget);
     expect(find.text('3 open'), findsOneWidget);
     expect(find.text('Not monitored'), findsOneWidget);
@@ -743,9 +730,7 @@ void main() {
     });
     await show(tester, section(sections));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('security-tab-blocks')));
-    await tester.tap(find.byKey(const Key('security-tab-blocks')));
-    await tester.pumpAndSettle();
+    await openSecurityPage(tester, 'blocks');
     expect(find.text('Blocked'), findsOneWidget);
     expect(find.textContaining('Blocked by ada@example.com'), findsNWidgets(2));
     await tester.scrollUntilVisible(

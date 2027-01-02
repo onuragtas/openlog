@@ -86,6 +86,10 @@ func language(t *testing.T, e *Env) {
 	if org.Locale != "tr" {
 		t.Fatalf("organization language = %q", org.Locale)
 	}
+	// GET /auth/me names it for every organization; the mobile app is shown in it.
+	if res, err := e.Svc.Me(ctx, owner.P); err != nil || len(res.Memberships) != 1 || res.Memberships[0].Org.Locale != org.Locale {
+		t.Fatalf("organization language in me: %+v, %v", res.Memberships, err)
+	}
 	events, err = e.Svc.ListAuditEvents(ctx, owner.P, auth.AuditFilter{Action: "org.language_change"})
 	ok(t, err, "audit")
 	if len(events) != 1 || events[0].Details["to"] != "tr" {

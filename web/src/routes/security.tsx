@@ -51,29 +51,55 @@ const coverageRoute = getRouteApi("/app/security/coverage");
 const learningRoute = getRouteApi("/app/security/learning");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
-const TABS = [
-  { to: "/security/findings", label: "security.tabs.findings" },
-  { to: "/security/coverage", label: "security.tabs.coverage" },
-  { to: "/security/exceptions", label: "security.tabs.exceptions" },
-  { to: "/security/blocks", label: "security.tabs.blocks" },
-  { to: "/security/sensors", label: "security.tabs.sensors" },
-  { to: "/security/outbound", label: "security.tabs.outbound" },
-  { to: "/security/origin", label: "security.tabs.origin" },
-  { to: "/security/dmarc", label: "security.tabs.dmarc" },
-  { to: "/security/learning", label: "security.tabs.learning" },
-  { to: "/security/log", label: "security.tabs.log" },
-  { to: "/security/rules", label: "security.tabs.rules" },
-  { to: "/security/checks", label: "security.tabs.checks" },
-  { to: "/security/scanner", label: "security.tabs.scanner" },
-  { to: "/security/compliance", label: "security.tabs.compliance" },
-  { to: "/security/settings", label: "security.tabs.settings" },
+/** The pages by what somebody comes for. A group opens its first page; its pages are in a row of their own. */
+const GROUPS = [
+  {
+    label: "security.tabs.groupFindings",
+    pages: [
+      { to: "/security/findings", label: "security.tabs.findings" },
+      { to: "/security/attacks", label: "security.attacks.title" },
+      { to: "/security/exceptions", label: "security.tabs.exceptions" },
+      { to: "/security/blocks", label: "security.tabs.blocks" },
+    ],
+  },
+  {
+    label: "security.tabs.groupOverview",
+    pages: [
+      { to: "/security/coverage", label: "security.tabs.coverage" },
+      { to: "/security/compliance", label: "security.tabs.compliance" },
+    ],
+  },
+  {
+    label: "security.tabs.groupWatching",
+    pages: [
+      { to: "/security/sensors", label: "security.tabs.sensors" },
+      { to: "/security/log", label: "security.tabs.log" },
+      { to: "/security/outbound", label: "security.tabs.outbound" },
+      { to: "/security/origin", label: "security.tabs.origin" },
+      { to: "/security/dmarc", label: "security.tabs.dmarc" },
+    ],
+  },
+  {
+    label: "security.tabs.groupRules",
+    pages: [
+      { to: "/security/rules", label: "security.tabs.rules" },
+      { to: "/security/checks", label: "security.tabs.checks" },
+      { to: "/security/scanner", label: "security.tabs.scanner" },
+      { to: "/security/learning", label: "security.tabs.learning" },
+    ],
+  },
+  { label: "security.tabs.settings", pages: [{ to: "/security/settings", label: "security.tabs.settings" }] },
 ] as const;
+
+const PAGE_LINK =
+  "inline-flex shrink-0 items-center rounded-md border px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground pointer-coarse:py-2 hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-medium data-[status=active]:text-foreground";
 
 export function SecurityLayout() {
   const { t } = useTranslation();
   const me = useMe();
-  // Attacks are another view of the findings.
-  const onAttacks = useLocation({ select: (l) => l.pathname.startsWith("/security/attacks") });
+  const path = useLocation({ select: (l) => l.pathname });
+  // Also on a page below one of them, such as one finding.
+  const group = GROUPS.find((g) => g.pages.some((p) => path === p.to || path.startsWith(`${p.to}/`)));
   if (me.isPending) return <LoadingState />;
   // Nothing below is mounted for anybody else, so nothing is asked that the server would refuse.
   const allowed = can(me.data?.role, "security.read");
@@ -88,17 +114,21 @@ export function SecurityLayout() {
       ) : (
         <>
           <TabStrip label={t("security.tabs.sections")} className="-mt-2">
-            {TABS.map((tab) => (
-              <Link
-                key={tab.to}
-                to={tab.to}
-                {...(onAttacks && tab.to === "/security/findings" ? { "data-status": "active" } : {})}
-                className={TAB_LINK}
-              >
-                {t(tab.label)}
+            {GROUPS.map((g) => (
+              <Link key={g.label} to={g.pages[0].to} {...(g === group ? { "data-status": "active" } : {})} className={TAB_LINK}>
+                {t(g.label)}
               </Link>
             ))}
           </TabStrip>
+          {group && group.pages.length > 1 && (
+            <TabStrip key={group.label} label={t("security.tabs.pages", { group: t(group.label) })} className="-mt-1 gap-2 shadow-none">
+              {group.pages.map((p) => (
+                <Link key={p.to} to={p.to} className={PAGE_LINK}>
+                  {t(p.label)}
+                </Link>
+              ))}
+            </TabStrip>
+          )}
           <ReadOnlyNotice />
           <Outlet />
         </>
@@ -107,28 +137,11 @@ export function SecurityLayout() {
   );
 }
 
-/** Findings one by one, or as attacks. */
-function FindingsNav() {
-  const { t } = useTranslation();
-  const link = "rounded-md border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-medium data-[status=active]:text-foreground";
-  return (
-    <nav aria-label={t("security.attacks.view")} className="flex gap-2">
-      <Link to="/security/findings" className={link}>
-        {t("security.attacks.single")}
-      </Link>
-      <Link to="/security/attacks" className={link}>
-        {t("security.attacks.title")}
-      </Link>
-    </nav>
-  );
-}
-
 export function SecurityAttacksPage() {
   const { status } = attacksRoute.useSearch();
   const navigate = useNavigate({ from: "/security/attacks" });
   return (
     <div className="flex flex-col gap-3">
-      <FindingsNav />
       <AttacksList
         status={status ?? "active"}
         onStatus={(s) => void navigate({ search: (prev) => ({ ...prev, status: s === "active" ? undefined : s }), replace: true })}
@@ -158,7 +171,6 @@ export function SecurityFindingsPage() {
   const navigate = useNavigate({ from: "/security/findings" });
   return (
     <div className="flex flex-col gap-3">
-      <FindingsNav />
       <FindingsList
         search={search}
         notice={(nothingFound) => <LearningNotice nothingFound={nothingFound} />}

@@ -137,7 +137,7 @@ type orgJSON struct {
 	Name      string  `json:"name"`
 	Role      string  `json:"role,omitempty"`
 	CreatedAt *string `json:"created_at,omitempty"`
-	// Language is the default e-mail language ("" = none; GET/PATCH /orgs/current only, D-095).
+	// Language is the default e-mail language ("" = none), and that of the mobile app for members without a preference (D-095). Missing in `organization` of GET /auth/me.
 	Language *string `json:"language,omitempty"`
 	// TwoFactorRequired: members who sign in with a password need a second factor (GET/PATCH /orgs/current only).
 	TwoFactorRequired *bool `json:"two_factor_required,omitempty"`
@@ -197,7 +197,8 @@ func meResponse(res auth.MeResult) meJSON {
 		out.Role = &role
 	}
 	for _, m := range ms {
-		out.Organizations = append(out.Organizations, orgJSON{ID: m.Org.ID, TenantID: m.Org.TenantID, Name: m.Org.Name, Role: string(m.Role),
+		lang := m.Org.Locale
+		out.Organizations = append(out.Organizations, orgJSON{ID: m.Org.ID, TenantID: m.Org.TenantID, Name: m.Org.Name, Role: string(m.Role), Language: &lang,
 			TwoFactorSetupRequired: res.SetupRequired[m.Org.ID]})
 	}
 	if tf := res.TwoFactor; tf != nil {

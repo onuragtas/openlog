@@ -17765,6 +17765,7 @@ class OrgRef {
     required this.tenantId,
     required this.name,
     this.role,
+    this.language,
     this.twoFactorSetupRequired,
   });
 
@@ -17775,6 +17776,7 @@ class OrgRef {
       tenantId: _req(m, 'tenant_id', path, _str),
       name: _req(m, 'name', path, _str),
       role: _opt(m, 'role', path, Role.fromJson),
+      language: _opt(m, 'language', path, OrgLanguage.fromJson),
       twoFactorSetupRequired: _opt(m, 'two_factor_setup_required', path, _bool),
     );
   }
@@ -17784,6 +17786,7 @@ class OrgRef {
     'tenant_id': tenantId,
     'name': name,
     if (role != null) 'role': role!.wire,
+    if (language != null) 'language': language!.wire,
     'two_factor_setup_required': ?twoFactorSetupRequired,
   };
 
@@ -17791,6 +17794,7 @@ class OrgRef {
   final String tenantId;
   final String name;
   final Role? role;
+  final OrgLanguage? language;
   final bool? twoFactorSetupRequired;
 }
 

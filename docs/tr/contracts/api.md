@@ -157,7 +157,8 @@ Cihaz oturumu ayrıca `step_up` alır ([Cihazda yeniden doğrulama](#step-up-on-
 API anahtarlarında: `"auth": "api_key"`, `user`/`csrf_token` `null`, `organizations: []`, `api_key: {"id", "name", "role"}`
 (isteğin kimliğini doğrulayan anahtar) ve `role` = o anahtarın rolü: `viewer`, `member` veya `admin` (D-133).
 Oturumlarda `api_key` `null`'dır.
-`user.language` kullanıcının dil tercihidir: `"auto"` (tarayıcınınki) veya `"en"`/`"tr"` (D-095).
+`user.language` kullanıcının dil tercihidir: `"auto"` (tarayıcınınki) veya `"en"`/`"tr"` (D-095). `organizations` içindeki her kayıtta
+o organizasyonun `language` değeri vardır (`""`, `"en"`, `"tr"`). Mobil uygulama kullanıcının dilinde, o seçilmemişse organizasyonun, o da yoksa telefonun dilinde gösterilir.
 `two_factor` çağıranın kendi ikinci adımıdır (API anahtarlarında `null`); `available`: kurulabilir. `organizations` içinde `two_factor_setup_required: true` olan kayıt, kullanıcıda olmayan bir ikinci adımı
 zorunlu tutar: bu oturum orada henüz işlem yapamaz; başka organizasyon kalmazsa `organization` `null` olur.
 

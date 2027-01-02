@@ -3242,7 +3242,7 @@ class LTr extends L {
 
   @override
   String get profileLanguageHint =>
-      'Sunucunun yazdığı dil: alarm e-postaları ve üretilen kural adları. Uygulamanın dili telefonu izler.';
+      'Bu uygulamanın, web konsolunun ve size giden e-postaların dili. Otomatik: organizasyonun dili, o seçilmemişse telefonun dili.';
 
   @override
   String get profileLanguageAuto => 'Otomatik';
@@ -3561,7 +3561,7 @@ class LTr extends L {
 
   @override
   String get orgLanguageHint =>
-      'Kendi dilini seçmemiş kişilere sunucunun yazdığı dil.';
+      'Kendi dilini seçmemiş kişiler için: onlara giden e-postalar ve telefonlarındaki bu uygulama.';
 
   @override
   String get orgLanguageNone => 'Seçilmedi';
@@ -6357,10 +6357,22 @@ class LTr extends L {
   String get navSecurity => 'Güvenlik';
 
   @override
+  String get securityGroupFindings => 'Bulgular';
+
+  @override
+  String get securityGroupOverview => 'Genel durum';
+
+  @override
+  String get securityGroupWatching => 'İzleme';
+
+  @override
+  String get securityGroupRules => 'Kurallar';
+
+  @override
   String get securityTabFindings => 'Bulgular';
 
   @override
-  String get securityTabExceptions => 'İstisnalar';
+  String get securityTabExceptions => 'Kabul edilen riskler';
 
   @override
   String get securityTabRules => 'Kurallar';

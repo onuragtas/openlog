@@ -37,14 +37,17 @@ AuthConfig config({
 OrgRef org(String id, String name) =>
     OrgRef(id: id, tenantId: 't$id', name: name, role: Role.owner);
 
-Me me({List<OrgRef> orgs = const []}) => Me(
+Me me({
+  List<OrgRef> orgs = const [],
+  UserLanguage language = UserLanguage.auto,
+}) => Me(
   auth: MeAuth.device,
-  user: const User(
+  user: User(
     id: 'u1',
     email: 'owner@example.com',
     name: 'Onur',
     emailVerified: true,
-    language: UserLanguage.tr,
+    language: language,
   ),
   organization: orgs.isEmpty ? org('o1', 'Org A') : orgs.first,
   role: Role.owner,
@@ -813,6 +816,39 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       // No sign-in form flashes before the check comes back.
       expect(find.byKey(const Key('email')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'the app is in the language of the person, then of the organization',
+    (tester) async {
+      OrgRef speaking(String id, OrgLanguage language) =>
+          OrgRef(id: id, tenantId: 't$id', name: id, language: language);
+      final s = ScriptedSession(stage: SessionStage.signedIn);
+      String shown() => Localizations.localeOf(
+        tester.element(find.byType(Scaffold).first),
+      ).languageCode;
+
+      final turkish = [
+        speaking('o1', OrgLanguage.tr),
+        speaking('o2', OrgLanguage.en),
+      ];
+      s.me = me(orgs: turkish, language: UserLanguage.en);
+      await tester.pumpWidget(signedInApp(s));
+      await tester.pump();
+      expect(shown(), 'en');
+
+      s.updateMe(me(orgs: turkish));
+      await tester.pumpAndSettle();
+      expect(shown(), 'tr');
+
+      s.updateMe(me(orgs: [speaking('o1', OrgLanguage.empty)]));
+      await tester.pumpAndSettle();
+      expect(shown(), 'en'); // the phone's
+
+      s.updateMe(me(language: UserLanguage.tr));
+      await tester.pumpAndSettle();
+      expect(shown(), 'tr');
     },
   );
 

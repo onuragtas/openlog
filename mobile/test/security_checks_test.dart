@@ -13,6 +13,7 @@ import 'package:openlog_mobile/src/sections.dart';
 import 'package:openlog_mobile/src/session.dart';
 import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/security_section.dart';
+import 'security_pages.dart';
 
 Map<String, Object?> _state(Map<String, Object?> more) => {
   'status': 'ok',
@@ -175,9 +176,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('security-tab-checks')));
-    await tester.tap(find.byKey(const Key('security-tab-checks')));
-    await tester.pumpAndSettle();
+    await openSecurityPage(tester, 'checks');
   }
 
   testWidgets('a check that does not run says why', (tester) async {

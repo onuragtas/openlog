@@ -4184,7 +4184,7 @@ export const en = {
     subtitle: "What the log rules and your scanners found, who works on it and by when it should be fixed.",
     needsAdmin: "This area needs the admin role.",
     needsAdminHint: "Security findings show where the organization is weak, so only admins and owners can open them. Ask one of them for access.",
-    tabs: { sections: "Security sections", findings: "Findings", coverage: "Coverage", log: "Security log", exceptions: "Accepted risks", blocks: "Blocked addresses", sensors: "Sensors", outbound: "Outbound connections", origin: "Program origin", dmarc: "E-mail senders", learning: "Learning", rules: "Rules and scans", checks: "Custom checks", scanner: "Scanner", compliance: "Compliance", settings: "Settings" },
+    tabs: { sections: "Security sections", groupFindings: "Findings", groupOverview: "Overview", groupWatching: "Monitoring", groupRules: "Rules", pages: "Pages: {{group}}", findings: "Findings", coverage: "Coverage", log: "Security log", exceptions: "Accepted risks", blocks: "Blocked addresses", sensors: "Sensors", outbound: "Outbound connections", origin: "Program origin", dmarc: "E-mail senders", learning: "Learning", rules: "Rules and scans", checks: "Custom checks", scanner: "Scanner", compliance: "Compliance", settings: "Settings" },
     notOffered: "This server does not offer this yet. It comes with a newer openlog on the server.",
     severity: { critical: "Critical", high: "High", medium: "Medium", low: "Low", info: "Info" },
     status: { open: "Open", acknowledged: "Acknowledged", accepted: "Risk accepted", resolved: "Resolved" },
@@ -4552,8 +4552,6 @@ export const en = {
       },
     },
     attacks: {
-      view: "Findings shown as",
-      single: "Findings",
       title: "Attacks",
       attack: "Attack",
       badge: "Attack",

@@ -79,9 +79,12 @@ class AccountController extends ChangeNotifier {
 /// The organization itself: its name, its ids, and the language the server
 /// writes in for everyone in it.
 class OrgController extends ChangeNotifier {
-  OrgController(this.client);
+  OrgController(this.client, {this.onChanged});
 
   final OpenlogClient client;
+
+  /// Told after a change, so the rest of the app shows it too.
+  final Future<void> Function()? onChanged;
 
   Organization? org;
   bool loading = false;
@@ -113,6 +116,7 @@ class OrgController extends ChangeNotifier {
     notifyListeners();
     try {
       org = await client.updateCurrentOrg(name: name, language: language);
+      await onChanged?.call();
       return true;
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');

@@ -21,6 +21,7 @@ import 'package:openlog_mobile/src/ui/security_section.dart';
 import 'package:openlog_mobile/src/ui/security_sensors_body.dart';
 
 import 'security_data.dart';
+import 'security_pages.dart';
 
 typedef Answer = (int, Object?) Function(http.Request request);
 
@@ -99,9 +100,7 @@ Future<void> openTab(
       ),
     ),
   );
-  await tester.ensureVisible(find.byKey(Key('security-tab-$tab')));
-  await tester.tap(find.byKey(Key('security-tab-$tab')));
-  await tester.pumpAndSettle();
+  await openSecurityPage(tester, tab);
 }
 
 Future<void> tap(WidgetTester tester, String key) async {
@@ -218,7 +217,7 @@ void main() {
       );
       await openTab(tester, sections, 'sensors');
       expect(find.textContaining('does not offer this yet'), findsOneWidget);
-      await tap(tester, 'security-tab-outbound');
+      await openSecurityPage(tester, 'outbound');
       expect(find.byKey(const Key('not-offered')), findsOneWidget);
     });
   });

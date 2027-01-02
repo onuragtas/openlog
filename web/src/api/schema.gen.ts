@@ -14851,6 +14851,8 @@ export interface components {
             tenant_id: string;
             name: string;
             role?: components["schemas"]["Role"];
+            /** @description In `organizations` of /auth/me. Missing from older servers. */
+            language?: components["schemas"]["OrgLanguage"];
             /** @description In `organizations` of /auth/me, this session may not act here before the user has set up two-factor sign-in. Missing from older servers. */
             two_factor_setup_required?: boolean;
         };
